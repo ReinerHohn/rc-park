@@ -74,6 +74,10 @@
 - Verdrahtung: gesamtkette nach dem letzten Bau, vor neben_details/Bestand-Tor/Bauweise-Bilanz; Teilbau/Kurzkette immer (`bauteil_schleife.IMMER`);
   misst auf dem Modell OHNE alte Teile (Bau mit `OHNE_LUECKEN=1`), Generator `bauteile.luecken_aus_json` (letzter Bauschritt), Kurzkette Zeile
   `KURZKETTE LUECKEN`, Feld `luecken`, fehlendes JSON = `KURZKETTE AUSGABE FEHLT`.
+- KOERPER statt Keil (Nutzer 08.12.: Treppendach ist ein Gebaeudeteil, der 4-Flaechen-Keil 1,5 x 1,7 x 0,15 m war nur die gemalte Kante):
+  `bauteile.koerper_aus_kanten` - Kanten bestimmen die sichtbare Flaeche, je Kantenprobe (0,25 m) naechster Modellflaechenpunkt + Lot nach unten
+  (<= 3 m, 0,1 m eingebunden) = Rueck-/Unterseite, konvexe Huelle (wasserdicht), Mindestmass 0,8 mm H0; Tor zusaetzlich FLAECHENRAND-Probe (neue
+  Modellkanten des Koerpers tragen Fotokante haeufiger als +-6 px daneben, Mehrheit der Fotos). STL je Koerper in `<audit>/luecken_teile/` (mm, 1:87).
 - Grenzen (als Befund gemeldet, nie gebaut): einzelne Linie ohne zweite verbundene Kante, nicht-konvexe/gekruemmte Teile (Huelle -> Tor rot),
   Flaechen ohne Kantenkontrast, Teile ohne Anker am Modell. Kandidaten-Kisten koennen sich ueberlappen (je Kiste gegen das Modell ohne Teile gemessen).
 - 08.12. · Synthetik (Anschlussdach, Fahrdraht, 2 Nullstellen) → ✓ · Kandidat nur aus unerklaerten Kanten (ohne Fleck), gebaut Klasse dach, F1 0,668 ->

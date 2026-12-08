@@ -569,7 +569,7 @@ def luecken_kurz(A, t0):
              befunde={a: sum(b.get("art") == a for b in bf) for a in sorted({b.get("art") for b in bf})}, eingang=J.get("eingang"))
     L["zeile"] = (f"LUECKEN: {len(L['gebaut'])} gebaut {L['gebaut']}, Befunde {L['befunde']}, Nullkontrolle {nk.get('auswertbar')}/{nk.get('stellen')} "
                   f"Schein {nk.get('schein')}, Kameras {(J.get('kameras') or {}).get('geladen')} von {(J.get('kameras') or {}).get('registriert')}")
-    w = [f"LUECKE {b.get('art')} {b.get('mitte', '')}: {str(b.get('grund') or '')[:160]}" for b in bf if b.get("art") in ("luecke_unsicher", "luecken_nullkontrolle")]
+    w = [f"LUECKE {b.get('art')} {b.get('mitte', '')}: {str(b.get('grund') or '')[:160]}" for b in bf if b.get("art") in ("luecke_unsicher", "luecke_baubar", "luecken_nullkontrolle")]
     return w, L
 
 

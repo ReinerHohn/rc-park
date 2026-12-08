@@ -15,6 +15,7 @@ import sys, os, json, math, tempfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import luecken_aus_kanten as LK
+LK.BAUEN = True                      # Test prueft den Bauweg; in der Kette Standard aus (RCPARK_LUECKEN_BAUEN)
 import verbindung_kanten as VK
 import test_abweichungsfinder as TA
 import test_abweichung_anbaudach as TD

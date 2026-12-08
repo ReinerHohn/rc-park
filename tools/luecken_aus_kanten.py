@@ -46,7 +46,11 @@ KISTE_MAX_M = 6.0         # groessere Buendel werden in Zellen geteilt
 ZELLE_M = 3.0
 FLECK_RAND = 1.5          # Kiste um einen Finder-Fleck (wie kamera_zeugen_1208 / verbindung_modellpx_1208)
 FLECK_NAEHE_M = 1.5       # Fleck 'mit Kantenpunkten', wenn unerklaerte Punkte so nah liegen
-MAX_KISTEN = int(os.environ.get("RCPARK_LUECKEN_KISTEN", "4"))   # Laufzeit: je Kiste ~2-4 min mit allen Kameras
+MAX_KISTEN = int(os.environ.get("RCPARK_LUECKEN_KISTEN", "2"))   # Laufzeit: je Kiste 3-17 min mit allen Kameras (Probelauf 08.12.: 5 Kisten 41 min)
+# 08.12.2026 Probelauf Schwabentor: K3 bestand ALLE Tore (Quote 0,71-0,78, F1 besser 40/53, Flaechenrand 43/47, Nullkontrolle 0) - im Bild ist es der
+# Fahrdraht-Ausleger an der Nordwand (Fremdobjekt mit echten Kanten). Darum baut die Stufe nur mit RCPARK_LUECKEN_BAUEN=1; sonst 'baubar' + Befund
+# 'luecke_baubar' (Bild ansehen), bis ein Fremdobjekt-Test (Ausleger/Lampe/Draht vor der Wand) existiert.
+BAUEN = os.environ.get("RCPARK_LUECKEN_BAUEN", "0") == "1"
 N_NULL = 2                # Nullkontrolle: so viele Stellen je Lauf (Auftrag 08.12.: mindestens 2)
 NULL_ABSTAND_M = 4.0
 NULL_RAND_M = 0.5        # Nullstelle: kein unerklaerter Kantenpunkt in Kiste + so viel Rand
@@ -379,11 +383,11 @@ def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NU
     """Kern der Kettenstufe (ohne Dateien) -> dict(gebaut, befunde, nullkontrolle, kandidaten, eingang)."""
     t0 = time.time(); _, ray_fuer = VK.ray_cache(mesh); baum = oberflaeche_baum(mesh)
     K, ohne, info = kandidaten(mesh, sweep, befunde, baum)
-    for q in auch_bei or []:                                                 # Diagnose (Probelauf, nicht in der Kette): Kandidat an einer genannten Stelle mitpruefen
-        if not K: break
-        q = np.asarray(q, float); j = int(np.argmin([0.0 if ((q >= k["kasten"][0]) & (q <= k["kasten"][1])).all() else np.linalg.norm(np.mean(k["kasten"], 0) - q) for k in K]))
-        if j >= max_kisten: K.insert(max_kisten, K.pop(j)); max_kisten += 1
-        log(f"AUCH_BEI {q.tolist()}: Kandidat {K[min(j, max_kisten - 1)]['quelle']} wird geprueft")
+    for q in auch_bei or []:                                                 # Diagnose (Probelauf, nicht in der Kette): Kiste um eine genannte Stelle mitpruefen
+        q = np.asarray(q, float)
+        K.insert(max_kisten, dict(kasten=VK.kasten_aus_fleck(dict(mitte=q.tolist()), FLECK_RAND), art="diagnose", rang=0.0, punkte=0,
+                                  quelle=f"Diagnose-Stelle {q.tolist()} (--auch_bei, Probelauf)")); max_kisten += 1
+        log(f"AUCH_BEI {q.tolist()}: Kiste {np.round(K[max_kisten - 1]['kasten'], 2).tolist()} wird zusaetzlich geprueft")
     log(f"EINGANG: {info} -> {len(K)} Kandidaten-Kisten, {len(ohne)} Buendel ohne Anker; geprueft werden {min(len(K), max_kisten)}")
     NK = null_kisten(mesh, kams, ray_fuer, K[:max_kisten], sweep, baum[0], n_null)
     log(f"NULLKONTROLLE: {len(NK)} Stellen: {[n['quelle'] + ' (' + str(n['kameras']) + ' Kameras)' for n in NK]}")
@@ -412,6 +416,11 @@ def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NU
             tm.apply_translation(-np.asarray(verschiebung, float)); tm.apply_scale(1000.0 / massstab)
             r["stl"] = os.path.join(stl_dir, f"{r['name']}_{r['entscheidung']}_1-{massstab:.0f}.stl"); tm.export(r["stl"])
             log(f"  Koerper-STL {r['stl']} (wasserdicht {tm.is_watertight}, {(r.get('koerper') or {}).get('masse_mm_h0')} mm)")
+        if r["entscheidung"] == "gebaut" and not BAUEN:
+            r["entscheidung"] = "baubar"
+            befunde_out.append(dict(art="luecke_baubar", mitte=np.mean(np.array(r["kasten"]), 0).round(2).tolist(), kasten=r["kasten"], eingang=k["quelle"],
+                                    klasse=r.get("klasse"), koerper=r.get("koerper"), stl=r.get("stl"), grund=r.get("grund"),
+                                    hinweis="alle Tore bestanden, aber NICHT gebaut (RCPARK_LUECKEN_BAUEN != 1): Bild ansehen - Fremdobjekt (Ausleger/Lampe) moeglich"))
         if r["entscheidung"] == "gebaut":
             gebaut.append(dict(name=r["name"], klasse=r["klasse"], kasten=r["kasten"], punkte=r["punkte"], gestalt_quelle=r["gestalt_quelle"], element=r["element"],
                                volumen_m3=r["volumen_m3"], dicke_m=r["dicke_m"], segmente=r["segmente"], koerper=r.get("koerper"), stl=r.get("stl")))
@@ -485,7 +494,7 @@ def main(argv=None):
     for b in R["gebaut"]: b["punkte"] = (np.array(b["punkte"]) - np.array(versch)).round(4).tolist()      # Generatorrahmen
     erg.update(R); json.dump(erg, open(pj, "w"), indent=1, ensure_ascii=False, default=float)
     nk = R["nullkontrolle"]; n_ = lambda art: sum(b["art"] == art for b in R["befunde"])
-    print(f"LUECKEN: {len(R['gebaut'])} gebaut, {n_('luecke_unsicher')} unsicher, {n_('luecke_nicht_belegt')} nicht belegt, {n_('luecke_nicht_geprueft')} nicht geprueft, "
+    print(f"LUECKEN: {len(R['gebaut'])} gebaut, {n_('luecke_baubar')} baubar (Bauen aus), {n_('luecke_unsicher')} unsicher, {n_('luecke_nicht_belegt')} nicht belegt, {n_('luecke_nicht_geprueft')} nicht geprueft, "
           f"{n_('unerklaert_ohne_anker')} ohne Anker; Nullkontrolle {nk['auswertbar']}/{nk['stellen']} auswertbar, {nk['schein']} Schein-Kandidaten -> {pj} ({R['laufzeit_s']} s)", flush=True)
     for b in R["befunde"][:20]: print(f"LUECKEN BEFUND {b['art']}: {b.get('mitte', '')} {b.get('grund', '')}"[:400], flush=True)
     if not R["kandidaten"]: return 3
