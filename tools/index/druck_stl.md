@@ -1,4 +1,4 @@
-# Werkzeuge: druck_stl (43)
+# Werkzeuge: druck_stl (44)
 - `tools/abgeschaltete_teile.py` [-] abgeschaltete_teile.py - listet Schluessel in objekt.json, die ein Teil abgeschaltet/verworfen haben (Muster *_verworfen, deaktiv*, abgeschaltet). Anlass 12.11.: 'stirn_verworfen' 
 - `tools/bambu_slice.py` [-] bambu_slice.py - STL -> .gcode.3mf fuer den Bambu P1S ueber die Kommandozeile von Bambu Studio (Register CB, Lehre 2026-11-03). Loest die Vererbung ('inherits') der System-Profile 
 - `tools/bausatz.sh` [sh] bausatz.sh <objekt> <masken (relief/a_putz.npz,relief/b_putz.npz)> [WAND_MM=2.4] [SPIEL_MM=0.3] [BAUART=tasche|einsatz] [INNEN_MM=1.0] - Bausatz fuer ZWEI Drucker in einem Lauf (17
@@ -20,6 +20,7 @@
 - `tools/handy_teilmodell.py` [-] handy_teilmodell.py <db> <bilder> <vorbereitet.json> <aus-ordner> [--threads 12]
 - `tools/handy_teilmodell_nachlauf.sh` [sh] handy_teilmodell_nachlauf.sh - parallele Nachtstufe: Teilmodell-Mapper NUR aus den Handyfotos (Bruecke/Treppe/Unterdurchgang, die nicht per PnP ins Hauptnetz kamen), dann Einpassen
 - `tools/huellen_stl.py` [gen] Huellen-npz (objekte_huellen.py / objekte_schnitzen.py) -> STL: Gesamt und je Objekt. Aufruf: python -I tools/huellen_stl.py IN.npz AUSVERZ
+- `tools/kette_urteil.py` [-] kette_urteil.py - EIN URTEIL JE AENDERUNG (08.12.2026, Methoden-Review Lauf 3 Schritt 2, Doku/projekt/pipeline/methoden_review_20261208.md). WARUM (Rueckblick Doku/projekt/pipeline
 - `tools/llm_urteil_auswerten.py` [-] llm_urteil_auswerten.py - sammelt Urteile unabhaengiger Beurteiler (<lauf>/urteile/<beurteiler>/<Pnn>.json {"urteil":"links|rechts|gleich","grund":..}), entschluesselt mit _schlues
 - `tools/lose_teile.py` [gen] lose_teile.py - Druck-Check 'EIN Koerper, kein Splitter': jedes lose Teil eines Generator-STL MELDEN (nie still loeschen) - Lage in Modellmetern, Groesse im Druck, Luecke zum Haupt
 - `tools/mesh_druckbar.py` [gen] mesh_druckbar.py — beliebiges (auch GEKAUFTES, nicht-druckfertiges) Mesh → druckbarer Solid.

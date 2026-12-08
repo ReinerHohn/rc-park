@@ -17,6 +17,11 @@ gleich, WARNUNG nennt die Dateien; tools/merge_blocker.relevanz), Bauweise x >= 
 (07.12. TOR125/126: tools/bestenliste_tor.py, neues STL gegen Bestenliste + Stand mit allen Fotokameras - 'geerbt' gibt es dort nicht),
 Handvergleich gelaufen (referenz_hand), Dauer <= --ziel_min (sonst WARNUNG 'zu langsam' - Ziel, kein Sperrgrund: Generator allein
 braucht 8-10 min, Messung 30.11.; eine Dauer-Sperre haette jeden Langlauf blockiert). Ergebnis: <aus>/kurzkette_ergebnis.json und <wurzel>/ergebnisse/<commit>.json.
+(6) 08.12.2026 (Methoden-Review Lauf 3): Stufe abweichungsfinder_liste (finder_liste: fester Fotosatz <repo>/modelle/<ziel>/bestand/finder_fotosatz.json,
+Buchung >= 7500 MB RAM / 1800 MiB GPU, nur lauf ohne Fliessband, RCPARK_KURZKETTE_FINDER=0 schaltet ab) -> audit/abweichungen_liste.json = ARBEITSLISTE,
+kein Rueckschritt-Kriterium (ROT nur 'VERALTETE FLECKENLISTE', stl_sha1 != STL der Kette); danach tools/kette_urteil.py -> <aus>/urteil.json + urteil.md
+(Ampel NEU/GEERBT/BESSER/GLEICH je Region/Bauteil, reine Ausgabe).
+  kurzkette.py finder_plan <kurz_dir> -> Trockenlauf: Finder-Befehl + Buchungspruefung, rechnet nichts.
   kurzkette.py lauf [--ziel schwabentor-1122] [--stand DIR] [--repo R] [--fotos 3] [--stufen m1,m2] [--wurzel W] [--ziel_min 10]   (als Job, Skill langer-job)
   kurzkette.py sperre <repo>    -> rc 0: gruenes Ergebnis zum HEAD (und tools/ sauber), sonst rc 8 'KURZKETTE SPERRE: ...'. Ohne Ergebnis zum HEAD zaehlt das des
                                    juengsten Vorfahren mit Ergebnis, wenn dazwischen nur Pfade ohne Kettenbezug liegen (05.12., Zeile nennt sie).
@@ -29,7 +34,7 @@ STUFENLISTE (07.12.2026 TOR124): lauf leitet sie SELBST ab (stufen_ableiten): St
                                    den Basislauf (HEAD; ein gruenes Ergebnis zum HEAD mit gleichem Stand/Fotos wird wiederverwendet), Zweig mit Rueckschritt faellt raus
 rc lauf: 0 GRUEN, 5 ROT (Liste), 2 verweigert (Stand/Platz/Kette laeuft), 1 Absturz.
 """
-import os, re, sys, json, time, shutil, argparse, subprocess
+import os, re, sys, json, time, shutil, hashlib, argparse, subprocess
 
 T = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(T); sys.path.insert(0, T)
 import bauteil_schleife as BS
@@ -322,7 +327,8 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     with open(os.path.join(aus, "kurzkette.log"), "w") as L: rk = subprocess.run(cmd, cwd=R, stdout=L, stderr=subprocess.STDOUT, env=env).returncode
     t_k = round(time.time() - t_k)
     ctx = dict(ziel=ziel, stand=stand, repo=repo, fotos=fotos, wurzel=wurzel, ziel_min=ziel_min, t0=t0, rot=rot, C0=C0, SM=SM, P=P, BT_stand=BT_stand, aus=aus, bz=bz,
-               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env)
+               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env,
+               finder_liste=not getrennt and os.environ.get("RCPARK_KURZKETTE_FINDER", "1") != "0")     # Sammel/Fliessband: kein Finder (7,4 GB neben dem naechsten Bau)
     return ctx if getrennt else auswerten(ctx)
 
 
@@ -411,6 +417,63 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
     return [f"BESTENLISTE-TOR KEIN URTEIL (rc {rc}, {aus}/bestenliste_tor.json, Log kurzkette.log) - Rueckschritt gegen den besten Stand ungeprueft"], info
 
 
+# 08.12.2026 Methoden-Review Lauf 3 (Doku/projekt/pipeline/finder_rueckblick_1208.md): FINDER ALS ARBEITSLISTE - KEIN Rueckschritt-Tor (0 von 3 ueber dem
+# Rauschband, 2 cm Lage = 23 % neue Flecken). Fester Fotosatz aus <repo>/modelle/<ziel>/bestand/finder_fotosatz.json (kamera_liste), Messung 08.12.:
+# 160 Kameras 241-263 s, Speicherspitze 7,4 GB (mit 4500 MB Buchung Auslagerung, bis 2x so lang) -> Buchung des Kurzketten-Jobs pruefen.
+FINDER_RAM_MB, FINDER_GPU_MB = 7500, 1800
+FINDER_FOTOSATZ = os.path.join("bestand", "finder_fotosatz.json")
+
+
+def finder_cmd(ctx, fotosatz):
+    R, ziel = ctx["R"], ctx["ziel"]; w = os.path.join(R, "tools", "abweichungsfinder.py")
+    return [PY, "-W", "ignore", "-I", w if os.path.exists(w) else os.path.join(T, "abweichungsfinder.py"), os.path.join(R, "modelle", ziel, "objekt.json"),
+            "--stl", ctx["stl"], "--name", "liste", "--aus", os.path.join(ctx["aus"], "finder"), "--kameras", "0", "--kameras_wie", fotosatz, "--bilder", "30"] \
+        + (["--daten", ctx["P"]["daten"]] if (ctx.get("P") or {}).get("daten") else [])
+
+
+def finder_liste(ctx, lauf_fn=None, trocken=False):
+    """STUFE abweichungsfinder_liste (nach der Bauphase, reine Arbeitsliste): Finder auf das STL DIESES Kurzlaufs mit FESTEM Fotosatz -> <R>/modelle/<ziel>/audit/
+    abweichungen_liste.json (+ fotosatz, fotosatz_sha1). Die alte Kopie audit/abweichungen.json (stl_sha1 eines Repo-Stands) wird NICHT benutzt.
+    -> (rot, info). ROT nur 'VERALTETE FLECKENLISTE' (stl_sha1 der Liste != STL der Kette). Kein Fotosatz / Buchung zu klein / Finder-rc != 0 -> laute Zeile, kein Rot."""
+    ziel = ctx["ziel"]; fs = os.path.join(ctx["repo"], "modelle", ziel, FINDER_FOTOSATZ); env = ctx.get("env") or os.environ
+    if not os.path.exists(fs): return [], dict(zeile=f"FINDER-LISTE NICHT GELAUFEN: fester Fotosatz fehlt ({fs})")
+    fs_sha = hashlib.sha1(open(fs, "rb").read()).hexdigest()[:16]; cmd = finder_cmd(ctx, fs)
+    if env.get("RCPARK_JOB"):
+        ram, gpu = int(env.get("RCPARK_RAM_MB") or 0), int(env.get("RCPARK_GPU_MB") or 0)
+        if ram < FINDER_RAM_MB or gpu < FINDER_GPU_MB:
+            return [], dict(zeile=f"FINDER-LISTE NICHT GELAUFEN: Buchung des Jobs RAM {ram}/GPU {gpu} MB < Bedarf {FINDER_RAM_MB}/{FINDER_GPU_MB} "
+                                  f"(Kurzkette mit JOB_RAM_MB>={FINDER_RAM_MB} JOB_GPU_MB>={FINDER_GPU_MB} starten)", fotosatz=fs, fotosatz_sha1=fs_sha)
+    if trocken: return [], dict(zeile="FINDER-LISTE PLAN: " + " ".join(cmd), cmd=cmd, fotosatz=fs, fotosatz_sha1=fs_sha)
+    t = time.time(); aus = os.path.join(ctx["aus"], "finder")
+    if lauf_fn: rc = lauf_fn(cmd, aus)
+    else:
+        with open(os.path.join(ctx["aus"], "kurzkette.log"), "a") as L:
+            L.write(f"\n[{time.strftime('%H:%M:%S')}] abweichungsfinder_liste: {' '.join(cmd)}\n"); L.flush()
+            try: rc = subprocess.run(cmd, cwd=ctx["R"], stdout=L, stderr=subprocess.STDOUT, env=env, timeout=3600).returncode
+            except subprocess.TimeoutExpired: rc = -9
+    info = dict(rc=rc, sekunden=round(time.time() - t), fotosatz=fs, fotosatz_sha1=fs_sha)
+    J = _lade(os.path.join(aus, "liste", "abweichungen.json"))
+    if rc != 0 or not J: info["zeile"] = f"FINDER-LISTE KEINE (rc {rc}, {aus}/liste, Log kurzkette.log) - Arbeitsliste fehlt"; return [], info
+    J.update(fotosatz=fs, fotosatz_sha1=fs_sha)
+    ziel_j = os.path.join(ctx["R"], "modelle", ziel, "audit", "abweichungen_liste.json"); os.makedirs(os.path.dirname(ziel_j), exist_ok=True)
+    json.dump(J, open(ziel_j, "w"), indent=1, ensure_ascii=False)
+    s = hashlib.sha1(open(ctx["stl"], "rb").read()).hexdigest()[:16]
+    info.update(json=ziel_j, stl_sha1=s, n=len(J.get("befunde") or []), summe=round(sum(float(b.get("schwere") or 0) for b in J.get("befunde") or []), 3))
+    if str(J.get("stl_sha1") or "")[:16] != s:
+        info["zeile"] = f"VERALTETE FLECKENLISTE: stl_sha1 {J.get('stl_sha1')} != STL der Kette {s}"
+        return [f"VERALTETE FLECKENLISTE: {ziel_j} stl_sha1 {J.get('stl_sha1')} != STL der Kette {s} ({ctx['stl']})"], info
+    info["zeile"] = f"FINDER-ARBEITSLISTE: {info['n']} Flecken, Summe Schwere {info['summe']}, Fotosatz {fs_sha}, STL {s}, {info['sekunden']} s -> {ziel_j}"
+    return [], info
+
+
+def urteil_schreiben(ctx):
+    """08.12.2026 EIN URTEIL JE AENDERUNG (tools/kette_urteil.py): reine Ausgabe <aus>/urteil.json + urteil.md nach dem Ergebnis; aendert E/rot nicht. -> Zeile."""
+    try:
+        import kette_urteil as KU
+        U = KU.urteil(ctx["aus"], stl=ctx.get("stl")); KU.schreiben(U, ctx["aus"]); return U["zeile"]
+    except Exception as e: return f"URTEIL FEHLER {type(e).__name__}: {e} (tools/kette_urteil.py; Ergebnis unberuehrt)"
+
+
 def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None):
     """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
     stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
@@ -455,6 +518,9 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None):
         if nr: rot.append(f"BESTAND RUECKSCHRITT NEU (nicht schon im Stand): " + "; ".join(nr)[:400])
     BL_rot, BL = (besten_fn or bestenliste_pruefung)(ctx)                        # 07.12.2026 TOR125/126: gegen den BESTEN Stand, nicht nur den geerbten
     rot += BL_rot
+    FL = None
+    if ctx.get("finder_liste"):                                                  # 08.12.2026: Finder als Arbeitsliste (nur lauf(), Tests ohne den Schalter)
+        FL_rot, FL = finder_liste(ctx); rot += FL_rot; print(f"KURZKETTE {FL['zeile']}", flush=True)
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
     RI_, ri_fehler = rot_inventar_kurz(ziel, A, P.get("daten") or aus, aus, t0)          # 04.12.2026 M2: Fehler = ROT, nie still
@@ -469,6 +535,7 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None):
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
              rot_inventar=RI_ or dict(zeile=ri_fehler))
+    if FL is not None: E["finder_liste"] = FL
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:
         os.makedirs(os.path.join(wurzel, "ergebnisse"), exist_ok=True); json.dump(E, open(ergebnis_pfad(C0["head"], wurzel), "w"), indent=1, ensure_ascii=False)
@@ -476,6 +543,7 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None):
           f"{BZ.get('x')}/{BZ.get('N')} -> {(BW or {}).get('x')}/{(BW or {}).get('N')}" + ("".join(f"\n  ROT: {r}" for r in rot)) + ("".join(f"\n  WARNUNG: {r}" for r in warn)), flush=True)
     print(f"  {E['rot_inventar']['zeile']}" + (f" (Liste: {RI_['json']})" if RI_ else ""), flush=True)
     print(f"  Ergebnis {aus}/kurzkette_ergebnis.json; veraltete Messstufen (nicht nachgezogen, prueft der volle Lauf): {len(P['veraltet'])}", flush=True)
+    print(f"  {urteil_schreiben(ctx)} (reine Ausgabe {aus}/urteil.md)", flush=True)            # 08.12.2026: EIN Urteil je Aenderung, kein Rot-Kriterium
     return E
 
 
@@ -644,7 +712,7 @@ def sammel(ziel, zweige, stand=None, basis=ROOT, fotos=3, wurzel=WURZEL, ziel_mi
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["lauf", "sperre", "codestand", "sammel", "ableiten"]); ap.add_argument("repo_pos", nargs="?")
+    ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["lauf", "sperre", "codestand", "sammel", "ableiten", "finder_plan"]); ap.add_argument("repo_pos", nargs="?")
     ap.add_argument("--ziel", default="schwabentor-1122"); ap.add_argument("--stand"); ap.add_argument("--repo", default=ROOT)
     ap.add_argument("--fotos", type=int, default=3); ap.add_argument("--stufen", default=""); ap.add_argument("--wurzel", default=WURZEL)
     ap.add_argument("--ziel_min", type=float, default=10.0)
@@ -654,6 +722,11 @@ def main(argv=None):
     ap.add_argument("--zweig", action="append", default=[], help="sammel: name=ref[+ref...], ref = Commit oder Commit@pfad|pfad")
     a = ap.parse_args(argv); repo = os.path.abspath(a.repo_pos or a.repo)
     if a.modus == "codestand": print(json.dumps(codestand(repo))); return 0
+    if a.modus == "finder_plan":       # Trockenlauf der Finder-Stufe auf einem fertigen Kurzlauf (kein Rechnen, keine GPU)
+        d = os.path.abspath(a.repo_pos or "."); E_ = _lade(os.path.join(d, "kurzkette_ergebnis.json")) or {}; z_ = E_.get("ziel") or a.ziel
+        ctx = dict(ziel=z_, aus=d, repo=os.path.abspath(a.repo), R=os.path.join(d, "repo"), stl=os.path.join(d, "repo", "modelle", "stl", f"{z_}_1-87.stl"),
+                   P=dict(daten=os.path.join(d, "daten")), env=dict(os.environ))
+        _, I = finder_liste(ctx, trocken=True); print(I["zeile"], flush=True); return 0
     if a.modus == "sperre":
         rc, t = sperre(repo, a.wurzel); print(t, flush=True); return rc
     if a.modus == "ableiten":          # Trockenlauf: nur die Stufenliste (kein Lauf, keine GPU)

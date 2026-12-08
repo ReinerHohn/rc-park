@@ -39,6 +39,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/RECHERCHE_BRUECKE_UND_PUTZ_2026-11-27.md` (22 kB) Recherche + Plan: Schwabentor-Brücke als Kettenbaustein (Teil A) und Putz/Bruchstein im H0-Druck (Teil B) -> Inhalt `modelle/inhalt/RECHERCHE_BRUECKE_UND_PUTZ_2026-11-27.md` (17 Abschnitte)
 - `modelle/RECHERCHE_PIPELINE_LEHREN_2026-11-23.md` (5 kB) Recherche Pipeline-Lehren (23.11.2026)
 - `modelle/RECHERCHE_RUNDE_ELEMENTE_2026-11-18.md` (2 kB) Recherche 18.11.2026: runde Elemente (Tuermchen, Erker, Rundtuerme, Pfeiler) - Wandbild/Bauplan
+- `modelle/RECHERCHE_STAND_DER_TECHNIK_1208.md` (11 kB) Recherche 08.12.2026: Abweichungsfinder und Linien-Rekonstruktion gegen den Stand der Technik 2024-2026
 - `modelle/RECHERCHE_VERBESSERUNGEN_2026-11-19.md` (23 kB) Recherche: neue Verbesserungen fuer Qualitaet und Tempo (Stand 19./20.11.2026) -> Inhalt `modelle/inhalt/RECHERCHE_VERBESSERUNGEN_2026-11-19.md` (14 Abschnitte)
 - `modelle/RECHERCHE_VERBESSERUNG_2026-11-17.md` (21 kB) Recherche: Verbesserungspotenzial der Methode "Wandbild = Bauplan" gegen den Stand der Technik (17.11.2026) -> Inhalt `modelle/inhalt/RECHERCHE_VERBESSERUNG_2026-11-17.md` (21 Abschnitte)
 - `modelle/RECHERCHE_WER_MACHT_DAS_2026-12-04.md` (11 kB) Recherche "Wer macht das schon?" – Fotos -> druckbares Gebaeudemodell (04.12.2026)

@@ -54,7 +54,7 @@ fi
 case "$*" in *gesamtkette.py*) case "$*" in *--teilbau*) ;; *)
   KK_REPO=$(pwd); for a_ in "$@"; do case "$a_" in /*/tools/gesamtkette.py) KK_REPO=$(dirname "$(dirname "$a_")");; esac; done
   KK_RC=0; KK_T=$(python3 -I "$(dirname "$0")/kurzkette.py" sperre "$KK_REPO") || KK_RC=$?; echo "$KK_T"
-  [ "$KK_RC" = 0 ] || { echo "LANGLAUF GESPERRT (Exit 7): $NAME startet nicht - erst Kurzkette: JOB_RAM_MB=6000 JOB_GPU_MB=2500 bash tools/job_start.sh kurzkette-<x> <log> python3 -I tools/kurzkette.py lauf --repo $KK_REPO"; exit 7; }
+  [ "$KK_RC" = 0 ] || { echo "LANGLAUF GESPERRT (Exit 7): $NAME startet nicht - erst Kurzkette (08.12.: Finder-Arbeitsliste braucht 7500 MB): JOB_RAM_MB=8300 JOB_GPU_MB=2500 bash tools/job_start.sh kurzkette-<x> <log> python3 -I tools/kurzkette.py lauf --repo $KK_REPO"; exit 7; }
   case "$KK_T" in *NOTAUSSTIEG*) { echo "$KK_T" >> "$LOG.notaus"; } 2>/dev/null || true;; esac;;
   esac;;
 esac
