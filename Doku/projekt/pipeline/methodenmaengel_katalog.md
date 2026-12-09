@@ -42,6 +42,7 @@ Laeufe A = kurz_20261208_120747 (int1208b, a0cf9ff3), D = kurz_20261208_162452 (
 - messgeraet_wechsel haengt an `ast.dump` (gleiche Python-Version 3.12.3 in allen Umgebungen; ein Versionswechsel wuerde Fehlalarm geben).
 
 ## Versucht (Quelleintraege)
+- 09.12. W1 · Messpruefer war selbst fehlerhaft: veraltete_kopie/messgeraet_wechsel lasen die Repo-Kopie audit/abweichungen.json (2d89b781) statt finder/liste/abweichungen.json (Fehlalarm MM12/MM13 in 121041/195446/204451: 5 hoch -> 0 hoch, 6 mittel fototor_vergleich/wiederholstreuung bleiben echt); fix_nicht_in_stand verglich Hashes (TOR131 6323553f1 = 9da9f054f in main) -> git cherry; neue Klassen quelle_falsch (MM67) + byte_gleich_bei_codewechsel (MM68) (abweichungen.json in 3 Laeufen inhaltsgleich bei 2 Finder-Staenden) · Test tools/test_methoden_messpruefer.py Abschnitt W1
 - 08.12. · Ein lesender Mehr-Agenten-Review fand die Methodenmaengel nicht, die erst Zaehlen/Hash/git zeigten (Erkenntnis-Register 08.12.) → ✓ Messpruefer + Katalog + Workflow-Pruefer messpruefer · [REZEPT L-MM1] [ERKENNTNISSE §Ein lesender Mehr-Agenten-Review] · offen: Aufruf in kurzkette.py nach jedem Lauf, Detektor stiller Torausfall rc 2
 
 ## Katalog (eine Zeile je Mangel; Quelle der Wahrheit ist das JSON)

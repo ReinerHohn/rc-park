@@ -18,6 +18,8 @@ NUR LESEN UND ZAEHLEN: keine GPU, kein Kettenlauf, kein Schreiben ausser --json.
   bericht_zahl_ungeprueft  Zahlen aus einem Bericht (BAUWEISE x/N, n Stufen, stl_sha1) gegen die Rohdateien der Laeufe; --behauptung datei::a.b==wert
   ressourcen_brach      Platte (Root > 90 %, rcdaten < Bedarf), Platz-/Verweigert-Zeilen im Laufprotokoll, Maschine idle (Last, GPU, keine Buchung)
                         waehrend Befunde offen sind
+  quelle_falsch         Detektor liest falsche/alte Datei: Messpruefer-Quelltext nennt 'abweichungen.json' (Repo-Kopie) ausserhalb von finder_ausgabe()
+  byte_gleich_bei_codewechsel  dieselbe Ergebnisdatei byte-gleich in >= 3 Laeufen, obwohl ihr Werkzeug (Feld werkzeug) in den Laeufen verschieden ist
   unerklaerte_aenderung Generischer Auffaenger: jede Ergebnisgroesse, die sich gegen den Vorlauf um mehr als ihr Rauschband aendert, ohne dass ein
                         Urteil (tools/kette_urteil.py -> <lauf>/urteil.json) eine Ursache nennt
 
@@ -79,6 +81,26 @@ def lauf_lesen(d):
     return dict(name=os.path.basename(d), dir=d, ergebnis=E or {}, audit=audit, repo=repo, logs=logs, start=start, stl=stl, ziel=ziel)
 
 
+def finder_ausgabe(L):
+    """Echte Finder-Ausgabe DIESES Laufs (nicht die getrackte Repo-Kopie audit/abweichungen.json vom 07.12.): <lauf>/finder/liste/abweichungen.json,
+    sonst audit/abweichungen_liste.json; None = der Lauf hat den Finder nicht ausgefuehrt (dann bleibt nur die Kopie als Quelle)."""
+    for p in (os.path.join(L["dir"], "finder", "liste", "abweichungen.json"), os.path.join(L["audit"], "abweichungen_liste.json")):
+        if os.path.isfile(p): return p
+    return None
+
+
+def ergebnis_jsons(L, ordner=None):
+    """Zu pruefende Ergebnis-JSON eines Laufs (Standard: audit/). Hat der Lauf eine echte Finder-Ausgabe, ersetzt sie die Repo-Kopie audit/abweichungen.json."""
+    ordner = ordner or [L["audit"]]; ps = []
+    for od in ordner: ps += sorted(glob.glob(os.path.join(od, "*.json")))
+    fa = finder_ausgabe(L)
+    if fa and L["audit"] in ordner:
+        kopie = os.path.abspath(os.path.join(L["audit"], "abweichungen.json"))
+        ps = [p for p in ps if os.path.abspath(p) != kopie]
+        if fa not in ps: ps.append(fa)
+    return ps
+
+
 _SHA = {}
 
 
@@ -137,8 +159,8 @@ SHA_RE = re.compile(rb'"(stl_sha1|stl_sha)"\s*:\s*"([0-9a-fA-F]{8,64})"')
 
 def d_veraltete_kopie(L, ordner=None):
     out = []; ordner = ordner or [L["audit"], os.path.join(L["dir"], "bestenliste")]
-    for od in ordner:
-        for p in sorted(glob.glob(os.path.join(od, "*.json"))):
+    if True:
+        for p in ergebnis_jsons(L, ordner):
             try:
                 with open(p, "rb") as f: kopf = f.read(1 << 16)
             except OSError: continue
@@ -175,7 +197,7 @@ def code_version(tools_dir, werkzeug, funktion):
 
 def d_messgeraet_wechsel(L):
     out = []; tools_dir = os.path.join(L["repo"], "tools")
-    for p in sorted(glob.glob(os.path.join(L["audit"], "*.json"))):
+    for p in ergebnis_jsons(L):
         try:
             with open(p, "rb") as f: kopf = f.read(4096)
         except OSError: continue
@@ -194,7 +216,7 @@ def d_messgeraet_wechsel(L):
 # ------------------------------------------------------------------ 4 messlatte_bewegt
 def latte(L):
     E = L["ergebnis"]; bw = E.get("bauweise") or {}
-    fv = None; fj = os.path.join(L["audit"], "abweichungen.json")
+    fv = None; fj = finder_ausgabe(L) or os.path.join(L["audit"], "abweichungen.json")
     if os.path.isfile(fj):
         with open(fj, "rb") as f: kopf = f.read(8192)
         m = re.search(rb'"finder_version"\s*:\s*"(\w+)"', kopf); fv = m.group(1).decode() if m else None
@@ -250,6 +272,15 @@ def commit_art(repo, c):
     return ("code" if code else "beleg"), dateien
 
 
+def patch_aequivalent(repo, c, ref):
+    """True, wenn <ref> einen Commit mit gleicher patch-id wie <c> enthaelt (git cherry <ref> <c>: Zeile '- <c>'). Hash-Vergleich allein meldet
+    umgehaengte Fixes (cherry-pick, Rebase, Merge-Neuschreibung) faelschlich als fehlend (MM19: TOR131 6323553f1 steckt als 9da9f054f in main)."""
+    rc, o = _git(repo, "cherry", ref, c)
+    if rc != 0: return False
+    cv = (_git(repo, "rev-parse", c)[1] or "").strip()
+    return any(z.startswith("- ") and z[2:].strip() == cv for z in o.splitlines())
+
+
 def d_fix_nicht_in_stand(repo, fixe, pruefstaende):
     """fixe [(id, commit)], pruefstaende [(name, ref, startzeit|None)]: Lauf-Pruefstand mit Startzeit -> hoch nur, wenn der Fix VOR dem Lauf existierte."""
     out = []
@@ -260,6 +291,7 @@ def d_fix_nicht_in_stand(repo, fixe, pruefstaende):
         for name, ref, start in pruefstaende:
             rc2, _ = _git(repo, "merge-base", "--is-ancestor", c, ref)
             if rc2 == 0: continue
+            if rc2 == 1 and patch_aequivalent(repo, c, ref): continue      # gleicher Patch unter anderem Hash (cherry-pick/Rebase) = im Stand
             if rc2 != 1:
                 out.append(B("fix_nicht_in_stand", "mittel", f"{fid}@{name}", f"nicht pruefbar (git rc {rc2}: Commit oder Stand {ref} fehlt im Repo)", c)); continue
             if start is not None and cz is not None and cz > start: continue       # Fix entstand erst nach dem Lauf
@@ -268,6 +300,51 @@ def d_fix_nicht_in_stand(repo, fixe, pruefstaende):
                          f"{ref[:12]}" + (" - der Lauf mass ohne diesen Fix" if start else "") + (f" [{len(dateien)} Dateien, Code: "
                          f"{', '.join(x for x in dateien if x.endswith(('.py', '.sh', '.js')))[:120]}]" if art == "code" else " [nur Doku/Daten]"),
                          f"git merge-base --is-ancestor {c[:9]} {ref[:12]} -> rc 1"))
+    return out
+
+
+# ------------------------------------------------------------------ 12 quelle_falsch / 13 byte_gleich_bei_codewechsel
+_QUELLEN_AUSNAHME = ("finder_ausgabe", "ergebnis_jsons", "latte")
+
+
+def d_quelle_falsch(quelltext=None):
+    """Detektor liest falsche/alte Datei: die getrackte Repo-Kopie 'abweichungen.json' darf im Messpruefer nur in finder_ausgabe/ergebnis_jsons/latte
+    (dort als Rueckfall bzw. Ausschluss) vorkommen; jede andere Funktion muss ueber finder_ausgabe(L) lesen (MM12/MM13)."""
+    if quelltext is None: quelltext = open(os.path.join(HIER, "methoden_messpruefer.py")).read()
+    out = []
+    for k in ast.parse(quelltext).body:
+        if not isinstance(k, ast.FunctionDef) or k.name in _QUELLEN_AUSNAHME or k.name == "d_quelle_falsch": continue
+        for n in ast.walk(k):
+            if isinstance(n, ast.Constant) and n.value == "abweichungen.json":
+                out.append(B("quelle_falsch", "hoch", f"methoden_messpruefer.{k.name}", f"liest 'abweichungen.json' direkt (Repo-Kopie vom 07.12.) statt finder_ausgabe(L)",
+                             f"Zeile {n.lineno}")); break
+    return out
+
+
+def _sha256_datei(p, ersetze=()):
+    """sha256 der Datei; ersetze = Pfadpraefixe des Laufs, die vorher durch '<LAUF>' ersetzt werden (die Kopien unterscheiden sich nur in Laufpfaden)."""
+    try:
+        with open(p, "rb") as f: b = f.read()
+    except OSError: return None
+    for e in sorted((x for x in ersetze if x), key=len, reverse=True): b = b.replace(e.encode(), b"<LAUF>")
+    return hashlib.sha256(b).hexdigest()
+
+
+def d_byte_gleich_bei_codewechsel(LL, n_min=3):
+    """Dieselbe Ergebnisdatei (Name, Inhalt byte-gleich bis auf die Laufpfade) in >= n_min Laeufen, obwohl das erzeugende Werkzeug (Feld 'werkzeug' im JSON, Datei im repo/
+    des Laufs) sich zwischen diesen Laeufen aendert: die Datei wurde nicht neu erzeugt, sondern mitkopiert (MM12: abweichungen.json 396281 Byte in allen Laeufen)."""
+    grp = {}
+    for L in LL:
+        for p in sorted(glob.glob(os.path.join(L["audit"], "*.json"))):
+            J = _lade(p) if os.path.getsize(p) < 60e6 else None
+            if not isinstance(J, dict) or not J.get("werkzeug"): continue
+            wp = os.path.join(L["repo"], J["werkzeug"]); wh = _sha256_datei(wp) or "fehlt"; fh = _sha256_datei(p, (L["repo"], L["dir"]))
+            if fh: grp.setdefault((os.path.basename(p), fh), []).append((L["name"], wh))
+    out = []
+    for (name, fh), lst in grp.items():
+        if len(lst) >= n_min and len({w for _, w in lst if w != "fehlt"}) > 1:      # "fehlt" (Werkzeug nicht im Repo des Laufs) zaehlt nicht als eigener Stand
+            out.append(B("byte_gleich_bei_codewechsel", "hoch", name, f"byte-gleich in {len(lst)} Laeufen ({fh[:8]}), obwohl das Werkzeug in {len({w for _, w in lst})} Staenden vorliegt "
+                         f"- Datei mitkopiert statt neu erzeugt", "; ".join(f"{a}:{w[:8]}" for a, w in lst)))
     return out
 
 
@@ -506,7 +583,8 @@ def d_unerklaerte_aenderung(vor, nach, band=None):
 
 # ------------------------------------------------------------------ Ablauf
 KLASSEN = ("eingabe_verlust", "veraltete_kopie", "messgeraet_wechsel", "messlatte_bewegt", "fix_nicht_in_stand", "tor_nur_rot", "fehlalarm_inventur",
-           "rauschband_fehlt", "bericht_zahl_ungeprueft", "ressourcen_brach", "unerklaerte_aenderung")
+           "rauschband_fehlt", "bericht_zahl_ungeprueft", "ressourcen_brach", "unerklaerte_aenderung",
+           "quelle_falsch", "byte_gleich_bei_codewechsel")
 
 
 def pruefen(laeufe=(), repo=ROOT, pruefstaende=(), commits=(), befunde=None, zweige=(), basis="origin/main", bericht=None, behauptungen=(),
@@ -519,6 +597,8 @@ def pruefen(laeufe=(), repo=ROOT, pruefstaende=(), commits=(), befunde=None, zwe
         if "tor_nur_rot" in nur: out += d_tor_nur_rot(L)
         if "rauschband_fehlt" in nur: out += d_rauschband_fehlt(L)
     if "messlatte_bewegt" in nur and LL: out += d_messlatte_bewegt(LL)
+    if "byte_gleich_bei_codewechsel" in nur and len(LL) >= 3: out += d_byte_gleich_bei_codewechsel(LL)
+    if "quelle_falsch" in nur and (LL or commits or befunde or zweige or ressourcen or R is not None): out += d_quelle_falsch()
     if "unerklaerte_aenderung" in nur:
         for a, b in zip(LL, LL[1:]): out += d_unerklaerte_aenderung(a, b)
     if "fix_nicht_in_stand" in nur and (commits or befunde):

@@ -1,6 +1,6 @@
 {
  "werkzeug": "tools/methodenmaengel.json",
- "stand": "2026-12-08",
+ "stand": "2026-12-09",
  "hinweis": "Methodenmaengel = Fehler im Messen/Pruefen/Ablauf, die Fehler unbemerkt lassen oder falsch urteilen. detektor: 'methoden_messpruefer:<klasse>' (tools/methoden_messpruefer.py) | Pfad einer bestehenden Pruefung | 'nicht_automatisch' + grund. Test: tools/test_methodenmaengel_abdeckung.py. Neuer Fund: Eintrag hier + Detektor (Skill fehlersucher-luecke / erkenntnis).",
  "ausser_umfang": "Bau-/Geometrieregeln des Lehren-Registers (Formmethodik, z. B. L1-L8, L10, L12-L13, L16-L20, L22, L25-L35, L37, L41-L45, L47-L49, L54-L58) und Technik-Sackgassen aus NICHTS_GEBRACHT sind keine Methodenmaengel im Sinn dieses Katalogs (dort: was nicht ging, nicht: was unbemerkt blieb)",
  "maengel": [
@@ -99,7 +99,7 @@
    "id": "MM12",
    "klasse": "veraltete_kopie",
    "titel": "abweichungen.json in den Kurzketten-Ordnern ist eine Repo-Kopie (stl_sha1 2d89b781) - der Finder (Motor der Methode) laeuft in der Kurzkette nie (nicht in der Automatik)",
-   "beleg": "kurz_20261208_105634/_120747/_162452/_165435 audit/abweichungen.json; methoden_review_20261208.md Korrektur",
+   "beleg": "kurz_20261208_105634/_120747/_162452/_165435 audit/abweichungen.json; methoden_review_20261208.md Korrektur; 09.12. W1: Detektor las die getrackte Kopie audit/abweichungen.json (396281 Byte, stl_sha1 2d89b781) statt finder/liste/abweichungen.json -> Fehlalarm fuer Laeufe mit echter Finder-Ausgabe (121041/195446/204451), jetzt finder_ausgabe(L)",
    "quelle": "methoden_review_20261208",
    "detektor": "methoden_messpruefer:veraltete_kopie"
   },
@@ -107,7 +107,7 @@
    "id": "MM13",
    "klasse": "veraltete_kopie",
    "titel": "Recall 6/11 auf veralteter Finder-Datei gemessen (nicht auf dem Kurzketten-STL)",
-   "beleg": "methoden_review_20261208.md Korrektur 13:30; finder_recall.md",
+   "beleg": "methoden_review_20261208.md Korrektur 13:30; finder_recall.md; 09.12. W1: Detektor las die getrackte Kopie audit/abweichungen.json (396281 Byte, stl_sha1 2d89b781) statt finder/liste/abweichungen.json -> Fehlalarm fuer Laeufe mit echter Finder-Ausgabe (121041/195446/204451), jetzt finder_ausgabe(L)",
    "quelle": "methoden_review_20261208",
    "detektor": "methoden_messpruefer:veraltete_kopie"
   },
@@ -156,8 +156,8 @@
   {
    "id": "MM19",
    "klasse": "fix_nicht_in_stand",
-   "titel": "TOR131-Fix (Code 6323553f1, Beleg 29a69032b) nicht in main und nicht in den Laeufen int1208d/e",
-   "beleg": "befunde_status.json TOR131 Beleg; Rueckblick-Beweis",
+   "titel": "TOR131-Fix (Code 6323553f1 = in main als 9da9f054f, Patch-Aequivalenz; Beleg 29a69032b) nicht in den Laeufen int1208d/e",
+   "beleg": "befunde_status.json TOR131 Beleg; Rueckblick-Beweis; git cherry main 6323553f1 -> '- 6323553f1' (aequivalent), 9da9f054f ist Vorfahr von main (Marke PAAR-GEGENPROBE, Diff 0 Zeilen); Detektor 09.12. W1: patch_aequivalent statt Hash-Vergleich",
    "quelle": "Auftrag 08.12.",
    "detektor": "methoden_messpruefer:fix_nicht_in_stand"
   },
@@ -557,6 +557,22 @@
    "quelle": "Plan-Schleife 09.12. Schritt S3",
    "detektor": "tools/test_abweichung_zuordnung.py",
    "grund": "Element-ID je Dreieck aus Bauschritten des Generators (tools/element_ids.py), Fleckpixel -> Bauteil; Test synthetisch + echtes STL, Nullkontrolle Schwere"
+  },
+  {
+   "id": "MM67",
+   "klasse": "quelle_falsch",
+   "titel": "Detektor liest falsche/alte Datei: veraltete_kopie/messgeraet_wechsel/messlatte_bewegt lasen audit/abweichungen.json (Repo-Kopie 07.12.) statt der Finder-Ausgabe des geprueften Laufs -> Fehlalarme MM12/MM13 in Kurzlaeufen 121041/195446/204451",
+   "beleg": "Methoden-Review 09.12. abends Abschnitt 0 und 4 Schritt 1; kurz_20261209_195446 finder/liste stl_sha1 3531be0c, audit-Kopie 2d89b781",
+   "quelle": "Methoden-Review 09.12., Plan W1",
+   "detektor": "methoden_messpruefer:quelle_falsch"
+  },
+  {
+   "id": "MM68",
+   "klasse": "byte_gleich_bei_codewechsel",
+   "titel": "Ergebnisdatei byte-gleich ueber N Laeufe bei geaendertem Code: audit/abweichungen.json 396281 Byte in allen Laeufen, obwohl abweichungsfinder.py zwischen den Laeufen wechselte (mitkopiert, nicht neu erzeugt)",
+   "beleg": "Methoden-Review 09.12. abends; kurz_20261209_121041/195446/204451 audit/abweichungen.json sha identisch, finder_version 4353a99f vs a5f65388 im Code",
+   "quelle": "Methoden-Review 09.12., Plan W1",
+   "detektor": "methoden_messpruefer:byte_gleich_bei_codewechsel"
   }
  ]
 }

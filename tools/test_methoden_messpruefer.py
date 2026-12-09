@@ -147,9 +147,46 @@ def main():
         pruef_klasse("unerklaerte_aenderung", dict(laeufe=[a1, a2]), dict(laeufe=[n1, n2]))
         e2 = lauf(T, f"uae2_kurz_{jetzt}", neu=56, urteil=dict(GUT_URTEIL, bauteile=dict(zeilen=[dict(ampel="NEU", id="fenster f03", grund="vektor -> WEG")])))
         ok(not M.d_unerklaerte_aenderung(M.lauf_lesen(a1), M.lauf_lesen(e2)), "unerklaerte_aenderung: vom Urteil erklaerte Aenderung trotzdem gemeldet")
+        # 12 W1 (09.12.): Detektoren lesen die ECHTE Finder-Ausgabe des Laufs, nicht die Repo-Kopie audit/abweichungen.json
+        fa = lauf(T, f"fa_kurz_{jetzt}", sha="2d89b781fe4d17d6", fv_json="9abff42e2d5d", fv_code="4353a99f5539")      # Kopie alt (Repo 07.12.)
+        os.makedirs(os.path.join(fa, "finder", "liste"))
+        echt = hashlib.sha1(b"solid a\nendsolid a\n").hexdigest()[:16]
+        json.dump(dict(werkzeug="tools/abweichungsfinder.py", finder_version="4353a99f5539", stl_sha1=echt), open(os.path.join(fa, "finder", "liste", "abweichungen.json"), "w"))
+        ok(not M.pruefen(laeufe=[fa], nur={"veraltete_kopie", "messgeraet_wechsel"}), "W1: Lauf mit echter Finder-Ausgabe (sha/Version passen) trotz alter Repo-Kopie gemeldet")
+        fb = lauf(T, f"fb_kurz_{jetzt}", sha="2d89b781fe4d17d6", fv_json="9abff42e2d5d", fv_code="4353a99f5539"); os.makedirs(os.path.join(fb, "finder", "liste"))
+        json.dump(dict(werkzeug="tools/abweichungsfinder.py", finder_version="4353a99f5539", stl_sha1="2d89b781fe4d17d6"), open(os.path.join(fb, "finder", "liste", "abweichungen.json"), "w"))
+        ok(any(x["klasse"] == "veraltete_kopie" and x["ort"].endswith(":abweichungen.json") for x in M.pruefen(laeufe=[fb], nur={"veraltete_kopie"})),
+           "W1 Nullkontrolle: ECHTER Altstand in der Finder-Ausgabe muss weiter gemeldet werden")
+        fc = lauf(T, f"fc_kurz_{jetzt}", fv_json="1111", fv_code="4353a99f5539"); os.makedirs(os.path.join(fc, "finder", "liste"))
+        json.dump(dict(werkzeug="tools/abweichungsfinder.py", finder_version="1111", stl_sha1=echt), open(os.path.join(fc, "finder", "liste", "abweichungen.json"), "w"))
+        ok(any(x["klasse"] == "messgeraet_wechsel" for x in M.pruefen(laeufe=[fc], nur={"messgeraet_wechsel"})), "W1 Nullkontrolle: falsche finder_version der Finder-Ausgabe muss gemeldet werden")
+        # W1 fix_nicht_in_stand: gleicher Patch unter anderem Hash (cherry-pick) = im Stand; abweichender Patch bleibt gemeldet
+        git(r, "checkout", "-q", "main"); git(r, "cherry-pick", G["fix"]); git(r, "checkout", "-qb", "fix2", G["basis"])
+        fix2 = G["commit"]("tools/w.py", "print(7)\n", "fix(w)")
+        git(r, "checkout", "-q", "main")
+        ok(git(r, "rev-parse", "main") != G["fix"] and subprocess.run(["git", "-C", r, "merge-base", "--is-ancestor", G["fix"], "main"]).returncode == 1, "W1 Aufbau: Fix darf kein Vorfahr, nur Patch-Aequivalent sein")
+        ok(not M.pruefen(repo=r, pruefstaende=["main"], commits=[("FIX1", G["fix"])], nur={"fix_nicht_in_stand"}), "W1: cherry-picked Fix (anderer Hash, gleicher Patch) als fehlend gemeldet")
+        ok(M.pruefen(repo=r, pruefstaende=["main"], commits=[("FIX2", fix2)], nur={"fix_nicht_in_stand"}), "W1 Nullkontrolle: echt fehlender Fix wird nicht mehr gemeldet")
+        # 12 quelle_falsch (statisch) und 13 byte_gleich_bei_codewechsel
+        ok(not M.d_quelle_falsch(), "quelle_falsch: der Messpruefer selbst liest die Repo-Kopie direkt")
+        ok(M.d_quelle_falsch("def d_x(L):\n    return open(os.path.join(L['audit'], 'abweichungen.json'))\n") and not M.d_quelle_falsch("def d_x(L):\n    return finder_ausgabe(L)\n"),
+           "quelle_falsch: Attrappe/Nullkontrolle")
+        bg = []
+        for i, fv in enumerate(("a", "a", "b")):
+            d = lauf(T, f"bg{i}_kurz_{jetzt}", fv_json="x", fv_code=fv, sha="2d89b781fe4d17d6"); bg.append(d)
+        ok(M.pruefen(laeufe=bg, nur={"byte_gleich_bei_codewechsel"}), "byte_gleich_bei_codewechsel: gleiche Datei, Werkzeug 2 Staende -> Befund erwartet")
+        ok(not M.pruefen(laeufe=bg[:2], nur={"byte_gleich_bei_codewechsel"}) and not M.pruefen(laeufe=[bg[0], bg[1], bg[0]], nur={"byte_gleich_bei_codewechsel"}),
+           "byte_gleich_bei_codewechsel: Nullkontrolle (< 3 Laeufe bzw. gleiches Werkzeug) gemeldet")
+        # W1 echte Laeufe (nur wenn vorhanden): gueltig gemessen, keine Fehlalarme MM12/MM13 aus der Repo-Kopie
+        RB = "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122"
+        echte = [os.path.join(RB, k) for k in ("kurz_20261209_121041", "kurz_20261209_195446", "kurz_20261209_204451") if os.path.isdir(os.path.join(RB, k, "finder", "liste"))]
+        for d in echte:
+            bf = M.pruefen(laeufe=[d], nur={"veraltete_kopie", "messgeraet_wechsel"})
+            ok(not [x for x in bf if x["ort"].endswith(":abweichungen.json")], f"W1 echter Lauf {os.path.basename(d)}: abweichungen.json gemeldet {[M.zeile(x)[:120] for x in bf][:2]}")
+        print(f"  W1 echte Laeufe geprueft: {len(echte)}")
         # Vollstaendigkeit: jede Klasse hat hier eine Attrappe
         ok(set(M.KLASSEN) == {"eingabe_verlust", "veraltete_kopie", "messgeraet_wechsel", "messlatte_bewegt", "fix_nicht_in_stand", "tor_nur_rot", "fehlalarm_inventur",
-                              "rauschband_fehlt", "bericht_zahl_ungeprueft", "ressourcen_brach", "unerklaerte_aenderung"}, "neue Klasse ohne Attrappe im Test")
+                              "rauschband_fehlt", "bericht_zahl_ungeprueft", "ressourcen_brach", "unerklaerte_aenderung", "quelle_falsch", "byte_gleich_bei_codewechsel"}, "neue Klasse ohne Attrappe im Test")
         # CLI: rc 1 bei 'hoch', JSON geschrieben
         aus = os.path.join(T, "m.json")
         rc = M.main(["--lauf", os.path.join(T, f"vk_kurz_{jetzt}"), "--nur", "veraltete_kopie", "--json", aus])
