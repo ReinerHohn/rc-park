@@ -1915,6 +1915,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "KET148",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "GPU kurzkette.py: GPU-Wache 09.12. 12:46 rcpark-kurz-int1209f rechnet auf 5 CPU-Kernen ohne GPU (Bauteil-Stufen der Kurzkette), Werkzeug auf GPU umstellen oder mit Messung 'nicht portierbar' belegen",
+   "erstellt": "2026-12-09T12:48+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
