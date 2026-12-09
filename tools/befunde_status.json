@@ -1249,12 +1249,13 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206b: Galerie f00_vb0 'keine Konsolen' (Vorlauf 6 Konsolen), EINGANG punkte_zwischen NICHT GEMESSEN",
    "erstellt": "2026-12-06T15:10+01:00",
-   "status": "geduldet",
-   "beleg": "Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
+   "status": "gebaut",
+   "beleg": "Lauf kurz_20261209_121041 (main a9ce7f5e5, fairer Bestand): audit/ebenen_masse.json f00_vb0/konsolen anzahl 6 (Abstand 1,54 m, Streuung 0,138, 7 Eingaenge) = Vorlauf vor main1206b 6; elemente 'Vorbau f00 ... 6 Konsolen, 3 Pfosten, 6 Streben'; bestand_tor eingang f00_vb0:punkte_zwischen 41332 (gemessen). Fix ebenen_masse.konsolenreihe (int-1206c) wirkt.",
    "verlauf": [
     "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
     "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
-    "2026-12-07T10:07+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+    "2026-12-07T10:07+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
+    "2026-12-09T13:34+01:00 geduldet->gebaut Lauf kurz_20261209_121041 (main a9ce7f5e5, fairer Bestand): audit/ebenen_masse.json f00_vb0/konsolen anzahl 6 (Abstand 1,54 m, Streuung 0,138, 7 Eingaenge) = Vorlauf vor main1206b 6; elemente 'Vorbau f00 ... 6 Konsolen, 3 Pfosten, 6 Streben'; bestand_tor eingang f00_vb0:punkte_zwischen 41332 (gemessen). Fix ebenen_masse.konsolenreihe (int-1206c) wirkt."
    ],
    "bis": "2026-12-07",
    "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
@@ -1408,11 +1409,12 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206c endmodell_tor West f03: gesims_f03_z268-279 F1 0.871->0.130, ortsteine_f03_z274-323 0.557->0.093, balkenkopf_f03_z220-224 0.688->0.245, fenster_f03_u11 0.683->0.478, ortsteine_f03_z93-261 0.404->0.328; Ost oben rechts Ortsteine weg (Bild); TOR97/99-Fix (Gesims f03) wirkt im vollen Lauf nicht",
    "erstellt": "2026-12-06T19:08+01:00",
-   "status": "geduldet",
-   "beleg": "Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
+   "status": "offen",
+   "beleg": "Nachmessung 09.12. endmodell_tor auf STL kurz_20261209_121041 (/media/oem/rcdaten/tmp/befunde_1209/endmodell_tor.json): gesims_f03_z268-279 F1 0,102 / ortsteine_f03_z274-323 0,126 / balkenkopf_f03_z220-224 0,318 / fenster_f03_u11_z228-242 0,534 jetzt 'gleich' gegen den (nach Phantom-Belegen neu gesetzten) Bestand; WEITER ROT: ortsteine_f03_z93-261 F1 0,404 -> 0,323 RUECKSCHRITT (praez 0,71, 8 Fotos) - unveraendert seit main1206c (0,328). 'Ost oben rechts Ortsteine weg' nicht nachgemessen. Naechster Schritt: Agent bauteil-runde Ortsteine West f03 z 9-26 (welche Steinlagen fehlen/verschoben, Rueckprojektion je Foto).",
    "verlauf": [
     "2026-12-07T08:26+01:00 offen->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
-    "2026-12-07T10:07+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+    "2026-12-07T10:07+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
+    "2026-12-09T13:37+01:00 geduldet->offen Nachmessung 09.12. endmodell_tor auf STL kurz_20261209_121041 (/media/oem/rcdaten/tmp/befunde_1209/endmodell_tor.json): gesims_f03_z268-279 F1 0,102 / ortsteine_f03_z274-323 0,126 / balkenkopf_f03_z220-224 0,318 / fenster_f03_u11_z228-242 0,534 jetzt 'gleich' gegen den (nach Phantom-Belegen neu gesetzten) Bestand; WEITER ROT: ortsteine_f03_z93-261 F1 0,404 -> 0,323 RUECKSCHRITT (praez 0,71, 8 Fotos) - unveraendert seit main1206c (0,328). 'Ost oben rechts Ortsteine weg' nicht nachgemessen. Naechster Schritt: Agent bauteil-runde Ortsteine West f03 z 9-26 (welche Steinlagen fehlen/verschoben, Rueckprojektion je Foto)."
    ],
    "bis": "2026-12-07",
    "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
@@ -1542,12 +1544,13 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT [schwabentor-1122] BAUTEIL fenster f01 (Sued, u -0.18, z 23.92, 0.87 x 1.25 m) fehlt gegenueber Bestand [verworfen in schlitze_wandbild: zu gross (1.31 m2 > 1.0 m2: Fall des Erkenners)]",
    "erstellt": "2026-12-07T09:58+01:00",
-   "status": "geduldet",
-   "beleg": "Zweig tor119-121-rueckschritte 458a0fbd8: fenster_tiefe_tor Bezug lokale Wand (TOR119), Fasen-Gate max statt min (TOR120); Tests rot->gruen; gepaarte Kurzkette nach main1207c offen",
+   "status": "gebaut",
+   "beleg": "Lauf kurz_20261209_121041: Sued-Fenster f01 u -0,64..0,28 z 23,22..24,57 (0,92x1,35 m, nischen_fenster) in audit/fenster_auto.json + fenster_bau; Bestand f01 u -0,18 z 23,92 0,87x1,25 hat Partner (bauteil_bestand_waechter: fehlt nur f03 West z34.31, nicht f01). Fixes 458a0fbd8 (wand_bezug) + TOR130 fenster_tiefe_tor.eingang.",
    "verlauf": [
     "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
     "2026-12-07T10:27+01:00 geduldet->in_arbeit Zweig tor119-121-rueckschritte 458a0fbd8: fenster_tiefe_tor Bezug lokale Wand (TOR119), Fasen-Gate max statt min (TOR120); Tests rot->gruen; gepaarte Kurzkette nach main1207c offen",
-    "2026-12-07T10:30+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung); Fix in Zweig tor119-121-rueckschritte 458a0fbd8"
+    "2026-12-07T10:30+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung); Fix in Zweig tor119-121-rueckschritte 458a0fbd8",
+    "2026-12-09T13:34+01:00 geduldet->gebaut Lauf kurz_20261209_121041: Sued-Fenster f01 u -0,64..0,28 z 23,22..24,57 (0,92x1,35 m, nischen_fenster) in audit/fenster_auto.json + fenster_bau; Bestand f01 u -0,18 z 23,92 0,87x1,25 hat Partner (bauteil_bestand_waechter: fehlt nur f03 West z34.31, nicht f01). Fixes 458a0fbd8 (wand_bezug) + TOR130 fenster_tiefe_tor.eingang."
    ],
    "bis": "2026-12-07",
    "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung); Fix in Zweig tor119-121-rueckschritte 458a0fbd8"
@@ -1558,12 +1561,13 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT [schwabentor-1122] oeffnung_bogen_f00 F1 0.332->0.163 (neu in main1207b, nicht in main1206d)",
    "erstellt": "2026-12-07T09:58+01:00",
-   "status": "geduldet",
-   "beleg": "Zweig tor119-121-rueckschritte 458a0fbd8: fenster_tiefe_tor Bezug lokale Wand (TOR119), Fasen-Gate max statt min (TOR120); Tests rot->gruen; gepaarte Kurzkette nach main1207c offen",
+   "status": "gebaut",
+   "beleg": "Lauf kurz_20261209_121041 audit/bestand_tor.json: oeffnung_bogen_f00 F1 Bestand 0,381 -> neu 0,328 Urteil 'gleich' (d -0,053, Schwelle -0,170, 3 Fotos); Rueckschritt-Wert 0,163 (main1207b) nicht mehr da, Niveau = vor main1207b (0,332). Fix 458a0fbd8 Fasen-Gate max().",
    "verlauf": [
     "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
     "2026-12-07T10:27+01:00 geduldet->in_arbeit Zweig tor119-121-rueckschritte 458a0fbd8: fenster_tiefe_tor Bezug lokale Wand (TOR119), Fasen-Gate max statt min (TOR120); Tests rot->gruen; gepaarte Kurzkette nach main1207c offen",
-    "2026-12-07T10:30+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung); Fix in Zweig tor119-121-rueckschritte 458a0fbd8"
+    "2026-12-07T10:30+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung); Fix in Zweig tor119-121-rueckschritte 458a0fbd8",
+    "2026-12-09T13:37+01:00 geduldet->gebaut Lauf kurz_20261209_121041 audit/bestand_tor.json: oeffnung_bogen_f00 F1 Bestand 0,381 -> neu 0,328 Urteil 'gleich' (d -0,053, Schwelle -0,170, 3 Fotos); Rueckschritt-Wert 0,163 (main1207b) nicht mehr da, Niveau = vor main1207b (0,332). Fix 458a0fbd8 Fasen-Gate max()."
    ],
    "bis": "2026-12-07",
    "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung); Fix in Zweig tor119-121-rueckschritte 458a0fbd8"
@@ -1574,10 +1578,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT [schwabentor-1122] fenster_tuer_f04 F1 0.727->0.522 (neu in main1207b, nicht in main1206d)",
    "erstellt": "2026-12-07T09:58+01:00",
-   "status": "geduldet",
-   "beleg": "",
+   "status": "widerlegt",
+   "beleg": "Kein Rueckschritt: Lauf kurz_20261209_121041 bestand_tor fenster_tuer_f04 0,756 -> 0,545 Urteil 'gleich' (d -0,211, Schwelle -0,251); Niveau 1206a/b/c 0,546-0,569, Bezugswert 0,708/0,727 von main1206d war Ausreisser (offener Kasten mit Keil). Foto-Beleg modelle/schwabentor-1122/bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg (Foto IMG_20261106_113536: Tuer zurueckgesetzt im Rahmen = neuer Stand).",
    "verlauf": [
-    "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+    "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
+    "2026-12-09T13:37+01:00 geduldet->widerlegt Kein Rueckschritt: Lauf kurz_20261209_121041 bestand_tor fenster_tuer_f04 0,756 -> 0,545 Urteil 'gleich' (d -0,211, Schwelle -0,251); Niveau 1206a/b/c 0,546-0,569, Bezugswert 0,708/0,727 von main1206d war Ausreisser (offener Kasten mit Keil). Foto-Beleg modelle/schwabentor-1122/bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg (Foto IMG_20261106_113536: Tuer zurueckgesetzt im Rahmen = neuer Stand)."
    ],
    "bis": "2026-12-07",
    "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
@@ -1606,8 +1611,10 @@
    "text": "RUECKSCHRITT main1207c: fenster_f03_z178-186 F1 0.358->0.208 (West); BAUTEIL fenster f03 West u +0.95 z 34.31 0.45x0.98 fehlt gegenueber Bestand; rund_x2y23z1 Praezision 0.496<0.5",
    "erstellt": "2026-12-07T12:29+01:00",
    "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "beleg": "Nachmessung 09.12. (/media/oem/rcdaten/tmp/befunde_1209/endmodell_tor.json, Lauf kurz_20261209_121041): alle drei Teile noch wahr: fenster_f03_z178-186 F1 0,358 -> 0,211 RUECKSCHRITT; rund_x2y23z1 praez 0,498 < 0,5 NICHT BELEGT; bestand_tor 'BAUTEIL fenster f03 West u +0,95 z 34,31 fehlt' - gebaut ist f03 u 0,67..1,10 z 34,14..35,24 (schlitze_wandbild 5/5 Fotos, Zone fenster_f03_u9_z341-352 F1 0,907 praez 0,93), IoU zum Bestandskasten ~0,37 < IOU_MIN 0,39 (Lage +0,38 m hoeher). Naechster Schritt: Agent (fehlersucher-luecke/bauteil-runde): f03 z 17,8-18,6 Schlitz gegen Foto (Fenster 0,85..0,96 zu schmal?), Hoehe f03-z34-Fenster am Foto entscheiden (Bestand oder neu), Rundkoerper x2y23 Kanten.",
+   "verlauf": [
+    "2026-12-09T13:37+01:00 offen->offen Nachmessung 09.12. (/media/oem/rcdaten/tmp/befunde_1209/endmodell_tor.json, Lauf kurz_20261209_121041): alle drei Teile noch wahr: fenster_f03_z178-186 F1 0,358 -> 0,211 RUECKSCHRITT; rund_x2y23z1 praez 0,498 < 0,5 NICHT BELEGT; bestand_tor 'BAUTEIL fenster f03 West u +0,95 z 34,31 fehlt' - gebaut ist f03 u 0,67..1,10 z 34,14..35,24 (schlitze_wandbild 5/5 Fotos, Zone fenster_f03_u9_z341-352 F1 0,907 praez 0,93), IoU zum Bestandskasten ~0,37 < IOU_MIN 0,39 (Lage +0,38 m hoeher). Naechster Schritt: Agent (fehlersucher-luecke/bauteil-runde): f03 z 17,8-18,6 Schlitz gegen Foto (Fenster 0,85..0,96 zu schmal?), Hoehe f03-z34-Fenster am Foto entscheiden (Bestand oder neu), Rundkoerper x2y23 Kanten."
+   ]
   },
   {
    "id": "TOR124",
@@ -1615,9 +1622,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1207b/c: Vordach Nord-Galerie im STL 222,3 -> 201,4 mm hoch (1206a-d gleich 222,3; Dach flach statt steil); vordach_profil: Traufkante im Foto 0.514->0.774, Ueberstand vor Front 0.35->0.10 m, seitlich 0.35->-0.45 m, Profil geschweift->gewoelbt (15/15->12/16 Fotos). Bauteil-Waechter Linien/Relief und Bestand-Tor haben es NICHT gemeldet (Luecke)",
    "erstellt": "2026-12-07T13:07+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Lauf kurz_20261209_121041 STL schwabentor-1122_1-87.stl: Vordach-Oberkante (Punkte x>42, 110<y<240, 185<z<260 mm) 222,3 mm = main1206d 222,3 (main1207c 201,4); audit/vordach_profil.json f00 familie geschweift 15/15 Fotos, vordach_profil.jpg Kantenueberlagerung 5 Fotos passt. Finder-Luecke: tools/aenderung_foto_tor.py (07.12.).",
+   "verlauf": [
+    "2026-12-09T13:34+01:00 offen->gebaut Lauf kurz_20261209_121041 STL schwabentor-1122_1-87.stl: Vordach-Oberkante (Punkte x>42, 110<y<240, 185<z<260 mm) 222,3 mm = main1206d 222,3 (main1207c 201,4); audit/vordach_profil.json f00 familie geschweift 15/15 Fotos, vordach_profil.jpg Kantenueberlagerung 5 Fotos passt. Finder-Luecke: tools/aenderung_foto_tor.py (07.12.)."
+   ]
   },
   {
    "id": "KET125",
@@ -1727,13 +1736,14 @@
    "text": "KLASSE Linienband-Ende: Nordgesims z 27,47 laeuft ueber volle Wandbreite u -6,02..5,98 ueber die Ortsteine bis in den Himmel an der Turmecke; Foto: Band endet an den Ortsteinen (linie_verlaengern ohne Ende an Fotokante)",
    "erstellt": "2026-12-07T19:50+01:00",
    "status": "offen",
-   "beleg": "/media/oem/rcdaten/tmp/tor127/gegen_stand/ Region #5 SCHLECHTER (27 Fotos schlechter / 9 besser), x 3,2..4,0 y 8,8..10,4 z 27,6",
+   "beleg": "Nachmessung 09.12. Lauf kurz_20261209_121041 (Code enthaelt Fix f28f27f4e VERL_DURCHGANG): audit/linien_auto.json f00 Gesims Kante z 27,694 weiter u -5,77..5,98, verlaengert alt [-4,52, 4,98] -> rechts +1,0 m (2 Fenster, 11 Fotos), zonen_beschnitt Ortsteine frei [-3,84, 4,39] (anteil_in_zone 0,117, nicht beschnitten). Foto-Ortho (Test-Doku) Ende ~5,05. Fix wirkt am echten Bild nicht. Naechster Schritt: Agent linien-features: durchgang je Fenster rechts in echten Daten ausgeben (Attrappe vs Echt), Ortstein-Zone als Bandende nutzen.",
    "verlauf": [
     {
      "zeit": "2026-12-07T19:50+01:00",
      "status": "offen",
      "notiz": "vom TOR127-Agenten gemeldet; 1206d gleich breit"
-    }
+    },
+    "2026-12-09T13:38+01:00 offen->offen Nachmessung 09.12. Lauf kurz_20261209_121041 (Code enthaelt Fix f28f27f4e VERL_DURCHGANG): audit/linien_auto.json f00 Gesims Kante z 27,694 weiter u -5,77..5,98, verlaengert alt [-4,52, 4,98] -> rechts +1,0 m (2 Fenster, 11 Fotos), zonen_beschnitt Ortsteine frei [-3,84, 4,39] (anteil_in_zone 0,117, nicht beschnitten). Foto-Ortho (Test-Doku) Ende ~5,05. Fix wirkt am echten Bild nicht. Naechster Schritt: Agent linien-features: durchgang je Fenster rechts in echten Daten ausgeben (Attrappe vs Echt), Ortstein-Zone als Bandende nutzen."
    ]
   },
   {
@@ -1805,8 +1815,10 @@
    "text": "BESTENLISTE Rest von TOR131: Sued Laufgang z 36.3 (x -7.7 y 15.8) 109.5 m schlechter als main1206d (nicht als Vorlauf): Oeffnungs-Oberkanten/Decke unter Traufe 37.6 statt main1206d 38.0, Ruecksprung -x 0.96 -> 0.66 seit kurz_20261207_181903 (umgang_ruecksprung_aus_kanten waehlt Rueckwandkante nach n_kam 34 vs 28, Kante z37.40 w-0.66 nicht mehr tiefe_mehrdeutig). Beleg-Bild /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_224528/tor131_beleg/bl_224528/bilder/b04.jpg",
    "erstellt": "2026-12-07T23:27+01:00",
    "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "beleg": "Nachmessung 09.12. Lauf kurz_20261209_121041: bestenliste_tor weiter ROT bestenliste@x-7.7y15.8z36.3 109,5 m (31 Fotos schlechter / 16 besser, nur gegen main1206d, gegen Vorlauf gleich); Bild bestenliste/bilder/b03.jpg (Kantenueberlagerung: rote Kanten an Oeffnungs-Oberkanten des Laufgangs unter der Traufe). Naechster Schritt: Agent fehlersucher-luecke/v3-rezept an umgang_ruecksprung_aus_kanten (bauteile.py:2862) - Rueckwandkante nach n_kam vs tiefe_mehrdeutig, Decke 37,6 vs 38,0 am Foto entscheiden.",
+   "verlauf": [
+    "2026-12-09T13:38+01:00 offen->offen Nachmessung 09.12. Lauf kurz_20261209_121041: bestenliste_tor weiter ROT bestenliste@x-7.7y15.8z36.3 109,5 m (31 Fotos schlechter / 16 besser, nur gegen main1206d, gegen Vorlauf gleich); Bild bestenliste/bilder/b03.jpg (Kantenueberlagerung: rote Kanten an Oeffnungs-Oberkanten des Laufgangs unter der Traufe). Naechster Schritt: Agent fehlersucher-luecke/v3-rezept an umgang_ruecksprung_aus_kanten (bauteile.py:2862) - Rueckwandkante nach n_kam vs tiefe_mehrdeutig, Decke 37,6 vs 38,0 am Foto entscheiden."
+   ]
   },
   {
    "id": "WER136",
