@@ -83,6 +83,40 @@ def wandversatz(objekt, F, winkel=5.0, abstand=0.3):
 
 
 ANZUG_KOERPER_MAX_M = 0.02   # 08.12.2026 TOR123: Messflaeche darf ueber die ganze Wandhoehe hoechstens so weit neben der Koerperwand liegen (Druckmass 0,07 m / 2 / tan 1,8)
+ANZUG_STUFE_P = 0.05         # 09.12.2026 KET144: Stufe statt Gerade nur, wenn sie die Modi besser erklaert als in 95 % der Permutationen einer reinen Geraden (Standard-Signifikanzniveau)
+ANZUG_STUFE_RAND = 3         # je Seite der Stufe mindestens so viele Hoehenbaender (Formfamilie/Mehrheit >= 3)
+ANZUG_STUFE_PERM = 200       # Permutationen (fester Zufallskeim 0: reproduzierbar)
+
+
+def _rest_stufe(z, w, rand):
+    """Median-Restfehler des besten EINSTUFIGEN Profils (zwei lotrechte Teilflaechen, Sprung zwischen zwei Baendern) - Vergleichsmodell zur Anzug-Geraden."""
+    best = float("inf")
+    for zs in np.unique(z)[rand:-rand]:
+        a_, b_ = w[z < zs], w[z >= zs]
+        if len(a_) < rand or len(b_) < rand: continue
+        best = min(best, float(np.median(np.abs(np.r_[a_ - np.median(a_), b_ - np.median(b_)]))))
+    return best
+
+
+def anzug_ist_stufe(modi, p_max=None, rand=None, n_perm=None):
+    """09.12.2026 KET144: Beschreiben die Hoehenband-Modi (z, w) der eigenen Fotokanten eine GERADE (Anzug/Neigung) oder einen RUECKSPRUNG (Stufe)?
+    Vergleich Median-Restfehler Gerade (2 Parameter) gegen beste Einzelstufe (3 Parameter + Lagewahl); weil die Stufe mehr Freiheit hat, ist ihr Vorteil nur
+    echt, wenn er groesser ist als bei einer reinen Geraden mit denselben Resten (Permutationstest: Reste der Geraden zufaellig auf die Hoehen verteilt).
+    -> (True = Stufe | False = Gerade | None = nicht pruefbar, Text). Datengetrieben, keine Wand-/Hoehenwerte."""
+    p_max = ANZUG_STUFE_P if p_max is None else p_max; rand = ANZUG_STUFE_RAND if rand is None else rand; n_perm = ANZUG_STUFE_PERM if n_perm is None else n_perm
+    try: M = np.asarray(modi, float).reshape(-1, 2)
+    except Exception: return None, "Hoehenband-Modi unlesbar"
+    if len(M) < 4 * rand: return None, f"nur {len(M)} Hoehenband-Modi (< {4 * rand})"
+    z, w = M[:, 0], M[:, 1]; c = np.polyfit(z, w, 1); g = np.polyval(c, z); res = w - g
+    r_lin = float(np.median(np.abs(res))); r_st = _rest_stufe(z, w, rand)
+    if not np.isfinite(r_st) or r_lin <= 0: return None, "Stufenmodell nicht anpassbar"
+    q = r_st / r_lin; rng = np.random.default_rng(0); treffer = 0
+    for _ in range(n_perm):
+        ws = g + rng.permutation(res); cs = np.polyfit(z, ws, 1); rl = float(np.median(np.abs(ws - np.polyval(cs, z))))
+        treffer += rl > 0 and _rest_stufe(z, ws, rand) / rl <= q
+    p = (treffer + 1) / (n_perm + 1)
+    txt = f"Modi {len(M)}: Rest Gerade {r_lin:.3f} m, Stufe {r_st:.3f} m (Verhaeltnis {q:.2f}, p {p:.3f} gegen reine Gerade, Grenze {p_max})"
+    return p < p_max, txt
 
 
 def messflaeche_anzug(objekt, F, versatz, winkel=5.0, abstand=0.3, tol=0.15, koerper_max=None):
@@ -114,8 +148,15 @@ def messflaeche_anzug(objekt, F, versatz, winkel=5.0, abstand=0.3, tol=0.15, koe
             if zz:
                 dev = max(abs(a_ + float(K["c_z"]) * (z_ - float(K["z_ref"])) - versatz) for z_ in (min(zz), max(zz)))
                 if dev > koerper_max:
-                    return None, (f"Anzug {K.get('id')} verworfen: Messflaeche laege bis {dev:.3f} m neben der lotrechten Koerperwand (Wandversatz {versatz:+.3f}, z "
-                                  f"{min(zz):.1f}-{max(zz):.1f}; > {koerper_max}) - Wandbild-Hoehen waeren um dw x tan(Blick) versetzt (TOR123)")
+                    # 09.12.2026 KET144: die Grenze gilt nur, wenn die Gerade die Wand NICHT beschreibt (Ruecksprung, f03-Fall). Beschreibt sie die Wand (gleichmaessige
+                    # Neigung), registrieren sich die Einzelfotos nur auf ihr: lotrecht kostete f00/f01 Fenstertiefe (Rueckwand 0,22 -> ANNAHME 0,15) + Gesims.
+                    stufe, st_txt = anzug_ist_stufe((K.get("beleg") or {}).get("modi"))
+                    if stufe is not False:
+                        grund = ("Hoehenband-Modi zeigen eine Stufe statt Anzug: " if stufe else "Form nicht pruefbar (keine Hoehenband-Modi: ") + st_txt + ("" if stufe else ")")
+                        return None, (f"Anzug {K.get('id')} verworfen: Messflaeche laege bis {dev:.3f} m neben der lotrechten Koerperwand (Wandversatz {versatz:+.3f}, z "
+                                      f"{min(zz):.1f}-{max(zz):.1f}; > {koerper_max}) - Wandbild-Hoehen waeren um dw x tan(Blick) versetzt (TOR123); {grund}")
+                    return dict(a=round(a_, 3), c_z=float(K["c_z"]), z_ref=float(K["z_ref"]), quelle=f"Anzug aus Fotokanten-Hoehenbaendern ({K.get('id')})",
+                                koerper_abweichung=round(dev, 3), form=f"Gerade (keine Stufe): {st_txt}"), ""
             return dict(a=round(a_, 3), c_z=float(K["c_z"]), z_ref=float(K["z_ref"]), quelle=f"Anzug aus Fotokanten-Hoehenbaendern ({K.get('id')})"), ""
     return None, "kein Anzug fuer diese Fassade (lotrecht)"
 

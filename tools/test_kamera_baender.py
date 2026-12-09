@@ -83,8 +83,8 @@ with tempfile.TemporaryDirectory() as d:
     F = dict(n=[0.0, -1.0], d=[1.0, 0.0], o=[0.0, 0.0], polys_uz=[[[-6, 0, 0], [6, 0, 0], [6, 36, 0], [-6, 36, 0]]])
     F["polys_uz"] = [[[p[0], p[1]] for p in F["polys_uz"][0]]]
     w_, _ = FO.wandversatz(ob, F)
-    az0, h0 = FO.messflaeche_anzug(ob, F, w_)                                          # 08.12.2026 TOR123: Koerper lotrecht auf w_ -> Anzug (Hub 0,29 m) verworfen, laut
-    pruef(az0 is None and "Koerper" in h0, f"Standard: Anzug weit neben dem lotrechten Koerper verworfen (TOR123, test_messflaeche_koerper): '{h0[:80]}'")
+    az0, h0 = FO.messflaeche_anzug(ob, F, w_)                                          # 09.12.2026 KET144: Hub 0,29 m neben lotrechtem Koerper, aber die Modi sind eine GERADE
+    pruef(az0 is not None and "Gerade" in az0.get("form", ""), f"Standard: gerader Anzug weit neben dem lotrechten Koerper bleibt (KET144; Stufe faellt, test_messflaeche_koerper): '{h0[:80] or az0.get('form', '')[:80]}'")
     az, h = FO.messflaeche_anzug(ob, F, w_, koerper_max=1.0)                           # Lesen/Geometrie des Anzugs (Koerper folgt der Wandlage)
     pruef(az is not None and abs(az["c_z"] - C_SOLL) < 0.0015, f"fassade_ortho liest Korrektur 'messflaeche_anzug' ({h or az['quelle']})")
     F["messflaeche"] = dict(art="eben", versatz=w_, anzug=az)
