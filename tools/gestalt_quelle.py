@@ -42,6 +42,7 @@ FOTO_WERKZEUGE = {
     "fenster": "Fenster aus Wandbild-Kanten + Laibung (Einzelfotos)",
     "oeffnungen_bogen": "Bogenoeffnung aus Kanten des Wandbilds",
     "putz_wandbild": "Feinrelief aus triangulierten Fotokanten der Wandebene (relief_kanten_beleg)",
+    "quader_raster": "Quaderwerk-Bauplan: Lagen/Fugen/Steinumrisse aus der Mehrfoto-Fugenantwort der entzerrten Einzelfotos einer Fassade (Wandbild); Stirnhoehe nicht (09.12.2026 TOR78)",
     "wandlage_fotokanten": "Wandebene = lotrechter Median der Fotokanten-Sweep-Punkte (Turmkoerper turm_vektor)",
     "grundkoerper_fotokanten": "Grundriss-Hauptteil: Wandebenen (Lage/Richtung/Lot) aus dem Kanten-Sweep je Wand, Ecken = Ebenenschnitt (29.11.2026, Spec H0 R3)",
     "umgang_aus_fotos": "Umgang-Zone (Schwelle/Raehm) aus Zeilenkanten entzerrter Einzelfotos",
