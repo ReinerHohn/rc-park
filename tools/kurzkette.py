@@ -436,6 +436,8 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
 # 160 Kameras 241-263 s, Speicherspitze 7,4 GB (mit 4500 MB Buchung Auslagerung, bis 2x so lang) -> Buchung des Kurzketten-Jobs pruefen.
 FINDER_RAM_MB, FINDER_GPU_MB = 7500, 1800
 FINDER_FOTOSATZ = os.path.join("bestand", "finder_fotosatz.json")
+# 09.12.2026 (Methoden-Review Rangliste 1): nicht gelaufene Finder-Stufe = ROT (rc 5), nie nur laute Zeile; Abschalten nur bewusst (RCPARK_KURZKETTE_FINDER=0, Sammel/Fliessband).
+NICHT_GELAUFEN_ZUSATZ = " - ROT: Flecken-Liste dieses Laufs fehlt; die getrackte audit/abweichungen.json (Altstand) zaehlt nicht (bewusst aus: RCPARK_KURZKETTE_FINDER=0)"
 
 
 def finder_cmd(ctx, fotosatz):
@@ -448,15 +450,17 @@ def finder_cmd(ctx, fotosatz):
 def finder_liste(ctx, lauf_fn=None, trocken=False):
     """STUFE abweichungsfinder_liste (nach der Bauphase, reine Arbeitsliste): Finder auf das STL DIESES Kurzlaufs mit FESTEM Fotosatz -> <R>/modelle/<ziel>/audit/
     abweichungen_liste.json (+ fotosatz, fotosatz_sha1). Die alte Kopie audit/abweichungen.json (stl_sha1 eines Repo-Stands) wird NICHT benutzt.
-    -> (rot, info). ROT nur 'VERALTETE FLECKENLISTE' (stl_sha1 der Liste != STL der Kette). Kein Fotosatz / Buchung zu klein / Finder-rc != 0 -> laute Zeile, kein Rot."""
+    -> (rot, info). ROT nur 'VERALTETE FLECKENLISTE' (stl_sha1 der Liste != STL der Kette). Kein Fotosatz / Buchung zu klein / Finder-rc != 0 / keine Liste -> ROT 'FINDER-LISTE NICHT GELAUFEN' (09.12.)."""
     ziel = ctx["ziel"]; fs = os.path.join(ctx["repo"], "modelle", ziel, FINDER_FOTOSATZ); env = ctx.get("env") or os.environ
-    if not os.path.exists(fs): return [], dict(zeile=f"FINDER-LISTE NICHT GELAUFEN: fester Fotosatz fehlt ({fs})")
+    if not os.path.exists(fs):
+        z = f"FINDER-LISTE NICHT GELAUFEN: fester Fotosatz fehlt ({fs})"; return [z + NICHT_GELAUFEN_ZUSATZ], dict(zeile=z, nicht_gelaufen=True)
     fs_sha = hashlib.sha1(open(fs, "rb").read()).hexdigest()[:16]; cmd = finder_cmd(ctx, fs)
     if env.get("RCPARK_JOB"):
         ram, gpu = int(env.get("RCPARK_RAM_MB") or 0), int(env.get("RCPARK_GPU_MB") or 0)
         if ram < FINDER_RAM_MB or gpu < FINDER_GPU_MB:
-            return [], dict(zeile=f"FINDER-LISTE NICHT GELAUFEN: Buchung des Jobs RAM {ram}/GPU {gpu} MB < Bedarf {FINDER_RAM_MB}/{FINDER_GPU_MB} "
-                                  f"(Kurzkette mit JOB_RAM_MB>={FINDER_RAM_MB} JOB_GPU_MB>={FINDER_GPU_MB} starten)", fotosatz=fs, fotosatz_sha1=fs_sha)
+            z = (f"FINDER-LISTE NICHT GELAUFEN: Buchung des Jobs RAM {ram}/GPU {gpu} MB < Bedarf {FINDER_RAM_MB}/{FINDER_GPU_MB} "
+                 f"(Kurzkette mit JOB_RAM_MB>={FINDER_RAM_MB} JOB_GPU_MB>={FINDER_GPU_MB} starten)")
+            return [z + NICHT_GELAUFEN_ZUSATZ], dict(zeile=z, nicht_gelaufen=True, fotosatz=fs, fotosatz_sha1=fs_sha)
     if trocken: return [], dict(zeile="FINDER-LISTE PLAN: " + " ".join(cmd), cmd=cmd, fotosatz=fs, fotosatz_sha1=fs_sha)
     t = time.time(); aus = os.path.join(ctx["aus"], "finder")
     if lauf_fn: rc = lauf_fn(cmd, aus)
@@ -467,7 +471,9 @@ def finder_liste(ctx, lauf_fn=None, trocken=False):
             except subprocess.TimeoutExpired: rc = -9
     info = dict(rc=rc, sekunden=round(time.time() - t), fotosatz=fs, fotosatz_sha1=fs_sha)
     J = _lade(os.path.join(aus, "liste", "abweichungen.json"))
-    if rc != 0 or not J: info["zeile"] = f"FINDER-LISTE KEINE (rc {rc}, {aus}/liste, Log kurzkette.log) - Arbeitsliste fehlt"; return [], info
+    if rc != 0 or not J:
+        info["zeile"] = f"FINDER-LISTE NICHT GELAUFEN: keine Liste (rc {rc}, {aus}/liste, Log kurzkette.log) - Arbeitsliste fehlt"; info["nicht_gelaufen"] = True
+        return [info["zeile"] + NICHT_GELAUFEN_ZUSATZ], info
     J.update(fotosatz=fs, fotosatz_sha1=fs_sha)
     ziel_j = os.path.join(ctx["R"], "modelle", ziel, "audit", "abweichungen_liste.json"); os.makedirs(os.path.dirname(ziel_j), exist_ok=True)
     json.dump(J, open(ziel_j, "w"), indent=1, ensure_ascii=False)
