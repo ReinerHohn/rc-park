@@ -1877,10 +1877,31 @@
    "text": "RUECKSCHRITT Bestenliste x3.3y17.4z24.6 (+117 m), x3.8y19.1z9.7 (+99 m), x-7.9y19.8z9.5 (+29 m): klein in Laeufen bis Codestand 0e3bd4546, gross ab ac281d8a5 (kurz_20261208_220518, kurz_20261209_001048); einzige Commits dazwischen 897debfce (fassade_ortho Messflaeche) + 448649e3d (linien_bauteile West f03), beide bereits auf main",
    "erstellt": "2026-12-09T00:51+01:00",
    "status": "in_arbeit",
-   "beleg": "Bisektion Kurzkette int1209b (0e3bd4546 + nur 897debfce), Job rcpark-kurz-int1209b, 09.12.2026 ~01:00; Ergebnis entscheidet 897debfce vs 448649e3d",
+   "beleg": "Bisektion fertig: 897debfce (fassade_ortho Messflaeche) verursacht A 11->101, B 0->94, C 24->49, Sued-Dach 27->466 m (kurz_20261209_011134, Vorbehalt Orchestrator sha). Kurzkette int1209c (main ohne 897+448, mit Dach-Fix + GPU-Traufe) laeuft; Ursachen-Agent fuer Fix in fassade_ortho",
    "verlauf": [
-    "2026-12-09T00:51+01:00 offen->in_arbeit Bisektion Kurzkette int1209b (0e3bd4546 + nur 897debfce), Job rcpark-kurz-int1209b, 09.12.2026 ~01:00; Ergebnis entscheidet 897debfce vs 448649e3d"
+    "2026-12-09T00:51+01:00 offen->in_arbeit Bisektion Kurzkette int1209b (0e3bd4546 + nur 897debfce), Job rcpark-kurz-int1209b, 09.12.2026 ~01:00; Ergebnis entscheidet 897debfce vs 448649e3d",
+    "2026-12-09T02:11+01:00 in_arbeit->in_arbeit Bisektion fertig: 897debfce (fassade_ortho Messflaeche) verursacht A 11->101, B 0->94, C 24->49, Sued-Dach 27->466 m (kurz_20261209_011134, Vorbehalt Orchestrator sha). Kurzkette int1209c (main ohne 897+448, mit Dach-Fix + GPU-Traufe) laeuft; Ursachen-Agent fuer Fix in fassade_ortho"
    ]
+  },
+  {
+   "id": "HNGkurzint1209bram12090051",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: kurz-int1209b (ram) wartet seit 1029 s, obwohl RAM frei 6348 MiB (Bedarf 6000), GPU belegt 313 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 8000 MiB + Job 6000 MiB > Grenze 13337 MiB (verbstufe-schnelltest 8000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-09T01:08+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "WER146",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "GPU konvergenz_wolke (132 s, Profil 115 s): versatz_schaetzen 18 s als GPU-Stapel, STL 20x trimesh geladen (7 s, Zwischenspeicher bitgleich), normalenkanten 17 s, normalen_pca 12 s - naechster Hebel laut GPU-Port-Bericht 09.12.",
+   "erstellt": "2026-12-09T01:21+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
