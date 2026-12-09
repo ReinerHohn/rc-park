@@ -4466,6 +4466,24 @@
    "wert": 3,
    "beleg": "TOR132 09.12.2026, Lauf kurz_20261209_121041 Sued (-x): Wandkopf 37,633 statt 37,621 (1,2 cm Rasterursprung) kippte die Rueckwandkante 37,39/-0,66 zwischen eindeutig und tiefe_mehrdeutig (-1,08..-0,66) und verlor 37,80/-1,12 (Phasen 0 / +0,0125 / -0,012 m: tools/testdaten/tor132_traufband_phasen.json). 3 Phasen = kleinste Zahl mit echter Mehrheit (2 von 3); Rasterzelle 0,025 m / 3 = 8 mm Versatz; Laufzeit Stufe x ~2 (Gradientenbilder einmal)",
    "wirkung": "Messung: Kante nur in der Minderheit der Phasen -> phasen_instabil + tiefe_mehrdeutig (bauteile.umgang_ruecksprung_aus_kanten waehlt sie nicht); Tiefenspanne ueber alle Phasen > 0,3 (zusammenfassen) -> tiefe_mehrdeutig"
+  },
+  "tools/fassade_ortho.py:STRAHL_RASTER_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "09.12. G5/KET144: Stuetzraster des Bezugsstrahls; Blickrichtung der besten Kameras aendert sich auf 0,5 m Wand kaum (Kameras 5-60 m entfernt), dazwischen bilinear; Verschiebung dz <= 0,45 m (Schwabentor f03 oben)",
+   "wirkung": "Glaette der Strahlverschiebung zwischen Stuetzpunkten; keine Gestalt"
+  },
+  "tools/fassade_ortho.py:STRAHL_DECKUNG_MIN": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "09.12. G5/KET144 Auftrag 'nur wo der Anzug ueber die ganze Wandhoehe gemessen ist': Hoehenband-Modi muessen >= 90 % der Wandhoehe decken (Schwabentor f00-f03 95-97 %, Fussband unter ~1 m fehlt wegen Sockel/Verdeckung); darunter waere der Anzug extrapoliert",
+   "wirkung": "Guard: darunter alter Weg (Anzug-Messflaeche ohne Strahl), laut in fassaden.json strahl.grund"
+  },
+  "tools/fassade_ortho.py:STRAHL_COS_MIN": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "09.12. G5/KET144: Bezugsstrahl flacher als ~78 Grad zur Wandnormale (cos < 0,2) vervielfacht dw um > 5 (s = dw / cos) - streifender Blick; die Verschmelzung nimmt ohnehin nur Kameras bis --max-winkel 70 Grad",
+   "wirkung": "Stuetzpunkt ungueltig -> Verschiebung 0 (alter Weg), gezaehlt (strahl.ohne_kamera)"
   }
  },
  "weitere": [
