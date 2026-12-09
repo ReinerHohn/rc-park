@@ -2737,7 +2737,7 @@ def zylinder_schlitze_spaet(koerper, datei):
     return koerper, belege
 
 
-def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None, decke=None, tiefe_gemessen=None):
+def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None, decke=None, tiefe_gemessen=None, eck_beleg=None):
     """Offener Umgang / Laufgang unter der Traufe eines Turms (GENERISCH): rundum zurueckgesetzte Wand hinter einer Pfostenreihe.
     ecken: Wandecken (x, y) im Umlauf auf Hoehe des Umgangs; z0..z1: Schwelle unten bis Raehm oben (beide 'riegel' hoch, stehen 'vor' vor der Wand);
     dazwischen ist die Wand um 'tiefe' zurueckgesetzt und zwischen 'pfosten' Pfosten je Seite (Eckpfosten mitgezaehlt) offen; 'pfosten' als Liste = Zahl je Kante
@@ -2750,8 +2750,13 @@ def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vo
     09.12.2026 TOR132 (Lauf kurz_20261209_163803, Nord-Ecke x-7,8 y20,3 z37,1 49 m): tiefe_gemessen (je Kante bool, eigene Rueckwand-Fotokante) - das ECKFELD
     zwischen zwei Rueckwaenden wird nur ausgeschnitten, wenn BEIDE Waende ihre Tiefe selbst messen; sonst endet der Ausschnitt jeder Wand an der Rueckwand des
     Nachbarn (Eckfeld bleibt Mauer, ANNAHME). Vorher schnitt die tiefe Wand (Sued 1,14) quer durch die Ecke in die Nachbarwand (Nord, Tiefe nur ANNAHME 0,55)
-    und erfand dort eine 1,14 m breite Oeffnung. None = alter Weg (jedes Eckfeld offen)."""
-    m = np.mean(np.asarray(ecken, float), axis=0); zus = None; ab = None
+    und erfand dort eine 1,14 m breite Oeffnung. None = alter Weg (jedes Eckfeld offen).
+    09.12.2026 TOR132 NACHBESSERUNG (Nutzer 23:18 Viewer kurz_20261209_213122: "an den Ecken steht jetzt Wand, es ist aber ein begehbarer Gang"): die Mauer im
+    Eckfeld war selbst eine ERFINDUNG (kein Foto zeigt sie; ungesehene Wand nie erfinden). Jetzt: ein Eckfeld wird NUR geschlossen, wenn eck_beleg[i] (Ecke
+    ecken[i], zwischen Kante i-1 und i) >= GQ.MIN_FOTOS Fotos die Schliessung belegen; sonst bleibt es OFFEN (Laufgang rundum, wie vor Stufe 3). Auch belegt
+    geschlossen wird NUR die Frontschicht (Eckpfeiler UMGANG_PFEILER_W tief, Fotos von aussen sehen nur sie), der Gang dahinter bleibt begehbar.
+    tiefe_gemessen schliesst nichts mehr (nur noch Meldung in umgang_aus_json: Eckfeld-Tiefe einer Nachbarwand = ANNAHME, Register)."""
+    m = np.mean(np.asarray(ecken, float), axis=0); zus = None; ab = None; pfeiler = None
     pl = list(pfosten) if isinstance(pfosten, (list, tuple)) and len(pfosten) == len(ecken) else [int(pfosten if np.isscalar(pfosten) else max(pfosten))] * len(ecken)
     je = lambda x: [float(v) for v in x] if isinstance(x, (list, tuple)) and len(x) == len(ecken) else [float(x)] * len(ecken)
     rul = je(riegel); rol = je(riegel if riegel_oben is None else riegel_oben); tl = je(tiefe)
@@ -2761,18 +2766,63 @@ def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vo
         mi = 0.5 * (np.asarray(a_, float) + np.asarray(b_, float)); W = Wand(a_, b_, aussen=tuple(2 * mi - m)); L = W.laenge
         zo_ = max(z1 - ro, dl[ki]) if dl[ki] is not None else z1 - ro      # Oberkante des offenen Laufgangs (Decke aus Fotokante, sonst Raehm-Unterkante)
         ua_, ub_ = -0.05, L + 0.05
-        if tiefe_gemessen is not None and len(tiefe_gemessen) == len(ecken):
-            kp_, kn_ = (ki - 1) % len(ecken), (ki + 1) % len(ecken); g_ = tiefe_gemessen
-            if not (g_[ki] and g_[kp_]): ua_ = tl[kp_]                      # Eckfeld am Anfang bleibt Mauer (Ausschnitt ab Rueckwand des Vorgaengers)
-            if not (g_[ki] and g_[kn_]): ub_ = L - tl[kn_]
         c_ = W.kasten(ua_, ub_, z0 + ru, zo_, -tl[ki], vor + 0.3); ab = c_ if ab is None else ab + c_
+        # TOR132 Nachbesserung: belegt geschlossene Ecke = nur ECKPFEILER in der Frontschicht (w -EckPF..0, so tief wie die Pfosten), der Gang dahinter bleibt
+        # offen (von aussen ungesehen -> nie zumauern). Pfeiler ueber die Eckfeld-Breite (Tiefe des Nachbar-Laufgangs).
+        zu_ = eckfeld_geschlossen(eck_beleg, len(ecken)); n_ = len(ecken)
+        if zu_[ki]: pf_ = W.kasten(-0.05, tl[(ki - 1) % n_], z0 + ru - 0.02, zo_ + 0.02, -UMGANG_PFEILER_W, 0.0); pfeiler = pf_ if pfeiler is None else pfeiler + pf_
+        if zu_[(ki + 1) % n_]: pf_ = W.kasten(L - tl[(ki + 1) % n_], L + 0.05, z0 + ru - 0.02, zo_ + 0.02, -UMGANG_PFEILER_W, 0.0); pfeiler = pf_ if pfeiler is None else pfeiler + pf_
         t_ = W.kasten(-vor, L + vor, z0, z0 + ru, -0.3, vor)
         if ro > 1e-6: t_ = t_ + W.kasten(-vor, L + vor, z1 - ro, z1, -0.3, vor)
         po = (z1 - ro + 0.02) if ro > 1e-6 else z1                    # ohne Raehm: Pfosten bis an die Untersicht (keine Stufe ueber z1)
         if zo_ > z1 - ro + 1e-6: po = zo_ + 0.02                      # Decke hoeher: Pfosten bis an die Decke (sonst haengen sie frei unter dem Ausschnitt)
         for k_ in range(pfosten_k): u_ = k_ * (L - b) / (pfosten_k - 1); t_ = t_ + W.kasten(u_, u_ + b, z0 + ru - 0.02, po, -0.3, vor - 0.01)
         zus = t_ if zus is None else zus + t_
+    if pfeiler is not None: zus = zus + pfeiler
     return koerper - ab + zus
+
+
+UMGANG_PFEILER_W = 0.3     # Eckpfeiler-Tiefe = Pfosten-Tiefe (bauteile.umgang Kasten w -0,3..vor, ANNAHME-Querschnitt; Register)
+
+
+def eckfeld_geschlossen(eck_beleg, n):
+    """GUARD (TOR132 Nachbesserung 09.12.2026): je Ecke True nur, wenn eck_beleg[i] eine Zahl >= GQ.MIN_FOTOS ist (Fotos, die die Schliessung zeigen).
+    None/fehlend/zu wenige Fotos -> offen (ungesehene Wand nie erfinden)."""
+    if not isinstance(eck_beleg, (list, tuple)) or len(eck_beleg) != n: return [False] * n
+    return [isinstance(v, (int, float)) and not isinstance(v, bool) and v >= GQ.MIN_FOTOS for v in eck_beleg]
+
+
+def umgang_eckpfeiler(ecken, tiefe, z_lo, z_hi, d=None):
+    """Raum des ECKPFEILERS je Ecke ecken[i] (Prisma, Modellrahmen): L-foermige Frontschicht d (UMGANG_PFEILER_W) tief, entlang Kante i so lang wie die Tiefe von
+    Kante i-1 und entlang Kante i-1 so lang wie die Tiefe von Kante i - genau das, was umgang(eck_beleg=) bei belegt geschlossener Ecke stehen laesst.
+    Fuer die Fotomessung eck_beleg (tools/erfindung_tor.py art voll). -> Liste dict(xy, z)."""
+    d = UMGANG_PFEILER_W if d is None else float(d)
+    E = np.asarray(ecken, float)[:, :2]; n = len(E); M_ = E.mean(0)
+    tl = [float(v) for v in tiefe] if isinstance(tiefe, (list, tuple)) and len(tiefe) == n else [float(tiefe)] * n
+    out = []
+    for i in range(n):
+        C = E[i]; dd = E[(i + 1) % n] - C; dd = dd / max(np.linalg.norm(dd), 1e-9); nn = np.array([dd[1], -dd[0]])
+        if (0.5 * (C + E[(i + 1) % n]) - M_) @ nn > 0: nn = -nn
+        S, T = tl[(i - 1) % n], tl[i]
+        loc = [(0, 0), (S, 0), (S, d), (d, d), (d, T), (0, T)]
+        out.append(dict(xy=[[round(float(x), 3) for x in (C + s_ * dd + t_ * nn)] for s_, t_ in loc], z=[round(float(z_lo), 3), round(float(z_hi), 3)]))
+    return out
+
+
+def umgang_eckfelder(ecken, tiefe, z_lo, z_hi, b=0.24, pfosten_tiefe=0.3):
+    """Eckfeld-Raum je Ecke ecken[i] (Prisma im Modellrahmen) fuer Register/Tor: das Quadrat, in dem sich die Laufgaenge der Kanten i-1 und i treffen
+    (entlang Kante i so breit wie die Tiefe von Kante i-1, nach innen so tief wie Kante i), OHNE den Eckpfosten-Fuss (pfosten_tiefe x pfosten_tiefe, beide
+    Eckpfosten b breit stehen darin) - genau der Raum, den ein geschlossenes Eckfeld fuellt und ein offenes leer laesst. -> Liste dict(xy, z)."""
+    E = np.asarray(ecken, float)[:, :2]; n = len(E); M_ = E.mean(0)
+    tl = [float(v) for v in tiefe] if isinstance(tiefe, (list, tuple)) and len(tiefe) == n else [float(tiefe)] * n
+    out = []
+    for i in range(n):
+        C = E[i]; d = E[(i + 1) % n] - C; d = d / max(np.linalg.norm(d), 1e-9); nn = np.array([d[1], -d[0]])
+        if (0.5 * (C + E[(i + 1) % n]) - M_) @ nn > 0: nn = -nn                # nn = nach innen
+        S, T, p = tl[(i - 1) % n], tl[i], min(pfosten_tiefe, 0.5 * min(tl[(i - 1) % n], tl[i]))
+        loc = [(p, 0), (S, 0), (S, T), (0, T), (0, p), (p, p)]
+        out.append(dict(xy=[[round(float(x), 3) for x in (C + s_ * d + t_ * nn)] for s_, t_ in loc], z=[round(float(z_lo), 3), round(float(z_hi), 3)]))
+    return out
 
 
 def eckquader_aus_relief(rel, px, z0, putz_niveau, ecke_links, ecke_rechts, streifen=1.5, innen_ab=2.0, schwelle=0.01, min_hoehe=3.0):
@@ -2996,18 +3046,59 @@ def umgang_aus_json(koerper, datei, tiefe=0.9):
             if tl_ is not None:
                 J["annahmen"] = [a_ for a_ in J.get("annahmen", []) if "Ruecksprungtiefe" not in a_]      # alte ANNAHME-Zeile aus umgang_aus_fotos gilt nicht mehr
                 tiefe, dk = tl_, dl_; t_quelle = "Ruecksprung %s m / Decke %s aus traufband_kanten (%s)" % ("/".join("%.2f" % x for x in tl_), "/".join("%.2f" % x for x in dl_), "; ".join(nzr))
-                tg = [s_ in gem_ for s_ in umgang_kanten_seiten(ecken)]                                    # TOR132: Eckfeld nur offen, wenn beide Waende selbst messen
+                tg = [s_ in gem_ for s_ in umgang_kanten_seiten(ecken)]                                    # TOR132: welche Wand misst ihre Rueckwand selbst
                 ez = [i for i in range(len(tg)) if not (tg[i] and tg[i - 1])]
-                if ez: t_quelle += "; ANNAHME: Eckfeld Mauer an Ecke %s (Tiefe einer Nachbarwand nicht selbst gemessen, kein Durchschnitt in die Nachbarwand)" % ",".join(str(i) for i in ez)
+                if ez: t_quelle += "; Eckfeld offen an Ecke %s (Tiefe einer Nachbarwand nicht selbst gemessen = ANNAHME; Schliessung nur mit >= %d Fotos Beleg, keiner vorhanden)" % (",".join(str(i) for i in ez), GQ.MIN_FOTOS)
             else: t_quelle += " (" + "; ".join(nzr) + ")"
         except Exception as e_:
             t_quelle += " (Ruecksprung aus traufband_kanten nicht lesbar: %s)" % type(e_).__name__
-    koerper = umgang(koerper, [tuple(e) for e in ecken], z0, z1, tiefe=tiefe, pfosten=pk, riegel=ri, riegel_oben=ro, decke=dk, tiefe_gemessen=tg)
+    eb = J.get("eck_beleg") if isinstance(J.get("eck_beleg"), list) and len(J.get("eck_beleg")) == len(ecken) else None   # Fotos je Ecke, die eine Schliessung zeigen (Messstufe)
+    zu = eckfeld_geschlossen(eb, len(ecken))
+    t_quelle += "; Eckfelder: " + ", ".join("Ecke %d %s" % (i, ("geschlossen (%d Fotos Beleg)" % eb[i]) if zu[i] else ("offen (Schliessung %s Fotos < %d)" % (eb[i] if eb else "ohne", GQ.MIN_FOTOS)))
+                                            for i in range(len(ecken)))
+    koerper = umgang(koerper, [tuple(e) for e in ecken], z0, z1, tiefe=tiefe, pfosten=pk, riegel=ri, riegel_oben=ro, decke=dk, tiefe_gemessen=tg, eck_beleg=eb)
+    umgang_annahmen_registrieren(ecken, tiefe, z0, z1, ri, ro, dk, tg, eb)                    # TOR132 Nachbesserung: ANNAHME-Register (tools/erfindung_tor.py)
+    if os.path.basename(os.path.dirname(os.path.abspath(datei))) == "audit":                     # nur im Objekt-Audit schreiben (Tests mit losen Dateien: kein Rest)
+        try: GQ.schreiben(os.path.dirname(os.path.dirname(os.path.abspath(datei))), "umgang_aus_json")
+        except Exception as e_: t_quelle += "; ANNAHME-Register nicht geschrieben (%s)" % type(e_).__name__
     if any(wvs): J.setdefault("annahmen", []).append("Ecken auf gesetzte Wandlage verschoben (Kanten %s m, bauteile.ecken_gesetzt)" % ", ".join("%+.2f" % w_ for w_ in wvs))
     wz = "; ".join("%s: %s Pfosten, innen u %s (%d Fotos)" % (w["id"], w["pfosten"], w.get("pfosten_u_konsens"), w.get("pfosten_fotos", 0)) for w in J.get("waende", []) if w.get("pfosten"))
     return koerper, [dict(seite="wand", gestalt_quelle=GQ.messung("umgang_aus_fotos", n_fotos=_n_fotos(J.get("fotos_gut")), z0=z0, z1=z1, pfosten=p),   # 30.11.2026 BAUWEISE: Zone/Pfosten aus Fotos
                           element="Umgang unter der Traufe (offener Laufgang, Pfosten je Seite %s)" % (pk if isinstance(pk, list) else p), quelle="Kettenstufe bauplan: tools/umgang_aus_fotos.py (%d Fotos, Zone aus Bildkanten, Pfosten gezaehlt) -> bauteile.umgang" % J.get("fotos_gut", 0),
                           umgang_z0=z0, umgang_z1=z1, pfosten_je_seite=p, hinweis="%s, Schwelle/Raehm %s m, Pfosten 0,24 m (ANNAHME); %s; " % (t_quelle, ("%.2f" % ri) if np.isscalar(ri) else "/".join("%.2f" % x for x in ri), wz) + "; ".join(J.get("annahmen", [])))]
+
+
+def umgang_annahmen_registrieren(ecken, tiefe, z0, z1, riegel, riegel_oben, decke, tiefe_gemessen, eck_beleg, schritt="umgang_aus_json"):
+    """ANNAHME-Register des Umgangs (GQ.annahme, TOR132 Nachbesserung): je offenem Eckfeld, dessen Tiefe aus einer ANNAHME kommt (Nachbarwand misst nicht selbst),
+    und je Wand mit ANNAHME-Ruecksprung eine Zeile art 'mass' mit Prisma (Ort fuer Fotoauftrag; OFFEN ist die Regel-Rueckfallform "ungesehene Wand nie erfinden",
+    keine Erfindung von Material - das Erfindungs-Tor zaehlt 'mass' als nicht pruefbar). Material ohne Beleg (art voll) entsteht hier nicht mehr (eckfeld_geschlossen).
+    Ruecksprung gemessen = tiefe_gemessen[i] True; ohne Angabe gilt jede Wand als ANNAHME. -> Liste der Eintraege."""
+    n = len(ecken); GQ._ANNAHME[schritt] = []
+    tl = [float(v) for v in tiefe] if isinstance(tiefe, (list, tuple)) and len(tiefe) == n else [float(tiefe)] * n
+    ru = [float(v) for v in riegel] if isinstance(riegel, (list, tuple)) and len(riegel) == n else [float(riegel)] * n
+    ro = [float(v) for v in riegel_oben] if isinstance(riegel_oben, (list, tuple)) and len(riegel_oben) == n else [float(riegel if riegel_oben is None else riegel_oben)] * n
+    dl = [None if v is None else float(v) for v in decke] if isinstance(decke, (list, tuple)) and len(decke) == n else [None if decke is None else float(decke)] * n
+    zo = [max(z1 - ro[i], dl[i]) if dl[i] is not None else z1 - ro[i] for i in range(n)]
+    tg = list(tiefe_gemessen) if isinstance(tiefe_gemessen, (list, tuple)) and len(tiefe_gemessen) == n else [False] * n
+    zu = eckfeld_geschlossen(eck_beleg, n); seiten = umgang_kanten_seiten(ecken); out = []
+    for i in range(n):
+        j = (i - 1) % n; zl, zh = z0 + max(ru[i], ru[j]) + 0.05, min(zo[i], zo[j]) - 0.05
+        if zh - zl < 0.2: continue
+        k = umgang_eckfelder(ecken, tl, zl, zh)[i]; vol = tl[i] * tl[j] * (zh - zl)
+        if not zu[i] and not (tg[i] and tg[j]):
+            out.append(GQ.annahme("Umgang Eckfeld Ecke %d (%s/%s)" % (i, seiten[j], seiten[i]), "Eckfeld offen, Tiefe %s nicht selbst gemessen (ANNAHME)" %
+                                  "/".join(s_ for s_, g_ in ((seiten[j], tg[j]), (seiten[i], tg[i])) if not g_), kaesten=[k], art="mass", volumen_m3=vol, schritt=schritt))
+    for i in range(n):
+        if tg[i]: continue
+        E = np.asarray(ecken, float)[:, :2]; A_, B_ = E[i], E[(i + 1) % n]; d = (B_ - A_) / max(np.linalg.norm(B_ - A_), 1e-9); M_ = E.mean(0)
+        nn = np.array([d[1], -d[0]]); nn = -nn if (0.5 * (A_ + B_) - M_) @ nn > 0 else nn; L = float(np.linalg.norm(B_ - A_))
+        s0, s1 = tl[(i - 1) % n] + 0.3, L - tl[(i + 1) % n] - 0.3; zl, zh = z0 + ru[i] + 0.05, zo[i] - 0.05
+        if s1 - s0 < 0.5 or zh - zl < 0.2: continue
+        q = [A_ + s0 * d + 0.3 * nn, A_ + s1 * d + 0.3 * nn, A_ + s1 * d + tl[i] * nn, A_ + s0 * d + tl[i] * nn]
+        out.append(GQ.annahme("Umgang Laufgang %s" % seiten[i], "Ruecksprung %.2f m ohne eigene Rueckwand-Fotokante (ANNAHME)" % tl[i],
+                              kaesten=[dict(xy=[[round(float(c), 3) for c in p_] for p_ in q], z=[round(zl, 3), round(zh, 3)])], art="mass",
+                              volumen_m3=(s1 - s0) * (tl[i] - 0.3) * (zh - zl), schritt=schritt))
+    return out
 
 
 def laube(koerper, W, boegen, tiefe, decke, pfeiler_tiefe=0.8, u0=None, u1=None, vor=0.8, unten=-0.5, stirn=(), frei=None):

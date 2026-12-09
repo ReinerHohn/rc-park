@@ -573,6 +573,14 @@
    "beleg": "Methoden-Review 09.12. abends; kurz_20261209_121041/195446/204451 audit/abweichungen.json sha identisch, finder_version 4353a99f vs a5f65388 im Code",
    "quelle": "Methoden-Review 09.12., Plan W1",
    "detektor": "methoden_messpruefer:byte_gleich_bei_codewechsel"
+  },
+  {
+   "id": "MM69",
+   "klasse": "annahme_geometrie_ohne_fotobeleg",
+   "titel": "Geometrie aus ANNAHME-Zweig innerhalb eines foto-gemessenen Elements (Umgang-Eckfeld 'bleibt Mauer') wird gebaut, ohne dass ein Tor fragt, ob Fotos sie belegen; das Kanten-Lineal (Bestenliste/Finder) belohnt Zumachen im dunklen Laufgang (fehlende Fotokante = Gegenbeleg, 852 -> 714 m)",
+   "beleg": "TOR132 Stufe 3 b9e11e58c, Lauf kurz_20261209_213122 (Nutzer 09.12. 23:18: Ecken geschlossen, begehbarer Gang); Finder-Widerspruch je Eckausschnitt offen/zu gleich (179/184, 258/252, 185/185, 92/88 m, 30-48 Fotos je Ecke); 108 ANNAHME-Saetze in 72 Belegen des Laufs, Kettenlog zeigt 3",
+   "quelle": "TOR132 Nachbesserung 09.12.2026 (Skill fehlersucher-luecke)",
+   "detektor": "tools/erfindung_tor.py"
   }
  ]
 }

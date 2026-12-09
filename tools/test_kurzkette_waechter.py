@@ -77,7 +77,7 @@ def main():
               f"B Messpruefer 'hoch' ist KEIN Rot-Kriterium: gruen/rot/warnung gleich ({e_h['gruen']}/{e_n['gruen']}, {e_h['rot']}, {e_h['warnung']})")
         alt = {"gruen", "rot", "warnung", "zeit", "commit", "repo", "ziel", "stand", "aus", "dauer_min", "sekunden", "kette_rc", "ergebnis_zeile", "stufen",
                "veraltet_nicht_nachgezogen", "ergaenzt", "nicht_geprueft", "bauweise", "bestand", "bestenliste", "fotos_je_zone", "rot_inventar", "eingabeverlust"}
-        pruef(alt <= set(J) and set(J) - alt <= {"messpruefer", "ausgaben_fehlen", "finder_liste"}, f"B bisherige Felder alle da, neu nur messpruefer/ausgaben_fehlen ({sorted(set(J) - alt)})")
+        pruef(alt <= set(J) and set(J) - alt <= {"messpruefer", "ausgaben_fehlen", "finder_liste", "erfindung"}, f"B bisherige Felder alle da, neu nur messpruefer/ausgaben_fehlen ({sorted(set(J) - alt)})")
         pruef("WARNUNG METHODEN-MESSPRUEFER" in txt and "1 hoch" in txt, f"B Warnzeile Messpruefer gedruckt ({[z for z in txt.splitlines() if 'MESSPRUEFER' in z][:1]})")
         # ---- C erwartete Ausgaben
         fe = J.get("ausgaben_fehlen")
