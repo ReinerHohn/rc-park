@@ -335,6 +335,15 @@ def waende_eintragen(I, x, B, gegen_B, o, d, decke_vorn_gemessen, decke_hinten_g
             beleg[seite] = dict(ok=False, grund="uneinig", kandidaten=[{k_: v[k_] for k_ in ("u", "zellen", "herkunft")} for v in c]); continue
         alt = I["u_links"] if seite == "links" else I["u_rechts"]
         neu = min(alt, best["u"]) if seite == "links" else max(alt, best["u"])
+        pv_ = [v["pfeiler_vorn"] for v in c if v["pfeiler_vorn"] is not None]; ph_ = [v["pfeiler_hinten"] for v in c if v["pfeiler_hinten"] is not None]
+        if abs(neu - alt) > 1e-6 and not (pv_ and ph_):
+            # Pfeiler BEIDER Enden dieser Wand muessen gemessen sein: der Kasten laeuft durch den ganzen Torweg, ein ungemessenes Ende uebernaehme die Pfeilertiefe
+            # der anderen Wand (Schwabentor 09.12.: West-Pfeiler Nord ~3 m tief, Ost-Pfeiler 0,75 -> neuer Finder-Fleck fehlt_kante S 0,82 an der Pfeilerecke).
+            fehlt_ = " und ".join(nm_ for nm_, l_ in (("vorn", pv_), ("hinten", ph_)) if not l_)
+            an.append(f"ANNAHME: Innenwand {seite} = Stirnkante - Ruecksprung {abs(best['u'] - alt):.2f} m gemessen ({best['herkunft']}, {best['zellen']} Zellen), "
+                      f"Pfeilertiefe {fehlt_} NICHT gemessen - nicht gebaut")
+            beleg[seite] = dict(ok=False, grund=f"Pfeilertiefe {fehlt_} nicht gemessen", ruecksprung_u=round(best["u"], 3), stirnkante=alt,
+                                kandidaten=[{k_: v[k_] for k_ in ("u", "zellen", "herkunft", "pfeiler_vorn", "pfeiler_hinten")} for v in c]); continue
         I["u_" + seite] = round(neu, 3); beleg[seite] = dict(ok=True, u=round(neu, 3), stirnkante=alt, art=best["art"], kandidaten=[{k_: v[k_] for k_ in ("u", "zellen", "herkunft")} for v in c],
                                                               gestalt_quelle=best["gq"])
         if abs(neu - alt) > 1e-6:
@@ -352,8 +361,9 @@ def waende_eintragen(I, x, B, gegen_B, o, d, decke_vorn_gemessen, decke_hinten_g
     I["annahmen"] = [a for a in I.get("annahmen", []) if not a.startswith("ANNAHME: Innenwaende = Stirnkante")] + an
     I["waende"] = beleg
     if any(not v.get("ok") for v in beleg.values() if isinstance(v, dict) and "ok" in v):
-        I["fotoauftrag_waende"] = GQ.fotoauftrag("Innenwand Tordurchfahrt", None, "im Torweg stehend schraeg auf die nicht gemessene Innenwand, je Wand von beiden Enden "
-                                                 "(Stirnpfeiler, Ruecksprung, Sockel sichtbar)")
+        offen_ = "; ".join(f"Innenwand {s_}: {v['grund']}" for s_, v in beleg.items() if isinstance(v, dict) and v.get("ok") is False)
+        I["fotoauftrag_waende"] = GQ.fotoauftrag("Innenwand Tordurchfahrt", None, f"{offen_} - im Torweg bzw. vor der Stirn auf der GEGENUEBERLIEGENDEN Seite stehend, "
+                                                 "schraeg auf diese Innenwand und die Rueckseite ihres Stirnpfeilers (Pfeilerecke, Ruecksprung, Sockel sichtbar), je Ende 3-5 Fotos")
     return I
 
 

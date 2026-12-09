@@ -12,8 +12,9 @@ waende_eintragen (Messung als Weltlinie, Gegenseite rechnet in ihren Rahmen um, 
  1. Synthetik (Torweg mit Pfeiler + Ruecksprung, 6 Kameras im Torweg, gerenderte Textur): Ruecksprung 0,5 m / Pfeiler 2,0 m je Seite gemessen (+- 0,15 / 0,4).
  2. Varianten in EINEM Test: Ruecksprung 0,3 und 0,8 m, Pfeiler 1,0 und 3,0 m.
  3. NULLKONTROLLE: Torweg ohne Ruecksprung (Waende = Stirnkante) -> 'buendig', eintragen laesst u_links/u_rechts unveraendert.
- 4. Echte Eingaben (Schwabentor oeffnungen_auto.json f00/f01 + Wandmessung des Laufs, Weltlinien): eintragen setzt beide Seiten aus der Messung,
-    Stirntiefe Sued 1,25 aus der Wand, Generator oeffnet den Ruecksprung (Zelle 0,3 m hinter der Stirnkante in Torwegmitte leer), der Stirnpfeiler bleibt Mauer.
+ 4. Echte Eingaben (Schwabentor oeffnungen_auto.json f00/f01 + Wandmessung des Laufs, Weltlinien): (a) wie gemessen - Ost-Pfeiler nur Nord, West-Pfeiler nur
+    Sued - nichts gebaut, ANNAHME + Fotoauftrag (Gegenlauf mit uebertragener Pfeilertiefe erzeugte Finder-Fleck S 0,82 an der ungemessenen West-Pfeilerecke Nord);
+    (b) mit Pfeiler an beiden Enden: beide Seiten aus der Messung, Stirntiefe Sued 1,25, Generator oeffnet den Ruecksprung, der Stirnpfeiler bleibt Mauer.
  5. Fotos uneinig (zwei Messungen derselben Wand 0,6 m auseinander) -> Seite bleibt Stirnkante mit ANNAHME, Fotoauftrag.
  6. Quelltext: laibung_sweep/laibung_urteil/waende_eintragen ohne Einzelwerte des Schwabentors (keine Koordinaten-Literale).
 Verwandt: tools/test_torweg_dicke.py (Generator-Teil), tools/durchfahrt_innen_fotos.py, bauteile.oeffnungen_aus_json."""
@@ -118,13 +119,24 @@ GQd = GQ.messung("durchfahrt_innen_fotos", ["k1", "k2", "k3"], art_innen="flach"
 B00 = dict(ok=True, art="flach", decke=7.313, stirn_vorn=0.75, gestalt_quelle=GQd,
            waende=dict(links=wand(E["f00"], X0, -1, 0.55, 200, pv=0.75), rechts=wand(E["f00"], X0, 1, 0.65, 288)))
 B01 = dict(ok=False, grund="nur 19 sichere Zellen (< 40)", waende=dict(links=wand(E["f01"], X1, -1, 0.55, 267, pv=1.25), rechts=dict(ok=False, grund="0 Zellen")))
-E2 = copy.deepcopy(E); x0, x1 = E2["f00"]["oeffnungen"][0], E2["f01"]["oeffnungen"][0]
-DI.eintragen(x0, copy.deepcopy(B00), copy.deepcopy(B01), oe=E2, fid="f00"); DI.eintragen(x1, copy.deepcopy(B01), copy.deepcopy(B00), oe=E2, fid="f01")
-I0, I1 = x0["innen"], x1["innen"]; sk0 = (X0["u"] - X0["breite"] / 2, X0["u"] + X0["breite"] / 2); sk1 = (X1["u"] - X1["breite"] / 2, X1["u"] + X1["breite"] / 2)
-pruef(I0["u_links"] < sk0[0] - 0.3 and I0["u_rechts"] > sk0[1] + 0.3, f"echt f00: Innenwaende u {I0['u_links']}/{I0['u_rechts']} hinter der Stirnkante {sk0[0]:.3f}/{sk0[1]:.3f} (gemessen)")
-pruef(I1["u_links"] < sk1[0] - 0.3 and I1["u_rechts"] > sk1[1] + 0.3, f"echt f01: Innenwaende u {I1['u_links']}/{I1['u_rechts']} hinter der Stirnkante {sk1[0]:.3f}/{sk1[1]:.3f} (Ost von f00 umgerechnet)")
-pruef(abs(I1["stirn_vorn"] - 1.25) < 1e-6 and abs(I0["stirn_hinten"] - 1.25) < 1e-6, f"echt: Stirntiefe Sued {I1['stirn_vorn']} (f01 vorn) / {I0['stirn_hinten']} (f00 hinten) = Wandmessung 1,25")
-pruef(not any("Innenwaende = Stirnkante" in a for a in I0["annahmen"] + I1["annahmen"]), "echt: ANNAHME 'Innenwaende = Stirnkante' entfaellt (beide Seiten gemessen)")
+def alle_eintragen(Ba, Bb):
+    E_ = copy.deepcopy(E); xa, xb = E_["f00"]["oeffnungen"][0], E_["f01"]["oeffnungen"][0]
+    DI.eintragen(xa, copy.deepcopy(Ba), copy.deepcopy(Bb), oe=E_, fid="f00"); DI.eintragen(xb, copy.deepcopy(Bb), copy.deepcopy(Ba), oe=E_, fid="f01")
+    return E_, xa["innen"], xb["innen"]
+sk0 = (X0["u"] - X0["breite"] / 2, X0["u"] + X0["breite"] / 2); sk1 = (X1["u"] - X1["breite"] / 2, X1["u"] + X1["breite"] / 2)
+# 4a ECHT wie gemessen: Ost-Pfeiler nur Nord (0,75), West-Pfeiler nur Sued (1,25) gemessen -> KEINE Wand gebaut (ungemessenes Pfeilerende), ANNAHME + Fotoauftrag
+E2e, I0, I1 = alle_eintragen(B00, B01)
+pruef(abs(I0["u_links"] - sk0[0]) < 2e-3 and abs(I0["u_rechts"] - sk0[1]) < 2e-3 and abs(I1["u_links"] - sk1[0]) < 2e-3 and abs(I1["u_rechts"] - sk1[1]) < 2e-3,
+      f"echt wie gemessen: Ruecksprung ohne Pfeilertiefe an beiden Enden -> Stirnkante bleibt (f00 {I0['u_links']}/{I0['u_rechts']}, f01 {I1['u_links']}/{I1['u_rechts']})")
+pruef(sum("NICHT gemessen - nicht gebaut" in a for a in I0["annahmen"]) == 2 and "Pfeilertiefe" in (I0.get("fotoauftrag_waende") or ""),
+      f"echt wie gemessen: ANNAHME je Wand 'Pfeilertiefe ... NICHT gemessen' + Fotoauftrag ({(I0.get('fotoauftrag_waende') or '')[:120]})")
+# 4b ECHT mit Pfeiler an beiden Enden (Ost Sued 1,25 / West Nord 0,75 ergaenzt): Waende gebaut, Stirntiefe Sued 1,25
+B00b = copy.deepcopy(B00); B00b["waende"]["links"]["pfeiler_hinten"] = 1.25; B00b["waende"]["rechts"]["pfeiler_vorn"] = 0.75
+E2, I0, I1 = alle_eintragen(B00b, B01)
+pruef(I0["u_links"] < sk0[0] - 0.3 and I0["u_rechts"] > sk0[1] + 0.3, f"echt+Pfeiler f00: Innenwaende u {I0['u_links']}/{I0['u_rechts']} hinter der Stirnkante {sk0[0]:.3f}/{sk0[1]:.3f}")
+pruef(I1["u_links"] < sk1[0] - 0.3 and I1["u_rechts"] > sk1[1] + 0.3, f"echt+Pfeiler f01: Innenwaende u {I1['u_links']}/{I1['u_rechts']} hinter der Stirnkante {sk1[0]:.3f}/{sk1[1]:.3f} (Ost von f00 umgerechnet)")
+pruef(abs(I1["stirn_vorn"] - 1.25) < 1e-6 and abs(I0["stirn_hinten"] - 1.25) < 1e-6, f"echt+Pfeiler: Stirntiefe Sued {I1['stirn_vorn']} (f01 vorn) / {I0['stirn_hinten']} (f00 hinten) = Wandmessung 1,25")
+pruef(not any("Innenwaende = Stirnkante" in a for a in I0["annahmen"] + I1["annahmen"]), "echt+Pfeiler: ANNAHME 'Innenwaende = Stirnkante' entfaellt (beide Seiten gemessen)")
 try:
     import bauteile as BT, pfade
     from manifold3d import Manifold as M
