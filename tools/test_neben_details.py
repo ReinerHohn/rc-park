@@ -116,5 +116,18 @@ with tempfile.TemporaryDirectory() as d:
         b2 = dict(bu); b2.pop("kreis")
         s2 = ND.auswahl(TU, b2); pruefe(s2[:nS].all() and not s2[nS:nS + 2].any() and s2[-1], "ohne Kreis: Splitter raus (Ecken weit ausserhalb), Kastenecke bleibt")
 
+# 7. (09.12.2026) GPU-Weg der Projektion in rendern (_projektion_gpu) == CPU-Weg BITGLEICH (fid + Bild), auch ueber Blockgrenzen; ohne CUDA derselbe torch-Code
+#    auf dem torch-CPU-Geraet. Echt (kurz_20261208_220518, 15 Bauteile): neben_details.json + 19 Bilder bytegleich, 44 s / 612 CPU-s -> 23 s / 26 CPU-s.
+import torch
+rng = np.random.default_rng(9); TR = np.concatenate([T0, (rng.normal(0, 1.5, (4000, 1, 3)) + rng.normal(0, 0.15, (4000, 3, 3))) + [0, 0, 10]]); NR = normalen(TR)
+ND._GPU[:] = [None]; ref = [ND.rendern(TR, NR, K, kk, 1.0, wh, hervor=np.r_[sel0, np.zeros(4000, bool)]) for kk, wh in (([0, 0, 1000, 800], (1000, 800)), ([int(v) for v in ka], (300, 200)))]
+ND._GPU[:] = [(torch, torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu"))]
+_pg = ND._projektion_gpu; ND._projektion_gpu = lambda *a, **k: _pg(*a, **{**k, "block": 997})            # viele Bloecke
+neu = [ND.rendern(TR, NR, K, kk, 1.0, wh, hervor=np.r_[sel0, np.zeros(4000, bool)]) for kk, wh in (([0, 0, 1000, 800], (1000, 800)), ([int(v) for v in ka], (300, 200)))]
+ND._projektion_gpu = _pg
+pruefe(all(np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1]) for a, b in zip(ref, neu)) and (ref[0][1] >= 0).sum() > 1000,
+       f"GPU-Projektion ({ND._GPU[0][1].type}, Bloecke 997) = CPU-Weg bitgleich (fid + Bild, {int((ref[0][1] >= 0).sum())} Modellpixel)")
+ND._GPU.clear(); os.environ["RCPARK_NEBEN_GPU"] = "aus"; pruefe(ND._gpu() is None, "Schalter RCPARK_NEBEN_GPU=aus -> CPU-Weg"); ND._GPU.clear(); os.environ.pop("RCPARK_NEBEN_GPU")
+
 print("ALLE OK" if F == 0 else f"{F} FEHLER")
 sys.exit(1 if F else 0)
