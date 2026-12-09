@@ -1,0 +1,2472 @@
+{
+ "id": "rund0",
+ "form": "rund",
+ "kreis": {
+  "x": 1.48,
+  "y": 22.81,
+  "r": 1.665,
+  "rest": 0.29,
+  "quelle": "foto_umriss"
+ },
+ "profil": [
+  [
+   1.25,
+   1.665,
+   67
+  ],
+  [
+   1.75,
+   1.67,
+   80
+  ],
+  [
+   2.25,
+   1.67,
+   87
+  ],
+  [
+   2.75,
+   1.67,
+   95
+  ],
+  [
+   3.25,
+   1.665,
+   98
+  ],
+  [
+   3.75,
+   1.66,
+   104
+  ],
+  [
+   4.25,
+   1.645,
+   111
+  ],
+  [
+   4.75,
+   1.645,
+   111
+  ],
+  [
+   5.25,
+   1.65,
+   111
+  ],
+  [
+   5.75,
+   1.65,
+   112
+  ],
+  [
+   6.25,
+   1.67,
+   114
+  ],
+  [
+   6.75,
+   1.665,
+   119
+  ],
+  [
+   7.25,
+   1.67,
+   121
+  ],
+  [
+   7.75,
+   1.665,
+   113
+  ],
+  [
+   8.25,
+   1.655,
+   114
+  ],
+  [
+   8.75,
+   1.655,
+   119
+  ],
+  [
+   9.25,
+   1.67,
+   121
+  ],
+  [
+   9.75,
+   1.675,
+   121
+  ],
+  [
+   10.25,
+   1.675,
+   121
+  ],
+  [
+   10.75,
+   1.675,
+   119
+  ],
+  [
+   11.25,
+   1.683,
+   113
+  ],
+  [
+   11.48,
+   1.683,
+   113
+  ],
+  [
+   11.5,
+   1.945,
+   113
+  ],
+  [
+   11.75,
+   1.945,
+   113
+  ],
+  [
+   11.77,
+   1.36,
+   113
+  ]
+ ],
+ "mass_quelle": "foto_umriss",
+ "dach": {
+  "gueltig": true,
+  "grund": null,
+  "z_traufe": 11.9,
+  "r_traufe": 1.931,
+  "z_spitze": 14.0,
+  "hoehe": 2.1,
+  "neigung_grad": 47.4,
+  "profil": [
+   [
+    11.9,
+    1.931
+   ],
+   [
+    12.05,
+    1.793
+   ],
+   [
+    12.2,
+    1.649
+   ],
+   [
+    12.35,
+    1.485
+   ],
+   [
+    12.5,
+    1.339
+   ],
+   [
+    12.65,
+    1.204
+   ],
+   [
+    12.8,
+    1.07
+   ],
+   [
+    12.95,
+    0.924
+   ],
+   [
+    13.1,
+    0.791
+   ],
+   [
+    13.25,
+    0.657
+   ],
+   [
+    13.4,
+    0.518
+   ],
+   [
+    13.55,
+    0.388
+   ],
+   [
+    13.7,
+    0.272
+   ],
+   [
+    13.85,
+    0.176
+   ],
+   [
+    14.0,
+    0.12
+   ]
+  ],
+  "familie": "kegel",
+  "aufsatz": [
+   {
+    "art": "stange",
+    "z0": 14.0,
+    "z1": 15.2,
+    "r": null,
+    "hinweis": "ANNAHME: Stange Hals -> Kugel, Radius = Druckmindestmass (im Foto unter der Kantenaufloesung)"
+   },
+   {
+    "art": "kugel",
+    "z": 15.2,
+    "r": 0.175,
+    "z_oben": 15.375,
+    "n": 9
+   }
+  ],
+  "n_ecken": null,
+  "phase": 0.0,
+  "querschnitt": {
+   "streu_rund": 0.0248,
+   "streu_eck": 0.0116,
+   "bestes_n": 12,
+   "t": 1.21,
+   "t_grenze": 2.2,
+   "besser": 7,
+   "art": "rund",
+   "n": null,
+   "phase": 0.0,
+   "R": 2.0899999999999554
+  },
+  "fotos": 11,
+  "einig": 8,
+  "stuetze": null,
+  "r_schaft": 1.683,
+  "profil_punkte": [
+   {
+    "z": 11.9,
+    "r": 1.931,
+    "n": 8,
+    "mad": 0.0
+   },
+   {
+    "z": 12.05,
+    "r": 1.793,
+    "n": 10,
+    "mad": 0.0531
+   },
+   {
+    "z": 12.2,
+    "r": 1.649,
+    "n": 11,
+    "mad": 0.0536
+   },
+   {
+    "z": 12.35,
+    "r": 1.485,
+    "n": 11,
+    "mad": 0.0579
+   },
+   {
+    "z": 12.5,
+    "r": 1.339,
+    "n": 11,
+    "mad": 0.0581
+   },
+   {
+    "z": 12.65,
+    "r": 1.204,
+    "n": 11,
+    "mad": 0.0785
+   },
+   {
+    "z": 12.8,
+    "r": 1.07,
+    "n": 11,
+    "mad": 0.0733
+   },
+   {
+    "z": 12.95,
+    "r": 0.924,
+    "n": 11,
+    "mad": 0.0745
+   },
+   {
+    "z": 13.1,
+    "r": 0.791,
+    "n": 10,
+    "mad": 0.0586
+   },
+   {
+    "z": 13.25,
+    "r": 0.657,
+    "n": 10,
+    "mad": 0.0589
+   },
+   {
+    "z": 13.4,
+    "r": 0.518,
+    "n": 10,
+    "mad": 0.0623
+   },
+   {
+    "z": 13.55,
+    "r": 0.388,
+    "n": 10,
+    "mad": 0.0599
+   },
+   {
+    "z": 13.7,
+    "r": 0.272,
+    "n": 10,
+    "mad": 0.0453
+   },
+   {
+    "z": 13.85,
+    "r": 0.176,
+    "n": 11,
+    "mad": 0.0575
+   },
+   {
+    "z": 14.0,
+    "r": 0.12,
+    "n": 11,
+    "mad": 0.0396
+   }
+  ],
+  "huelle_profil": [
+   [
+    12.0,
+    1.789
+   ],
+   [
+    12.3,
+    1.481
+   ],
+   [
+    12.6,
+    1.204
+   ],
+   [
+    12.9,
+    0.921
+   ],
+   [
+    13.2,
+    0.661
+   ],
+   [
+    13.5,
+    0.465
+   ],
+   [
+    13.8,
+    0.262
+   ],
+   [
+    14.1,
+    0.0
+   ]
+  ],
+  "quelle": "tools/drehprofil_punkte.punkte_haube: Profilpunkte je Foto aus einseitigen Silhouetten gegen Himmel (Oberkante frei), Mehrheit/MAD je Hoehe; Querschnitt per gepaartem t-Test; Kugel direkt (abgesetzter Koerper ueber der Haube)"
+ },
+ "kappung": [
+  {
+   "theta": 165,
+   "nx": -0.965926,
+   "ny": 0.258819,
+   "abstand": 6.059,
+   "d": -0.08,
+   "r_kreis": 1.665,
+   "z0": 0.0,
+   "z1": 10.0,
+   "baender": 3,
+   "d_baender": [
+    -0.14,
+    -0.08,
+    -0.06
+   ],
+   "offen_oben": true
+  },
+  {
+   "theta": -180,
+   "nx": -1.0,
+   "ny": -0.0,
+   "abstand": 0.047,
+   "d": -0.14,
+   "r_kreis": 1.667,
+   "z0": 0.0,
+   "z1": 10.0,
+   "baender": 6,
+   "d_baender": [
+    -0.14,
+    -0.16,
+    -0.14,
+    -0.2,
+    -0.14,
+    -0.14
+   ],
+   "offen_oben": true
+  },
+  {
+   "theta": -165,
+   "nx": -0.965926,
+   "ny": -0.258819,
+   "abstand": -5.838,
+   "d": -0.17,
+   "r_kreis": 1.665,
+   "z0": 0.0,
+   "z1": 10.0,
+   "baender": 4,
+   "d_baender": [
+    -0.18,
+    -0.16,
+    -0.14,
+    -0.2
+   ],
+   "offen_oben": true
+  },
+  {
+   "theta": -150,
+   "nx": -0.866025,
+   "ny": -0.5,
+   "abstand": -11.132,
+   "d": -0.11,
+   "r_kreis": 1.665,
+   "z0": 2.5,
+   "z1": 10.0,
+   "baender": 4,
+   "d_baender": [
+    -0.12,
+    -0.08,
+    -0.12,
+    -0.1
+   ],
+   "offen_oben": true
+  },
+  {
+   "theta": 1.6,
+   "nx": 0.999631,
+   "ny": 0.027169,
+   "abstand": 3.551,
+   "d": -0.215,
+   "r_kreis": 1.667,
+   "z0": 0.0,
+   "z1": 10.14,
+   "baender": 5,
+   "quelle": "fotokanten",
+   "d_punkte": [
+    -0.189,
+    -0.199,
+    -0.119,
+    -0.16,
+    -0.044
+   ],
+   "offen_oben": true,
+   "ersetzt_textur": [
+    {
+     "theta": 0,
+     "d": -0.12,
+     "abstand": 3.025
+    }
+   ]
+  }
+ ],
+ "angenommen": true,
+ "kasten": [
+  0.85,
+  21.68,
+  1.0,
+  3.95,
+  24.74,
+  10.94
+ ],
+ "punkte": 17119,
+ "umriss": {
+  "start_wolke": {
+   "x": 1.96,
+   "y": 22.51,
+   "r": 1.75
+  },
+  "querschnitt": {
+   "status": "warnung",
+   "toleranz": 0.08,
+   "abweichungen": 16,
+   "gemessen": 54,
+   "fenster": 144,
+   "warnungen": [
+    "Querschnitt nicht kreisrund: Sektor -180 Grad z 1.0-2.5 Fototiefe 1.53 m, Kreis 1.67 m (d -0.14, Ebenen-Sweep 16 Fotos, Haelften +-0.01)",
+    "Querschnitt nicht kreisrund: Sektor -180 Grad z 2.5-4.0 Fototiefe 1.505 m, Kreis 1.665 m (d -0.16, Ebenen-Sweep 16 Fotos, Haelften +-0.0)",
+    "Querschnitt nicht kreisrund: Sektor -180 Grad z 4.0-5.5 Fototiefe 1.505 m, Kreis 1.645 m (d -0.14, Ebenen-Sweep 16 Fotos, Haelften +-0.01)",
+    "Querschnitt nicht kreisrund: Sektor -180 Grad z 5.5-7.0 Fototiefe 1.47 m, Kreis 1.67 m (d -0.20, Ebenen-Sweep 16 Fotos, Haelften +-0.0)",
+    "Querschnitt nicht kreisrund: Sektor -180 Grad z 7.0-8.5 Fototiefe 1.525 m, Kreis 1.665 m (d -0.14, Ebenen-Sweep 16 Fotos, Haelften +-0.0)",
+    "Querschnitt nicht kreisrund: Sektor -180 Grad z 8.5-10.0 Fototiefe 1.53 m, Kreis 1.67 m (d -0.14, Ebenen-Sweep 16 Fotos, Haelften +-0.0)",
+    "Querschnitt nicht kreisrund: Sektor -165 Grad z 2.5-4.0 Fototiefe 1.485 m, Kreis 1.665 m (d -0.18, Ebenen-Sweep 16 Fotos, Haelften +-0.01)",
+    "Querschnitt nicht kreisrund: Sektor -165 Grad z 4.0-5.5 Fototiefe 1.485 m, Kreis 1.645 m (d -0.16, Ebenen-Sweep 16 Fotos, Haelften +-0.01)",
+    "Querschnitt nicht kreisrund: Sektor -165 Grad z 7.0-8.5 Fototiefe 1.525 m, Kreis 1.665 m (d -0.14, Ebenen-Sweep 16 Fotos, Haelften +-0.0)",
+    "Querschnitt nicht kreisrund: Sektor -165 Grad z 8.5-10.0 Fototiefe 1.47 m, Kreis 1.67 m (d -0.20, Ebenen-Sweep 16 Fotos, Haelften +-0.01)",
+    "Querschnitt nicht kreisrund: Sektor -150 Grad z 2.5-4.0 Fototiefe 1.545 m, Kreis 1.665 m (d -0.12, Ebenen-Sweep 15 Fotos, Haelften +-0.01)",
+    "Querschnitt nicht kreisrund: Sektor -150 Grad z 7.0-8.5 Fototiefe 1.545 m, Kreis 1.665 m (d -0.12, Ebenen-Sweep 11 Fotos, Haelften +-0.0)",
+    "Querschnitt nicht kreisrund: Sektor -150 Grad z 8.5-10.0 Fototiefe 1.57 m, Kreis 1.67 m (d -0.10, Ebenen-Sweep 11 Fotos, Haelften +-0.0)",
+    "Querschnitt nicht kreisrund: Sektor 0 Grad z 2.5-4.0 Fototiefe 1.505 m, Kreis 1.665 m (d -0.16, Ebenen-Sweep 16 Fotos, Haelften +-0.0)",
+    "Querschnitt nicht kreisrund: Sektor 0 Grad z 7.0-8.5 Fototiefe 1.545 m, Kreis 1.665 m (d -0.12, Ebenen-Sweep 16 Fotos, Haelften +-0.01)",
+    "Querschnitt nicht kreisrund: Sektor 165 Grad z 2.5-4.0 Fototiefe 1.525 m, Kreis 1.665 m (d -0.14, Ebenen-Sweep 16 Fotos, Haelften +-0.01)"
+   ],
+   "kappung": [
+    {
+     "theta": 165,
+     "nx": -0.965926,
+     "ny": 0.258819,
+     "abstand": 6.059,
+     "d": -0.08,
+     "r_kreis": 1.665,
+     "z0": 0.0,
+     "z1": 10.0,
+     "baender": 3,
+     "d_baender": [
+      -0.14,
+      -0.08,
+      -0.06
+     ],
+     "offen_oben": true
+    },
+    {
+     "theta": -180,
+     "nx": -1.0,
+     "ny": -0.0,
+     "abstand": 0.047,
+     "d": -0.14,
+     "r_kreis": 1.667,
+     "z0": 0.0,
+     "z1": 10.0,
+     "baender": 6,
+     "d_baender": [
+      -0.14,
+      -0.16,
+      -0.14,
+      -0.2,
+      -0.14,
+      -0.14
+     ],
+     "offen_oben": true
+    },
+    {
+     "theta": -165,
+     "nx": -0.965926,
+     "ny": -0.258819,
+     "abstand": -5.838,
+     "d": -0.17,
+     "r_kreis": 1.665,
+     "z0": 0.0,
+     "z1": 10.0,
+     "baender": 4,
+     "d_baender": [
+      -0.18,
+      -0.16,
+      -0.14,
+      -0.2
+     ],
+     "offen_oben": true
+    },
+    {
+     "theta": -150,
+     "nx": -0.866025,
+     "ny": -0.5,
+     "abstand": -11.132,
+     "d": -0.11,
+     "r_kreis": 1.665,
+     "z0": 2.5,
+     "z1": 10.0,
+     "baender": 4,
+     "d_baender": [
+      -0.12,
+      -0.08,
+      -0.12,
+      -0.1
+     ],
+     "offen_oben": true
+    },
+    {
+     "theta": 1.6,
+     "nx": 0.999631,
+     "ny": 0.027169,
+     "abstand": 3.551,
+     "d": -0.215,
+     "r_kreis": 1.667,
+     "z0": 0.0,
+     "z1": 10.14,
+     "baender": 5,
+     "quelle": "fotokanten",
+     "d_punkte": [
+      -0.189,
+      -0.199,
+      -0.119,
+      -0.16,
+      -0.044
+     ],
+     "offen_oben": true,
+     "ersetzt_textur": [
+      {
+       "theta": 0,
+       "d": -0.12,
+       "abstand": 3.025
+      }
+     ]
+    }
+   ],
+   "fenster_liste": [
+    {
+     "theta": -180,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.14,
+     "tiefe": 1.53,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.805,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -180,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.16,
+     "tiefe": 1.505,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.427,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -180,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": -0.14,
+     "tiefe": 1.505,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.487,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -180,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.2,
+     "tiefe": 1.47,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.603,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -180,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.14,
+     "tiefe": 1.525,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.463,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -180,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": -0.14,
+     "tiefe": 1.53,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.393,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -165,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": 0.2,
+     "tiefe": 1.87,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.851,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.85)"
+    },
+    {
+     "theta": -165,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.18,
+     "tiefe": 1.485,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.547,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -165,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": -0.16,
+     "tiefe": 1.485,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.439,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -165,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.18,
+     "tiefe": 1.49,
+     "streuung": 0.02,
+     "fotos": 16,
+     "schaerfe": 0.457,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (-0.20 / -0.16)"
+    },
+    {
+     "theta": -165,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.14,
+     "tiefe": 1.525,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.458,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -165,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": -0.2,
+     "tiefe": 1.47,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.221,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -150,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": 0.04,
+     "tiefe": 1.71,
+     "streuung": 0.01,
+     "fotos": 14,
+     "schaerfe": 0.775,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -150,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.12,
+     "tiefe": 1.545,
+     "streuung": 0.01,
+     "fotos": 15,
+     "schaerfe": 0.618,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -150,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": -0.08,
+     "tiefe": 1.565,
+     "streuung": 0.01,
+     "fotos": 14,
+     "schaerfe": 0.598,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -150,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.16,
+     "tiefe": 1.51,
+     "streuung": 0.02,
+     "fotos": 11,
+     "schaerfe": 0.707,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (-0.18 / -0.14)"
+    },
+    {
+     "theta": -150,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.12,
+     "tiefe": 1.545,
+     "streuung": 0.0,
+     "fotos": 11,
+     "schaerfe": 0.587,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -150,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": -0.1,
+     "tiefe": 1.57,
+     "streuung": 0.0,
+     "fotos": 11,
+     "schaerfe": 0.658,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -135,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": 0.02,
+     "tiefe": 1.69,
+     "streuung": 0.19,
+     "fotos": 10,
+     "schaerfe": 0.866,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.87)"
+    },
+    {
+     "theta": -135,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": 0.02,
+     "tiefe": 1.685,
+     "streuung": 0.01,
+     "fotos": 10,
+     "schaerfe": 0.81,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -135,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": 0.08,
+     "tiefe": 1.725,
+     "streuung": 0.02,
+     "fotos": 7,
+     "schaerfe": 0.746,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (0.06 / 0.02)"
+    },
+    {
+     "theta": -135,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": 0.02,
+     "tiefe": 1.69,
+     "streuung": 0.05,
+     "fotos": 6,
+     "schaerfe": 0.745,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (-0.08 / 0.02)"
+    },
+    {
+     "theta": -135,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": 0.04,
+     "tiefe": 1.705,
+     "streuung": 0.07,
+     "fotos": 6,
+     "schaerfe": 0.719,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (0.06 / -0.08)"
+    },
+    {
+     "theta": -135,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": 0.14,
+     "tiefe": 1.81,
+     "streuung": null,
+     "fotos": 6,
+     "schaerfe": 0.545,
+     "gueltig": false,
+     "grund": "Fotohaelften zu klein (< 3 Fotos im Bild)"
+    },
+    {
+     "theta": -120,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 1 frontale unverdeckte Fotos",
+     "fotos": 1
+    },
+    {
+     "theta": -120,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 5 frontale unverdeckte Fotos",
+     "fotos": 5
+    },
+    {
+     "theta": -120,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "gueltig": false,
+     "grund": "nur 1 frontale unverdeckte Fotos",
+     "fotos": 1
+    },
+    {
+     "theta": -120,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -120,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -120,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -105,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -105,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -105,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -105,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -105,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -105,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -90,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -90,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -90,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -90,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -90,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -90,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -75,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -75,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -75,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "gueltig": false,
+     "grund": "nur 2 frontale unverdeckte Fotos",
+     "fotos": 2
+    },
+    {
+     "theta": -75,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 2 frontale unverdeckte Fotos",
+     "fotos": 2
+    },
+    {
+     "theta": -75,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -75,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -60,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -60,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -60,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -60,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -60,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -60,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -45,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -45,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -45,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -45,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -45,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -45,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 0 frontale unverdeckte Fotos",
+     "fotos": 0
+    },
+    {
+     "theta": -30,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": 0.02,
+     "tiefe": 1.69,
+     "streuung": 0.2,
+     "fotos": 9,
+     "schaerfe": 0.885,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.89)"
+    },
+    {
+     "theta": -30,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": 0.02,
+     "tiefe": 1.685,
+     "streuung": 0.01,
+     "fotos": 9,
+     "schaerfe": 0.515,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -30,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": 0.22,
+     "tiefe": 1.865,
+     "streuung": 0.03,
+     "fotos": 9,
+     "schaerfe": 0.809,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (0.16 / 0.22)"
+    },
+    {
+     "theta": -30,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": 0.24,
+     "tiefe": 1.91,
+     "streuung": 0.05,
+     "fotos": 6,
+     "schaerfe": 0.85,
+     "gueltig": false,
+     "grund": "Minimum am Suchrand"
+    },
+    {
+     "theta": -30,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": 0.14,
+     "tiefe": 1.805,
+     "streuung": null,
+     "fotos": 6,
+     "schaerfe": 0.728,
+     "gueltig": false,
+     "grund": "Fotohaelften zu klein (< 3 Fotos im Bild)"
+    },
+    {
+     "theta": -30,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "gueltig": false,
+     "grund": "nur 3 frontale unverdeckte Fotos",
+     "fotos": 3
+    },
+    {
+     "theta": -15,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.02,
+     "tiefe": 1.65,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.613,
+     "gueltig": false,
+     "grund": "Oeffnung im Fenster (fenster_auto.json f04 u 0.15..1.06 z 0.29..2.42) - misst Tuerblatt/Laibung, nicht die Flaeche",
+     "oeffnung": true
+    },
+    {
+     "theta": -15,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.06,
+     "tiefe": 1.605,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.548,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -15,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": -0.02,
+     "tiefe": 1.625,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.619,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -15,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": 0.0,
+     "tiefe": 1.67,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.798,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -15,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.02,
+     "tiefe": 1.645,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.695,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": -15,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": 0.0,
+     "tiefe": 1.67,
+     "streuung": 0.01,
+     "fotos": 15,
+     "schaerfe": 0.833,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 0,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.26,
+     "tiefe": 1.41,
+     "streuung": 0.02,
+     "fotos": 16,
+     "schaerfe": 0.71,
+     "gueltig": false,
+     "grund": "Oeffnung im Fenster (fenster_auto.json f04 u 0.15..1.06 z 0.29..2.42) - misst Tuerblatt/Laibung, nicht die Flaeche",
+     "oeffnung": true
+    },
+    {
+     "theta": 0,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.16,
+     "tiefe": 1.505,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.755,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 0,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": -0.08,
+     "tiefe": 1.565,
+     "streuung": 0.02,
+     "fotos": 16,
+     "schaerfe": 0.498,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (-0.10 / -0.06)"
+    },
+    {
+     "theta": 0,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.08,
+     "tiefe": 1.59,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.584,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 0,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.12,
+     "tiefe": 1.545,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.381,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 0,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": -0.16,
+     "tiefe": 1.51,
+     "streuung": 0.02,
+     "fotos": 16,
+     "schaerfe": 0.405,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (-0.16 / -0.20)"
+    },
+    {
+     "theta": 15,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.24,
+     "tiefe": 1.43,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.576,
+     "gueltig": false,
+     "grund": "Oeffnung im Fenster (fenster_auto.json f04 u 0.15..1.06 z 0.29..2.42) - misst Tuerblatt/Laibung, nicht die Flaeche",
+     "oeffnung": true
+    },
+    {
+     "theta": 15,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.14,
+     "tiefe": 1.525,
+     "streuung": 0.06,
+     "fotos": 16,
+     "schaerfe": 0.679,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (-0.16 / -0.28)"
+    },
+    {
+     "theta": 15,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": -0.36,
+     "tiefe": 1.285,
+     "streuung": 0.16,
+     "fotos": 16,
+     "schaerfe": 0.866,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.87)"
+    },
+    {
+     "theta": 15,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.08,
+     "tiefe": 1.59,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.657,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 15,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": 0.08,
+     "tiefe": 1.745,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.758,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 15,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": 0.02,
+     "tiefe": 1.69,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.581,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 30,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.08,
+     "tiefe": 1.59,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.416,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 30,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.02,
+     "tiefe": 1.645,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.429,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 30,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": 0.0,
+     "tiefe": 1.645,
+     "streuung": 0.02,
+     "fotos": 16,
+     "schaerfe": 0.944,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.94)"
+    },
+    {
+     "theta": 30,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.08,
+     "tiefe": 1.59,
+     "streuung": 0.04,
+     "fotos": 16,
+     "schaerfe": 0.927,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.93)"
+    },
+    {
+     "theta": 30,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.2,
+     "tiefe": 1.465,
+     "streuung": 0.11,
+     "fotos": 16,
+     "schaerfe": 0.927,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.93)"
+    },
+    {
+     "theta": 30,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": 0.02,
+     "tiefe": 1.69,
+     "streuung": 0.21,
+     "fotos": 16,
+     "schaerfe": 0.969,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.97)"
+    },
+    {
+     "theta": 45,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.04,
+     "tiefe": 1.63,
+     "streuung": 0.05,
+     "fotos": 16,
+     "schaerfe": 0.897,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.90)"
+    },
+    {
+     "theta": 45,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.04,
+     "tiefe": 1.625,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.928,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.93)"
+    },
+    {
+     "theta": 45,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": 0.04,
+     "tiefe": 1.685,
+     "streuung": 0.04,
+     "fotos": 16,
+     "schaerfe": 0.905,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.90)"
+    },
+    {
+     "theta": 45,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.08,
+     "tiefe": 1.59,
+     "streuung": 0.05,
+     "fotos": 16,
+     "schaerfe": 0.946,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.95)"
+    },
+    {
+     "theta": 45,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.18,
+     "tiefe": 1.485,
+     "streuung": 0.11,
+     "fotos": 16,
+     "schaerfe": 0.961,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.96)"
+    },
+    {
+     "theta": 45,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": -0.28,
+     "tiefe": 1.39,
+     "streuung": 0.06,
+     "fotos": 16,
+     "schaerfe": 0.901,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.90)"
+    },
+    {
+     "theta": 60,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": 0.04,
+     "tiefe": 1.71,
+     "streuung": 0.11,
+     "fotos": 16,
+     "schaerfe": 0.986,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.99)"
+    },
+    {
+     "theta": 60,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": 0.06,
+     "tiefe": 1.725,
+     "streuung": 0.06,
+     "fotos": 16,
+     "schaerfe": 0.976,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.98)"
+    },
+    {
+     "theta": 60,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": 0.16,
+     "tiefe": 1.805,
+     "streuung": 0.03,
+     "fotos": 16,
+     "schaerfe": 0.924,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.92)"
+    },
+    {
+     "theta": 60,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": 0.02,
+     "tiefe": 1.69,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.789,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 60,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": 0.06,
+     "tiefe": 1.725,
+     "streuung": 0.24,
+     "fotos": 16,
+     "schaerfe": 0.905,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.91)"
+    },
+    {
+     "theta": 60,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": 0.08,
+     "tiefe": 1.75,
+     "streuung": 0.25,
+     "fotos": 16,
+     "schaerfe": 0.894,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.89)"
+    },
+    {
+     "theta": 75,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.04,
+     "tiefe": 1.63,
+     "streuung": 0.17,
+     "fotos": 16,
+     "schaerfe": 0.961,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.96)"
+    },
+    {
+     "theta": 75,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": 0.02,
+     "tiefe": 1.685,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.804,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 75,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": 0.04,
+     "tiefe": 1.685,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.738,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 75,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": 0.02,
+     "tiefe": 1.69,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.905,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.90)"
+    },
+    {
+     "theta": 75,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": 0.02,
+     "tiefe": 1.685,
+     "streuung": 0.1,
+     "fotos": 16,
+     "schaerfe": 0.937,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.94)"
+    },
+    {
+     "theta": 75,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": 0.04,
+     "tiefe": 1.71,
+     "streuung": 0.09,
+     "fotos": 16,
+     "schaerfe": 0.931,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.93)"
+    },
+    {
+     "theta": 90,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.06,
+     "tiefe": 1.61,
+     "streuung": 0.17,
+     "fotos": 16,
+     "schaerfe": 0.955,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.96)"
+    },
+    {
+     "theta": 90,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.12,
+     "tiefe": 1.545,
+     "streuung": 0.18,
+     "fotos": 16,
+     "schaerfe": 0.982,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.98)"
+    },
+    {
+     "theta": 90,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": 0.06,
+     "tiefe": 1.705,
+     "streuung": 0.06,
+     "fotos": 16,
+     "schaerfe": 0.958,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.96)"
+    },
+    {
+     "theta": 90,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.06,
+     "tiefe": 1.61,
+     "streuung": 0.09,
+     "fotos": 16,
+     "schaerfe": 0.905,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.90)"
+    },
+    {
+     "theta": 90,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": 0.0,
+     "tiefe": 1.665,
+     "streuung": 0.02,
+     "fotos": 16,
+     "schaerfe": 0.882,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.88)"
+    },
+    {
+     "theta": 90,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": 0.02,
+     "tiefe": 1.69,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.928,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.93)"
+    },
+    {
+     "theta": 105,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.08,
+     "tiefe": 1.59,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.911,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.91)"
+    },
+    {
+     "theta": 105,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.12,
+     "tiefe": 1.545,
+     "streuung": 0.1,
+     "fotos": 16,
+     "schaerfe": 0.97,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.97)"
+    },
+    {
+     "theta": 105,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": -0.02,
+     "tiefe": 1.625,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.906,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.91)"
+    },
+    {
+     "theta": 105,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.06,
+     "tiefe": 1.61,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.835,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 105,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.04,
+     "tiefe": 1.625,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.814,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 105,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": -0.02,
+     "tiefe": 1.65,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.815,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 120,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.02,
+     "tiefe": 1.65,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.912,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.91)"
+    },
+    {
+     "theta": 120,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.04,
+     "tiefe": 1.625,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.838,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 120,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": -0.02,
+     "tiefe": 1.625,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.747,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 120,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.02,
+     "tiefe": 1.65,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.78,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 120,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.02,
+     "tiefe": 1.645,
+     "streuung": 0.02,
+     "fotos": 16,
+     "schaerfe": 0.777,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (-0.06 / -0.02)"
+    },
+    {
+     "theta": 120,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": -0.02,
+     "tiefe": 1.65,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.764,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 135,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.04,
+     "tiefe": 1.63,
+     "streuung": 0.02,
+     "fotos": 16,
+     "schaerfe": 0.785,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (-0.02 / -0.06)"
+    },
+    {
+     "theta": 135,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.02,
+     "tiefe": 1.645,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.697,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 135,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": 0.0,
+     "tiefe": 1.645,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.652,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 135,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.02,
+     "tiefe": 1.65,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.604,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 135,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": 0.0,
+     "tiefe": 1.665,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.601,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 135,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": 0.02,
+     "tiefe": 1.69,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.6,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 150,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.08,
+     "tiefe": 1.59,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.702,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 150,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.08,
+     "tiefe": 1.585,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.553,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 150,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": -0.06,
+     "tiefe": 1.585,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.51,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 150,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.04,
+     "tiefe": 1.63,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.441,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 150,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.02,
+     "tiefe": 1.645,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.562,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 150,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": -0.02,
+     "tiefe": 1.65,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.595,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 165,
+     "z0": 1.0,
+     "z1": 2.5,
+     "r_kreis": 1.67,
+     "d": -0.14,
+     "tiefe": 1.53,
+     "streuung": 0.08,
+     "fotos": 16,
+     "schaerfe": 0.93,
+     "gueltig": false,
+     "grund": "Kurve flach (keine Textur, Schaerfe 0.93)"
+    },
+    {
+     "theta": 165,
+     "z0": 2.5,
+     "z1": 4.0,
+     "r_kreis": 1.665,
+     "d": -0.14,
+     "tiefe": 1.525,
+     "streuung": 0.01,
+     "fotos": 16,
+     "schaerfe": 0.417,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 165,
+     "z0": 4.0,
+     "z1": 5.5,
+     "r_kreis": 1.645,
+     "d": -0.1,
+     "tiefe": 1.545,
+     "streuung": 0.02,
+     "fotos": 16,
+     "schaerfe": 0.459,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (-0.08 / -0.12)"
+    },
+    {
+     "theta": 165,
+     "z0": 5.5,
+     "z1": 7.0,
+     "r_kreis": 1.67,
+     "d": -0.1,
+     "tiefe": 1.57,
+     "streuung": 0.02,
+     "fotos": 16,
+     "schaerfe": 0.474,
+     "gueltig": false,
+     "grund": "Fotohaelften uneinig (-0.08 / -0.12)"
+    },
+    {
+     "theta": 165,
+     "z0": 7.0,
+     "z1": 8.5,
+     "r_kreis": 1.665,
+     "d": -0.08,
+     "tiefe": 1.585,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.437,
+     "gueltig": true,
+     "grund": null
+    },
+    {
+     "theta": 165,
+     "z0": 8.5,
+     "z1": 10.0,
+     "r_kreis": 1.67,
+     "d": -0.06,
+     "tiefe": 1.61,
+     "streuung": 0.0,
+     "fotos": 16,
+     "schaerfe": 0.439,
+     "gueltig": true,
+     "grund": null
+    }
+   ],
+   "kappung_einzeln": [
+    {
+     "theta": -180,
+     "nx": -1.0,
+     "ny": -0.0,
+     "abstand": 0.047,
+     "d": -0.14,
+     "r_kreis": 1.667,
+     "z0": 0.0,
+     "z1": 10.0,
+     "baender": 6,
+     "d_baender": [
+      -0.14,
+      -0.16,
+      -0.14,
+      -0.2,
+      -0.14,
+      -0.14
+     ],
+     "offen_oben": true
+    },
+    {
+     "theta": -165,
+     "nx": -0.965926,
+     "ny": -0.258819,
+     "abstand": -5.838,
+     "d": -0.17,
+     "r_kreis": 1.665,
+     "z0": 0.0,
+     "z1": 10.0,
+     "baender": 4,
+     "d_baender": [
+      -0.18,
+      -0.16,
+      -0.14,
+      -0.2
+     ],
+     "offen_oben": true
+    },
+    {
+     "theta": -150,
+     "nx": -0.866025,
+     "ny": -0.5,
+     "abstand": -11.132,
+     "d": -0.11,
+     "r_kreis": 1.665,
+     "z0": 2.5,
+     "z1": 10.0,
+     "baender": 4,
+     "d_baender": [
+      -0.12,
+      -0.08,
+      -0.12,
+      -0.1
+     ],
+     "offen_oben": true
+    },
+    {
+     "theta": 0,
+     "nx": 1.0,
+     "ny": 0.0,
+     "abstand": 3.025,
+     "d": -0.12,
+     "r_kreis": 1.665,
+     "z0": 0.0,
+     "z1": 10.0,
+     "baender": 3,
+     "d_baender": [
+      -0.16,
+      -0.08,
+      -0.12
+     ],
+     "offen_oben": true
+    },
+    {
+     "theta": 165,
+     "nx": -0.965926,
+     "ny": 0.258819,
+     "abstand": 6.059,
+     "d": -0.08,
+     "r_kreis": 1.665,
+     "z0": 0.0,
+     "z1": 10.0,
+     "baender": 3,
+     "d_baender": [
+      -0.14,
+      -0.08,
+      -0.06
+     ],
+     "offen_oben": true
+    }
+   ],
+   "kappung_zusammen": [
+    {
+     "thetas": [
+      165,
+      -180,
+      -165,
+      -150
+     ],
+     "anker": -180,
+     "pruef": [
+      {
+       "theta": 165,
+       "tiefe_gemessen": 1.585,
+       "tiefe_ebene": 1.581,
+       "ok": true
+      },
+      {
+       "theta": -165,
+       "tiefe_gemessen": 1.495,
+       "tiefe_ebene": 1.581,
+       "ok": true
+      },
+      {
+       "theta": -150,
+       "tiefe_gemessen": 1.555,
+       "tiefe_ebene": 1.763,
+       "ok": false
+      }
+     ],
+     "urteil": "getrennt: Anker-Ebene erklaert nicht alle Nachbarn (Polygonknick)"
+    }
+   ]
+  }
+ },
+ "herkunft": "Kurzkette kurz_20261209_154955 (gleiches Profil wie kurz_20261209_142513, Befund TOR72) audit/koerper_auto.json Haufen rund0 = Treppenturm, reduziert auf die Baufelder"
+}

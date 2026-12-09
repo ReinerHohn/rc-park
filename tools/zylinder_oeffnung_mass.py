@@ -269,6 +269,25 @@ def auto_main(a):
     return 0 if n_ok else 3
 
 
+def schlitz_bereich(koerper, kid=None):
+    """--art schlitz ohne --az (Kettenstufe bauplan_zylinder_schlitze, 09.12.2026 TOR72: Schlitzfenster des Treppenturms fehlten im Kettenmodell, der Baustein
+    bauteile.zylinder_schlitze_spaet war seit 30.11. da, aber keine Stufe rief die Messung auf): Rundkoerper = kid oder der erste angenommene mit Foto-Umriss;
+    Sektor = ganzer Mantel (-180..180); Hoehe = 0 .. Unterkante des Kranzes/Traufe aus dem gemessenen Profil (dach.z_traufe bzw. letzte Profilhoehe).
+    -> dict(id, az, z, z_quelle, hinweis) oder None. Nur EIN Rundkoerper je Lauf (zylinder_schlitze.json traegt eine Achse) - weitere im Hinweis."""
+    hs = koerper["haufen"].values() if isinstance(koerper.get("haufen"), dict) else koerper.get("haufen") or []
+    kand = [h for h in hs if h.get("form") == "rund" and h.get("kreis") and h.get("mass_quelle") == "foto_umriss" and h.get("angenommen") is not False
+            and (kid is None or h.get("id") == kid)]
+    if not kand: return None
+    h = kand[0]; P = h.get("profil") or []; D = h.get("dach") or {}
+    if D.get("gueltig") and D.get("z_traufe"): z1, zq = float(D["z_traufe"]), "Traufe des Kegeldachs (rund_aus_umriss.kegeldach)"
+    elif P: z1, zq = float(P[-1][0]), "oberste Profilhoehe (rund_aus_umriss)"
+    else: return None
+    kr = [float(p[0]) for p, q in zip(P[:-1], P[1:]) if float(q[1]) > 1.08 * float(np.median([x[1] for x in P])) and float(p[0]) < z1]   # Kranz: Ausladung wie rund_aus_umriss.traufe
+    if kr: z1, zq = kr[0], "Unterkante des Kranzes (erste Profilhoehe mit Ausladung > 8 % ueber dem Schaftmedian, wie rund_aus_umriss.traufe)"
+    hin = [f"weiterer Rundkoerper {x.get('id')} nicht gemessen (zylinder_schlitze.json traegt eine Achse)" for x in kand[1:]]
+    return dict(id=h.get("id"), az=[-180.0, 180.0], z=[0.0, round(z1, 3)], z_quelle=zq, hinweis=hin)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--koerper", required=True); ap.add_argument("--id", default="rund0")
     ap.add_argument("--az", nargs=2, type=float, help="Sektor (Grad, +x = 0, mathematisch positiv)"); ap.add_argument("--z", nargs=2, type=float, default=[0.0, 3.5])
@@ -277,6 +296,13 @@ def main(argv=None):
     ap.add_argument("--auto", default=None, help="KET51: Fensterliste (fenster_auto.json) - Sektoren je Tuer auf einem Rundkoerper selbst bestimmen (statt --az/--z)")
     a = ap.parse_args(argv)
     if a.auto: return auto_main(a)
+    if a.art == "schlitz" and a.az is None:                                     # 09.12.2026 TOR72: Kettenstufe ohne Handwerte - ganzer Mantel, Schaft aus dem Foto-Profil
+        os.makedirs(a.aus, exist_ok=True); ziel = os.path.join(a.aus, "zylinder_schlitze.json")
+        if os.path.exists(ziel): os.remove(ziel)                                # kein Altstand eines frueheren Laufs
+        b = schlitz_bereich(json.load(open(a.koerper)), a.id if "--id" in (argv or sys.argv) else None)
+        if b is None: print("SCHLITZE: kein Rundkoerper mit Foto-Umriss (mass_quelle foto_umriss, angenommen) - nichts zu messen"); return 3
+        for w_ in b["hinweis"]: print("SCHLITZE HINWEIS: " + w_)
+        a.id, a.az, a.z = b["id"], b["az"], b["z"]; print(f"SCHLITZE AUTO: {a.id} Mantel az {a.az}, Schaft z {a.z} ({b['z_quelle']})")
     if a.az is None: ap.error("--az fehlt (oder --auto)")
     os.makedirs(a.aus, exist_ok=True)
     od = os.path.dirname(os.path.abspath(a.objekt)); root = os.path.dirname(os.path.dirname(od)); obj = json.load(open(a.objekt)); fd = os.path.join(root, obj["fotos_dir"])
@@ -404,7 +430,7 @@ def schlitze_main(a, od, fd, ax, r, h, mm, rk, obj):
     out = dict(quelle="tools/zylinder_oeffnung_mass.py --art schlitz (je Foto Zylinder-Abwicklung, Schlitze je Ort, Mehrheit >= 3 Fotos)", achse=ax.round(4).tolist(), radius=round(r, 4),
                koerper=os.path.abspath(a.koerper), rund_id=a.id, zelle=c, sektoren=n_sek, n_funde=len(funde), oeffnungen=orte)
     json.dump(out, open(os.path.join(a.aus, "zylinder_schlitze.json"), "w"), indent=1)
-    print(f"{sum(o['gueltig'] for o in orte)} Schlitze gueltig von {len(orte)} Orten ({len(funde)} Funde)"); return 0
+    n_ok = sum(o['gueltig'] for o in orte); print(f"{n_ok} Schlitze gueltig von {len(orte)} Orten ({len(funde)} Funde)"); return 0 if n_ok else 3   # rc 3 = nichts zu bauen (Bericht)
 
 
 if __name__ == "__main__":

@@ -1673,7 +1673,13 @@ def main():
             zy_ = lauf(B, "bauplan_zylinder_oeffnungen", [PY, "-u", "-W", "ignore", "-I", "tools/zylinder_oeffnung_mass.py", ZJ, "--koerper", kz_, "--auto", fz_, "--stl", stl_z_,
                        "--aus", os.path.join(Z, "audit")], log, ok=(0, 3))[0] if os.path.exists(kz_) and os.path.exists(fz_) and os.path.isfile(stl_z_) else 3
             erg_["zylinder_oeffnungen_rc"] = zy_   # 02.12. Teilbau: stand im Wolken-Block (if W) und lief ohne dichte Wolke nie - braucht keine Wolke
-            if zy_ == 0: bauen(B, "bauen_mit_zylinder_oeffnungen", a.ziel, log)
+            # 09.12.2026 TOR72 (Treppenturm rund_x2y23z1: Schlitzfenster fehlten im Kettenmodell, Klasse "Baustein ohne Kettenstufe" wie KET51): SCHLITZFENSTER IM
+            # RUNDKOERPER - zylinder_oeffnung_mass --art schlitz ohne --az (ganzer Mantel, Schaft aus dem Foto-Profil; je Foto Abwicklung, Ort ab 3 Fotos + 60 % einig)
+            # -> audit/zylinder_schlitze.json; bauteile.zylinder_schlitze_spaet baut sie im selben spaeten Schritt wie die Tuer. rc 3 = kein Rundkoerper / kein Schlitz gueltig.
+            zs_ = lauf(B, "bauplan_zylinder_schlitze", [PY, "-u", "-W", "ignore", "-I", "tools/zylinder_oeffnung_mass.py", ZJ, "--koerper", kz_, "--art", "schlitz", "--stl", stl_z_,
+                       "--aus", os.path.join(Z, "audit")], log, ok=(0, 3))[0] if os.path.exists(kz_) and os.path.isfile(stl_z_) else 3
+            erg_["zylinder_schlitze_rc"] = zs_
+            if zy_ == 0 or zs_ == 0: bauen(B, "bauen_mit_zylinder_oeffnungen", a.ziel, log)
             # 27.11.2026 K7 hinter RCPARK_EBENEN_SCHLEIFE=1 (Standard aus): Schichtstapel als Ebenenfinder + Abweichungsschleife, VOR der Schluss-Abweichung (misst dann den Endstand)
             k7_ = ebenen_schleife_stufe(B, ZR, Z, D, fo, KD, eb_, W, a.ziel, log, gp_)
             if k7_ is not None: erg_.update(k7_)
