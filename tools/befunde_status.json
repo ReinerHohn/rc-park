@@ -1915,9 +1915,11 @@
    "objekt": "schwabentor-1122",
    "text": "GPU konvergenz_wolke (132 s, Profil 115 s): versatz_schaetzen 18 s als GPU-Stapel, STL 20x trimesh geladen (7 s, Zwischenspeicher bitgleich), normalenkanten 17 s, normalen_pca 12 s - naechster Hebel laut GPU-Port-Bericht 09.12.",
    "erstellt": "2026-12-09T01:21+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "09.12.: versatz_schaetzen als GPU-Stapel bitgleich (720 Zeilen 0 Abweichungen, konvergenz_wolke.json in 5 Laeufen gleich), Wandzeit 120,0 -> 98,6 s; Kurzkette kurz_20261209_142513 (main+Finder-Rot+GPU-Port) 853 m = Bestand 849-853 m. Gemergt.",
+   "verlauf": [
+    "2026-12-09T15:14+01:00 offen->gebaut 09.12.: versatz_schaetzen als GPU-Stapel bitgleich (720 Zeilen 0 Abweichungen, konvergenz_wolke.json in 5 Laeufen gleich), Wandzeit 120,0 -> 98,6 s; Kurzkette kurz_20261209_142513 (main+Finder-Rot+GPU-Port) 853 m = Bestand 849-853 m. Gemergt."
+   ]
   },
   {
    "id": "KET147",
@@ -1937,9 +1939,11 @@
    "objekt": "schwabentor-1122",
    "text": "GPU kurzkette.py: GPU-Wache 09.12. 12:46 rcpark-kurz-int1209f rechnet auf 5 CPU-Kernen ohne GPU (Bauteil-Stufen der Kurzkette), Werkzeug auf GPU umstellen oder mit Messung 'nicht portierbar' belegen",
    "erstellt": "2026-12-09T12:48+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "09.12.: GPU-Wache nennt das rechnende Blatt-Werkzeug statt kurzkette.py (live: fassade_ortho.py); Meldung kam vom Generator bauen_mit_wolkenkoerpern (manifold3d CPU), nicht portierbar laut Messung 05.12., nicht neu belegt. dach_veto_fototor bleibt CPU (sequentiell, Kernelstarts > Rechnung). Offen: Generator.",
+   "verlauf": [
+    "2026-12-09T15:14+01:00 offen->gebaut 09.12.: GPU-Wache nennt das rechnende Blatt-Werkzeug statt kurzkette.py (live: fassade_ortho.py); Meldung kam vom Generator bauen_mit_wolkenkoerpern (manifold3d CPU), nicht portierbar laut Messung 05.12., nicht neu belegt. dach_veto_fototor bleibt CPU (sequentiell, Kernelstarts > Rechnung). Offen: Generator."
+   ]
   },
   {
    "id": "KET149",
