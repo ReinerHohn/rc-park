@@ -573,6 +573,14 @@
    "beleg": "Methoden-Review 09.12. abends; kurz_20261209_121041/195446/204451 audit/abweichungen.json sha identisch, finder_version 4353a99f vs a5f65388 im Code",
    "quelle": "Methoden-Review 09.12., Plan W1",
    "detektor": "methoden_messpruefer:byte_gleich_bei_codewechsel"
+  },
+  {
+   "id": "MM69",
+   "klasse": "teilstand_bewertet",
+   "titel": "Abgebrochene Kette (rc 3, PLATZ ZU KNAPP vor bauen_mit_bauplan) liefert das STL einer frueheren Baustufe; Bestenliste/Finder/Urteil bewerteten es wie ein fertiges Modell und schrieben die fehlenden Bauteile der Code-Aenderung zu",
+   "beleg": "KET168 10.12.2026: kurz_20261209_232105 nur bauen_mit_fenstern fertig (STL 56 MB, 23:29), Urteil 'neu schlechter 10', 3733 m Kante an der Nordwand, Zweig worktree-agent-a57bfa6d69c07e96a (fassade_ortho) faelschlich als Ursache; Vordach/Nischenfenster/Spitzbogen fehlen im STL, Messstufen-Eingaben f00 nur 3-9 cm verschoben",
+   "quelle": "Befund KET168, Agent G5",
+   "detektor": "tools/test_kette_teilstand.py"
   }
  ]
 }

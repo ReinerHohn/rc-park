@@ -218,6 +218,36 @@ def finder_urteil(fl, stl, top=30):
                 stl_sha1=s, fotosatz_sha1=J.get("fotosatz_sha1"), json=fl), []
 
 
+# ------------------------------------------------------------------ Teilstand (10.12.2026 KET168)
+# KLASSE: ein ABGEBROCHENER Kurzlauf (Kette rc 3, z. B. 'PLATZ ZU KNAPP ... Kette haelt an' vor bauen_mit_bauplan) liefert das STL einer FRUEHEREN Baustufe;
+# Bestenliste/Finder/Urteil bewerteten es wie ein fertiges Modell und schrieben die fehlenden Bauteile (Vordach, Nischenfenster, Tor-Spitzbogen) der
+# Code-Aenderung zu (kurz_20261209_232105: 10 Regionen 'neu schlechter', 3733 m Kante, Fix fassade_ortho faelschlich als Ursache). Ebenso sind zwei Laeufe mit
+# verschiedenen FERTIGEN Baustufen nicht vergleichbar. Quelle: <lauf>/daten/gesamtkette_bericht.json, Schritte nach dem letzten LAUF_START (dieser Lauf).
+def teilstand(lauf_oder_bericht):
+    """-> dict(bau_fertig, bau_gescheitert, abbruch (dict stufe/fehler | None), quelle) oder None (kein Bericht).
+    Abbruch = erster Schritt dieses Laufs mit rc 3, ok False und Fehlertext (so schreibt gesamtkette den Kettenhalt; gewoehnliche Stufen-rc 3 ohne Fehlertext zaehlen nicht)."""
+    p = lauf_oder_bericht if str(lauf_oder_bericht).endswith(".json") else os.path.join(str(lauf_oder_bericht), "daten", "gesamtkette_bericht.json")
+    S = ((_lade(p) or {}).get("schritte")) if p and os.path.exists(p) else None
+    if not isinstance(S, list): return None
+    i0 = max([i for i, s in enumerate(S) if isinstance(s, dict) and s.get("stufe") == "LAUF_START"] or [0])
+    T = [s for s in S[i0:] if isinstance(s, dict)]
+    bau = [s for s in T if re.match(r"^bauen(_|$)", str(s.get("stufe") or ""))]
+    ab = next((s for s in T if str(s.get("rc")) == "3" and s.get("ok") is False and s.get("fehler")), None)
+    return dict(bau_fertig=[s["stufe"] for s in bau if s.get("ok") is True], bau_gescheitert=[s["stufe"] for s in bau if s.get("ok") is not True],
+                abbruch=dict(stufe=ab.get("stufe"), fehler=str(ab.get("fehler"))[:200]) if ab else None, quelle=p)
+
+
+def vergleichbarkeit(TS, TSV):
+    """-> (vergleichbar True|False|None, grund). TS = teilstand(Lauf), TSV = teilstand(Vorlauf). None = kein Kettenbericht des Laufs: NICHT PRUEFBAR (laut in der
+    Zeile, kein Rot - synthetische/alte Laeufe ohne daten/); False = Teilstand oder ungleiche fertige Baustufen (Rot)."""
+    if TS is None: return None, "Kettenbericht des Laufs fehlt - Baustufen nicht pruefbar"
+    if TS["abbruch"]: return False, (f"TEILSTAND: Kette brach ab bei {TS['abbruch']['stufe']} ({TS['abbruch']['fehler']}), fertige Baustufen {TS['bau_fertig']} - "
+                                     f"STL ist ein unfertiges Modell, Rueckschritte NICHT dem Code zuschreiben, Lauf wiederholen")
+    if TSV is not None and TSV["bau_fertig"] != TS["bau_fertig"]:
+        return False, f"Baustufen ungleich: Lauf {TS['bau_fertig']} != Vorlauf {TSV['bau_fertig']}" + (f" (Vorlauf brach ab bei {TSV['abbruch']['stufe']})" if TSV["abbruch"] else "")
+    return True, ""
+
+
 # ------------------------------------------------------------------ Gesamt
 def vorlauf_finden(lauf, stand):
     basis = os.path.dirname(os.path.abspath(lauf)); me = os.path.basename(os.path.abspath(lauf))
@@ -256,12 +286,17 @@ def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None,
     FI, rot = finder_urteil(finder or os.path.join(a_dir, "abweichungen_liste.json"), stl, top)
     zaehl = {a: sum(r["ampel"] == a for r in R) + BT["zaehl"].get(a, 0) + sum(b["ampel"] == a for b in BE) for a in AMPELN}
     zr = {a: sum(r["ampel"] == a for r in R) for a in AMPELN}; zb = {a: sum(b["ampel"] == a for b in BE) for a in AMPELN}
-    zeile = (f"URTEIL {os.path.basename(os.path.abspath(lauf))}: neu schlechter {zaehl['NEU']}, geerbt {zaehl['GEERBT']}, besser {zaehl['BESSER']} (gleich {zaehl['GLEICH']})"
+    TS = teilstand(lauf); TSV = teilstand(vorlauf) if (JV and vorlauf and os.path.isdir(str(vorlauf))) else None      # 10.12.2026 KET168
+    vgl, vgl_g = vergleichbarkeit(TS, TSV)
+    if vgl is False: rot = list(rot) + [f"NICHT VERGLEICHBAR: {vgl_g}"]
+    zeile = (f"URTEIL {os.path.basename(os.path.abspath(lauf))}" + {True: "", False: f" NICHT VERGLEICHBAR ({vgl_g[:160]})", None: f" ({vgl_g})"}[vgl]
+             + f": neu schlechter {zaehl['NEU']}, geerbt {zaehl['GEERBT']}, besser {zaehl['BESSER']} (gleich {zaehl['GLEICH']})"
              f" - Regionen {zr['NEU']}/{zr['GEERBT']}/{zr['BESSER']} (Kante neu {sum(float(r.get('laenge_m') or 0) for r in R if r['ampel'] == 'NEU'):.0f} m; Vorlauf {os.path.basename(str(vorlauf)) if JV else 'keiner'}, Stand-Referenz {st_ref})"
              f", Bauteile Nenner {BT['nenner']} fest: {BT['zaehl'].get('NEU', 0)}/{BT['zaehl'].get('GEERBT', 0)}/{BT['zaehl'].get('BESSER', 0)} gleich {BT['zaehl'].get('GLEICH', 0)} dazu {BT['dazu']}"
              f", Bestand-Tor {zb['NEU']}/{zb['GEERBT']}/{zb['BESSER']}" + (" | ROT: " + "; ".join(rot) if rot else ""))
     return dict(werkzeug="tools/kette_urteil.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), lauf=os.path.abspath(lauf), vorlauf=vorlauf if JV else None, stand=stand,
                 stand_referenz=st_ref, commit=E.get("commit"), regeln=dict(NAH_M=NAH_M, WACHS_FAKTOR=WACHS_FAKTOR, PAAR_M=PAAR_M), zaehl=zaehl, zeile=zeile, rot=rot,
+                vergleichbar=vgl, vergleichbar_grund=vgl_g, teilstand=TS, teilstand_vorlauf=TSV,
                 regionen=R, bauteile=BT, bestand=BE, finder=FI, bauweise_absolut=E.get("bauweise") and {k: E["bauweise"].get(k) for k in ("stand", "N_stand", "neu", "N_neu")})
 
 
