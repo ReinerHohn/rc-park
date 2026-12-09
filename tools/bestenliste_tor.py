@@ -25,7 +25,8 @@ Aufruf:
     (08.12.2026: Cache-Schluessel nach INHALT, nicht Pfad der Repo-Kopie; fehlende Masken in Faeden, Standard freie Kerne <= 6. Messung
      Doku/projekt/betrieb/laufzeit-gpu.md: 553 -> 110 s je Kurzkette, Ausgabe identisch.)
   python3 -I tools/bestenliste_tor.py liste <obj>
-  python3 -I tools/bestenliste_tor.py aufnehmen <obj> NAME X.stl --grund "<Beleg: Lauf, Bild neben Bestand>"
+  python3 -I tools/bestenliste_tor.py aufnehmen <obj> NAME X.stl --grund "<Beleg: Lauf, Bild neben Bestand>" [--finder <lauf>/finder/liste/abweichungen.json]
+    (09.12.2026 S2: schreibt dazu modelle/<obj>/bestand/finder_bezug.json aus der Finder-Liste desselben STL - Bezug der Kurzketten-Restkarte; sonst laute Zeile)
   python3 -I tools/bestenliste_tor.py ausnehmen <obj> NAME --kasten x0,y0,z0,x1,y1,z1 --grund "<Beleg>" [--befund TOR..]
 rc pruefen: 0 = kein ungedeckter Rueckschritt, 5 = ROT (Zeilen 'BESTENLISTE RUECKSCHRITT ...'), 2 = kein Urteil (keine Referenz/Kameras/STL).
 Ausgabe: DIR/bestenliste_tor.json (+ Kopie <audit>/bestenliste_tor.json, Feld 'rot' fuer rot_inventar/merge_sperre), DIR/bilder/bNN.jpg (FOTO|REF|NEU).
@@ -368,15 +369,26 @@ def pruefen(a):
 
 
 # ---------------------------------------------------------------- Pflege der Liste
-def aufnehmen(obj_name, name, stl, grund, root=None, ablage=ABLAGE):
+def aufnehmen(obj_name, name, stl, grund, root=None, ablage=ABLAGE, finder=None):
     if len((grund or "").strip()) < 10: print("aufnehmen nur mit --grund (Beleg: Lauf, Bild neben Bestand angesehen)"); return 2
     p = liste_pfad(obj_name, root); L = liste_laden(p); sha = _sha_datei(stl)
-    if any(r.get("sha") == sha for r in L["referenzen"]): print(f"{stl} (sha {sha}) steht schon in der Bestenliste"); return 0
+    if any(r.get("sha") == sha for r in L["referenzen"]):
+        print(f"{stl} (sha {sha}) steht schon in der Bestenliste")
+        finder_bezug_einfrieren(os.path.dirname(os.path.dirname(p)), finder or stl, stl, f"Bestenliste (schon drin) {name}: {grund.strip()}"); return 0
     ziel = os.path.join(ablage, obj_name, "bestenliste", f"{name}_{sha}.stl"); os.makedirs(os.path.dirname(ziel), exist_ok=True)
     if not os.path.exists(ziel): shutil.copy2(stl, ziel)
     L["referenzen"].append(dict(name=name, stl=ziel, sha=sha, quelle=os.path.abspath(stl), seit=time.strftime("%Y-%m-%d %H:%M"), grund=grund.strip(), ausgenommen=[]))
     os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(L, open(p, "w"), indent=1, ensure_ascii=False)
-    print(f"Bestenliste {obj_name}: {name} aufgenommen ({ziel})"); return 0
+    print(f"Bestenliste {obj_name}: {name} aufgenommen ({ziel})")
+    finder_bezug_einfrieren(os.path.dirname(os.path.dirname(p)), finder or stl, stl, f"Bestenliste aufnehmen {name}: {grund.strip()}")
+    return 0
+
+
+def finder_bezug_einfrieren(obj_dir, quelle, stl, grund):
+    """09.12.2026 S2/WER163: beim Einfrieren eines Stands in die Bestenliste auch den Finder-Bezug (bestand/finder_bezug.json) aus der Finder-Liste
+    DESSELBEN Laufs/STL schreiben (tools/restkarte_vergleich.py bezug_schreiben). Verweigert = laute Zeile, der alte Bezug bleibt. -> rc."""
+    import restkarte_vergleich as RV
+    rc, z = RV.bezug_schreiben(obj_dir, quelle, stl, grund); print(z, flush=True); return rc
 
 
 def ausnehmen(obj_name, name, kasten, grund, befund=None, root=None):
@@ -399,6 +411,7 @@ def main(argv=None):
     p.add_argument("--befunde", default=os.path.join(HIER, "befunde_status.json"))
     q = sp.add_parser("liste"); q.add_argument("objekt")
     q = sp.add_parser("aufnehmen"); q.add_argument("objekt"); q.add_argument("name"); q.add_argument("stl"); q.add_argument("--grund", required=True)
+    q.add_argument("--finder", help="Finder-Liste (abweichungen.json mit restkarte) zu diesem STL; Standard: finder/liste des Laufs, in dem das STL liegt")
     q = sp.add_parser("ausnehmen"); q.add_argument("objekt"); q.add_argument("name"); q.add_argument("--kasten", required=True); q.add_argument("--grund", required=True); q.add_argument("--befund")
     a = ap.parse_args(argv)
     if a.befehl == "pruefen":
@@ -408,7 +421,7 @@ def main(argv=None):
         L = liste_laden(liste_pfad(a.objekt))
         for r in L["referenzen"]: print(f"{r['name']:12} {r.get('seit', '?')} {'OK ' if os.path.isfile(r['stl']) else 'FEHLT'} ausgenommen {len(r.get('ausgenommen') or [])}  {r['grund'][:80]}")
         return 0
-    if a.befehl == "aufnehmen": return aufnehmen(a.objekt, a.name, a.stl, a.grund)
+    if a.befehl == "aufnehmen": return aufnehmen(a.objekt, a.name, a.stl, a.grund, finder=a.finder)
     return ausnehmen(a.objekt, a.name, a.kasten, a.grund, a.befund)
 
 

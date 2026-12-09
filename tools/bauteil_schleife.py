@@ -316,6 +316,10 @@ def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
         stufen[n] = x
     sd = os.path.join(wurzel, ziel, "stand_" + start.replace("-", "").replace(" ", "_").replace(":", ""))
     if os.path.exists(os.path.join(sd, "stand.json")): print(f"Stand schon eingefroren: {sd}"); return sd
+    try:                                   # 09.12.2026 S2/WER163: Finder-Bezug der Kurzketten-Restkarte aus dem Finder DIESES Laufs (nur bei festem Fotosatz, sonst laut)
+        import restkarte_vergleich as RV
+        print(RV.bezug_schreiben(Z, os.path.join(D, "abweichungen", "kette", "abweichungen.json"), stl, f"einfrieren {ziel} Lauf {start}", lauf="stand_" + start.replace("-", "").replace(" ", "_").replace(":", ""))[1])
+    except Exception as e: print(f"FINDER-BEZUG NICHT GESCHRIEBEN: {type(e).__name__}: {e}")
     quellen = [Z, stl, gen] + [os.path.join(D, n) for n in DATEN_KOPIE if os.path.exists(os.path.join(D, n))]
     _platz(wurzel, int((1 + SH.AUSSEN_MAX_ANTEIL) * sum(_groesse(q) for q in quellen)))      # + Aussendateien der Huelle (hoechstens AUSSEN_MAX_ANTEIL x Stand)
     tmp = sd + ".tmp"

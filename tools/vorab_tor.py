@@ -15,7 +15,8 @@ Was es tut (NUR LESEN, loescht nie etwas):
             <KK_WURZEL>/<obj>/kurz_JJJJMMTT_HHMMSS, kein Symlink (auch Eltern nicht), Unterordner repo vorhanden, nicht in laufender Befehlszeile.
             rc 0 = Platz reicht jetzt (auch ohne Loeschen), rc 6 = reicht trotz Raeumen nicht, rc 2 = Aufruffehler (nur --art kurzkette).
 Geschuetzt (nie Kandidat ohne Kennzeichnung): die juengsten --behalten Laeufe, Laeufe, deren Name in einer laufenden Befehlszeile steht (z. B. Pod-Lauf
-mit --stufen_log .../kurz_X/kurzkette.log), Laeufe, die als Beleg in tools/befunde_status.json oder .claude/UEBERGABE.md stehen (Gruppe 'Beleg').
+mit --stufen_log .../kurz_X/kurzkette.log), Laeufe, die als Beleg in OFFENEN Befunden von tools/befunde_status.json stehen (auch Kurzform 'HHMMSS', 09.12. WER161)
+und Laeufe, aus denen modelle/<obj>/bestand/finder_bezug.json bzw. bestenliste.json stammt (Gruppe 'Beleg').
 'pruefen' und 'kandidaten' loeschen nie. NUR 'raeumen' loescht (Nutzerfreigabe 08.12.2026: "hoer auf bloed rumzufragen ... Wir muessen das automatisieren"),
 und nur Kurzketten-Laeufe OHNE Bezug (Memory feedback-alte-laeufe-selbst-loeschen), nie Rohdaten/Bestand/Bezugslaeufe/tmp/Fotos.
 
@@ -23,7 +24,7 @@ Aufruf:  vorab_tor.py pruefen --art kurzkette --ziel schwabentor-1122 [--name NA
          vorab_tor.py pruefen --pfad /media/oem/rcdaten --bedarf_gb 20 [--reserve_gb 15]
          vorab_tor.py kandidaten [--ziel schwabentor-1122]
 Umgebung (Tests): VORAB_NACHTFRAGEN (Datei), VORAB_KK_WURZEL, VORAB_STAND_WURZEL, VORAB_FREI_GB (ersetzt die Platzabfrage), VORAB_PS (Datei statt ps),
-VORAB_REF (Doppelpunkt-Liste der Belegdateien), VORAB_BUCHUNG (Ordner mit .ram_buchung/.gpu_buchung), VORAB_LOG (aufgeraeumt.log).
+VORAB_REF (Doppelpunkt-Liste der Belegdateien), VORAB_BEFUNDE (befunde_status.json), VORAB_BESTAND (glob der bestand-Ordner), VORAB_BUCHUNG (Ordner mit .ram_buchung/.gpu_buchung), VORAB_LOG (aufgeraeumt.log).
 Test: tools/test_vorab_tor.py. Python: Standardbibliothek."""
 import json, os, re, sys, glob, time, shutil, argparse, subprocess
 
@@ -83,10 +84,33 @@ def beleg_texte():
     try:
         bf = json.load(open(f))
         offen = [b for b in bf.get("befunde", []) if b.get("status") in ("offen", "in_arbeit")]
-        return {f: json.dumps(offen, ensure_ascii=False)}
+        return dict({f: json.dumps(offen, ensure_ascii=False)}, **bezug_texte())
     except (OSError, ValueError, AttributeError):
-        try: return {f: open(f, errors="replace").read()}      # unlesbar -> vorsichtig: ganze Datei als Bezug
-        except OSError: return {}
+        try: return dict({f: open(f, errors="replace").read()}, **bezug_texte())      # unlesbar -> vorsichtig: ganze Datei als Bezug
+        except OSError: return bezug_texte()
+
+
+def bezug_texte():
+    """09.12.2026 WER161: Laeufe, aus denen ein eingefrorener Bezug stammt (modelle/<obj>/bestand/finder_bezug.json 'quelle'/'lauf', bestenliste.json
+    'quelle'), sind Bezug einer offenen Messung -> geschuetzt. Umgebung VORAB_BESTAND (glob der bestand-Ordner, Tests)."""
+    out = {}
+    for d in glob.glob(os.environ.get("VORAB_BESTAND", os.path.join(R0, "modelle", "*", "bestand"))):
+        for n, felder in (("finder_bezug.json", lambda J: [J.get("quelle"), J.get("lauf")]),
+                          ("bestenliste.json", lambda J: [r.get("quelle") for r in J.get("referenzen") or []])):
+            p = os.path.join(d, n)
+            if not os.path.exists(p): continue
+            try: out[os.path.join(os.path.basename(os.path.dirname(d)), n)] = " ".join(str(x) for x in felder(json.load(open(p))) if x)
+            except (OSError, ValueError, AttributeError): out[p] = open(p, errors="replace").read()     # unlesbar -> vorsichtig
+    return out
+
+
+def erwaehnt(name, text):
+    """Lauf kurz_JJJJMMTT_HHMMSS in einem Belegtext genannt? Voller Name ODER Kurzform 'HHMMSS' / 'JJJJMMTT_HHMMSS' als eigenes Zahlwort (09.12.2026 WER161:
+    Befunde nennen Laeufe als 'Bestand 211125', '011134/024352', 'kurz_* 125459/134837' - der Schutz suchte nur den vollen Namen, raeumen loeschte
+    kurz_20261208_211125 und kurz_20261209_024352 eines in_arbeit-Befunds). Vorsichtig: gleiche Uhrzeit an einem anderen Tag ist mitgeschuetzt."""
+    if name in text: return True
+    m = re.fullmatch(r"kurz_\d{8}_(\d{6})", name)
+    return bool(m) and re.search(r"(?<![0-9A-Za-z])" + m.group(1) + r"(?![0-9A-Za-z])", text) is not None
 
 
 def kandidaten(ziel, behalten=2):
@@ -99,7 +123,7 @@ def kandidaten(ziel, behalten=2):
         if i >= len(laeufe) - behalten: schutz = f"juengste {behalten}"
         elif n in ps: schutz = "in laufendem Befehl"
         else:
-            b = [os.path.basename(k) for k, v in belege.items() if n in v]
+            b = [k if k.endswith(("finder_bezug.json", "bestenliste.json")) else os.path.basename(k) for k, v in belege.items() if erwaehnt(n, v)]
             if b: schutz = "Beleg in " + ", ".join(b)
         out.append(dict(name=n, pfad=d, gb=round(groesse_gib(d), 2), schutz=schutz))
     return out

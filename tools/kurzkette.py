@@ -444,11 +444,22 @@ FINDER_BEZUG = os.path.join("bestand", "finder_bezug.json")
 NICHT_GELAUFEN_ZUSATZ = " - ROT: Flecken-Liste dieses Laufs fehlt; die getrackte audit/abweichungen.json (Altstand) zaehlt nicht (bewusst aus: RCPARK_KURZKETTE_FINDER=0)"
 
 
+def finder_schritte(stl):
+    """09.12.2026 S2 (Folgeauftrag S3): Bauschritte <stl>.schritte.npz des Generators AUSDRUECKLICH mit dem STL an den Finder (Element-ID je Dreieck).
+    -> (Argumente, Zeile). Nur frisch (npz nicht aelter als das STL, der Generator schreibt sie nach dem STL); alt = 'aus' (sonst IDs eines anderen Baus);
+    fehlt = laut (Generator-Rumpf des eingefrorenen Stands ohne element_ids -> Zuordnung nach Lage)."""
+    p = stl + ".schritte.npz"
+    if not os.path.exists(p): return [], f"ELEMENT-ID FEHLT: {os.path.basename(p)} nicht geschrieben (Generator-Rumpf des Stands ohne element_ids) - Bauteil aus Zonen-Kasten"
+    if os.path.exists(stl) and os.path.getmtime(p) + 1 < os.path.getmtime(stl):
+        return ["--schritte", "aus"], f"ELEMENT-ID VERALTET: {os.path.basename(p)} aelter als das STL (anderer Bau) - nicht benutzt, Bauteil aus Zonen-Kasten"
+    return ["--schritte", p], f"ELEMENT-ID: Bauschritte {os.path.basename(p)}"
+
+
 def finder_cmd(ctx, fotosatz):
     R, ziel = ctx["R"], ctx["ziel"]; w = os.path.join(R, "tools", "abweichungsfinder.py")
     return [PY, "-W", "ignore", "-I", w if os.path.exists(w) else os.path.join(T, "abweichungsfinder.py"), os.path.join(R, "modelle", ziel, "objekt.json"),
             "--stl", ctx["stl"], "--name", "liste", "--aus", os.path.join(ctx["aus"], "finder"), "--kameras", "0", "--kameras_wie", fotosatz, "--bilder", "30"] \
-        + (["--daten", ctx["P"]["daten"]] if (ctx.get("P") or {}).get("daten") else []) \
+        + (["--daten", ctx["P"]["daten"]] if (ctx.get("P") or {}).get("daten") else []) + finder_schritte(ctx["stl"])[0] \
         + (["--bezug", bz] if os.path.exists(bz := os.path.join(ctx.get("repo") or R, "modelle", ziel, FINDER_BEZUG)) else [])
 
 
@@ -490,7 +501,11 @@ def finder_liste(ctx, lauf_fn=None, trocken=False):
     rkv = J.get("restkarte_vergleich") or {}
     info["restkarte"] = ((f"RUECKSCHRITT (Finder-Restwert gegen {FINDER_BEZUG}) " if rkv.get("urteil") == "schlechter" else "") + f"RESTKARTE {rkv.get('text')}" if rkv else
                          (f"RESTKARTE OHNE BEZUG: {FINDER_BEZUG} fehlt - Rueckschritt unter Fleckschwellen ungeprueft" if J.get("restkarte") else "RESTKARTE FEHLT (Finder ohne Restkarte)"))
-    info["zeile"] = f"FINDER-ARBEITSLISTE: {info['n']} Flecken, Summe Schwere {info['summe']}, Fotosatz {fs_sha}, STL {s}, {info['sekunden']} s -> {ziel_j} | {info['restkarte']}"
+    fv_b = (_lade(bz_p) or {}).get("finder_version") if rkv and os.path.exists(bz_p := os.path.join(ctx["repo"], "modelle", ziel, FINDER_BEZUG)) else None
+    if fv_b and J.get("finder_version") and fv_b != J["finder_version"]:      # 09.12. S2: Bezug mit anderem Finder-Code = anderes Lineal -> laut
+        info["restkarte"] += f" | FINDER-CODE GEWECHSELT (Bezug {fv_b}, Lauf {J['finder_version']}): Aenderung kann vom Messgeraet stammen - Bezug neu einfrieren"
+    info["element_ids"] = finder_schritte(ctx["stl"])[1] + (f" ({(J.get('element_ids') or {}).get('elemente')} Elemente)" if (J.get("element_ids") or {}).get("aktiv") else "")
+    info["zeile"] = f"FINDER-ARBEITSLISTE: {info['n']} Flecken, Summe Schwere {info['summe']}, Fotosatz {fs_sha}, STL {s}, {info['sekunden']} s -> {ziel_j} | {info['restkarte']} | {info['element_ids']}"
     return [], info
 
 
