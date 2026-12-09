@@ -10,6 +10,7 @@ Modi (erstes Argument):
          - der Auftrag keine Zeile "Quelle: <maschinell>" hat oder die Quelle der Nutzer ist,
          - die Zeile "BAUWEISE vorher:" fehlt (Wert oder "n/a (Werkzeug)"),
          - "Skill geladen" nicht verlangt wird (CLAUDE.md),
+         - die Zeile "Planschritt: <ID>" fehlt oder die ID nicht in der neuesten plan_*.md (<= 24 h) steht (Nutzer 09.12.2026, Skill plan-schleife),
          - der Auftrag eine Zeile der verdeckten Abnahmeliste weitgehend wiedergibt.
   start  SubagentStart: Agent in ~/.cache/rcpark/agenten_laufend.json eintragen.
   stop   SubagentStop: Agent austragen.
@@ -105,7 +106,50 @@ def verdeckt_treffer(prompt, muster=VERDECKT):
     return None
 
 
-def pruefe_auftrag(ti, laufend, muster=VERDECKT):
+PLAN_DIR = os.environ.get("RCPARK_PLAN_DIR", "/media/oem/rcdaten/tmp/plan_schleife")
+PLAN_ALTER_S = 24 * 3600
+PLAN_SCHRITT = re.compile(r"planschritt\s*:\s*([^\n]+)", re.I)
+ZITAT_DATUM = re.compile(r"\d{1,2}\.\d{1,2}\.(\d{2,4})?|\d{4}-\d{2}-\d{2}")
+
+
+def neuester_plan(plan_dir):
+    """(pfad, alter_s, text) der neuesten plan_*.md im Ordner, sonst None."""
+    dateien = glob.glob(os.path.join(plan_dir, "plan_*.md"))
+    if not dateien:
+        return None
+    pfad = max(dateien, key=os.path.getmtime)
+    return pfad, time.time() - os.path.getmtime(pfad), open(pfad, errors="replace").read()
+
+
+def planschritt_gruende(p, plan_dir=PLAN_DIR):
+    """Nutzer 09.12.2026 ("Du musst die METHODE fixen", "Skill oder Workflow, der verhindert, dass du in Einzelfixes verzettelt"):
+    jeder Auftrag gehoert zu einem Schritt der aktuellen Plan-Datei (Skill plan-schleife). Zeile 'Planschritt: <ID>', die ID steht in der
+    neuesten plan_*.md (hoechstens 24 h alt). Ausnahme nur: 'Planschritt: AUSNAHME <Grund>, Nutzer <Datum> "<Zitat>"'."""
+    m = PLAN_SCHRITT.search(p)
+    if not m:
+        return ["Zeile 'Planschritt: <ID>' fehlt (ID aus der neuesten Plan-Datei in " + plan_dir + "; fehlt/zu alt: Skill plan-schleife ausfuehren, "
+                "Nutzer 09.12.: Methode statt Einzelfixes)."]
+    wert = m.group(1).strip()
+    if wert.lower().startswith("ausnahme"):
+        if ZITAT_DATUM.search(wert) and re.search(r"[\"'„“].{8,}[\"'“”]", wert):
+            return []
+        return ["Planschritt AUSNAHME braucht ein Nutzerzitat mit Datum (Nutzer <Datum> \"<Zitat>\")."]
+    try:
+        plan = neuester_plan(plan_dir)
+    except Exception as e:                      # Hook-Fehler blockieren nie
+        return []
+    if plan is None:
+        return ["Keine Plan-Datei (plan_*.md) in " + plan_dir + ": zuerst Skill plan-schleife ausfuehren."]
+    pfad, alter, text = plan
+    if alter > PLAN_ALTER_S:
+        return [f"Plan-Datei {os.path.basename(pfad)} ist {alter / 3600:.0f} h alt (> 24 h): zuerst Skill plan-schleife ausfuehren."]
+    ident = wert.split()[0].strip(".,;:()[]").lower()
+    if not ident or ident not in text.lower():
+        return [f"Planschritt-ID '{ident}' steht nicht in {os.path.basename(pfad)}."]
+    return []
+
+
+def pruefe_auftrag(ti, laufend, muster=VERDECKT, plan_dir=PLAN_DIR):
     """Liefert Liste von Verweigerungsgruenden (leer = ok)."""
     typ = (ti.get("subagent_type") or "general-purpose").lower()
     if typ in AUSGENOMMEN:
@@ -137,6 +181,7 @@ def pruefe_auftrag(ti, laufend, muster=VERDECKT):
                  "Bericht muss 'BAUWEISE nachher' liefern.")
     if "skill geladen" not in p.lower():
         g.append("Auftrag verlangt nicht die Berichtszeile 'Skill geladen: <name>' (CLAUDE.md).")
+    g.extend(planschritt_gruende(p, plan_dir))
     v = verdeckt_treffer(p, muster)
     if v:
         g.append(f"Auftrag gibt eine Zeile der verdeckten Abnahmeliste ({v}) wieder. Inhalt NIE an Agenten; "
