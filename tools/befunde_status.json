@@ -1886,10 +1886,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'traufe_aus_fotos.py' rechnet laut GPU-Wache 6x auf der CPU ohne GPU (zuletzt: 2026-12-08T22:26:30 WARNUNG GPU-WACHE: rcpark-rcpark-kurz-int1208k stufe=- werkzeug=traufe_aus_fotos.py rechnet auf 21 CPU-Kernen ohne GPU - Werkzeug auf GPU um) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-09T00:36+01:00",
-   "status": "in_arbeit",
-   "beleg": "Agent a32a1566 (Sonnet, Zweig folgt): Messung Rest-CPU nach 46736781c, GPU-Port des Rests, 10.12.",
+   "status": "gebaut",
+   "beleg": "Port 46736781c (09.12. 00:32, in main); GPU-Wache-Log: letzte Warnung traufe_aus_fotos.py 08.12. 22:26 (int1208k), seitdem keine (selbst geprueft); Stufe bauplan_traufe_foto 11-14 s; Messung alt/neu Doku/projekt/betrieb/laufzeit-gpu.md 81,3 s->12,1 s, 24/24 Fotokarten bitgleich",
    "verlauf": [
-    "2026-12-10T00:39+01:00 offen->in_arbeit Agent a32a1566 (Sonnet, Zweig folgt): Messung Rest-CPU nach 46736781c, GPU-Port des Rests, 10.12."
+    "2026-12-10T00:39+01:00 offen->in_arbeit Agent a32a1566 (Sonnet, Zweig folgt): Messung Rest-CPU nach 46736781c, GPU-Port des Rests, 10.12.",
+    "2026-12-10T00:41+01:00 in_arbeit->gebaut Port 46736781c (09.12. 00:32, in main); GPU-Wache-Log: letzte Warnung traufe_aus_fotos.py 08.12. 22:26 (int1208k), seitdem keine (selbst geprueft); Stufe bauplan_traufe_foto 11-14 s; Messung alt/neu Doku/projekt/betrieb/laufzeit-gpu.md 81,3 s->12,1 s, 24/24 Fotokarten bitgleich"
    ]
   },
   {
