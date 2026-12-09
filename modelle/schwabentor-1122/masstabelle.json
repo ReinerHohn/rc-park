@@ -83,34 +83,6 @@
    "stand": "29.11. abends: Pfeilspitze f00 1,52 -> 1,91 m (Gestaltfoto, uebrige Fotos Spitze ueber VI verdeckt), f01 1,57 -> 2,01 m (2 freie Fotos); ri 1,61/1,65"
   },
   {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-0",
-   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.75 m ueber 2.4 m bei [-0.46, 8.62, 37.87] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-1",
-   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.51 m ueber 0.85 m bei [-1.66, 14.22, 49.64] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-2",
-   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +1.72 m ueber 0.66 m bei [3.21, 21.46, 22.81] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-3",
-   "text": "Modell hoeher (zu hoch / erfunden): -1.04 m ueber 1.18 m bei [3.21, 21.46, 27.75] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
    "datum": "2026-12-01",
    "wer": "maschinell (Bestand-Tor 1201a)",
    "text": "Galerie Nord f00_vb0: 'keine Konsolen', punkte_zwischen nicht gemessen (seit Stand 26.11.). Ursache ebenen_masse: Konsolenlinie z 10,49 (7 Stuecke, 4,30 m) galt als Kastenkante -> Kasten ab 10,49. Fix konsolenreihe + stuecke_teilen + flache Schein-Knagge: Kasten 10,73, 6 Konsolen, 3 Pfosten, Bruestung offen, punkte_zwischen 49370 (Foto 113130: 6 Konsolen, 3 Pfosten)",
@@ -145,6 +117,131 @@
    "wer": "maschinell (Paket A3, Fotos IMG_20261128_114335, online2_orig__od_04, online2_orig__od_15)",
    "text": "Kopfbaender (Boegen zwischen Pfosten und Raehm/Balken des Laufgangs) fehlen im Modell; Laufgang-Balken ueber den Pfosten (w -0,3..+0,38, Unterkante 37,67) ist ANNAHME (Pfostentiefe) - im Rueckprojektionsbild bleibt eine gelbe Kante 37,67 ohne Fotokante; Schneefanggitter auf dem Dach (Kante 38,35-38,46 je Wand) nicht gebaut",
    "naechster_schritt": "Kopfband: Bogenkontur je Feld aus >= 3 Blicken (Ost 114335/od_04/od_15) triangulieren (Fuss am Pfosten, Kopf am Balken, Radius), dann Baukasten Viertelbogen in bauteile.umgang; Balken-Unterkante aus Fotokante; Schneefang nur wenn druckbar (>= 0,8 mm)"
+  },
+  {
+   "datum": "2026-12-05",
+   "wer": "Nutzer (Screenshot /tmp/schwabentor-1122_3d_aktuell.html, roter Markup in ~/Bilder/sdasaasassdasd.png; Lauf auto12051636)",
+   "text": "Wiederkehrender Sichtbefund: Anschluss des Dachs am Treppentuermchen an den Hauptturm ist fehlerhaft.",
+   "naechster_schritt": "Abweichungsfinder-Bild und passende SfM-Kameras an der markierten 3D-Stelle pruefen; Fleck(e) als Arbeitsliste verfolgen und aus Fotokanten messen. Ursache im Finder oder in der generischen Kanten-/Baufolge beheben; kein bauteilspezifisches Sondertor."
+  },
+  {
+   "datum": "2026-12-05",
+   "wer": "Nutzer (Screenshot /tmp/schwabentor-1122_3d_aktuell.html, roter Markup in ~/Bilder/sdasaasassdasd.png; Lauf auto12051636)",
+   "text": "Wiederkehrender Sichtbefund: Turmuhr wirkt verbogen/verzogen. Bereits offener Befund vom 2026-12-05 zum vertieften/verbeulten Ziffernring; hier als im fertigen 3D erneut sichtbar bestaetigt.",
+   "naechster_schritt": "Abweichungsfinder-Flecken an Uhr und Wand in den betroffenen Kameras pruefen; Gestalt nur aus Fotokanten messen. Falls der Finder den Befund nicht sieht, Ursache generisch im Finder schliessen; danach Bauweise pruefen. Kein Sondertor fuer die Uhr."
+  },
+  {
+   "datum": "2026-12-05",
+   "wer": "Nutzer (Screenshot /tmp/schwabentor-1122_3d_aktuell.html, roter Markup in ~/Bilder/sdasaasassdasd.png; Lauf auto12051636)",
+   "text": "Wiederkehrender Sichtbefund: Der Bereich zwischen Hauptdach und Gelaender ist zu schmal.",
+   "naechster_schritt": "Abweichungsfinder-Bild und passende SfM-Kameras an der markierten 3D-Stelle pruefen; Fleck(e) als Arbeitsliste verfolgen und die Breite aus Fotokanten messen. Ursache im Finder oder in der generischen Kanten-/Baufolge beheben; kein bauteilspezifisches Sondertor."
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-0",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.71 m ueber 2.33 m bei [-0.33, 8.62, 38.0] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-1",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.51 m ueber 0.81 m bei [-1.6, 14.25, 49.64] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-2",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +1.72 m ueber 0.66 m bei [3.21, 21.46, 22.81] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-3",
+   "text": "Modell hoeher (zu hoch / erfunden): -0.95 m ueber 1.18 m bei [3.3, 21.43, 27.66] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "teil": "umgang:ecken",
+   "merkmal": "Umgang unter dem Turmdach: an den Ecken steht jetzt Wand, es ist aber ein begehbarer Gang (Ecken muessen offen/durchsichtig sein). Betrifft alle sichtbaren Ecken (NO, NW, SW). Frueher offen, durch Eckfeld-Aenderung (TOR132 Stufe 3, 195446 ff.) geschlossen. SCHWERWIEGEND.",
+   "text": "Umgang unter dem Turmdach: an den Ecken steht jetzt Wand, es ist aber ein begehbarer Gang (Ecken muessen offen/durchsichtig sein). Betrifft alle sichtbaren Ecken (NO, NW, SW). Frueher offen, durch Eckfeld-Aenderung (TOR132 Stufe 3, 195446 ff.) geschlossen. SCHWERWIEGEND.",
+   "datum": "2026-12-09",
+   "wer": "Nutzer (Handy-Screenshots Viewer 23:18, Stand kurz_20261209_213122)",
+   "pruef_stichworte": [
+    "umgang",
+    "ecken",
+    "offen"
+   ],
+   "formfamilie_test": false,
+   "naechster_schritt": "Skill fehlersucher-luecke: warum hat der Finder/die Kette das nicht gemeldet; Stufe 0 VORLAGE_BAUTEIL_RUNDE (>=3 Fotos), dann messen"
+  },
+  {
+   "teil": "uhr:sued",
+   "merkmal": "Uhr Sued: nur grob angenaehert; Zeiger in Wirklichkeit groesser, gehen ueber das Zifferblatt hinaus; Sonne/Stern oben und Reste unten am Ring unsauber.",
+   "text": "Uhr Sued: nur grob angenaehert; Zeiger in Wirklichkeit groesser, gehen ueber das Zifferblatt hinaus; Sonne/Stern oben und Reste unten am Ring unsauber.",
+   "datum": "2026-12-09",
+   "wer": "Nutzer (Handy-Screenshots Viewer 23:18, Stand kurz_20261209_213122)",
+   "pruef_stichworte": [
+    "uhr",
+    "zeiger",
+    "gross"
+   ],
+   "formfamilie_test": false,
+   "naechster_schritt": "Skill fehlersucher-luecke: warum hat der Finder/die Kette das nicht gemeldet; Stufe 0 VORLAGE_BAUTEIL_RUNDE (>=3 Fotos), dann messen"
+  },
+  {
+   "teil": "fenster:nord_nische",
+   "merkmal": "Nord, Fensternische mit schlankem Fenster: Rundbogen/Nischenform stimmt nicht (Rahmen/Laibung falsch).",
+   "text": "Nord, Fensternische mit schlankem Fenster: Rundbogen/Nischenform stimmt nicht (Rahmen/Laibung falsch).",
+   "datum": "2026-12-09",
+   "wer": "Nutzer (Handy-Screenshots Viewer 23:18, Stand kurz_20261209_213122)",
+   "pruef_stichworte": [
+    "nische",
+    "rundbogen"
+   ],
+   "formfamilie_test": false,
+   "naechster_schritt": "Skill fehlersucher-luecke: warum hat der Finder/die Kette das nicht gemeldet; Stufe 0 VORLAGE_BAUTEIL_RUNDE (>=3 Fotos), dann messen"
+  },
+  {
+   "teil": "treppenturm:schaft",
+   "merkmal": "Treppenturm: Anschluss oben an die Wand (Kante/Spalt) und ein senkrechter Streifen am Schaft stimmen nicht.",
+   "text": "Treppenturm: Anschluss oben an die Wand (Kante/Spalt) und ein senkrechter Streifen am Schaft stimmen nicht.",
+   "datum": "2026-12-09",
+   "wer": "Nutzer (Handy-Screenshots Viewer 23:18, Stand kurz_20261209_213122)",
+   "pruef_stichworte": [
+    "treppenturm",
+    "anschluss"
+   ],
+   "formfamilie_test": false,
+   "naechster_schritt": "Skill fehlersucher-luecke: warum hat der Finder/die Kette das nicht gemeldet; Stufe 0 VORLAGE_BAUTEIL_RUNDE (>=3 Fotos), dann messen"
+  },
+  {
+   "teil": "durchfahrt:bogen",
+   "merkmal": "Durchfahrt Sued: im Bogen innen sitzt Geometrie, die nicht dorthin gehoert (Bogenform/Kante).",
+   "text": "Durchfahrt Sued: im Bogen innen sitzt Geometrie, die nicht dorthin gehoert (Bogenform/Kante).",
+   "datum": "2026-12-09",
+   "wer": "Nutzer (Handy-Screenshots Viewer 23:18, Stand kurz_20261209_213122)",
+   "pruef_stichworte": [
+    "durchfahrt",
+    "bogen"
+   ],
+   "formfamilie_test": false,
+   "naechster_schritt": "Skill fehlersucher-luecke: warum hat der Finder/die Kette das nicht gemeldet; Stufe 0 VORLAGE_BAUTEIL_RUNDE (>=3 Fotos), dann messen"
+  },
+  {
+   "teil": "allgemein:weitere",
+   "merkmal": "Nutzer: 'dann noch viele weitere Punkte' (Screenshots zeigen 8 markierte Stellen, nicht alle einzeln benannt).",
+   "text": "Nutzer: 'dann noch viele weitere Punkte' (Screenshots zeigen 8 markierte Stellen, nicht alle einzeln benannt).",
+   "datum": "2026-12-09",
+   "wer": "Nutzer (Handy-Screenshots Viewer 23:18, Stand kurz_20261209_213122)",
+   "pruef_stichworte": [
+    "weitere"
+   ],
+   "formfamilie_test": false,
+   "naechster_schritt": "Skill fehlersucher-luecke: warum hat der Finder/die Kette das nicht gemeldet; Stufe 0 VORLAGE_BAUTEIL_RUNDE (>=3 Fotos), dann messen"
   }
  ]
 }
