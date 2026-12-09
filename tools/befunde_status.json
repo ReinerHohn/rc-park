@@ -1968,6 +1968,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "WER151",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "Quaderraster aus dem Wandbild hat keine Vordach/Vorbau-Maske: auf Nord f00 w02 werden Dachziegel des Vordachs als Steine erkannt (Agent G6 09.12., Bild /media/oem/rcdaten/tmp/g6_tor78/rueckprojektion_w02.jpg). Zuordnung G6/G1.",
+   "erstellt": "2026-12-09T17:23+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
