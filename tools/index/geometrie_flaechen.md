@@ -38,6 +38,6 @@
 - `tools/rund_aus_huelle.py` [seg] rund_aus_huelle.py - RUNDKOERPER (Treppentuermchen, Rundturm) mit DACH als Drehkoerper aus EINSEITIGEN Foto-Silhouetten (Sehstrahl-Huelle), 23.11.2026.
 - `tools/saeulen_fit.py` [seg] Pfeiler/Saeulen als Formfamilie (senkrechter Zylinder) aus der dichten Wolke - Kanten runder Pfeiler sind Silhouetten und wandern mit dem Blick, der Tiefen-Sweep verwirft sie zu Re
 - `tools/scan_zu_koerper.py` [seg] scan_zu_koerper.py — beliebiges Objekt aus einer Punktwolke/einem Scan-Mesh -> sauberer Schichtkoerper (STL, Meter).
-- `tools/sehstrahl_freiraum.py` [seg] sehstrahl_freiraum.py - FREIRAUMPRUEFUNG AUS SEHSTRAHLEN fuer jeden aus Fotokanten gebauten Koerper/Flaeche (08.12.2026, Zweig freiraum-tor-1208). Synonyme: Freiraum, Sehstrahl fre
+- `tools/sehstrahl_freiraum.py` [seg] sehstrahl_freiraum.py - FREIRAUMPRUEFUNG AUS SEHSTRAHLEN fuer jeden aus Fotokanten gebauten Koerper/Flaeche (08.12.2026, Zweig freiraum-tor-1208). Verwandt: tools/freiraum_schnitze
 - `tools/stand_huelle.py` [-] stand_huelle.py - GESCHLOSSENER STAND: ein eingefrorener Stand (tools/bauteil_schleife.py einfrieren) darf nicht still an Dateien AUSSERHALB des Standes haengen (29.11.2026). Verwa
 - `tools/viadukt_autofit.py` [seg] viadukt_autofit.py — GESCHLOSSENE SCHLEIFE: Foto messen → Modell anpassen → nachmessen → wiederholen bis konvergiert. Die Realität (Foto-Ziele) ist fix; die Generator-Parameter wer

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """verbindung_kanten.py - VERBINDUNG ZWISCHEN ZWEI MODELLKOERPERN aus triangulierten Fotokanten (08.12.2026, Zweig lueckenschluss-1208).
+Verwandt: tools/luecken_aus_kanten.py (Kettenstufe bauplan_luecken, ruft erkennen je Kiste), tools/kanten_tiefe_sweep_flaeche.py (Kanten-Tiefen-Sweep), tools/sehstrahl_freiraum.py (Freiraum-Tor), tools/ebenen_schleife.py.
 
 Klasse (allgemein, kein Katalog): zwei Modellkoerper mit Luft dazwischen; die Fotos zeigen Kanten (First, Traufe, Wangen-Ober-/Unterkante, Kehle)
 einer Flaeche, die sie verbindet (Anschlussdach Treppentuermchen -> Turmwand, Wange zwischen zwei Pfeilern, Verbindungsbau ...).

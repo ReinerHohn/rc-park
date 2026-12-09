@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """luecken_aus_kanten.py - KETTENSTUFE 'bauplan_luecken' (08.12.2026, Zweig bruecke-stufe-1208): fehlende Teile aus UNERKLAERTEN Fotokanten.
+Verwandt: tools/verbindung_kanten.py (Erkennung Anker->Anker je Kiste), tools/sehstrahl_freiraum.py (Freiraum-UND-Tor), tools/abweichungsfinder.py (Flecken = Eingang), tools/hoehen_angleich.py (gleicher Eingang sweep.npz), tools/ebenen_schleife.py (Arbeitsliste).
 OBERSTE REGEL: Gestalt nur aus Fotokanten - Eingang sind triangulierte Fotokanten, die das Modell nicht erklaert; der Koerper kommt aus der Annahme von
 Strecken Anker -> Anker (tools/verbindung_kanten.erkennen, beliebige Modellflaechen) und bauteile.verbindung_aus_kanten. Das Modell liefert nur Anker,
 Verdecker und den Abstand 'erklaert/unerklaert'. Keine Objektnamen, keine festen Koordinaten; Bruecke/First/Wange/Platte sind nur AUSGABE-Klassen.

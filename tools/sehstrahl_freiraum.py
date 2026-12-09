@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """sehstrahl_freiraum.py - FREIRAUMPRUEFUNG AUS SEHSTRAHLEN fuer jeden aus Fotokanten gebauten Koerper/Flaeche (08.12.2026, Zweig freiraum-tor-1208).
+Verwandt: tools/freiraum_schnitzen.py (Space Carving gegen das ganze Modell, Prototyp), tools/freiraum_tor.py (Tiefenkarten-Freiraum je Bauteilzone), tools/luecken_aus_kanten.py (Aufrufer).
 Synonyme: Freiraum, Sehstrahl frei, Durchsicht, Schein-Koerper, Phantom-Koerper, Strahl durchstoesst Koerper, Space Carving je Teil.
 Name: tools/freiraum_tor.py ist seit 25.11. das TIEFENKARTEN-Freiraumtor der Kette (dichte Wolke, je Bauteilzone) - dieses Werkzeug ist davon unabhaengig
 (nur Fotokanten + Kameras, keine Wolke) und heisst deshalb anders.

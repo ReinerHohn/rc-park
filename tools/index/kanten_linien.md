@@ -51,7 +51,7 @@
 - `tools/limap_trichter.py` [col] limap_trichter.py - DIAGNOSE (28.11.2026, LIMAP-Test T1): wo verliert LIMAP eine bekannte Referenzkante (z. B. Gesims)? Trichter je Referenzkante aus einem fertigen limap_zone.py-L
 - `tools/limap_zone.py` [col] limap_zone.py - MESSVERSUCH LIMAP je Bauteilzone (25.11.2026, Messplan Doku/projekt/kanten-messen/limap_messplan.md). NUR MESSUNG, kein Einbau. 3D-Linien einer Zone NUR aus Fotos +
 - `tools/linien_bauteile.py` [seg] linien_bauteile.py - WAAGERECHTE LINIEN-BAUTEILE (Gesims, Band, Verdachung, Balkenkopf-Reihe) aus Mehrfoto-Kanten (Kettenstufe 'bauplan_linien', 24.11.2026). Synonyme: Gesims, Kran
-- `tools/luecken_aus_kanten.py` [seg] luecken_aus_kanten.py - KETTENSTUFE 'bauplan_luecken' (08.12.2026, Zweig bruecke-stufe-1208): fehlende Teile aus UNERKLAERTEN Fotokanten. OBERSTE REGEL: Gestalt nur aus Fotokanten 
+- `tools/luecken_aus_kanten.py` [seg] luecken_aus_kanten.py - KETTENSTUFE 'bauplan_luecken' (08.12.2026, Zweig bruecke-stufe-1208): fehlende Teile aus UNERKLAERTEN Fotokanten. Verwandt: tools/verbindung_kanten.py (Erke
 - `tools/luecken_rippen.py` [seg] luecken_rippen.py - Rippen, die im Foto da sind (Rippenmaske-Skelett, siehe kanten_ketten --farbe band), aber von keinem Modellpfad gedeckt sind, als neue Pfade vorschlagen. Aufruf
 - `tools/oeffnungen_aus_kanten.py` [seg] oeffnungen_aus_kanten.py - OEFFNUNGEN einer Wand (Tor, Rundbogen-, Spitzbogen-, Rechteckfenster) finden und vermessen, ohne Vorwissen (21.11.2026).
 - `tools/rippen_abdeckung.py` [seg] rippen_abdeckung.py - Wie viel der sichtbaren Goldrippen eines Bauteils steckt im Modell? (Mass fuer feine Kanten, Nutzer 12.11.: foto_diff/Wolke sind fuer Rippen blind)
@@ -69,6 +69,6 @@
 - `tools/sweep_aufloesung.py` [-] sweep_aufloesung.py - AUFLOESUNG des Ebenen-Sweeps bei Tiefen-DIFFERENZEN (30.11.2026, Blindpruefung wand1 Schwabentor, Befunde 5 und 11).
 - `tools/teil_sweep_gpu.py` [seg] teil_sweep_gpu.py <objekt> <typ> --wolke w.npy [--mit satteldach:haupt] [--bereich 1.5] [--schritt 0.04] [--raum_aus raum.json] GPU-Peaksuche (Nutzer 8.11.: "beim Durchsweepen den 
 - `tools/traufband_kanten.py` [seg] traufband_kanten.py <objekt.json> [--seite -y] [--kam kam.json] [--bilder DIR] [--massliste audit/turm_massliste.json] [--stl STL] [--aus audit/traufband_kanten.json] TRAUFBAND IN 
-- `tools/verbindung_kanten.py` [seg] verbindung_kanten.py - VERBINDUNG ZWISCHEN ZWEI MODELLKOERPERN aus triangulierten Fotokanten (08.12.2026, Zweig lueckenschluss-1208).
+- `tools/verbindung_kanten.py` [seg] verbindung_kanten.py - VERBINDUNG ZWISCHEN ZWEI MODELLKOERPERN aus triangulierten Fotokanten (08.12.2026, Zweig lueckenschluss-1208). Verwandt: tools/luecken_aus_kanten.py (Kettens
 - `tools/viewer_kanten_bauen.py` [seg] 3D-Viewer: Wolke (Fotofarben) + Kantenpunkte + Drahtgitter, Ebenen schaltbar, eigener Canvas-Renderer (kein WebGL noetig). Aufruf: viewer_kanten_bauen.py OUT.html [--seg SEGMENTE.j
 - `tools/warum_kanten_versagt.py` [seg] warum_kanten_versagt.py — BEWEIS, warum reine Kantendetektion ein Gebäude im Landschaftsfoto NICHT sauber vermisst, und welcher Hebel es löst (ML-Szenen-Segmentierung).
