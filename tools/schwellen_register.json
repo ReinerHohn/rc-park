@@ -3626,6 +3626,12 @@
    "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Kamera stimmt fuer (w, z), wenn ihre Spitze in +- 5 cm liegt = 2 Rasterzellen (0,025 m); Bootstrap-Streuung der Ost-Kanten 0,01-0,05 m",
    "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
   },
+  "tools/traufband_kanten.py:PHASEN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "TOR132 09.12.2026, Lauf kurz_20261209_121041 Sued (-x): Wandkopf 37,633 statt 37,621 (1,2 cm Rasterursprung) kippte die Rueckwandkante 37,39/-0,66 zwischen eindeutig und tiefe_mehrdeutig (-1,08..-0,66) und verlor 37,80/-1,12 (Phasen 0 / +0,0125 / -0,012 m: tools/testdaten/tor132_traufband_phasen.json). 3 Phasen = kleinste Zahl mit echter Mehrheit (2 von 3); Rasterzelle 0,025 m / 3 = 8 mm Versatz; Laufzeit Stufe x ~2 (Gradientenbilder einmal)",
+   "wirkung": "Messung: Kante nur in der Minderheit der Phasen -> phasen_instabil + tiefe_mehrdeutig (bauteile.umgang_ruecksprung_aus_kanten waehlt sie nicht); Tiefenspanne ueber alle Phasen > 0,3 (zusammenfassen) -> tiefe_mehrdeutig"
+  },
   "tools/bauteile.py:UMGANG_KANTE_DZ": {
    "klasse": "B",
    "wert": 0.07,
