@@ -59,6 +59,15 @@ GUARD_GRUPPEN = ("kanten", "fototor", "fassaden", "fenster", "bauplan")         
 TEIL_GRUPPEN = ("kanten", "fototor", "fenster", "bauplan")                              # im Teilbau ausfuehrbar (fassaden nicht teilbar, siehe Kopf)
 NICHT_TEILBAR = {"fassaden": "fassaden_netz schreibt den Netzausschnitt ins SfM-Netz pipe/openmvs (im Teilbau nur verknuepft, gehoert dem vollen Lauf), "
                              "mono_* loeschen die Mono-Reliefs vor dem Neurechnen, fassaden_kette braucht ~50 min GPU (Lauf 1122zi2: 3066 s)"}
+# 09.12.2026 KET147/KET144 TEIL-AUSNAHMEN: Stufen ausserhalb TEIL_GRUPPEN, die NUR die Kurzkette (planen kurz=...) rechnen darf - nie pauschal die Gruppe.
+# kopie = Eintraege von modelle/<ziel>, die der Teilbau dann KOPIEREN muss statt zu verknuepfen (OBJ_VERKNUEPFT); fehlt die Kopie = SPERRE (kopie_sperre), kein Rueckfall.
+# lot_korrektur dreht Ausrichtung + dichte Wolke IN PLACE (sfm/punkte_modell_<ziel>.npy, Sicherung .vor_lot.npy); verknuepft zeigte sfm auf den geteilten Speicher des
+# vollen Laufs (/media/oem/rcdaten/rc-park_modelle_sfm/<ziel>/sfm). begleit = Tore, die die Stufe braucht (tor_lot schreibt audit/lot_korrektur.json) bzw. danach
+# im neuen Rahmen wiederholt; NICHT dabei: Tore mit Ausgabe ins verknuepfte pipe (seiten_blick, brennweite, verbund, gps_seiten) und der Lage-Kreislauf.
+# alle_folgenden: der Rahmen aendert sich fuer jede spaetere Stufe -> alle teilbaren Stufen des Standes laufen frisch, nicht teilbare = NICHT GEPRUEFT.
+TEIL_AUSNAHMEN = {"lot_korrektur": dict(gruppe="tore", kopie=["sfm"], alle_folgenden=True,
+                                        begleit=["tor_lot*", "tor_grundriss*", "tor_gps", "tor_gps_lotkorrigiert", "tor_massstab_hoehe*", "tor_boden_dgm1"],
+                                        grund="liest den lotkorrigierten Rahmen (Ausrichtung/Wolke von lot_korrektur)")}
 IMMER = ("hand_vergleich", "neben_details", "bestand_tor", "bauen_teilbau", "bauweise_bilanz")   # laufen in jedem Teilbau (30.11.: + Bauweise-Bilanz)
 IMMER_PRAEFIX = ("generator_erneuern",)
 DATEN_KOPIE = ("fassade", "fassade_fein", "kanten", "ebenen", "bauplan", "messkoerper.stl", "gesamtkette_bericht.json")
@@ -409,7 +418,10 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None, lesend=False, cache=None
     for m in F["stufen"]:
         k = karte.get(m) or karte_eintrag(karte, m.rstrip("*"))
         if not k: raise Verweigert(f"Familie {bauteil}: Stufe {m} gibt es in tools/gesamtkette.py nicht (umbenannt?) - FAMILIEN anpassen")
-        if k["gruppe"] not in TEIL_GRUPPEN: raise Verweigert(f"Familie {bauteil}: Stufe {m} liegt in Gruppe {k['gruppe']} (nicht teilbar)")
+        if k["gruppe"] not in TEIL_GRUPPEN and not (kurz is not None and TEIL_AUSNAHMEN.get(m, {}).get("gruppe") == k["gruppe"]):
+            raise Verweigert(f"Familie {bauteil}: Stufe {m} liegt in Gruppe {k['gruppe']} (nicht teilbar)")
+    AUSN = {m: TEIL_AUSNAHMEN[m] for m in F["stufen"] if kurz is not None and m in TEIL_AUSNAHMEN}     # nur Kurzkette, mit Kopie-Pflicht
+    for a_ in AUSN.values(): F["stufen"] += [b for b in a_["begleit"] if b not in F["stufen"]]
     laufen = set(); nachgezogen = {}; verweigert = []; veraltet = {}; veraltet_teile = {}
     for n, e in S["stufen"].items():
         if passt(n, F["stufen"]): laufen.add(n); continue
@@ -434,12 +446,19 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None, lesend=False, cache=None
                         and (karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") in GUARD_GRUPPEN)
     FS = folgestufen(list(S["stufen"]), laufen, spur, teilbar, lesend=lesend, melden=melden)     # TOR103 verlorene Anreicherung; TOR124 Leser (nur lesend)
     mitgezogen, gelesen, folge_unbekannt = FS["mitgezogen"], FS["gelesen"], FS["unbekannt"]
-    laufen |= set(mitgezogen) | set(gelesen)
+    laufen |= set(mitgezogen) | set(gelesen) | set(AUSN); ng_ = list(FS["nicht_geprueft"])     # Ausnahme-Stufe steht im Stand evtl. nicht (Lauf ab dach)
+    for m, a_ in AUSN.items():                                               # TEIL_AUSNAHMEN: Rahmen neu -> alle teilbaren Stufen frisch, nicht teilbare laut
+        if not a_.get("alle_folgenden"): continue
+        for n in S["stufen"]:
+            if n in laufen: continue
+            if teilbar(n): laufen.add(n); gelesen[n] = f"{a_['grund']} ({m})"
+            elif melden(n) and n not in dict(ng_): ng_.append((n, f"{a_['grund']} ({m})"))
     for n in list(mitgezogen) + list(gelesen): veraltet.pop(n, None); nachgezogen.pop(n, None)
     if verweigert: raise Verweigert("eingefrorene Ausgaben VERALTET gegen den Code dieses Arbeitsbaums, Gruppe nicht teilbar - voller Lauf noetig: " + "; ".join(verweigert[:8])
                                     + "".join(f" | WARUM {g} nicht teilbar: {NICHT_TEILBAR[g]}" for g in sorted({v.split("[")[1].split("]")[0] for v in verweigert}) if g in NICHT_TEILBAR))
-    gruppen = {(karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") for n in laufen} | {(karte.get(m) or karte_eintrag(karte, m.rstrip("*")))["gruppe"] for m in F["stufen"]}
+    gruppen = {(karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") for n in laufen} | {(karte.get(m) or karte_eintrag(karte, m.rstrip("*")) or {}).get("gruppe") for m in F["stufen"]}
     ab = min((g for g in gruppen if g in TEIL_GRUPPEN), key=STUFEN_GRUPPEN.index, default="bauplan")
+    if AUSN: ab = min({a_["gruppe"] for a_ in AUSN.values()}, key=lambda g: (STUFEN_GRUPPEN.index(g) if g in STUFEN_GRUPPEN else -1))   # z. B. 'tore' (vor 'bauen')
     sek = lambda n: (S["stufen"].get(n) or {}).get("sekunden") or 0
     bz = sorted(sek(n) for n in S["stufen"] if n.startswith("bauen_mit")); bau = bz[len(bz) // 2] if bz else 150      # Median der Bauten des vollen Laufs
     nd_alle = sek("neben_details"); bt_alle = sek("bestand_tor")
@@ -456,9 +475,27 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None, lesend=False, cache=None
     dauer["summe_min"] = round(sum(dauer.values()) / 60, 1)
     return dict(ziel=ziel, quelle=S.get("quelle"), bauteil=bauteil, stand=os.path.abspath(stand_dir), lauf_start=S["lauf_start"], ab=ab,
                 laufen=sorted(laufen), muster=F["stufen"], nachgezogen=nachgezogen, veraltet=veraltet, zonen=F["zonen"], zonen_gefunden=zn,
-                mitgezogen=mitgezogen, gelesen=gelesen, nicht_geprueft=FS["nicht_geprueft"], folge_unbekannt=folge_unbekannt, veraltet_teile=veraltet_teile,
+                mitgezogen=mitgezogen, gelesen=gelesen, nicht_geprueft=ng_,
+                gruppen_extra=sorted({a_["gruppe"] for a_ in AUSN.values()}), kopie_pflicht=sorted({k_ for a_ in AUSN.values() for k_ in a_["kopie"]}), ausnahmen=sorted(AUSN), folge_unbekannt=folge_unbekannt, veraltet_teile=veraltet_teile,
                 spur=sp or "KEINE - Folgestufen mit gleicher Ausgabe nicht pruefbar (voller Lauf mit RCPARK_STUFEN_SPUR=1 schreibt sie)",
                 rc={n: e["rc"] for n, e in S["stufen"].items()}, dauer=dauer, hinweis=HINWEIS)
+
+
+def kopie_sperre(P, R, ziel):
+    """09.12.2026 KET147 SPERRE statt Rueckfall: jeder Eintrag aus P['kopie_pflicht'] muss unter modelle/<ziel> der Teilbau-Kopie R ein ECHTER Ordner/eine Datei
+    im Ausgabeordner P['aus'] sein - keine Verknuepfung, auch keine innere Verknuepfung nach aussen (sonst schreibt die Stufe in den geteilten Speicher).
+    -> Liste der Verstoesse (leer = frei)."""
+    aus = os.path.realpath(P.get("aus") or R); fehler = []
+    for n in P.get("kopie_pflicht") or []:
+        p = os.path.join(R, "modelle", ziel, n)
+        if not os.path.lexists(p): fehler.append(f"{n}: fehlt in der Kopie ({p})"); continue
+        if os.path.islink(p) or not os.path.realpath(p).startswith(aus + os.sep):
+            fehler.append(f"{n}: KEINE KOPIE - {p} zeigt auf {os.path.realpath(p)} (ausserhalb {aus})"); continue
+        for d, ds, fs in os.walk(p):
+            for x in ds + fs:
+                q = os.path.join(d, x)
+                if os.path.islink(q) and not os.path.realpath(q).startswith(aus + os.sep): fehler.append(f"{n}: innere Verknuepfung {q} -> {os.path.realpath(q)}")
+    return fehler
 
 
 def plan_laden(pfad, root, ziel):
@@ -468,6 +505,8 @@ def plan_laden(pfad, root, ziel):
     if os.path.realpath(root) != os.path.realpath(P.get("repo", "")): raise SystemExit(f"TEILBAU nur im eigenen Ausgabeordner: Kette liegt in {root}, Plan verlangt {P.get('repo')}")
     if os.path.realpath(P["daten"]) == os.path.realpath(os.path.join(DATEN, ziel)) or not os.path.realpath(P["daten"]).startswith(os.path.realpath(P["aus"])):
         raise SystemExit(f"TEILBAU: Datenordner {P['daten']} ist nicht der eigene Ausgabeordner - verweigert (der volle Lauf darf nie ueberschrieben werden)")
+    ks = kopie_sperre(P, root, ziel)
+    if ks: raise SystemExit("TEILBAU: KOPIE-PFLICHT verletzt (Stufen " + ", ".join(P.get("ausnahmen") or []) + " schreiben in place) - verweigert: " + "; ".join(ks[:4]))
     return dict(P, laufen=set(P["laufen"]), gelaufen=[], seit_bau=False, gebaut=False)
 
 
@@ -524,9 +563,10 @@ def huelle_pruefen(stand_dir):
     return not SH.offen(A, u), SH.zeilen(A, u)
 
 
-def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
+def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T, kopie=()):
     """<aus>/repo = Repo-Ueberlagerung (tools -> Code dieses Arbeitsbaums; modelle/<ziel>, Generator-Rumpf, STL = Kopie des Standes; alles andere verknuepft
-    auf das Repo des vollen Laufs, nur gelesen) und <aus>/daten = Kopie der Daten des Standes (pipe/fotos verknuepft)."""
+    auf das Repo des vollen Laufs, nur gelesen) und <aus>/daten = Kopie der Daten des Standes (pipe/fotos verknuepft).
+    kopie = Eintraege aus OBJ_VERKNUEPFT, die KOPIERT statt verknuepft werden (Plan 'kopie_pflicht' einer TEIL_AUSNAHME, z. B. sfm fuer lot_korrektur)."""
     R = os.path.join(aus, "repo"); os.makedirs(os.path.join(R, "modelle", "stl"))
     os.symlink(os.path.realpath(code_tools), os.path.join(R, "tools"))
     for n in os.listdir(quelle_repo):
@@ -553,6 +593,13 @@ def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
     for n in OBJ_VERKNUEPFT:
         q_, z_ = os.path.join(SM, ziel, n), os.path.join(R, "modelle", ziel, n)
         if os.path.islink(z_) and os.path.lexists(q_): os.unlink(z_); os.symlink(os.path.realpath(q_), z_)
+    for n in kopie:                                                         # 09.12.2026 KET147: Kopie-Pflicht - die Stufe schreibt hier IN PLACE (Wolke drehen)
+        q_, z_ = os.path.join(SM, ziel, n), os.path.join(R, "modelle", ziel, n)
+        if not os.path.exists(q_): raise Verweigert(f"Kopie-Pflicht {n}: {q_} fehlt im Stand")
+        if os.path.lexists(z_): os.unlink(z_) if os.path.islink(z_) or not os.path.isdir(z_) else shutil.rmtree(z_)
+        _platz(aus, _groesse(os.path.realpath(q_)))
+        shutil.copytree(os.path.realpath(q_), z_, symlinks=False) if os.path.isdir(q_) else shutil.copy2(os.path.realpath(q_), z_)
+        print(f"KOPIE-PFLICHT: {n} kopiert ({round(_groesse(z_) / 2 ** 20)} MB) {os.path.realpath(q_)} -> {z_}", flush=True)
     o = json.load(open(oj))
     o["fassade_fein"] = os.path.join(aus, "daten", "fassade_fein")          # Bau (fassaden_kette.fein_ordner) liest das feine Wandbild der Kopie, nicht des vollen Laufs
     o["teilbau"] = dict(hinweis=HINWEIS, stand=stand_dir)
@@ -599,7 +646,7 @@ def lauf(ziel, bauteil, stand_dir=None, wurzel=WURZEL, aus=None, code_tools=T, k
     aus = os.path.abspath(aus or os.path.join(wurzel, ziel, f"teil_{bauteil}_{time.strftime('%Y%m%d_%H%M%S')}"))
     if os.path.exists(aus): raise Verweigert(f"{aus} existiert - eigener Ordner je Teilbau")
     _platz(os.path.dirname(aus), sum(_groesse(os.path.join(stand_dir, x)) for x in ("repo", "daten")))
-    os.makedirs(aus); R = ueberlagerung(stand_dir, aus, ziel, S["repo"], code_tools)
+    os.makedirs(aus); R = ueberlagerung(stand_dir, aus, ziel, S["repo"], code_tools, kopie=P.get("kopie_pflicht") or ())
     P.update(repo=R, daten=os.path.join(aus, "daten"), aus=aus, _t0=t0); pj = os.path.join(aus, "plan.json"); json.dump(P, open(pj, "w"), indent=1, ensure_ascii=False)
     print(f"TEILBAU {bauteil} ({HINWEIS}): Stand {stand_dir}, ab {P['ab']}, Stufen {', '.join(P['laufen'])}; Schaetzung {P['dauer']['summe_min']} min -> {aus}", flush=True)
     cmd = kette_cmd or [PY, "-u", "-I", os.path.join(R, "tools", "gesamtkette.py"), P.get("quelle") or ziel, "--ziel", ziel, "--ab", P["ab"], "--bis", "bauplan", "--teilbau", pj]

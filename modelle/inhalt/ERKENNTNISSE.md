@@ -59,3 +59,4 @@
   - Z.61: - 26.11.2026 · ANNAHME WIDERLEGT · Kontaktbogen-Aussage 'Treppenturm fehlt im Netz' (Handyfotos) war falsch: 2
   - Z.62: - 28.11.2026 · NICHT IN DER AUTOMATIK · 399 registrierte Handyfotos (327 vom 26.11. + 72 vom 28.11.; "eingeord
   - Z.63: - 08.12.2026 · MESSFEHLER/ARBEITSWEISE · Ein lesender Mehr-Agenten-Review (methoden-review, 2 Laeufe, 14 Agent
+  - Z.64: - 08.12.2026 · MESSFEHLER + NICHT IN DER AUTOMATIK · (a) kette_urteil meldete Bauteile 'weg' gegen den STAND a
