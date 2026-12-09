@@ -23,7 +23,8 @@ Kamerawahl (kamera_wertung, rein geometrisch, dann Bildguete fuer die besten --k
   Passung    Modellkanten (Render) gegen Fotokanten ohne Verschiebung / bestes Verschieben um <= 10 % des Ausschnitts (Kamerapose dort daneben -> < 1), Faktor Passung^2
   Quelle     Fotos, mit denen die messende Stufe das Bauteil fand ('fotos'), x 1,5; ihre 'ausreisser'/'verworfen' gemieden
   Bild       Schaerfe (Laplace-Varianz, relativ zum besten Kandidaten) x Licht (Ausschnitt nicht viel dunkler als das Gesamtbild = kein Gegenlicht, Kontrast)
-Render: Maler-Algorithmus (cv2.fillPoly, fern -> nah, Rueckseiten weg) nur im Ausschnitt, CPU, kein GPU-Bedarf; Licht wie modell_neben_foto.py; Bauteil-Dreiecke
+Render: Maler-Algorithmus (cv2.fillPoly, fern -> nah, Rueckseiten weg) nur im Ausschnitt, CPU; Projektion + Sichtfenster aller Dreiecke auf der GPU (09.12.2026,
+_projektion_gpu, bitgleich, RCPARK_NEBEN_GPU=aus|an|auto); Licht wie modell_neben_foto.py; Bauteil-Dreiecke
 leicht blau getoent. Foto wie modell_neben_foto.py mit k1 entzerrt.
 Bauteil-Dreiecke (auswahl/ecken_im_kasten, 23.11.2026): Mitte im Kasten UND alle Ecken im Kasten (+15 %, mind. 15 cm) und, falls belegt, in der Kreis-Kontur
 (Uhr: Mitte + d_aussen). Sonst malte der Fan der flachen Nachbarwand 'Keile bis zur Traufe' blau ins Bauteil (Uhr f00, 1122q); Zahl in neben_details.json 'fremd_dreiecke'.
@@ -332,14 +333,12 @@ _GPU = []
 
 def _gpu():
     """torch-Modul + Geraet oder None (RCPARK_NEBEN_GPU=aus, kein torch, keine CUDA) -> CPU-Weg."""
-    if not _GPU:
+    if not _GPU:                                       # WEICHE (laufzeit-gpu.md): GPU frei -> GPU, sonst sofort CPU (bitgleich); RCPARK_NEBEN_GPU=aus|an|auto
         r = None
-        if os.environ.get("RCPARK_NEBEN_GPU", "an").lower() not in ("aus", "0", "nein"):
-            os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+        if os.environ.get("RCPARK_NEBEN_GPU", "").lower() not in ("aus", "0", "nein", "cpu"):
             try:
-                import torch
-                if torch.cuda.is_available(): r = (torch, torch.device("cuda"))
-            except Exception: r = None
+                import kante_gpu, torch; dev = kante_gpu.geraet_flexibel("neben_details", "RCPARK_NEBEN_GPU"); r = (torch, dev) if dev is not None else None
+            except Exception as ex: print(f"WARNUNG neben_details: GPU nicht nutzbar ({type(ex).__name__}: {str(ex)[:120]}) -> CPU-Weg (gleiches Ergebnis)"); r = None
         _GPU.append(r)
     return _GPU[0]
 
@@ -371,7 +370,9 @@ def rendern(T, FN, K, kasten, skala, wh, hervor=None, klein=1.0):
     Dreiecke >= klein px: Maler (fillPoly fern -> nah) mit Tiefenbild; kleinere als Punkt (Mitte) mit Tiefentest gegen dieses Tiefenbild und
     untereinander (naechstes gewinnt) - vektoriell, sonst kostete die Python-Schleife ueber 1,4 Mio. Dreiecke je Kandidat Sekunden."""
     R, t, f, cx, cy, C = kamera_matrix(K); x0, y0, x1, y1 = kasten; ow, oh = wh; sx = ow / (x1 - x0); sy = oh / (y1 - y0)
-    g_ = _projektion_gpu(T, R, t, f, cx, cy, x0, y0, sx, sy, ow, oh)
+    try: g_ = _projektion_gpu(T, R, t, f, cx, cy, x0, y0, sx, sy, ow, oh)
+    except RuntimeError as ex:                                                    # OOM/Treiber: laut auf den CPU-Weg (gleiches Ergebnis), Rest des Laufs CPU
+        print(f"WARNUNG neben_details: GPU-Fehler ({str(ex)[:120]}) -> CPU-Weg fuer den Rest"); _GPU[:] = [None]; g_ = None
     if g_ is not None: ids, z, u, v = g_                                          # z/u/v nur fuer ids (Zeilen 0..len(ids)-1)
     else:
         X = T.reshape(-1, 3) @ R.T + t; z = X[:, 2].reshape(-1, 3)

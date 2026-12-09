@@ -27,6 +27,7 @@ fotos, staerke, grund}}, gueltige_seiten, quelle, annahmen}; Bild audit/traufe_f
 -> bauteile.traufkasten / dach_aus_profil (Traufkasten mit Stirn + Untersicht je gemessener Seite), hand_vergleich: zeltdach_ueberstand "aus Fotos".
 Aufruf: traufe_aus_fotos.py <objekt.json> [--profil audit/dach_profil.json] [--aus DATEI] [--bild DATEI] [--max-fotos 120] [--seiten +n,-d] [--nur-messen]
 rc 0 = mind. eine Seite gueltig eingetragen, rc 3 = kein Dachprofil, rc 4 = keine Seite gueltig (Block mit gueltig=false eingetragen).
+GPU (09.12.2026): foto_karte_gpu (Projektion + Abtastung torch float64, bitgleich, WEICHE kante_gpu.geraet_flexibel, RCPARK_TRAUFE_GPU=aus|an|auto); Stufe 81 s / 1740 CPU-s -> 12 s / 37 CPU-s.
 """
 import os as _os
 if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 09.12.2026 wie dach_veto_fototor: (X+tr) @ R.T weckte 20 spinnende OpenBLAS-Faeden
@@ -99,14 +100,12 @@ _GPU = []
 
 def _gpu():
     """torch.device('cuda') oder None (Schalter aus, kein torch, keine CUDA)."""
-    if not _GPU:
+    if not _GPU:                                       # WEICHE (laufzeit-gpu.md): GPU frei -> GPU, sonst sofort CPU (bitgleich); RCPARK_TRAUFE_GPU=aus|an|auto
         dev = None
-        if os.environ.get("RCPARK_TRAUFE_GPU", "an").lower() not in ("aus", "0", "nein"):
-            os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+        if os.environ.get("RCPARK_TRAUFE_GPU", "").lower() not in ("aus", "0", "nein", "cpu"):
             try:
-                import torch
-                if torch.cuda.is_available(): dev = torch.device("cuda")
-            except Exception: dev = None
+                import kante_gpu; dev = kante_gpu.geraet_flexibel("traufe_aus_fotos", "RCPARK_TRAUFE_GPU")
+            except Exception as ex: print(f"WARNUNG traufe_aus_fotos: GPU nicht nutzbar ({type(ex).__name__}: {str(ex)[:120]}) -> CPU-Weg (gleiches Ergebnis)"); dev = None
         _GPU.append(dev)
     return _GPU[0]
 
@@ -333,8 +332,12 @@ def seite_messen(D, seite, cams, max_fotos, log=print):
         for (nr, c, pf, vor, el), im in zip(kw, ex.map(lambda q: cv2.imread(q[2], cv2.IMREAD_REDUCED_GRAYSCALE_2), kw)):
             if im is None: continue
             W0, H0 = (c["bild"] if c.get("bild") else (c["cx"] * 2, c["cy"] * 2)); sx, sy = im.shape[1] / W0, im.shape[0] / H0
-            if dev is not None: r = foto_karte_gpu(im, c, sx, sy, o, e, t, h, hl, A, Z, dev=dev)
-            else:
+            r = False
+            if dev is not None:
+                try: r = foto_karte_gpu(im, c, sx, sy, o, e, t, h, hl, A, Z, dev=dev)
+                except RuntimeError as ex:                                          # OOM/Treiber: laut auf den CPU-Weg (gleiches Ergebnis), Rest des Laufs CPU
+                    print(f"WARNUNG traufe_aus_fotos: GPU-Fehler ({str(ex)[:120]}) -> CPU-Weg fuer den Rest"); dev = None; _GPU[:] = [None]; r = False
+            if r is False:
                 def proj(X, c=c, sx=sx, sy=sy):
                     q, zc, _ = FO.projektion(X, c); return q * [sx, sy], zc
                 r = foto_karte(im, proj, o, e, t, h, hl, A, Z)
