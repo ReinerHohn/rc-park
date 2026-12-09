@@ -4526,6 +4526,24 @@
    "wert": 0.7,
    "beleg": "45 Grad: Normale gehoert eindeutig zu einer von 4 Turmseiten",
    "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
+  },
+  "tools/uhren_wandbild.py:UHR_MITTE_BLICK_GRAD": {
+   "klasse": "B",
+   "wert": 60.0,
+   "beleg": "09.12.2026 G3 Uhr-Mitte aus Rohfotos: Blick hoechstens 60 Grad schraeg auf die Wand = Ellipse >= halb so breit wie hoch (cos 60 = 0,5, wie fotowahl SICHT_MIN 0,5 Mehrheit); Schwabentor 213122: f00 40 Fotos (31 mit Stuetze >= 0,5, 20 Standpunkte), f01 40 (33, 25)",
+   "wirkung": "nur Fotoauswahl fuer die Uhr-Mitte (Lage u/z); zu wenige Fotos -> Wandbild bleibt, ROT UHR-MITTE"
+  },
+  "tools/uhren_wandbild.py:UHR_MITTE_FOTOS_MAX": {
+   "klasse": "A",
+   "wert": 40,
+   "beleg": "09.12.2026 G3: Rechenbegrenzung (grosste Scheibe zuerst); 40 Fotos ~15 s je Uhr auf der CPU; Ergebnis Schwabentor mit 40 Fotos z-Streuung je Foto 0,04-0,09 m, Fotohaelften z f00 32,39/32,37, f01 31,89/31,93 (u f00 bis 0,24 auseinander -> SE 0,12)",
+   "wirkung": "Laufzeit der Stufe bauplan_uhren"
+  },
+  "tools/uhren_wandbild.py:UHR_MITTE_SCHRITT_M": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "09.12.2026 G3: Feinraster 1 cm = Raster des feinen Wandbilds (fassade_fein zelle 0,01); grob 5 cm / Tiefe 10 cm (Rechengroesse)",
+   "wirkung": "Aufloesung der Uhr-Mitte (u, z, w)"
   }
  },
  "weitere": [
