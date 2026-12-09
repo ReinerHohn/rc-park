@@ -869,12 +869,13 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT fenster_f03_u11_z228-242 (Gitterfenster West f03 #0) F1 0.683 -> 0.48/0.52 gegen Bestand 1201b: nach TOR62-Fix messbar (1204a nur 'kein Urteil', 1201c-h 0.31-0.34 rot). Gewaende-Aussenkanten rechts + Sohlblock fehlen; Werkstein-Umriss aus zu grosser Gewaende-Maske (4.5 m2). Bilder /media/oem/rcdaten/tmp/rs_1204a/zonebild/vergleich.jpg",
    "erstellt": "2026-12-04T13:33+01:00",
-   "status": "geduldet",
-   "beleg": "06.12.: offen gesetzt sperrte die Kette (RUECKSCHRITT-SPERRE); TOR63 Bestand veraltet (Zweig rueck-fenster-f03f04, beweis_tor63_f03_loch_1206.jpg), TOR82 in Paket D (Zweig paket-d-durchfahrt), TOR78 bauen, TOR71/72 offen in Arbeit",
+   "status": "widerlegt",
+   "beleg": "09.12. S1-Nachpruefung: endmodell_tor neu auf STL kurz_20261209_142513 (Code des Laufs, Bestand-Kopie): fenster_f03_u11_z228-242 BELEGT Praez 0.814 F1 0.534 (8 Fotos, 4 gut), Bestand gleich, nicht in 'verschlechtert'. Der Rueckschritt 0.683->0.48 lag am falschen Bestand 1201b (Loch zu klein, Rahmen aus Rauschen; Beweis modelle/schwabentor-1122/bestand/beweis_tor63_f03_loch_1206.jpg + beweis_fenster_f03_u11_z23_phantom_1206.jpg), Bestand am 07.12. mit Nutzer-Freigabe 'Ja, alle drei' ersetzt. Kantenueberlagerung: Werkstein-Umriss inkl. Gewaende rechts + Sohlblock deckt das Foto, Loch ~1 dm nach rechts versetzt: /media/oem/rcdaten/tmp/plan_schleife/s1_tor_1209/tor63_fenster_f03_u11_114050_crop.jpg; JSON /media/oem/rcdaten/tmp/plan_schleife/s1_tor_1209/endmodell_tor_142513.json. Rest (Recall: Keilsteine/Gitter ungebaut) ist kein Rueckschritt",
    "verlauf": [
     "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\"",
     "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
-    "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja."
+    "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja.",
+    "2026-12-09T16:26+01:00 geduldet->widerlegt 09.12. S1-Nachpruefung: endmodell_tor neu auf STL kurz_20261209_142513 (Code des Laufs, Bestand-Kopie): fenster_f03_u11_z228-242 BELEGT Praez 0.814 F1 0.534 (8 Fotos, 4 gut), Bestand gleich, nicht in 'verschlechtert'. Der Rueckschritt 0.683->0.48 lag am falschen Bestand 1201b (Loch zu klein, Rahmen aus Rauschen; Beweis modelle/schwabentor-1122/bestand/beweis_tor63_f03_loch_1206.jpg + beweis_fenster_f03_u11_z23_phantom_1206.jpg), Bestand am 07.12. mit Nutzer-Freigabe 'Ja, alle drei' ersetzt. Kantenueberlagerung: Werkstein-Umriss inkl. Gewaende rechts + Sohlblock deckt das Foto, Loch ~1 dm nach rechts versetzt: /media/oem/rcdaten/tmp/plan_schleife/s1_tor_1209/tor63_fenster_f03_u11_114050_crop.jpg; JSON /media/oem/rcdaten/tmp/plan_schleife/s1_tor_1209/endmodell_tor_142513.json. Rest (Recall: Keilsteine/Gitter ungebaut) ist kein Rueckschritt"
    ],
    "bis": "2026-12-09",
    "zitat": "06.12.2026: Wenn die Duldungen was helfen, von mir aus ja."
@@ -1085,12 +1086,13 @@
    "objekt": "schwabentor-1122",
    "text": "BESTAND RUECKSCHRITT 1204i neu: oeffnung_bogen_f01 F1 0.516->0.438 (in 1204g nicht rot); Bild audit/neben_details.jpg Zeile 5",
    "erstellt": "2026-12-04T21:52+01:00",
-   "status": "geduldet",
-   "beleg": "06.12.: offen gesetzt sperrte die Kette (RUECKSCHRITT-SPERRE); TOR63 Bestand veraltet (Zweig rueck-fenster-f03f04, beweis_tor63_f03_loch_1206.jpg), TOR82 in Paket D (Zweig paket-d-durchfahrt), TOR78 bauen, TOR71/72 offen in Arbeit",
+   "status": "gebaut",
+   "beleg": "09.12. S1-Nachpruefung am fairen Bestand: bestand_tor oeffnung_bogen_f01 F1 0.5639 gegen Bestand 0.5685 = gleich (d -0.0046, Schwelle -0.0586, 3 Fotos) in kurz_20261209_142513, ebenso kurz_20261209_121041 0.5641 gleich; Befund 1204i war 0.516->0.438. Behoben durch Paket D (1eef4c952 Fase aus Aussenkante). Kantenueberlagerung Spitzbogen/Leibung deckt Foto: /media/oem/rcdaten/tmp/plan_schleife/s1_tor_1209/tor82_bogen_f01_153557.jpg (Rest: Bogensteinring nicht gebaut = Fotoauftrag, kein Rueckschritt)",
    "verlauf": [
     "2026-12-04T22:42+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 23:2x \"Dulden bis 06.12. (Empfohlen)\"",
     "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
-    "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja."
+    "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja.",
+    "2026-12-09T16:26+01:00 geduldet->gebaut 09.12. S1-Nachpruefung am fairen Bestand: bestand_tor oeffnung_bogen_f01 F1 0.5639 gegen Bestand 0.5685 = gleich (d -0.0046, Schwelle -0.0586, 3 Fotos) in kurz_20261209_142513, ebenso kurz_20261209_121041 0.5641 gleich; Befund 1204i war 0.516->0.438. Behoben durch Paket D (1eef4c952 Fase aus Aussenkante). Kantenueberlagerung Spitzbogen/Leibung deckt Foto: /media/oem/rcdaten/tmp/plan_schleife/s1_tor_1209/tor82_bogen_f01_153557.jpg (Rest: Bogensteinring nicht gebaut = Fotoauftrag, kein Rueckschritt)"
    ],
    "bis": "2026-12-09",
    "zitat": "06.12.2026: Wenn die Duldungen was helfen, von mir aus ja."
