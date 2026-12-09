@@ -135,7 +135,7 @@ except (ImportError, AttributeError) as ex:
 # (9b) KETTE: kurzkette gibt dem Finder den Bezug (bestand/finder_bezug.json), sonst laute Zeile 'RESTKARTE OHNE BEZUG'
 import tempfile, hashlib
 import kurzkette as KK
-d_ = tempfile.mkdtemp(prefix="rk_kk_"); zi = "obj-x"; repo = os.path.join(d_, "repo"); aus_ = os.path.join(d_, "aus"); os.makedirs(aus_)
+import pfade; d_ = pfade.temp_ordner(prefix="rk_kk_"); zi = "obj-x"; repo = os.path.join(d_, "repo"); aus_ = os.path.join(d_, "aus"); os.makedirs(aus_)
 os.makedirs(os.path.join(repo, "modelle", zi, "bestand")); stl = os.path.join(d_, "x.stl"); open(stl, "wb").write(b"s"); sha = hashlib.sha1(b"s").hexdigest()[:16]
 json.dump(dict(kamera_liste=["a"]), open(os.path.join(repo, "modelle", zi, KK.FINDER_FOTOSATZ), "w"))
 cx = dict(ziel=zi, repo=repo, R=repo, aus=aus_, stl=stl, P={}, env={})
