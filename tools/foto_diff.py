@@ -56,6 +56,48 @@ def netzkanten(m, R, t, f, cx, cy, W, H, winkel=25.0, schritt_px=1.5):
     return mk
 
 
+VERSATZ_BLOCK = 256   # Verschiebungen je GPU-Block (256 x 20000 Punkte x (2 Indizes int64 + float32) ~ 100 MiB)
+
+
+def _versatz_kosten_stapel(dFp, dMp, ym, xm, yf, xf, H, W, kosten):
+    """09.12.2026 (Befund WER146, GPU-Wache konvergenz): Kosten vieler Verschiebungen -> Funktion viele([(dx, dy), ...]) -> np.float32-Werte, BITGLEICH zu
+    [kosten(dx, dy) ...] (numpy-Mittel = float32-Paarsumme, nachgebildet in tools/np_summe_gpu.py; a + b in float32 wie numpy-Skalare).
+    Geraet ueber die WEICHE kante_gpu.geraet_flexibel('foto_diff_versatz', 'RCPARK_VERSATZ_GPU'): cpu/aus = alter Weg, sonst GPU wenn frei.
+    GPU-Fehler (Speicher voll) -> LAUTE WARNUNG, Block halbieren, bei 1 auf den CPU-Weg (gleiches Ergebnis). Test tools/test_versatz_gpu.py."""
+    def cpu(verschiebungen): return [kosten(dx, dy) for dx, dy in verschiebungen]
+    try:
+        import kante_gpu; dev = kante_gpu.geraet_flexibel("foto_diff_versatz", "RCPARK_VERSATZ_GPU")
+    except Exception as ex:
+        print(f"WARNUNG foto_diff: Versatz-GPU nicht pruefbar ({type(ex).__name__}: {str(ex)[:100]}) - CPU-Weg", flush=True); dev = None
+    if dev is None: return cpu
+    import torch, np_summe_gpu as NS
+    G = lambda a_: torch.as_tensor(np.ascontiguousarray(a_), device=dev)
+    dF_, dM_, ym_, xm_, yf_, xf_ = G(dFp), G(dMp), G(ym), G(xm), G(yf), G(xf)
+    zustand = dict(block=VERSATZ_BLOCK, cpu=False)                                                 # RCPARK_TEST_OOM_AB=k: Bloecke > k werfen OOM (Test der Halbierung)
+
+    def block_kosten(d):
+        dx_, dy_ = d[:, 0], d[:, 1]
+        if os.environ.get("RCPARK_TEST_OOM_AB") and len(d) > int(os.environ["RCPARK_TEST_OOM_AB"]): raise torch.cuda.OutOfMemoryError("Test-OOM")
+        a = NS.mittel_wie_numpy(dF_[(ym_[None] + dy_[:, None]).clamp(0, H - 1), (xm_[None] + dx_[:, None]).clamp(0, W - 1)])
+        b = NS.mittel_wie_numpy(dM_[(yf_[None] - dy_[:, None]).clamp(0, H - 1), (xf_[None] - dx_[:, None]).clamp(0, W - 1)])
+        return a + b                                                                               # float32 + float32 elementweise = numpy-Skalar a + b
+
+    def viele(verschiebungen):
+        if zustand["cpu"]: return cpu(verschiebungen)
+        d = torch.as_tensor(np.asarray(verschiebungen, np.int64).reshape(-1, 2), device=dev); out = []; i = 0
+        while i < len(d):
+            n = zustand["block"]
+            try: out.append(block_kosten(d[i:i + n])); i += n
+            except torch.cuda.OutOfMemoryError as ex:
+                if n <= 1:
+                    print(f"WARNUNG foto_diff: Versatz-GPU auch mit Block 1 zu wenig Speicher ({str(ex)[:80]}) - CPU-Weg (gleiches Ergebnis)", flush=True)
+                    zustand["cpu"] = True; return [x for o in out for x in o] + cpu(verschiebungen[i:])
+                zustand["block"] = max(1, n // 2); torch.cuda.empty_cache()
+                print(f"WARNUNG foto_diff: Versatz-GPU Speicher voll bei Block {n} -> {zustand['block']}", flush=True)
+        return [x for o in out for x in o]
+    return viele
+
+
 def versatz_schaetzen(mk, fk, inner, ppm, mpp_med, weite_m=1.0, schritt_m=0.05, kappe_m=0.35, n_max=20000):
     """Globaler Bildversatz Modell -> Foto (2026-11-04): gekappter Kantenabstand (Chamfer, beide Richtungen) ueber ein Raster von +-weite_m verschoben.
     Ein Anteil 'Modellkanten ohne Foto' bleibt in dichten Fassaden fast gleich, wenn alles 0,6 m versetzt ist (jede Kante findet IRGENDEINE in tol; Martinstor T1 23 % / T2 25 %);
@@ -72,13 +114,12 @@ def versatz_schaetzen(mk, fk, inner, ppm, mpp_med, weite_m=1.0, schritt_m=0.05, 
         a = dFp[np.clip(ym + dy, 0, H - 1), np.clip(xm + dx, 0, W - 1)].mean()                          # Modellkante verschoben -> naechste Fotokante
         b = dMp[np.clip(yf - dy, 0, H - 1), np.clip(xf - dx, 0, W - 1)].mean()                          # Fotokante zurueck -> naechste Modellkante
         return a + b
-    for dy in sh:
-        for dx in sh:
-            k = kosten(dx, dy); best = min(best, (k, dx, dy))
-    k0 = kosten(0, 0); _, bx, by = best
-    for dy in range(by - st, by + st + 1):                                                          # Feinsuche 1 px
-        for dx in range(bx - st, bx + st + 1):
-            k = kosten(dx, dy); best = min(best, (k, dx, dy))
+    viele = _versatz_kosten_stapel(dFp, dMp, ym, xm, yf, xf, H, W, kosten)                         # 09.12.2026 (WER146): alle Verschiebungen als GPU-Stapel, BITGLEICH
+    grob = [(dx, dy) for dy in sh for dx in sh]
+    for (dx, dy), k in zip(grob, viele(grob)): best = min(best, (k, dx, dy))
+    k0 = viele([(0, 0)])[0]; _, bx, by = best
+    fein = [(dx, dy) for dy in range(by - st, by + st + 1) for dx in range(bx - st, bx + st + 1)]  # Feinsuche 1 px
+    for (dx, dy), k in zip(fein, viele(fein)): best = min(best, (k, dx, dy))
     kb, bx, by = best
     g = float(1 - kb / max(k0, 1e-9))
     return dict(versatz_px=[int(bx), int(by)], versatz_m=round(float(np.hypot(bx, by)) * mpp_med, 3), gewinn=round(g, 4), kosten0=round(float(k0 / kap), 5), kosten_best=round(float(kb / kap), 5),   # Kosten / Kappe: 0 = deckungsgleich, 2 = nichts passt (param_suche.py)
@@ -204,19 +245,26 @@ def normalenkanten_gpu(nrm, depth, r_, W, H, winkel=25.0, sprung_m=0.25, pos=Non
 
 
 _NETZ = {}
+_NETZ_L0 = {}   # geladenes + skaliertes Netz je Datei (ohne Rahmen) fuer _netz, 09.12.2026
 
 
 def _netz(pfad, obj, kk):
     """Netz laden, skalieren, in den Kamerarahmen schieben, Oberflaeche abtasten (8 M Punkte, seed 0) - je (Datei, Stand, Massstab, Rahmen) EINMAL
     pro Prozess (Mehrfoto-Aufruf aus param_suche: vorher je Foto neu; Ergebnis identisch, da gleiche Rechnung in gleicher Reihenfolge)."""
-    s = os.stat(pfad); m = trimesh.load(pfad); m.apply_scale(obj.get("stl_massstab", 87) / 1000.0)
+    s = os.stat(pfad)
+    # 09.12.2026 (Befund WER146, Profil konvergenz_wolke: dasselbe STL 20x per trimesh geladen, 7 s): geladenes + skaliertes Netz je Dateistand EINMAL je Prozess
+    # (wie _netz_raster/_NETZ_R0); Rahmen/Abtastung danach auf einer Kopie -> gleiche Rechnung, gleiche Zahlen. RCPARK_NETZ_LADECACHE=0 = alter Weg.
+    k0 = (os.path.abspath(pfad), s.st_mtime_ns, s.st_size, obj.get("stl_massstab", 87))
+    if os.environ.get("RCPARK_NETZ_LADECACHE", "1") == "0" or _NETZ_L0.get("k") != k0:
+        m0 = trimesh.load(pfad); m0.apply_scale(obj.get("stl_massstab", 87) / 1000.0); _NETZ_L0.clear(); _NETZ_L0.update(k=k0, m=m0)
+    m = _NETZ_L0["m"]
     c = m.bounds.mean(0) if obj.get("zentrierung", "huelle") == "huelle" else np.zeros(3)
     tr = np.asarray(kk["rahmen_verschiebung"] if "rahmen_verschiebung" in kk else [-c[0], -c[1], -m.bounds[0, 2]], float)   # Kamera traegt ihren Rahmen (Buendel); sonst aus der STL (Handkameras wie bisher)
     saat = int(os.environ.get("FD_SAAT", "0"))                                                  # Saat der Abtastung (test_gpu_gleichwertig: Stichproben-Rauschen der Methode); 0 = bisher
     key = (os.path.abspath(pfad), s.st_mtime_ns, s.st_size, obj.get("stl_massstab", 87), obj.get("zentrierung", "huelle"), tuple(tr.tolist())) + ((saat,) if saat else ())
     if key not in _NETZ:
         if _NETZ: _NETZ.clear()                                                                   # Speicher: 8 M Punkte ~ 0,4 GB; nur das aktuelle Netz halten (parallele Arbeiter, RAM-begrenzt)
-        m.apply_translation(tr); gd = os.environ.get("FD_PUNKTE_DIR")
+        m = m.copy(); m.apply_translation(tr); gd = os.environ.get("FD_PUNKTE_DIR")
         if gd:                                                                                    # param_suche-Arbeiter: Abtastung je STL nur EINMAL (Spitze 1,4 GB/Prozess) und geteilt per Speicherabbild
             import hashlib, fcntl                                                                 # (/dev/shm; gleiche Zahlen -> bitgleich, geprueft 2026-11-04)
             os.makedirs(gd, exist_ok=True); fn = os.path.join(gd, os.path.basename(pfad) + "_" + hashlib.sha1(repr(key).encode()).hexdigest()[:16])
