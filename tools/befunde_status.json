@@ -1861,9 +1861,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'lauf.sh' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-08T16:29:32 WARNUNG GPU-WACHE: rcpark-rcpark-kranz-gruppenschnitt-1208 stufe=- werkzeug=lauf.sh rechnet auf 6 CPU-Kernen ohne GPU - Werkzeug auf GPU ums) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-08T16:40+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Huelle ohne eigene Rechnung: tools/lauf.sh existiert nicht im Repo (git ls-files leer), der Name ist nur ein Wrapper-Prozess der Kette; rechnende Werkzeuge einzeln befundet (GPU-Wache-Zeilen je Stufe). Nutzerregel alles auf die GPU bleibt je Werkzeug offen, 09.12.2026",
+   "verlauf": [
+    "2026-12-09T16:54+01:00 offen->widerlegt Huelle ohne eigene Rechnung: tools/lauf.sh existiert nicht im Repo (git ls-files leer), der Name ist nur ein Wrapper-Prozess der Kette; rechnende Werkzeuge einzeln befundet (GPU-Wache-Zeilen je Stufe). Nutzerregel alles auf die GPU bleibt je Werkzeug offen, 09.12.2026"
+   ]
   },
   {
    "id": "GPU-probe2.sh",
