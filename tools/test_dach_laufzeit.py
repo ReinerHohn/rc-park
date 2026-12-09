@@ -76,4 +76,18 @@ os.environ["DACHFLAECHE_JOBS"] = "1"; v1 = VT.veto_foto_tor(KNICK, kv, fo, A, EA
 os.environ["DACHFLAECHE_JOBS"] = "3"; v3 = VT.veto_foto_tor(KNICK, kv, fo, A, EAVE, FUSS, ZF, UNTER)
 pr(J(v1) == J(v3) and v1["fotos"] == 3, f"L4 veto_foto_tor DACHFLAECHE_JOBS=1 == 3 ({v1['fotos']} Fotos, {v1['grund']})")
 os.environ.pop("DACHFLAECHE_JOBS", None)
+
+# L5 (09.12.2026) projektor(c, s) == flaeche_ortho.projektion (Rodrigues einmal, eine Projektion je Aufruf) BITGLEICH: k1, rahmen_verschiebung, Skala Liste/Zahl,
+# Einzelpunkt (atleast_2d), Punkt nahe z = 0; Gegenprobe: andere Kamera -> anderes Ergebnis (kein Zwischenspeicher ueber Kameras hinweg)
+import flaeche_ortho as FO, cv2
+rng = np.random.default_rng(5); gl = []
+for i in range(6):
+    c = dict(rvec=rng.normal(0, 0.8, 3).tolist(), t=rng.normal(0, 20, 3).tolist(), f_px=float(rng.uniform(800, 3000)), cx=960.0, cy=720.0, k1=[0.0, -0.08, 0.03][i % 3])
+    if i % 2: c["rahmen_verschiebung"] = rng.normal(0, 2, 3).tolist()
+    s = [0.5, 0.5] if i % 2 else 0.25; X = rng.normal(0, 30, (500, 3)); pj = DF.projektor(c, s)
+    R_ = cv2.Rodrigues(np.asarray(c["rvec"], float))[0]; X[0] = R_.T @ (np.array([1.0, 1.0, 0.0]) - np.asarray(c["t"])) - np.asarray(c.get("rahmen_verschiebung", [0, 0, 0]))   # Tiefe 0
+    q0, z0, _ = FO.projektion(X, c); q1, z1 = pj(X); qa, za, _ = FO.projektion(np.atleast_2d(X[3]), c); qb, zb = pj(X[3])
+    gl.append(np.array_equal(q0 * s, q1, equal_nan=True) and np.array_equal(z0, z1) and np.array_equal(qa * s, qb) and np.array_equal(za, zb))
+c2 = dict(c, rvec=(np.asarray(c["rvec"]) + 0.01).tolist())
+pr(all(gl) and not np.array_equal(DF.projektor(c2, s)(X)[0], q1), f"L5 projektor == flaeche_ortho.projektion bitgleich ({sum(gl)}/{len(gl)} Kameras), andere Kamera -> anderes Ergebnis")
 print(f"Dauer {time.time() - t0:.1f} s"); print(f"FEHLER: {F_}"); sys.exit(1 if F_ else 0)

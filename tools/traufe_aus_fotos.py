@@ -27,7 +27,10 @@ fotos, staerke, grund}}, gueltige_seiten, quelle, annahmen}; Bild audit/traufe_f
 -> bauteile.traufkasten / dach_aus_profil (Traufkasten mit Stirn + Untersicht je gemessener Seite), hand_vergleich: zeltdach_ueberstand "aus Fotos".
 Aufruf: traufe_aus_fotos.py <objekt.json> [--profil audit/dach_profil.json] [--aus DATEI] [--bild DATEI] [--max-fotos 120] [--seiten +n,-d] [--nur-messen]
 rc 0 = mind. eine Seite gueltig eingetragen, rc 3 = kein Dachprofil, rc 4 = keine Seite gueltig (Block mit gueltig=false eingetragen).
+GPU (09.12.2026): foto_karte_gpu (Projektion + Abtastung torch float64, bitgleich, WEICHE kante_gpu.geraet_flexibel, RCPARK_TRAUFE_GPU=aus|an|auto); Stufe 81 s / 1740 CPU-s -> 12 s / 37 CPU-s.
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 09.12.2026 wie dach_veto_fototor: (X+tr) @ R.T weckte 20 spinnende OpenBLAS-Faeden
 import sys, os, json, argparse, math, numpy as np
 
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
@@ -79,6 +82,76 @@ def foto_karte(grau, proj, o, e, t, h, hl, A, Z, ns=60):
     H, W = grau.shape[:2]; ins = (q[:, 0] > 2) & (q[:, 0] < W - 3) & (q[:, 1] > 2) & (q[:, 1] < H - 3)
     cc = [q[:, 1], q[:, 0]]; vx = map_coordinates(gx, cc, order=1, mode="nearest"); vy = map_coordinates(gy, cc, order=1, mode="nearest")
     r = ((vx * nv[:, 0] + vy * nv[:, 1]) * ins).reshape(len(A), len(Z), ns); mag = np.hypot(vx, vy)[ins]; ins = ins.reshape(r.shape)
+    dk = ins.mean(-1) >= DECKUNG
+    if not dk.any() or mag.size == 0: return None
+    sg = r.sum(-1) / np.maximum(ins.sum(-1), 1) / (float(mag.mean()) + 1e-6); sg[~dk] = 0.0
+    return np.abs(sg).astype(np.float32), sg.astype(np.float32)
+
+
+# ---- GPU-Weg (09.12.2026, GPU-Wache: Stufe bauplan_traufe_foto 76-81 s auf bis zu 21 CPU-Kernen, 1715 CPU-Kernsekunden; cProfile auf kurz_20261208_220518:
+#  foto_karte 76 von 86 s = projektion 27 s (OpenBLAS-Faeden bei (X+tr) @ R.T) + map_coordinates 23 s + Rest 12 s + imread 7 s).
+#  Auf der GPU (float64): Projektion (Rodrigues/Verzerrung wie flaeche_ortho.projektion), Normale der Bildlinie, bilineare Abtastung von gx/gy wie
+#  scipy.ndimage.map_coordinates(order=1, mode="nearest") (Gewichte 1-x/x, Summe der 4 Ecken in scipy-Reihenfolge, auf float32 gerundet) und r = Quergradient.
+#  Die Reduktionen (Summe ueber die 60 Linienpunkte, Texturmittel, Deckung) bleiben numpy - dieselbe Summenreihenfolge wie der CPU-Weg.
+#  (X+tr) @ R.T als FMA-Kette (addcmul) = OpenBLAS-Ergebnis bitgleich (gemessen); Produkt+Summe gab 1 von 24 Fotos 1 ulp.
+#  Schalter RCPARK_TRAUFE_GPU=aus erzwingt den CPU-Weg; ohne torch/CUDA automatisch CPU. VRAM-Spitze ~0,3 GB (763k Linienpunkte je Foto, float64).
+_GPU = []
+
+
+def _gpu():
+    """torch.device('cuda') oder None (Schalter aus, kein torch, keine CUDA)."""
+    if not _GPU:                                       # WEICHE (laufzeit-gpu.md): GPU frei -> GPU, sonst sofort CPU (bitgleich); RCPARK_TRAUFE_GPU=aus|an|auto
+        dev = None
+        if os.environ.get("RCPARK_TRAUFE_GPU", "").lower() not in ("aus", "0", "nein", "cpu"):
+            try:
+                import kante_gpu; dev = kante_gpu.geraet_flexibel("traufe_aus_fotos", "RCPARK_TRAUFE_GPU")
+            except Exception as ex: print(f"WARNUNG traufe_aus_fotos: GPU nicht nutzbar ({type(ex).__name__}: {str(ex)[:120]}) -> CPU-Weg (gleiches Ergebnis)"); dev = None
+        _GPU.append(dev)
+    return _GPU[0]
+
+
+def _proj_gpu(T, X, c, sx, sy):
+    """flaeche_ortho.projektion auf der GPU (float64) -> (q (n,2) skaliert, z). Rechenreihenfolge elementweise wie numpy."""
+    import cv2
+    R = cv2.Rodrigues(np.asarray(c["rvec"], float))[0]; t = np.asarray(c["t"], float); tr = np.asarray(c.get("rahmen_verschiebung", [0, 0, 0]), float)
+    Xt = X + T.as_tensor(tr, dtype=T.float64, device=X.device)
+    # (X+tr) @ R.T wie OpenBLAS: FMA-Kette x0*r0 -> fma(x1, r1) -> fma(x2, r2) (addcmul); gemessen 09.12. an 6 Kameras x 4 Mio. Werte bitgleich, Produkt+Summe nicht (20-30 % 1 ulp)
+    Xc = [T.addcmul(T.addcmul(Xt[:, 0] * float(R[k, 0]), Xt[:, 1], T.tensor(float(R[k, 1]), dtype=T.float64, device=X.device)), Xt[:, 2], T.tensor(float(R[k, 2]), dtype=T.float64, device=X.device)) + float(t[k]) for k in range(3)]
+    z = Xc[2]; zz = T.where(z.abs() < 1e-9, T.full_like(z, 1e-9), z); xn = Xc[0] / zz; yn = Xc[1] / zz
+    s = 1 + float(c.get("k1") or 0.0) * (xn * xn + yn * yn); f = float(c["f_px"])
+    return T.stack([(f * xn * s + float(c["cx"])) * float(sx), (f * yn * s + float(c["cy"])) * float(sy)], 1), z
+
+
+def _bilinear_gpu(T, B, r, s):
+    """scipy.ndimage.map_coordinates(B, [r, s], order=1, mode='nearest') fuer Punkte im Bild: Gewichte 1-x / x, Summe c00, c01, c10, c11 (letzte Achse
+    laeuft schnell; je Ecke Wert * w_zeile * w_spalte), Ergebnis float32 wie die Eingabe."""
+    H, W = B.shape; r0 = T.floor(r); s0 = T.floor(s); wr1 = r - r0; ws1 = s - s0; wr = (1.0 - wr1, wr1); ws = (1.0 - ws1, ws1)
+    ri = [(r0.long() + k).clamp(0, H - 1) for k in (0, 1)]; si = [(s0.long() + k).clamp(0, W - 1) for k in (0, 1)]
+    Bf = B.reshape(-1); acc = T.zeros_like(r)
+    for a in (0, 1):
+        for b in (0, 1):
+            acc = acc + Bf[ri[a] * W + si[b]].double() * wr[a] * ws[b]
+    return acc.float()
+
+
+def foto_karte_gpu(grau, c, sx, sy, o, e, t, h, hl, A, Z, ns=60, dev=None):
+    """foto_karte mit Projektion/Abtastung auf der GPU (Kamera c statt proj, Bildskala sx/sy). Gleiche Rueckgabe wie foto_karte."""
+    import cv2, torch as T
+    dev = dev or _gpu()
+    g = cv2.GaussianBlur(grau.astype(np.float32), (0, 0), 1.2); gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+    S = np.linspace(-ANTEIL * hl, ANTEIL * hl, ns); AA, ZZ = np.meshgrid(A, Z, indexing="ij")
+    P = (o + (h + AA[..., None]) * e)[..., None, :] + S[None, None, :, None] * t                  # (na, nz, ns, 2) klein genug fuer numpy (Aufbau wie CPU)
+    with T.no_grad():
+        Pg = T.as_tensor(np.ascontiguousarray(P.reshape(-1, 2)), device=dev); Zg = T.as_tensor(np.ascontiguousarray(np.broadcast_to(ZZ[..., None], P.shape[:-1]).reshape(-1)), device=dev)
+        X = T.cat([Pg, Zg[:, None]], 1); q, zc = _proj_gpu(T, X, c, sx, sy)
+        if bool((zc <= 0.3).any()): return None
+        Xo = X.clone(); Xo[:, 2] += 0.05; qo, _ = _proj_gpu(T, Xo, c, sx, sy); del Xo, X
+        nv = qo - q; nrm = T.sqrt(nv[:, 0] * nv[:, 0] + nv[:, 1] * nv[:, 1]); nv = nv / T.clamp(nrm, min=1e-9)[:, None]; del qo, nrm
+        H, W = grau.shape[:2]; ins = (q[:, 0] > 2) & (q[:, 0] < W - 3) & (q[:, 1] > 2) & (q[:, 1] < H - 3)
+        vx = _bilinear_gpu(T, T.as_tensor(gx, device=dev), q[:, 1], q[:, 0]); vy = _bilinear_gpu(T, T.as_tensor(gy, device=dev), q[:, 1], q[:, 0])
+        r = ((vx.double() * nv[:, 0] + vy.double() * nv[:, 1]) * ins.double())
+        mag = T.sqrt(vx.double() * vx.double() + vy.double() * vy.double()).float()[ins]                    # = np.hypot float32 (glibc: double, einmal gerundet)
+        r = r.cpu().numpy().reshape(len(A), len(Z), ns); mag = mag.cpu().numpy(); ins = ins.cpu().numpy().reshape(r.shape)
     dk = ins.mean(-1) >= DECKUNG
     if not dk.any() or mag.size == 0: return None
     sg = r.sum(-1) / np.maximum(ins.sum(-1), 1) / (float(mag.mean()) + 1e-6); sg[~dk] = 0.0
@@ -253,16 +326,24 @@ def seite_messen(D, seite, cams, max_fotos, log=print):
     kw = sorted(kameras_seite(cams, o, e, h, z0, t, hl), key=lambda x: x[4])
     if len(kw) > max_fotos: kw = [kw[int(i)] for i in np.round(np.linspace(0, len(kw) - 1, max_fotos))]
     Ms, SGs, EL, NR = [], [], [], []
-    for nr, c, pf, vor, el in kw:
-        im = cv2.imread(pf, cv2.IMREAD_REDUCED_GRAYSCALE_2)
-        if im is None: continue
-        W0, H0 = (c["bild"] if c.get("bild") else (c["cx"] * 2, c["cy"] * 2)); sx, sy = im.shape[1] / W0, im.shape[0] / H0
-        def proj(X, c=c, sx=sx, sy=sy):
-            q, zc, _ = FO.projektion(X, c); return q * [sx, sy], zc
-        r = foto_karte(im, proj, o, e, t, h, hl, A, Z)
-        if r is None: continue
-        Ms.append(r[0]); SGs.append(r[1]); EL.append(el); NR.append(nr)
-    log(f"  {seite}: {len(kw)} Kameras vor der Seite, {len(Ms)} mit Deckung")
+    dev = _gpu()
+    from concurrent.futures import ThreadPoolExecutor                                     # 09.12.2026: Bilder vorab laden (imread gibt die GIL frei), Reihenfolge bleibt
+    with ThreadPoolExecutor(2) as ex:
+        for (nr, c, pf, vor, el), im in zip(kw, ex.map(lambda q: cv2.imread(q[2], cv2.IMREAD_REDUCED_GRAYSCALE_2), kw)):
+            if im is None: continue
+            W0, H0 = (c["bild"] if c.get("bild") else (c["cx"] * 2, c["cy"] * 2)); sx, sy = im.shape[1] / W0, im.shape[0] / H0
+            r = False
+            if dev is not None:
+                try: r = foto_karte_gpu(im, c, sx, sy, o, e, t, h, hl, A, Z, dev=dev)
+                except RuntimeError as ex:                                          # OOM/Treiber: laut auf den CPU-Weg (gleiches Ergebnis), Rest des Laufs CPU
+                    print(f"WARNUNG traufe_aus_fotos: GPU-Fehler ({str(ex)[:120]}) -> CPU-Weg fuer den Rest"); dev = None; _GPU[:] = [None]; r = False
+            if r is False:
+                def proj(X, c=c, sx=sx, sy=sy):
+                    q, zc, _ = FO.projektion(X, c); return q * [sx, sy], zc
+                r = foto_karte(im, proj, o, e, t, h, hl, A, Z)
+            if r is None: continue
+            Ms.append(r[0]); SGs.append(r[1]); EL.append(el); NR.append(nr)
+    log(f"  {seite}: {len(kw)} Kameras vor der Seite, {len(Ms)} mit Deckung" + (" (GPU)" if dev is not None else " (CPU)"))
     if not Ms: return dict(fotos=0, gueltig=False, grund="keine Kamera sieht die Traufe dieser Seite"), None
     E = auswerten(A, Z, np.array(Ms), np.array(SGs), np.array(EL)); E["einzel"] = NR[:400]
     return E, dict(A=A, Z=Z, S=_summe(np.array(Ms, float), np.ones(len(Ms), bool)), NR=NR, EL=EL)

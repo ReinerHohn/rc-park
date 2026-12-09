@@ -56,6 +56,21 @@ def g_inv(s, c):
 def familie(c): return "gerade" if abs(c) < FAMILIE_SCHWELLE else ("geschweift" if c > 0 else "gewoelbt")
 
 
+def projektor(c, s):
+    """X -> (Pixel * s, Tiefe) wie flaeche_ortho.projektion(np.atleast_2d(X), c), BITGLEICH (gleiche Operationen in gleicher Reihenfolge), aber Rodrigues
+    EINMAL je Kamera und EINE Projektion je Aufruf. 09.12.2026 (GPU-Wache: dach_veto_fototor 18-20 CPU-Kerne ohne GPU; cProfile kurz_20261208_220518 seriell:
+    177k Hypothesen je ~1,5 ms, flaeche_ortho.projektion 3,1 Mio. Aufrufe = 98 s von ~300 s, davon die Haelfte doppelt (Lambda rief projektion fuer Pixel UND
+    Tiefe), Rodrigues 4,9 s, np.c_ 44 s). Test tools/test_dach_laufzeit.py."""
+    import cv2
+    R = cv2.Rodrigues(np.asarray(c["rvec"], float))[0]; t = np.asarray(c["t"], float); tr = np.asarray(c.get("rahmen_verschiebung", [0, 0, 0]), float)
+    k1 = float(c.get("k1") or 0.0); f = c["f_px"]; cx, cy = c["cx"], c["cy"]
+    def pj(X):
+        Xc = (np.atleast_2d(X) + tr) @ R.T + t; z = Xc[:, 2]; zz = np.where(np.abs(z) < 1e-9, 1e-9, z); xn = Xc[:, 0] / zz; yn = Xc[:, 1] / zz
+        sk = 1 + k1 * (xn * xn + yn * yn); q = np.empty((len(z), 2)); q[:, 0] = f * xn * sk + cx; q[:, 1] = f * yn * sk + cy
+        return q * s, z
+    return pj
+
+
 def breite_messen(maske, proj, A, zs, C):
     """Sichtbare Halbbreite je Hoehe (dict z -> h) an der Achse A; maske True = Himmel. Beide Seiten muessen Himmel erreichen.
     30.11.2026 (Befund LZ1, Profil: 35 % der Dachstufe in der Python-Schleife je Hoehe): alle Hoehen und beide Seiten auf einmal (numpy, gleiche Gleitkomma-
@@ -873,7 +888,7 @@ def main(argv=None):
         M_, s = DA.himmel_laden(dict(name=nr, W0=W0, H0=H0, foto=pf), cache, nur_cache=not neu_)
         n_neu += int(neu_)
         if M_ is None: continue
-        def proj(X, c=c, s=s): q, zc, _ = FO.projektion(np.atleast_2d(X), c); return q * s, zc
+        proj = projektor(c, s)
         hz = breite_messen(M_, proj, A, zs, C)
         if len(hz) >= 20:
             mess.append((nr, math.degrees(math.atan2(C[1] - A[1], C[0] - A[0])), hz)); bilder.append((nr, pf, c, s, hz))
@@ -909,7 +924,7 @@ def main(argv=None):
         je = []; sicht = {}; ff_ = []
         for nm, pf, c, s, hz in bilder:
             mk_ = DA.himmel_laden(dict(name=nm, W0=int(c["bild"][0]) if c.get("bild") else int(round(c["cx"] * 2)), H0=int(c["bild"][1]) if c.get("bild") else int(round(c["cy"] * 2)), foto=pf), cache, nur_cache=True)[0]
-            pj_ = lambda X, c=c, s=s: (FO.projektion(np.atleast_2d(X), c)[0] * s, FO.projektion(np.atleast_2d(X), c)[1]); C0_ = FO.projektion(np.array([[A[0], A[1], 0.0]]), c)[2]
+            pj_ = projektor(c, s); C0_ = FO.projektion(np.array([[A[0], A[1], 0.0]]), c)[2]
             ff_.append((nm, mk_, pj_, C0_, hz))
         # 30.11.2026 (Befund LZ1): foto_form je Foto parallel (je_foto_parallel, bitgleich), Masken oben seriell geladen
         rr_ = je_foto_parallel(foto_form, [mit_kw(mk_, pj_, A, zs, C0_, eave, fuss, z_t, z_fs, unterbau, cs=C_GROB, hz=hz) for nm, mk_, pj_, C0_, hz in ff_])
