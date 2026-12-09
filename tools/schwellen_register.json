@@ -4323,12 +4323,6 @@
    "wert": 0.02,
    "beleg": "08.12. TOR123: Hoehenversatz eines Wandbild-Merkmals = dw x tan(Blickhoehe des Bezugsfotos); Druckmass 0,8 mm x 87 = 0,07 m, halb = 0,035 m; tan gemessen bis 1,8 (Bezugsfoto f03 IMG_20261123_153436 bei z 35) -> dw <= 0,035/1,8 = 0,019 ~ 0,02 m. Sollte aus der Blickhoehe der gewaehlten Fotos je Wand folgen",
    "wirkung": "Anzug der Messflaeche (ABW106) gilt nur, wenn er ueber die ganze Wandhoehe hoechstens so weit neben dem lotrechten Koerper liegt; sonst Wandbild lotrecht auf dem Wandversatz (Schwabentor 1207c-Daten: f00/f01/f03 verworfen)"
-  },
-  "tools/linien_bauteile.py:STUFE_SCHICHT_M": {
-   "klasse": "B",
-   "wert": 0.2,
-   "beleg": "abgeleitet 08.12.2026: halbe Hoehe des Streifens STUFE_UNTER (0,2-0,6 m) -> 2 Teilschichten; Fall Gesims f00 int1208b: Schichten -0,04 (Wand) / +0,37 (unterste Gesimsschicht), Median +0,238 hatte das Gesims verworfen",
-   "wirkung": "Wandstufen-Veto nur, wenn jede belegte Teilschicht (>= MIN_PUNKTE) vorsteht; baut nichts Neues, nimmt nur ein Veto zurueck"
   }
  },
  "weitere": [
