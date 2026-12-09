@@ -56,7 +56,15 @@ MAX_KISTEN = int(os.environ.get("RCPARK_LUECKEN_KISTEN", "2"))   # Laufzeit: je 
 # Fahrdraht-Ausleger an der Nordwand (Fremdobjekt mit echten Kanten). Darum baut die Stufe nur mit RCPARK_LUECKEN_BAUEN=1; sonst 'baubar' + Befund
 # 'luecke_baubar' (Bild ansehen), bis ein Fremdobjekt-Test (Ausleger/Lampe/Draht vor der Wand) existiert.
 BAUEN = os.environ.get("RCPARK_LUECKEN_BAUEN", "0") == "1"
-N_NULL = 2                # Nullkontrolle: so viele Stellen je Lauf (Auftrag 08.12.: mindestens 2)
+N_NULL = int(os.environ.get("RCPARK_LUECKEN_NULL", "2"))   # Nullkontrolle: so viele Stellen je Lauf (Auftrag 08.12.: mindestens 2; Beweislauf 09.12.: 8)
+# 09.12.2026 MESSGROESSE DER NULLKONTROLLE (Koordinator: Verbesserung der Messgroesse, keine Lockerung): gezaehlt werden FALSCH GEBAUTE KOERPER der ganzen
+# Stufe (Linie -> Koerper -> drei Stichproben -> Rueckprojektions-Tor -> Freiraum, gleiche Kiste-waechst-Regel wie die Kandidaten), nicht jede Linie der
+# Erstsuche. Anlass: Treppendach bestand alle Tore, gesperrt nur von 3 Erstsuch-Linien auf Quaderfugen (N1 Suedwand z 8,8), die nie einen Koerper ergaeben.
+# Die alte Zaehlung bleibt als Zusatzausgabe (schein_linien, WARNUNG).
+# STAND 09.12.: Bedingung (1) NICHT erfuellt - Synthetik baut mit der neuen Messgroesse 2 Schein-Koerper auf gemalter Quaderwand (N1, N5: Freiraum
+# 'ungesehen' = 1 Kameragruppe, alle Tore gruen); darum bleibt die ALTE Zaehlung Standard, neue nur mit RCPARK_LUECKEN_NULL_KOERPER=1 (Diagnose).
+# Roter Abnahmetest: tools/test_luecken_nullkontrolle.py (bewusst NICHT im Schnelltest, bis N1/N5 ohne Lockerung abgefangen werden).
+NULL_GANZE_STUFE = os.environ.get("RCPARK_LUECKEN_NULL_KOERPER", "0") == "1"
 NULL_ABSTAND_M = 4.0
 NULL_RAND_M = 0.5        # Nullstelle: kein unerklaerter Kantenpunkt in Kiste + so viel Rand
 NULL_PROBEN = 120         # so viele Kandidaten-Stellen werden auf Kamerasicht gezaehlt
@@ -359,7 +367,7 @@ def kiste_pruefen(mesh, kasten, kams, ray_fuer, null=False, log=print):
     seg = E["segmente"]
     r["segmente"] = [{k: s_[k] for k in ("stufe", "a", "b", "laenge_m", "n_sicht", "n_stuetz", "quote", "n_gruppen", "gruppen_az_el") if k in s_} for s_ in seg]
     r["info"] = {k: E["info"].get(k) for k in ("anker", "ansichten", "bruecken_kandidaten", "stufe1_ok", "stufe1_beste", "stufe1_beste_verfeinert", "verworfen", "laufzeit_s")}
-    if null or not seg:
+    if (null and not NULL_GANZE_STUFE) or not seg:
         sb = E["info"].get("stufe1_beste") or {}
         r.update(entscheidung="nicht_belegt" if not seg else "schein", laufzeit_s=round(time.time() - t0, 1),
                  grund=(f"keine Kante mit Mehrheit der sehenden Fotos (beste Hypothese {sb.get('n_stuetz')}/{sb.get('n_sicht')} Fotos, {sb.get('n_gruppen')} Gruppen; "
@@ -398,7 +406,11 @@ def kiste_pruefen(mesh, kasten, kams, ray_fuer, null=False, log=print):
                  volumen_m3=beleg.get("volumen_m3"), dicke_m=beleg.get("dicke_m"))
     else:
         r.update(entscheidung="unsicher")
-    if r["entscheidung"] != "gebaut":
+    if null:                                                                # Nullstelle: ein hier gebauter Koerper ist ein SCHEIN-KOERPER (Messgroesse)
+        r["schein_linien"] = len(seg)
+        if r["entscheidung"] == "gebaut": r["entscheidung"] = "schein_koerper"
+        r.pop("teil", None)
+    elif r["entscheidung"] != "gebaut":
         try: r["fotoauftrag"] = VK.fotoauftrag(mesh, kasten, Vstd, seg)
         except Exception as e: r["fotoauftrag"] = f"Fotoauftrag nicht berechnet: {type(e).__name__} {e}"[:200]
     r["laufzeit_s"] = round(time.time() - t0, 1); r["_V"] = V
@@ -411,17 +423,17 @@ def _am_rand(seg, kasten, rand):
     return P[np.any((P - lo < rand) | (hi - P < rand), axis=1)] if len(P) else P
 
 
-def kiste_wachsend(mesh, kasten, kams, ray_fuer, log=print):
+def kiste_wachsend(mesh, kasten, kams, ray_fuer, log=print, null=False):
     """08.12.2026 (verbindung-stufe-1208): Kiste WAECHST mit den gefundenen Kanten. Eine Fleck-/Ort-Kiste (Mitte +- FLECK_RAND) schneidet das Teil oft ab
     (Kreislauf-Test: Traufe x 1,5 ausserhalb der Kiste x <= 1,3 -> Huelle ohne Traufe, Rueckprojektion schlechter, nichts gebaut; Lehre 08.12.: Kiste muss
     die Traufen enthalten). Ist das Ergebnis nicht 'gebaut' und liegt ein Kanten-Endpunkt naeher als WACHS_RAND_M an einer Kistenseite, wird die Kiste auf
     Kanten-Huelle + FLECK_RAND erweitert und neu geprueft (hoechstens WACHS_RUNDEN). Alle Runden stehen im Ergebnis (wachsen)."""
     kasten = np.asarray(kasten, float); verlauf = []
     for runde in range(WACHS_RUNDEN + 1):
-        r = kiste_pruefen(mesh, kasten, kams, ray_fuer, log=log); seg = r.get("segmente") or []
+        r = kiste_pruefen(mesh, kasten, kams, ray_fuer, null=null, log=log); seg = r.get("segmente") or []
         verlauf.append(dict(kasten=np.round(kasten, 3).tolist(), entscheidung=r["entscheidung"], kanten=len(seg)))
         rand = _am_rand(seg, kasten, WACHS_RAND_M)
-        if r["entscheidung"] == "gebaut" or not len(rand) or runde == WACHS_RUNDEN: break
+        if r["entscheidung"] in ("gebaut", "schein_koerper", "schein") or not len(rand) or runde == WACHS_RUNDEN: break
         P = np.array([p for s_ in seg for p in (s_["a"], s_["b"])], float)
         neu = np.vstack([np.minimum(kasten[0], P.min(0) - FLECK_RAND), np.maximum(kasten[1], P.max(0) + FLECK_RAND)])
         if np.allclose(neu, kasten): break
@@ -464,7 +476,7 @@ def bilder(r, kams, mesh, pfad_dir, tag, log=print):
 
 
 # ---------------------------------------------------------------- Stufe
-def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NULL, bilder_dir=None, log=print, stl_dir=None, verschiebung=(0, 0, 0), massstab=87.0, auch_bei=None):
+def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NULL, bilder_dir=None, log=print, stl_dir=None, verschiebung=(0, 0, 0), massstab=87.0, auch_bei=None, null_bei=None):
     """Kern der Kettenstufe (ohne Dateien) -> dict(gebaut, befunde, nullkontrolle, kandidaten, eingang)."""
     t0 = time.time(); _, ray_fuer = VK.ray_cache(mesh); baum = oberflaeche_baum(mesh)
     K, ohne, info = kandidaten(mesh, sweep, befunde, baum)
@@ -475,24 +487,33 @@ def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NU
         log(f"AUCH_BEI {q.tolist()}: Kiste {np.round(K[max_kisten - 1]['kasten'], 2).tolist()} wird zusaetzlich geprueft")
     log(f"EINGANG: {info} -> {len(K)} Kandidaten-Kisten, {len(ohne)} Buendel ohne Anker; geprueft werden {min(len(K), max_kisten)}")
     NK = null_kisten(mesh, kams, ray_fuer, K[:max_kisten], sweep, baum[0], n_null)
-    log(f"NULLKONTROLLE: {len(NK)} Stellen: {[n['quelle'] + ' (' + str(n['kameras']) + ' Kameras)' for n in NK]}")
+    for q in null_bei or []:                                                 # Beweislauf: zusaetzliche benannte Nullstellen (Quaderfugen je Seite, glatte Wand, Dach)
+        q = np.asarray(q, float); NK.append(dict(kasten=np.array([q - 1.5, q + 1.5]), quelle=f"Nullstelle (benannt, --null_bei) {q.round(2).tolist()}", kameras=None))
+    log(f"NULLKONTROLLE ({'Schein-KOERPER der ganzen Stufe' if NULL_GANZE_STUFE else 'Erstsuch-Linien (alt)'}): {len(NK)} Stellen: "
+        f"{[n['quelle'] + ' (' + str(n['kameras']) + ' Kameras)' for n in NK]}")
     null = []
     for i, nk in enumerate(NK):
         log(f"== Nullkontrolle N{i + 1} {nk['quelle']} Kiste {np.round(nk['kasten'], 2).tolist()}")
-        r = kiste_pruefen(mesh, nk["kasten"], kams, ray_fuer, null=True, log=lambda *x: None)
-        r.update(quelle=nk["quelle"], name=f"N{i + 1}", schein=len(r.get("segmente") or [])); null.append(r)
-        log(f"  -> {r['entscheidung']}, Schein-Kandidaten {r['schein']}, Ansichten {(r.get('ansichten') or {}).get('n_standard')} ({r.get('laufzeit_s')} s)")
-        if bilder_dir and r["schein"]: r["bilder"] = bilder(r, kams, mesh, bilder_dir, r["name"], log)
+        r = kiste_wachsend(mesh, nk["kasten"], kams, ray_fuer, log=lambda *x: None, null=True)
+        sl = len(r.get("segmente") or []); sk = int(r["entscheidung"] == "schein_koerper")
+        r.update(quelle=nk["quelle"], name=f"N{i + 1}", schein_linien=sl, schein_koerper=sk, schein=sk if NULL_GANZE_STUFE else sl); null.append(r)
+        log(f"  -> {r['entscheidung']}, Schein-Koerper {sk}, Erstsuch-Linien {sl}{' (WARNUNG: Linien ohne Koerper)' if sl and not sk else ''}, "
+            f"Ansichten {(r.get('ansichten') or {}).get('n_standard')} ({r.get('laufzeit_s')} s) {(r.get('grund') or '')[:160]}")
+        if bilder_dir and sl: r["bilder"] = bilder(r, kams, mesh, bilder_dir, r["name"], log)
         r.pop("_V", None)
     auswertbar = [r for r in null if r["entscheidung"] != "nicht_pruefbar"]; schein = sum(r["schein"] for r in null)
     null_ok = len(auswertbar) >= n_null and schein == 0
-    NC = dict(stellen=len(null), auswertbar=len(auswertbar), schein=schein, ok=null_ok, kisten=null)
+    NC = dict(stellen=len(null), auswertbar=len(auswertbar), schein=schein, ok=null_ok, kisten=null,
+              messgroesse="schein_koerper (ganze Stufe)" if NULL_GANZE_STUFE else "schein_linien (Erstsuche)",
+              schein_koerper=sum(r["schein_koerper"] for r in null), schein_linien=sum(r["schein_linien"] for r in null))
+    if NC["schein_linien"] and NULL_GANZE_STUFE:
+        log(f"WARNUNG NULLKONTROLLE: {NC['schein_linien']} Erstsuch-Linien an Nullstellen (alte Zaehlung), davon Schein-Koerper {NC['schein_koerper']}")
     gepr, gebaut, befunde_out = [], [], []
     for i, k in enumerate(K[:max_kisten]):
         log(f"== Kandidat K{i + 1} {k['quelle']} Kiste {np.round(k['kasten'], 2).tolist()}")
         r = kiste_wachsend(mesh, k["kasten"], kams, ray_fuer, log=log); r.update(quelle=k["quelle"], name=f"K{i + 1}", eingang=k["art"], befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"))
         if r["entscheidung"] == "gebaut" and not null_ok:
-            r.update(entscheidung="unsicher", grund=f"Nullkontrolle nicht bestanden ({schein} Schein-Kandidaten, {len(auswertbar)}/{n_null} Stellen auswertbar); " + r.get("grund", ""))
+            r.update(entscheidung="unsicher", grund=f"Nullkontrolle nicht bestanden ({schein} Schein-{'Koerper' if NULL_GANZE_STUFE else 'Linien'}, {len(auswertbar)}/{n_null} Stellen auswertbar); " + r.get("grund", ""))
             try: r["fotoauftrag"] = VK.fotoauftrag(mesh, np.asarray(r["kasten"], float), r.get("_V") or [], r.get("segmente") or [])   # nie Befund ohne Fotoauftrag
             except Exception as e: r["fotoauftrag"] = f"Fotoauftrag nicht berechnet: {type(e).__name__} {e}"[:200]
         log(f"  -> {r['entscheidung']} {r.get('klasse', '')}: {r.get('grund', '')} ({r.get('laufzeit_s')} s)")
@@ -549,6 +570,7 @@ def main(argv=None):
     ap.add_argument("--abweichungen", default=""); ap.add_argument("--aus", default=""); ap.add_argument("--bilder", default="")
     ap.add_argument("--max_kisten", type=int, default=MAX_KISTEN); ap.add_argument("--root")
     ap.add_argument("--auch_bei", default="", help="Diagnose/Probelauf: 'x,y,z;...' - den naechsten Kandidaten zusaetzlich pruefen (Kette ruft ohne)")
+    ap.add_argument("--null_bei", default="", help="Beweislauf: zusaetzliche Nullstellen 'x,y,z;...' (Kiste +-1,5 m), Kette ruft ohne")
     ap.add_argument("--register", default="", help="Befund-Register (Standard tools/befunde_status.json bzw. RCPARK_BEFUNDE; 'aus' = ohne): offene Befunde mit 'ort'")
     ap.add_argument("--befund", default="", help="nur diese Befund-IDs aus dem Register (Komma)")
     a = ap.parse_args(argv)
@@ -583,7 +605,8 @@ def main(argv=None):
         erg.update(gebaut=[], befunde=[dict(art="luecken_nicht_pruefbar", grund="keine Kamera geladen")]); json.dump(erg, open(pj, "w"), indent=1, ensure_ascii=False, default=float)
         print("LUECKEN: keine Kamera - nichts pruefbar", flush=True); return 3
     R = stufe(mesh, kams, sweep, befunde, a.max_kisten, N_NULL, a.bilder or None, stl_dir=os.path.join(aus, "luecken_teile"), verschiebung=versch,
-              massstab=float(obj.get("stl_massstab", 87)), auch_bei=[[float(x) for x in t.split(",")] for t in a.auch_bei.split(";") if t])
+              massstab=float(obj.get("stl_massstab", 87)), auch_bei=[[float(x) for x in t.split(",")] for t in a.auch_bei.split(";") if t],
+              null_bei=[[float(x) for x in t.split(",")] for t in a.null_bei.split(";") if t])
     for b in R["gebaut"]: b["punkte"] = (np.array(b["punkte"]) - np.array(versch)).round(4).tolist()      # Generatorrahmen
     erg.update(R); json.dump(erg, open(pj, "w"), indent=1, ensure_ascii=False, default=float)
     nk = R["nullkontrolle"]; n_ = lambda art: sum(b["art"] == art for b in R["befunde"])

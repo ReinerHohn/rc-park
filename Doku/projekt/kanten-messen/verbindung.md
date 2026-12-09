@@ -75,6 +75,7 @@
 - Treppendach 09.12.: alle Tore bestanden, nur die Nullkontrolle (N1 Suedwand z 8,8, 3 Schein-Linien auf Quaderfugen unter dem Drachenbild) sperrt.
   Entscheidung offen (Koordinator/Nutzer): Nullkontrolle auf die GANZE Entscheidung umstellen (Schein = Null-Kandidat, der Koerper + 3 Stichproben +
   Tor + Freiraum besteht) statt auf Stufe-1-Linien - dann wuerde K1 gebaut. Ohne Entscheidung bleibt ABW138 'unsicher' + Fotoauftrag.
+  Stand 09.12. spaet: umgesetzt als Option, Synthetik ROT (2 Schein-Koerper auf Textur, s. Versucht) -> Standard bleibt alt; offen: Merkmal Textur vs. Teil.
 
 ## Kreislauf Finder-Fleck -> Teil -> Fleck weg 09.12. (Zweig verbindung-stufe-1208, Test `tools/test_verbindung_kreislauf.py`, Daten `/media/oem/rcdaten/tmp/verbindung_stufe_1208/`)
 - Neu in `luecken_aus_kanten`: Eingang Befund-Register (offene Befunde mit `ort`, `--register/--befund`, immer zuerst, `befund_id` im Ergebnis);
@@ -91,6 +92,14 @@
   Kegelknauf zur Wand + Kehle bis z 12,9: Quote 0,47/0,51/0,50, Tor ok in allen 3 Stichproben (F1 0,356 -> 0,361, 155/168 besser), Freiraum ok (54 Zeugen,
   5 Gruppen), Koerper 0,66 m3 wasserdicht - aber Nullkontrolle N1 3 Schein-Linien (Quaderfugen) -> nicht gebaut. Bilder `treppendach/bilder/K1_*`: gruener
   Koerper liegt auf dem dunklen Anschlussdach zwischen Knauf und Wand. Mit STL 184817 war das Tor am 08.12. noch ROT (F1 0,3576 -> 0,3566).
+- 09.12. · Nullkontrolle = Schein-KOERPER der ganzen Stufe statt Erstsuch-Linien (Koordinator-Entscheidung, Bedingung: 0 Schein-Koerper auf >= 6 Nullstellen,
+  beide STL) → ✗ schon in der Synthetik · `tools/test_luecken_nullkontrolle.py` (gemalte Quaderwand, 5 benannte + 2 automatische Nullstellen): alte Zaehlung
+  27 Linien, neue 2 Schein-KOERPER (N1 0,48 m3, N5 0,18 m3), beide mit allen 3 Stichproben gruen (F1 +0,012/+0,015, 9/11 bzw. 6/12 Fotos besser) und
+  Freiraum 'ungesehen' (1 Kameragruppe). Das echte Dach K1 ist ebenso 'ungesehen' (6 Zeugen, 1 Gruppe) -> 'ungesehen sperrt' wuerde es mit toeten
+  (s. Zeile oben). N6/N7 (gross, 1,3-3,5 m3) faengt Freiraum 'schein'. Folge: alte Zaehlung bleibt Standard, neue nur `RCPARK_LUECKEN_NULL_KOERPER=1`,
+  Test bewusst ausserhalb des Schnelltests (rot). Echt-STL-Lauf mit 8 Nullstellen nicht gerechnet (Kette int1209b lief). Diagnose `null_diag.log`.
+  Lehre: Tore + Freiraum unterscheiden flache Textur-Schein-Koerper NICHT von einem echten kleinen Anschlussteil; Kandidat fuer ein Unterscheidungsmerkmal:
+  Segmente der Schein-Koerper stehen fast senkrecht zur Wand (Tiefe 0,35-0,5 m, Richtung = Sehrichtung = schlecht bestimmte Triangulation).
 
 ## Zeugenfilter 08.12. (Zweig kamera-zeugen-1208, `tools/test_kamera_zeugen.py`, Daten `/media/oem/rcdaten/tmp/kamera_zeugen_1208/`)
 - Klasse: Foto zaehlt als Zeuge, obwohl Kameralage falsch oder Stelle nicht aufloesbar. Neu in `verbindung_kanten`: `lage_guete` (Anteil Modellkante <= 2 px auf richtungstreuer Fotokante, Lage 0 gegen beste Verschiebung +-12 px; versetzt = Versatz > TOL_PX und Gewinn >= LAGE_GEWINN 0,10), `zeuge`/`zeugen_filtern` (vor Quote/Gruppen/Rueckprojektions-Tor), `kiste_sichtbar` (Groesse, px/m >= TOL_PX/LUFT_M = 25, Mittelpunktstrahl frei), Ansicht mit leerem Modell-Render wird verworfen (nie still). Schalter `ZEUGEN_FILTER`.
