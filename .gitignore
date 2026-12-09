@@ -323,3 +323,5 @@ modelle/stl/schwab_v3_1-87.stl
 .runpod*
 /modelle/*/audit/eingabe_zaehlung.json
 /modelle/*/audit/eingabe_zaehlung.json.sperre
+# 09.12.2026 S3: Bauschritte je Generatorlauf (Element-ID je Dreieck, tools/element_ids.py) - regenerierbar
+modelle/stl/*.schritte.npz

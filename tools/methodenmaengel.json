@@ -539,6 +539,24 @@
    "quelle": "Messpruefer-Rueckblick methoden-skill-1208",
    "detektor": "tools/kette_urteil.py",
    "grund": "Bauteil-Ampel prueft jetzt den Vorlauf (gleiche Bauteil-ID); Test tools/test_kette_urteil.py Abschnitt 9"
+  },
+  {
+   "id": "MM65",
+   "klasse": "rauschband_fehlt",
+   "titel": "Konvergenz-Messgroesse des Abweichungsfinders (Schwere-Summe ueber Schwellen-Flecken) nicht monoton: Lot-/Dach-Rueckschritt senkt die Summe (125459: 60,0 -> 58,8 bei +4460 m Bestenliste-Kante; Lot-Attrappe 60,0 -> 53,6), ungepaarte Summe ohne Rauschband (Nullpaar gleicher Code 60,0/56,9)",
+   "beleg": "Finder-Luecke KET147, Zweig worktree-agent-a42a1b53f22ed020a: rest_je_foto gepaart 125459 +0,82 (96:64 Fotos), Attrappe Lot +1,54 (100:58), Nullpaare |0,02| (39:48, 60:70); Doku/projekt/pipeline/finder_restkarte_1209.md",
+   "quelle": "Methoden-Review 09.12. (Auftrag Finder blind fuer Dach/Flaechen)",
+   "detektor": "tools/restkarte_vergleich.py",
+   "grund": "gepaarter stetiger Restwert je Foto (Vorzeichentest) + Restkarte je 0,8-m-Zelle gegen bestand/finder_bezug.json; Test tools/test_restkarte_vergleich.py"
+  },
+  {
+   "id": "MM66",
+   "klasse": "zuordnung_nach_lage",
+   "titel": "Abweichungsfinder beschriftete Flecken nach Lage (Befundmitte in Zonen-Kasten, Zonen ohne Lage/ohne Zone) statt nach dem Bauteil unter den Fleckpixeln; Seite aus der Achse, Galerie vor der Fassade = 'Innen' - Arbeitsauftraege landeten beim falschen Generator (Uhr Sued als ortsteine_f01, Nord-Galerie als eckquader_z100-267)",
+   "beleg": "Plan 09.12. S3 (4 von 12 angesehenen Flecken falsches Bauteil), K3 abb12a28; Finderlauf kurz_20261209_154955 fester Fotosatz: /media/oem/rcdaten/tmp/s3_idrender/finder_m",
+   "quelle": "Plan-Schleife 09.12. Schritt S3",
+   "detektor": "tools/test_abweichung_zuordnung.py",
+   "grund": "Element-ID je Dreieck aus Bauschritten des Generators (tools/element_ids.py), Fleckpixel -> Bauteil; Test synthetisch + echtes STL, Nullkontrolle Schwere"
   }
  ]
 }

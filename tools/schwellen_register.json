@@ -4466,6 +4466,66 @@
    "wert": 3,
    "beleg": "TOR132 09.12.2026, Lauf kurz_20261209_121041 Sued (-x): Wandkopf 37,633 statt 37,621 (1,2 cm Rasterursprung) kippte die Rueckwandkante 37,39/-0,66 zwischen eindeutig und tiefe_mehrdeutig (-1,08..-0,66) und verlor 37,80/-1,12 (Phasen 0 / +0,0125 / -0,012 m: tools/testdaten/tor132_traufband_phasen.json). 3 Phasen = kleinste Zahl mit echter Mehrheit (2 von 3); Rasterzelle 0,025 m / 3 = 8 mm Versatz; Laufzeit Stufe x ~2 (Gradientenbilder einmal)",
    "wirkung": "Messung: Kante nur in der Minderheit der Phasen -> phasen_instabil + tiefe_mehrdeutig (bauteile.umgang_ruecksprung_aus_kanten waehlt sie nicht); Tiefenspanne ueber alle Phasen > 0,3 (zusammenfassen) -> tiefe_mehrdeutig"
+  },
+  "tools/abweichungsfinder.py:NACHBAR_BAND_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "09.12.2026 (Finder-Fleck kurz_20261209_142513 #1/#2 Nord-Galerie): LoD2-Nachbar mindestens so weit vor der Modellflaeche = Modellpixel verdeckt; LoD2-Kante liegt 0,3-0,5 m neben der Fotokante (Doku wolke-wandbild 24.11.), x 2. Angebauter Nachbar in Wandtiefe bleibt gemessen (tools/test_abweichung_nachbar.py A2)",
+   "wirkung": "nur Befundliste (Sicht/Verdeckung, Hinweis), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:NACHBAR_RAND_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "09.12.2026: Saum um die LoD2-Nachbar-Verdeckung an der Modellflaeche = LoD2-Lagefehler 0,3-0,5 m (Obergrenze); Gegenprobe Flecken > 40 px vom Nachbarn +-5 % (tools/test_abweichung_nachbar.py B3)",
+   "wirkung": "nur Befundliste (Sicht/Verdeckung, Hinweis), kein Tor, keine Gestalt"
+  },
+  "tools/restkarte_vergleich.py:BAND_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 09.12. (Finder-Luecke KET147): Sicherheitsfaktor auf das Rauschband der Restkarte, weil erst EIN Nullpaar gemessen ist (kurz_20261209_121041/142513, gleicher Modellcode); Band selbst = max |Kastensumme| des Nullpaars (tools/restkarte_rauschen.json)",
+   "wirkung": "nur Urteil/Rueckschritt-Flecken der Finder-Liste, keine Gestalt"
+  },
+  "tools/restkarte_vergleich.py:FOTOSATZ_MAX": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "wie EINGABEVERLUST-Grenze 5 % (kurzkette/methoden_messpruefer): mehr ungepaarte Fotos = Restkarte (Summe ueber Fotos) nicht vergleichbar -> KEIN URTEIL",
+   "wirkung": "nur Urteil, keine Gestalt"
+  },
+  "tools/restkarte_vergleich.py:P_VORZEICHEN": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "uebliches 1-%-Niveau eines einseitigen Vorzeichentests ueber gepaarte Fotos; Nullpaare 09.12. (gleiche Kameras): 39:48 und 60:70 Fotos schlechter:besser (p > 0,5), Lot-Attrappe 100:58 (p < 0,001)",
+   "wirkung": "nur Urteil (Restwert je Foto), keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:INNEN_TIEFE_REL": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "Schwabentor 09.12. (kurz_20261209_154955): Nord-Galerie 0,9-1,4 m von ~6,5 m Inkreisradius = 0,14-0,22 (aussen), Durchfahrt-Mitte ~0,9; Testturm 8 m Durchfahrt-Decke 0,44-0,65 (innen, test_abweichung_innen T1)",
+   "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
+  },
+  "tools/element_ids.py:EPS_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "Vereinfachung/Verschweissen im STL <= 7 mm (baukasten_gen VEREINFACHEN_M x 1,4), Form-Vergleich Neubau/Kurzlauf max 0,04 mm",
+   "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
+  },
+  "tools/element_ids.py:MAX_PROBE": {
+   "klasse": "A",
+   "wert": 400,
+   "beleg": "Rechenzeit closest_point je Befund",
+   "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
+  },
+  "tools/element_ids.py:FASSADE_W_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "groesste Ausladung vor der Wand am Schwabentor (Vorbau/Galerie ~1,4 m)",
+   "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
+  },
+  "tools/element_ids.py:FASSADE_COS": {
+   "klasse": "B",
+   "wert": 0.7,
+   "beleg": "45 Grad: Normale gehoert eindeutig zu einer von 4 Turmseiten",
+   "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
   }
  },
  "weitere": [
