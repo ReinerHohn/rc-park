@@ -2845,7 +2845,8 @@ def umgang_riegel_aus_kanten(tbk, ecken, z0, z1, riegel, vor=0.08, min_kam=3):
             t = UMGANG_KANTE_W + 2 * float(k.get("sw_boot") or k.get("sw") or 0)
             if k.get("tiefe_mehrdeutig") and k.get("w_bereich"): return min(k["w_bereich"]) - t <= vor <= max(k["w_bereich"]) + t
             return abs(float(k["w"]) - vor) <= t
-        kk = [k for k in w_.get("kanten", []) if k.get("belegt") and "z" in k and "w" in k and vorn(k)]
+        kk = [k for k in w_.get("kanten", []) if k.get("belegt") and "z" in k and "w" in k and not k.get("phasen_instabil")
+              and not k.get("tiefe_phasen_uneinig") and vorn(k)]   # TOR132: nur phasenfeste Kanten (Sued 37,17-37,24: Tiefe je Rasterphase -0,09 / -0,35 / -0,96 -> Raehm 0,45 oder keiner)
         def beste(lo, hi):
             c = [k for k in kk if lo <= float(k["z"]) <= hi]
             return max(c, key=lambda k: (int(k.get("n_kam", 0)), -float(k.get("sz", 1)))) if c else None
@@ -2862,7 +2863,8 @@ UMGANG_RUECK_W_MIN = 0.55  # Rueckwand-Kante liegt hinter der Pfosten-/Riegel-Ru
 def umgang_ruecksprung_aus_kanten(tbk, ecken, z_lo, z_hi, min_waende=2):
     """06.12.2026 Paket A3 (Rueckprojektion Ost a2_ost_alt_neu: gelbe Modell-Innenkante 0,3 m unter/vor der Fotokante; Ruecksprung 0,9 m war ANNAHME).
     RUECKSPRUNGTIEFE und DECKE des Laufgangs je Kante aus den TRIANGULIERTEN Fotokanten (tools/traufband_kanten.py -> audit/traufband_kanten.json):
-      Rueckwand-Kante = belegte Kante mit EINDEUTIGER Tiefe (nicht tiefe_mehrdeutig), w <= -UMGANG_RUECK_W_MIN (hinter Pfosten/Riegel), z_lo <= z <= z_hi; meiste Kameras.
+      Rueckwand-Kante = belegte Kante mit EINDEUTIGER Tiefe (nicht tiefe_mehrdeutig; traufband_kanten markiert auch Kanten, die nur in der Minderheit der
+      Rasterphasen erscheinen), w <= -UMGANG_RUECK_W_MIN (hinter Pfosten/Riegel), z_lo <= z <= z_hi; die TIEFSTE (TOR132 09.12.2026, vorher meiste Kameras).
       tiefe = -w, decke = z (Oberkante der hellen Rueckwand unter der dunklen Decke).
     Waende ohne eigene Kante: Median der gemessenen Waende, wenn >= min_waende Waende messen (Laufgang rundum eine Formfamilie) - sonst None (Aufrufer: ANNAHME).
     -> (tiefe_je_kante | None, decke_je_kante | None, notizen, beleg)"""
@@ -2873,7 +2875,9 @@ def umgang_ruecksprung_aus_kanten(tbk, ecken, z_lo, z_hi, min_waende=2):
         s_ = _seite_normale(n_); w_ = W.get(s_) or {}
         c = [k for k in w_.get("kanten", []) if k.get("belegt") and "z" in k and "w" in k and not k.get("tiefe_mehrdeutig")
              and float(k["w"]) <= -UMGANG_RUECK_W_MIN and z_lo <= float(k["z"]) <= z_hi]
-        k = max(c, key=lambda q: (int(q.get("n_kam", 0)), -float(q.get("sw_boot") or q.get("sw") or 1))) if c else None
+        # TOR132 09.12.2026: TIEFSTE eindeutige Kante statt meiste Kameras - eine helle Flaeche, die Fotos bei w hinter einer anderen Kante sehen, beweist,
+        # dass der Laufgang mindestens bis dorthin offen ist; die flachere Kante ist Balken/Raehm davor (Sued: 37,39/-0,66 n34 vor 37,78/-1,11 n30).
+        k = max(c, key=lambda q: (-float(q["w"]), int(q.get("n_kam", 0)))) if c else None
         t_.append(None if k is None else round(-float(k["w"]), 3)); d_.append(None if k is None else round(float(k["z"]), 3))
         if k is not None: gem[s_] = dict(tiefe=t_[-1], decke=d_[-1], n_kam=k.get("n_kam"), sw=k.get("sw_boot") or k.get("sw"), sz=k.get("sz_boot") or k.get("sz"))
         nz.append(f"{s_}: " + (f"Rueckwand w {float(k['w']):+.2f} bis z {float(k['z']):.2f} ({k.get('n_kam')} Kameras, sw {gem[s_]['sw']})" if k else

@@ -226,6 +226,60 @@ def kanten_aus_konsens(A, ws, zs, info, n_max=12, min_kam=MIN_KAM):
     return zusammenfassen(out)
 
 
+PHASEN = 3             # TOR132 09.12.2026: Konsens auf 3 Rasterphasen (z-Raster um 0, 1/3, 2/3 Zelle verschoben) - Kante muss in der Mehrheit wiederkehren (Register)
+
+
+def phasen_vereinen(listen, dz_max=0.1, w_spanne=0.3, k_sigma=2):
+    """TOR132 (09.12.2026): Kantenlisten DERSELBEN Wand aus PHASEN um Bruchteile einer Rasterzelle verschobenen z-Rastern zusammenfassen.
+    Ursache-Klasse: Spitzensuche + Triangulation auf EINEM Raster; 1,2 cm anderer Rasterursprung (Wandkopf der Massliste) machte im Lauf kurz_20261209_121041
+    die Sued-Rueckwand 37,39/-0,66 'eindeutig' (in der Nachbarphase tiefe_mehrdeutig bis -1,08) und verlor die Kante 37,80/-1,12 -> Ruecksprung 0,96 -> 0,66.
+    Regeln (Schwellen = die von zusammenfassen: dz_max 0,1 = gleiche Kante, w_spanne 0,3 = Tiefe mehrdeutig):
+      gleiche Kante = gleiches Vorzeichen, |dz| < max(dz_max, k_sigma x kleinere Bootstrap-Streuung sz_boot), |dw| <= 2 x w_spanne (weiter auseinander = zwei
+      Kanten in gleicher Hoehe, z. B. Vorderkante + Rueckwand); naechste Paare zuerst (reihenfolgefrei),
+      je Gruppe hoechstens eine Kante je Phase;
+      Werte = Medoid der Mitglieder (naechstes am Median z/w - keine Phase ist Bezug, sonst haengt das Ergebnis wieder am Rasterursprung);
+      Spanne der TRIANGULIERTEN Tiefen w aller Mitglieder > w_spanne -> tiefe_mehrdeutig; Nebenspitzen-Mehrdeutigkeit (zusammenfassen) nur, wenn die MEHRHEIT
+      der Phasen sie hat (die Vereinigung aller w_bereich machte auch stabile Kanten wie Ost 38,07/-1,20 mehrdeutig);
+      in nur der Minderheit der Phasen (2 x n_phasen <= Phasenzahl) -> phasen_instabil + tiefe_mehrdeutig (Tiefe unbewiesen), Grund sichtbar.
+    Kanten ohne 'z' (unbelegt) kommen nur aus der ersten Liste. Minderheitskanten anderer Phasen fallen weg (gemeldet als Zaehler).
+    -> Liste der Kanten (Felder wie kanten_aus_konsens + n_phasen, phasen_dz, phasen_dw)."""
+    P = len(listen)
+    alle = [(p, k) for p, L_ in enumerate(listen) for k in L_ if "z" in k]
+    gid = list(range(len(alle))); gruppen = {i: {p: k} for i, (p, k) in enumerate(alle)}
+    paare = []                                                   # naechste Paare zuerst (reihenfolgefrei), je Gruppe hoechstens eine Kante je Phase
+    for i in range(len(alle)):
+        for j in range(i + 1, len(alle)):
+            (p, a_), (q, b_) = alle[i], alle[j]
+            if p == q or a_["vorzeichen"] != b_["vorzeichen"] or abs(float(a_["w"]) - float(b_["w"])) > 2 * w_spanne: continue   # Ost 36,28: -0,15 und +1,52 = zwei Kanten
+            dz = abs(float(a_["z"]) - float(b_["z"])); tol = max(dz_max, k_sigma * min(float(a_.get("sz_boot") or 0), float(b_.get("sz_boot") or 0)))
+            if dz < tol: paare.append((dz, i, j))
+    for dz, i, j in sorted(paare):
+        gi, gj = gid[i], gid[j]
+        if gi == gj or set(gruppen[gi]) & set(gruppen[gj]): continue
+        gruppen[gi].update(gruppen.pop(gj))
+        for x in range(len(gid)):
+            if gid[x] == gj: gid[x] = gi
+    gruppen = list(gruppen.values())
+    out = [dict(k) for k in listen[0] if "z" not in k] if P else []
+    for g in gruppen:
+        n_ph = len(g); M_ = list(g.values())
+        zs_ = [float(m["z"]) for m in M_]; wm_ = [float(m["w"]) for m in M_]; zmed, wmed = float(np.median(zs_)), float(np.median(wm_))
+        bez = min(M_, key=lambda m: (abs(float(m["z"]) - zmed) + abs(float(m["w"]) - wmed), -int(m.get("n_kam", 0))))   # Medoid: kein Bezug auf Phase 0
+        k = dict(bez); k.pop("tiefe_mehrdeutig", None); k.pop("grund_phasen", None)
+        n_md = sum(1 for m in M_ if m.get("tiefe_mehrdeutig"))
+        wb_ = [float(x) for m in M_ for x in (m.get("w_bereich") or [m["w"], m["w"]])] if 2 * n_md > n_ph else wm_
+        k.update(n_phasen=n_ph, w_bereich=[min(wb_), max(wb_)], phasen_dz=round(max(zs_) - min(zs_), 3), phasen_dw=round(max(wm_) - min(wm_), 3))
+        if 2 * n_ph <= P:
+            if 0 not in g: continue
+            k.update(phasen_instabil=True, tiefe_mehrdeutig=True, grund_phasen=f"nur in {n_ph} von {P} Rasterphasen - Spitze haengt am Rasterursprung, Tiefe unbewiesen")
+        elif max(wm_) - min(wm_) > w_spanne:
+            k.update(tiefe_mehrdeutig=True, tiefe_phasen_uneinig=True, grund_phasen=f"Tiefe ueber {n_ph} Rasterphasen {min(wm_):+.2f}..{max(wm_):+.2f} (> {w_spanne})")
+        elif 2 * n_md > n_ph:
+            k.update(tiefe_mehrdeutig=True, grund_phasen=f"in {n_md} von {n_ph} Rasterphasen Nebenspitzen {min(wb_):+.2f}..{max(wb_):+.2f} (zusammenfassen)")
+        out.append(k)
+    return out
+
+
 def zusammenfassen(kanten, dz_max=0.1, jacc_min=0.5):
     """Spitzen DERSELBEN Kante zusammenfassen: gleiches Vorzeichen, |dz| < dz_max und dieselben Kameras (Jaccard >= jacc_min) - entlang der Sichtgeraden
     der Mehrheitsgruppe entstehen Nebenspitzen (zwei Blickhoehen-Familien kreuzen zwei echte Kanten). Behalten wird die Spitze mit den meisten Kameras;
@@ -274,29 +328,34 @@ def main(argv=None):
     zs = np.round(np.arange(zk - a.z_unter, ztr + a.z_ueber + 1e-9, 0.025), 4); ws = np.round(np.arange(a.w_min, a.w_max + 1e-9, 0.05), 4)
     erg = dict(werkzeug="traufband_kanten.py", zeit=time.strftime("%Y-%m-%d %H:%M"), objekt=name, massliste=T.get("zeit"), wandkopf_modell=zk,
                traufecken_modell=T["dach"]["traufecken"], schwellen=dict(MIN_KAM=MIN_KAM, SPITZE_MIN=SPITZE_MIN, T_STREU_MIN=T_STREU_MIN, MPP_MAX=MPP_MAX, COS_MIN=COS_MIN, RAND=RAND),
-               raster=dict(z=[float(zs[0]), float(zs[-1]), 0.025], w=[float(ws[0]), float(ws[-1]), 0.05]), u_bereich=list(ub) if ub else [RAND, 1 - RAND], waende=[])
+               raster=dict(z=[float(zs[0]), float(zs[-1]), 0.025], w=[float(ws[0]), float(ws[-1]), 0.05]), u_bereich=list(ub) if ub else [RAND, 1 - RAND], phasen=PHASEN, waende=[])
     G_cache = {}
     for W in waende_aus_ecken(T["ecken"]):
         if a.seite and W["seite"] not in a.seite: continue
         kand = sorted(kamera_wahl(K, W, float(zs.mean())), key=lambda q: q[2])[:a.max_kam]
-        karten, info = [], []
-        for n, D, mpp, cw, hz in kand:
-            p = bild_pfad(bd, n)
-            if not p: continue
-            if n not in G_cache: G_cache[n] = gradient_bild(p, a.max_px)
-            G = G_cache[n]
-            if G is None: continue
-            S = karte(K[n], G, W, ws, zs, u_ber=ub)
-            Sn = robust_norm(S)
-            if Sn is None: continue
-            karten.append(Sn); info.append((n, D, mpp, cw, hz))
-        if len(karten) > 200: G_cache.clear()
+        karten_ph = []                                          # TOR132: je Rasterphase eigene Karten (Phase 0 = altes Raster)
+        for ph in range(PHASEN):
+            zs_p = zs + ph * (zs[1] - zs[0]) / PHASEN; karten, info = [], []
+            for n, D, mpp, cw, hz in kand:
+                p = bild_pfad(bd, n)
+                if not p: continue
+                if n not in G_cache: G_cache[n] = gradient_bild(p, a.max_px)
+                G = G_cache[n]
+                if G is None: continue
+                S = karte(K[n], G, W, ws, zs_p, u_ber=ub)
+                Sn = robust_norm(S)
+                if Sn is None: continue
+                karten.append(Sn); info.append((n, D, mpp, cw, hz))
+            karten_ph.append((zs_p, karten, info))
+        zs_p, karten, info = karten_ph[0]
+        if len(G_cache) > 200: G_cache.clear()
         wd = dict(seite=W["seite"], o=W["o"].round(3).tolist(), d=W["d"].round(4).tolist(), n=W["n"].round(4).tolist(), L=round(W["L"], 2), kameras=len(karten), kanten=[])
         if len(karten) < MIN_KAM:
             wd["fotoauftrag"] = f"Wand {W['seite']}: nur {len(karten)} Kameras sehen das Traufband (< {MIN_KAM}) - Fotos von vorn, verschiedene Hoehen (Strasse + erhoeht)"
             erg["waende"].append(wd); continue
-        A = np.stack(karten)                                    # [kam, w, z]
-        wd["kanten"] = kanten_aus_konsens(A, ws, zs, info)
+        listen = [kanten_aus_konsens(np.stack(kp), ws, zp, ip) for zp, kp, ip in karten_ph if len(kp) >= MIN_KAM]   # [kam, w, z] je Phase
+        wd["kanten"] = phasen_vereinen(listen)
+        wd["phasen_instabil"] = sum(1 for k in wd["kanten"] if k.get("phasen_instabil"))
         wd["kanten"].sort(key=lambda q: -q.get("z", q["z_raster"]))
         wd["kamera_liste"] = [dict(n=n, D=round(D, 1), mpp=round(mpp, 3), cos=round(cw, 2), hoehe=round(hz, 1)) for n, D, mpp, cw, hz in info]
         if a.stl:
