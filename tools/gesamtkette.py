@@ -1254,7 +1254,9 @@ def main():
         # 22.11.2026 LOT-TOR Wandneigung (Kettenlauf 1122n: Modell 3,2 Grad gekippt, alle Lage-Tore gruen -> Tiefensweep 'nicht belastbar', Bilderker fehlt): gemeinsame
         # Kippung der Waende des Zielgebaeudes in der dichten Wolke, rc 3 = kippt > 2 cm/m -> Lage nicht bestanden (lage_proben.lage_bestanden, RCPARK_LOT_TOR=hinweis = nur melden).
         if os.path.exists(W):
-            _rl = lauf(B, f"tor_lot{tag}", [PY, "-I", "tools/lot_wandneigung.py", ZR, "--wolke", W, "--ausrichtung", AU], log, ok=(0, 4))[0]
+            # 09.12.2026 KET144: zusaetzlich Entscheidung Lotkorrektur (Kippung aus den Fotokanten-Messflaechen des Vorlaufs, Wolke nur Lage-Veto) -> audit/lot_korrektur.json
+            _lk_arg = ["--korrekturen", os.path.join(Z, "audit", "schleife_korrekturen.json"), "--korrektur-aus", os.path.join(Z, "audit", "lot_korrektur.json")] if tag == "" else []
+            _rl = lauf(B, f"tor_lot{tag}", [PY, "-I", "tools/lot_wandneigung.py", ZR, "--wolke", W, "--ausrichtung", AU] + _lk_arg, log, ok=(0, 4))[0]
             erg["lot"] = __import__("lage_proben").lot_rc(_rl)
             # 25.11.2026 MASSSTAB-TOR HOEHE (tools/massstab_hoehe_tor.py): Massstab der Ausrichtung gegen Traufe (LoD2-Wandoberkante) UND Dach (DOM1) an der WOLKE,
             # GPS als waagerechte Gegenprobe; rc 3 = Traufe und Dach weichen gleichsinnig ab (Zahl + belegter Massstab in der Ergebniszeile), 4 = kein Urteil. Kein Abbruch.
@@ -1281,6 +1283,17 @@ def main():
             B["lage"] = dict(tore=erg, bestanden=False, fehler="seiten_verklebt" if erg["seiten_blick"] == 3 else "tor_abgestuerzt"); __import__("json_sicher").schreiben(bp, B)
             if erg["seiten_blick"] == 3: return abschluss(3, "SEITEN-BLICK-TOR durchgefallen: aehnliche Seiten liegen im SfM-Modell aufeinander (pipe/sfm/seiten_blick.json) - Modell NICHT weiterverwenden, nicht modellieren. Abhilfe: Seiten getrennt rechnen und vereinen (tools/seiten_erkennen.py, tools/seiten_vereinen.py)")
             return abschluss(4, f"Seiten-Blick-Tor abgestuerzt (rc {erg['seiten_blick']}, Log ansehen) - KEIN Urteil ueber Seitenverklebung")
+        # 09.12.2026 KET144 LOTKORREKTUR VOR DEN WANDSTUFEN: kippt der Rahmen laut eigenen Fotokanten (Vorlauf-Messflaechen) ueber die Druckgrenze (halbes Druckmindestmass /
+        # Wandhoehe, ~0,1 cm/m) und widerspricht die Wolke nicht (Lage-Veto), Ausrichtung + Wolke + Messflaechen-Korrekturen starr drehen, dann ALLE Tore erneut
+        # (Nullkontrolle tor_lot_lotkorrigiert). Kanten, Kameras (fototor), Messflaeche und Koerper rechnen danach im lotrechten Rahmen. RCPARK_LOT_KORREKTUR=aus schaltet ab.
+        _lkj = os.path.join(Z, "audit", "lot_korrektur.json")
+        if os.environ.get("RCPARK_LOT_KORREKTUR", "an") != "aus" and os.path.isfile(_lkj) and os.path.exists(W) and os.path.exists(AU):
+            try: _lk = json.load(open(_lkj))
+            except Exception as e_: _lk = {}; print("lot_korrektur.json unlesbar:", e_, flush=True)
+            if _lk.get("korrigieren"):
+                rc_lk, _ = lauf(B, "lot_korrektur", [PY, "-I", "tools/ausrichtung_lot_korrigieren.py", AU, _lkj, "--wolke", W, "--korrekturen", os.path.join(Z, "audit", "schleife_korrekturen.json")], log)
+                if rc_lk == 0: erg = tore("_lotkorrigiert")
+            else: notiz(B, "lot_korrektur", True, uebersprungen=True, grund=str(_lk.get("grund"))[:300])
         bestanden = __import__("lage_proben").lage_bestanden           # 22.11.2026: eine Funktion fuer Kette und Lage-Pruefstand (Regel unveraendert)
         try:                                                             # 15.11.: Hoehen-Tor (DOM1-Laser gegen Modelldach) bei jedem neuen Objekt mit LoD2 in bauen_abnehmen einschalten
             _o = json.load(open(os.path.join(ROOT, ZR)))
