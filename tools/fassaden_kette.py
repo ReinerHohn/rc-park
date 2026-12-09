@@ -413,10 +413,11 @@ def flaeche_relief(basis, npz, grund=10):
     return fl
 
 
-def kantenbeleg(f, objekt_json, art="Relief"):
+def kantenbeleg(f, objekt_json, art="Relief", nur_belegt=False):
     """Kettenstufe 'Kruemel ohne Kante weg' (24.11.2026, Lauf 1122w: Knochen-Blob Nord, Beulen im bemalten Putz Sued, Brunnen-Wulst): Relief f nur mit Tiefenbeleg in den
     triangulierten Fotokanten der Wandebene (putz_wandbild.relief_kanten_beleg). Quadersteine ('stein_id' des Quaderrasters) bleiben dem Wandbild ueberlassen.
-    Rueckgabe (Pfad, Beleg-dict oder None). Ohne ebenen.json/passende Wandebene unveraendert (kein Urteil ohne Kantenstufe)."""
+    Rueckgabe (Pfad, Beleg-dict oder None). Ohne ebenen.json/passende Wandebene unveraendert (kein Urteil ohne Kantenstufe).
+    nur_belegt (09.12.2026 TOR78): Netz-Basisrelief - nur fotokantenbelegte Koerper bleiben, Rest auf einem Niveau (putz_wandbild.relief_kanten_beleg)."""
     from putz_wandbild import kanten_wand, relief_kanten_beleg, kanten_fotos
     ffn = fein_ordner(objekt_json); ej = os.path.join(os.path.dirname(ffn), "ebenen", "ebenen.json") if ffn else ""
     if not ej or not os.path.exists(ej) or not f or not os.path.exists(f): return f, None
@@ -425,7 +426,7 @@ def kantenbeleg(f, objekt_json, art="Relief"):
     am = (Z["stein_id"] > 0) if "stein_id" in Z.files else None
     dm = 0.0008 * float(json.load(open(objekt_json)).get("stl_massstab", 87))          # 0,8 mm Druckmass im Massstab
     fo = f[:-4] + "_kb.npz"
-    try: inf = relief_kanten_beleg(f, fo, K, druck_min=dm, aus_maske=am)
+    try: inf = relief_kanten_beleg(f, fo, K, druck_min=dm, aus_maske=am, nur_belegt=nur_belegt)
     except Exception as e:
         print(f"    kantenbeleg {os.path.basename(f)}: FEHLER {type(e).__name__}: {str(e)[:160]} - Relief unveraendert", flush=True)
         if isinstance(e, (NameError, TypeError, AttributeError, IndexError, KeyError, ValueError)): _CODEFEHLER.append(f"kantenbeleg {os.path.basename(f)}: {type(e).__name__}: {str(e)[:120]}")
@@ -463,6 +464,18 @@ def kantenglatt(f, objekt_json, art="Relief"):
                     quelle="tools/relief_kantenglatt.py (triangulierte Fotokanten der Wandebene, ebenen.json; Quaderraster bleibt)", vorher=v, nachher=n_, rolle="vorgang",   # Bericht eines Glaett-Schritts auf vorhandener Platte, kein Bauteil (TOR84: nicht in BAUWEISE x/N)
                     **_gq_feld("putz_wandbild", kanten_fotos(ej, Zk_), urteil="relief_kantenglatt", geaendert_anteil=inf["geaendert_anteil"]),     # TOR78
                     hinweis=f"ANNAHME: Struktur feiner als {dm * 100:.0f} cm (0,8 mm H0) ohne Fotokante in 0,15 m = Netz-/Mono-Rauschen; Bild relief/{os.path.basename(fo)[:-4]}.jpg")
+
+
+def _quader_gq(Z, objekt_json, qi):
+    """TOR78 Klasse B (09.12.2026): gestalt_quelle eines Quaderraster-Belegs = die entzerrten Einzelfotos der Fassade (fassade_fein/ortho_<fid>_einzeln), aus deren
+    Mehrfoto-Fugenantwort quader_raster Lagen/Fugen/Steinumrisse legt. Nur wenn die Zahl der Fotos zum Raster passt (qi['fotos']) und >= MIN_FOTOS; sonst {} (rot)."""
+    try:
+        from putz_wandbild import wandbild_fotos
+        ffn = fein_ordner(objekt_json); fo = wandbild_fotos(Z, ffn) if ffn else []
+        if not fo or (qi.get("fotos") is not None and int(qi["fotos"]) > len(fo)): return {}
+        return _gq_feld("quader_raster", fo, urteil="quader_raster", fassade=qi.get("fassade"), steine=qi.get("relief_steine"))
+    except Exception as e:
+        print(f"    quader_gq: FEHLER {type(e).__name__}: {str(e)[:120]} - Beleg ohne gestalt_quelle", flush=True); return {}
 
 
 _FEIN_GEWARNT = set()
@@ -562,7 +575,8 @@ _CODEFEHLER = []   # Programmierfehler in abgefangenen Teilschritten -> Stufe ro
 
 def quadern(f, objekt_json, Z_basis, art, ecken=(False, False), zone=None):
     """Quaderraster aus dem Wandbild auf ein gebautes Relief (tools/quader_raster.py, 21.11.2026): je Stein ebene Stirnflaeche (Median der Tiefe), druckbare Rillen.
-    art: 'fein' (mono/misch, Steinzone unten), 'foto' (Fotorelief: nur wo es Stein ist), 'wand' (Wand ohne Quader-Tor: nur Steinzone von unten).
+    art: 'fein' (mono/misch, Steinzone unten), 'foto' (Fotorelief: nur wo es Stein ist), 'wand' (Wand ohne Quader-Tor: nur Steinzone von unten),
+    'netz' (09.12.2026 TOR78: Netz-Basisrelief einer Wand mit Quader-Tor True/None - Raster ueber die ganze Wand, wo das Wandbild Steine zeigt).
     Liefert (pfad, info) - pfad = f, wenn nichts zu tun ist (kein Wandbild, kein Raster) oder OHNE_QUADER_RASTER=1."""
     if os.environ.get("OHNE_QUADER_RASTER") == "1" or not f or not os.path.exists(f): return f, None
     ffn = fein_ordner(objekt_json)
@@ -585,6 +599,33 @@ def quadern(f, objekt_json, Z_basis, art, ecken=(False, False), zone=None):
         return f, None
     if p != f: print(f"    quader_raster {os.path.basename(f)}: {info.get('relief_steine')} Steine, Rillen {info.get('relief_rille_mm')} mm, Bild {os.path.basename(p)[:-4]}.jpg", flush=True)
     return p, (info if p != f else None)
+
+
+def netz_tor(f_alt, f_neu, objekt_json, felder, min_m2=1.0, kanten=None):
+    """TOR78 (09.12.2026): Rueckprojektions-Tor in der Wandebene fuer den Fotobeleg-Kandidaten der Netz-Basisplatte. Misst alt/neu mit relief_kantenglatt.messen
+    (Knickkanten des Rasters wie im Bau gegen die triangulierten Fotokanten der Wandebene, gleicher Tiefenversatz) NUR im sichtbaren Teil (Wandzellen ausserhalb
+    'felder' = (u0, u1, z0, z1), vor die feinere Platten treten). -> (angenommen, dict). Angenommen, wenn neu recall >= alt und erfunden <= alt (nie schlechter),
+    oder wenn kein sichtbarer Teil bleibt (< min_m2: die Basisplatte liegt ganz hinter feineren Platten). kanten = (N, 3) u, z, w statt ebenen.json (Tests)."""
+    from putz_wandbild import kanten_wand
+    import relief_kantenglatt as RK_
+    ffn = fein_ordner(objekt_json) if kanten is None else ""; ej = os.path.join(os.path.dirname(ffn), "ebenen", "ebenen.json") if ffn else ""
+    Za = np.load(f_alt); Zn = np.load(f_neu); ra = Za["rel"].astype(float); rn = Zn["rel"].astype(float); px = float(Za["px"]); u0, z0 = float(Za["u0"]), float(Za["z0"]); H, W = ra.shape
+    if rn.shape != ra.shape: return False, dict(grund="Raster alt/neu verschieden")
+    m = np.isfinite(ra) & (ra != 0)
+    if "wand" in Za.files: m &= np.asarray(Za["wand"], bool)
+    if "oeffnung" in Za.files: m &= ~np.asarray(Za["oeffnung"], bool)
+    uu = u0 + (np.arange(W) + 0.5) * px; zz = z0 + (H - 1 - np.arange(H) + 0.5) * px
+    for a0, a1, b0, b1 in felder: m &= ~(((uu >= a0) & (uu <= a1))[None, :] & ((zz >= b0) & (zz <= b1))[:, None])
+    sicht = round(float(m.sum()) * px * px, 2)
+    K = kanten if kanten is not None else (kanten_wand(ej, Za) if ej and os.path.exists(ej) else None)
+    if sicht < min_m2: return True, dict(sichtbar_m2=sicht, grund="Basisplatte liegt ganz hinter feineren Platten (kein sichtbarer Teil)")
+    if K is None: return False, dict(sichtbar_m2=sicht, grund="keine Fotokanten der Wandebene")
+    va = RK_.messen(ra, px, u0, z0, K, gueltig=m)
+    if va.get("recall") is None: return False, dict(sichtbar_m2=sicht, grund="zu wenig Fotokanten im sichtbaren Teil", fotokanten=va.get("fotokanten"))
+    vn = RK_.messen(rn, px, u0, z0, K, gueltig=m, versatz=va["versatz"])
+    ok = vn["recall"] >= va["recall"] and vn["erfunden"] <= va["erfunden"]
+    return ok, dict(sichtbar_m2=sicht, recall=[va["recall"], vn["recall"]], erfunden=[va["erfunden"], vn["erfunden"]], modellkanten=[va["modellkanten"], vn["modellkanten"]],
+                    fotokanten=va["fotokanten"], grund="nie schlechter" if ok else "Kandidat trifft die Fotokanten schlechter (Recall kleiner oder erfunden groesser)")
 
 
 def wand_vorbereiten(w, objekt_json, bereinigen=None):
@@ -659,13 +700,37 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
                                       + (f", davon {inf_['vordach_m2']} m2 unter dem gebauten Vordach (Dach doppelt als Raster) auf Wandniveau" if inf_.get("vordach_m2") else ""),
                               quelle="putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)",
                               **(_gq_feld("putz_wandbild", kanten_fotos(ej_, Zv_), urteil="relief_vorbau_flach", flach_m2=inf_["flach_m2"]) if ej_ else {}), hinweis=f"Bild relief/{os.path.basename(fo_)[:-4]}.jpg; Zone {inf_['zone_m2']} m2"))
-    if os.environ.get("OHNE_KANTENBELEG") != "1" and w.get("quader") is False and not w.get("nur_foto"):
+    # 09.12.2026 TOR78 Klasse A (OBERSTE REGEL, quellen_waechter: 7x 'Relief Fassade wXX (Fassaden-Kette)' mit Gestalt-Quelle 'Netz der dichten Wolke'): URSACHE als
+    # KLASSE - das Netz-Hoehenbild ging auf jeder Wand mit Quader-Tor True/None ungeprueft in die Basisplatte (Kantenbeleg + Quaderraster liefen nur bei quader False).
+    # Jetzt auf JEDER Wand: (1) Quaderraster aus dem Wandbild (Lagen/Fugen aus den entzerrten Einzelfotos; quader False wie bisher nur in der Steinzone),
+    # (2) relief_kanten_beleg(nur_belegt): ausserhalb der Steine bleibt nur, was triangulierte Fotokanten belegen, der Rest liegt auf EINEM Niveau. Das Netz liefert
+    # danach nur noch Tiefenwerte (je Stein / je belegtem Koerper) = Rolle 'Hoehe'. Ohne Fotokanten der Wandebene kein Urteil -> Beleg ohne gestalt_quelle (bleibt rot).
+    # NETZ_RELIEF_FREI=1 = alter Stand (nur Versuche).
+    netz_beleg = None; qbel = []; netz_streng = False
+    if os.environ.get("NETZ_RELIEF_FREI") != "1" and not w.get("nur_foto") and os.environ.get("OHNE_KANTENBELEG") != "1":
+        # NIE SCHLECHTER (Rueckprojektions-Tor in der Wandebene): der Fotobeleg-Kandidat ersetzt das Netzrelief nur, wenn er im SICHTBAREN Teil der Basisplatte
+        # (ausserhalb der Felder, vor die feinere Platten treten) die triangulierten Fotokanten mindestens so gut trifft (Recall nicht kleiner, erfunden nicht groesser,
+        # relief_kantenglatt.messen). Sonst alter Weg + Beleg 'bericht' mit Messzahlen und Fotoauftrag - die Platte bleibt dann ehrlich ROT (Gestalt aus dem Netz).
+        felder = list(tf) + ([tuple(w["foto_feld"])] if hat_foto else [])
+        fq_, qi_ = quadern(f, objekt_json, Z, "wand" if w.get("quader") is False else "netz", zone=w.get("steinzone"))
+        fk_, nb_ = kantenbeleg(fq_, objekt_json, "Netzrelief", nur_belegt=True)
+        f_alt_ = f                                                         # Vergleich gegen das, was der ALTE Weg baut (quader False: Kantenbeleg + Quaderraster der Steinzone)
+        if w.get("quader") is False:
+            f_alt_, _ = kantenbeleg(f, objekt_json, "Netzrelief"); f_alt_, _ = quadern(f_alt_, objekt_json, Z, "wand", zone=w.get("steinzone"))
+        ok_, mess_ = netz_tor(f_alt_, fk_, objekt_json, felder) if nb_ else (False, dict(grund="kein Fotokanten-Urteil (keine Kanten der Wandebene oder < 3 Fotos)"))
+        print(f"    netz_tor {w['name']}: {'angenommen' if ok_ else 'abgelehnt'} {json.dumps(mess_, ensure_ascii=False)[:300]}", flush=True)
+        if ok_:
+            netz_streng = True; f = fk_; netz_beleg = dict(nb_, netz_tor=mess_); bel_b.append(netz_beleg); qbel.append(("Wand", qi_))
+        else:
+            bel_b.append(dict(seite="wand", rolle="bericht", element=f"Relief Fassade {w['name']}: Fotobeleg-Kandidat abgelehnt (Netz-Gestalt bleibt, ROT)", quelle="fassaden_kette.netz_tor (relief_kantenglatt.messen im sichtbaren Teil)",
+                              netz_tor=mess_, hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG,
+                              hinweis="Quaderraster + Fotokanten-Beleg trafen die Fotokanten schlechter als das Netzrelief -> Fotoauftrag: scharfe, nahe Fotos dieser Wand im sichtbaren Bereich (Fugen/Steinkanten aufloesen)"))
+    if not netz_streng and os.environ.get("OHNE_KANTENBELEG") != "1" and w.get("quader") is False and not w.get("nur_foto"):
         f, b_ = kantenbeleg(f, objekt_json, "Netzrelief")
         if b_: bel_b.append(b_)
     # 21.11.2026 QUADERRASTER aus dem Wandbild (Nutzer: unterer Turm "geschmolzen", Eckquader "Rauschen"): Reliefs wurden 1:1 gebaut - Fugen 0,1-0,4 mm H0,
     # Beulen bis 1 mm H0. Jetzt je Stein ebene Stirnflaeche + druckbare Rillen; Wand ohne Quader-Tor (w02: unten Quader, oben Putz) nur in der Steinzone von unten.
-    qbel = []
-    if w.get("quader") is False and not w.get("nur_foto"):
+    if w.get("quader") is False and not w.get("nur_foto") and not netz_streng:
         f, qi_ = quadern(f, objekt_json, Z, "wand", zone=w.get("steinzone")); qbel.append(("Wand", qi_))
     if hat_foto:
         WLq_ = json.load(open(B))["waende"]; ff, qi_ = quadern(ff, objekt_json, Z, "foto", (wandende_ist_ecke(WLq_, w, "a"), wandende_ist_ecke(WLq_, w, "b"))); qbel.append(("Fotorelief", qi_))
@@ -692,9 +757,11 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
                                   quelle=f"tools/quader_raster.py: Lagen/Fugen aus {qi_.get('fotos')} entzerrten Einzelfotos (Mehrfoto-Mittel, Fassade {qi_.get('fassade')}), Stirnflaeche = Median der Tiefe je Stein",
                                   lagen_m=qi_.get("lagen_m", [])[:40], keilsteine=[{k_: v_ for k_, v_ in x_.items() if k_ not in ("ruecken_je_stein", "bogenbreite_je_stein_m")} for x_ in (qi_.get("keilsteine") or [])], eckquader={k_: {kk: v_ for kk, v_ in e_.items() if kk != "bloecke"} | dict(n=len(e_.get("bloecke", []))) for k_, e_ in (qi_.get("eckquader") or {}).items()}, front_p5_p95_m=qi_.get("relief_front_p5_p95_m"), verworfen=qi_.get("verworfen"),
                                   hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG,       # 08.12.2026 TOR78: Stirnhoehe = Tiefe des Scan-/Mono-Reliefs
+                                  **_quader_gq(Z, objekt_json, qi_),       # 09.12.2026 TOR78 Klasse B: Lagen/Fugen = Mehrfoto-Wandbild -> gestalt_quelle (Einzelfotos der Fassade)
                                   hinweis="ANNAHME: Rillenbreite/-tiefe = Druckmass (MINMM x SCALE), echte Fugen 1-3 cm; Stirnflaeche eben (Bossen nicht gemessen); Bild relief/<datei>_q.jpg ansehen"))
     cf = _CODEFEHLER[n_cf:]; del _CODEFEHLER[n_cf:]                     # der Aufrufer (anbauen) traegt sie ein - gleich, ob diese Funktion im eigenen oder einem Kindprozess lief
-    return dict(f=f, ff=ff, fmo=fmo, fm=fm, tf=tf, feld_mo=feld_mo, hat_foto=hat_foto, mono_=mono_, f_fl=f_fl, bel_a=bel_a, bel_b=bel_b, codefehler=cf)
+    return dict(f=f, ff=ff, fmo=fmo, fm=fm, tf=tf, feld_mo=feld_mo, hat_foto=hat_foto, mono_=mono_, f_fl=f_fl, bel_a=bel_a, bel_b=bel_b, codefehler=cf,
+                netz_gq=(netz_beleg or {}).get("gestalt_quelle"), netz_quader=bool(qbel and qbel[0][1]))
 
 
 def freiraeume(fenster, tiefe=0.4):
@@ -715,6 +782,22 @@ def freiraeume(fenster, tiefe=0.4):
             if q_.get("bogen") and (q_["bogen"].get("form") or "gerade") != "gerade": frei.append((n_, _umriss_prisma(W_, q_, q_["z0"], -tiefe - 0.2, 1.0)))
             else: frei.append((n_, W_.kasten(q_["u0"], q_["u1"], q_["z0"], q_["z1"], -tiefe - 0.2, 1.0)))
     return frei
+
+
+def netz_relief_beleg(w, vb):
+    """Beleg der Basisplatte 'Relief Fassade <w> (Fassaden-Kette)' (09.12.2026 TOR78 Klasse A, aus anbauen herausgeloest, damit testbar ohne Koerper).
+    vb = Ergebnis von wand_vorbereiten. Gestalt-Quelle: hat die Wand den Fotokanten-Beleg nur_belegt bestanden (vb['netz_gq'] = gueltige Foto-Messung der
+    triangulierten Fotokanten), traegt der Beleg diese gestalt_quelle - Gestalt = Quaderraster aus dem Wandbild + fotokantenbelegte Koerper, Netz nur Tiefenwert.
+    Sonst (alter Stand NETZ_RELIEF_FREI=1, keine Kantenstufe, < 3 Fotos) bleibt der alte Text ohne gestalt_quelle = im Quellen-Waechter ROT (ehrlich)."""
+    gq = (vb or {}).get("netz_gq")
+    if gq:
+        return dict(seite="wand", element=f"Relief Fassade {w['name']} (Fassaden-Kette)",
+                    quelle=("Gestalt: Quaderraster aus dem Wandbild (tools/quader_raster.py, entzerrte Einzelfotos) + nur Koerper mit Tiefenbeleg der triangulierten Fotokanten "
+                            f"(putz_wandbild.relief_kanten_beleg nur_belegt, {gq.get('n_fotos')} Fotos); Rest auf einem Niveau. Netz der dichten Wolke (Hoehenbild 5 cm) nur Tiefenwert je Stein/Koerper (Rolle Hoehe)"),
+                    gestalt_quelle=gq, quader_raster=bool(vb.get("netz_quader")), generiert_anteil=w.get("generiert"), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG,
+                    hinweis="Steinhoehe/Koerpertiefe = Scan-Relief, kein Mass (Fotoauftrag); Lage/Umriss aus Fotos; Bild relief/<wand>*_kb.jpg (gruen belegt, rot flach)")
+    return dict(seite="wand", element=f"Relief Fassade {w['name']} (Fassaden-Kette)", quelle=("Netz der dichten Wolke (Hoehenbild 5 cm), roh: das Foto zeigt kein Quaderwerk (Quader-Tor), kleine Loecher glatt gefuellt" if w.get("quader") is False else "Netz der dichten Wolke (Hoehenbild 5 cm); Putz ueber Fotofarbe (" + ", ".join(w.get("fotos", [])[:3]) + "); Loecher generiert"),
+                generiert_anteil=w.get("generiert"), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG, hinweis="Scan-Relief, kein Mass" + (f"; ANNAHME: Relief {w.get('vorstand', 0) * 100:.0f} cm vor die LoD2-Wandebene gesetzt (Ruecksprunge sichtbar), Oeffnungen nur als Ruecksprung" + (f"; ANNAHME: {w['putz_eben'] * 100:.0f} % der Wand naeher als {w.get('putz_band', 0.05) * 100:.0f} cm am Wandniveau = glatter Putz (Netzrauschen weg)" if w.get("putz_eben") else "") if w.get("quader") is False else "; generierte Steine = ANNAHME"))
 
 
 def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
@@ -799,8 +882,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
             belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']} aus Einzelfotos (Feld u {feld_mo[0]:.1f}..{feld_mo[1]:.1f}, z {feld_mo[2]:.1f}..{feld_mo[3]:.1f})", quelle="Kettenstufe mono: tools/relief_aus_fotos_mono.py (Tiefpass Scan/Feinrechnung + Hochpass Depth Anything V2 Small, Apache-2.0), Tor Korrelation >= 0,2",
                                korrelation=(w.get("mono") or {}).get("korrelation"), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG, hinweis="relief/<wand>_mono.jpg ansehen"))
         elif tf: koerper = koerper + (_platte(fm, flaeche_relief(basis, fm), None, mit_ng=False, tiefe=tiefe, trend=True) ^ hu)                # lokale Feinrechnung (tools/tiefe_lokal.py + relief_mischen.py) vor dem groben Relief
-        belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']} (Fassaden-Kette)", quelle=("Netz der dichten Wolke (Hoehenbild 5 cm), roh: das Foto zeigt kein Quaderwerk (Quader-Tor), kleine Loecher glatt gefuellt" if w.get("quader") is False else "Netz der dichten Wolke (Hoehenbild 5 cm); Putz ueber Fotofarbe (" + ", ".join(w.get("fotos", [])[:3]) + "); Loecher generiert"),
-                           generiert_anteil=w.get("generiert"), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG, hinweis="Scan-Relief, kein Mass" + (f"; ANNAHME: Relief {w.get('vorstand', 0) * 100:.0f} cm vor die LoD2-Wandebene gesetzt (Ruecksprunge sichtbar), Oeffnungen nur als Ruecksprung" + (f"; ANNAHME: {w['putz_eben'] * 100:.0f} % der Wand naeher als {w.get('putz_band', 0.05) * 100:.0f} cm am Wandniveau = glatter Putz (Netzrauschen weg)" if w.get("putz_eben") else "") if w.get("quader") is False else "; generierte Steine = ANNAHME")))
+        belege.append(netz_relief_beleg(w, vb))
     for b_ in belege:      # 30.11.2026 BAUWEISE (tools/bauweise_bilanz.py): alle Reliefplatten dieser Funktion sind Raster; mit stein_max (Turmkoerper = Vektor) nur Steinoberflaeche
         if isinstance(b_, dict) and b_.get("rolle") != "bericht": b_.setdefault("bauweise", "raster_oberflaeche" if sm_ is not None else "raster")
     if os.environ.get("OHNE_ORTSTEINE") != "1":                         # 24.11.2026 (Befund 1122u/v: Turmkanten glatt, Foto zeigt verzahnte Sandstein-Eckquader): Ortsteine aus dem Wandbild, vor die gebaute Flaeche

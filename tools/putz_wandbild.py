@@ -468,7 +468,7 @@ def _rand_mit(flach, dv, m, px, rand=0.3, band=0.05, eps=0.005):
 
 
 def relief_kanten_beleg(f_in, f_out, kanten, band=0.05, radius=0.3, min_punkte=4, anteil=0.35, tol=0.15, umfeld=1.0, rand=0.3, lang=1.5, dick=0.45, fuell=0.5,
-                        druck_min=0.07, kachel=2.0, aus_maske=None, rille=0.06):
+                        druck_min=0.07, kachel=2.0, aus_maske=None, rille=0.06, nur_belegt=False):
     """KRUEMEL OHNE KANTE WEG - Relief einer ganzen Wand nur mit Tiefenbeleg in den triangulierten Fotokanten (24.11.2026, Lauf 1122w, Nutzerbild neben_eigen__IMG_20261106_113231
     + neben_sued_w: 'Knochen'-Blob ueber dem Torbogen Nord, Beulen im bemalten Putzfeld Sued, Wulst am Brunnen). URSACHE: relief_putz_glatt glaettet nur die Zellen, die das
     Wandbild als Putz (glatt in allen Einzelfotos) belegt; ein Wandgemaelde, ein freistehender Brunnen davor oder Quaderwerk zeigen dort Feinstruktur -> kein Putz -> die Netztiefe
@@ -481,7 +481,12 @@ def relief_kanten_beleg(f_in, f_out, kanten, band=0.05, radius=0.3, min_punkte=4
     Zellen der Maske aus_maske (Quaderraster 'stein_id' > 0) samt 'rille' m Rand werden nicht gewertet (dort entscheidet das Wandbild);
     und seine kleinere Ausdehnung >= druck_min m ist (0,8 mm H0 bei 1:87 = 0,07 m; schmalere Grate druckt man nicht).
     Sonst Wandniveau samt Uebergangsrand (_rand_mit). kanten = (N, 3) u, z, w (kanten_wand) - ohne Kanten (None/leer) bleibt das Relief UNVERAENDERT
-    (keine Kantenstufe = kein Urteil). Schreibt f_out (+ .jpg: rot = ohne Kantenbeleg flach, gruen = belegt, blau = linienhaft), Rueckgabe dict."""
+    (keine Kantenstufe = kein Urteil). Schreibt f_out (+ .jpg: rot = ohne Kantenbeleg flach, gruen = belegt, blau = linienhaft), Rueckgabe dict.
+    nur_belegt (09.12.2026, TOR78 Klasse A, OBERSTE REGEL "Gestalt nur aus Fotokanten"): das NETZ-Relief (Hoehenbild der dichten Wolke) behaelt NUR Koerper mit
+    Fotokanten-Beleg (a) samt Uebergangsrand; (b) linienhaft und (c) am Oeffnungsrand gelten dann nicht mehr als Beleg (ihre Gestalt kaeme aus dem Netz - Gesimse/Baender
+    baut linien_bauteile, Gewaende/Boegen bauen ihre eigenen Foto-Bausteine), und alles Uebrige (auch Abweichungen unter 'band' und die Kachel-Welligkeit des
+    Wandniveaus) liegt auf EINEM Niveau (putz_niveau_m bzw. Median des Wandniveaus): Gestalt = Foto-Wandebene + fotokantenbelegte Koerper; das Netz liefert nur noch
+    deren Tiefenwert (Hoehe/Gegenprobe). Maske 'gestalt_belegt' (gewertete Zellen: belegt + Quaderraster-Maske) wird mitgeschrieben."""
     from scipy import ndimage as ndi
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from fassaden_kette import wandniveau
     Z = dict(np.load(f_in)); rel = Z["rel"].astype(np.float32); px = float(Z["px"]); u0 = float(Z["u0"]); z0 = float(Z["z0"]); H, W = rel.shape
@@ -514,9 +519,9 @@ def relief_kanten_beleg(f_in, f_out, kanten, band=0.05, radius=0.3, min_punkte=4
             if sl is None: continue
             cc = lab[sl] == k_; h_ = (sl[0].stop - sl[0].start) * px; b_ = (sl[1].stop - sl[1].start) * px
             def setz(ziel): ziel[sl] |= cc
-            if (oe_d[sl] & cc).any(): n_k["oeffnung"] += 1; continue
+            if (oe_d[sl] & cc).any() and not nur_belegt: n_k["oeffnung"] += 1; continue
             if min(h_, b_) < druck_min - 1e-9: setz(flach); n_k["schmal"] += 1; continue
-            if ((b_ >= lang and h_ <= dick) or (h_ >= lang and b_ <= dick)) and cc.mean() >= fuell: setz(lin_m); n_k["linienhaft"] += 1; continue
+            if ((b_ >= lang and h_ <= dick) or (h_ >= lang and b_ <= dick)) and cc.mean() >= fuell and not nur_belegt: setz(lin_m); n_k["linienhaft"] += 1; continue
             s2 = tuple(slice(max(0, s.start - ru), s.stop + ru) for s in sl); ganz = np.zeros((H, W), bool); ganz[sl] = cc
             nah = _dil(ganz[s2], np.ones((2 * r_ + 1, 2 * r_ + 1), bool)); weit = _dil(ganz[s2], np.ones((2 * ru + 1, 2 * ru + 1), bool))
             N_ = np.zeros((H, W), bool); N_[s2] = nah; Wm = np.zeros((H, W), bool); Wm[s2] = weit & ~nah
@@ -525,8 +530,16 @@ def relief_kanten_beleg(f_in, f_out, kanten, band=0.05, radius=0.3, min_punkte=4
             dk = sg * (K[inah, 2] - wref); bis = dk <= hmax + tol; gl = bis & (dk >= band / 2)
             if gl.sum() >= min_punkte and gl.sum() >= anteil * max(bis.sum(), 1): setz(bel_m); n_k["belegt"] += 1; continue
             setz(flach); n_k["flach"] += 1
-    weg = _rand_mit(flach, dv, m, px, rand=rand, band=band) & ~aus
-    neu = rel.copy(); neu[weg] = L[weg]; Z["rel"] = neu.astype(np.float32); Z["ohne_kantenbeleg"] = weg; np.savez_compressed(f_out, **Z)
+    if nur_belegt:                                                        # TOR78: nur Fotokanten-Belegtes bleibt, Rest auf EIN Niveau (kein Netz-Feinrelief, keine Netz-Welligkeit)
+        halt = _rand_mit(bel_m, dv, m, px, rand=rand, band=band)
+        c_ = float(Z["putz_niveau_m"]) if "putz_niveau_m" in Z else float(np.median(L[m]))
+        weg = m & ~aus & ~halt
+        neu = rel.copy(); neu[m & ~aus] = c_ + np.where(halt, dv, 0.0)[m & ~aus]
+        Z["gestalt_belegt"] = (halt & m) | (aus & m); n_k["rest_m2"] = round(float((weg & ~flach).sum()) * px * px, 2)
+    else:
+        weg = _rand_mit(flach, dv, m, px, rand=rand, band=band) & ~aus
+        neu = rel.copy(); neu[weg] = L[weg]
+    Z["rel"] = neu.astype(np.float32); Z["ohne_kantenbeleg"] = weg; np.savez_compressed(f_out, **Z)
     try:
         from PIL import Image
         lx = np.gradient(neu, px, axis=1); lz = np.gradient(neu, px, axis=0); g_ = (np.clip(0.7 - 0.5 * lx + 0.7 * lz, 0, 1) * 255).astype(np.uint8); im_ = np.stack([g_] * 3, -1)
