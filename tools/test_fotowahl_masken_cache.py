@@ -16,7 +16,7 @@ def pruef(ok, text):
 class K:
     def __init__(s, W, H): s.W, s.H = W, H
 
-tmp = tempfile.mkdtemp(prefix="fw_masken_")
+tmp = __import__("pfade").temp_ordner("fw_masken_")
 alt_cache = PF.cache_ordner
 try:
     PF.cache_ordner = lambda name: os.path.join(tmp, name)

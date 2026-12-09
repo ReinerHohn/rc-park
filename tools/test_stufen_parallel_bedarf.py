@@ -18,6 +18,7 @@ import os, sys, io, json, contextlib
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import stufen_parallel as SP
 from pfade import temp_ordner
+os.environ["RCPARK_PLATZ_TOR"] = "test_ersetzt"   # 09.12.2026: Probe O ruft gesamtkette.lauf -> Platztor sah die ECHTE Root-Platte (2,2 GB < 3) -> still rc 3 (wie test_stufen_parallel)
 F = 0
 
 

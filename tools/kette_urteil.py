@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """kette_urteil.py - EIN URTEIL JE AENDERUNG (08.12.2026, Methoden-Review Lauf 3 Schritt 2, Doku/projekt/pipeline/methoden_review_20261208.md).
+Verwandt: tools/kurzkette.py (ruft das Urteil), tools/bestenliste_tor.py (Bestenliste je Region), tools/bauweise_bilanz.py (Bauweise je Element), tools/bestand_tor.py; Vorlaeufer: keiner.
 WARUM (Rueckblick Doku/projekt/pipeline/rueckblick_tore_1208.md): die Tore melden nur Rot (Gewinne TOR130/TOR131: 0 von 2 als Gewinn gemeldet), die
 Bauweise x/N ist absolut und ortlos, der Nenner wechselt (66 -> 60 -> 64; TOR127 Falsch-Rot, weil Phantome wegfielen), und ob ein Rot NEU oder GEERBT ist,
 musste die Hauptsitzung jedes Mal von Hand aus drei Dateien zusammensuchen. Dieses Werkzeug buendelt das, was die Kurzkette schon misst - es misst NICHTS

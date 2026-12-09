@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """methoden_messpruefer.py - METHODENMAENGEL ZAEHLEN STATT VERMUTEN (08.12.2026, Methoden-Review: Mehr-Agenten-Review fand die Maengel nicht, die erst
 Zaehlen / Hash-Vergleich / git sichtbar machten). Katalog: tools/methodenmaengel.json + Doku/projekt/pipeline/methodenmaengel_katalog.md.
+Verwandt: tools/kette_urteil.py, tools/kurzkette.py, tools/abweichung_bilanz.py, tools/eingabe_zaehlung.py (Quellen der Messungen); Vorlaeufer: keiner (vorher Mehr-Agenten-Review per Workflow).
 
 NUR LESEN UND ZAEHLEN: keine GPU, kein Kettenlauf, kein Schreiben ausser --json. Ein Detektor je KLASSE (nicht je Fall):
   eingabe_verlust       audit/eingabe_zaehlung.json (rote Ladestellen) + Log-Zeilen 'x von y Kameras/Fotos' + Grundmenge je Stelle gegen die groesste
