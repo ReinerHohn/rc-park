@@ -1,0 +1,391 @@
+{
+ "quelle": "tools/zylinder_oeffnung_mass.py --art schlitz (je Foto Zylinder-Abwicklung, Schlitze je Ort, Mehrheit >= 3 Fotos)",
+ "achse": [
+  1.48,
+  22.81
+ ],
+ "radius": 1.665,
+ "koerper": "/media/oem/rcdaten/tmp/plan_schleife/g5_tor72/repo_nachher/modelle/schwabentor-1122/audit/koerper_auto.json",
+ "rund_id": "rund0",
+ "zelle": 0.01,
+ "sektoren": 6,
+ "n_funde": 67,
+ "oeffnungen": [
+  {
+   "art": "schlitz",
+   "azimut": 85.29,
+   "breite": 0.17,
+   "z0": 4.75,
+   "z1": 5.115,
+   "n_fotos": 12,
+   "gesehen_von": 14,
+   "fotos": [
+    "eigen__IMG_20261106_114035",
+    "eigen__IMG_20261106_114037",
+    "eigen__IMG_20261106_114039",
+    "eigen__IMG_20261106_114049",
+    "eigen__IMG_20261106_114050",
+    "eigen__IMG_20261106_114052",
+    "eigen__eigen__IMG_20261123_153313_usb0",
+    "eigen__eigen__IMG_20261123_153315_2fdd1982",
+    "eigen__eigen__IMG_20261123_153316_usb0",
+    "eigen__eigen__IMG_20261123_153317_usb0",
+    "eigen__eigen__IMG_20261123_153319_usb0",
+    "eigen__eigen__IMG_20261123_153419_usb0"
+   ],
+   "gueltig": true,
+   "statistik": {
+    "n": 12,
+    "einig": 11,
+    "streuung": 0.459,
+    "dr": null,
+    "hinweis": "Blickspreizung zu klein - Mehrheit ohne Tiefe"
+   },
+   "gestalt_quelle": {
+    "id": "fm:zylinder_oeffnung_mass:2db1915c72",
+    "werkzeug": "zylinder_oeffnung_mass",
+    "art": "foto",
+    "n_fotos": 12,
+    "fotos": [
+     "eigen__IMG_20261106_114035",
+     "eigen__IMG_20261106_114037",
+     "eigen__IMG_20261106_114039",
+     "eigen__IMG_20261106_114049",
+     "eigen__IMG_20261106_114050",
+     "eigen__IMG_20261106_114052",
+     "eigen__eigen__IMG_20261123_153313_usb0",
+     "eigen__eigen__IMG_20261123_153315_2fdd1982",
+     "eigen__eigen__IMG_20261123_153316_usb0",
+     "eigen__eigen__IMG_20261123_153317_usb0",
+     "eigen__eigen__IMG_20261123_153319_usb0",
+     "eigen__eigen__IMG_20261123_153419_usb0"
+    ]
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": 100.26,
+   "breite": 0.15,
+   "z0": 10.385,
+   "z1": 10.975,
+   "n_fotos": 11,
+   "gesehen_von": 11,
+   "fotos": [
+    "eigen__IMG_20261106_114035",
+    "eigen__IMG_20261106_114037",
+    "eigen__IMG_20261106_114039",
+    "eigen__IMG_20261106_114049",
+    "eigen__IMG_20261106_114050",
+    "eigen__IMG_20261106_114052",
+    "eigen__eigen__IMG_20261123_153315_2fdd1982",
+    "eigen__eigen__IMG_20261123_153316_usb0",
+    "eigen__eigen__IMG_20261123_153317_usb0",
+    "eigen__eigen__IMG_20261123_153419_usb0",
+    "eigen__eigen__IMG_20261123_153420_usb0"
+   ],
+   "gueltig": true,
+   "statistik": {
+    "n": 11,
+    "einig": 9,
+    "streuung": 0.522,
+    "dr": null,
+    "hinweis": "Blickspreizung zu klein - Mehrheit ohne Tiefe"
+   },
+   "gestalt_quelle": {
+    "id": "fm:zylinder_oeffnung_mass:3dbe503b60",
+    "werkzeug": "zylinder_oeffnung_mass",
+    "art": "foto",
+    "n_fotos": 11,
+    "fotos": [
+     "eigen__IMG_20261106_114035",
+     "eigen__IMG_20261106_114037",
+     "eigen__IMG_20261106_114039",
+     "eigen__IMG_20261106_114049",
+     "eigen__IMG_20261106_114050",
+     "eigen__IMG_20261106_114052",
+     "eigen__eigen__IMG_20261123_153315_2fdd1982",
+     "eigen__eigen__IMG_20261123_153316_usb0",
+     "eigen__eigen__IMG_20261123_153317_usb0",
+     "eigen__eigen__IMG_20261123_153419_usb0",
+     "eigen__eigen__IMG_20261123_153420_usb0"
+    ]
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": 177.47,
+   "breite": 0.14,
+   "z0": 5.88,
+   "z1": 6.305,
+   "n_fotos": 10,
+   "gesehen_von": 13,
+   "fotos": [
+    "eigen__IMG_20261106_114003",
+    "eigen__IMG_20261106_114009",
+    "eigen__IMG_20261106_114010",
+    "eigen__IMG_20261106_114011",
+    "eigen__IMG_20261106_114145",
+    "eigen__eigen__IMG_20261123_153225_usb0",
+    "eigen__eigen__IMG_20261123_153226_usb0",
+    "eigen__eigen__IMG_20261123_153229_usb0",
+    "eigen__eigen__IMG_20261123_153240_usb0",
+    "eigen__eigen__IMG_20261123_153244_usb0"
+   ],
+   "gueltig": true,
+   "statistik": {
+    "n": 10,
+    "einig": 7,
+    "streuung": 0.203,
+    "dr": null,
+    "hinweis": "Blickspreizung zu klein - Mehrheit ohne Tiefe"
+   },
+   "gestalt_quelle": {
+    "id": "fm:zylinder_oeffnung_mass:93b95078d0",
+    "werkzeug": "zylinder_oeffnung_mass",
+    "art": "foto",
+    "n_fotos": 10,
+    "fotos": [
+     "eigen__IMG_20261106_114003",
+     "eigen__IMG_20261106_114009",
+     "eigen__IMG_20261106_114010",
+     "eigen__IMG_20261106_114011",
+     "eigen__IMG_20261106_114145",
+     "eigen__eigen__IMG_20261123_153225_usb0",
+     "eigen__eigen__IMG_20261123_153226_usb0",
+     "eigen__eigen__IMG_20261123_153229_usb0",
+     "eigen__eigen__IMG_20261123_153240_usb0",
+     "eigen__eigen__IMG_20261123_153244_usb0"
+    ]
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": -174.41,
+   "breite": 0.1,
+   "z0": 10.355,
+   "z1": 10.855,
+   "n_fotos": 6,
+   "gesehen_von": 10,
+   "fotos": [
+    "eigen__eigen__IMG_20261123_153225_usb0",
+    "eigen__eigen__IMG_20261123_153226_usb0",
+    "eigen__eigen__IMG_20261123_153228_usb0",
+    "eigen__eigen__IMG_20261123_153229_usb0",
+    "eigen__eigen__IMG_20261123_153231_usb0",
+    "eigen__eigen__IMG_20261123_153233_usb0"
+   ],
+   "gueltig": true,
+   "statistik": {
+    "n": 6,
+    "einig": 6,
+    "streuung": 0.305,
+    "dr": null,
+    "hinweis": "Blickspreizung zu klein - Mehrheit ohne Tiefe"
+   },
+   "gestalt_quelle": {
+    "id": "fm:zylinder_oeffnung_mass:c1eee3504a",
+    "werkzeug": "zylinder_oeffnung_mass",
+    "art": "foto",
+    "n_fotos": 6,
+    "fotos": [
+     "eigen__eigen__IMG_20261123_153225_usb0",
+     "eigen__eigen__IMG_20261123_153226_usb0",
+     "eigen__eigen__IMG_20261123_153228_usb0",
+     "eigen__eigen__IMG_20261123_153229_usb0",
+     "eigen__eigen__IMG_20261123_153231_usb0",
+     "eigen__eigen__IMG_20261123_153233_usb0"
+    ]
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": 3.44,
+   "breite": 0.09,
+   "z0": 9.85,
+   "z1": 10.145,
+   "n_fotos": 4,
+   "gesehen_von": 4,
+   "fotos": [
+    "eigen__IMG_20261106_113538",
+    "eigen__eigen__IMG_20261123_153402_usb0",
+    "eigen__eigen__IMG_20261123_153404_b4e0a6fa",
+    "eigen__eigen__IMG_20261123_153406_0041428b"
+   ],
+   "gueltig": true,
+   "statistik": {
+    "n": 4,
+    "einig": 3,
+    "streuung": 0.162,
+    "dr": null,
+    "hinweis": "Blickspreizung zu klein - Mehrheit ohne Tiefe"
+   },
+   "gestalt_quelle": {
+    "id": "fm:zylinder_oeffnung_mass:0e14aa87e8",
+    "werkzeug": "zylinder_oeffnung_mass",
+    "art": "foto",
+    "n_fotos": 4,
+    "fotos": [
+     "eigen__IMG_20261106_113538",
+     "eigen__eigen__IMG_20261123_153402_usb0",
+     "eigen__eigen__IMG_20261123_153404_b4e0a6fa",
+     "eigen__eigen__IMG_20261123_153406_0041428b"
+    ]
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": 2.06,
+   "breite": 0.09,
+   "z0": 7.475,
+   "z1": 7.925,
+   "n_fotos": 3,
+   "gesehen_von": 5,
+   "fotos": [
+    "eigen__IMG_20261106_113538",
+    "eigen__eigen__IMG_20261123_153402_usb0",
+    "eigen__eigen__IMG_20261123_153406_0041428b"
+   ],
+   "gueltig": true,
+   "statistik": {
+    "n": 3,
+    "einig": 3,
+    "streuung": 0.429,
+    "dr": null,
+    "hinweis": "Blickspreizung zu klein - Mehrheit ohne Tiefe"
+   },
+   "gestalt_quelle": {
+    "id": "fm:zylinder_oeffnung_mass:435100cff0",
+    "werkzeug": "zylinder_oeffnung_mass",
+    "art": "foto",
+    "n_fotos": 3,
+    "fotos": [
+     "eigen__IMG_20261106_113538",
+     "eigen__eigen__IMG_20261123_153402_usb0",
+     "eigen__eigen__IMG_20261123_153406_0041428b"
+    ]
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": null,
+   "breite": 0.125,
+   "z0": 8.72,
+   "z1": 9.075,
+   "n_fotos": 6,
+   "gesehen_von": 12,
+   "fotos": [
+    "eigen__eigen__IMG_20261123_153225_usb0",
+    "eigen__eigen__IMG_20261123_153226_usb0",
+    "eigen__eigen__IMG_20261123_153228_usb0",
+    "eigen__eigen__IMG_20261123_153229_usb0",
+    "eigen__eigen__IMG_20261123_153231_usb0",
+    "eigen__eigen__IMG_20261123_153233_usb0"
+   ],
+   "gueltig": false,
+   "statistik": {
+    "grund": "zu wenig Fotos"
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": null,
+   "breite": 0.075,
+   "z0": 4.65,
+   "z1": 5.12,
+   "n_fotos": 4,
+   "gesehen_von": 9,
+   "fotos": [
+    "eigen__IMG_20261106_113536",
+    "eigen__IMG_20261106_113538",
+    "eigen__IMG_20261106_114117",
+    "eigen__eigen__IMG_20261123_153406_0041428b"
+   ],
+   "gueltig": false,
+   "statistik": {
+    "grund": "zu wenig Fotos"
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": null,
+   "breite": 0.18,
+   "z0": 0.005,
+   "z1": 0.595,
+   "n_fotos": 3,
+   "gesehen_von": 7,
+   "fotos": [
+    "eigen__IMG_20261106_113058",
+    "eigen__IMG_20261106_113310",
+    "eigen__IMG_20261106_113336"
+   ],
+   "gueltig": false,
+   "statistik": {
+    "grund": "zu wenig Fotos"
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": null,
+   "breite": 0.19,
+   "z0": 0.295,
+   "z1": 0.705,
+   "n_fotos": 1,
+   "gesehen_von": 8,
+   "fotos": [
+    "eigen__IMG_20261106_113536"
+   ],
+   "gueltig": false,
+   "statistik": {
+    "grund": "zu wenig Fotos"
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": null,
+   "breite": 0.2,
+   "z0": 0.905,
+   "z1": 2.295,
+   "n_fotos": 1,
+   "gesehen_von": 9,
+   "fotos": [
+    "eigen__IMG_20261106_113058"
+   ],
+   "gueltig": false,
+   "statistik": {
+    "grund": "zu wenig Fotos"
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": null,
+   "breite": 0.16,
+   "z0": 1.615,
+   "z1": 2.145,
+   "n_fotos": 1,
+   "gesehen_von": 10,
+   "fotos": [
+    "eigen__IMG_20261106_113058"
+   ],
+   "gueltig": false,
+   "statistik": {
+    "grund": "zu wenig Fotos"
+   }
+  },
+  {
+   "art": "schlitz",
+   "azimut": null,
+   "breite": 0.08,
+   "z0": 0.685,
+   "z1": 1.035,
+   "n_fotos": 1,
+   "gesehen_von": 8,
+   "fotos": [
+    "eigen__IMG_20261106_113310"
+   ],
+   "gueltig": false,
+   "statistik": {
+    "grund": "zu wenig Fotos"
+   }
+  }
+ ]
+}

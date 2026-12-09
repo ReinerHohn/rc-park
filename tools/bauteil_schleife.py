@@ -84,7 +84,7 @@ FAMILIEN = {
                                      "bauplan_laibung", "bauplan_sohlbank", "bauplan_gewaende_vorderseite", "bauplan_fenster_form_tor", "bauplan_zylinder_oeffnungen"], zonen=["fenster_"]),   # 02.12. KET51: Tuer auf dem Rundkoerper
     "laterne": dict(stufen=["bauplan_spitze_umriss", "bauplan_laterne_foto"], zonen=["laterne", "spitze"]),
     "zeltdach_ueberstand": dict(stufen=["bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_dach_punkte"], zonen=["dachflaeche", "traufe", "traufkasten"]),   # 29.11.: ohne Zonen kein Detailbild/Bestand-Urteil im Teilbau (PROOF R1 Runde 3)
-    "treppenturm": dict(stufen=["bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle"], zonen=["rund"]),
+    "treppenturm": dict(stufen=["bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle", "bauplan_zylinder_schlitze"], zonen=["rund"]),   # 09.12. TOR72: Schlitzfenster im Schaft
     "umgang": dict(stufen=["bauplan_umgang"], zonen=["umgang"]),
     "eckquader": dict(stufen=["bauplan_ortsteine"], zonen=["ortsteine"]),
     "linien": dict(stufen=["bauplan_linien"], zonen=["linien_"]),

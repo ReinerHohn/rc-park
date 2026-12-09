@@ -1328,9 +1328,10 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
                                    hinweis="Radius am Rand des Suchbereichs = kein Umriss gefunden; Hoehe traegt den Radius der gemessenen Hoehe darunter"))
         kd, bel_k = kegeldach_teile(H.get("dach"), x, y, P, nseg)                   # 23.11.2026: Kegeldach aus den Foto-Umrissen (rund_aus_umriss.kegeldach), sonst flach wie bisher
         if kd: P = [p for p in P if p[0] < kd[0] - 1e-6]
-        teile = [M.cylinder(P[0][0] + 0.01, P[0][1], P[0][1], nseg).translate((x, y, 0.0))]
-        for (z0, r0, _), (z1, r1, _) in zip(P[:-1], P[1:]): teile.append(M.cylinder(z1 - z0 + 0.005, r0, r1, nseg).translate((x, y, z0)))
-        teile.append(M.cylinder((kd[0] - P[-1][0] + 0.005) if kd else dz / 2, P[-1][1], P[-1][1], nseg).translate((x, y, P[-1][0])))
+        # 09.12.2026 TOR72 (Treppenturm rund_x2y23z1, Praezision 0,498: ~10 waagrechte Ringe im glatten Putz, die kein Foto zeigt). Klasse "Drehprofil als Stapel
+        # ueberlappender Kegelstuempfe": jedes Stueck ragte 5 mm ueber die naechste Profilhoehe -> wo sich r aendert, eine Mikrostufe (waagrechte Flaeche, 90-Grad-Knick)
+        # = erfundene Modellkante je 0,5 m. Wie Haube/Kegeldach (30.11.) jetzt EIN Drehkoerper aus denselben Profilpunkten (drehprofil_koerper): Knick nur, wo das Profil knickt.
+        teile = [schaft_aus_profil((x, y), P, (kd[0] + 0.005) if kd else P[-1][0] + dz / 2, nseg)]
         if kd: teile += kd[1]
         # 28.11.2026 (Kette 1128e, Nutzer "Anbau-Dach schlecht"): das LoD2-Prisma des Anbaus (ANNAHME Flachdach auf Wandoberkante 13,69 m, Ecken ausserhalb des Kreises) stand
         # als Kasten um das gemessene geschweifte Kegeldach (Spitze 14,30 m). Ein LoD2-Teil, dessen Grundriss der gemessene Rundkoerper deckt, wird durch ihn ERSETZT, nicht ergaenzt.
@@ -1879,6 +1880,15 @@ def drehprofil_koerper(achse, profil, n, phase_grad=0.0):
     poly = [(0.0, pr[0][0])] + [(r, z) for z, r in pr] + [(0.0, pr[-1][0])]
     k = M.revolve(CrossSection([poly]), int(n))                                            # manifold3d: Ecke 0 bei 180 Grad
     return k.rotate((0.0, 0.0, float(phase_grad) - 180.0)).translate((float(achse[0]), float(achse[1]), 0.0))
+
+
+def schaft_aus_profil(achse, P, z_oben, n, z_unten=0.0):
+    """SCHAFT eines Rundkoerpers/Stabs aus dem gemessenen Drehprofil P = [[z, r, ...], ...] (z steigend) als EIN Drehkoerper (09.12.2026, TOR72 Treppenturm):
+    unter der ersten Profilhoehe bis z_unten mit deren Radius, zwischen den Hoehen linear (wie die frueheren Kegelstuempfe), ueber der letzten bis z_oben mit deren Radius.
+    Ersetzt den Stapel M.cylinder(z1 - z0 + 0.005, r0, r1) je Hoehenpaar: die 5-mm-Ueberlappung liess an jeder Hoehe mit Radiuswechsel eine waagrechte Mikrostufe
+    (90-Grad-Knick) stehen = erfundene Ringkante im glatten Putz. Gleiche Profilpunkte, also gleiche Gestalt (Quelle bleibt das Profil des Aufrufers)."""
+    pr = [(float(z_unten), float(P[0][1]))] + [(float(p[0]), float(p[1])) for p in P] + [(float(z_oben), float(P[-1][1]))]
+    return drehprofil_koerper(achse, pr, n)
 
 
 N_RUND = 48             # Haube 'rund': 48-Eck (Sehne 3 mm bei r 1,1 m in H0 << Druckaufloesung)
@@ -4338,9 +4348,8 @@ def stabkoerper_aus_wolkenrest(koerper, datei, nseg=16):
     for H in _wolkenrest_haufen(datei, ("stab",)):
         m = H["mass"]; P = [[float(z), max(float(r), rmin)] for z, r, _ in (m.get("profil") or [])]; x, y = float(m["x"]), float(m["y"])
         if len(P) < 2: P = [[float(m["z0"]), max(float(m["r"]), rmin)], [float(m["z1"]), max(float(m["r"]), rmin)]]
-        z_u = max(float(m["z0"]) - 0.4, 0.0); teile = [M.cylinder(P[0][0] - z_u + 0.005, P[0][1], P[0][1], nseg).translate((x, y, z_u))]
-        for (za, ra), (zb, rb) in zip(P[:-1], P[1:]): teile.append(M.cylinder(zb - za + 0.005, ra, rb, nseg).translate((x, y, za)))
-        teile.append(M.cylinder(max(float(m["z1"]) - P[-1][0], 0.02), P[-1][1], P[-1][1], nseg).translate((x, y, P[-1][0]))); koerper = koerper + M.batch_boolean(teile, OpType.Add)
+        z_u = max(float(m["z0"]) - 0.4, 0.0)
+        koerper = koerper + schaft_aus_profil((x, y), P, max(float(m["z1"]), P[-1][0] + 0.02), nseg, z_unten=z_u)   # 09.12. TOR72: ein Drehkoerper statt Stumpf-Stapel (keine Mikrostufen)
         belege.append(dict(seite="wand", element=f"Stab {H.get('id', '')} bei x {x:.2f} y {y:.2f}: z {z_u:.2f}..{float(m['z1']):.2f} m, Radius {float(np.median([p[1] for p in P])):.2f} m",
                            quelle=f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Achse = Ausgleichsgerade, Radius = mittlerer Achsabstand je 0,25-m-Scheibe, Streuung {m['rest']} m, Neigung {m.get('neigung_grad')} Grad (tools/wolke_rest.py)",
                            hinweis="ANNAHME: runder Querschnitt, lotrecht, voll, unten 0,4 m bis an das Modell verlaengert" + (f"; Radius auf Druck-Mindestmass {rmin:.3f} m angehoben (gemessen {m['r']} m)" if float(m["r"]) < rmin else "") + "; Kopf/Knauf nur, soweit die Wolke ihn zeigt"))
