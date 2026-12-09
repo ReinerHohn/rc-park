@@ -1905,6 +1905,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "KET147",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "KET144-LOT: Lotkorrektur (Zweig worktree-agent-aa603ca43c47e900e, 1617b3e99/975406f86, gemergt in Worktree int1209e) nicht per Kurzkette pruefbar: Stufe lot_korrektur liegt in Gruppe tore (nicht teilbar, kurzkette.py ableiten VERWEIGERT); sfm-Wolke im geteilten Speicher wuerde in-place gedreht. Naechster Schritt: Kurzkette um lot_korrektur auf KOPIE des sfm-Ordners erweitern (Agent) oder Nachtlauf mit gesamtkette auf Kopie.",
+   "erstellt": "2026-12-09T04:25+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
