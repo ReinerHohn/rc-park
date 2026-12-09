@@ -1998,6 +1998,106 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "HNGkurzint1209mwarteschlange12091741",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: kurz-int1209m (warteschlange) wartet seit 902 s, obwohl RAM frei 11120 MiB (Bedarf 8300), GPU belegt 701 MiB (Bedarf 2500, Grenze 7000) - Grund: WARTESCHLANGE voll: 2 schwere Jobs laufen (restkarte-voll2, t132var2), hoechstens 2 neben der Kette (tools/entscheidungen.json warteschlange) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-09T17:56+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "HNGkurzint1209mram12091731",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: kurz-int1209m (ram) wartet seit 1742 s, obwohl RAM frei 12762 MiB (Bedarf 8300), GPU belegt 15 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 7000 MiB + Job 8300 MiB > Grenze 13337 MiB (restkarte-voll2 7000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-09T18:00+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "HNGkurzint1209mram12091731",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: kurz-int1209m (ram) wartet seit 2043 s, obwohl RAM frei 10563 MiB (Bedarf 8300), GPU belegt 703 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 13000 MiB + Job 8300 MiB > Grenze 13337 MiB (restkarte-voll2 7000 t132var3 6000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-09T18:05+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "HNGkurzint1209mram12091731",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: kurz-int1209m (ram) wartet seit 2343 s, obwohl RAM frei 11215 MiB (Bedarf 8300), GPU belegt 703 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 8000 MiB + Job 8300 MiB > Grenze 13337 MiB (eckq_finder3 8000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-09T18:10+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "HNGkurzint1209mram12091731",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: kurz-int1209m (ram) wartet seit 2403 s, obwohl RAM frei 9883 MiB (Bedarf 8300), GPU belegt 703 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 8000 MiB + Job 8300 MiB > Grenze 13337 MiB (eckq_finder3 8000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-09T18:11+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "HNGkurzint1209mram12091731",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: kurz-int1209m (ram) wartet seit 2463 s, obwohl RAM frei 8519 MiB (Bedarf 8300), GPU belegt 703 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 8000 MiB + Job 8300 MiB > Grenze 13337 MiB (eckq_finder3 8000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-09T18:12+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "HNGt132var4ram12091810",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: t132var4 (ram) wartet seit 901 s, obwohl RAM frei 10531 MiB (Bedarf 6000), GPU belegt 15 MiB (Bedarf 1500, Grenze 7000) - Grund: RAM-Buchung: gebucht 8300 MiB + Job 6000 MiB > Grenze 13337 MiB (kurz-int1209m 8300 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-09T18:25+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "WER161",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "SCHUTZLUECKE: Belegslaeufe offener Befunde (kurz_* 125459/134837/142513, KET147) wurden von vorab_tor/Aufraeumen geloescht, Beweise nicht mehr nachrechenbar (Agent a42a1b53 09.12.). vorab_tor darf Laeufe, die in befunde_status.json als Beleg stehen oder Bezug einer offenen Messung sind, nicht loeschen.",
+   "erstellt": "2026-12-09T19:36+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "WER162",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "STL NICHT WIEDERHOLBAR: 121041 und 142513 gleicher Code/Eingaben, anderes STL (0,5 % Flaeche, bis 0,6 m, Ost unten); Herkunft relief/w0X_mono_q*.npz aus quader_raster im Kettenablauf (Einzelaufruf bitgleich CPU/GPU). Rauschband der Flecken-Summe +-3,1 daher. Ursache im Kettenablauf suchen.",
+   "erstellt": "2026-12-09T19:36+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "WER163",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "FINDER blind fuer Lot/Dach-Rueckschritt: Flecken-Summe nicht monoton (Lot-Attrappe 60,0 -> 53,6). Fix im Zweig worktree-agent-a42a1b53f22ed020a (Restkarte + gepaarter Restwert je Foto, restkarte_vergleich.py); offen: finder_bezug.json beim Einfrieren des Bestands schreiben, Merge nach S2.",
+   "erstellt": "2026-12-09T19:36+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
