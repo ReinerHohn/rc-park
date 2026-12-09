@@ -1956,6 +1956,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "TOR150",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "FREIRAUM-TOR ROT: 13-14 ohne_zone-Stellen an Durchfahrt und Sued z 0-6, groesste 31,9 m2 und 23 m2 (Agent S1 09.12., Lauf 142513); kein eigener Befund bisher, Rot-Inventar zaehlt sie nicht. Die Kurzkette fuehrt endmodell_tor, freiraum_tor, quellen_waechter nicht aus (JSON vom 07.12. veraltet).",
+   "erstellt": "2026-12-09T16:27+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
