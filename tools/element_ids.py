@@ -97,9 +97,11 @@ def fassade_je_dreieck(C, N, fassaden):
     return out
 
 
-def flaechen_ids(mesh_m, sch, elemente, konv=None, fassaden=None):
+def flaechen_ids(mesh_m, sch, elemente, konv=None, fassaden=None, zonen=None):
     """Je Dreieck von mesh_m (Rahmen der Schritt-Netze, m): Schritt (int, -1 unbekannt) und Element-Index in elemente.json (-1).
-    elemente = Liste aus elemente.json (fuer rolle/seite_name); fassaden = fassaden.json-Liste (Wahl im Schritt: Element derselben Fassade)."""
+    elemente = Liste aus elemente.json (fuer rolle/seite_name); fassaden = fassaden.json-Liste (Wahl im Schritt: Element derselben Fassade);
+    zonen = {Element-Index: Funktion(C) -> bool je Punkt} (Zone des Elements, z. B. endmodell_tor.zonen_ableiten) - nur WAHL INNERHALB eines Bauschritts:
+    Zone enthaelt das Dreieck > Element ohne Zone > Zone enthaelt es nicht (die Zone allein bestimmt nie das Bauteil)."""
     import fotokanten_tor as FK
     C = np.asarray(mesh_m.triangles_center, float); N = np.asarray(mesh_m.face_normals, float)
     S = len(sch["netze"]); da = np.zeros((S, len(C)), bool)
@@ -114,17 +116,29 @@ def flaechen_ids(mesh_m, sch, elemente, konv=None, fassaden=None):
     gr = sch["gruppen"]
     for s in np.unique(schritt[schritt >= 0]):
         kand = [i for i in (gr[s] if s < len(gr) else []) if i < len(elemente) and (elemente[i].get("rolle") not in NICHT_BAUTEIL)]
-        if not kand:                                                                  # Endkoerper / Schritt ohne Bauteil: Schritt davor mit Bauteil
-            s2 = s - 1
-            while s2 >= 0 and not [i for i in gr[s2] if elemente[i].get("rolle") not in NICHT_BAUTEIL]: s2 -= 1
-            kand = [i for i in gr[s2] if elemente[i].get("rolle") not in NICHT_BAUTEIL] if s2 >= 0 else []
-        if not kand: continue
+        if not kand: continue                                                         # Arbeitsschritt (aushoehlen, Splitter, Endkoerper): unten vom Nachbarn
         m_ = schritt == s
         for fa in np.unique(fas[m_]):
             for sn in np.unique(seite[m_ & (fas == fa)]):
                 k_ = ([i for i in kand if fa and fid_el[i] == fa] or [i for i in kand if elemente[i].get("seite_name") == sn]
                       or [i for i in kand if fid_el[i] is None] or kand)                # gleiche Fassade > gleiche Seite > ohne Fassade > irgendeins
-                el[m_ & (fas == fa) & (seite == sn)] = k_[0]
+                sel = np.flatnonzero(m_ & (fas == fa) & (seite == sn)); el[sel] = k_[0]
+                if zonen and len(k_) > 1:                                              # Wahl im Schritt nach Zone: drin (0) > ohne Zone (1) > draussen (2)
+                    rang = np.full((len(k_), len(sel)), 1)
+                    for r_, i in enumerate(k_):
+                        if i in zonen:
+                            try: rang[r_] = np.where(np.asarray(zonen[i](C[sel]), bool), 0, 2)
+                            except Exception: pass
+                    el[sel] = np.asarray(k_)[np.argmin(rang, 0)]
+    # Flaechen aus Arbeitsschritten (Hohlraum, durchgebrochene Laibung, Splitter-Rand): Element des naechsten beschrifteten Dreiecks (gleiche Normalenseite
+    # zuerst) - der vorige Bauschritt waere falsch (09.12.: 2161 m2 Hohlraum hiessen sonst 'Umgang')
+    los = el < 0
+    if los.any() and (~los).any():
+        from scipy.spatial import cKDTree
+        for sn in np.unique(seite[los]):
+            q = los & (seite == sn); b_ = (~los) & (seite == sn)
+            if not b_.any(): b_ = ~los
+            _, j = cKDTree(C[b_]).query(C[q]); el[q] = el[np.flatnonzero(b_)[j]]
     return schritt, el, seite
 
 

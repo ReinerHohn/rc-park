@@ -113,7 +113,7 @@ Grenzen (ehrlich): Flecken am Modellinneren an geraden Fotolinien und (seit 06.1
   (fremd_umriss) - Preis: ein fehlender eigener Anbau > FREMD_RAND_M ausserhalb des Modellgrundrisses wird ebenso fremd_umriss (Schwere 0, bleibt in der Liste).
 rc 0 = gelaufen (Befundliste ist Hinweis, kein Tor), 2 = kein Urteil (keine Kameras), 1 = Absturz.
 """
-import sys, os, json, glob, math, time, argparse, subprocess
+import sys, os, re, json, glob, math, time, argparse, subprocess
 import numpy as np, cv2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -2288,9 +2288,17 @@ def element_ids_laden(stl, mesh, eo, konv, schritte=None, fassaden_json=None):
         fas = None
         try: fas = json.load(open(fassaden_json)).get("fassaden") if fassaden_json and os.path.exists(fassaden_json) else None
         except Exception: fas = None
-        t0 = time.time(); schritt, el, seite = EI.flaechen_ids(mesh, sch, E, konv, fas)
+        zon = {}
+        try:                                                                                 # Zonen nur fuer die Wahl INNERHALB eines Bauschritts (z. B. Laterne / Zeltdach)
+            import endmodell_tor as ET
+            b_ = mesh.bounds; Z = ET.zonen_ableiten(eo, os.path.dirname(os.path.dirname(fassaden_json)) if fassaden_json else None, (b_[0, 0], b_[0, 1], b_[1, 0], b_[1, 1]), float(b_[1, 2]))
+            for nm_, z_ in Z.items():
+                m_ = re.match(r"elemente\.json#(\d+)", str(z_.get("herkunft") or ""))
+                if m_: zon[int(m_.group(1))] = (lambda g: (lambda C: in_geo(np.asarray(C, float), g, rand=0.25)))(z_["geo"])
+        except Exception as ex: print(f"  ELEMENT-ID: Zonen fuer die Wahl im Schritt nicht moeglich ({ex!r}) - erstes Element des Schritts", flush=True)
+        t0 = time.time(); schritt, el, seite = EI.flaechen_ids(mesh, sch, E, konv, fas, zon)
         r.update(el=el, seite=seite, elemente=E)
-        r["bericht"].update(aktiv=True, fassaden=len(fas or []), schritte=len(sch["netze"]), dreiecke=int(len(el)), ohne_element=int((el < 0).sum()), elemente=int(len(np.unique(el[el >= 0]))), s=round(time.time() - t0, 1))
+        r["bericht"].update(aktiv=True, fassaden=len(fas or []), zonen_wahl=len(zon), schritte=len(sch["netze"]), dreiecke=int(len(el)), ohne_element=int((el < 0).sum()), elemente=int(len(np.unique(el[el >= 0]))), s=round(time.time() - t0, 1))
         print(f"  ELEMENT-ID: {len(sch['netze'])} Bauschritte, {len(np.unique(el[el >= 0]))} Elemente auf {len(el)} Dreiecken ({(el < 0).sum()} ohne), {time.time() - t0:.0f} s", flush=True)
     except Exception as ex:
         r["bericht"]["grund"] = f"Bauschritte nicht nutzbar: {ex!r}"; print("  ELEMENT-ID: " + r["bericht"]["grund"], flush=True)
