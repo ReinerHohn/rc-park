@@ -91,6 +91,12 @@ Ueber alle Fotos:
                    ohne Fotokante in Toleranz (bisher zuviel_kante, wandert hierher) ODER mit begleitender Fotokante ausserhalb der Toleranz im
                    Querprofil (umriss_innen_karte: Abstands-Histogramm je Stueck; Bruchsteinfugen streuen, ein echter Umriss ist ein Gipfel).
      Synthetisch belegt (Bruchstein-Textur): tools/test_abweichung_bogen_umriss.py.
+(09.12.2026, Planschritt S3) ZUORDNUNG AUS DEM ELEMENT-ID-RENDER statt aus der Lage: der Generator schreibt seine Bauschritte (<stl>.schritte.npz,
+  tools/element_ids.py); je STL-Dreieck = Element des Schritts, der die Flaeche erzeugt hat (gleiche Fassade bevorzugt). Fleckpixel (3D-Punkte auf dem
+  getroffenen Dreieck) -> Element per Mehrheit (bauteil, bauteil_id, bauteil_anteil, bauteile; alte Kasten-Beschriftung als bauteil_lage), Seite aus der
+  Normalen der getroffenen Dreiecke (seite_normale; Lage-Seite als seite_lage). Innen nur, wenn zusaetzlich tief im Grundriss (INNEN_TIEFE_REL; Galerie
+  vor der Fassade war 'Innen'). klasse je Befund: modell / fremdobjekt / malerei / ungeprueft (bild_klasse, nur Kennzeichnung, Schwere unveraendert).
+  Ohne Bauschritte-Datei: element_ids.grund + alte Kasten-Beschriftung (tools/test_abweichung_zuordnung.py).
 Ausgabe (--aus): abweichungen.json (Befunde nach Schwere: art, seite, 3D-Lage/Kasten, Fotos, Quote, Abweichung m, Teilgroesse, Bild), bilder/bNNN.jpg
   (je Befund bis 2 Fotos: Foto-Ausschnitt | Modell-Ausschnitt | Differenz), uebersicht_<seite>.jpg (nummerierte Befunde im Foto je Seite), uebersicht.jpg.
   (05.12. abends, Konvergenz-Rauschen) rest_je_foto: STETIGER Restwert je gewaehltem Foto ohne MIN_QUOTE/MIN_FLECK (Kanten-Chamfer beidseitig +
@@ -107,7 +113,7 @@ Grenzen (ehrlich): Flecken am Modellinneren an geraden Fotolinien und (seit 06.1
   (fremd_umriss) - Preis: ein fehlender eigener Anbau > FREMD_RAND_M ausserhalb des Modellgrundrisses wird ebenso fremd_umriss (Schwere 0, bleibt in der Liste).
 rc 0 = gelaufen (Befundliste ist Hinweis, kein Tor), 2 = kein Urteil (keine Kameras), 1 = Absturz.
 """
-import sys, os, json, glob, math, time, argparse, subprocess
+import sys, os, re, json, glob, math, time, argparse, subprocess
 import numpy as np, cv2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -134,8 +140,14 @@ SEH_PX = 2             # A eine Kamera 'sieht' ein Voxel (BUENDEL_M) ab so viele
 WAHL_PX = 160          # A Render-Raster der Kameraauswahl (laengste Bildseite px; nur Bildanteil/Ausdehnung, Rechenzeit ~5 ms je Kamera)
 HIMMEL_VETO_RAND = 0.02  # B Himmel-Veto: Cache-Himmel zaehlt nicht, wo SegFormer Bauwerk sieht und weiter als so viel (Anteil der Bildgroesse) von SegFormer-Himmel entfernt ist
 HIMMEL_BRUECKE = 0.02  # B Himmelsbereinigung (07.12. AF3): abgeloester Block (Knauf ueber Nadel) gehoert zum Bauwerk, wenn er ueber Roh-Nicht-Himmel hoechstens so weit (Anteil der Bildgroesse, 26 px bei 1280) vom Bodenblock entfernt ist
+INNEN_TIEFE_REL = 0.35 # B Innen nur >= so tief waagrecht in der Grundriss-Huelle, relativ zum Inkreisradius der Huelle (Schwabentor 09.12.: Nord-Galerie
+                       #   0,9-1,4 m von ~6,5 m = 0,14-0,22; Durchfahrt-Mitte ~0,9; Testturm 8 m Durchfahrt-Decke 1,8-2,6 von 4 m = 0,44-0,65)
 INNEN_VOR_M = 0.3     # B Innen-Probe: Fleckpunkt so weit zur Kamera hin versetzt (freier Raum vor der Flaeche); Treffer naeher als das zaehlen nicht
 VERD = None            # Fremdverdecker (wolke_verdeckung.Verdecker), in main gesetzt
+NACHBAR_BAND_M = 1.0   # B Nachbargebaeude (LoD2) mindestens so weit VOR der Modellflaeche = Modellpixel verdeckt (LoD2-Kante 0,3-0,5 m neben der Fotokante, x 2)
+NACHBAR_RAND_M = 0.5   # B Saum um die Nachbar-Verdeckung, an der Modellflaeche gemessen (LoD2-Lage +-0,5 m): Kanten am Saum sind Nachbar oder unsicher
+NACHBAR = None         # Nachbar-Verdecker (dict mesh/ray/quelle/gebaeude), in main gesetzt; NACHBAR_PX[nr] = verdeckte Modellpixel je Foto
+NACHBAR_PX = {}; NACHBAR_HIMMEL_PX = {}; NACHBAR_UNTER_DACH = set()   # Pixel, die LoD2 verdeckt nennt, das Foto aber als Himmel zeigt (verworfen, gezaehlt)
 TEILE_MAX = 400        # A hoechstens so viele Flecken je Foto und Art (Rechenzeit)
 ZERL_MAX_PUNKTE = 4000 # A teilflecken(): hoechstens so viele Stichprobenpunkte je Befund im Nachbarschaftsgraphen (Rechenzeit; Zufallsauswahl fest)
 ZERL_KASTEN_ANTEIL = 0.5 # B teilflecken() Stufe 2: Kantenzug liegt mehrheitlich (> Haelfte seiner Punkte) im geweiteten Kasten eines anderen = dasselbe Bauteil
@@ -207,6 +219,46 @@ KT_PROBE = {}          # Zaehler des letzten Laufs (Ausgabe 'kantentiefe' in abw
 KT_LETZTE = {}         # Arrays des letzten Laufs (Diagnose/Test: Ort, Gipfel, Partner je Kantenpunkt), nicht in der Ausgabe
 NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest", "kamerarest_umriss")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
 REST = {}              # nr -> stetiger Restwert je Foto (rest_je_foto in abweichungen.json), auch fuer Fotos, die das Kamera-Tor verwirft
+# RESTKARTE (09.12.2026, Finder-Luecke KET147/Methoden-Review 09.12.: Lot-Korrektur kurz_20261209_125459 = +4460 m Kante gegen die Bestenliste, Dach 753 m,
+# D1 700 m - Flecken-Summe 60,0 -> 58,8 SANK): die Schwere-Summe ist Quote x Wurzel(Fleckflaeche) ueber SCHWELLEN-Flecken (TOL_M, MIN_QUOTE, MIN_FLECK);
+# eine Stelle, die schon einen Fleck hat (Dach 'versetzt' 0,43 m), wird bei mehr Abweichung nicht schwerer, verteilte Verschiebung unter TOL_M
+# bildet keinen Fleck, und oertliche Zunahme (D1 +3,9) geht im Fleck-Rauschen anderer Stellen unter (Attrappe Lot-Kippung 0,385 Grad: Summe 60,0 -> 53,6).
+# Darum je 3D-Zelle (Modelltiefe) die STETIGEN Pixelabstaende ohne Toleranz/Quote/Mindestfleck: Kanten-Chamfer beidseitig, je Pixel auf REST_KAPPE_M
+# gekappt (Abstand x Pixellaenge = m2, dazu die Kantenlaenge je Art -> mittlere Abweichung je Zelle, INTENSIV) + Silhouetten-XOR-Flaeche + Fotozahl.
+# Erste Fassung mit Kappe KAPPE_M 4 m (Summe, extensiv) war BLIND fuer die Lot-Attrappe (Summe 15013 -> 15006 m2: weniger Kantenpixel senken eine Summe,
+# ferne Texturlinien bis 4 m ueberdecken 0,1-m-Verschiebungen) -> Kappe = UI_SUCH_M (groesste gesuchte Kantenabweichung; weiter weg = 'keine Partnerkante',
+# zaehlt konstant) und gepaarter Vergleich der MITTLEREN Abweichung je Zelle: tools/restkarte_vergleich.py (auch --bezug hier) -> Flecken
+# 'rest_rueckschritt'. Gestalt kommt daraus nie (nur Urteil gegen Fotokanten).
+REST_VOX_M = BUENDEL_M  # B Zellgroesse der Restkarte = Finder-eigene 'derselbe Ort'-Naehe (0,8 m); Lot-/Rahmenwechsel < 0,15 m bleibt in der Zelle oder der Nachbarzelle
+REST_KAPPE_M = UI_SUCH_M  # B Kappe je Pixel der Restkarte = groesste gesuchte Kantenabweichung (umriss_innen-Profil); darueber = keine Partnerkante (konstanter Beitrag)
+RESTKARTE = {}         # (i, j, k) -> [fehlt_m2, fehlt_len_m, zuviel_m2, zuviel_len_m, umriss_m2, n_fotos] ueber alle gemessenen Fotos (auch Kamera-Tor-verworfene, wie REST)
+REST_VERSATZ = np.zeros(3, np.float32)   # Mesh-Rahmen -> Modellrahmen (rv + vs), in main gesetzt
+REST_SPALTEN = ("fehlt_m2", "fehlt_len_m", "zuviel_m2", "zuviel_len_m", "umriss_m2", "n_fotos")
+
+
+def restkarte_beitrag(P, wert_m2, spalte, laenge_m=None, beruehrt=None):
+    """Stetige Pixelbeitraege (m2) an 3D-Punkten P (Mesh-Rahmen) in Spalte 'spalte' der Restkarte, Kantenlaenge (m) in die Folgespalte;
+    beruehrt = Zellen dieses Fotos (fuer n_fotos)."""
+    if P is None or len(P) == 0: return
+    P = np.asarray(P, np.float64) - REST_VERSATZ; ok = np.isfinite(P).all(1)
+    if not ok.any(): return
+    ijk = np.floor(P[ok] / REST_VOX_M).astype(np.int64); u, inv = np.unique(ijk, axis=0, return_inverse=True); inv = inv.ravel()
+    s = np.bincount(inv, weights=np.asarray(wert_m2, np.float64)[ok], minlength=len(u))
+    lz = np.bincount(inv, weights=np.asarray(laenge_m, np.float64)[ok], minlength=len(u)) if laenge_m is not None else None
+    for n, key in enumerate(map(tuple, u.tolist())):
+        z = RESTKARTE.get(key)
+        if z is None: z = RESTKARTE[key] = [0.0, 0.0, 0.0, 0.0, 0.0, 0]
+        z[spalte] += float(s[n])
+        if lz is not None: z[spalte + 1] += float(lz[n])
+        if beruehrt is not None: beruehrt.add(key)
+
+
+def restkarte_ausgabe():
+    """abweichungen.json 'restkarte': Zellen [i, j, k, fehlt_m2, fehlt_len_m, zuviel_m2, zuviel_len_m, umriss_m2, n_fotos] + Summen."""
+    zellen = [list(k) + [round(v[0], 4), round(v[1], 3), round(v[2], 4), round(v[3], 3), round(v[4], 4), int(v[5])] for k, v in sorted(RESTKARTE.items())]
+    summe = {s: round(float(sum(v[i] for v in RESTKARTE.values())), 3) for i, s in enumerate(REST_SPALTEN[:5])}
+    mittel = {a: round(summe[a + "_m2"] / summe[a + "_len_m"], 4) if summe[a + "_len_m"] > 0 else None for a in ("fehlt", "zuviel")}
+    return dict(vox_m=REST_VOX_M, spalten=["i", "j", "k"] + list(REST_SPALTEN), kappe_m=REST_KAPPE_M, zellen=zellen, summe=summe, mittel_m=mittel)
 ZEITV = []             # zeitveraenderliche Teile (elemente.json 'zeitveraenderlich.teile', Kapseln im Rahmen des verschobenen Modells), in main gesetzt
 ZEITV_PX = {}          # Element -> {Foto: maskierte Modellpixel} (Ausgabe 'zeitveraenderlich', nie still)
 ZEITV_VORFILTER = os.environ.get("RCPARK_ZEITV_VORFILTER", "1") != "0"   # 07.12.2026 Laufzeit: Achsenkasten je Kapsel vor der Abstandsrechnung (bitgleich)
@@ -765,12 +817,15 @@ def himmel_veto(sky, seg, segnamen):
     return (sky if sky.mean() >= 0.005 else None), int(veto.sum())
 
 
-def innen_probe(befunde, infos, ray, versatz):
+def innen_probe(befunde, infos, ray, versatz, grundriss=None):
     """INNEN-KENNUNG (06.12.2026, Befund BL15): ein Fleck in einer Durchfahrt/Laube/Durchgang trug den Namen der Aussenseite, in deren Richtung er von der
     Modellmitte liegt. Generisch ohne Zonen/Bauteile: je Befund bis 12 Fleckpunkte, jeder um INNEN_VOR_M zur eigenen Kamera versetzt (freier Raum vor der
     gesehenen Flaeche); Strahlen ans Modell: nach oben UND in mindestens einem Paar entgegengesetzter waagrechter Richtungen (8 Richtungen) ein Treffer
     weiter als INNEN_VOR_M -> Punkt ist ueberdeckt und beidseitig umschlossen = innen. Mehrheit der Punkte innen -> seite 'Innen' (seite_aussen bleibt).
-    Ueberhang an der Fassade (Traufe, Erker, Galerie): oben + Wand, aber nach aussen frei -> nicht innen. versatz = Modellrahmen -> Render-Rahmen."""
+    Ueberhang an der Fassade (Traufe, Erker, Galerie): oben + Wand, aber nach aussen frei -> nicht innen. versatz = Modellrahmen -> Render-Rahmen.
+    09.12.2026 (S3, Flecken kurz_20261209_154955 #1/#2/#5: Nord-Galerie hiess 'Innen' - Vordach oben, Galerie-Stirnwaende links/rechts = 'beidseitig
+    umschlossen'): mit grundriss (konvexe Huelle xy, Modellrahmen) zaehlt ein Punkt nur als innen, wenn er zusaetzlich >= INNEN_TIEFE_REL x Inkreisradius
+    der Huelle waagrecht innerhalb liegt (Durchfahrt mitten im Turm, nicht die Laube/Galerie vor der Fassade)."""
     W8 = np.array([[math.cos(a), math.sin(a), 0.0] for a in np.arange(8) * math.pi / 4])
     dirs = np.vstack([[0.0, 0.0, 1.0], W8])
     for b in befunde:
@@ -781,7 +836,14 @@ def innen_probe(befunde, infos, ray, versatz):
             C = -inf["R"].T @ inf["t"]; p = np.median(x["P"], 0); d = C - p; nd = np.linalg.norm(d)
             if nd > 1e-6: P.append(p + INNEN_VOR_M * d / nd)
         if not P: continue
-        P = np.asarray(P[:12], float) + versatz
+        P = np.asarray(P[:12], float); tief = None
+        if grundriss is not None:
+            hu = np.asarray(grundriss, np.float32).reshape(-1, 1, 2)
+            lo_, hi_ = hu.reshape(-1, 2).min(0), hu.reshape(-1, 2).max(0)                  # Inkreisradius der Huelle (Raster 0,25 m)
+            gx, gy = np.meshgrid(np.arange(lo_[0], hi_[0], 0.25), np.arange(lo_[1], hi_[1], 0.25))
+            r_in = max(1e-6, max(cv2.pointPolygonTest(hu, (float(x_), float(y_)), True) for x_, y_ in zip(gx.ravel(), gy.ravel())))
+            tief = np.array([cv2.pointPolygonTest(hu, (float(p_[0]), float(p_[1])), True) for p_ in P]) / r_in
+        P = P + versatz
         O = np.repeat(P, len(dirs), 0); D = np.tile(dirs, (len(P), 1))
         loc, ir, _ = ray.intersects_location(O, D, multiple_hits=True)
         tr = np.zeros(len(O), bool)
@@ -789,7 +851,8 @@ def innen_probe(befunde, infos, ray, versatz):
             dist = np.einsum("ij,ij->i", loc - O[ir], D[ir]); ok = dist > INNEN_VOR_M; tr[ir[ok]] = True
         tr = tr.reshape(len(P), len(dirs)); oben = tr[:, 0]; w = tr[:, 1:]
         innen = oben & (w[:, :4] & w[:, 4:]).any(1)
-        b["innen_probe"] = dict(punkte=int(len(P)), innen=int(innen.sum()))
+        if tief is not None: innen_alt = int(innen.sum()); innen &= tief >= INNEN_TIEFE_REL
+        b["innen_probe"] = dict(punkte=int(len(P)), innen=int(innen.sum()), **({"umschlossen": innen_alt, "tiefe_rel": round(float(np.median(tief)), 2)} if tief is not None else {}))
         if innen.sum() * 2 > len(P):
             b["seite_aussen"] = b["seite"]; b["seite"] = "Innen"
     return befunde
@@ -896,6 +959,45 @@ def umriss_tiefen_veto(fu, zf, zvoll):
 
 
 # ---------------------------------------------------------------- Messung je Foto
+def nachbarn_laden(obj, quelle=None):
+    """NACHBAR-VERDECKER (09.12.2026, Finder-Fleck kurz_20261209_142513 #1/#2 'versetzt' Nord-Galerie): Kameras weit oben in der Strassenzeile sehen den
+    Vorbau zum Teil HINTER den Nachbarhaeusern der Zeile; die objekteigene Fotowolke (VERD) kennt diese Haeuser nicht (0-3 Punkte je m2 im Grundriss davor),
+    also zaehlten ihre Traufen, Fallrohre und Fachwerkkanten als fehlt_kante AUF dem Modell (commons_orig2__015: Turm zu 98 % hinter Haeusern, trotzdem gemessen).
+    Verdecker = die anderen LoD2-Gebaeude im Umkreis (fassade_ortho.nachbarn_netz, dieselbe Quelle wie die Wandbild-Entzerrung) - NUR Sichtbarkeit:
+    ein Modellpixel hinter einem Nachbarn zaehlt nicht, die Form des Modells kommt nie daher. quelle: None = objekt.json 'lod2', Pfad = Netz im Modellrahmen (m),
+    'aus' = keiner. -> (trimesh oder None, beschreibung); ohne Nachbarn mit Grund (nie still)."""
+    if quelle == "aus": return None, "aus (--nachbarn aus)"
+    if quelle:
+        import trimesh
+        m = trimesh.load(quelle, force="mesh"); return (m, f"Netz {quelle}") if len(m.faces) else (None, f"Netz {quelle} leer")
+    l2 = obj.get("lod2") or {}
+    if not (l2.get("gml") and l2.get("id") and obj.get("rahmen")): return None, "kein LoD2 in objekt.json (lod2.gml/id, rahmen) - Nachbar-Verdeckung nicht geprueft"
+    if not os.path.exists(l2["gml"]): return None, f"LoD2-Datei fehlt: {l2['gml']} - Nachbar-Verdeckung nicht geprueft"
+    import fassade_ortho as FO
+    nb, ng = FO.nachbarn_netz(obj)
+    return (nb, f"LoD2-Nachbarn {ng} Gebaeude ({os.path.basename(l2['gml'])})") if nb is not None else (None, "LoD2 ohne Nachbargebaeude im Umkreis")
+
+
+def nachbar_maske(cam, P0, hit, depth, zvoll):
+    """Modellpixel, vor denen ein Nachbargebaeude (NACHBAR) mehr als NACHBAR_BAND_M naeher steht, plus Saum NACHBAR_RAND_M (in Pixeln an der Modelltiefe).
+    Neben dem Modell (zvoll = Tiefe des naechsten Modellpixels) ebenso, aber NUR wenn der Nachbar DAVOR steht: was dort in Modelltiefe fehlen koennte, waere
+    hinter ihm unsichtbar; steht er dahinter, kann das Foto dort einen fehlenden eigenen Teil zeigen (LoD2 ist kein Beleg, was davor ist) -> bleibt gemessen.
+    KAMERA UNTER EINEM LoD2-DACH (senkrechter Strahl nach oben trifft einen Nachbarn): das Foto wurde dort aufgenommen, wo LoD2 ein Haus hat - LoD2
+    oder Pose stimmt hier nicht, die Verdeckung waere erfunden (Lauf eckq_finder_1209: Video LMS3Va6psfY vf_002-017, od_03, commons_054 -> bis 735 000 px
+    'verdeckt', das Kamera-Tor wurde blind) -> None, gezaehlt in NACHBAR_UNTER_DACH. Foto schlaegt LoD2.
+    -> bool (H, W) oder None ohne Nachbar-Verdecker."""
+    if NACHBAR is None: return None
+    C = -np.asarray(cam["R"], float).T @ np.asarray(cam["k"]["t"], float)
+    if len(NACHBAR["ray"].intersects_location([C], [np.eye(3)[2]])[0]):                        # senkrecht nach oben
+        NACHBAR_UNTER_DACH.add(cam["nr"]); return None
+    hn, dn = rendern(cam, NACHBAR["ray"], NACHBAR["mesh"], P0)[:2]
+    dn_ = np.nan_to_num(dn, nan=np.inf)
+    vd = hn & (dn_ < np.where(hit, np.nan_to_num(depth, nan=-np.inf), zvoll) - NACHBAR_BAND_M)
+    if not vd.any(): return vd
+    r = int(np.clip(round(NACHBAR_RAND_M * P0["f"] / float(np.median(zvoll[vd]))), 1, 40))
+    return cv2.dilate(vd.astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8)).astype(bool)
+
+
 def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     im, P0 = foto_arbeit(cam, breite)
     if im is None: return None, "Foto nicht lesbar"
@@ -938,7 +1040,16 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         # Lauf 1130h: vorderste Wolkentiefe je Zelle liegt fast ueberall 0,2-1 m vor dem Modell (Zell-Minimum, Rauschen) -> RELATIV zum Median des Fotos
         if np.isfinite(wd).sum() > 500: wd -= np.nanmedian(wd)
     else: wd = zf = None
-    seg_sky = np.isin(seg, [k for k, v in segnamen.items() if v == "sky"]) if seg is not None else None
+    seg_sky =np.isin(seg, [k for k, v in segnamen.items() if v == "sky"]) if seg is not None else None
+    nbm = nachbar_maske(cam, P0, hit, depth, zvoll)                                         # 09.12.: Nachbarhaeuser (LoD2) vor dem Modell - nur Sicht, nie Form
+    if nbm is not None:
+        # FOTO SCHLAEGT LoD2: wo das Foto Himmel zeigt, steht kein Haus davor (Kamera im/hinter einem LoD2-Bau oder Pose falsch, Video LMS3Va6psfY
+        # vf_002-017: LoD2 deckte ~300 000 px, das Kamera-Tor (Modell auf Himmel) wurde dadurch blind und liess die Fehlpose durch)
+        hm = sky if sky is not None else seg_sky
+        if hm is not None and seg_sky is not None: hm = hm | seg_sky
+        widerspruch = int((nbm & hm & hit).sum()) if hm is not None else 0       # nur auf dem Modell: Modell auf Foto-Himmel, LoD2 sagt verdeckt
+        if hm is not None: nbm = nbm & ~hm
+        NACHBAR_PX[cam["nr"]] = int((nbm & hit).sum()); NACHBAR_HIMMEL_PX[cam["nr"]] = widerspruch; stoer = stoer | nbm
     if sky is not None or seg_sky is not None: stoer = stoer | kabel_maske(gray, sky, seg_sky)   # Oberleitungen (Stichprobe 30.11.; unterer Himmel auto12050603#1)
     if ZEITV:   # 06.12. zeitveraenderliche Teile (Fleck auto12051636#2: Zeiger) - Stellung im Foto = Aufnahmezeit, kein Formfehler; Zaehlung in ZEITV_PX
         stoer = stoer | cv2.dilate(zeitv_maske(P3, hit, cam["nr"]).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
@@ -968,6 +1079,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     nah = cv2.dilate(sicht.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~stoer & ~rand
     if sky is not None: nah &= ~sky
     cf = cz = None; kf = None                                                              # Restwert-Komponenten, Kamera-Tor-Grund
+    rk_ber = set()                                                                         # Restkarten-Zellen dieses Fotos (n_fotos)
     lin, lang = linien(gray, lpx, nah)
     lin &= nah
     if FLAECHE: abd["q"] = flaechen_helligkeit(im, hit, nrm, mew, gem_)[::s_, ::s_][sub].astype(np.float16)   # ohne Modellkanten (s. Docstring)
@@ -975,6 +1087,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     if len(ly):
         bl = (lang[ly, lx] // 22.5).astype(np.int32) % 8; d = dt_gerichtet(ly, lx, bl, dtm)
         cf = float(np.mean(np.minimum(d * mpp[ly, lx], KAPPE_M)))
+        restkarte_beitrag(P3[ly, lx], np.minimum(d * mpp[ly, lx], REST_KAPPE_M) * mpp[ly, lx], 0, laenge_m=mpp[ly, lx], beruehrt=rk_ber)
         bad = d > tol_px[ly, lx]; erg["fehlt_kante"][ly[bad], lx[bad]] = True; wert[ly[bad], lx[bad]] = np.minimum(d[bad], 3 * tol_px[ly[bad], lx[bad]]) * mpp[ly[bad], lx[bad]]
         erg["fehlt_kante"] = lange_teile(erg["fehlt_kante"], 0.5 * lpx)
     # (2) zuviel_kante: lange Modellkanten ohne richtungsgleiche Fotokante (Umriss gegen Himmel macht (3))
@@ -985,6 +1098,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     if len(my):
         bm = (rme[my, mx] // 22.5).astype(np.int32) % 8; d = dt_gerichtet(my, mx, bm, dtf)
         cz = float(np.mean(np.minimum(d * mpp[my, mx], KAPPE_M)))
+        restkarte_beitrag(P3[my, mx], np.minimum(d * mpp[my, mx], REST_KAPPE_M) * mpp[my, mx], 2, laenge_m=mpp[my, mx], beruehrt=rk_ber)
         bad = d > tol_px[my, mx]; erg["zuviel_kante"][my[bad], mx[bad]] = True; wert[my[bad], mx[bad]] = np.minimum(d[bad], 3 * tol_px[my[bad], mx[bad]]) * mpp[my[bad], mx[bad]]
         erg["zuviel_kante"] = lange_teile(erg["zuviel_kante"], 0.5 * lpx)
         # KAMERA-TOR: passt die Kamera ueberhaupt? Median-Abstand ALLER langen Modellkanten zur naechsten richtungsgleichen Fotokante (m). Ein falsch
@@ -1061,11 +1175,15 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         fu_roh = int(fu.sum())
         a2 = mpp * mpp; umr = ms & ~rand & cv2.dilate((sky & ~hit).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
         lu = float(mpp[umr].sum())
-        xor_m = (min(KAPPE_M, float(a2[hit & sky & ~rand].sum() + a2[umriss_tiefen_veto(fu_alle, zf, zvoll)[0]].sum()) / lu) if lu > 1.0 else None)
+        fu_v = umriss_tiefen_veto(fu_alle, zf, zvoll)[0]; zu_x = hit & sky & ~rand
+        xor_m = (min(KAPPE_M, float(a2[zu_x].sum() + a2[fu_v].sum()) / lu) if lu > 1.0 else None)
+        if lu > 1.0:   # Restkarte: Silhouetten-XOR-Flaeche am Ort (Modell im Himmel / Bauwerk ohne Modell an der Tiefe des naechsten Modellpixels)
+            xy = zu_x | fu_v; restkarte_beitrag(P3[xy], a2[xy], 4, beruehrt=rk_ber)
         fu, fu_fremd = umriss_tiefen_veto(fu, zf, zvoll)
         fu = cv2.morphologyEx(fu.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
         erg["fehlt_umriss"] = fu; wert[fu] = d_[fu] * mpp[fu]
     else: fu_roh = fu_fremd = xor_m = None
+    for key in rk_ber: RESTKARTE[key][5] += 1
     teile = dict(chamfer_fehlt_m=cf, chamfer_zuviel_m=cz, umriss_xor_m=xor_m)
     REST[cam["nr"]] = dict(rest_m=rest_wert(teile), **{k: (round(v, 4) if v is not None else None) for k, v in teile.items()}, kamera_tor=kf, himmel_veto_px=veto_px)
     if kf: return None, kf
@@ -2104,6 +2222,8 @@ def bauteil_beschriftung(befunde, abd):
     for b in befunde:
         if b.get("art") == "ungeprueft": continue
         L_ = sorted(je_b.get(b["id"], [])); el_ = [e_ for _, _, e_ in L_]
+        if b.get("bauteil_quelle") == "id_render":                                         # 09.12. S3: Element-ID-Render gilt, Kasten nur Vergleich
+            b["bauteil_lage"] = el_[0] if el_ else None; continue
         b["bauteil"] = el_[0] if el_ else None; b["bauteile"] = el_[:4]
         if not el_: b["bauteil_vermerk"] = "kein Bauteil (Formauftrag aus triangulierten Fotokanten)"
         elif L_[0][0]: b["bauteil_vermerk"] = "nur Grundriss-Scheibe (Element ohne Lage im Grundriss) - Bauteil unsicher, Lage aus der Befundmitte"
@@ -2154,6 +2274,68 @@ def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
     return out
 
 
+def element_ids_laden(stl, mesh, eo, konv, schritte=None, fassaden_json=None):
+    """ELEMENT-ID JE DREIECK (09.12.2026, S3): Bauschritte des Generators (<stl>.schritte.npz, tools/element_ids.py) -> je Dreieck des geladenen STL
+    (Reihenfolge wie mesh, Rahmen STL in m) Element-Index in elemente.json + Normalenseite. Ohne Datei / unpassend: bericht mit Grund, Beschriftung
+    bleibt beim Zonen-Kasten (bauteil_beschriftung) - nie still."""
+    import element_ids as EI
+    p = None if schritte == "aus" else (schritte or EI.sidecar(stl)); r = dict(el=None, seite=None, elemente=None, bericht=dict(quelle=p, aktiv=False))
+    if not p or not os.path.exists(p): r["bericht"]["grund"] = "keine Bauschritte <stl>.schritte.npz (Generator ohne element_ids) - Bauteil aus Zonen-Kasten"; print("  ELEMENT-ID: " + r["bericht"]["grund"], flush=True); return r
+    try:
+        E = json.load(open(os.path.join(eo, "elemente.json"))); sch = EI.laden(p)
+        mx = max([max(g) for g in sch["gruppen"] if g] or [-1])
+        if mx >= len(E): raise ValueError(f"Bauschritte nennen Element {mx}, elemente.json hat {len(E)} (anderer Bau)")
+        fas = None
+        try: fas = json.load(open(fassaden_json)).get("fassaden") if fassaden_json and os.path.exists(fassaden_json) else None
+        except Exception: fas = None
+        zon = {}
+        try:                                                                                 # Zonen nur fuer die Wahl INNERHALB eines Bauschritts (z. B. Laterne / Zeltdach)
+            import endmodell_tor as ET
+            b_ = mesh.bounds; Z = ET.zonen_ableiten(eo, os.path.dirname(os.path.dirname(fassaden_json)) if fassaden_json else None, (b_[0, 0], b_[0, 1], b_[1, 0], b_[1, 1]), float(b_[1, 2]))
+            for nm_, z_ in Z.items():
+                m_ = re.match(r"elemente\.json#(\d+)", str(z_.get("herkunft") or ""))
+                if m_: zon[int(m_.group(1))] = (lambda g: (lambda C: in_geo(np.asarray(C, float), g, rand=0.25)))(z_["geo"])
+        except Exception as ex: print(f"  ELEMENT-ID: Zonen fuer die Wahl im Schritt nicht moeglich ({ex!r}) - erstes Element des Schritts", flush=True)
+        t0 = time.time(); schritt, el, seite = EI.flaechen_ids(mesh, sch, E, konv, fas, zon)
+        r.update(el=el, seite=seite, elemente=E)
+        r["bericht"].update(aktiv=True, fassaden=len(fas or []), zonen_wahl=len(zon), schritte=len(sch["netze"]), dreiecke=int(len(el)), ohne_element=int((el < 0).sum()), elemente=int(len(np.unique(el[el >= 0]))), s=round(time.time() - t0, 1))
+        print(f"  ELEMENT-ID: {len(sch['netze'])} Bauschritte, {len(np.unique(el[el >= 0]))} Elemente auf {len(el)} Dreiecken ({(el < 0).sum()} ohne), {time.time() - t0:.0f} s", flush=True)
+    except Exception as ex:
+        r["bericht"]["grund"] = f"Bauschritte nicht nutzbar: {ex!r}"; print("  ELEMENT-ID: " + r["bericht"]["grund"], flush=True)
+    return r
+
+
+def id_zuordnung(befunde, IDS, mesh, versatz):
+    """Bauteil + Seite je Befund aus dem Element-ID-Render (09.12.2026, S3): Fleckpixel -> Dreieck -> Element (Mehrheit), Seite aus der Normalen der
+    getroffenen Dreiecke (seite_normale, Mehrheit der waagrechten Normalen); die Lage-Seite bleibt als seite_lage. Ohne IDs: nichts (Kasten-Beschriftung)."""
+    if IDS.get("el") is None: return 0
+    import element_ids as EI
+    mr = mesh.copy(); mr.apply_translation(-np.asarray(versatz, float))                       # Modellrahmen der Fleckpunkte, gleiche Dreiecksreihenfolge
+    n = EI.befund_bauteil(befunde, mr, IDS["el"], IDS["elemente"], IDS["seite"])
+    for b in befunde:
+        if b.get("seite_normale"):
+            b["seite_lage"] = b["seite"]; b["seite"] = b["seite_normale"]
+    print(f"  ELEMENT-ID: {n} Befunde per Fleckpixel beschriftet", flush=True)
+    return n
+
+
+def bild_klasse(b):
+    """KLASSE je Befund (09.12.2026, S3): was die Fotos/SfM ueber die Ursache belegen - 'fremdobjekt' (Nachbarhaus/fremder Umriss, Einblendung,
+    Stoerer-Mehrheit in den Fleckpixeln), 'malerei' (Farbkante ohne Tiefe belegt, Gemaelde/Plakat-Mehrheit), 'ungeprueft', sonst 'modell'.
+    Nur Kennzeichnung, Schwere/Art unveraendert (Konvergenz-Messgroesse bleibt). Wolke nie als Gestalt."""
+    art = b.get("art")
+    if art == "ungeprueft": return "ungeprueft", b.get("grund")
+    if art == "fremd_umriss" or b.get("fremd"): return "fremdobjekt", "fremd_probe: Umriss ausserhalb des Grundrisses (Nachbarbau)"
+    if art == "bildfest": return "fremdobjekt", "bildfest: Einblendung an fester Bildstelle (Video)"
+    if art == "farbkante_flach" or b.get("farbkante") == "belegt": return "malerei", "farb_probe: Fotokante ohne Tiefe (Parallaxe 0) belegt"
+    fk = b.get("foto_klassen") or {}
+    st = {k: float(v) for k, v in fk.items() if k in STOER}
+    if sum(st.values()) >= 0.5:
+        bild = sum(v for k, v in st.items() if k in ("painting", "poster", "bulletin board", "trade name"))
+        return ("malerei", f"foto_klassen Bild {bild:.2f}") if bild * 2 >= sum(st.values()) else ("fremdobjekt", "foto_klassen Stoerer " + ", ".join(f"{k} {v:.2f}" for k, v in sorted(st.items(), key=lambda kv: -kv[1])[:3]))
+    return "modell", None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("objekt"); ap.add_argument("--stl", required=True); ap.add_argument("--name", default="modell"); ap.add_argument("--aus", required=True)
@@ -2172,8 +2354,14 @@ def main(argv=None):
                     "am Schwabentor 05.12. 30 Befunde, 6 gesichtet: 2 echt (Torbogen im Modell zu), 3 Schein (Putz/Stein-Grenze, Verdecker), 1 unklar")
     ap.add_argument("--ohne_bogen_umriss", action="store_true", help="Finder-Arten fehlt_bogen (gekruemmte Fotokanten) und umriss_innen (Verdeckungsumriss "
                     "gegen Fotostrukturkanten, 06.12. AF2) aus - nur fuer den Vergleich mit dem alten Messgeraet")
+    ap.add_argument("--nachbarn", help="Nachbar-Verdecker (nur Sicht, 09.12.): Standard = LoD2-Nachbargebaeude aus objekt.json 'lod2'; Pfad = Netz im Modellrahmen (m); "
+                    "'aus' = keiner (alter Stand / Vergleich)")
+    ap.add_argument("--schritte", help="Bauschritte des Generators (tools/element_ids.py) fuer die Element-ID je Dreieck; Standard <stl>.schritte.npz; 'aus' = "
+                    "Bauteil aus Zonen-Kasten (alter Stand)")
     ap.add_argument("--ohne_kantentiefe", action="store_true", help="Finder-Art kantentiefe (Tiefen-Sweep der Fotokanten gegen glatte Modellflaechen, 06.12.) "
                     "aus - nur fuer den Vergleich mit dem alten Messgeraet")
+    ap.add_argument("--bezug", help="abweichungen.json eines Bezugslaufs (Vorlauf/bester Stand, gleicher Fotosatz, mit 'restkarte'): Restkarten gepaart je Zelle "
+                    "vergleichen -> Befunde 'rest_rueckschritt' (tools/restkarte_vergleich.py); Rauschband aus tools/restkarte_rauschen.json")
     a = ap.parse_args(argv)
     global FLAECHE, KANTENTIEFE, BOGEN_UMRISS
     FLAECHE = bool(a.flaeche); KANTENTIEFE = not a.ohne_kantentiefe; BOGEN_UMRISS = not a.ohne_bogen_umriss
@@ -2185,6 +2373,8 @@ def main(argv=None):
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))
     konv = {k: v for k, v in (obj.get("seiten_konvention") or {}).items() if k in ("+x", "-x", "+y", "-y")}
     mesh = FK.stl_laden(a.stl, obj.get("stl_massstab", 87) / 1000.0)
+    IDS = element_ids_laden(a.stl, mesh, od if a.elemente is None else a.elemente, konv, a.schritte,
+                            os.path.join(a.daten or os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(od)), "fassade", "fassaden.json"))      # 09.12. S3: Element-ID je Dreieck (Bauschritte des Generators)
     zonen_off = np.zeros(3)                                                                  # Finder-Rahmen -> STL-Meterrahmen der elemente.json-Zonen
     if obj.get("zentrierung", "huelle") == "huelle":
         c = mesh.bounds.mean(0); zonen_off = np.array([c[0], c[1], mesh.bounds[0, 2]]); mesh.apply_translation(-zonen_off)
@@ -2217,6 +2407,13 @@ def main(argv=None):
         subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fotokanten_tor.py"), "--nur_himmel", lst, hd], check=False); os.remove(lst)
     rv = np.asarray(kams[0]["k"].get("rahmen_verschiebung") or [0, 0, 0], float); vs = np.asarray([float(x) for x in a.verschieben.split(",")])
     mesh.apply_translation(rv + vs); ray = RayMeshIntersector(mesh)
+    global NACHBAR
+    NACHBAR = None; NACHBAR_PX.clear(); NACHBAR_HIMMEL_PX.clear(); NACHBAR_UNTER_DACH.clear()
+    nb_, nb_txt = nachbarn_laden(obj, a.nachbarn)
+    if nb_ is not None:                                                                      # Nachbarn stehen fest in der Welt: Kamerarahmen ja, Nullkontroll-Verschiebung nein
+        nb_.apply_translation(rv); NACHBAR = dict(mesh=nb_, ray=RayMeshIntersector(nb_), quelle=nb_txt)
+    print(f"  Nachbar-Verdecker: {nb_txt}", flush=True)
+    RESTKARTE.clear(); REST_VERSATZ[:] = (rv + vs).astype(np.float32)
     ZEITV[:] = zeitv_laden(od if a.elemente is None else a.elemente, rv + vs - zonen_off); ZEITV_PX.clear()   # Teile wandern mit dem Modell (auch Nullkontrolle)
     if ZEITV: print(f"  zeitveraenderlich (elemente.json): {len(ZEITV)} Teile aus {len({z_['element'] for z_ in ZEITV})} Elementen - dort misst der Finder nicht", flush=True)
     rw = obj.get("rahmen_wand") or {}
@@ -2245,7 +2442,8 @@ def main(argv=None):
     for inf in infos.values(): inf["t"] = inf["t"] + inf["R"] @ inf.pop("t_rahmen")   # Kamera im Modellrahmen: X_c = R (X + v) + t
     bounds_m = mesh.bounds - (rv + vs)                                                       # Modellrahmen
     hv = np.asarray(mesh.vertices[:, :2], np.float32) - (rv + vs)[:2].astype(np.float32)       # Grundriss-Huelle (Modellrahmen) fuer die Fremdgebaeude-Probe
-    befunde = buendeln(alle, infos, bounds_m, cv2.convexHull(hv).reshape(-1, 2).astype(float))
+    huelle = cv2.convexHull(hv).reshape(-1, 2).astype(float)
+    befunde = buendeln(alle, infos, bounds_m, huelle)
     KT_PROBE.clear()
     if KANTENTIEFE: befunde = sorted(befunde + kantentiefe(infos, bounds_m), key=lambda b: -b["schwere"])
     if a.flaeche:
@@ -2253,7 +2451,8 @@ def main(argv=None):
         print(f"  FLAECHENPRUEFUNG: {len(fn)} Befunde flaeche_normale" + (f" (Schwelle q {fn[0]['schwelle_q']}, Rauschen {fn[0]['rauschen_q']})" if fn else ""), flush=True)
     for b in befunde:
         d = np.array(b["mitte"][:2]) - mitte; b["seite"] = FK.seite_von(d[0], d[1], konv)
-    innen_probe(befunde, infos, ray, (rv + vs).astype(float))                                  # Durchgang/Laube: seite 'Innen' statt Aussenseite
+    id_zuordnung(befunde, IDS, mesh, (rv + vs).astype(float))                                  # 09.12. S3: Bauteil + Seite aus dem Element-ID-Render der Fleckpixel
+    innen_probe(befunde, infos, ray, (rv + vs).astype(float), grundriss=huelle)                # Durchgang: seite 'Innen' (nur tief im Grundriss, nicht Galerie/Laube)
     for i, b in enumerate(befunde):
         b["id"] = i + 1
         if i < a.bilder:
@@ -2277,6 +2476,15 @@ def main(argv=None):
         print(f"  ABDECKUNG {len(abd)} Elemente: {n_b} mit Befund, {len(abd) - n_b - n_r} gemessen ohne Befund, {n_r} UNGEPRUEFT ROT", flush=True)
         for z_ in abd: print(f"    {z_['urteil'][:14]:14s} {z_['element'][:48]:48s} z {z_['z'][0]:5.1f}-{z_['z'][1]:5.1f} messen {z_['fotos_messen']:2d}/{z_['fotos_sehen']:2d} "
                              f"{z_['messflaeche_m2']:.2f} m2 K {z_['kantenpunkte']} B {z_['befunde'][:6]}", flush=True)
+    rk = restkarte_ausgabe(); rk_vergleich = None
+    if a.bezug:   # gepaarter Restkarten-Vergleich gegen den Bezugslauf -> Rueckschritt-Flecken zaehlen in der Schwere-Summe (Konvergenz-Messgroesse)
+        import restkarte_vergleich as RV
+        rk_vergleich = RV.vergleich_dateien(a.bezug, dict(restkarte=rk, rest_je_foto={k: dict(v, kam_hash=kam_hash(c["k"])) for c in kams for k, v in [(c["nr"], REST.get(c["nr"]) or {})]}))
+        for f_ in rk_vergleich["flecken"]:
+            d = np.array(f_["mitte"][:2]) - mitte
+            befunde.append(dict(f_, seite=FK.seite_von(d[0], d[1], konv), id=len(befunde) + 1))
+        print(f"  RESTKARTE gegen Bezug {a.bezug}: {rk_vergleich['text']}", flush=True)
+    for b in befunde: b["klasse"], b["klasse_grund"] = bild_klasse(b)                          # 09.12. S3: Fremdobjekt/Malerei als eigene Klasse (Schwere unveraendert)
     zaehl = {}
     for b in befunde: zaehl[b["art"]] = zaehl.get(b["art"], 0) + 1
     import hashlib
@@ -2286,13 +2494,16 @@ def main(argv=None):
         if r_.get("rest_m") is None: r_["grund"] = gruende.get(c["nr"], "kein Restwert")
         rest[c["nr"]] = r_
     out = dict(werkzeug="tools/abweichungsfinder.py", finder_version=version, stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest()[:16],
-               rest_je_foto=rest, rest_kappe_m=KAPPE_M, name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], kameras_nahsicht=nah_, fotos_gemessen=len(infos),
+               rest_je_foto=rest, rest_kappe_m=KAPPE_M, restkarte=rk, restkarte_vergleich=({k: v for k, v in rk_vergleich.items() if k != "flecken"} if rk_vergleich else None), name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], kameras_nahsicht=nah_, fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
                BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M,
                BOGEN_UMRISS=BOGEN_UMRISS, BOGEN_RES_PX=BOGEN_RES_PX, BOGEN_KNICK_GRAD=BOGEN_KNICK_GRAD, BOGEN_WINKEL_GRAD=BOGEN_WINKEL_GRAD, BOGEN_MIN_M=BOGEN_MIN_M, BOGEN_SIGMA_PX=BOGEN_SIGMA_PX, UI_SUCH_M=UI_SUCH_M, UI_GIPFEL=UI_GIPFEL, UI_KONTRAST=UI_KONTRAST),
                zeitveraenderlich=[dict(element=el_, teile=sum(z_["element"] == el_ for z_ in ZEITV), fotos=len([k_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos and v_ > 0]),
                                        px=int(sum(v_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos))) for el_ in sorted({z_["element"] for z_ in ZEITV})],
-               abdeckung=abd, kantentiefe=dict(KT_PROBE) if KANTENTIEFE else None, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()}, umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
+               element_ids=IDS["bericht"], klassen={k_: dict(n=sum(1 for b in befunde if b.get("klasse") == k_), schwere=round(sum(b["schwere"] for b in befunde if b.get("klasse") == k_), 3))
+                                                     for k_ in sorted({b.get("klasse") for b in befunde})},
+               abdeckung=abd, kantentiefe=dict(KT_PROBE) if KANTENTIEFE else None, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()},
+               nachbar_verdecker=dict(quelle=nb_txt, fotos=sum(1 for k in infos if NACHBAR_PX.get(k, 0) > 0), px_je_foto={k: NACHBAR_PX.get(k, 0) for k in infos}, himmel_widerspruch_px={k: NACHBAR_HIMMEL_PX.get(k, 0) for k in infos if NACHBAR_HIMMEL_PX.get(k, 0)}, kamera_unter_lod2_dach=sorted(NACHBAR_UNTER_DACH)), umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
                befunde=[{k: v for k, v in b.items() if not k.startswith("_")} for b in befunde])
     json.dump(out, open(os.path.join(aus, "abweichungen.json"), "w"), ensure_ascii=False, indent=1)
     print(f"ABWEICHUNGEN {a.name}: {len(befunde)} Befunde {zaehl}, {time.time() - t0:.0f} s -> {os.path.join(aus, 'abweichungen.json')}", flush=True)

@@ -4,6 +4,7 @@ Methoden: `modelle/archiv/METHODE_WAHRZEICHEN_AUS_FOTOS.md` · `METHODE_3D_AUS_A
 Methoden-Review 08.12. (zwei Laeufe, Rangliste, Erkenntnisse): [pipeline/methoden_review_20261208.md](pipeline/methoden_review_20261208.md)
 Methodenmaengel-Katalog 08.12. (62 Maengel, 30 vom Messpruefer `tools/methoden_messpruefer.py` erkannt, 10 von bestehenden Pruefungen, 22 nicht automatisch mit Grund; Rueckblick an 3 Kurzlaeufen): [pipeline/methodenmaengel_katalog.md](pipeline/methodenmaengel_katalog.md)
 Finder-Rueckblick 08.12. (5 Faelle, fester Fotosatz, Nullkontrolle 0 / 2-cm-Kontrolle 23 % neue Flecken; Rueckschritte 0/3, Gewinne 1,5/2, Treppendach Rang 84 -> 12): [pipeline/finder_rueckblick_1208.md](pipeline/finder_rueckblick_1208.md)
+Finder-Luecke KET147 09.12. (Flecken-Summe blind fuer Lot/Dach-Rueckschritt; gepaarter Restwert je Foto + Restkarte, Rauschband, STL nicht deterministisch): [pipeline/finder_restkarte_1209.md](pipeline/finder_restkarte_1209.md)
 Plan über die bekannten Befunde (06.12., Phasen 0–3, vier große Pakete): [pipeline/plan_befunde_1206.md](pipeline/plan_befunde_1206.md)
 
 ## Gilt
@@ -22,6 +23,7 @@ Plan über die bekannten Befunde (06.12., Phasen 0–3, vier große Pakete): [pi
 
 ## Versucht
 **Validierung**
+- 09.12. · Finder-Flecken-Summe als Konvergenzmass (Schwellen-Flecken, ungepaart) → ✗ nicht monoton (Lot-Attrappe 60,0 -> 53,6, Nullpaar ±3,1) · ersetzt durch gepaarten Restwert je Foto + Restkarte (`tools/restkarte_vergleich.py`), Erst-Fassung Kappe 4 m/Summe blind fuer Lot ([finder_restkarte_1209](pipeline/finder_restkarte_1209.md))
 - 04.12. · Vier Kettenstufen auf die EINE Fotowahl (`tools/fotowahl.py`), Schwabentor alt/neu (`/media/oem/rcdaten/tmp/fotowahl_alt_0412`) → ✓ nicht schlechter · oeffnung_bauart 5 → 8 Oeffnungen gemessen (f03#0 Rundbogen 9 Steine, f01#0 Stichbogen; f01#3 Phantom-"Gewaende" = Traufe weg), Dachwandbild +n scharf statt verwaschen, Vordach seitlich 0,35 statt 0,00 m (15/15 Fotos geschweift), endmodell_tor je Zone eigene Fotos (verwackelte 153336/153340 angesehen raus); offen: endmodell_tor meist weiter 'kein Urteil' (< 3 Blickrichtungen in rueckprojektion.gute_fotos), historische Fotos (commons_orig2__217/218, anderer Bauzustand) kennt keine Fotowahl
 - 28.11. · Zweige nie in main (merge-1128 171 Commits neben main, Kette 1128e/f aus main ohne ihn, 2 h; schon 27.11. Kette 1127b gleich; ~100 ungemergte Zweige, ~93 nur lokal) → ✓ Sperre gebaut · `tools/kette_codestand.py` (Git-Stempel + Abbruch ohne Integrationszweig), `tools/zweige_inventur.py` (rc 3), `tools/zweige_sichern.sh`, bestand_tor `code_hinweis` · Lehre: "Merge offen (Hauptagent)" ist kein Zustand - Integrationszweig in `tools/integrationszweige.txt`, Inventur nach jeder Agentenrunde [Unterast pipeline/zweige_bewusst.md]
 - 28.10. · programmatische Metriken (Kante/FFT/Blob) für Anzahl/Form → ✗ versagen · Anzahl per Vision-Juror-Ensemble; programmatisch nur Orientierungs-Gate

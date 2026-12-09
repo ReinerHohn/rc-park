@@ -1,0 +1,28 @@
+{
+ "restkarte": {
+  "zelle_m2": 4.73,
+  "fleck_m2": 4.73,
+  "summe_m2": 6.159,
+  "rest_m": 0.0312,
+  "faktor": 1.5,
+  "paare": [
+   {
+    "zelle_m2": 0.0,
+    "summe_m2": 0.0,
+    "rest_m": 0.0
+   },
+   {
+    "zelle_m2": 3.153,
+    "summe_m2": 4.106,
+    "rest_m": 0.0208
+   }
+  ],
+  "herleitung": "max ueber gleichwertige Laufpaare (Nullkontrolle) x BAND_FAKTOR; Fleck-Schwelle = Zellschwelle (ein Rauschfleck ist hoechstens eine Kastensumme)",
+  "quellen": [
+   "/media/oem/rcdaten/tmp/restkarte_1209/voll/w121041/abweichungen.json",
+   "/media/oem/rcdaten/tmp/restkarte_1209/voll3/121041/abweichungen.json",
+   "/media/oem/rcdaten/tmp/restkarte_1209/voll/w121041/abweichungen.json",
+   "/media/oem/rcdaten/tmp/restkarte_1209/voll3/154955/abweichungen.json"
+  ]
+ }
+}

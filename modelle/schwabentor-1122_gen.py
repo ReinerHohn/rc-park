@@ -7,7 +7,11 @@ from dach_bauen import gebaeude_aus_lod2, seiten_aus_rahmen
 SCALE = float(os.environ.get("SCALE", "87")); K = 1000.0 / SCALE
 OUT = os.path.join(HERE, "stl", "schwabentor-1122_1-{SCALE:.0f}.stl".format(SCALE=SCALE))
 ELEMENTE = []
-def beleg(seite, element, quelle, **masse): ELEMENTE.append(dict(seite=seite, element=element, quelle=quelle, **masse))
+from element_ids import Schritte                  # 09.12.2026 (S3): Bauschritte mitschreiben -> <stl>.schritte.npz = Element-ID je Dreieck fuer den Abweichungsfinder (Form unveraendert)
+SCHRITTE = Schritte.aus_umgebung()
+def beleg(seite, element, quelle, **masse):
+    if SCHRITTE is not None: SCHRITTE.merken(globals().get("koerper"), len(ELEMENTE))
+    ELEMENTE.append(dict(seite=seite, element=element, quelle=quelle, **masse))
 OBJ = os.path.join(HERE, "schwabentor-1122", "objekt.json"); obj = json.load(open(OBJ))
 SEITEN = seiten_aus_rahmen(obj)
 if obj.get("lod2", {}).get("id"):                    # Standard: LoD2-Grundriss + DOM1-Dach (dach.json, Nullstart-Schritt 'dach') - tools/dach_bauen.py
@@ -94,5 +98,6 @@ else:
     model = M.cube((8.0, 8.0, H)).translate((-4.0, -4.0, 0.0)).scale((K, K, K))
 from bauteile import stl_schreiben          # verschweisst Ecken, entfernt Lappen und Kruemel (16.11.2026: die Vorlage schrieb selbst und liess Zwei-Flaechen-Kruemel als Einzelkoerper stehen)
 stl_schreiben(model, OUT, b"schwabentor-1122")
+if SCHRITTE is not None and obj.get("lod2", {}).get("id"): print("  Bauschritte:", len(SCHRITTE.netze) + 1, "->", SCHRITTE.schreiben(OUT + ".schritte.npz", koerper))
 json.dump([dict(e, seite_name=SEITEN.get(e["seite"], e["seite"])) for e in ELEMENTE], open(os.path.join(HERE, "schwabentor-1122", "elemente.json"), "w"), indent=1, ensure_ascii=False)
 print("->", OUT)
