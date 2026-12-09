@@ -87,8 +87,19 @@ pruef(r6["flecken"] == [] and len(r6["besser"]) == 1 and r6["urteil"] == "besser
 # (7) KEIN URTEIL laut: Fotosatz ungepaart (Foto weg = Restkarte kleiner = Scheinfortschritt), Restkarte fehlt
 r7 = RV.vergleich(lauf(basis), lauf(basis, fotos=("a", "b")), band)
 pruef(r7["urteil"] is None and "Fotosatz" in r7["text"], f"ungepaarter Fotosatz -> KEIN URTEIL ({r7['text'][:70]})")
-r7b = RV.vergleich(dict(rest_je_foto={}), lauf(basis), band)
-pruef(r7b["urteil"] is None and "Restkarte fehlt" in r7b["text"], f"Bezug ohne Restkarte (alter Finder) -> KEIN URTEIL ({r7b['text'][:60]})")
+r7b = RV.vergleich(dict(rest_je_foto=lauf(basis)["rest_je_foto"]), lauf(basis), band)
+pruef(r7b["flecken"] == [] and "NICHT VERORTET" in r7b["text"] and "Restkarte fehlt" in r7b["text"] and r7b["urteil"] == "gleich",
+      f"Bezug ohne Restkarte (alter Finder) -> nur Foto-Urteil, laut NICHT VERORTET ({r7b['text'][:90]})")
+r7c = RV.vergleich(dict(rest_je_foto={}), lauf(basis), band)
+pruef(r7c["urteil"] is None, f"Bezug ohne Fotos -> KEIN URTEIL ({r7c['text'][:60]})")
+# (7d) VERTEILTER Rueckschritt ohne oertliche Haeufung (Lot-Klasse): 40 Fotos je +0,01 m Restwert, Restkarte gleich -> Foto-Vergleich 'schlechter';
+#      Gegenprobe: 40 Fotos +-0,01 abwechselnd (Rauschen) -> gleich
+fo = tuple(f"f{i:02d}" for i in range(40))
+la = lauf(basis, fotos=fo); lb = lauf(basis, fotos=fo); lc = lauf(basis, fotos=fo)
+for i, f in enumerate(fo): lb["rest_je_foto"][f]["rest_m"] = 0.31; lc["rest_je_foto"][f]["rest_m"] = 0.3 + (0.01 if i % 2 else -0.01)
+r7d = RV.vergleich(la, lb, dict(band, rest_m=0.05)); r7e = RV.vergleich(la, lc, dict(band, rest_m=0.05))
+pruef(r7d["urteil"] == "schlechter" and r7d["foto"]["schlechter"] == 40 and r7d["flecken"] == [] and r7e["urteil"] == "gleich",
+      f"verteilter Rueckschritt je Foto -> schlechter ({r7d['foto']['text']}); Rauschen +-0,01 -> {r7e['urteil']}")
 r7c = RV.vergleich(lauf(basis), lauf(mit(dach), hash_="anders"), band)
 pruef(r7c["flecken"] and any("KAMERAS GEWECHSELT" in h for h in r7c["hinweis"]), "Kamerawechsel (Lot/Rahmen) wird laut vermerkt, Urteil bleibt (jeder Lauf gegen eigene Kameras)")
 r7d = RV.vergleich(lauf(basis), lauf(mit(dach)), {})
@@ -137,13 +148,15 @@ _, i0 = KK.finder_liste(cx, trocken=True)
 r1, i1 = KK.finder_liste(cx, lauf_fn=_lauf(None))
 bz = os.path.join(repo, "modelle", zi, KK.FINDER_BEZUG); json.dump(lauf(basis), open(bz, "w"))
 _, i2 = KK.finder_liste(cx, trocken=True)
-r3, i3 = KK.finder_liste(cx, lauf_fn=_lauf(dict(text="Restkarte 1 -> 2 m2; 1 Rueckschritt-Flecken; Urteil schlechter")))
-pruef("--bezug" not in i0["cmd"] and "RESTKARTE OHNE BEZUG" in i1["zeile"] and i2["cmd"][i2["cmd"].index("--bezug") + 1] == bz and "Urteil schlechter" in i3["zeile"],
-      "Kurzkette: ohne Bezugsdatei laute Zeile 'RESTKARTE OHNE BEZUG', mit Bezug --bezug im Finderaufruf und Urteil in der Arbeitslisten-Zeile")
+r3, i3 = KK.finder_liste(cx, lauf_fn=_lauf(dict(urteil="schlechter", text="Restkarte 1 -> 2 m2; 1 Rueckschritt-Flecken; Urteil schlechter")))
+r4, i4 = KK.finder_liste(cx, lauf_fn=_lauf(dict(urteil="gleich", text="Urteil gleich")))
+pruef("--bezug" not in i0["cmd"] and "RESTKARTE OHNE BEZUG" in i1["zeile"] and i2["cmd"][i2["cmd"].index("--bezug") + 1] == bz and "Urteil schlechter" in i3["zeile"]
+      and "RUECKSCHRITT" in i3["zeile"] and "RUECKSCHRITT" not in i4["zeile"],
+      "Kurzkette: ohne Bezugsdatei laute Zeile 'RESTKARTE OHNE BEZUG', mit Bezug --bezug im Finderaufruf, Urteil schlechter -> greppbare Zeile RUECKSCHRITT, gleich -> keine")
 import shutil; shutil.rmtree(d_, ignore_errors=True)
 
 # (10) QUELLTEXT: keine Objektwerte (Koordinaten, Lauf-/Objektnamen) in den Urteilsfunktionen
-src = "".join(inspect.getsource(f) for f in (RV.vergleich, RV.flecken, RV.delta_karte, RV.band_messen))
+src = "".join(inspect.getsource(f) for f in (RV.vergleich, RV.flecken, RV.delta_karte, RV.band_messen, RV.zell_delta, RV.foto_vergleich))
 src = "\n".join(l.split("#")[0] for l in src.splitlines())
 src = re.sub(r'"""[\s\S]*?"""', "", src)
 pruef(not re.search(r"schwabentor|kurz_2026|\b\d+\.\d{2,}\b", src, re.I), "Urteilsfunktionen ohne Objekt-/Laufliterale oder Messwerte")

@@ -24,6 +24,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 BAND_JSON = os.path.join(HIER, "restkarte_rauschen.json")   # eigene Datei: abweichung_rauschen.py auswerten schreibt seine JSON neu
 NACHBAR = 1            # B Kastenradius in Zellen (3x3x3): Lotwechsel 0,385 Grad verschiebt am Schwabentor <= 0,13 m < 1 Zelle (0,8 m)
 BAND_FAKTOR = 1.5      # B Sicherheitsfaktor auf das gemessene Rauschband (nur EIN Nullpaar gemessen, 09.12.: 121041/142513) - ANNAHME bis mehr Nullpaare
+P_VORZEICHEN = 0.01    # B einseitiger Vorzeichentest ueber die gepaarten Fotos (mehr Fotos schlechter als besser); Nullpaare 09.12.: 39:48, 60:70 (p > 0,5)
 FOTOSATZ_MAX = 0.05    # B mehr als 5 % ungepaarte Fotos -> kein Urteil (Weglassen eines Fotos senkt die Restkarte = Scheinfortschritt)
 
 
@@ -109,29 +110,54 @@ def fotosatz(ra, rb):
     return dict(gemeinsam=len(ga & gb), nur_alt=sorted(ga - gb), nur_neu=sorted(gb - ga), kamera_gewechselt=kh)
 
 
+def _p_einseitig(k, n):
+    """P(X >= k) fuer X ~ Binomial(n, 1/2) (Vorzeichentest)."""
+    return sum(math.comb(n, i) for i in range(k, n + 1)) / 2.0 ** n if n else 1.0
+
+
+def foto_vergleich(ra, rn, rest_band=0.0):
+    """GEPAARTER STETIGER RESTWERT je Foto (rest_je_foto: Chamfer beidseitig + Silhouetten-XOR, ohne Schwellen): Summe der Aenderungen + Vorzeichentest.
+    Die Konvergenz-SUMME, die einen verteilten Rueckschritt sieht (Lot-Attrappe +1,54 bei 100:58 Fotos; Nullpaare |0,02|). Nicht verortet."""
+    g = sorted(k for k in ra if (ra.get(k) or {}).get("rest_m") is not None and (rn.get(k) or {}).get("rest_m") is not None)
+    d = [rn[k]["rest_m"] - ra[k]["rest_m"] for k in g]
+    sch = sum(1 for x in d if x > 1e-4); bes = sum(1 for x in d if x < -1e-4); ds = float(sum(d))
+    teile = {}
+    for c in ("chamfer_fehlt_m", "chamfer_zuviel_m", "umriss_xor_m"):
+        dc = [rn[k][c] - ra[k][c] for k in g if ra[k].get(c) is not None and rn[k].get(c) is not None]
+        teile[c] = dict(summe=round(float(sum(dc)), 3), schlechter=sum(1 for x in dc if x > 1e-4), besser=sum(1 for x in dc if x < -1e-4))
+    p_s = _p_einseitig(sch, sch + bes); p_b = _p_einseitig(bes, sch + bes)
+    u = "schlechter" if (ds > rest_band and p_s < P_VORZEICHEN) else ("besser" if (ds < -rest_band and p_b < P_VORZEICHEN) else "gleich")
+    return dict(urteil=u, fotos=len(g), delta_summe_m=round(ds, 4), schlechter=sch, besser=bes, p_schlechter=round(p_s, 5), p_besser=round(p_b, 5), band_m=rest_band, teile=teile,
+                text=f"Restwert je Foto gepaart {ds:+.3f} m (Band {rest_band:.3f}), {sch} Fotos schlechter / {bes} besser (p {p_s:.4f}) -> {u}")
+
+
 def vergleich(alt_e, neu_e, band=None):
+    if isinstance(alt_e, str): alt_e = json.load(open(alt_e))
+    if isinstance(neu_e, str): neu_e = json.load(open(neu_e))
     va, A, ra = lade(alt_e); vn, N, rn = lade(neu_e)
-    if A is None or N is None:
-        return dict(urteil=None, text="KEIN URTEIL: Restkarte fehlt (" + ("Bezug" if A is None else "neuer Lauf") + ", Finder ohne Restkarte)", flecken=[], besser=[])
-    if abs(va - vn) > 1e-9: return dict(urteil=None, text=f"KEIN URTEIL: Zellgroesse {va} != {vn}", flecken=[], besser=[])
     fs = fotosatz(ra, rn); n_ung = len(fs["nur_alt"]) + len(fs["nur_neu"])
     if fs["gemeinsam"] == 0 or n_ung > FOTOSATZ_MAX * max(1, fs["gemeinsam"]):
-        return dict(urteil=None, text=f"KEIN URTEIL: Fotosatz nicht gepaart ({fs['gemeinsam']} gemeinsam, {n_ung} ungepaart) - Restkarte ist eine Summe ueber Fotos",
+        return dict(urteil=None, text=f"KEIN URTEIL: Fotosatz nicht gepaart ({fs['gemeinsam']} gemeinsam, {n_ung} ungepaart) - Restwerte sind Summen ueber Fotos",
                     flecken=[], besser=[], fotosatz=fs)
     band = band or band_laden()
     hinweis = []
     if not band:
-        band = dict(zelle_m2=0.0, fleck_m2=0.0, summe_m2=0.0); hinweis.append("OHNE RAUSCHBAND (tools/restkarte_rauschen.json fehlt): jede Zunahme zaehlt")
+        band = dict(zelle_m2=0.0, fleck_m2=0.0, summe_m2=0.0, rest_m=0.0); hinweis.append("OHNE RAUSCHBAND (tools/restkarte_rauschen.json fehlt): jede Zunahme zaehlt")
+    FV = foto_vergleich(ra, rn, float(band.get("rest_m", 0.0)))
+    if A is None or N is None or abs(va - vn) > 1e-9:
+        grund = "Restkarte fehlt (" + ("Bezug" if A is None else "neuer Lauf") + ", Finder ohne Restkarte)" if (A is None or N is None) else f"Zellgroesse {va} != {vn}"
+        return dict(urteil=FV["urteil"], text=f"{FV['text']}; NICHT VERORTET: {grund}", flecken=[], besser=[], foto=FV, fotosatz=fs, hinweis=hinweis + [grund])
     if fs["kamera_gewechselt"]: hinweis.append(f"KAMERAS GEWECHSELT in {fs['kamera_gewechselt']} Fotos (neuer Rahmen/Lot/SfM): jeder Lauf gegen SEINE Kameras gemessen - "
                                                f"Vergleich gilt dem Modell im eigenen Rahmen")
     dk = delta_karte(A, N)
     fl = flecken(dk, va, band["zelle_m2"], band["fleck_m2"], 1)
     bs = flecken(dk, va, band["zelle_m2"], band["fleck_m2"], -1, art="rest_besser")
     sa = float(sum(v[0] for v in A.values())); sn = float(sum(v[0] for v in N.values())); ds = float(dk["D"][dk["E"]].sum())   # gepaarte Summe
-    urteil = "schlechter" if (fl or ds > band["summe_m2"]) else ("besser" if (bs and ds < -band["summe_m2"]) else "gleich")
-    text = (f"Restkarte {sa:.1f} -> {sn:.1f} m2, gepaart Delta {ds:+.1f} m2 (Band {band['summe_m2']:.1f}); {len(fl)} Rueckschritt-Flecken "
+    urteil = "schlechter" if (fl or ds > band["summe_m2"] or FV["urteil"] == "schlechter") else \
+        ("besser" if ((bs and ds < -band["summe_m2"]) or FV["urteil"] == "besser") else "gleich")
+    text = (f"{FV['text']}; Restkarte {sa:.1f} -> {sn:.1f} m2, gepaart Delta {ds:+.1f} m2 (Band {band['summe_m2']:.1f}); {len(fl)} Rueckschritt-Flecken "
             f"({sum(f['delta_m2'] for f in fl):.1f} m2, Schwere {sum(f['schwere'] for f in fl):.2f}), {len(bs)} besser-Flecken; Urteil {urteil}" + ("; " + "; ".join(hinweis) if hinweis else ""))
-    return dict(urteil=urteil, text=text, summe_alt_m2=round(sa, 3), summe_neu_m2=round(sn, 3), delta_summe_m2=round(ds, 3), band=band, fotosatz=dict(fs, nur_alt=fs["nur_alt"][:20], nur_neu=fs["nur_neu"][:20]),
+    return dict(urteil=urteil, text=text, foto=FV, summe_alt_m2=round(sa, 3), summe_neu_m2=round(sn, 3), delta_summe_m2=round(ds, 3), band=band, fotosatz=dict(fs, nur_alt=fs["nur_alt"][:20], nur_neu=fs["nur_neu"][:20]),
                 flecken=fl, besser=bs, schwere_summe=round(sum(f["schwere"] for f in fl), 3), hinweis=hinweis)
 
 
@@ -142,12 +168,14 @@ def vergleich_dateien(alt, neu, band=None):
 def band_messen(paare, vox_pruef=True):
     """Rauschband aus gleichwertigen Paaren: zelle = max |Kastensumme|, fleck = max |Fleck-Delta| bei dieser Zellschwelle (= 0 Flecken), summe = max |Delta|;
     je x BAND_FAKTOR."""
-    zmax = smax = 0.0; einzel = []
+    zmax = smax = rmax = 0.0; einzel = []
     for a, b in paare:
-        va, A, _ = lade(a); vb, B, _ = lade(b)
+        va, A, ra = lade(a); vb, B, rb = lade(b)
         dk = delta_karte(A, B); z = float(np.abs(dk["S"][dk["E"]]).max()); s = abs(float(dk["D"][dk["E"]].sum()))
-        zmax = max(zmax, z); smax = max(smax, s); einzel.append(dict(zelle_m2=round(z, 3), summe_m2=round(s, 3)))
-    return dict(zelle_m2=round(zmax * BAND_FAKTOR, 3), fleck_m2=round(zmax * BAND_FAKTOR, 3), summe_m2=round(smax * BAND_FAKTOR, 3), faktor=BAND_FAKTOR, paare=einzel,
+        r = abs(foto_vergleich(ra, rb)["delta_summe_m"])
+        zmax = max(zmax, z); smax = max(smax, s); rmax = max(rmax, r); einzel.append(dict(zelle_m2=round(z, 3), summe_m2=round(s, 3), rest_m=round(r, 4)))
+    return dict(zelle_m2=round(zmax * BAND_FAKTOR, 3), fleck_m2=round(zmax * BAND_FAKTOR, 3), summe_m2=round(smax * BAND_FAKTOR, 3), rest_m=round(rmax * BAND_FAKTOR, 4),
+                faktor=BAND_FAKTOR, paare=einzel,
                 herleitung="max ueber gleichwertige Laufpaare (Nullkontrolle) x BAND_FAKTOR; Fleck-Schwelle = Zellschwelle (ein Rauschfleck ist hoechstens eine Kastensumme)")
 
 

@@ -4329,6 +4329,12 @@
    "wert": 0.05,
    "beleg": "wie EINGABEVERLUST-Grenze 5 % (kurzkette/methoden_messpruefer): mehr ungepaarte Fotos = Restkarte (Summe ueber Fotos) nicht vergleichbar -> KEIN URTEIL",
    "wirkung": "nur Urteil, keine Gestalt"
+  },
+  "tools/restkarte_vergleich.py:P_VORZEICHEN": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "uebliches 1-%-Niveau eines einseitigen Vorzeichentests ueber gepaarte Fotos; Nullpaare 09.12. (gleiche Kameras): 39:48 und 60:70 Fotos schlechter:besser (p > 0,5), Lot-Attrappe 100:58 (p < 0,001)",
+   "wirkung": "nur Urteil (Restwert je Foto), keine Gestalt"
   }
  },
  "weitere": [

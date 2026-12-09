@@ -488,7 +488,7 @@ def finder_liste(ctx, lauf_fn=None, trocken=False):
         info["zeile"] = f"VERALTETE FLECKENLISTE: stl_sha1 {J.get('stl_sha1')} != STL der Kette {s}"
         return [f"VERALTETE FLECKENLISTE: {ziel_j} stl_sha1 {J.get('stl_sha1')} != STL der Kette {s} ({ctx['stl']})"], info
     rkv = J.get("restkarte_vergleich") or {}
-    info["restkarte"] = (f"RESTKARTE {rkv.get('text')}" if rkv else
+    info["restkarte"] = ((f"RUECKSCHRITT (Finder-Restwert gegen {FINDER_BEZUG}) " if rkv.get("urteil") == "schlechter" else "") + f"RESTKARTE {rkv.get('text')}" if rkv else
                          (f"RESTKARTE OHNE BEZUG: {FINDER_BEZUG} fehlt - Rueckschritt unter Fleckschwellen ungeprueft" if J.get("restkarte") else "RESTKARTE FEHLT (Finder ohne Restkarte)"))
     info["zeile"] = f"FINDER-ARBEITSLISTE: {info['n']} Flecken, Summe Schwere {info['summe']}, Fotosatz {fs_sha}, STL {s}, {info['sekunden']} s -> {ziel_j} | {info['restkarte']}"
     return [], info
