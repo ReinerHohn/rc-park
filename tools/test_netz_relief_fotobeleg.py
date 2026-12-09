@@ -14,6 +14,8 @@ Prueft:
       gestalt_quelle und der Quellen-Waechter wertet den Eintrag gruen; ohne Fotomessung (Kanten fehlen) bleibt er ROT; NETZ_RELIEF_FREI=1 = alter Weg (rot).
   (4) Klasse B: _quader_gq -> gueltige gestalt_quelle 'quader_raster' bei >= 3 Einzelfotos, {} bei 2 (ehrlich rot).
   (5) Quelltext: netz_relief_beleg/relief_kanten_beleg ohne Wand-/Foto-Literale.
+Verwandt: tests/test_kruemel_kantenbeleg.py (relief_kanten_beleg synthetisch), tools/test_relief_auf_koerper.py, tools/quellen_waechter.py, tests/test_relief_kantenglatt.py.
+Vorlaeufer: keiner (bisher pruefte kein Test die gestalt_quelle der Netz-Basisplatte).
 < 20 s, CPU. Aufruf: python3 -I tools/test_netz_relief_fotobeleg.py   rc 0 = gruen, 1 = rot."""
 import os, sys, json, re, inspect, tempfile
 import numpy as np
@@ -28,7 +30,8 @@ import gestalt_quelle as GQ
 import quellen_waechter as QW
 
 FIX = os.path.join(HIER, "testdaten", "tor78_netzrelief_ausschnitte.npz")
-TMP = tempfile.mkdtemp(prefix="test_tor78_")
+import pfade
+TMP = pfade.temp_ordner("test_tor78_")                      # Datenplatte, beim Prozessende entfernt (Schnelltest: keine Temp-Reste)
 
 def abweichung_ohne_beleg(Zp, eps=0.01):
     """m2 der Wandzellen, deren Hoehe um > eps vom haeufigsten Niveau abweicht und die NICHT in 'gestalt_belegt' liegen (= Netz-Gestalt ohne Fotobeleg)."""
