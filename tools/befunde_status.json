@@ -2098,6 +2098,26 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "WER164",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "Laterne: Glocke im offenen Pfostenfeld (z 46-48,5) nicht gebaut; Fleck #1 (zuviel_kante) kommt von den Pfosten-Kanten dort, nicht vom Haubenprofil (Agent G2 09.12.). Bauteil aus Fotokanten (114655, 087, 033).",
+   "erstellt": "2026-12-09T20:44+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "WER165",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "Finder gleicht Kameralage je Foto bei kleinen Spitzenteilen nicht aus (Laterne 087/153905/190 seitlich versetzt); ueber profil_punkte.registrierung ausgleichen (G2 09.12.). Zweig worktree-agent-a8679334edbc0ec71 enthaelt den Gleichstand-Fix drehprofil_punkte.wahl (Formgewinn neutral, nicht gemergt).",
+   "erstellt": "2026-12-09T20:44+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
