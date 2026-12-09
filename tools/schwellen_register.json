@@ -4460,6 +4460,18 @@
    "wert": 1.6,
    "beleg": "Augenhoehe ueber Grund (Definitionsgroesse) fuer den Abstand im Fotoauftrag",
    "wirkung": "nur Text des Fotoauftrags, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:NACHBAR_BAND_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "09.12.2026 (Finder-Fleck kurz_20261209_142513 #1/#2 Nord-Galerie): LoD2-Nachbar mindestens so weit vor der Modellflaeche = Modellpixel verdeckt; LoD2-Kante liegt 0,3-0,5 m neben der Fotokante (Doku wolke-wandbild 24.11.), x 2. Angebauter Nachbar in Wandtiefe bleibt gemessen (tools/test_abweichung_nachbar.py A2)",
+   "wirkung": "nur Befundliste (Sicht/Verdeckung, Hinweis), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:NACHBAR_RAND_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "09.12.2026: Saum um die LoD2-Nachbar-Verdeckung an der Modellflaeche = LoD2-Lagefehler 0,3-0,5 m (Obergrenze); Gegenprobe Flecken > 40 px vom Nachbarn +-5 % (tools/test_abweichung_nachbar.py B3)",
+   "wirkung": "nur Befundliste (Sicht/Verdeckung, Hinweis), kein Tor, keine Gestalt"
   }
  },
  "weitere": [
