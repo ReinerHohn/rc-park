@@ -1735,15 +1735,16 @@
    "objekt": "schwabentor-1122",
    "text": "KLASSE Linienband-Ende: Nordgesims z 27,47 laeuft ueber volle Wandbreite u -6,02..5,98 ueber die Ortsteine bis in den Himmel an der Turmecke; Foto: Band endet an den Ortsteinen (linie_verlaengern ohne Ende an Fotokante)",
    "erstellt": "2026-12-07T19:50+01:00",
-   "status": "offen",
-   "beleg": "Nachmessung 09.12. Lauf kurz_20261209_121041 (Code enthaelt Fix f28f27f4e VERL_DURCHGANG): audit/linien_auto.json f00 Gesims Kante z 27,694 weiter u -5,77..5,98, verlaengert alt [-4,52, 4,98] -> rechts +1,0 m (2 Fenster, 11 Fotos), zonen_beschnitt Ortsteine frei [-3,84, 4,39] (anteil_in_zone 0,117, nicht beschnitten). Foto-Ortho (Test-Doku) Ende ~5,05. Fix wirkt am echten Bild nicht. Naechster Schritt: Agent linien-features: durchgang je Fenster rechts in echten Daten ausgeben (Attrappe vs Echt), Ortstein-Zone als Bandende nutzen.",
+   "status": "widerlegt",
+   "beleg": "09.12. Rueckprojektion Gesims f00 (rot) in 5 Originalfotos /media/oem/rcdaten/tmp/tor128_0912/rueckprojektion_rechts.jpg + _links.jpg: in allen 4 heutigen Fotos (113106, 113205, ov_0029, ov_0034) laeuft das Gesims ueber die Ortsteine bis an die Turmecke, Modell-Ende u 5,98 passt (eher 0,1 m kurz). Echter Durchgang rechts 0,88-1,0 je Fenster. 'Ende ~5,05' stammte aus dem Mosaik ortho_f00_fein.png (Ecke aus verdeckten Fotos, mosaik_vs_einzelortho.jpg). Test tools/test_linie_verlaengern_stein.py (d) echte Eingaben + (e) Nullkontrolle Ortstein-Zone.",
    "verlauf": [
     {
      "zeit": "2026-12-07T19:50+01:00",
      "status": "offen",
      "notiz": "vom TOR127-Agenten gemeldet; 1206d gleich breit"
     },
-    "2026-12-09T13:38+01:00 offen->offen Nachmessung 09.12. Lauf kurz_20261209_121041 (Code enthaelt Fix f28f27f4e VERL_DURCHGANG): audit/linien_auto.json f00 Gesims Kante z 27,694 weiter u -5,77..5,98, verlaengert alt [-4,52, 4,98] -> rechts +1,0 m (2 Fenster, 11 Fotos), zonen_beschnitt Ortsteine frei [-3,84, 4,39] (anteil_in_zone 0,117, nicht beschnitten). Foto-Ortho (Test-Doku) Ende ~5,05. Fix wirkt am echten Bild nicht. Naechster Schritt: Agent linien-features: durchgang je Fenster rechts in echten Daten ausgeben (Attrappe vs Echt), Ortstein-Zone als Bandende nutzen."
+    "2026-12-09T13:38+01:00 offen->offen Nachmessung 09.12. Lauf kurz_20261209_121041 (Code enthaelt Fix f28f27f4e VERL_DURCHGANG): audit/linien_auto.json f00 Gesims Kante z 27,694 weiter u -5,77..5,98, verlaengert alt [-4,52, 4,98] -> rechts +1,0 m (2 Fenster, 11 Fotos), zonen_beschnitt Ortsteine frei [-3,84, 4,39] (anteil_in_zone 0,117, nicht beschnitten). Foto-Ortho (Test-Doku) Ende ~5,05. Fix wirkt am echten Bild nicht. Naechster Schritt: Agent linien-features: durchgang je Fenster rechts in echten Daten ausgeben (Attrappe vs Echt), Ortstein-Zone als Bandende nutzen.",
+    "2026-12-09T13:44+01:00 offen->widerlegt 09.12. Rueckprojektion Gesims f00 (rot) in 5 Originalfotos /media/oem/rcdaten/tmp/tor128_0912/rueckprojektion_rechts.jpg + _links.jpg: in allen 4 heutigen Fotos (113106, 113205, ov_0029, ov_0034) laeuft das Gesims ueber die Ortsteine bis an die Turmecke, Modell-Ende u 5,98 passt (eher 0,1 m kurz). Echter Durchgang rechts 0,88-1,0 je Fenster. 'Ende ~5,05' stammte aus dem Mosaik ortho_f00_fein.png (Ecke aus verdeckten Fotos, mosaik_vs_einzelortho.jpg). Test tools/test_linie_verlaengern_stein.py (d) echte Eingaben + (e) Nullkontrolle Ortstein-Zone."
    ]
   },
   {
