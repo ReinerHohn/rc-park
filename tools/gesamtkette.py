@@ -988,7 +988,7 @@ def main():
     B = json.load(open(bp)) if os.path.exists(bp) and a.ab != "anlegen" else dict(quelle=a.quelle, ziel=a.ziel, start=time.strftime("%Y-%m-%d %H:%M"), schritte=[])
     B.setdefault("schritte", []).append(dict(stufe="LAUF_START", ok=True, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), ab=a.ab, bis=a.bis, **({"teilbau": _TB["bauteil"]} if _TB else {}))); n_start = len(B["schritte"])      # 16.11.2026: der Bericht haengt alle Laeufe aneinander - Marke, damit man den letzten findet
     if os.environ.get("RCPARK_STUFEN_SPUR") == "1": os.environ.setdefault("RCPARK_STUFEN_SPUR_AUS", os.path.join(D, "stufen_spur.jsonl"))      # 28.11.2026: auch Parallelgruppen (eigener Bericht) schreiben dorthin
-    B["_pfad"] = bp; i0, i1 = STUFEN.index(a.ab), STUFEN.index(a.bis); dran = lambda s: i0 <= STUFEN.index(s) <= i1 and (not _TB or s in __import__("bauteil_schleife").TEIL_GRUPPEN)   # Teilbau: Gruppe fassaden nie (nicht teilbar)
+    B["_pfad"] = bp; i0, i1 = STUFEN.index(a.ab), STUFEN.index(a.bis); dran = lambda s: i0 <= STUFEN.index(s) <= i1 and (not _TB or s in __import__("bauteil_schleife").TEIL_GRUPPEN or s in (_TB.get("gruppen_extra") or ()))   # Teilbau: Gruppe fassaden nie (nicht teilbar); 09.12. KET147: gruppen_extra nur aus TEIL_AUSNAHMEN (Kopie-Pflicht, plan_laden)
     B.pop("schwellen_zeile", None)                                            # 25.11.2026: Zeile des Schwellen-Tors gilt nur fuer DIESEN Lauf
     QJ = os.path.join(ROOT, "modelle", a.quelle, "objekt.json"); P = os.path.join(D, "pipe")
 
@@ -1208,7 +1208,7 @@ def main():
         alt = [x_ for x_ in (W, AU) if not frisch(x_, t_s)]
         if alt: return abschluss(4, "SfM endete mit rc 0, schrieb aber NICHT neu: " + ", ".join(os.path.relpath(x_, ROOT) for x_ in alt) + f" (LoD2-Abgleich gescheitert? {P}/pipeline.log) - alte Wolke/Ausrichtung werden nicht weiterverwendet")
 
-    if dran("sfm") or dran("tore"): foto_auftrag_skizze(B, "frueh", ZR, Z, P, W, AU, FV, log)      # 22.11.2026: Fotoluecken sofort als Bild (vor den Toren - auch ein Abbruch dort hat dann den Auftrag)
+    if (dran("sfm") or dran("tore")) and not _TB: foto_auftrag_skizze(B, "frueh", ZR, Z, P, W, AU, FV, log)      # 22.11.2026: Fotoluecken sofort als Bild (vor den Toren - auch ein Abbruch dort hat dann den Auftrag)
     _sb = [None]                                                           # Ergebnis des Seiten-Blick-Tors (haengt nur am SfM-Modell, nicht an der Ausrichtung -> einmal je Lauf)
     def tore(tag):
         sp = os.path.join(P, "sfm", "sparse", "0"); erg = {}
@@ -1229,7 +1229,8 @@ def main():
             if erg["zerfall"] == 3 and os.path.isfile(os.path.join(sp, "vereint.json")):   # 21.11.2026: vereinte Seitenmodelle haben ABSICHTLICH keine gemeinsamen Punkte - ihre Lage zueinander kommt aus seiten_vereinen und wird vom Seiten-Blick-Tor geprueft
                 notiz(B, f"tor_zerfall_hinweis{tag}", True, hinweis="sparse/0 ist aus Seitenmodellen vereint (sparse/0/vereint.json, tools/sfm_seiten_modelle.py): mehrere Stuecke ohne gemeinsame Punkte sind hier erwartet, kein Zerfall des Mappers")
             erg["gps_seiten"] = lauf(B, f"tor_gps_seiten{tag}", [PYC, "-I", "tools/gps_seiten_pruefen.py", sp, "--bilder", FV], log, ok=(0, 2, 3))[0]
-            if tag == "":
+            if tag == "" and _TB: notiz(B, "tore_teilbau", True, hinweis="TEILBAU (Kurzkette, TEIL_AUSNAHMEN): Seiten-Blick, Brennweite, Kameras je Geraet, Verbund-Hinweise NICHT gerechnet - schreiben ins verknuepfte pipe/sfm (gehoert dem vollen Lauf)")
+            if tag == "" and not _TB:
                 # 21.11.2026 HARTES Tor gegen Seitenverklebung (Martinstor: 51 Sued-Bilder auf der Nordwand, tor_zerfall meldete 'ein Stueck', GPS-Tor ohne GPS-Fotos): Bildgruppen, die
                 # die Seitenerkennung als 'verwechselt' kennt, duerfen im Modell nicht in dieselbe Richtung blicken. rc 3 = verklebt -> Modell nicht weiterverwenden (Abbruch unten).
                 sj_ = os.path.join(P, "sfm", "seiten.json")
@@ -1269,7 +1270,7 @@ def main():
             erg["wand_dicke"] = lauf(B, f"tor_wanddicke{tag}", [PYC, "-I", "tools/wand_dicke_tor.py", ZR, "--seiten", smj_, "--ausrichtung", AU, "--aus", os.path.join(Z, "audit", "wand_dicke.json")], log, ok=(0, 2, 3))[0]
         # 22.11.2026 REGEL "Teil nur bei belegter Lage" (tools/seiten_lage_beleg.py): weggelassene Seitenteile = FOTOLUECKE, sichtbar im Kettenergebnis (rot, kein Abbruch -
         # die Kette baut mit dem Hauptteil weiter, die Wand bleibt 'ungesehen' und geht in Fotoauftrag/seiten_luecken).
-        if tag == "" and os.path.isfile(smj_):
+        if tag == "" and os.path.isfile(smj_) and not _TB:
             try: _fl = json.load(open(smj_)).get("fotoluecken") or []
             except Exception as e_: _fl = []; print("seiten_modelle.json nicht lesbar:", e_, flush=True)
             for f_ in _fl: notiz(B, f"seiten_fotoluecke_teil{f_.get('teil')}", False, fehler=f_.get("text"), grund=str(f_.get("grund"))[:400], fotos_noetig=f_.get("fotos_noetig"), azimut_grad=f_.get("azimut_grad"))
@@ -1315,6 +1316,9 @@ def main():
             if rc_z == 0: erg = tore("_vorab_zurueck")
         kaputt = lambda e: e.get("gps") in (1, 4) or e.get("grundriss") in (1, 4)          # rc 1/4 = Werkzeug abgestuerzt/nicht geprueft (15.11.: CUDA out of memory) - kein Lage-Urteil
         if kaputt(erg): B["lage"] = dict(tore=erg, bestanden=False, fehler="tor_abgestuerzt"); return abschluss(4, f"Tor-Werkzeug abgestuerzt/nicht geprueft {erg} (Log ansehen, z. B. GPU-Speicher) - KEIN Lage-Urteil")
+        if _TB and not bestanden(erg):                                     # 09.12.2026 KET147: Loesungskreislauf schreibt Ausrichtung + pipe/kameras.json -> nur voller Lauf
+            B["lage"] = dict(tore=erg, bestanden=False, fehler="lage_teilbau"); __import__("json_sicher").schreiben(bp, B)
+            return abschluss(3, f"TEILBAU: Lage nach den Toren NICHT bestanden {erg} - Loesungskreislauf nur im vollen Lauf (schreibt Ausrichtung/pipe); Kurzkette ROT")
         k = 0
         while not bestanden(erg) and k < a.max_loesung:
             k += 1
@@ -1346,7 +1350,7 @@ def main():
     # 27.11.2026 WOLKEN VEREINEN (Nutzer: "Ich dachte, das machst du automatisch. Wie machst du das in Zukunft? Immer vereinen."; Schwabentor: Handy-Wolke hatte Nord 4x weniger
     # Punkte als die alte, die Nachtkette rechnete nur auf ihr). Nach bestandenen Toren: frische Wolke W als Bezug + alle Wolken aus modelle/<ziel>/wolken.json (fehlt es: das der Quelle)
     # -> tools/wolke_vereinigen.py (Lagetore je Quelle und Block, Voxel-Gewinner; rc 3 = eine Zone vereint < beste Quelle). Nur bei rc 0 rechnen die Folgestufen mit der vereinten Wolke.
-    if dran("tore") and os.path.exists(W) and os.environ.get("RCPARK_WOLKEN_VEREINEN", "1") != "0" and (B.get("lage") or {}).get("bestanden", True):
+    if dran("tore") and not _TB and os.path.exists(W) and os.environ.get("RCPARK_WOLKEN_VEREINEN", "1") != "0" and (B.get("lage") or {}).get("bestanden", True):
         _WVK = __import__("wolken_vereinen_kette"); n_wv, t_wv = _WVK.vorbereiten(ZJ, QJ if os.path.exists(QJ) else None, W)
         if n_wv < 2: notiz(B, "wolken_vereinen", True, hinweis=f"nur eine Wolke im Register ({t_wv}) - nichts zu vereinen")
         else:

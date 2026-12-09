@@ -1,6 +1,6 @@
 # Werkzeuge: lage_ausrichtung (60)
 - `tools/auslagern.sh` [sh] auslagern.sh ORDNER... - kalte Daten von /media/oem/scan auf die Toshiba-Platte (NTFS, HDD, langsam) verschieben, Symlink zurueck. Nutzerfreigabe 6.11.: Toshiba "TOSHIBA EXT" darf 
-- `tools/ausrichtung_lot_korrigieren.py` [seg] ausrichtung_lot_korrigieren.py <SFM-AUSRICHTUNG.json> <lot_aus_fotos.json> --drehpunkt x y z [--aus NEU.json] - Rahmen starr so drehen, dass das Foto-Lot = z wird.
+- `tools/ausrichtung_lot_korrigieren.py` [-] ausrichtung_lot_korrigieren.py <SFM-AUSRICHTUNG.json> <lot.json> [--drehpunkt x y z] [--aus NEU.json] [--wolke W.npy [--wolke_aus W2.npy]] [--korrekturen schleife_korrekturen.json]
 - `tools/ausrichtung_massstab_korrigieren.py` [seg] ausrichtung_massstab_korrigieren.py <SFM-AUSRICHTUNG.json> --faktor k --drehpunkt x y z --quelle "..." [--aus NEU.json] [--punkte a.npy b.npy ...] [--netz n.npz ...]
 - `tools/ausrichtung_uebertragen.py` [col] ausrichtung_uebertragen.py - Ausrichtung eines schon ausgerichteten SfM-Modells auf ein NEUES SfM-Modell uebertragen (gemeinsame Kameras).
 - `tools/ausrichtung_zusatz.py` [col] ausrichtung_zusatz.py - nachregistrierte Zusatzfotos (Handy; tools/zusatzfotos_registrieren.py -> <ordner>/sparse_handy/0) als Kameras in eine KOPIE der SFM-Ausrichtung haengen, da

@@ -259,6 +259,10 @@ def ableitung_melden(A):
     for n, g in sorted(A["ergaenzt"].items()): print(f"KURZKETTE ERGAENZT: {n} ({g})", flush=True)
     for n, g in sorted((A["plan"].get("mitgezogen") or {}).items()): print(f"KURZKETTE MITGEZOGEN (TOR103, gleiche Ausgabe): {n}: {g}", flush=True)
     for x in A["nicht_geprueft"]: print(f"KURZKETTE NICHT GEPRUEFT: {x}", flush=True)
+    if A["plan"].get("kopie_pflicht"):
+        print(f"KURZKETTE AUSNAHME: {', '.join(A['plan'].get('ausnahmen') or [])} (Gruppe {', '.join(A['plan'].get('gruppen_extra') or [])}) nur mit KOPIE-PFLICHT "
+              f"{', '.join(A['plan']['kopie_pflicht'])} (modelle/<ziel>/..., sonst Sperre); Teilbau ab {A['plan']['ab']}; Begleit-Tore (Muster): "
+              f"{', '.join(m for m in A['plan'].get('muster') or [] if m not in A['plan']['laufen'])}", flush=True)
     s = (A["plan"].get("dauer") or {}).get("stufen_s")
     print(f"KURZKETTE ABLEITUNG: {len(A['laufen'])} Stufen ({len(A['ergaenzt'])} ergaenzt, Stufenzeit im vollen Lauf ~{round((s or 0) / 60, 1)} min), "
           f"Ableitung {A['sekunden']} s", flush=True)
@@ -325,7 +329,11 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     BZ0 = _lade(bz) or {}          # GEPAART (TOR84): Stand mit DERSELBEN Zaehlregel (Code dieses Zweigs) neu gezaehlt, nicht der gespeicherte Wert des Stands
     print(f"KURZKETTE BAUWEISE-BEZUG: Stand neu gezaehlt mit Zaehlregel {BZ0.get('regel') or 'r1'} ({os.path.join(T, 'bauweise_bilanz.py')}): {BZ0.get('x')}/{BZ0.get('N')}"
           + (f" (gespeichert im Stand {(_lade(os.path.join(SM, 'audit', 'bauweise_bilanz.json')) or {}).get('x')}/{(_lade(os.path.join(SM, 'audit', 'bauweise_bilanz.json')) or {}).get('N')})"), flush=True)
-    t_kopie = time.time(); R = BS.ueberlagerung(stand, aus, ziel, S["repo"], os.path.join(repo, "tools")); t_kopie = round(time.time() - t_kopie)
+    t_kopie = time.time(); R = BS.ueberlagerung(stand, aus, ziel, S["repo"], os.path.join(repo, "tools"), kopie=P.get("kopie_pflicht") or ()); t_kopie = round(time.time() - t_kopie)
+    ks_ = BS.kopie_sperre(dict(P, aus=aus), R, ziel)                                 # 09.12.2026 KET147: lot_korrektur dreht die Wolke in place -> nur auf Kopie, sonst SPERRE
+    if ks_: raise BS.Verweigert("KOPIE-PFLICHT verletzt (" + ", ".join(P.get("ausnahmen") or []) + "): " + "; ".join(ks_[:4]))
+    if P.get("kopie_pflicht"): print(f"KURZKETTE KOPIE-PFLICHT: {', '.join(P['kopie_pflicht'])} im Lauf-Ordner kopiert (Stufen {', '.join(P.get('ausnahmen') or [])} schreiben in place), "
+                                     f"geteilter Speicher bleibt unberuehrt; Teilbau ab Gruppe {P['ab']}", flush=True)
     P.update(repo=R, daten=os.path.join(aus, "daten"), aus=aus, bauteil="kurzkette", ergaenzt=A["ergaenzt"], nicht_geprueft_text=A["nicht_geprueft"]); pj = os.path.join(aus, "plan.json"); json.dump(P, open(pj, "w"), indent=1, ensure_ascii=False)
     oj = json.load(open(os.path.join(R, "modelle", ziel, "objekt.json"))); stl = os.path.join(R, oj.get("stl") or f"modelle/stl/{ziel}_1-87.stl")
     print(f"KURZKETTE {ziel}: Commit {C0['head'][:12]}, Stand {stand}, Stufen {P['laufen'] or 'keine (nur Generator)'}, veraltet nicht nachgezogen {len(P['veraltet'])}, "
@@ -333,7 +341,9 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     if P.get("folge_unbekannt") or not os.path.exists(str(P.get("spur"))):
         print(f"KURZKETTE WARNUNG Folgestufen ohne Datei-Spur ({len(P.get('folge_unbekannt') or [])}: {', '.join((P.get('folge_unbekannt') or [])[:8])}) - "
               f"verlorene Anreicherung dort nicht ausschliessbar; Spur: {P.get('spur')}", flush=True)
-    vz_p, vz_z = vorzieh_plan(ziel, stand, aus, wurzel=wurzel, spur=P.get("spur")); print(vz_z, flush=True)      # 07.12.2026: unabhaengige Stufen nebeneinander
+    vz_p, vz_z = vorzieh_plan(ziel, stand, aus, wurzel=wurzel, spur=P.get("spur")) if not P.get("ausnahmen") else \
+        (None, f"VORZIEHEN-PLAN: aus - Ausnahme {', '.join(P['ausnahmen'])} aendert den Rahmen fuer alle Folgestufen, die Datei-Spur kennt sie nicht (Stufen linear)")
+    print(vz_z, flush=True)      # 07.12.2026: unabhaengige Stufen nebeneinander
     env = dict(os.environ, RCPARK_TEILBAU="1", RCPARK_BAUWEISE_VERGLEICH=bz, RCPARK_BESTAND_MAX_FOTOS=str(fotos), **({"OHNE_BESTAND_TOR": "1"} if getrennt else {}),
                **({"RCPARK_VORZIEHEN_PLAN": vz_p} if vz_p else {}))
     t_k = time.time()
