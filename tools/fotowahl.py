@@ -458,3 +458,23 @@ def vorrat_waehlen(vorrat, kameras, zone, bild_laden=None, maske_laden=None, n=N
     aus = {f: g for f, g in r["ausgeschlossen"].items()}
     aus.update({f: "keine Kamera (kam.json/K-Datei) - Fotowahl kann das Foto nicht beurteilen" for f in vorrat if f not in kameras})
     return dict(fotos=r["gewaehlt"], aus=aus, fehler=None, je_foto=r["je_foto"], genug=r["genug"])
+
+
+def abdeckung_auffuellen(fotos, maske, k, zl, min_neu_m2, max_n=None):
+    """Wandbild-Fotowahl nach Abdeckung (09.12.2026 aus fassade_fein.fotos_waehlen hierher verlegt - EINE Fotowahl, test_eine_fotowahl; Verhalten unveraendert).
+    07.12.2026 (Sammel-Kurzkette 1207a, Bestand-Tor: oberes Westfenster f03 z 33,9-34,9 'fehlt'): bisher nur die k besten Fotos nach Flaeche x Guete.
+    Seit ABW106 (Aufloesungsgrenze je Hoehenband) zeigen viele Einzelorthos nur Hoehenbaender; die k besten liessen dann ganze Wandstreifen schwarz
+    (f03 oben: Daten 49 % -> 20 %, weil EIN Foto nach Punktgleichstand aus den k fiel) und schlitze_wandbild fand das Fenster dort nicht. Jetzt: die k besten
+    (Bezug-Wahl wie bisher) PLUS in Rangfolge jedes weitere Foto, das >= min_neu_m2 Wand zeigt, die noch kein gewaehltes Foto zeigt (Abdeckungsfoto), bis max_n
+    (Standard 2k). fotos {nr: {'zellen', 'guete_median'}}; maske(nr) -> bool-Datenmaske (beliebige Verkleinerung, zl = Zellgroesse der Maske in m).
+    Rueckgabe [(nr, rolle_k)] mit rolle_k 'rang'|'luecke'. Test tools/test_fassade_fein_mischrand.py (D)."""
+    max_n = max_n or 2 * k
+    rang = sorted(fotos.items(), key=lambda kv: -kv[1]["zellen"] * kv[1]["guete_median"]); wahl = []; U = None
+    for i, (nr, _) in enumerate(rang):
+        if len(wahl) >= max_n: break
+        m = maske(nr)
+        if m is None: continue
+        if U is None: U = np.zeros_like(m)
+        if len(wahl) < k: wahl.append((nr, "rang")); U |= m; continue
+        if (m & ~U).sum() * zl * zl >= min_neu_m2: wahl.append((nr, "luecke")); U |= m
+    return wahl

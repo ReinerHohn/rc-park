@@ -29,7 +29,7 @@ def main():
     pruef(not WS.pruefen("neu", "schwer", {"a": "schwer", "b": "schwer", "k": "kette"})[0], "B ROT-Probe: dritter schwerer Job -> voll")
     pruef(WS.pruefen("neu", "schwer", {"a": "schwer", "l1": "leicht", "l2": "leicht", "k": "kette"})[0], "B zweiter schwerer neben Kette + leichten -> frei")
     pruef(WS.pruefen("neu", "kette", {"a": "schwer", "b": "schwer"})[0] and WS.pruefen("neu", "leicht", {"k": "kette", "a": "schwer", "b": "schwer"})[0], "B Kette neben 2 schweren frei; leichter Job immer frei")
-    env = dict(os.environ, RCPARK_WS_AKTIV="k1=kette", JOB_WARTESCHLANGE="ablehnen", JOB_RAM_MB="9000", JOB_OHNE_GPU_SPERRE="1", RCPARK_DATEN_MIN_GB="0",
+    env = dict(os.environ, RCPARK_WS_AKTIV="k1=kette", JOB_WARTESCHLANGE="ablehnen", JOB_RAM_MB="9000", JOB_OHNE_GPU_SPERRE="1", RCPARK_DATEN_MIN_GB="0", RCPARK_PLATZ_TOR="test_ersetzt",
                RCPARK_KURZKETTE_NOTAUS="test: Warteschlangen-Test, Sperre nicht Gegenstand", RCPARK_KURZKETTE_WURZEL=temp_ordner("test_ws_kk_"),
                # 04.12.: eigene leere Befund-Datei - offene Tor-Befunde der ECHTEN Datei (z. B. TOR55) sperrten sonst vor dem Notausstieg (Test nicht Gegenstand)
                RCPARK_BEFUNDE=_leere_befunde())

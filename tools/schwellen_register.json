@@ -4317,6 +4317,149 @@
    "wert": 5.0,
    "beleg": "GPU-Port Runde 2 (07.12.2026, Zweig worktree-agent-a17aff5ed75ecd07c): nvidia-smi-Abfrage ~50 ms; nach GPU belegt fruehestens nach 5 s neu fragen, damit die Weiche bei vielen Aufrufen < 1 % Zeit kostet",
    "wirkung": "nur Wahl GPU/CPU (Laufzeit), Ergebnis bitgleich (test_gpu_weiche), keine Gestalt"
+  },
+  "tools/kette_urteil.py:NAH_M": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "ANNAHME Auftrag 08.12. (Docstring kette_urteil): Region gilt als dieselbe Stelle, wenn die Mittelpunkte <= 3 m auseinander liegen; sollte aus der Lagestreuung der Bestenlisten-Regionen ueber Laeufe folgen",
+   "wirkung": "nur Urteil NEU/GEERBT im Kurzketten-Bericht, keine Gestalt"
+  },
+  "tools/kette_urteil.py:WACHS_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 08.12. (Docstring kette_urteil): Rauschband der Regionslaenge ungemessen; TOR131 110 -> 67 m = 0,61 liegt darunter, A->B 107 -> 119 m = gleich; sollte aus Wiederholungslaeufen folgen",
+   "wirkung": "nur Urteil NEU/BESSER im Kurzketten-Bericht, keine Gestalt"
+  },
+  "tools/kette_urteil.py:PAAR_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "08.12. (kette_urteil Stufe 1 der Bauteilpaarung, Stufe 2 bis NAH_M): Lage im Bauteilnamen (u/z bzw. x/y) naeher als 1,5 m = dasselbe Bauteil; sollte aus der Lagestreuung gleicher Bauteile ueber Laeufe folgen",
+   "wirkung": "nur Paarung Stand <-> Lauf im Urteil, keine Gestalt"
+  },
+  "tools/methoden_messpruefer.py:EINGABE_SCHWELLE": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "08.12. wie tools/eingabe_zaehlung.lade (Standard): > 5 % Eingabeverlust ohne Grund = rot; gleiche Zahl wie das Werkzeug, das die Verluste zaehlt",
+   "wirkung": "nur Schwere eines Methodenmangels im Messpruefer, keine Gestalt"
+  },
+  "tools/linien_bauteile.py:VERL_DURCHGANG": {
+   "klasse": "C",
+   "wert": 0.75,
+   "beleg": "08.12. TOR128 (Commit f28f27f4e, test_linie_verlaengern_stein): Verlaengerung nur, wenn der Durchgang im Fenster >= 0,75 x Durchgang des inneren Referenzstuecks ist (Quaderlagerfuge im Steinfeld < 0,75, durchgehende Leiste ~1)",
+   "wirkung": "Gesims-/Bandlaenge (Ende der Verlaengerung)",
+   "geduldet": "Schnelltest-Reparatur 09.12.2026: am 08.12. ohne Registereintrag gemergt (Schwellen-Tor seitdem rot, auch merge_sperre-Proben); Herleitung offen"
+  },
+  "tools/rund_aus_umriss.py:FS_DR": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "08.12. TOR78 Rechenraster der (r, z)-Hypothesen (Mittelstufe 3 cm/px)",
+   "wirkung": "Rechenraster des Kranz-Sweeps"
+  },
+  "tools/rund_aus_umriss.py:FS_DZ": {
+   "klasse": "A",
+   "wert": 0.025,
+   "beleg": "08.12. TOR78 Rechenraster in z: Kante ~1 px breit -> halber Pixel der Mittelstufe",
+   "wirkung": "Rechenraster des Kranz-Sweeps"
+  },
+  "tools/rund_aus_umriss.py:FS_THETA": {
+   "klasse": "A",
+   "wert": 5.0,
+   "beleg": "08.12. TOR78 Abtastung: Grad zwischen den Bogenpunkten je Kreis",
+   "wirkung": "Rechenraster des Kranz-Sweeps"
+  },
+  "tools/rund_aus_umriss.py:FS_BOGEN": {
+   "klasse": "B",
+   "wert": 50.0,
+   "beleg": "08.12. TOR78: nur der der Kamera zugewandte Bogen +-50 Grad (am Umriss laeuft die Kreisprojektion in die Silhouette, dort ist der Gradient der Umriss)",
+   "wirkung": "welche Bogenpunkte je Foto zaehlen"
+  },
+  "tools/rund_aus_umriss.py:FS_GUELTIG": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "08.12. TOR78: >= 50 % der Bogenpunkte im Bild und unverdeckt, sonst zaehlt die Hypothese in diesem Foto nicht (Mehrheit)",
+   "wirkung": "Gueltigkeit einer Hypothese je Foto"
+  },
+  "tools/rund_aus_umriss.py:FS_ABDECKUNG": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "08.12. TOR78: Foto zaehlt nur, wenn es >= 30 % der Hypothesen sieht (sonst normiert der Median auf einen Rand)",
+   "wirkung": "Fotowahl des Kranz-Sweeps"
+  },
+  "tools/rund_aus_umriss.py:FS_STARK": {
+   "klasse": "C",
+   "wert": 1.5,
+   "beleg": "08.12. TOR78: Spitze >= 1,5 x Median der Konsenskarte (Putz/Fugen mitteln sich ueber viele Fotos weg, durchgehende Ringkante nicht)",
+   "wirkung": "Kranzkante gefunden / nicht gefunden",
+   "geduldet": "Schnelltest-Reparatur 09.12.2026: am 08.12. ohne Registereintrag gemergt (Schwellen-Tor seitdem rot, auch merge_sperre-Proben); Herleitung offen"
+  },
+  "tools/rund_aus_umriss.py:FS_GRUPPEN_ABSTAND_GRAD": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "08.12. Gruppen-Schnitt (a87f5e0bb): benachbarte Hoehenwinkel-Gruppen mindestens 5 Grad auseinander, sonst keine drei Richtungen (Terzile legten zwei fast gleiche steile Gruppen an)",
+   "wirkung": "Gueltigkeit des Gruppen-Schnitts"
+  },
+  "tools/rund_aus_umriss.py:FS_SPANNE_MIN_GRAD": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "08.12. Gruppen-Schnitt (a87f5e0bb): flachste und steilste Gruppe >= 10 Grad auseinander, sonst schneiden sich die Sehstrahlen schleifend",
+   "wirkung": "Gueltigkeit des Gruppen-Schnitts"
+  },
+  "tools/rund_aus_umriss.py:FS_FENSTER_Z": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "08.12. Gruppen-Schnitt: je Gruppe Gipfel in +-0,15 m um den Kandidaten (Gipfel am Fensterrand = kein Gipfel)",
+   "wirkung": "Suchfenster des Gruppen-Schnitts"
+  },
+  "tools/rund_aus_umriss.py:FS_R_FENSTER": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "08.12. Gruppen-Schnitt: Radius des besten Schnitts in +-0,15 m um den Kandidaten der Konsenskarte",
+   "wirkung": "Suchfenster des Gruppen-Schnitts"
+  },
+  "tools/rund_aus_umriss.py:FS_TOL_GRUPPEN": {
+   "klasse": "C",
+   "wert": 0.075,
+   "beleg": "08.12. Gruppen-Schnitt: Gruppen muessen am selben Radius auf 7,5 cm (3 Rasterschritte FS_DZ) dieselbe Hoehe zeigen; Schwabentor real Gruppen 5 cm einig (Oberkante z 11,78 bei r 2,02)",
+   "wirkung": "Kranzkante gefunden / nicht gefunden",
+   "geduldet": "Schnelltest-Reparatur 09.12.2026: am 08.12. ohne Registereintrag gemergt (Schwellen-Tor seitdem rot, auch merge_sperre-Proben); Herleitung offen"
+  },
+  "tools/rund_aus_umriss.py:FS_OBEN_ANTEIL": {
+   "klasse": "C",
+   "wert": 0.5,
+   "beleg": "08.12. Gruppen-Schnitt: Kranz-Oberkante = hoechster Gruppen-Schnitt mit >= 50 % der Staerke des staerksten (synthetisch: Schein-Schnitt 1,7 ueber der Oberkante 18)",
+   "wirkung": "Hoehe der Kranz-Oberkante",
+   "geduldet": "Schnelltest-Reparatur 09.12.2026: am 08.12. ohne Registereintrag gemergt (Schwellen-Tor seitdem rot, auch merge_sperre-Proben); Herleitung offen"
+  },
+  "tools/rund_aus_umriss.py:FS_BOOT_MAX": {
+   "klasse": "C",
+   "wert": 0.05,
+   "beleg": "08.12. Gruppen-Schnitt: Bootstrap-Streuung (Std) der Kantenhoehe ueber 5 cm = keine Kante (Fotoauftrag)",
+   "wirkung": "Kranzkante gebaut / Fotoauftrag",
+   "geduldet": "Schnelltest-Reparatur 09.12.2026: am 08.12. ohne Registereintrag gemergt (Schwellen-Tor seitdem rot, auch merge_sperre-Proben); Herleitung offen"
+  },
+  "tools/rund_aus_umriss.py:FS_WAHL_BAND_GRAD": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "08.12. Kranz-Fotowahl: Hoehenwinkel-Baender je 10 Grad, reihum ueber die belegten Baender (gleiche Quote statt groesste Pixelradien)",
+   "wirkung": "Fotowahl des Kranz-Sweeps"
+  },
+  "tools/rund_aus_umriss.py:FS_WAHL_SEKTOR": {
+   "klasse": "B",
+   "wert": 45.0,
+   "beleg": "08.12. Kranz-Fotowahl: innerhalb eines Bandes reihum ueber Azimut-Sektoren 45 Grad (sonst eine Seite)",
+   "wirkung": "Fotowahl des Kranz-Sweeps"
+  },
+  "tools/rund_aus_umriss.py:FS_WAHL_MPP": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "08.12. Kranz-Fotowahl: Sicht groeber als 3 cm/px faellt weg (Kranzkante < 1 px beim 3-cm-Raster)",
+   "wirkung": "Fotowahl des Kranz-Sweeps"
+  },
+  "tools/rund_aus_umriss.py:FS_KAMERA_Z": {
+   "klasse": "A",
+   "wert": 1.6,
+   "beleg": "Augenhoehe ueber Grund (Definitionsgroesse) fuer den Abstand im Fotoauftrag",
+   "wirkung": "nur Text des Fotoauftrags, keine Gestalt"
   }
  },
  "weitere": [

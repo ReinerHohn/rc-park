@@ -50,7 +50,7 @@ def kurz(wurzel, name, stand, blj, bw=None, bw_stand=None, bestand=None, stl=b"s
 def main():
     try: import kette_urteil as KU
     except ImportError as e: pruef(False, f"tools/kette_urteil.py fehlt ({e})"); print(f"test_kette_urteil: {len(F)} Fehler"); return 1
-    w = tempfile.mkdtemp(prefix="kette_urteil_"); stand = os.path.join(w, "STAND")
+    w = __import__("pfade").temp_ordner("kette_urteil_"); stand = os.path.join(w, "STAND")
     os.makedirs(os.path.join(stand, "repo", "modelle", "stl"))
     V = [region(1.0, 1.0, 5.0, 50.0, ["main1206d", "vorlauf"]),          # bleibt gleich -> GEERBT Vorlauf
          region(-7.5, 15.2, 36.4, 110.4, ["main1206d", "vorlauf"]),      # schrumpft auf 67 -> BESSER

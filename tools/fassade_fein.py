@@ -21,28 +21,10 @@ Foto ohne Belege < 10 % bleibt unveraendert). Kaufhaus f06 (Putz + Erker, Fotos 
 import sys, os, json, argparse, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import nanmedian_gpu as NG
 import wandbild_daten as WD
+import fotowahl as FW
 
 
 LUECKE_MIN_M2 = 1.0     # Abdeckungsfoto: muss mindestens so viel Wand zeigen, die kein gewaehltes Foto zeigt (1 m2 = ein Fenster/Schlitz samt Umfeld)
-
-
-def fotos_waehlen(fotos, maske, k, zl, min_neu_m2=LUECKE_MIN_M2, max_n=None):
-    """07.12.2026 (Sammel-Kurzkette 1207a, Bestand-Tor: oberes Westfenster f03 z 33,9-34,9 'fehlt'): bisher nur die k besten Fotos nach Flaeche x Guete.
-    Seit ABW106 (Aufloesungsgrenze je Hoehenband) zeigen viele Einzelorthos nur Hoehenbaender; die k besten liessen dann ganze Wandstreifen schwarz
-    (f03 oben: Daten 49 % -> 20 %, weil EIN Foto nach Punktgleichstand aus den k fiel) und schlitze_wandbild fand das Fenster dort nicht. Jetzt: die k besten
-    (Bezug-Wahl wie bisher) PLUS in Rangfolge jedes weitere Foto, das >= min_neu_m2 Wand zeigt, die noch kein gewaehltes Foto zeigt (Abdeckungsfoto), bis max_n
-    (Standard 2k). maske(nr) -> bool-Datenmaske (beliebige Verkleinerung, zl_m = Zellgroesse der Maske). Rueckgabe [(nr, rolle_k)] mit rolle_k 'rang'|'luecke'.
-    Test tools/test_fassade_fein_mischrand.py (D)."""
-    max_n = max_n or 2 * k
-    rang = sorted(fotos.items(), key=lambda kv: -kv[1]["zellen"] * kv[1]["guete_median"]); wahl = []; U = None
-    for i, (nr, _) in enumerate(rang):
-        if len(wahl) >= max_n: break
-        m = maske(nr)
-        if m is None: continue
-        if U is None: U = np.zeros_like(m)
-        if len(wahl) < k: wahl.append((nr, "rang")); U |= m; continue
-        if (m & ~U).sum() * zl * zl >= min_neu_m2: wahl.append((nr, "luecke")); U |= m
-    return wahl
 
 
 def main():
@@ -57,7 +39,7 @@ def main():
         def _maske(nr):
             x = cv2.imread(os.path.join(ed, nr + ".png"), cv2.IMREAD_REDUCED_COLOR_4)
             return None if x is None else WD.hat_daten(x)
-        rang = fotos_waehlen(F["fotos"], _maske, a.k, F["raster"]["zelle"] * 4); B = []
+        rang = FW.abdeckung_auffuellen(F["fotos"], _maske, a.k, F["raster"]["zelle"] * 4, LUECKE_MIN_M2); B = []   # EINE Fotowahl (09.12.: aus fassade_fein verlegt)
         for nr, rk in rang:
             im = cv2.imread(os.path.join(ed, nr + ".png"))
             if im is None: continue
