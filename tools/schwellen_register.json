@@ -4472,6 +4472,24 @@
    "wert": 0.5,
    "beleg": "09.12.2026: Saum um die LoD2-Nachbar-Verdeckung an der Modellflaeche = LoD2-Lagefehler 0,3-0,5 m (Obergrenze); Gegenprobe Flecken > 40 px vom Nachbarn +-5 % (tools/test_abweichung_nachbar.py B3)",
    "wirkung": "nur Befundliste (Sicht/Verdeckung, Hinweis), kein Tor, keine Gestalt"
+  },
+  "tools/restkarte_vergleich.py:BAND_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 09.12. (Finder-Luecke KET147): Sicherheitsfaktor auf das Rauschband der Restkarte, weil erst EIN Nullpaar gemessen ist (kurz_20261209_121041/142513, gleicher Modellcode); Band selbst = max |Kastensumme| des Nullpaars (tools/restkarte_rauschen.json)",
+   "wirkung": "nur Urteil/Rueckschritt-Flecken der Finder-Liste, keine Gestalt"
+  },
+  "tools/restkarte_vergleich.py:FOTOSATZ_MAX": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "wie EINGABEVERLUST-Grenze 5 % (kurzkette/methoden_messpruefer): mehr ungepaarte Fotos = Restkarte (Summe ueber Fotos) nicht vergleichbar -> KEIN URTEIL",
+   "wirkung": "nur Urteil, keine Gestalt"
+  },
+  "tools/restkarte_vergleich.py:P_VORZEICHEN": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "uebliches 1-%-Niveau eines einseitigen Vorzeichentests ueber gepaarte Fotos; Nullpaare 09.12. (gleiche Kameras): 39:48 und 60:70 Fotos schlechter:besser (p > 0,5), Lot-Attrappe 100:58 (p < 0,001)",
+   "wirkung": "nur Urteil (Restwert je Foto), keine Gestalt"
   }
  },
  "weitere": [

@@ -219,6 +219,46 @@ KT_PROBE = {}          # Zaehler des letzten Laufs (Ausgabe 'kantentiefe' in abw
 KT_LETZTE = {}         # Arrays des letzten Laufs (Diagnose/Test: Ort, Gipfel, Partner je Kantenpunkt), nicht in der Ausgabe
 NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest", "kamerarest_umriss")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
 REST = {}              # nr -> stetiger Restwert je Foto (rest_je_foto in abweichungen.json), auch fuer Fotos, die das Kamera-Tor verwirft
+# RESTKARTE (09.12.2026, Finder-Luecke KET147/Methoden-Review 09.12.: Lot-Korrektur kurz_20261209_125459 = +4460 m Kante gegen die Bestenliste, Dach 753 m,
+# D1 700 m - Flecken-Summe 60,0 -> 58,8 SANK): die Schwere-Summe ist Quote x Wurzel(Fleckflaeche) ueber SCHWELLEN-Flecken (TOL_M, MIN_QUOTE, MIN_FLECK);
+# eine Stelle, die schon einen Fleck hat (Dach 'versetzt' 0,43 m), wird bei mehr Abweichung nicht schwerer, verteilte Verschiebung unter TOL_M
+# bildet keinen Fleck, und oertliche Zunahme (D1 +3,9) geht im Fleck-Rauschen anderer Stellen unter (Attrappe Lot-Kippung 0,385 Grad: Summe 60,0 -> 53,6).
+# Darum je 3D-Zelle (Modelltiefe) die STETIGEN Pixelabstaende ohne Toleranz/Quote/Mindestfleck: Kanten-Chamfer beidseitig, je Pixel auf REST_KAPPE_M
+# gekappt (Abstand x Pixellaenge = m2, dazu die Kantenlaenge je Art -> mittlere Abweichung je Zelle, INTENSIV) + Silhouetten-XOR-Flaeche + Fotozahl.
+# Erste Fassung mit Kappe KAPPE_M 4 m (Summe, extensiv) war BLIND fuer die Lot-Attrappe (Summe 15013 -> 15006 m2: weniger Kantenpixel senken eine Summe,
+# ferne Texturlinien bis 4 m ueberdecken 0,1-m-Verschiebungen) -> Kappe = UI_SUCH_M (groesste gesuchte Kantenabweichung; weiter weg = 'keine Partnerkante',
+# zaehlt konstant) und gepaarter Vergleich der MITTLEREN Abweichung je Zelle: tools/restkarte_vergleich.py (auch --bezug hier) -> Flecken
+# 'rest_rueckschritt'. Gestalt kommt daraus nie (nur Urteil gegen Fotokanten).
+REST_VOX_M = BUENDEL_M  # B Zellgroesse der Restkarte = Finder-eigene 'derselbe Ort'-Naehe (0,8 m); Lot-/Rahmenwechsel < 0,15 m bleibt in der Zelle oder der Nachbarzelle
+REST_KAPPE_M = UI_SUCH_M  # B Kappe je Pixel der Restkarte = groesste gesuchte Kantenabweichung (umriss_innen-Profil); darueber = keine Partnerkante (konstanter Beitrag)
+RESTKARTE = {}         # (i, j, k) -> [fehlt_m2, fehlt_len_m, zuviel_m2, zuviel_len_m, umriss_m2, n_fotos] ueber alle gemessenen Fotos (auch Kamera-Tor-verworfene, wie REST)
+REST_VERSATZ = np.zeros(3, np.float32)   # Mesh-Rahmen -> Modellrahmen (rv + vs), in main gesetzt
+REST_SPALTEN = ("fehlt_m2", "fehlt_len_m", "zuviel_m2", "zuviel_len_m", "umriss_m2", "n_fotos")
+
+
+def restkarte_beitrag(P, wert_m2, spalte, laenge_m=None, beruehrt=None):
+    """Stetige Pixelbeitraege (m2) an 3D-Punkten P (Mesh-Rahmen) in Spalte 'spalte' der Restkarte, Kantenlaenge (m) in die Folgespalte;
+    beruehrt = Zellen dieses Fotos (fuer n_fotos)."""
+    if P is None or len(P) == 0: return
+    P = np.asarray(P, np.float64) - REST_VERSATZ; ok = np.isfinite(P).all(1)
+    if not ok.any(): return
+    ijk = np.floor(P[ok] / REST_VOX_M).astype(np.int64); u, inv = np.unique(ijk, axis=0, return_inverse=True); inv = inv.ravel()
+    s = np.bincount(inv, weights=np.asarray(wert_m2, np.float64)[ok], minlength=len(u))
+    lz = np.bincount(inv, weights=np.asarray(laenge_m, np.float64)[ok], minlength=len(u)) if laenge_m is not None else None
+    for n, key in enumerate(map(tuple, u.tolist())):
+        z = RESTKARTE.get(key)
+        if z is None: z = RESTKARTE[key] = [0.0, 0.0, 0.0, 0.0, 0.0, 0]
+        z[spalte] += float(s[n])
+        if lz is not None: z[spalte + 1] += float(lz[n])
+        if beruehrt is not None: beruehrt.add(key)
+
+
+def restkarte_ausgabe():
+    """abweichungen.json 'restkarte': Zellen [i, j, k, fehlt_m2, fehlt_len_m, zuviel_m2, zuviel_len_m, umriss_m2, n_fotos] + Summen."""
+    zellen = [list(k) + [round(v[0], 4), round(v[1], 3), round(v[2], 4), round(v[3], 3), round(v[4], 4), int(v[5])] for k, v in sorted(RESTKARTE.items())]
+    summe = {s: round(float(sum(v[i] for v in RESTKARTE.values())), 3) for i, s in enumerate(REST_SPALTEN[:5])}
+    mittel = {a: round(summe[a + "_m2"] / summe[a + "_len_m"], 4) if summe[a + "_len_m"] > 0 else None for a in ("fehlt", "zuviel")}
+    return dict(vox_m=REST_VOX_M, spalten=["i", "j", "k"] + list(REST_SPALTEN), kappe_m=REST_KAPPE_M, zellen=zellen, summe=summe, mittel_m=mittel)
 ZEITV = []             # zeitveraenderliche Teile (elemente.json 'zeitveraenderlich.teile', Kapseln im Rahmen des verschobenen Modells), in main gesetzt
 ZEITV_PX = {}          # Element -> {Foto: maskierte Modellpixel} (Ausgabe 'zeitveraenderlich', nie still)
 ZEITV_VORFILTER = os.environ.get("RCPARK_ZEITV_VORFILTER", "1") != "0"   # 07.12.2026 Laufzeit: Achsenkasten je Kapsel vor der Abstandsrechnung (bitgleich)
@@ -1039,6 +1079,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     nah = cv2.dilate(sicht.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~stoer & ~rand
     if sky is not None: nah &= ~sky
     cf = cz = None; kf = None                                                              # Restwert-Komponenten, Kamera-Tor-Grund
+    rk_ber = set()                                                                         # Restkarten-Zellen dieses Fotos (n_fotos)
     lin, lang = linien(gray, lpx, nah)
     lin &= nah
     if FLAECHE: abd["q"] = flaechen_helligkeit(im, hit, nrm, mew, gem_)[::s_, ::s_][sub].astype(np.float16)   # ohne Modellkanten (s. Docstring)
@@ -1046,6 +1087,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     if len(ly):
         bl = (lang[ly, lx] // 22.5).astype(np.int32) % 8; d = dt_gerichtet(ly, lx, bl, dtm)
         cf = float(np.mean(np.minimum(d * mpp[ly, lx], KAPPE_M)))
+        restkarte_beitrag(P3[ly, lx], np.minimum(d * mpp[ly, lx], REST_KAPPE_M) * mpp[ly, lx], 0, laenge_m=mpp[ly, lx], beruehrt=rk_ber)
         bad = d > tol_px[ly, lx]; erg["fehlt_kante"][ly[bad], lx[bad]] = True; wert[ly[bad], lx[bad]] = np.minimum(d[bad], 3 * tol_px[ly[bad], lx[bad]]) * mpp[ly[bad], lx[bad]]
         erg["fehlt_kante"] = lange_teile(erg["fehlt_kante"], 0.5 * lpx)
     # (2) zuviel_kante: lange Modellkanten ohne richtungsgleiche Fotokante (Umriss gegen Himmel macht (3))
@@ -1056,6 +1098,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     if len(my):
         bm = (rme[my, mx] // 22.5).astype(np.int32) % 8; d = dt_gerichtet(my, mx, bm, dtf)
         cz = float(np.mean(np.minimum(d * mpp[my, mx], KAPPE_M)))
+        restkarte_beitrag(P3[my, mx], np.minimum(d * mpp[my, mx], REST_KAPPE_M) * mpp[my, mx], 2, laenge_m=mpp[my, mx], beruehrt=rk_ber)
         bad = d > tol_px[my, mx]; erg["zuviel_kante"][my[bad], mx[bad]] = True; wert[my[bad], mx[bad]] = np.minimum(d[bad], 3 * tol_px[my[bad], mx[bad]]) * mpp[my[bad], mx[bad]]
         erg["zuviel_kante"] = lange_teile(erg["zuviel_kante"], 0.5 * lpx)
         # KAMERA-TOR: passt die Kamera ueberhaupt? Median-Abstand ALLER langen Modellkanten zur naechsten richtungsgleichen Fotokante (m). Ein falsch
@@ -1132,11 +1175,15 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         fu_roh = int(fu.sum())
         a2 = mpp * mpp; umr = ms & ~rand & cv2.dilate((sky & ~hit).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
         lu = float(mpp[umr].sum())
-        xor_m = (min(KAPPE_M, float(a2[hit & sky & ~rand].sum() + a2[umriss_tiefen_veto(fu_alle, zf, zvoll)[0]].sum()) / lu) if lu > 1.0 else None)
+        fu_v = umriss_tiefen_veto(fu_alle, zf, zvoll)[0]; zu_x = hit & sky & ~rand
+        xor_m = (min(KAPPE_M, float(a2[zu_x].sum() + a2[fu_v].sum()) / lu) if lu > 1.0 else None)
+        if lu > 1.0:   # Restkarte: Silhouetten-XOR-Flaeche am Ort (Modell im Himmel / Bauwerk ohne Modell an der Tiefe des naechsten Modellpixels)
+            xy = zu_x | fu_v; restkarte_beitrag(P3[xy], a2[xy], 4, beruehrt=rk_ber)
         fu, fu_fremd = umriss_tiefen_veto(fu, zf, zvoll)
         fu = cv2.morphologyEx(fu.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
         erg["fehlt_umriss"] = fu; wert[fu] = d_[fu] * mpp[fu]
     else: fu_roh = fu_fremd = xor_m = None
+    for key in rk_ber: RESTKARTE[key][5] += 1
     teile = dict(chamfer_fehlt_m=cf, chamfer_zuviel_m=cz, umriss_xor_m=xor_m)
     REST[cam["nr"]] = dict(rest_m=rest_wert(teile), **{k: (round(v, 4) if v is not None else None) for k, v in teile.items()}, kamera_tor=kf, himmel_veto_px=veto_px)
     if kf: return None, kf
@@ -2305,6 +2352,8 @@ def main(argv=None):
                     "Bauteil aus Zonen-Kasten (alter Stand)")
     ap.add_argument("--ohne_kantentiefe", action="store_true", help="Finder-Art kantentiefe (Tiefen-Sweep der Fotokanten gegen glatte Modellflaechen, 06.12.) "
                     "aus - nur fuer den Vergleich mit dem alten Messgeraet")
+    ap.add_argument("--bezug", help="abweichungen.json eines Bezugslaufs (Vorlauf/bester Stand, gleicher Fotosatz, mit 'restkarte'): Restkarten gepaart je Zelle "
+                    "vergleichen -> Befunde 'rest_rueckschritt' (tools/restkarte_vergleich.py); Rauschband aus tools/restkarte_rauschen.json")
     a = ap.parse_args(argv)
     global FLAECHE, KANTENTIEFE, BOGEN_UMRISS
     FLAECHE = bool(a.flaeche); KANTENTIEFE = not a.ohne_kantentiefe; BOGEN_UMRISS = not a.ohne_bogen_umriss
@@ -2356,6 +2405,7 @@ def main(argv=None):
     if nb_ is not None:                                                                      # Nachbarn stehen fest in der Welt: Kamerarahmen ja, Nullkontroll-Verschiebung nein
         nb_.apply_translation(rv); NACHBAR = dict(mesh=nb_, ray=RayMeshIntersector(nb_), quelle=nb_txt)
     print(f"  Nachbar-Verdecker: {nb_txt}", flush=True)
+    RESTKARTE.clear(); REST_VERSATZ[:] = (rv + vs).astype(np.float32)
     ZEITV[:] = zeitv_laden(od if a.elemente is None else a.elemente, rv + vs - zonen_off); ZEITV_PX.clear()   # Teile wandern mit dem Modell (auch Nullkontrolle)
     if ZEITV: print(f"  zeitveraenderlich (elemente.json): {len(ZEITV)} Teile aus {len({z_['element'] for z_ in ZEITV})} Elementen - dort misst der Finder nicht", flush=True)
     rw = obj.get("rahmen_wand") or {}
@@ -2418,6 +2468,14 @@ def main(argv=None):
         print(f"  ABDECKUNG {len(abd)} Elemente: {n_b} mit Befund, {len(abd) - n_b - n_r} gemessen ohne Befund, {n_r} UNGEPRUEFT ROT", flush=True)
         for z_ in abd: print(f"    {z_['urteil'][:14]:14s} {z_['element'][:48]:48s} z {z_['z'][0]:5.1f}-{z_['z'][1]:5.1f} messen {z_['fotos_messen']:2d}/{z_['fotos_sehen']:2d} "
                              f"{z_['messflaeche_m2']:.2f} m2 K {z_['kantenpunkte']} B {z_['befunde'][:6]}", flush=True)
+    rk = restkarte_ausgabe(); rk_vergleich = None
+    if a.bezug:   # gepaarter Restkarten-Vergleich gegen den Bezugslauf -> Rueckschritt-Flecken zaehlen in der Schwere-Summe (Konvergenz-Messgroesse)
+        import restkarte_vergleich as RV
+        rk_vergleich = RV.vergleich_dateien(a.bezug, dict(restkarte=rk, rest_je_foto={k: dict(v, kam_hash=kam_hash(c["k"])) for c in kams for k, v in [(c["nr"], REST.get(c["nr"]) or {})]}))
+        for f_ in rk_vergleich["flecken"]:
+            d = np.array(f_["mitte"][:2]) - mitte
+            befunde.append(dict(f_, seite=FK.seite_von(d[0], d[1], konv), id=len(befunde) + 1))
+        print(f"  RESTKARTE gegen Bezug {a.bezug}: {rk_vergleich['text']}", flush=True)
     for b in befunde: b["klasse"], b["klasse_grund"] = bild_klasse(b)                          # 09.12. S3: Fremdobjekt/Malerei als eigene Klasse (Schwere unveraendert)
     zaehl = {}
     for b in befunde: zaehl[b["art"]] = zaehl.get(b["art"], 0) + 1
@@ -2428,7 +2486,7 @@ def main(argv=None):
         if r_.get("rest_m") is None: r_["grund"] = gruende.get(c["nr"], "kein Restwert")
         rest[c["nr"]] = r_
     out = dict(werkzeug="tools/abweichungsfinder.py", finder_version=version, stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest()[:16],
-               rest_je_foto=rest, rest_kappe_m=KAPPE_M, name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], kameras_nahsicht=nah_, fotos_gemessen=len(infos),
+               rest_je_foto=rest, rest_kappe_m=KAPPE_M, restkarte=rk, restkarte_vergleich=({k: v for k, v in rk_vergleich.items() if k != "flecken"} if rk_vergleich else None), name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], kameras_nahsicht=nah_, fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
                BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M,
                BOGEN_UMRISS=BOGEN_UMRISS, BOGEN_RES_PX=BOGEN_RES_PX, BOGEN_KNICK_GRAD=BOGEN_KNICK_GRAD, BOGEN_WINKEL_GRAD=BOGEN_WINKEL_GRAD, BOGEN_MIN_M=BOGEN_MIN_M, BOGEN_SIGMA_PX=BOGEN_SIGMA_PX, UI_SUCH_M=UI_SUCH_M, UI_GIPFEL=UI_GIPFEL, UI_KONTRAST=UI_KONTRAST),
