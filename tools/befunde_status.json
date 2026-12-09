@@ -2078,9 +2078,11 @@
    "objekt": "schwabentor-1122",
    "text": "SCHUTZLUECKE: Belegslaeufe offener Befunde (kurz_* 125459/134837/142513, KET147) wurden von vorab_tor/Aufraeumen geloescht, Beweise nicht mehr nachrechenbar (Agent a42a1b53 09.12.). vorab_tor darf Laeufe, die in befunde_status.json als Beleg stehen oder Bezug einer offenen Messung sind, nicht loeschen.",
    "erstellt": "2026-12-09T19:36+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Commit fe07afe6b (Zweig a5158521): vorab_tor erkennt Kurzform HHMMSS und schuetzt Laeufe aus finder_bezug/bestenliste; test_vorab_beleg GRUEN (7 Fehler vorher), 09.12.",
+   "verlauf": [
+    "2026-12-09T21:59+01:00 offen->gebaut Commit fe07afe6b (Zweig a5158521): vorab_tor erkennt Kurzform HHMMSS und schuetzt Laeufe aus finder_bezug/bestenliste; test_vorab_beleg GRUEN (7 Fehler vorher), 09.12."
+   ]
   },
   {
    "id": "WER162",
@@ -2098,10 +2100,11 @@
    "objekt": "schwabentor-1122",
    "text": "FINDER blind fuer Lot/Dach-Rueckschritt: Flecken-Summe nicht monoton (Lot-Attrappe 60,0 -> 53,6). Fix im Zweig worktree-agent-a42a1b53f22ed020a (Restkarte + gepaarter Restwert je Foto, restkarte_vergleich.py); offen: finder_bezug.json beim Einfrieren des Bestands schreiben, Merge nach S2.",
    "erstellt": "2026-12-09T19:36+01:00",
-   "status": "in_arbeit",
-   "beleg": "Zweig worktree-agent-a42a1b53 (Restkarte) + abb12a28 (Nachbar) + a22bbc90 (Zuordnung) in main gemergt 09.12.; Kurzkette kurz_20261209_204451 (Finder 125 Flecken, 56,1, kein Absturz); offen: finder_bezug.json beim Einfrieren schreiben, damit die Kurzkette den Restwert-Vergleich auswertet",
+   "status": "gebaut",
+   "beleg": "Commit fe07afe6b/48644aee8 in main: finder_bezug.json beim Einfrieren (bezug_schreiben), Kurzkette gibt --schritte an Finder; test_finder_bezug --echt: Nullpaar gleich, Dach/Lot-Attrappe schlechter (p 0,0005), 09.12. Bezug vorerst Lauf 204451, wird durch den Lauf kurz-int1209q ersetzt",
    "verlauf": [
-    "2026-12-09T21:30+01:00 offen->in_arbeit Zweig worktree-agent-a42a1b53 (Restkarte) + abb12a28 (Nachbar) + a22bbc90 (Zuordnung) in main gemergt 09.12.; Kurzkette kurz_20261209_204451 (Finder 125 Flecken, 56,1, kein Absturz); offen: finder_bezug.json beim Einfrieren schreiben, damit die Kurzkette den Restwert-Vergleich auswertet"
+    "2026-12-09T21:30+01:00 offen->in_arbeit Zweig worktree-agent-a42a1b53 (Restkarte) + abb12a28 (Nachbar) + a22bbc90 (Zuordnung) in main gemergt 09.12.; Kurzkette kurz_20261209_204451 (Finder 125 Flecken, 56,1, kein Absturz); offen: finder_bezug.json beim Einfrieren schreiben, damit die Kurzkette den Restwert-Vergleich auswertet",
+    "2026-12-09T21:59+01:00 in_arbeit->gebaut Commit fe07afe6b/48644aee8 in main: finder_bezug.json beim Einfrieren (bezug_schreiben), Kurzkette gibt --schritte an Finder; test_finder_bezug --echt: Nullpaar gleich, Dach/Lot-Attrappe schlechter (p 0,0005), 09.12. Bezug vorerst Lauf 204451, wird durch den Lauf kurz-int1209q ersetzt"
    ]
   },
   {
