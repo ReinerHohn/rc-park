@@ -239,19 +239,6 @@ def zeile(b, wort="fehlt gegenueber Bestand"):
             f"{b['u1'] - b['u0']:.2f} x {b['z1'] - b['z0']:.2f} m) {wort}")
 
 
-def verschoben_zu(b, neu_):
-    """08.12.2026 (Kurzkette 1208d-i, 'fenster f03 West z 34.31 fehlt'): das Fenster stand im Modell, nur 0,32 m hoeher (IoU 0,37 < IOU_MIN) - die Zeile
-    'fehlt' schickte zwei Agenten auf die Suche nach einem Verlust statt nach einem LAGEFEHLER (Messflaeche/Anzug, TOR123). Ungepaartes neues Bauteil
-    derselben Familie + Fassade, dessen Mittelpunkt im Bestandskasten liegt UND umgekehrt (gegenseitig, keine Schwelle) = dasselbe Bauteil, verschoben.
-    Die Zeile bleibt ROT (Lage gegenueber Bestand geaendert), nennt aber Kandidat und Versatz."""
-    def drin(p, k): return k["u0"] <= 0.5 * (p["u0"] + p["u1"]) <= k["u1"] and k["z0"] <= 0.5 * (p["z0"] + p["z1"]) <= k["z1"]
-    K = [n for n in neu_ if n.get("familie") == b.get("familie") and n.get("fassade") == b.get("fassade") and drin(n, b) and drin(b, n)]
-    if not K: return ""
-    n = max(K, key=lambda n: iou(b, n))
-    return (f" [VERSCHOBEN statt fehlend: {n['familie']} {n['fassade']} u {n['u0']:.2f}..{n['u1']:.2f} z {n['z0']:.2f}..{n['z1']:.2f} steht da (IoU {iou(b, n):.2f} < "
-            f"{IOU_MIN}), Versatz du {(n['u0'] + n['u1'] - b['u0'] - b['u1']) / 2:+.2f} dz {(n['z0'] + n['z1'] - b['z0'] - b['z1']) / 2:+.2f} m - Lage pruefen, kein Verlust]")
-
-
 def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=(), widerlegt=(), vorlauf=()):
     """REINE Logik. best/neu = Listen aus bauteile_lesen. -> dict(fehlt=[...], passt=[(b, n, iou)], neu=[...], rot=[zeilen]).
     quellen_ok: {datei: False} = Liste im neuen Stand nicht lesbar -> deren Bestandsbauteile 'NICHT GEMESSEN' (rot)."""
@@ -277,7 +264,7 @@ def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=(), wider
             a_, n_ = b.get(k), n.get(k)
             if isinstance(a_, (int, float)) and isinstance(n_, (int, float)) and a_ > 0 and n_ < HALB * a_:
                 attr.append(zeile(b, f"{k.capitalize()} {a_:.2f} -> {n_:.2f} m (unter die Haelfte) gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "")))
-    rot = [zeile(b, "NICHT GEMESSEN (Liste " + b.get("quelle", "?") + " fehlt im neuen Stand)" if (quellen_ok or {}).get(b.get("quelle")) is False else "fehlt gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "") + verschoben_zu(b, neu_) + verwurf_zu(b, verwuerfe, vorlauf)) for b in fehlt] + attr
+    rot = [zeile(b, "NICHT GEMESSEN (Liste " + b.get("quelle", "?") + " fehlt im neuen Stand)" if (quellen_ok or {}).get(b.get("quelle")) is False else "fehlt gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "") + verwurf_zu(b, verwuerfe, vorlauf)) for b in fehlt] + attr
     return dict(fehlt=fehlt, passt=passt, neu=neu_, rot=rot, ersetzt=ersetzt,
                 ersetzt_zeilen=[zeile(b, f"ersetzt durch {n['familie']} {n['fassade']} u {(n['u0'] + n['u1']) / 2:+.2f} z {n['z0']:.2f}-{n['z1']:.2f}, Beleg: {g[:200]}") for b, n, g in ersetzt])
 

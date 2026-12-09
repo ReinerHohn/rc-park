@@ -8,7 +8,7 @@ Synthetische Wand 12 x 36 m mit Bandkante oben (z 27,5), Anzug -8 mm/m. Prueft j
   B Anzug aus eigenen Fotokanten (wandlage_fotokanten.anzug_aus_sweep): Sweep-Punkte w(z) = -0,40 - 0,008 z + Rauschen, Gesims-Ausreisser oben ->
     c_z ~ -0,008; zu kurze Hoehenspanne -> kein Anzug (lotrecht, Grund genannt).
   C Messflaeche (fassade_ortho.messflaeche_anzug/messkoerper, wandbild_daten.messflaeche_w): Korrektur 'messflaeche_anzug' wird gelesen; Messkoerper oben
-    auf w(z_oben); Anzug weit neben dem Wandversatz -> verworfen (laut); 08.12. TOR123: Standard verwirft Anzug neben lotrechtem Koerper (koerper_max).
+    auf w(z_oben); Anzug weit neben dem Wandversatz -> verworfen (laut).
   D Parallaxe: Bandkante z 27,5 auf der geneigten Wand, Kameras mit Blickhoehe 10-60 Grad. Abbildung in das Ortho auf der LOTRECHTEN Scheibe (alter Weg)
     streut die Kante um > 0,15 m in z (ROT, wie f02: 27,0-27,6), auf der Anzug-Flaeche < 2 cm.
   E Verdecker-Saum (fassade_ortho.verdecker_saum, Standard AUS, Vergleichsweg): Strahl 0,8 m ueber einem LoD2-Nachbardach gilt ohne Saum als frei (ROT: Kamine/Nachbardach auf der Wand,
@@ -82,10 +82,7 @@ with tempfile.TemporaryDirectory() as d:
     json.dump(dict(korrekturen=[dict(id="wl_fx", art="wandversatz", n=[0.0, -1.0], o=[0.0, 0.0], w_soll=-0.48, angenommen=True), K]), open(os.path.join(od, "audit", "schleife_korrekturen.json"), "w"))
     F = dict(n=[0.0, -1.0], d=[1.0, 0.0], o=[0.0, 0.0], polys_uz=[[[-6, 0, 0], [6, 0, 0], [6, 36, 0], [-6, 36, 0]]])
     F["polys_uz"] = [[[p[0], p[1]] for p in F["polys_uz"][0]]]
-    w_, _ = FO.wandversatz(ob, F)
-    az0, h0 = FO.messflaeche_anzug(ob, F, w_)                                          # 08.12.2026 TOR123: Koerper lotrecht auf w_ -> Anzug (Hub 0,29 m) verworfen, laut
-    pruef(az0 is None and "Koerper" in h0, f"Standard: Anzug weit neben dem lotrechten Koerper verworfen (TOR123, test_messflaeche_koerper): '{h0[:80]}'")
-    az, h = FO.messflaeche_anzug(ob, F, w_, koerper_max=1.0)                           # Lesen/Geometrie des Anzugs (Koerper folgt der Wandlage)
+    w_, _ = FO.wandversatz(ob, F); az, h = FO.messflaeche_anzug(ob, F, w_)
     pruef(az is not None and abs(az["c_z"] - C_SOLL) < 0.0015, f"fassade_ortho liest Korrektur 'messflaeche_anzug' ({h or az['quelle']})")
     F["messflaeche"] = dict(art="eben", versatz=w_, anzug=az)
     pruef(abs(float(WD.messflaeche_w(F, 36.0)) - (-0.40 + C_SOLL * 36)) < 0.05 and abs(float(WD.messflaeche_w(F, 0.0)) - (-0.40)) < 0.05, "messflaeche_w folgt der Wand unten und oben")

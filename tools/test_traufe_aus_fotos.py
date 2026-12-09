@@ -12,7 +12,9 @@ Kameras 1,6 m hoch in 8..80 m Abstand (Hoehenwinkel ~19..74 Grad), Bilder per St
   T9 (29.11.2026) helle waagrechte Linie AUF der Dachflaeche ueber/innerhalb der Traufe: Aussenkante = aeusserste Kante, nicht die hoechste (Dreiervergleich 1128i).
   T11 (29.11.2026) Traufkaesten enden auf dem Traufring (waagrechte Traufe), nicht auf z_oben der einzelnen Seite.
   T10 (29.11.2026) Ueberstand 1,0 m, dunkle Wand: Wandanschluss = echte Spitze, nicht die Flanke der Traufspitze am Rand des Suchfensters (Schwabentor +d)."""
-import os, sys, json, math, tempfile, subprocess, numpy as np
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 09.12.2026: sonst 350 CPU-Kernsekunden fuer 17 s Test (spinnende OpenBLAS-Faeden in projektion)
+import sys, json, math, tempfile, subprocess, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cv2, flaeche_ortho as FO, traufe_aus_fotos as T
 
@@ -75,6 +77,29 @@ E4 = messen(KAMS[::3][:5] if len(KAMS[::3]) >= 5 else KAMS[:5])
 pruef(E4.get("gueltig") is False, f"T4 nur 5 Fotos -> ungueltig ({E4.get('grund')})")
 E4b = messen(KAMS, min_fotos=T.MIN_FOTOS)
 pruef(E4b.get("gueltig") is False and T.MIN_FOTOS >= 20, f"T4b 12 Fotos unter der echten Schwelle MIN_FOTOS {T.MIN_FOTOS} -> ungueltig ({E4b.get('grund')})")
+
+# ---- T12 (09.12.2026) GPU-Weg foto_karte_gpu = CPU-Weg foto_karte (GPU-Wache: 1715 CPU-Kernsekunden je Lauf). Ohne CUDA laeuft derselbe torch-Code auf dem
+# torch-CPU-Geraet (Logik pruefbar); Bildskala sx/sy und Verzerrung k1 != 0 mitgeprueft. Echt (kurz_20261208_220518): 23/24 Fotos bitgleich, 1 Foto 1 ulp
+# (float32) in 0,008 % der Zellen (BLAS-Matmul vs. drei Produkte), JSON + Bild der ganzen Stufe bytegleich.
+import torch
+from scipy.ndimage import map_coordinates
+dev_ = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+rng_ = np.random.default_rng(7); B_ = rng_.normal(0, 30, (97, 131)).astype(np.float32); rr_, ss_ = rng_.uniform(2.1, 94.4, 5000), rng_.uniform(2.1, 128.3, 5000)
+bl_ = T._bilinear_gpu(torch, torch.as_tensor(B_, device=dev_), torch.as_tensor(rr_, device=dev_), torch.as_tensor(ss_, device=dev_)).cpu().numpy()
+pruef(np.array_equal(bl_, map_coordinates(B_, [rr_, ss_], order=1, mode="nearest")), f"T12a bilineare Abtastung ({dev_.type}) bitgleich zu scipy map_coordinates(order=1)")
+o_ = np.array(D["o"]); e_, t_, h_, hl_ = T.rahmen(D, "+n"); A_, Z_ = T.gitter(D["z0"]); n_gl = n_ = 0; dmax_ = 0.0; rng = np.random.default_rng(1)
+for k1_, sk_ in ((0.0, 1.0), (-0.03, 0.5)):
+    for dist, x in KAMS[::3]:
+        c, C, Rm = kamera(dist, x); c["k1"] = k1_; im = rendern(c, C, Rm, 120.0, rng)
+        if sk_ != 1.0: im = cv2.resize(im, None, fx=sk_, fy=sk_, interpolation=cv2.INTER_AREA)
+        a_ = T.foto_karte(im, lambda X, c=c, s=sk_: (FO.projektion(X, c)[0] * [s, s], FO.projektion(X, c)[1]), o_, e_, t_, h_, hl_, A_, Z_)
+        b_ = T.foto_karte_gpu(im, c, sk_, sk_, o_, e_, t_, h_, hl_, A_, Z_, dev=dev_); n_ += 1
+        if (a_ is None) != (b_ is None): dmax_ = np.inf; continue
+        if a_ is None: n_gl += 1; continue
+        n_gl += int(np.array_equal(a_[0], b_[0]) and np.array_equal(a_[1], b_[1])); dmax_ = max(dmax_, float(np.abs(a_[1] - b_[1]).max()))
+pruef(dmax_ <= 1e-6 and n_gl >= n_ - 1, f"T12b foto_karte_gpu ({dev_.type}) = foto_karte: {n_gl}/{n_} Fotos bitgleich, max |dSG| {dmax_:.2g} (<= 1e-6, Rest nur Rundung der Projektion)")
+T._GPU.clear(); os.environ["RCPARK_TRAUFE_GPU"] = "aus"; pruef(T._gpu() is None, "T12c Schalter RCPARK_TRAUFE_GPU=aus -> CPU-Weg (Rueckfall bleibt)")
+T._GPU.clear(); os.environ.pop("RCPARK_TRAUFE_GPU")
 
 # ---- T5 Generator --------------------------------------------------------------------------------------------------------------------------
 if not E.get("gueltig"): print(f"FEHLER: {len(fehler)} (T5/T6 ohne gueltige Messung uebersprungen)"); sys.exit(1)
