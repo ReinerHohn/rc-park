@@ -197,6 +197,29 @@ if ro_a[3] < 0.4: fehler.append(f"H2 Ausgangslage Sued-Raehm {ro_a[3]} (Lauf 151
 if ro_b[3] > 0: fehler.append(f"H2 Sued-Raehm trotz waagrecht ungesehener Kante: {ro_b[3]} ({nz_b[3]})")
 if ru_b != ru_a or ro_b[:3] != ro_a[:3]: fehler.append(f"H2 Nullkontrolle Schwellen/Raehm anderer Waende: {ru_a}/{ro_a} -> {ru_b}/{ro_b}")
 
+# I ECHT Lauf kurz_20261209_163803 (Nord-Ecke x-7,8 y20,3 z37,1 49 m; Varianten-Neubau mit bestenliste_tor: Eckfeld Mauer 717,7 m statt 794,7 m, Region weg):
+#   die tiefe Suedwand (eigene Kante 1,14) schnitt quer durch die Ecke in die Nordwand (Tiefe nur ANNAHME 0,55). Soll: Eckfeld nur offen, wenn BEIDE Waende messen.
+from manifold3d import Manifold as _M
+tg_ = [s_ in gemh for s_ in BT.umgang_kanten_seiten(ECKEN)]
+if tg_ != [False, True, False, True]: fehler.append(f"I gemessen je Kante {tg_} (Soll -y/+y nein, +x/-x ja)")
+E_ = np.asarray(ECKEN, float); lo_, hi_ = E_.min(0) - 0.5, E_.max(0) + 0.5
+roh = _M.cube((hi_[0] - lo_[0], hi_[1] - lo_[1], 4.0)).translate((lo_[0], lo_[1], 35.0))
+def voll(K_, p):
+    c = _M.cube((0.06, 0.06, 0.06)).translate((p[0] - 0.03, p[1] - 0.03, p[2] - 0.03)); return (K_ ^ c).volume() > 1e-6
+tl_i = [float(x) for x in tl]; dl_i = [float(x) for x in dl]
+alt = BT.umgang(roh, ECKEN, 36.0, 37.62, tiefe=tl_i, decke=dl_i, riegel=0.27, riegel_oben=0.0)
+neu = BT.umgang(roh, ECKEN, 36.0, 37.62, tiefe=tl_i, decke=dl_i, riegel=0.27, riegel_oben=0.0, tiefe_gemessen=tg_)
+a3, a0 = E_[3], E_[0]                                    # Nordwest-Ecke (-x/+y) = ecken[3]; Kante 3 = -x laeuft von ecken[3] nach ecken[0]
+d3 = (a0 - a3) / np.linalg.norm(a0 - a3); n3 = np.array([d3[1], -d3[0]]); n3 = n3 if (0.5 * (a3 + a0) - E_.mean(0)) @ n3 > 0 else -n3
+eck = a3 + 0.25 * d3 - 0.8 * n3                          # im Eckfeld: 0,8 m hinter der Suedfront (< 1,14), 0,25 m hinter der Nordfront (< 0,55)
+mitte = a3 + 5.0 * d3 - 0.8 * n3                         # Laufgang Sued Mitte
+p_eck, p_mitte = (*eck, 37.0), (*mitte, 37.0)
+if voll(alt, p_eck): fehler.append("I Ausgangslage: alter Weg sollte das Eckfeld ausschneiden")
+if not voll(neu, p_eck): fehler.append("I Eckfeld Nordwest trotz ungemessener Nordtiefe ausgeschnitten")
+if voll(neu, p_mitte) or voll(alt, p_mitte): fehler.append("I Nullkontrolle: Laufgang Sued Mitte muss offen bleiben")
+alle = BT.umgang(roh, ECKEN, 36.0, 37.62, tiefe=tl_i, decke=dl_i, riegel=0.27, riegel_oben=0.0, tiefe_gemessen=[True] * 4)
+if voll(alle, p_eck): fehler.append("I alle Waende gemessen: Eckfeld muss offen bleiben (alter Weg)")
+
 if fehler: print("FEHLER traufband_phasen:", "; ".join(fehler)); sys.exit(1)
 print("OK traufband_phasen (TOR132): Kanten ueber %d Rasterphasen vereint; echter Lauf -x Rueckwand %.2f/%.2f statt Phantom 0,66/37,39, phasen-invariant; +x/-y unveraendert; "
       "Lauf 151426: Nord aus eigener Sichtgerade %.2f/%.2f statt Median 1,17/37,95, Sued-Raehm 0 (waagrecht %s Sigma bei %d Kameras, Schwelle %s); main rechnet alle Phasen"
