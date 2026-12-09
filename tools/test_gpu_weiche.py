@@ -8,7 +8,8 @@ Prueft gpu_slot.versuchen (nie warten) und kante_gpu.geraet_flexibel (Schalter) 
   5. Ergebnis gleich: kante_signiert._rand_punkte_karte ueber die Weiche belegt (CPU) == frei (GPU), np.array_equal.
 Aufruf: tools/py tools/test_gpu_weiche.py   rc 0 = bestanden, 1 = Fehler. Ohne CUDA laufen nur 1-2 + Schalter cpu."""
 import os, sys, time, tempfile, shutil
-D = tempfile.mkdtemp(prefix="gpu_weiche_")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # pfade.temp_ordner (09.12.: Temp auf der Datenplatte, test_temp_ordner)
+D = __import__("pfade").temp_ordner("gpu_weiche_")
 os.environ["RCPARK_GPU_SLOT_DIR"] = D; os.environ.pop("RCPARK_GPU_SLOT", None); os.environ.pop("RCPARK_GPU_WEICHE", None)
 os.environ["RCPARK_GPU_SLOTS"] = "2"; os.environ["RCPARK_GPU_FREI_MIB"] = "0"
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)

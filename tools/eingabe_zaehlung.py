@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """eingabe_zaehlung.py - STILLER EINGABEVERLUST laut machen (08.12.2026, Klasse aus TOR78 Kranz: kameras_laden verlor im Worktree still 893 von 1319
 Kameras; rund_aus_umriss warf per top-120 nach Pixelradius 506 von 626 Kandidaten weg und sah nur steile Blicke).
+Verwandt: tools/eingabe_verlust_tor.py (Tor, liest audit/eingabe_zaehlung.json), tools/verlustbilanz.py (Verlust je Stufe), tools/kurzkette.py (Einbau als WARNUNG); Vorlaeufer: keiner.
 
 Jede Ladestelle (Kameras, Fotos, Masken, Himmel, Elemente) ruft nach dem Laden
     import eingabe_zaehlung as EZ

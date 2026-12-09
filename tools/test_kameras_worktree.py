@@ -38,6 +38,7 @@ def laden(root, objekt, env=None):
         if alt_env is not None: os.environ["RCPARK_HAUPTORDNER"] = alt_env
     return cams, err.getvalue()
 
+os.environ.pop("RCPARK_HAUPTORDNER", None)   # 09.12.2026: schnelltest.sh exportiert sie im Agenten-Worktree -> Probe B mass die Variable statt der .git-Datei (rot nur dort)
 with tempfile.TemporaryDirectory() as T:
     haupt = os.path.join(T, "haupt"); wt = os.path.join(T, "haupt", ".claude", "worktrees", "w")
     baue(haupt, True); obj_wt = baue(wt, False); os.makedirs(os.path.join(haupt, ".git", "worktrees", "w"), exist_ok=True)

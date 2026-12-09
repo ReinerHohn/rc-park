@@ -27,7 +27,7 @@ def main():
     alt_env = dict(os.environ)
     try:
         import gesamtkette as GK
-        os.environ.update(RCPARK_STUFEN_CACHE="1", RCPARK_STUFEN_CACHE_DIR_SPUR=os.path.join(basis, "cache")); os.environ.pop("RCPARK_SPUR_AKTIV", None)
+        os.environ.update(RCPARK_PLATZ_TOR="test_ersetzt", RCPARK_STUFEN_CACHE="1",RCPARK_STUFEN_CACHE_DIR_SPUR=os.path.join(basis, "cache")); os.environ.pop("RCPARK_SPUR_AKTIV", None)
         os.environ.pop("RCPARK_STUFEN_SPUR", None)
         B = dict(schritte=[], _pfad=os.path.join(basis, "bericht.json")); log = os.path.join(basis, "kette.log")
         ziel = os.path.join(basis, "aus.txt"); roh = os.path.join(basis, "spur_roh.txt")

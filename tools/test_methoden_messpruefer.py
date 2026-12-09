@@ -5,6 +5,9 @@ kein anderer Detektor faengt ihn), (c) Nullkontrolle -> kein Befund dieser Klass
 import os, sys, json, time, hashlib, tempfile, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import methoden_messpruefer as M
+# 09.12.2026: d_gpu_warnung_ohne_folge (1ae414564) haengt an Klasse ressourcen_brach und las im Test das ECHTE GPU-Wache-Log + befunde_status.json
+# (Attrappe 7 statt 3 Befunde, Nullkontrolle rot). Eigener Test dafuer: tools/test_gpu_warnung_befund.py. Hier leeres Log -> nur die Ressourcen-Attrappe.
+os.environ["GPU_WARN_LOG"] = os.devnull
 
 FEHLER = []
 
