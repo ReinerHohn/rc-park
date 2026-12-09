@@ -4322,7 +4322,25 @@
    "klasse": "B",
    "wert": 0.02,
    "beleg": "08.12. TOR123: Hoehenversatz eines Wandbild-Merkmals = dw x tan(Blickhoehe des Bezugsfotos); Druckmass 0,8 mm x 87 = 0,07 m, halb = 0,035 m; tan gemessen bis 1,8 (Bezugsfoto f03 IMG_20261123_153436 bei z 35) -> dw <= 0,035/1,8 = 0,019 ~ 0,02 m. Sollte aus der Blickhoehe der gewaehlten Fotos je Wand folgen",
-   "wirkung": "Anzug der Messflaeche (ABW106) gilt nur, wenn er ueber die ganze Wandhoehe hoechstens so weit neben dem lotrechten Koerper liegt; sonst Wandbild lotrecht auf dem Wandversatz (Schwabentor 1207c-Daten: f00/f01/f03 verworfen)"
+   "wirkung": "Anzug der Messflaeche (ABW106) gilt nur, wenn er ueber die ganze Wandhoehe hoechstens so weit neben dem lotrechten Koerper liegt ODER die Hoehenband-Modi eine Gerade (keine Stufe, ANZUG_STUFE_P) beschreiben; sonst Wandbild lotrecht auf dem Wandversatz (seit KET144 09.12.: Schwabentor f03 verworfen, f00/f01 behalten)"
+  },
+  "tools/fassade_ortho.py:ANZUG_STUFE_P": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "09.12.2026 KET144: Standard-Signifikanzniveau eines Permutationstests (Stufe hat 1 Parameter + Lagewahl mehr als die Gerade, ihr Vorteil zaehlt nur, wenn er in < 5 % der Permutationen einer reinen Geraden erreicht wird). Echtdaten Lauf 011134: f00 p 0,63, f01 p 0,50 (Gerade), f03 p < 0,005 (Stufe z ~20-28); synthetisch 12/12 Geraden bleiben, 12/12 Stufen fallen (test_messflaeche_koerper E)",
+   "wirkung": "nur wenn ANZUG_KOERPER_MAX_M ueberschritten: Stufe -> Anzug verworfen (TOR123), Gerade -> Anzug bleibt (Einzelfotos registrieren sich auf der geneigten Wand)"
+  },
+  "tools/fassade_ortho.py:ANZUG_STUFE_RAND": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Projektregel Formfamilie/Mehrheit aus >= 3 Fotos bzw. Belegen: je Seite einer Stufe mindestens 3 Hoehenbaender",
+   "wirkung": "Lage der Vergleichsstufe; unter 12 Modi kein Urteil (bisherige TOR123-Regel)"
+  },
+  "tools/fassade_ortho.py:ANZUG_STUFE_PERM": {
+   "klasse": "B",
+   "wert": 200,
+   "beleg": "Aufloesung des p-Werts 1/201 < 0,005, deutlich feiner als ANZUG_STUFE_P 0,05; fester Keim 0 = reproduzierbar; Laufzeit ~1 s je Wand (CPU, nur bei Grenzueberschreitung)",
+   "wirkung": "nur Genauigkeit des p-Werts, keine eigene Gestaltentscheidung"
   },
   "tools/linien_bauteile.py:STUFE_SCHICHT_M": {
    "klasse": "B",

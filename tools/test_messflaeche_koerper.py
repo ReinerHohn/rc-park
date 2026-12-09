@@ -13,7 +13,9 @@ liegt - vorher nur bei z_ref gegen 0,15 m geprueft.
   A ROTE PROBE echter f03-Anzug (main1207c) gegen lotrechten Koerper w 0: wird verworfen, laut, mit Abweichung oben.
   B Physik: Bezugsstrahl mit tan 1,8 -> der abgelehnte Anzug verschiebt z 34 um > Druckmass; ein angenommener Anzug (<= Grenze) um <= halbes Druckmass.
   C kleiner Anzug (f02-artig, Hub 2 cm, auf dem Wandversatz) bleibt angenommen; RCPARK_MESSFLAECHE_ANZUG=aus wie bisher.
-CPU, < 2 s. Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_messflaeche_koerper.py"""
+  D KET144 (09.12.): ANDERE Waende mit echten Modi (tools/testdaten/messflaeche_anzug_1209.json): f00/f01 Gerade -> Anzug bleibt; f03 Stufe -> verworfen.
+  E Generalisierung: 12 Geraden + 12 Stufen (Vorzeichen, Hub, Stufenlage, Rauschen) - F ohne Modi bisherige Regel, laut - G keine Fassaden-Literale.
+CPU, < 10 s. Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_messflaeche_koerper.py"""
 import os, sys, json, tempfile
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -68,6 +70,46 @@ with tempfile.TemporaryDirectory() as d:
     os.environ["RCPARK_MESSFLAECHE_ANZUG"] = "aus"
     az3, h3 = FO.messflaeche_anzug(ob2, dict(F03), -0.446); os.environ.pop("RCPARK_MESSFLAECHE_ANZUG")
     pruef(az3 is None and "aus" in h3, "RCPARK_MESSFLAECHE_ANZUG=aus wie bisher")
+
+    # ---------- D KET144 (09.12.2026): ANDERE Waende. Die TOR123-Grenze schaltete auch f00 (Ost/Nord, x 3,7) und f01 (x -7,9) lotrecht, deren Hoehenband-Modi
+    # eine GERADE beschreiben (gleichmaessige Neigung, kein Ruecksprung). Dort registrieren sich die Einzelfotos nur auf der geneigten Flaeche: Parallaxe-/kappa-Leser
+    # verloren Fenstertiefe f00 (Rueckwand 0,22 -> ANNAHME 0,15 fuer ALLE Oeffnungen) und Gesims f00 -> Bestenliste A/B/C/Sued-Dach rot (Bisektion kurz_20261209_011134).
+    # Echte Modi aus dem Lauf: f00/f01 Gerade passt (Anzug bleibt), f03 Stufe bei z ~20-28 erklaert die Modi signifikant besser (Anzug weg wie TOR123).
+    echt = json.load(open(os.path.join(HIER, "testdaten", "messflaeche_anzug_1209.json")))["korrekturen"]
+    K_ = {K["fassade"]: K for K in echt}
+    versatz_lauf = dict(f00=-0.405, f01=-0.243, f02=-0.447, f03=0.0)        # fassaden.json messflaeche.versatz desselben Laufs
+    zlauf = dict(f00=[-0.0, 36.86], f01=[-0.0, 37.0], f02=[-0.0, 37.0], f03=[-0.028, 36.421])
+    obe = objekt_mit(echt, os.path.join(d, "echt"))
+    for fid, soll in (("f00", True), ("f01", True), ("f03", False)):
+        Fx = dict(id=fid, o=K_[fid]["o"], n=K_[fid]["n"], d=K_[fid]["d"], z=zlauf[fid])
+        az_, h_ = FO.messflaeche_anzug(obe, Fx, versatz_lauf[fid])
+        dev_ = max(abs(K_[fid]["w_a"] + K_[fid]["c_z"] * (z_ - K_[fid]["z_ref"]) - versatz_lauf[fid]) for z_ in zlauf[fid])
+        if soll: pruef(az_ is not None, f"KET144 {fid}: Modi liegen auf einer Geraden (Neigung, dev {dev_:.2f} m > Grenze) -> Anzug bleibt ({h_[:140] or 'angenommen'})")
+        else: pruef(az_ is None and "Stufe" in h_, f"KET144 {fid}: Modi zeigen einen Ruecksprung -> Anzug verworfen wie TOR123, laut mit 'Stufe' ('{h_[:160]}')")
+
+    # ---------- E Generalisierung (synthetisch, viele Varianten): Gerade + Rauschen bleibt, Stufe + Rauschen faellt; Vorzeichen/Hub/Lage der Stufe variiert
+    rng = np.random.default_rng(7); n_ok = n_st = 0; varianten = 0
+    for c_z in (-0.008, -0.005, 0.005, 0.008):
+        for seed in range(3):
+            r_ = np.random.default_rng(100 + seed); zb = np.sort(r_.uniform(0.5, 36.5, 70))
+            for art in ("gerade", "stufe"):
+                if art == "gerade": wb = -0.3 + c_z * (zb - 18) + r_.normal(0, 0.03, zb.size)
+                else: zs = r_.uniform(14, 26); wb = np.where(zb < zs, -0.05, -0.05 + c_z * 30) + r_.normal(0, 0.03, zb.size)
+                c = np.polyfit(zb, wb, 1)
+                Ks = dict(MA_F03, id=f"ma_syn_{art}", w_a=float(np.polyval(c, 18.0)), c_z=float(c[0]), z_ref=18.0, beleg=dict(modi=[[float(a), float(b)] for a, b in zip(zb, wb)]))
+                ob_s = objekt_mit([Ks], os.path.join(d, f"s{varianten}")); varianten += 1
+                az_s, h_s = FO.messflaeche_anzug(ob_s, dict(F03, z=[0.0, 37.0]), float(np.polyval(c, 18.0)) + 0.01)   # Koerper bei z_ref (+1 cm), oben/unten > Grenze daneben
+                if art == "gerade": n_ok += az_s is not None
+                else: n_st += az_s is None
+    pruef(n_ok == 12, f"Generalisierung: Gerade + Rauschen (4 Neigungen x 3 Zufallssaetze) bleibt: {n_ok}/12")
+    pruef(n_st == 12, f"Generalisierung: Stufe + Rauschen (Hub 0,15-0,24 m, Lage z 14-26) faellt: {n_st}/12")
+
+    # ---------- F Gegenprobe: ohne Hoehenband-Modi kein Urteil ueber die Form -> bisherige TOR123-Regel (lotrecht, laut 'nicht pruefbar')
+    pruef(az is None and "Modi" in h, f"ohne Modi (A, f03 ohne beleg): bisherige Regel, Grund nennt fehlende Modi ('{h[:160]}')")
+    # ---------- G Quelltext: keine Fassaden-IDs/Hoehen-Literale in der Entscheidung
+    import inspect, re
+    src = re.sub(r"#.*", "", inspect.getsource(FO.anzug_ist_stufe)) if hasattr(FO, "anzug_ist_stufe") else ""
+    pruef(bool(src) and not re.search(r"['\"]f0\d['\"]|ma_f0", src), "anzug_ist_stufe vorhanden, ohne Fassaden-Literale")
 
 print("FEHLER: " + str(len(fehler)) if fehler else "ALLE OK")
 sys.exit(1 if fehler else 0)
