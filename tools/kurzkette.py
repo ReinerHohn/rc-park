@@ -628,6 +628,14 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
             nr = nr2
         if nr: rot.append(f"BESTAND RUECKSCHRITT NEU (nicht schon im Stand): " + "; ".join(nr)[:400])
     BL_rot, BL = (besten_fn or bestenliste_pruefung)(ctx)                        # 07.12.2026 TOR125/126: gegen den BESTEN Stand, nicht nur den geerbten
+    # 10.12.2026 KET168: abgebrochene Kette (rc 3, z. B. PLATZ ZU KNAPP vor bauen_mit_bauplan) = STL einer FRUEHEREN Baustufe. Die Bestenliste meldete dessen
+    # fehlende Bauteile als Rueckschritt des Codes (kurz_20261209_232105). Rueckschritt-Zeilen dann ausdruecklich als TEILSTAND, nicht dem Code zuzuschreiben.
+    import kette_urteil as KU_
+    TS = KU_.teilstand(os.path.join(P.get("daten") or aus, "gesamtkette_bericht.json"))     # derselbe Bericht wie stufen_pruefung oben
+    if TS and TS.get("abbruch"):
+        rot.append(f"TEILSTAND: Kette brach ab bei {TS['abbruch']['stufe']} ({TS['abbruch']['fehler'][:120]}), fertige Baustufen {TS['bau_fertig']} - "
+                   "Bestenliste/Finder/Urteil bewerten ein UNFERTIGES Modell; Rueckschritte NICHT dem Code zuschreiben, Lauf wiederholen")
+        BL_rot = [f"TEILSTAND (nicht dem Code zuzuschreiben) - {z}" for z in BL_rot]
     rot += BL_rot
     FL = None
     if ctx.get("finder_liste"):                                                  # 08.12.2026: Finder als Arbeitsliste (nur lauf(), Tests ohne den Schalter)
@@ -646,7 +654,7 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), ergaenzt=P.get("ergaenzt") or {}, nicht_geprueft=P.get("nicht_geprueft_text") or [], bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
-             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV)
+             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS)
     if FL is not None: E["finder_liste"] = FL
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:

@@ -1,0 +1,6847 @@
+{
+"herkunft": "KET168 10.12.2026: echte Eingaben aus /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/ (Schritte nach dem letzten LAUF_START, Bestenliste-Regionen, Ergebnis-Kopf)",
+"laeufe": {
+"kurz_20261209_213122": {
+"schritte": [
+{
+"stufe": "LAUF_START",
+"ok": true,
+"zeit": "2026-12-09 21:32:11"
+},
+{
+"stufe": "preflight",
+"ok": true
+},
+{
+"stufe": "parallel_planer",
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen",
+"ok": true
+},
+{
+"stufe": "fenster_ortho",
+"ok": true
+},
+{
+"stufe": "fenster_parsing",
+"ok": true
+},
+{
+"stufe": "fenster_ortho_fein",
+"ok": true
+},
+{
+"stufe": "fenster_fein",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "fenster_bauen_liste",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "oeffnungen_bogen",
+"ok": true
+},
+{
+"stufe": "oeffnungen_durchfahrt",
+"ok": true
+},
+{
+"stufe": "bauen_mit_fenstern",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "umriss_tor",
+"ok": true
+},
+{
+"stufe": "bauplan_innenwaende",
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnungen_aussen",
+"rc": 3,
+"ok": false
+},
+{
+"stufe": "parallel_vorziehen_bauplan_oeffnungen_aussen",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "bauplan_rueckwand",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f00",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f01",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f02",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_sweep_f02",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f03#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f03",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f04#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f04",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f05#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f05",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f06#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f06",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f07#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f07",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "bauplan_vorbauten",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_ebenen",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_ebenen_masse",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_vordach_profil",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_galerie_punkte",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_vorbau_beleg",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_wandlage",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_grundkoerper",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_fenster_tiefe",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_fenster_tiefe",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_nischen_fenster",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_nischen_fenster",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_schlitze",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_loch_gewaende",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnung_bauart",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_laibung",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sohlbank",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_gewaende_vorderseite",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "bauplan_portal_profil",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_fenster_form_tor",
+"rc": 2,
+"ok": true
+},
+{
+"stufe": "bauplan_umgang",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_umgang",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_uhren",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_uhren",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_ortsteine",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_ortsteine",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnungen_wandbild",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_oeffnungen_wandbild",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnungen_durchfahrt",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_durchfahrt_innen",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_bogen_gewaende",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_linien",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauen_mit_bauplan",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_uhren_variante",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_vorbau_fototor",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "bauplan_spitze_umriss",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_spitze_umriss",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_laterne_foto",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_laterne_foto",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_traufe_foto",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_dachflaeche_foto",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_dach_punkte",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_turm_massliste",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_traufband_kanten",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_turm_massliste_stirn",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_dach_wandbild",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_koerper_schleife",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_koerper_schleife",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_rund_umriss#0",
+"ok": true
+},
+{
+"stufe": "bauplan_rund_umriss",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_rund_huelle#0",
+"ok": true
+},
+{
+"stufe": "bauplan_rund_huelle",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauen_mit_wolkenkoerpern",
+"rc": 5,
+"ok": false,
+"fehler": "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"
+},
+{
+"stufe": "bauplan_zylinder_oeffnungen",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_zylinder_schlitze",
+"ok": true
+},
+{
+"stufe": "bauen_mit_zylinder_oeffnungen",
+"rc": 5,
+"ok": false,
+"fehler": "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"
+},
+{
+"stufe": "bauplan_abweichung",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_hoehen",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauen_mit_hoehen",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan",
+"ok": true
+},
+{
+"stufe": "kanten_fertig",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "tor_boden_dgm1",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "hand_vergleich",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "sackgassen",
+"ok": true
+},
+{
+"stufe": "neben_details",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "neben_details_ergebnis",
+"ok": true
+},
+{
+"stufe": "bestand_tor",
+"rc": 5,
+"ok": true
+},
+{
+"stufe": "bestand_rueckschritt",
+"ok": false,
+"fehler": "CODESTAND: Bestand ohne Codestand (vor 28.11.2026 angelegt) - Herkunft der Zonen-F1 unbekannt; beim naechsten Fortschreiben wird sie mitgeschrieben | BESTAND RUECKSCHRITT: BAUTEIL fenster f03 (West, u +0.95, z 34.31, 0.45 x 0.98 m) fehlt gegenueber Bestand - Bilder modelle/<objekt>/bestand/ gegen audit/neben_*.jpg ansehen; Merge gesperrt (tools/merge_sperre.sh)"
+},
+{
+"stufe": "bauweise_bilanz",
+"rc": 5,
+"ok": true
+},
+{
+"stufe": "bauweise_ergebnis",
+"ok": false,
+"fehler": "BAUWEISE ROT: UNGEMESSEN 1: #116 Rueckwand hinter 14 Oeffnungen in Leibungstiefe 0."
+}
+],
+"bestenliste": {
+"referenzen": [
+{
+"name": "main1206d",
+"stl": "/media/oem/rcdaten/rc-park_bestand/schwabentor-1122/bestenliste/main1206d_436da1599f43e900.stl",
+"ausgenommen": 0
+},
+{
+"name": "vorlauf",
+"stl": "/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261207_103053/repo/modelle/stl/schwabentor-1122_1-87.stl",
+"ausgenommen": 0
+}
+],
+"melde_m": 10.0,
+"rot": [
+{
+"kennung": "bestenliste@x-7.6y9.6z31.3",
+"mitte": [
+-7.6,
+9.6,
+31.26
+],
+"kasten": [
+[
+-8.0,
+8.8,
+28.0
+],
+[
+-7.2,
+10.4,
+34.4
+]
+],
+"laenge_m": 129.35,
+"n_schlechter": 13,
+"n_besser": 8,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y15.6z4.8",
+"mitte": [
+2.84,
+15.56,
+4.76
+],
+"kasten": [
+[
+1.6,
+12.8,
+1.6
+],
+[
+4.0,
+18.4,
+7.2
+]
+],
+"laenge_m": 119.72,
+"n_schlechter": 50,
+"n_besser": 17,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.3z20.0",
+"mitte": [
+-7.6,
+9.27,
+19.96
+],
+"kasten": [
+[
+-8.0,
+8.8,
+16.0
+],
+[
+-7.2,
+10.4,
+24.0
+]
+],
+"laenge_m": 66.24,
+"n_schlechter": 28,
+"n_besser": 9,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x4.7y11.6z16.2",
+"mitte": [
+4.69,
+11.6,
+16.25
+],
+"kasten": [
+[
+3.2,
+10.4,
+15.2
+],
+[
+5.6,
+12.8,
+17.6
+]
+],
+"laenge_m": 38.87,
+"n_schlechter": 30,
+"n_besser": 17,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.0y21.2z29.4",
+"mitte": [
+2.96,
+21.2,
+29.36
+],
+"kasten": [
+[
+1.6,
+20.8,
+28.0
+],
+[
+4.0,
+21.6,
+30.4
+]
+],
+"laenge_m": 33.56,
+"n_schlechter": 23,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.8y20.8z23.1",
+"mitte": [
+-7.76,
+20.77,
+23.12
+],
+"kasten": [
+[
+-8.8,
+19.2,
+19.2
+],
+[
+-7.2,
+21.6,
+27.2
+]
+],
+"laenge_m": 32.67,
+"n_schlechter": 25,
+"n_besser": 8,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x4.1y17.1z17.3",
+"mitte": [
+4.13,
+17.07,
+17.33
+],
+"kasten": [
+[
+3.2,
+15.2,
+16.0
+],
+[
+4.8,
+18.4,
+18.4
+]
+],
+"laenge_m": 31.21,
+"n_schlechter": 18,
+"n_besser": 5,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.9y20.4z29.5",
+"mitte": [
+-7.92,
+20.4,
+29.52
+],
+"kasten": [
+[
+-8.8,
+20.0,
+28.0
+],
+[
+-7.2,
+20.8,
+31.2
+]
+],
+"laenge_m": 24.07,
+"n_schlechter": 11,
+"n_besser": 6,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y10.3z36.1",
+"mitte": [
+3.6,
+10.27,
+36.13
+],
+"kasten": [
+[
+3.2,
+9.6,
+35.2
+],
+[
+4.0,
+11.2,
+36.8
+]
+],
+"laenge_m": 23.42,
+"n_schlechter": 16,
+"n_besser": 8,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x4.5y15.1z15.5",
+"mitte": [
+4.53,
+15.07,
+15.47
+],
+"kasten": [
+[
+3.2,
+13.6,
+13.6
+],
+[
+5.6,
+16.0,
+16.8
+]
+],
+"laenge_m": 21.33,
+"n_schlechter": 15,
+"n_besser": 3,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y17.4z34.8",
+"mitte": [
+-7.6,
+17.4,
+34.8
+],
+"kasten": [
+[
+-8.0,
+16.0,
+32.8
+],
+[
+-7.2,
+19.2,
+36.8
+]
+],
+"laenge_m": 20.99,
+"n_schlechter": 21,
+"n_besser": 7,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.3y13.0z37.5",
+"mitte": [
+2.32,
+13.04,
+37.52
+],
+"kasten": [
+[
+1.6,
+12.0,
+36.8
+],
+[
+3.2,
+13.6,
+38.4
+]
+],
+"laenge_m": 20.46,
+"n_schlechter": 10,
+"n_besser": 4,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x2.5y24.0z11.5",
+"mitte": [
+2.53,
+24.0,
+11.47
+],
+"kasten": [
+[
+0.8,
+23.2,
+10.4
+],
+[
+4.0,
+24.8,
+12.0
+]
+],
+"laenge_m": 18.11,
+"n_schlechter": 12,
+"n_besser": 6,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y15.4z28.7",
+"mitte": [
+3.6,
+15.44,
+28.72
+],
+"kasten": [
+[
+3.2,
+14.4,
+28.0
+],
+[
+4.0,
+16.8,
+29.6
+]
+],
+"laenge_m": 17.38,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.0y13.7z5.4",
+"mitte": [
+-6.96,
+13.68,
+5.36
+],
+"kasten": [
+[
+-8.0,
+12.8,
+4.0
+],
+[
+-5.6,
+15.2,
+6.4
+]
+],
+"laenge_m": 16.88,
+"n_schlechter": 15,
+"n_besser": 5,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.7y14.3z38.1",
+"mitte": [
+-7.73,
+14.27,
+38.13
+],
+"kasten": [
+[
+-8.8,
+12.8,
+36.8
+],
+[
+-6.4,
+15.2,
+39.2
+]
+],
+"laenge_m": 16.83,
+"n_schlechter": 15,
+"n_besser": 4,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y16.2z31.1",
+"mitte": [
+-7.6,
+16.24,
+31.12
+],
+"kasten": [
+[
+-8.0,
+15.2,
+30.4
+],
+[
+-7.2,
+17.6,
+32.0
+]
+],
+"laenge_m": 16.01,
+"n_schlechter": 10,
+"n_besser": 4,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-0.8y9.2z36.4",
+"mitte": [
+-0.8,
+9.2,
+36.4
+],
+"kasten": [
+[
+-2.4,
+8.8,
+36.0
+],
+[
+0.8,
+9.6,
+36.8
+]
+],
+"laenge_m": 15.51,
+"n_schlechter": 12,
+"n_besser": 5,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.2y20.6z9.2",
+"mitte": [
+-8.2,
+20.6,
+9.2
+],
+"kasten": [
+[
+-8.8,
+19.2,
+8.0
+],
+[
+-7.2,
+21.6,
+10.4
+]
+],
+"laenge_m": 14.42,
+"n_schlechter": 9,
+"n_besser": 2,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x2.8y23.6z1.6",
+"mitte": [
+2.8,
+23.6,
+1.6
+],
+"kasten": [
+[
+2.4,
+23.2,
+0.0
+],
+[
+3.2,
+24.0,
+3.2
+]
+],
+"laenge_m": 14.17,
+"n_schlechter": 8,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.9y16.7z10.6",
+"mitte": [
+3.92,
+16.72,
+10.64
+],
+"kasten": [
+[
+3.2,
+16.0,
+9.6
+],
+[
+4.8,
+17.6,
+12.0
+]
+],
+"laenge_m": 12.51,
+"n_schlechter": 12,
+"n_besser": 7,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y19.0z24.9",
+"mitte": [
+3.6,
+18.96,
+24.88
+],
+"kasten": [
+[
+3.2,
+17.6,
+24.0
+],
+[
+4.0,
+20.0,
+25.6
+]
+],
+"laenge_m": 11.36,
+"n_schlechter": 5,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+}
+],
+"unter_schwelle": [
+{
+"kennung": "bestenliste@x-7.6y10.8z36.4",
+"mitte": [
+-7.6,
+10.8,
+36.4
+],
+"kasten": [
+[
+-8.0,
+10.4,
+36.0
+],
+[
+-7.2,
+11.2,
+36.8
+]
+],
+"laenge_m": 8.04,
+"n_schlechter": 9,
+"n_besser": 1,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y12.9z24.7",
+"mitte": [
+3.6,
+12.93,
+24.67
+],
+"kasten": [
+[
+3.2,
+12.0,
+24.0
+],
+[
+4.0,
+13.6,
+25.6
+]
+],
+"laenge_m": 8.0,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.2y21.6z11.6",
+"mitte": [
+3.2,
+21.6,
+11.6
+],
+"kasten": [
+[
+2.4,
+20.8,
+11.2
+],
+[
+4.0,
+22.4,
+12.0
+]
+],
+"laenge_m": 7.78,
+"n_schlechter": 8,
+"n_besser": 2,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-5.2y10.8z36.8",
+"mitte": [
+-5.2,
+10.8,
+36.8
+],
+"kasten": [
+[
+-5.6,
+10.4,
+36.0
+],
+[
+-4.8,
+11.2,
+37.6
+]
+],
+"laenge_m": 7.46,
+"n_schlechter": 4,
+"n_besser": 3,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y21.2z37.2",
+"mitte": [
+2.8,
+21.2,
+37.2
+],
+"kasten": [
+[
+1.6,
+20.8,
+36.8
+],
+[
+4.0,
+21.6,
+37.6
+]
+],
+"laenge_m": 7.02,
+"n_schlechter": 15,
+"n_besser": 5,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y18.5z10.3",
+"mitte": [
+-7.6,
+18.53,
+10.27
+],
+"kasten": [
+[
+-8.0,
+17.6,
+9.6
+],
+[
+-7.2,
+19.2,
+11.2
+]
+],
+"laenge_m": 6.73,
+"n_schlechter": 9,
+"n_besser": 3,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-8.0y18.8z4.4",
+"mitte": [
+-8.0,
+18.8,
+4.4
+],
+"kasten": [
+[
+-8.8,
+18.4,
+4.0
+],
+[
+-7.2,
+19.2,
+4.8
+]
+],
+"laenge_m": 5.98,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.0y18.8z2.8",
+"mitte": [
+-8.0,
+18.8,
+2.8
+],
+"kasten": [
+[
+-8.8,
+18.4,
+2.4
+],
+[
+-7.2,
+19.2,
+3.2
+]
+],
+"laenge_m": 5.96,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.4y11.2z38.8",
+"mitte": [
+-8.4,
+11.2,
+38.8
+],
+"kasten": [
+[
+-8.8,
+10.4,
+38.4
+],
+[
+-8.0,
+12.0,
+39.2
+]
+],
+"laenge_m": 5.8,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-5.2y9.2z36.7",
+"mitte": [
+-5.2,
+9.2,
+36.67
+],
+"kasten": [
+[
+-6.4,
+8.8,
+36.0
+],
+[
+-4.0,
+9.6,
+37.6
+]
+],
+"laenge_m": 5.54,
+"n_schlechter": 9,
+"n_besser": 4,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.2y20.4z0.8",
+"mitte": [
+-8.2,
+20.4,
+0.8
+],
+"kasten": [
+[
+-8.8,
+19.2,
+0.0
+],
+[
+-7.2,
+21.6,
+1.6
+]
+],
+"laenge_m": 5.35,
+"n_schlechter": 7,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y17.7z34.3",
+"mitte": [
+3.6,
+17.73,
+34.27
+],
+"kasten": [
+[
+3.2,
+16.8,
+33.6
+],
+[
+4.0,
+18.4,
+35.2
+]
+],
+"laenge_m": 4.67,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.2y9.2z4.4",
+"mitte": [
+-7.2,
+9.2,
+4.4
+],
+"kasten": [
+[
+-8.0,
+8.8,
+4.0
+],
+[
+-6.4,
+9.6,
+4.8
+]
+],
+"laenge_m": 4.62,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y20.4z32.8",
+"mitte": [
+-7.6,
+20.4,
+32.8
+],
+"kasten": [
+[
+-8.0,
+20.0,
+32.0
+],
+[
+-7.2,
+20.8,
+33.6
+]
+],
+"laenge_m": 4.1,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y18.0z30.4",
+"mitte": [
+3.6,
+18.0,
+30.4
+],
+"kasten": [
+[
+3.2,
+17.6,
+29.6
+],
+[
+4.0,
+18.4,
+31.2
+]
+],
+"laenge_m": 4.09,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.2z25.6",
+"mitte": [
+-7.6,
+9.2,
+25.6
+],
+"kasten": [
+[
+-8.0,
+8.8,
+24.8
+],
+[
+-7.2,
+9.6,
+26.4
+]
+],
+"laenge_m": 3.98,
+"n_schlechter": 7,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.4y8.4z38.0",
+"mitte": [
+2.4,
+8.4,
+38.0
+],
+"kasten": [
+[
+1.6,
+8.0,
+37.6
+],
+[
+3.2,
+8.8,
+38.4
+]
+],
+"laenge_m": 3.82,
+"n_schlechter": 6,
+"n_besser": 2,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y14.4z29.2",
+"mitte": [
+-7.6,
+14.4,
+29.2
+],
+"kasten": [
+[
+-8.0,
+13.6,
+28.8
+],
+[
+-7.2,
+15.2,
+29.6
+]
+],
+"laenge_m": 3.42,
+"n_schlechter": 11,
+"n_besser": 4,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-0.8y10.8z37.2",
+"mitte": [
+-0.8,
+10.8,
+37.2
+],
+"kasten": [
+[
+-1.6,
+10.4,
+36.8
+],
+[
+0.0,
+11.2,
+37.6
+]
+],
+"laenge_m": 3.37,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y21.2z26.0",
+"mitte": [
+2.8,
+21.2,
+26.0
+],
+"kasten": [
+[
+2.4,
+20.8,
+25.6
+],
+[
+3.2,
+21.6,
+26.4
+]
+],
+"laenge_m": 3.28,
+"n_schlechter": 5,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.4y20.0z36.0",
+"mitte": [
+-8.4,
+20.0,
+36.0
+],
+"kasten": [
+[
+-8.8,
+19.2,
+35.2
+],
+[
+-8.0,
+20.8,
+36.8
+]
+],
+"laenge_m": 3.22,
+"n_schlechter": 6,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y14.4z34.8",
+"mitte": [
+-7.6,
+14.4,
+34.8
+],
+"kasten": [
+[
+-8.0,
+13.6,
+34.4
+],
+[
+-7.2,
+15.2,
+35.2
+]
+],
+"laenge_m": 3.21,
+"n_schlechter": 6,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y16.9z4.9",
+"mitte": [
+-7.6,
+16.93,
+4.93
+],
+"kasten": [
+[
+-8.0,
+16.0,
+4.0
+],
+[
+-7.2,
+17.6,
+5.6
+]
+],
+"laenge_m": 2.97,
+"n_schlechter": 11,
+"n_besser": 5,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-6.0y9.6z39.2",
+"mitte": [
+-6.0,
+9.6,
+39.2
+],
+"kasten": [
+[
+-6.4,
+8.8,
+38.4
+],
+[
+-5.6,
+10.4,
+40.0
+]
+],
+"laenge_m": 2.92,
+"n_schlechter": 6,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x4.4y13.2z17.2",
+"mitte": [
+4.4,
+13.2,
+17.2
+],
+"kasten": [
+[
+4.0,
+12.8,
+16.8
+],
+[
+4.8,
+13.6,
+17.6
+]
+],
+"laenge_m": 2.88,
+"n_schlechter": 7,
+"n_besser": 1,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-3.6y9.6z37.6",
+"mitte": [
+-3.6,
+9.6,
+37.6
+],
+"kasten": [
+[
+-4.0,
+8.8,
+36.8
+],
+[
+-3.2,
+10.4,
+38.4
+]
+],
+"laenge_m": 2.87,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y10.0z9.2",
+"mitte": [
+3.6,
+10.0,
+9.2
+],
+"kasten": [
+[
+3.2,
+9.6,
+8.8
+],
+[
+4.0,
+10.4,
+9.6
+]
+],
+"laenge_m": 2.84,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y13.5z33.2",
+"mitte": [
+3.6,
+13.47,
+33.2
+],
+"kasten": [
+[
+3.2,
+12.8,
+32.0
+],
+[
+4.0,
+14.4,
+34.4
+]
+],
+"laenge_m": 2.8,
+"n_schlechter": 10,
+"n_besser": 3,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.2z7.2",
+"mitte": [
+-7.6,
+9.2,
+7.2
+],
+"kasten": [
+[
+-8.0,
+8.8,
+6.4
+],
+[
+-7.2,
+9.6,
+8.0
+]
+],
+"laenge_m": 2.78,
+"n_schlechter": 6,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.2y21.2z22.0",
+"mitte": [
+3.2,
+21.2,
+22.0
+],
+"kasten": [
+[
+2.4,
+20.8,
+21.6
+],
+[
+4.0,
+21.6,
+22.4
+]
+],
+"laenge_m": 2.65,
+"n_schlechter": 5,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y23.6z9.2",
+"mitte": [
+2.8,
+23.6,
+9.2
+],
+"kasten": [
+[
+2.4,
+23.2,
+8.8
+],
+[
+3.2,
+24.0,
+9.6
+]
+],
+"laenge_m": 2.63,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y13.2z9.2",
+"mitte": [
+3.6,
+13.2,
+9.2
+],
+"kasten": [
+[
+3.2,
+12.8,
+8.8
+],
+[
+4.0,
+13.6,
+9.6
+]
+],
+"laenge_m": 2.42,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y11.6z34.0",
+"mitte": [
+-7.6,
+11.6,
+34.0
+],
+"kasten": [
+[
+-8.0,
+11.2,
+33.6
+],
+[
+-7.2,
+12.0,
+34.4
+]
+],
+"laenge_m": 2.29,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y18.8z10.8",
+"mitte": [
+3.6,
+18.8,
+10.8
+],
+"kasten": [
+[
+3.2,
+18.4,
+10.4
+],
+[
+4.0,
+19.2,
+11.2
+]
+],
+"laenge_m": 2.2,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y18.0z32.4",
+"mitte": [
+3.6,
+18.0,
+32.4
+],
+"kasten": [
+[
+3.2,
+17.6,
+32.0
+],
+[
+4.0,
+18.4,
+32.8
+]
+],
+"laenge_m": 2.14,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y18.0z28.4",
+"mitte": [
+-7.6,
+18.0,
+28.4
+],
+"kasten": [
+[
+-8.0,
+17.6,
+28.0
+],
+[
+-7.2,
+18.4,
+28.8
+]
+],
+"laenge_m": 1.96,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.4y18.0z38.0",
+"mitte": [
+-8.4,
+18.0,
+38.0
+],
+"kasten": [
+[
+-8.8,
+17.6,
+37.6
+],
+[
+-8.0,
+18.4,
+38.4
+]
+],
+"laenge_m": 1.79,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.2z14.0",
+"mitte": [
+-7.6,
+9.2,
+14.0
+],
+"kasten": [
+[
+-8.0,
+8.8,
+13.6
+],
+[
+-7.2,
+9.6,
+14.4
+]
+],
+"laenge_m": 1.13,
+"n_schlechter": 4,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y20.4z13.2",
+"mitte": [
+-7.6,
+20.4,
+13.2
+],
+"kasten": [
+[
+-8.0,
+20.0,
+12.8
+],
+[
+-7.2,
+20.8,
+13.6
+]
+],
+"laenge_m": 1.05,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y17.2z7.6",
+"mitte": [
+-7.6,
+17.2,
+7.6
+],
+"kasten": [
+[
+-8.0,
+16.8,
+7.2
+],
+[
+-7.2,
+17.6,
+8.0
+]
+],
+"laenge_m": 1.02,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y13.2z2.0",
+"mitte": [
+2.8,
+13.2,
+2.0
+],
+"kasten": [
+[
+2.4,
+12.8,
+1.6
+],
+[
+3.2,
+13.6,
+2.4
+]
+],
+"laenge_m": 0.99,
+"n_schlechter": 6,
+"n_besser": 3,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y15.6z27.6",
+"mitte": [
+-7.6,
+15.6,
+27.6
+],
+"kasten": [
+[
+-8.0,
+15.2,
+27.2
+],
+[
+-7.2,
+16.0,
+28.0
+]
+],
+"laenge_m": 0.85,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y21.2z17.2",
+"mitte": [
+2.8,
+21.2,
+17.2
+],
+"kasten": [
+[
+2.4,
+20.8,
+16.8
+],
+[
+3.2,
+21.6,
+17.6
+]
+],
+"laenge_m": 0.75,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y21.2z35.6",
+"mitte": [
+3.6,
+21.2,
+35.6
+],
+"kasten": [
+[
+3.2,
+20.8,
+35.2
+],
+[
+4.0,
+21.6,
+36.0
+]
+],
+"laenge_m": 0.61,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y17.2z0.4",
+"mitte": [
+-7.6,
+17.2,
+0.4
+],
+"kasten": [
+[
+-8.0,
+16.8,
+0.0
+],
+[
+-7.2,
+17.6,
+0.8
+]
+],
+"laenge_m": 0.42,
+"n_schlechter": 4,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y10.0z7.6",
+"mitte": [
+3.6,
+10.0,
+7.6
+],
+"kasten": [
+[
+3.2,
+9.6,
+7.2
+],
+[
+4.0,
+10.4,
+8.0
+]
+],
+"laenge_m": 0.02,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+}
+],
+"gedeckt": []
+},
+"ergebnis": {
+"ziel": "schwabentor-1122",
+"stand": "/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261207_103053",
+"commit": "d7d05dc11e3bc3d565a4ebc14ff368437b49f071",
+"kette_rc": 6
+}
+},
+"kurz_20261209_224617": {
+"schritte": [
+{
+"stufe": "LAUF_START",
+"ok": true,
+"zeit": "2026-12-09 22:47:30"
+},
+{
+"stufe": "preflight",
+"ok": true
+},
+{
+"stufe": "parallel_planer",
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen",
+"ok": true
+},
+{
+"stufe": "fenster_ortho",
+"ok": true
+},
+{
+"stufe": "fenster_parsing",
+"ok": true
+},
+{
+"stufe": "fenster_ortho_fein",
+"ok": true
+},
+{
+"stufe": "fenster_fein",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "fenster_bauen_liste",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "oeffnungen_bogen",
+"ok": true
+},
+{
+"stufe": "oeffnungen_durchfahrt",
+"ok": true
+},
+{
+"stufe": "bauen_mit_fenstern",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "umriss_tor",
+"ok": true
+},
+{
+"stufe": "bauplan_innenwaende",
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnungen_aussen",
+"rc": 3,
+"ok": false
+},
+{
+"stufe": "parallel_vorziehen_bauplan_oeffnungen_aussen",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "bauplan_rueckwand",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f00",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f01",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f02",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_sweep_f02",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f03#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f03",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f04#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f04",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f05#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f05",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f06",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f07",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "bauplan_vorbauten",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_ebenen",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_ebenen_masse",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_vordach_profil",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_galerie_punkte",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_vorbau_beleg",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_wandlage",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_grundkoerper",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_fenster_tiefe",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_fenster_tiefe",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_nischen_fenster",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_nischen_fenster",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_schlitze",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_loch_gewaende",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnung_bauart",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_laibung",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sohlbank",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_gewaende_vorderseite",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "bauplan_portal_profil",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_fenster_form_tor",
+"rc": 2,
+"ok": true
+},
+{
+"stufe": "bauplan_umgang",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_umgang",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_uhren",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_uhren",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_ortsteine",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_ortsteine",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnungen_wandbild",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_oeffnungen_wandbild",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnungen_durchfahrt",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_durchfahrt_innen",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_bogen_gewaende",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_linien",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauen_mit_bauplan",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_uhren_variante",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_vorbau_fototor",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "bauplan_spitze_umriss",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_spitze_umriss",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_laterne_foto",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_laterne_foto",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_traufe_foto",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_dachflaeche_foto",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_dach_punkte",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_turm_massliste",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_traufband_kanten",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_turm_massliste_stirn",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_dach_wandbild",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_dach_wandbild",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_koerper_schleife",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_koerper_schleife",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_rund_umriss#0",
+"ok": true
+},
+{
+"stufe": "bauplan_rund_umriss",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_rund_huelle#0",
+"ok": true
+},
+{
+"stufe": "bauplan_rund_huelle",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauen_mit_wolkenkoerpern",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_zylinder_oeffnungen",
+"rc": 3,
+"ok": false,
+"fehler": "PLATZ ZU KNAPP vor Stufenstart (tools/platz_pruefen.py) - Kette haelt an"
+},
+{
+"stufe": "bauweise_bilanz",
+"rc": 3,
+"ok": false,
+"fehler": "PLATZ ZU KNAPP vor Stufenstart (tools/platz_pruefen.py) - Kette haelt an"
+}
+],
+"bestenliste": {
+"referenzen": [
+{
+"name": "main1206d",
+"stl": "/media/oem/rcdaten/rc-park_bestand/schwabentor-1122/bestenliste/main1206d_436da1599f43e900.stl",
+"ausgenommen": 0
+},
+{
+"name": "vorlauf",
+"stl": "/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261207_103053/repo/modelle/stl/schwabentor-1122_1-87.stl",
+"ausgenommen": 0
+}
+],
+"melde_m": 10.0,
+"rot": [
+{
+"kennung": "bestenliste@x-7.6y9.6z31.3",
+"mitte": [
+-7.6,
+9.6,
+31.26
+],
+"kasten": [
+[
+-8.0,
+8.8,
+28.0
+],
+[
+-7.2,
+10.4,
+34.4
+]
+],
+"laenge_m": 129.35,
+"n_schlechter": 13,
+"n_besser": 8,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y15.6z4.8",
+"mitte": [
+2.84,
+15.56,
+4.76
+],
+"kasten": [
+[
+1.6,
+12.8,
+1.6
+],
+[
+4.0,
+18.4,
+7.2
+]
+],
+"laenge_m": 119.72,
+"n_schlechter": 50,
+"n_besser": 17,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.3z20.0",
+"mitte": [
+-7.6,
+9.27,
+19.96
+],
+"kasten": [
+[
+-8.0,
+8.8,
+16.0
+],
+[
+-7.2,
+10.4,
+24.0
+]
+],
+"laenge_m": 66.24,
+"n_schlechter": 28,
+"n_besser": 9,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x4.7y11.6z16.2",
+"mitte": [
+4.69,
+11.6,
+16.25
+],
+"kasten": [
+[
+3.2,
+10.4,
+15.2
+],
+[
+5.6,
+12.8,
+17.6
+]
+],
+"laenge_m": 38.87,
+"n_schlechter": 30,
+"n_besser": 17,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.0y21.2z29.4",
+"mitte": [
+2.96,
+21.2,
+29.36
+],
+"kasten": [
+[
+1.6,
+20.8,
+28.0
+],
+[
+4.0,
+21.6,
+30.4
+]
+],
+"laenge_m": 33.56,
+"n_schlechter": 23,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.8y20.8z23.1",
+"mitte": [
+-7.76,
+20.77,
+23.12
+],
+"kasten": [
+[
+-8.8,
+19.2,
+19.2
+],
+[
+-7.2,
+21.6,
+27.2
+]
+],
+"laenge_m": 32.67,
+"n_schlechter": 25,
+"n_besser": 8,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x4.1y17.1z17.3",
+"mitte": [
+4.13,
+17.07,
+17.33
+],
+"kasten": [
+[
+3.2,
+15.2,
+16.0
+],
+[
+4.8,
+18.4,
+18.4
+]
+],
+"laenge_m": 31.21,
+"n_schlechter": 18,
+"n_besser": 5,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-8.0y19.8z9.1",
+"mitte": [
+-7.96,
+19.82,
+9.05
+],
+"kasten": [
+[
+-8.8,
+16.8,
+7.2
+],
+[
+-7.2,
+21.6,
+12.0
+]
+],
+"laenge_m": 29.42,
+"n_schlechter": 14,
+"n_besser": 10,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.9y20.4z29.5",
+"mitte": [
+-7.92,
+20.4,
+29.52
+],
+"kasten": [
+[
+-8.8,
+20.0,
+28.0
+],
+[
+-7.2,
+20.8,
+31.2
+]
+],
+"laenge_m": 24.07,
+"n_schlechter": 11,
+"n_besser": 6,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y10.3z36.1",
+"mitte": [
+3.6,
+10.27,
+36.13
+],
+"kasten": [
+[
+3.2,
+9.6,
+35.2
+],
+[
+4.0,
+11.2,
+36.8
+]
+],
+"laenge_m": 23.42,
+"n_schlechter": 16,
+"n_besser": 8,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x4.5y15.1z15.5",
+"mitte": [
+4.53,
+15.07,
+15.47
+],
+"kasten": [
+[
+3.2,
+13.6,
+13.6
+],
+[
+5.6,
+16.0,
+16.8
+]
+],
+"laenge_m": 21.33,
+"n_schlechter": 15,
+"n_besser": 3,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y17.4z34.8",
+"mitte": [
+-7.6,
+17.4,
+34.8
+],
+"kasten": [
+[
+-8.0,
+16.0,
+32.8
+],
+[
+-7.2,
+19.2,
+36.8
+]
+],
+"laenge_m": 20.99,
+"n_schlechter": 21,
+"n_besser": 7,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.3y13.0z37.5",
+"mitte": [
+2.32,
+13.04,
+37.52
+],
+"kasten": [
+[
+1.6,
+12.0,
+36.8
+],
+[
+3.2,
+13.6,
+38.4
+]
+],
+"laenge_m": 20.46,
+"n_schlechter": 10,
+"n_besser": 4,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x2.5y24.0z11.5",
+"mitte": [
+2.53,
+24.0,
+11.47
+],
+"kasten": [
+[
+0.8,
+23.2,
+10.4
+],
+[
+4.0,
+24.8,
+12.0
+]
+],
+"laenge_m": 18.11,
+"n_schlechter": 12,
+"n_besser": 6,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y15.4z28.7",
+"mitte": [
+3.6,
+15.44,
+28.72
+],
+"kasten": [
+[
+3.2,
+14.4,
+28.0
+],
+[
+4.0,
+16.8,
+29.6
+]
+],
+"laenge_m": 17.38,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.0y13.7z5.4",
+"mitte": [
+-6.96,
+13.68,
+5.36
+],
+"kasten": [
+[
+-8.0,
+12.8,
+4.0
+],
+[
+-5.6,
+15.2,
+6.4
+]
+],
+"laenge_m": 16.88,
+"n_schlechter": 15,
+"n_besser": 5,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.8y14.2z38.3",
+"mitte": [
+-7.76,
+14.16,
+38.32
+],
+"kasten": [
+[
+-8.8,
+12.8,
+37.6
+],
+[
+-6.4,
+15.2,
+39.2
+]
+],
+"laenge_m": 16.23,
+"n_schlechter": 14,
+"n_besser": 4,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y16.2z31.1",
+"mitte": [
+-7.6,
+16.24,
+31.12
+],
+"kasten": [
+[
+-8.0,
+15.2,
+30.4
+],
+[
+-7.2,
+17.6,
+32.0
+]
+],
+"laenge_m": 16.01,
+"n_schlechter": 10,
+"n_besser": 4,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-0.8y9.2z36.4",
+"mitte": [
+-0.8,
+9.2,
+36.4
+],
+"kasten": [
+[
+-2.4,
+8.8,
+36.0
+],
+[
+0.8,
+9.6,
+36.8
+]
+],
+"laenge_m": 15.51,
+"n_schlechter": 12,
+"n_besser": 5,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y23.6z1.6",
+"mitte": [
+2.8,
+23.6,
+1.6
+],
+"kasten": [
+[
+2.4,
+23.2,
+0.0
+],
+[
+3.2,
+24.0,
+3.2
+]
+],
+"laenge_m": 14.17,
+"n_schlechter": 8,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.9y16.7z10.6",
+"mitte": [
+3.92,
+16.72,
+10.64
+],
+"kasten": [
+[
+3.2,
+16.0,
+9.6
+],
+[
+4.8,
+17.6,
+12.0
+]
+],
+"laenge_m": 12.51,
+"n_schlechter": 12,
+"n_besser": 7,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y19.0z24.9",
+"mitte": [
+3.6,
+18.96,
+24.88
+],
+"kasten": [
+[
+3.2,
+17.6,
+24.0
+],
+[
+4.0,
+20.0,
+25.6
+]
+],
+"laenge_m": 11.36,
+"n_schlechter": 5,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+}
+],
+"unter_schwelle": [
+{
+"kennung": "bestenliste@x-7.6y10.8z36.4",
+"mitte": [
+-7.6,
+10.8,
+36.4
+],
+"kasten": [
+[
+-8.0,
+10.4,
+36.0
+],
+[
+-7.2,
+11.2,
+36.8
+]
+],
+"laenge_m": 8.04,
+"n_schlechter": 9,
+"n_besser": 1,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y12.9z24.7",
+"mitte": [
+3.6,
+12.93,
+24.67
+],
+"kasten": [
+[
+3.2,
+12.0,
+24.0
+],
+[
+4.0,
+13.6,
+25.6
+]
+],
+"laenge_m": 8.0,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.2y21.6z11.6",
+"mitte": [
+3.2,
+21.6,
+11.6
+],
+"kasten": [
+[
+2.4,
+20.8,
+11.2
+],
+[
+4.0,
+22.4,
+12.0
+]
+],
+"laenge_m": 7.78,
+"n_schlechter": 8,
+"n_besser": 2,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-5.2y10.8z36.8",
+"mitte": [
+-5.2,
+10.8,
+36.8
+],
+"kasten": [
+[
+-5.6,
+10.4,
+36.0
+],
+[
+-4.8,
+11.2,
+37.6
+]
+],
+"laenge_m": 7.46,
+"n_schlechter": 4,
+"n_besser": 3,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y21.2z37.2",
+"mitte": [
+2.8,
+21.2,
+37.2
+],
+"kasten": [
+[
+1.6,
+20.8,
+36.8
+],
+[
+4.0,
+21.6,
+37.6
+]
+],
+"laenge_m": 7.02,
+"n_schlechter": 15,
+"n_besser": 5,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.0y18.8z4.4",
+"mitte": [
+-8.0,
+18.8,
+4.4
+],
+"kasten": [
+[
+-8.8,
+18.4,
+4.0
+],
+[
+-7.2,
+19.2,
+4.8
+]
+],
+"laenge_m": 5.98,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.0y18.8z2.8",
+"mitte": [
+-8.0,
+18.8,
+2.8
+],
+"kasten": [
+[
+-8.8,
+18.4,
+2.4
+],
+[
+-7.2,
+19.2,
+3.2
+]
+],
+"laenge_m": 5.96,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.4y11.2z38.8",
+"mitte": [
+-8.4,
+11.2,
+38.8
+],
+"kasten": [
+[
+-8.8,
+10.4,
+38.4
+],
+[
+-8.0,
+12.0,
+39.2
+]
+],
+"laenge_m": 5.8,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-5.2y9.2z36.7",
+"mitte": [
+-5.2,
+9.2,
+36.67
+],
+"kasten": [
+[
+-6.4,
+8.8,
+36.0
+],
+[
+-4.0,
+9.6,
+37.6
+]
+],
+"laenge_m": 5.54,
+"n_schlechter": 9,
+"n_besser": 4,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.2y20.4z0.8",
+"mitte": [
+-8.2,
+20.4,
+0.8
+],
+"kasten": [
+[
+-8.8,
+19.2,
+0.0
+],
+[
+-7.2,
+21.6,
+1.6
+]
+],
+"laenge_m": 5.35,
+"n_schlechter": 7,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y17.7z34.3",
+"mitte": [
+3.6,
+17.73,
+34.27
+],
+"kasten": [
+[
+3.2,
+16.8,
+33.6
+],
+[
+4.0,
+18.4,
+35.2
+]
+],
+"laenge_m": 4.67,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.2y9.2z4.4",
+"mitte": [
+-7.2,
+9.2,
+4.4
+],
+"kasten": [
+[
+-8.0,
+8.8,
+4.0
+],
+[
+-6.4,
+9.6,
+4.8
+]
+],
+"laenge_m": 4.62,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y20.4z32.8",
+"mitte": [
+-7.6,
+20.4,
+32.8
+],
+"kasten": [
+[
+-8.0,
+20.0,
+32.0
+],
+[
+-7.2,
+20.8,
+33.6
+]
+],
+"laenge_m": 4.1,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y18.0z30.4",
+"mitte": [
+3.6,
+18.0,
+30.4
+],
+"kasten": [
+[
+3.2,
+17.6,
+29.6
+],
+[
+4.0,
+18.4,
+31.2
+]
+],
+"laenge_m": 4.09,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.2z25.6",
+"mitte": [
+-7.6,
+9.2,
+25.6
+],
+"kasten": [
+[
+-8.0,
+8.8,
+24.8
+],
+[
+-7.2,
+9.6,
+26.4
+]
+],
+"laenge_m": 3.98,
+"n_schlechter": 7,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.4y8.4z38.0",
+"mitte": [
+2.4,
+8.4,
+38.0
+],
+"kasten": [
+[
+1.6,
+8.0,
+37.6
+],
+[
+3.2,
+8.8,
+38.4
+]
+],
+"laenge_m": 3.82,
+"n_schlechter": 6,
+"n_besser": 2,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y14.4z29.2",
+"mitte": [
+-7.6,
+14.4,
+29.2
+],
+"kasten": [
+[
+-8.0,
+13.6,
+28.8
+],
+[
+-7.2,
+15.2,
+29.6
+]
+],
+"laenge_m": 3.42,
+"n_schlechter": 11,
+"n_besser": 4,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-0.8y10.8z37.2",
+"mitte": [
+-0.8,
+10.8,
+37.2
+],
+"kasten": [
+[
+-1.6,
+10.4,
+36.8
+],
+[
+0.0,
+11.2,
+37.6
+]
+],
+"laenge_m": 3.37,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y21.2z26.0",
+"mitte": [
+2.8,
+21.2,
+26.0
+],
+"kasten": [
+[
+2.4,
+20.8,
+25.6
+],
+[
+3.2,
+21.6,
+26.4
+]
+],
+"laenge_m": 3.28,
+"n_schlechter": 5,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y14.4z34.8",
+"mitte": [
+-7.6,
+14.4,
+34.8
+],
+"kasten": [
+[
+-8.0,
+13.6,
+34.4
+],
+[
+-7.2,
+15.2,
+35.2
+]
+],
+"laenge_m": 3.21,
+"n_schlechter": 6,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y16.9z4.9",
+"mitte": [
+-7.6,
+16.93,
+4.93
+],
+"kasten": [
+[
+-8.0,
+16.0,
+4.0
+],
+[
+-7.2,
+17.6,
+5.6
+]
+],
+"laenge_m": 2.97,
+"n_schlechter": 11,
+"n_besser": 5,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-6.0y9.6z39.2",
+"mitte": [
+-6.0,
+9.6,
+39.2
+],
+"kasten": [
+[
+-6.4,
+8.8,
+38.4
+],
+[
+-5.6,
+10.4,
+40.0
+]
+],
+"laenge_m": 2.92,
+"n_schlechter": 6,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x4.4y13.2z17.2",
+"mitte": [
+4.4,
+13.2,
+17.2
+],
+"kasten": [
+[
+4.0,
+12.8,
+16.8
+],
+[
+4.8,
+13.6,
+17.6
+]
+],
+"laenge_m": 2.88,
+"n_schlechter": 7,
+"n_besser": 1,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-3.6y9.6z37.6",
+"mitte": [
+-3.6,
+9.6,
+37.6
+],
+"kasten": [
+[
+-4.0,
+8.8,
+36.8
+],
+[
+-3.2,
+10.4,
+38.4
+]
+],
+"laenge_m": 2.87,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y10.0z9.2",
+"mitte": [
+3.6,
+10.0,
+9.2
+],
+"kasten": [
+[
+3.2,
+9.6,
+8.8
+],
+[
+4.0,
+10.4,
+9.6
+]
+],
+"laenge_m": 2.84,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y13.5z33.2",
+"mitte": [
+3.6,
+13.47,
+33.2
+],
+"kasten": [
+[
+3.2,
+12.8,
+32.0
+],
+[
+4.0,
+14.4,
+34.4
+]
+],
+"laenge_m": 2.8,
+"n_schlechter": 10,
+"n_besser": 3,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.2z7.2",
+"mitte": [
+-7.6,
+9.2,
+7.2
+],
+"kasten": [
+[
+-8.0,
+8.8,
+6.4
+],
+[
+-7.2,
+9.6,
+8.0
+]
+],
+"laenge_m": 2.78,
+"n_schlechter": 6,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.2y21.2z22.0",
+"mitte": [
+3.2,
+21.2,
+22.0
+],
+"kasten": [
+[
+2.4,
+20.8,
+21.6
+],
+[
+4.0,
+21.6,
+22.4
+]
+],
+"laenge_m": 2.65,
+"n_schlechter": 5,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.4y20.0z36.0",
+"mitte": [
+-8.4,
+20.0,
+36.0
+],
+"kasten": [
+[
+-8.8,
+19.2,
+35.2
+],
+[
+-8.0,
+20.8,
+36.8
+]
+],
+"laenge_m": 2.64,
+"n_schlechter": 6,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y23.6z9.2",
+"mitte": [
+2.8,
+23.6,
+9.2
+],
+"kasten": [
+[
+2.4,
+23.2,
+8.8
+],
+[
+3.2,
+24.0,
+9.6
+]
+],
+"laenge_m": 2.63,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y13.2z9.2",
+"mitte": [
+3.6,
+13.2,
+9.2
+],
+"kasten": [
+[
+3.2,
+12.8,
+8.8
+],
+[
+4.0,
+13.6,
+9.6
+]
+],
+"laenge_m": 2.42,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y11.6z34.0",
+"mitte": [
+-7.6,
+11.6,
+34.0
+],
+"kasten": [
+[
+-8.0,
+11.2,
+33.6
+],
+[
+-7.2,
+12.0,
+34.4
+]
+],
+"laenge_m": 2.29,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y18.8z10.8",
+"mitte": [
+3.6,
+18.8,
+10.8
+],
+"kasten": [
+[
+3.2,
+18.4,
+10.4
+],
+[
+4.0,
+19.2,
+11.2
+]
+],
+"laenge_m": 2.2,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y18.0z32.4",
+"mitte": [
+3.6,
+18.0,
+32.4
+],
+"kasten": [
+[
+3.2,
+17.6,
+32.0
+],
+[
+4.0,
+18.4,
+32.8
+]
+],
+"laenge_m": 2.14,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y18.0z28.4",
+"mitte": [
+-7.6,
+18.0,
+28.4
+],
+"kasten": [
+[
+-8.0,
+17.6,
+28.0
+],
+[
+-7.2,
+18.4,
+28.8
+]
+],
+"laenge_m": 1.96,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.4y18.0z38.0",
+"mitte": [
+-8.4,
+18.0,
+38.0
+],
+"kasten": [
+[
+-8.8,
+17.6,
+37.6
+],
+[
+-8.0,
+18.4,
+38.4
+]
+],
+"laenge_m": 1.79,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.2z14.0",
+"mitte": [
+-7.6,
+9.2,
+14.0
+],
+"kasten": [
+[
+-8.0,
+8.8,
+13.6
+],
+[
+-7.2,
+9.6,
+14.4
+]
+],
+"laenge_m": 1.13,
+"n_schlechter": 4,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y20.4z13.2",
+"mitte": [
+-7.6,
+20.4,
+13.2
+],
+"kasten": [
+[
+-8.0,
+20.0,
+12.8
+],
+[
+-7.2,
+20.8,
+13.6
+]
+],
+"laenge_m": 1.05,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y13.2z2.0",
+"mitte": [
+2.8,
+13.2,
+2.0
+],
+"kasten": [
+[
+2.4,
+12.8,
+1.6
+],
+[
+3.2,
+13.6,
+2.4
+]
+],
+"laenge_m": 0.99,
+"n_schlechter": 6,
+"n_besser": 3,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y15.6z27.6",
+"mitte": [
+-7.6,
+15.6,
+27.6
+],
+"kasten": [
+[
+-8.0,
+15.2,
+27.2
+],
+[
+-7.2,
+16.0,
+28.0
+]
+],
+"laenge_m": 0.85,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y21.2z17.2",
+"mitte": [
+2.8,
+21.2,
+17.2
+],
+"kasten": [
+[
+2.4,
+20.8,
+16.8
+],
+[
+3.2,
+21.6,
+17.6
+]
+],
+"laenge_m": 0.75,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y21.2z35.6",
+"mitte": [
+3.6,
+21.2,
+35.6
+],
+"kasten": [
+[
+3.2,
+20.8,
+35.2
+],
+[
+4.0,
+21.6,
+36.0
+]
+],
+"laenge_m": 0.61,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y17.2z0.4",
+"mitte": [
+-7.6,
+17.2,
+0.4
+],
+"kasten": [
+[
+-8.0,
+16.8,
+0.0
+],
+[
+-7.2,
+17.6,
+0.8
+]
+],
+"laenge_m": 0.42,
+"n_schlechter": 4,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y10.0z7.6",
+"mitte": [
+3.6,
+10.0,
+7.6
+],
+"kasten": [
+[
+3.2,
+9.6,
+7.2
+],
+[
+4.0,
+10.4,
+8.0
+]
+],
+"laenge_m": 0.02,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+}
+],
+"gedeckt": []
+},
+"ergebnis": {
+"ziel": "schwabentor-1122",
+"stand": "/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261207_103053",
+"commit": "7b054650bbfcf6b956a58912412f4c6307defb19",
+"kette_rc": 3
+}
+},
+"kurz_20261209_232105": {
+"schritte": [
+{
+"stufe": "LAUF_START",
+"ok": true,
+"zeit": "2026-12-09 23:23:19"
+},
+{
+"stufe": "preflight",
+"ok": true
+},
+{
+"stufe": "parallel_planer",
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen",
+"ok": true
+},
+{
+"stufe": "fenster_ortho",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "fenster_parsing",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "fenster_ortho_fein",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "fenster_fein",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "fenster_bauen_liste",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "oeffnungen_bogen",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "oeffnungen_durchfahrt",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauen_mit_fenstern",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "umriss_tor",
+"ok": true
+},
+{
+"stufe": "bauplan_innenwaende",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_oeffnungen_aussen#0",
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnungen_aussen",
+"rc": 3,
+"ok": false
+},
+{
+"stufe": "bauplan_rueckwand",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f00",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f01",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_sweep_f01",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f02",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_sweep_f02",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f03#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f03",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f04#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f04",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f05#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f05",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f06#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f06",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "parallel_fliessband_vz:bauplan_sweep_f07#0",
+"ok": true
+},
+{
+"stufe": "bauplan_sweep_f07",
+"rc": 4,
+"ok": true
+},
+{
+"stufe": "bauplan_vorbauten",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_ebenen",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_ebenen_masse",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_vordach_profil",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_galerie_punkte",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_vorbau_beleg",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_wandlage",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_grundkoerper",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_fenster_tiefe",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_fenster_tiefe",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_nischen_fenster",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_nischen_fenster",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_schlitze",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_loch_gewaende",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnung_bauart",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_laibung",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_sohlbank",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_gewaende_vorderseite",
+"rc": 3,
+"ok": true
+},
+{
+"stufe": "bauplan_portal_profil",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_fenster_form_tor",
+"rc": 2,
+"ok": true
+},
+{
+"stufe": "bauplan_umgang",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_umgang",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_uhren",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_uhren",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_ortsteine",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_ortsteine",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnungen_wandbild",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "parallel_vorziehen_bauplan_oeffnungen_wandbild",
+"rc": 0,
+"ok": true
+},
+{
+"stufe": "bauplan_oeffnungen_durchfahrt",
+"rc": 3,
+"ok": false,
+"fehler": "PLATZ ZU KNAPP vor Stufenstart (tools/platz_pruefen.py) - Kette haelt an"
+},
+{
+"stufe": "bauweise_bilanz",
+"rc": 3,
+"ok": false,
+"fehler": "PLATZ ZU KNAPP vor Stufenstart (tools/platz_pruefen.py) - Kette haelt an"
+}
+],
+"bestenliste": {
+"referenzen": [
+{
+"name": "main1206d",
+"stl": "/media/oem/rcdaten/rc-park_bestand/schwabentor-1122/bestenliste/main1206d_436da1599f43e900.stl",
+"ausgenommen": 0
+},
+{
+"name": "vorlauf",
+"stl": "/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261207_103053/repo/modelle/stl/schwabentor-1122_1-87.stl",
+"ausgenommen": 0
+}
+],
+"melde_m": 10.0,
+"rot": [
+{
+"kennung": "bestenliste@x3.6y13.6z24.0",
+"mitte": [
+3.6,
+13.56,
+24.04
+],
+"kasten": [
+[
+3.2,
+12.0,
+22.4
+],
+[
+4.0,
+15.2,
+26.4
+]
+],
+"laenge_m": 704.6,
+"n_schlechter": 41,
+"n_besser": 5,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y14.9z10.4",
+"mitte": [
+3.56,
+14.88,
+10.37
+],
+"kasten": [
+[
+2.4,
+8.8,
+8.0
+],
+[
+5.6,
+18.4,
+12.8
+]
+],
+"laenge_m": 492.34,
+"n_schlechter": 49,
+"n_besser": 28,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x4.2y12.2z17.0",
+"mitte": [
+4.25,
+12.18,
+17.02
+],
+"kasten": [
+[
+3.2,
+10.4,
+15.2
+],
+[
+5.6,
+14.4,
+20.8
+]
+],
+"laenge_m": 436.39,
+"n_schlechter": 45,
+"n_besser": 22,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y17.9z24.1",
+"mitte": [
+3.6,
+17.85,
+24.1
+],
+"kasten": [
+[
+3.2,
+16.0,
+22.4
+],
+[
+4.0,
+20.0,
+25.6
+]
+],
+"laenge_m": 423.1,
+"n_schlechter": 39,
+"n_besser": 2,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.3y16.3z5.0",
+"mitte": [
+3.3,
+16.31,
+4.96
+],
+"kasten": [
+[
+2.4,
+12.8,
+1.6
+],
+[
+4.0,
+18.4,
+7.2
+]
+],
+"laenge_m": 356.66,
+"n_schlechter": 48,
+"n_besser": 17,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-2.8y21.2z23.6",
+"mitte": [
+-2.75,
+21.2,
+23.55
+],
+"kasten": [
+[
+-4.8,
+20.8,
+21.6
+],
+[
+-0.8,
+21.6,
+25.6
+]
+],
+"laenge_m": 289.86,
+"n_schlechter": 25,
+"n_besser": 1,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.6z31.3",
+"mitte": [
+-7.6,
+9.6,
+31.26
+],
+"kasten": [
+[
+-8.0,
+8.8,
+28.0
+],
+[
+-7.2,
+10.4,
+34.4
+]
+],
+"laenge_m": 143.97,
+"n_schlechter": 13,
+"n_besser": 9,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.5y9.3z20.3",
+"mitte": [
+-7.53,
+9.27,
+20.27
+],
+"kasten": [
+[
+-8.0,
+8.8,
+16.0
+],
+[
+-6.4,
+10.4,
+24.0
+]
+],
+"laenge_m": 108.64,
+"n_schlechter": 28,
+"n_besser": 10,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.5y18.9z19.2",
+"mitte": [
+3.5,
+18.9,
+19.2
+],
+"kasten": [
+[
+2.4,
+17.6,
+17.6
+],
+[
+4.0,
+20.0,
+20.8
+]
+],
+"laenge_m": 105.73,
+"n_schlechter": 29,
+"n_besser": 6,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.8y16.3z36.6",
+"mitte": [
+-7.75,
+16.33,
+36.62
+],
+"kasten": [
+[
+-8.8,
+12.8,
+32.8
+],
+[
+-7.2,
+19.2,
+39.2
+]
+],
+"laenge_m": 100.34,
+"n_schlechter": 29,
+"n_besser": 13,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.8y20.5z30.2",
+"mitte": [
+-7.85,
+20.52,
+30.25
+],
+"kasten": [
+[
+-8.8,
+20.0,
+28.0
+],
+[
+-7.2,
+21.6,
+33.6
+]
+],
+"laenge_m": 87.22,
+"n_schlechter": 17,
+"n_besser": 14,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-2.4y21.2z11.6",
+"mitte": [
+-2.4,
+21.2,
+11.6
+],
+"kasten": [
+[
+-3.2,
+20.8,
+10.4
+],
+[
+-1.6,
+21.6,
+12.8
+]
+],
+"laenge_m": 73.77,
+"n_schlechter": 15,
+"n_besser": 2,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y15.1z18.2",
+"mitte": [
+-7.6,
+15.12,
+18.16
+],
+"kasten": [
+[
+-8.0,
+14.4,
+16.8
+],
+[
+-7.2,
+16.0,
+19.2
+]
+],
+"laenge_m": 71.75,
+"n_schlechter": 18,
+"n_besser": 4,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.5y13.8z5.6",
+"mitte": [
+-7.45,
+13.85,
+5.56
+],
+"kasten": [
+[
+-8.0,
+12.0,
+4.0
+],
+[
+-6.4,
+16.0,
+7.2
+]
+],
+"laenge_m": 56.99,
+"n_schlechter": 35,
+"n_besser": 12,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-0.6y10.0z37.1",
+"mitte": [
+-0.6,
+10.0,
+37.13
+],
+"kasten": [
+[
+-2.4,
+8.8,
+36.0
+],
+[
+0.8,
+11.2,
+38.4
+]
+],
+"laenge_m": 54.04,
+"n_schlechter": 19,
+"n_besser": 13,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.2y21.2z29.6",
+"mitte": [
+3.2,
+21.2,
+29.6
+],
+"kasten": [
+[
+2.4,
+20.8,
+28.8
+],
+[
+4.0,
+21.6,
+30.4
+]
+],
+"laenge_m": 31.5,
+"n_schlechter": 22,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.1y21.0z25.8",
+"mitte": [
+-8.08,
+21.04,
+25.84
+],
+"kasten": [
+[
+-8.8,
+20.0,
+24.8
+],
+[
+-7.2,
+21.6,
+27.2
+]
+],
+"laenge_m": 30.95,
+"n_schlechter": 15,
+"n_besser": 6,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y10.3z36.1",
+"mitte": [
+3.6,
+10.27,
+36.13
+],
+"kasten": [
+[
+3.2,
+9.6,
+35.2
+],
+[
+4.0,
+11.2,
+36.8
+]
+],
+"laenge_m": 29.2,
+"n_schlechter": 17,
+"n_besser": 8,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y15.6z17.2",
+"mitte": [
+3.6,
+15.6,
+17.2
+],
+"kasten": [
+[
+3.2,
+13.6,
+16.8
+],
+[
+4.0,
+17.6,
+17.6
+]
+],
+"laenge_m": 23.05,
+"n_schlechter": 9,
+"n_besser": 3,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x4.4y20.4z16.4",
+"mitte": [
+4.4,
+20.4,
+16.4
+],
+"kasten": [
+[
+4.0,
+20.0,
+16.0
+],
+[
+4.8,
+20.8,
+16.8
+]
+],
+"laenge_m": 22.84,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.1y20.1z36.9",
+"mitte": [
+-7.12,
+20.08,
+36.88
+],
+"kasten": [
+[
+-8.0,
+19.2,
+36.0
+],
+[
+-6.4,
+20.8,
+37.6
+]
+],
+"laenge_m": 22.04,
+"n_schlechter": 13,
+"n_besser": 3,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.8y18.2z3.6",
+"mitte": [
+-7.84,
+18.24,
+3.6
+],
+"kasten": [
+[
+-8.8,
+16.8,
+2.4
+],
+[
+-6.4,
+20.0,
+5.6
+]
+],
+"laenge_m": 20.82,
+"n_schlechter": 20,
+"n_besser": 8,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.8z36.2",
+"mitte": [
+-7.6,
+9.8,
+36.2
+],
+"kasten": [
+[
+-8.0,
+8.8,
+35.2
+],
+[
+-7.2,
+11.2,
+36.8
+]
+],
+"laenge_m": 19.42,
+"n_schlechter": 23,
+"n_besser": 9,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y16.2z31.1",
+"mitte": [
+-7.6,
+16.24,
+31.12
+],
+"kasten": [
+[
+-8.0,
+15.2,
+30.4
+],
+[
+-7.2,
+17.6,
+32.0
+]
+],
+"laenge_m": 16.91,
+"n_schlechter": 10,
+"n_besser": 4,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-2.8y21.2z18.0",
+"mitte": [
+-2.8,
+21.2,
+18.0
+],
+"kasten": [
+[
+-4.0,
+20.8,
+17.6
+],
+[
+-1.6,
+21.6,
+18.4
+]
+],
+"laenge_m": 11.1,
+"n_schlechter": 10,
+"n_besser": 1,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+}
+],
+"unter_schwelle": [
+{
+"kennung": "bestenliste@x-7.6y14.8z24.0",
+"mitte": [
+-7.6,
+14.8,
+24.0
+],
+"kasten": [
+[
+-8.0,
+14.4,
+23.2
+],
+[
+-7.2,
+15.2,
+24.8
+]
+],
+"laenge_m": 9.54,
+"n_schlechter": 17,
+"n_besser": 11,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-5.2y18.0z3.2",
+"mitte": [
+-5.2,
+18.0,
+3.2
+],
+"kasten": [
+[
+-5.6,
+17.6,
+2.4
+],
+[
+-4.8,
+18.4,
+4.0
+]
+],
+"laenge_m": 9.39,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x4.1y15.3z14.8",
+"mitte": [
+4.13,
+15.33,
+14.8
+],
+"kasten": [
+[
+3.2,
+14.4,
+13.6
+],
+[
+4.8,
+16.0,
+16.0
+]
+],
+"laenge_m": 8.23,
+"n_schlechter": 12,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y20.8z23.0",
+"mitte": [
+-7.6,
+20.8,
+23.0
+],
+"kasten": [
+[
+-8.0,
+20.0,
+21.6
+],
+[
+-7.2,
+21.6,
+24.0
+]
+],
+"laenge_m": 7.84,
+"n_schlechter": 9,
+"n_besser": 4,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.8y21.0z20.0",
+"mitte": [
+-7.8,
+21.0,
+20.0
+],
+"kasten": [
+[
+-8.8,
+20.0,
+19.2
+],
+[
+-7.2,
+21.6,
+20.8
+]
+],
+"laenge_m": 7.75,
+"n_schlechter": 7,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.4y20.8z8.4",
+"mitte": [
+-8.4,
+20.8,
+8.4
+],
+"kasten": [
+[
+-8.8,
+20.0,
+8.0
+],
+[
+-8.0,
+21.6,
+8.8
+]
+],
+"laenge_m": 6.99,
+"n_schlechter": 5,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y12.0z34.0",
+"mitte": [
+-7.6,
+12.0,
+34.0
+],
+"kasten": [
+[
+-8.0,
+11.2,
+33.6
+],
+[
+-7.2,
+12.8,
+34.4
+]
+],
+"laenge_m": 6.41,
+"n_schlechter": 8,
+"n_besser": 5,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.1y12.4z10.0",
+"mitte": [
+3.07,
+12.4,
+10.0
+],
+"kasten": [
+[
+2.4,
+12.0,
+8.8
+],
+[
+4.0,
+12.8,
+11.2
+]
+],
+"laenge_m": 6.31,
+"n_schlechter": 7,
+"n_besser": 1,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-8.4y11.2z38.8",
+"mitte": [
+-8.4,
+11.2,
+38.8
+],
+"kasten": [
+[
+-8.8,
+10.4,
+38.4
+],
+[
+-8.0,
+12.0,
+39.2
+]
+],
+"laenge_m": 5.8,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y12.4z2.0",
+"mitte": [
+-7.6,
+12.4,
+2.0
+],
+"kasten": [
+[
+-8.0,
+12.0,
+0.8
+],
+[
+-7.2,
+12.8,
+3.2
+]
+],
+"laenge_m": 5.58,
+"n_schlechter": 9,
+"n_besser": 5,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-6.0y9.7z38.8",
+"mitte": [
+-6.0,
+9.73,
+38.8
+],
+"kasten": [
+[
+-6.4,
+8.8,
+37.6
+],
+[
+-5.6,
+10.4,
+40.0
+]
+],
+"laenge_m": 5.51,
+"n_schlechter": 9,
+"n_besser": 1,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-8.0y20.8z10.4",
+"mitte": [
+-8.0,
+20.8,
+10.4
+],
+"kasten": [
+[
+-8.8,
+20.0,
+9.6
+],
+[
+-7.2,
+21.6,
+11.2
+]
+],
+"laenge_m": 5.37,
+"n_schlechter": 6,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y17.7z34.3",
+"mitte": [
+3.6,
+17.73,
+34.27
+],
+"kasten": [
+[
+3.2,
+16.8,
+33.6
+],
+[
+4.0,
+18.4,
+35.2
+]
+],
+"laenge_m": 4.67,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.2y9.2z4.4",
+"mitte": [
+-7.2,
+9.2,
+4.4
+],
+"kasten": [
+[
+-8.0,
+8.8,
+4.0
+],
+[
+-6.4,
+9.6,
+4.8
+]
+],
+"laenge_m": 4.49,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y18.0z30.4",
+"mitte": [
+3.6,
+18.0,
+30.4
+],
+"kasten": [
+[
+3.2,
+17.6,
+29.6
+],
+[
+4.0,
+18.4,
+31.2
+]
+],
+"laenge_m": 4.09,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-3.6y10.0z37.2",
+"mitte": [
+-3.6,
+10.0,
+37.2
+],
+"kasten": [
+[
+-4.0,
+9.6,
+36.8
+],
+[
+-3.2,
+10.4,
+37.6
+]
+],
+"laenge_m": 3.85,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-5.2y10.8z36.4",
+"mitte": [
+-5.2,
+10.8,
+36.4
+],
+"kasten": [
+[
+-5.6,
+10.4,
+36.0
+],
+[
+-4.8,
+11.2,
+36.8
+]
+],
+"laenge_m": 3.81,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-5.2y12.4z3.6",
+"mitte": [
+-5.2,
+12.4,
+3.6
+],
+"kasten": [
+[
+-5.6,
+12.0,
+3.2
+],
+[
+-4.8,
+12.8,
+4.0
+]
+],
+"laenge_m": 3.43,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x4.4y17.2z15.6",
+"mitte": [
+4.4,
+17.2,
+15.6
+],
+"kasten": [
+[
+4.0,
+16.8,
+15.2
+],
+[
+4.8,
+17.6,
+16.0
+]
+],
+"laenge_m": 3.3,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y21.2z26.0",
+"mitte": [
+2.8,
+21.2,
+26.0
+],
+"kasten": [
+[
+2.4,
+20.8,
+25.6
+],
+[
+3.2,
+21.6,
+26.4
+]
+],
+"laenge_m": 3.26,
+"n_schlechter": 5,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y14.4z34.8",
+"mitte": [
+-7.6,
+14.4,
+34.8
+],
+"kasten": [
+[
+-8.0,
+13.6,
+34.4
+],
+[
+-7.2,
+15.2,
+35.2
+]
+],
+"laenge_m": 3.21,
+"n_schlechter": 6,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.2z25.6",
+"mitte": [
+-7.6,
+9.2,
+25.6
+],
+"kasten": [
+[
+-8.0,
+8.8,
+24.8
+],
+[
+-7.2,
+9.6,
+26.4
+]
+],
+"laenge_m": 3.07,
+"n_schlechter": 5,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.2y21.2z22.0",
+"mitte": [
+3.2,
+21.2,
+22.0
+],
+"kasten": [
+[
+2.4,
+20.8,
+21.6
+],
+[
+4.0,
+21.6,
+22.4
+]
+],
+"laenge_m": 2.77,
+"n_schlechter": 5,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y13.5z33.2",
+"mitte": [
+3.6,
+13.47,
+33.2
+],
+"kasten": [
+[
+3.2,
+12.8,
+32.0
+],
+[
+4.0,
+14.4,
+34.4
+]
+],
+"laenge_m": 2.76,
+"n_schlechter": 10,
+"n_besser": 3,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y23.6z9.2",
+"mitte": [
+2.8,
+23.6,
+9.2
+],
+"kasten": [
+[
+2.4,
+23.2,
+8.8
+],
+[
+3.2,
+24.0,
+9.6
+]
+],
+"laenge_m": 2.72,
+"n_schlechter": 4,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y11.6z27.6",
+"mitte": [
+3.6,
+11.6,
+27.6
+],
+"kasten": [
+[
+3.2,
+11.2,
+27.2
+],
+[
+4.0,
+12.0,
+28.0
+]
+],
+"laenge_m": 2.56,
+"n_schlechter": 22,
+"n_besser": 10,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y15.6z30.0",
+"mitte": [
+3.6,
+15.6,
+30.0
+],
+"kasten": [
+[
+3.2,
+15.2,
+29.6
+],
+[
+4.0,
+16.0,
+30.4
+]
+],
+"laenge_m": 2.52,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y9.2z13.2",
+"mitte": [
+-7.6,
+9.2,
+13.2
+],
+"kasten": [
+[
+-8.0,
+8.8,
+12.8
+],
+[
+-7.2,
+9.6,
+13.6
+]
+],
+"laenge_m": 2.47,
+"n_schlechter": 4,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y18.0z28.4",
+"mitte": [
+-7.6,
+18.0,
+28.4
+],
+"kasten": [
+[
+-8.0,
+17.6,
+28.0
+],
+[
+-7.2,
+18.4,
+28.8
+]
+],
+"laenge_m": 2.3,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y14.8z37.2",
+"mitte": [
+-7.6,
+14.8,
+37.2
+],
+"kasten": [
+[
+-8.0,
+14.4,
+36.8
+],
+[
+-7.2,
+15.2,
+37.6
+]
+],
+"laenge_m": 2.25,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y18.0z32.4",
+"mitte": [
+3.6,
+18.0,
+32.4
+],
+"kasten": [
+[
+3.2,
+17.6,
+32.0
+],
+[
+4.0,
+18.4,
+32.8
+]
+],
+"laenge_m": 2.14,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y14.0z8.4",
+"mitte": [
+3.6,
+14.0,
+8.4
+],
+"kasten": [
+[
+3.2,
+13.6,
+8.0
+],
+[
+4.0,
+14.4,
+8.8
+]
+],
+"laenge_m": 2.13,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-5.2y9.2z36.4",
+"mitte": [
+-5.2,
+9.2,
+36.4
+],
+"kasten": [
+[
+-5.6,
+8.8,
+36.0
+],
+[
+-4.8,
+9.6,
+36.8
+]
+],
+"laenge_m": 1.99,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y10.0z28.4",
+"mitte": [
+2.8,
+10.0,
+28.4
+],
+"kasten": [
+[
+2.4,
+9.6,
+28.0
+],
+[
+3.2,
+10.4,
+28.8
+]
+],
+"laenge_m": 1.99,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.4y21.2z6.0",
+"mitte": [
+-8.4,
+21.2,
+6.0
+],
+"kasten": [
+[
+-8.8,
+20.8,
+5.6
+],
+[
+-8.0,
+21.6,
+6.4
+]
+],
+"laenge_m": 1.87,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y8.4z38.0",
+"mitte": [
+2.8,
+8.4,
+38.0
+],
+"kasten": [
+[
+2.4,
+8.0,
+37.6
+],
+[
+3.2,
+8.8,
+38.4
+]
+],
+"laenge_m": 1.86,
+"n_schlechter": 5,
+"n_besser": 2,
+"referenzen": [
+"main1206d",
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x-6.8y17.2z5.2",
+"mitte": [
+-6.8,
+17.2,
+5.2
+],
+"kasten": [
+[
+-7.2,
+16.8,
+4.8
+],
+[
+-6.4,
+17.6,
+5.6
+]
+],
+"laenge_m": 1.73,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"vorlauf"
+]
+},
+{
+"kennung": "bestenliste@x3.6y19.6z26.8",
+"mitte": [
+3.6,
+19.6,
+26.8
+],
+"kasten": [
+[
+3.2,
+19.2,
+26.4
+],
+[
+4.0,
+20.0,
+27.2
+]
+],
+"laenge_m": 1.65,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-2.8y8.4z38.0",
+"mitte": [
+-2.8,
+8.4,
+38.0
+],
+"kasten": [
+[
+-3.2,
+8.0,
+37.6
+],
+[
+-2.4,
+8.8,
+38.4
+]
+],
+"laenge_m": 1.63,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x4.4y19.6z11.6",
+"mitte": [
+4.4,
+19.6,
+11.6
+],
+"kasten": [
+[
+4.0,
+19.2,
+11.2
+],
+[
+4.8,
+20.0,
+12.0
+]
+],
+"laenge_m": 1.62,
+"n_schlechter": 4,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y14.0z29.2",
+"mitte": [
+-7.6,
+14.0,
+29.2
+],
+"kasten": [
+[
+-8.0,
+13.6,
+28.8
+],
+[
+-7.2,
+14.4,
+29.6
+]
+],
+"laenge_m": 1.53,
+"n_schlechter": 4,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y10.0z7.9",
+"mitte": [
+2.8,
+10.0,
+7.87
+],
+"kasten": [
+[
+1.6,
+9.6,
+7.2
+],
+[
+4.0,
+10.4,
+8.8
+]
+],
+"laenge_m": 1.51,
+"n_schlechter": 5,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x0.4y21.2z12.4",
+"mitte": [
+0.4,
+21.2,
+12.4
+],
+"kasten": [
+[
+0.0,
+20.8,
+12.0
+],
+[
+0.8,
+21.6,
+12.8
+]
+],
+"laenge_m": 1.51,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-8.4y20.4z35.6",
+"mitte": [
+-8.4,
+20.4,
+35.6
+],
+"kasten": [
+[
+-8.8,
+20.0,
+35.2
+],
+[
+-8.0,
+20.8,
+36.0
+]
+],
+"laenge_m": 1.46,
+"n_schlechter": 4,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y11.6z38.0",
+"mitte": [
+3.6,
+11.6,
+38.0
+],
+"kasten": [
+[
+3.2,
+11.2,
+37.6
+],
+[
+4.0,
+12.0,
+38.4
+]
+],
+"laenge_m": 1.07,
+"n_schlechter": 4,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y20.4z13.2",
+"mitte": [
+-7.6,
+20.4,
+13.2
+],
+"kasten": [
+[
+-8.0,
+20.0,
+12.8
+],
+[
+-7.2,
+20.8,
+13.6
+]
+],
+"laenge_m": 1.05,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y19.6z0.4",
+"mitte": [
+-7.6,
+19.6,
+0.4
+],
+"kasten": [
+[
+-8.0,
+19.2,
+0.0
+],
+[
+-7.2,
+20.0,
+0.8
+]
+],
+"laenge_m": 1.04,
+"n_schlechter": 3,
+"n_besser": 0,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-6.0y18.0z0.4",
+"mitte": [
+-6.0,
+18.0,
+0.4
+],
+"kasten": [
+[
+-6.4,
+17.6,
+0.0
+],
+[
+-5.6,
+18.4,
+0.8
+]
+],
+"laenge_m": 0.88,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y15.6z27.6",
+"mitte": [
+-7.6,
+15.6,
+27.6
+],
+"kasten": [
+[
+-8.0,
+15.2,
+27.2
+],
+[
+-7.2,
+16.0,
+28.0
+]
+],
+"laenge_m": 0.85,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x3.6y10.0z9.2",
+"mitte": [
+3.6,
+10.0,
+9.2
+],
+"kasten": [
+[
+3.2,
+9.6,
+8.8
+],
+[
+4.0,
+10.4,
+9.6
+]
+],
+"laenge_m": 0.67,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.0y24.4z11.6",
+"mitte": [
+2.0,
+24.4,
+11.6
+],
+"kasten": [
+[
+1.6,
+24.0,
+11.2
+],
+[
+2.4,
+24.8,
+12.0
+]
+],
+"laenge_m": 0.48,
+"n_schlechter": 4,
+"n_besser": 2,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x-7.6y14.8z17.2",
+"mitte": [
+-7.6,
+14.8,
+17.2
+],
+"kasten": [
+[
+-8.0,
+14.4,
+16.8
+],
+[
+-7.2,
+15.2,
+17.6
+]
+],
+"laenge_m": 0.07,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+},
+{
+"kennung": "bestenliste@x2.8y21.2z16.4",
+"mitte": [
+2.8,
+21.2,
+16.4
+],
+"kasten": [
+[
+2.4,
+20.8,
+16.0
+],
+[
+3.2,
+21.6,
+16.8
+]
+],
+"laenge_m": 0.01,
+"n_schlechter": 3,
+"n_besser": 1,
+"referenzen": [
+"main1206d"
+]
+}
+],
+"gedeckt": []
+},
+"ergebnis": {
+"ziel": "schwabentor-1122",
+"stand": "/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261207_103053",
+"commit": "31e0de145765680109aa8666950cff8b9f94853c",
+"kette_rc": 3
+}
+}
+}
+}
