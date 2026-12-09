@@ -8,7 +8,7 @@
   5. foto_diff._netz Ladecache: zwei Kamerarahmen, ein trimesh.load; Punkte/Normalen == alter Weg (RCPARK_NETZ_LADECACHE=0); neuer Dateistand -> neu geladen.
   6. Quelltext: _versatz_kosten_stapel/np_summe_gpu ohne Objekt-/Foto-Literale.
 Aufruf: tools/py tools/test_versatz_gpu.py   rc 0 = bestanden, 1 = Fehler. Ohne CUDA: 1, 2, 4 als UEBERSPRUNGEN gemeldet (rc 0), 3/5/6 laufen."""
-import os, sys, re, io, inspect, tempfile, contextlib
+import os, sys, re, io, inspect, contextlib
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
 import numpy as np
 os.environ.pop("RCPARK_TEST_OOM_AB", None)
@@ -86,7 +86,7 @@ for modus in ("cpu", "gpu"):
 
 print("5. Netz-Ladecache in foto_diff._netz")
 import trimesh
-td = tempfile.mkdtemp(prefix="test_versatz_netz_"); pfad = os.path.join(td, "k.stl")
+import pfade; td = pfade.temp_ordner("test_versatz_netz_"); pfad = os.path.join(td, "k.stl")
 trimesh.creation.box(extents=(4000, 3000, 9000)).export(pfad)
 obj = dict(stl_massstab=87, zentrierung="huelle"); geladen = [0]; orig = trimesh.load
 def zaehl_load(*a, **k): geladen[0] += 1; return orig(*a, **k)
@@ -107,7 +107,6 @@ try:
     pruef(geladen[0] == 1, "neuer Dateistand -> neu geladen")
 finally:
     trimesh.load = orig; os.environ.pop("RCPARK_NETZ_LADECACHE", None); FD._NETZ.clear(); FD._NETZ_L0.clear()
-    import shutil; shutil.rmtree(td, ignore_errors=True)
 
 print("6. Quelltext ohne Einzelfall-Literale")
 for f in (FD._versatz_kosten_stapel, NS.summe_wie_numpy, NS._plan):
