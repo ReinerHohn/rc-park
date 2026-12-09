@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """restkarte_vergleich.py - GEPAARTER VERGLEICH ZWEIER FINDER-RESTKARTEN je 3D-Zelle -> verortete Rueckschritt-Flecken (09.12.2026, Finder-Luecke KET147).
+Verwandt: tools/abweichungsfinder.py (restkarte_ausgabe, --bezug), tools/abweichung_rauschen.py (Rauschband), tools/aenderung_foto_tor.py, tools/test_restkarte_vergleich.py.
 
 ANLASS (Methoden-Review 09.12., Skill fehlersucher-luecke): Lot-Korrektur kurz_20261209_125459 war laut Bestenliste-Tor ein Rueckschritt von +4460 m Kante
 (Dach 753 m, D1 700 m), die Finder-Flecken-Summe SANK aber 60,0 -> 58,8 (fairer Bestand 121041). URSACHE-KLASSE "Schwellen-Flecken-Summe ist nicht

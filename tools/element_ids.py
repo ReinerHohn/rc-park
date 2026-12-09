@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """element_ids.py - ELEMENT-ID JE DREIECK aus den Bauschritten des Generators (09.12.2026, Planschritt S3, Befund AF1 / Klasse K3 abb12a28).
+Verwandt: tools/abweichungsfinder.py (element_ids_laden, id_zuordnung, bauteil_beschriftung = alter Kasten-Weg), tools/endmodell_tor.py (zonen_ableiten),
+  tools/abdeckung_bauteile.py, modelle/schwabentor-1122_gen.py (Schritte.merken in beleg), tools/test_abweichung_zuordnung.py.
 
 Warum: der Abweichungsfinder beschriftete Flecken ueber Zonen-Kaesten (Befundmitte in Kasten, kleinste Messflaeche zuerst). Zonen ohne Lage
 ('grundriss_scheibe': eckquader, umgang, feinrelief) enthalten jeden Befund ihres Hoehenbands, Elemente ohne Zone (Uhr, Wand, Traufkasten) fehlen ganz -

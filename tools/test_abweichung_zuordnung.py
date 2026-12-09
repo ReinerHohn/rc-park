@@ -39,7 +39,8 @@ TMP = os.environ.get("TMPDIR_TEST") or "/tmp"
 BASIS = "/media/oem/rcdaten/tmp/s3_idrender"
 LAUF = "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261209_154955"
 VORHER = "/media/oem/rcdaten/tmp/eckq_finder_1209/nachher/abweichungen.json"     # Finder mit Nachbar-Verdecker (abb12a28), ohne Element-ID
-NACHHER = os.path.join(BASIS, "finder", "nachher", "abweichungen.json")
+NACHHER = os.path.join(BASIS, "finder_m", "mit", "abweichungen.json")              # Finder nach Merge Restkarte (a42a1b53), mit Element-ID
+OHNE = os.path.join(BASIS, "finder_m", "ohne", "abweichungen.json")                 # derselbe Code, --schritte aus
 
 
 def synth():
@@ -151,6 +152,12 @@ def teil_b():
     uhr_b = [y for x, y in zip(a, b_) if (x.get("foto_klassen") or {}).get("clock", 0) >= 0.5]
     pruef(uhr_a and all(not str(x.get("bauteil")).startswith("Uhr") for x in uhr_a) and all(str(y.get("bauteil")).startswith("Uhr") for y in uhr_b),
           f"B2 Uhr-Flecken (foto_klassen clock >= 0,5): vorher {[x.get('bauteil') for x in uhr_a]} -> nachher {[y.get('bauteil') for y in uhr_b]}")
+    if os.path.exists(OHNE):
+        C_ = json.load(open(OHNE))
+        rk_g = json.dumps(C_.get("restkarte"), sort_keys=True) == json.dumps(B.get("restkarte"), sort_keys=True)
+        rw_g = all((C_["rest_je_foto"].get(k) or {}).get("rest_m") == (v or {}).get("rest_m") for k, v in B["rest_je_foto"].items())
+        pruef(rk_g and rw_g and B.get("restkarte") is not None, f"B3 Restkarte + Restwert je Foto mit/ohne Element-ID gleich (Restkarte {rk_g}, Restwert {rw_g}, {len(B['rest_je_foto'])} Fotos)")
+    else: pruef(False, f"B3 NICHT PRUEFBAR: {OHNE} fehlt")
     gal = [(x, y) for x, y in zip(a, b_) if x["seite"] == "Innen" and x.get("seite_aussen") == "Nord"]
     pruef(gal and all(y["seite"] == "Nord" and not str(y.get("bauteil")).startswith("eckquader") for _, y in gal),
           f"B2 Nord-Galerie (vorher Innen): nachher {[(y['id'], y['seite'], str(y.get('bauteil'))[:24]) for _, y in gal]}")

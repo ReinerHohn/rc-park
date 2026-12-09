@@ -4490,6 +4490,36 @@
    "wert": 0.01,
    "beleg": "uebliches 1-%-Niveau eines einseitigen Vorzeichentests ueber gepaarte Fotos; Nullpaare 09.12. (gleiche Kameras): 39:48 und 60:70 Fotos schlechter:besser (p > 0,5), Lot-Attrappe 100:58 (p < 0,001)",
    "wirkung": "nur Urteil (Restwert je Foto), keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:INNEN_TIEFE_REL": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "Schwabentor 09.12. (kurz_20261209_154955): Nord-Galerie 0,9-1,4 m von ~6,5 m Inkreisradius = 0,14-0,22 (aussen), Durchfahrt-Mitte ~0,9; Testturm 8 m Durchfahrt-Decke 0,44-0,65 (innen, test_abweichung_innen T1)",
+   "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
+  },
+  "tools/element_ids.py:EPS_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "Vereinfachung/Verschweissen im STL <= 7 mm (baukasten_gen VEREINFACHEN_M x 1,4), Form-Vergleich Neubau/Kurzlauf max 0,04 mm",
+   "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
+  },
+  "tools/element_ids.py:MAX_PROBE": {
+   "klasse": "A",
+   "wert": 400,
+   "beleg": "Rechenzeit closest_point je Befund",
+   "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
+  },
+  "tools/element_ids.py:FASSADE_W_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "groesste Ausladung vor der Wand am Schwabentor (Vorbau/Galerie ~1,4 m)",
+   "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
+  },
+  "tools/element_ids.py:FASSADE_COS": {
+   "klasse": "B",
+   "wert": 0.7,
+   "beleg": "45 Grad: Normale gehoert eindeutig zu einer von 4 Turmseiten",
+   "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
   }
  },
  "weitere": [

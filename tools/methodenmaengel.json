@@ -548,6 +548,15 @@
    "quelle": "Methoden-Review 09.12. (Auftrag Finder blind fuer Dach/Flaechen)",
    "detektor": "tools/restkarte_vergleich.py",
    "grund": "gepaarter stetiger Restwert je Foto (Vorzeichentest) + Restkarte je 0,8-m-Zelle gegen bestand/finder_bezug.json; Test tools/test_restkarte_vergleich.py"
+  },
+  {
+   "id": "MM66",
+   "klasse": "zuordnung_nach_lage",
+   "titel": "Abweichungsfinder beschriftete Flecken nach Lage (Befundmitte in Zonen-Kasten, Zonen ohne Lage/ohne Zone) statt nach dem Bauteil unter den Fleckpixeln; Seite aus der Achse, Galerie vor der Fassade = 'Innen' - Arbeitsauftraege landeten beim falschen Generator (Uhr Sued als ortsteine_f01, Nord-Galerie als eckquader_z100-267)",
+   "beleg": "Plan 09.12. S3 (4 von 12 angesehenen Flecken falsches Bauteil), K3 abb12a28; Finderlauf kurz_20261209_154955 fester Fotosatz: /media/oem/rcdaten/tmp/s3_idrender/finder_m",
+   "quelle": "Plan-Schleife 09.12. Schritt S3",
+   "detektor": "tools/test_abweichung_zuordnung.py",
+   "grund": "Element-ID je Dreieck aus Bauschritten des Generators (tools/element_ids.py), Fleckpixel -> Bauteil; Test synthetisch + echtes STL, Nullkontrolle Schwere"
   }
  ]
 }

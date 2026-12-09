@@ -140,7 +140,7 @@ SEH_PX = 2             # A eine Kamera 'sieht' ein Voxel (BUENDEL_M) ab so viele
 WAHL_PX = 160          # A Render-Raster der Kameraauswahl (laengste Bildseite px; nur Bildanteil/Ausdehnung, Rechenzeit ~5 ms je Kamera)
 HIMMEL_VETO_RAND = 0.02  # B Himmel-Veto: Cache-Himmel zaehlt nicht, wo SegFormer Bauwerk sieht und weiter als so viel (Anteil der Bildgroesse) von SegFormer-Himmel entfernt ist
 HIMMEL_BRUECKE = 0.02  # B Himmelsbereinigung (07.12. AF3): abgeloester Block (Knauf ueber Nadel) gehoert zum Bauwerk, wenn er ueber Roh-Nicht-Himmel hoechstens so weit (Anteil der Bildgroesse, 26 px bei 1280) vom Bodenblock entfernt ist
-INNEN_TIEFE_REL = 0.35 # C Innen nur >= so tief waagrecht in der Grundriss-Huelle, relativ zum Inkreisradius der Huelle (Schwabentor 09.12.: Nord-Galerie
+INNEN_TIEFE_REL = 0.35 # B Innen nur >= so tief waagrecht in der Grundriss-Huelle, relativ zum Inkreisradius der Huelle (Schwabentor 09.12.: Nord-Galerie
                        #   0,9-1,4 m von ~6,5 m = 0,14-0,22; Durchfahrt-Mitte ~0,9; Testturm 8 m Durchfahrt-Decke 1,8-2,6 von 4 m = 0,44-0,65)
 INNEN_VOR_M = 0.3     # B Innen-Probe: Fleckpunkt so weit zur Kamera hin versetzt (freier Raum vor der Flaeche); Treffer naeher als das zaehlen nicht
 VERD = None            # Fremdverdecker (wolke_verdeckung.Verdecker), in main gesetzt
