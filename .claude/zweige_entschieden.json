@@ -125,5 +125,7 @@
  "worktree-agent-ab237254844ae5213": "gemergt 09.12. (9 Duldungen: 5 gebaut/widerlegt, 4 offen)",
  "int-integration-1209h": "gemergt: beide Zweige (afb88671 foto_diff versatz GPU, ad07180b Finder rot) liegen in main (Merge d388fcbac); der Integrationszweig war der Kurzketten-Stand kurz_20261209_142513 (Bestand 853 m), 09.12.",
  "int-integration-1209i": "gemergt/ueberholt: enthaelt abd56c54 (TOR132 Stufe 1, ersetzt durch Stufe 3 in main, Kurzkette 195446), afb88671 und ad07180b (beide in main); Kurzkette kurz_20261209_151426 (22 Regionen, Nord 51 m) war der Zwischenstand, 09.12.",
- "worktree-agent-ae4405654049323e7": "gemergt: nur Merge-Commit auf a674cecfd (Schnelltest-Zweig, in main) plus Buchfuehrungs-JSON (zweige_entschieden/befunde_status), Inhalt in main vorhanden, 09.12."
+ "worktree-agent-ae4405654049323e7": "gemergt: nur Merge-Commit auf a674cecfd (Schnelltest-Zweig, in main) plus Buchfuehrungs-JSON (zweige_entschieden/befunde_status), Inhalt in main vorhanden, 09.12.",
+ "int-integration-1209k": "gemergt: enthaelt nur den Schnelltest-Zweig worktree-agent-a2cce273a98633ca4, der in main liegt (Kurzkette kurz_20261209_181526 = 853 m wie Bestand), 09.12.",
+ "int-integration-1209l": "gemergt: enthaelt nur den TOR132-Zweig worktree-agent-abd56c54ac8fad16d (Stufe 2, b9e11e58c Stufe 3 ersetzt ihn), in main; Kurzkette 163803 war Zwischenstand (Nord 49 m), 195446 der Endstand (714 m), 09.12."
 }
