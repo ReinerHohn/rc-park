@@ -37,9 +37,10 @@ Nach dem Lauf trotzdem am STL messen, nicht nur am JSON (Vordach: Dachoberkante,
 
 ## 3. Start als Job (Skill langer-job)
 ```
-JOB_GPU_MB=2500 JOB_RAM_MB=6000 bash tools/job_start.sh kurz-$X /media/oem/scan/rc-park_daten/job_logs/kurz-$X.log \
+JOB_GPU_MB=2500 JOB_RAM_MB=8300 bash tools/job_start.sh kurz-$X /media/oem/scan/rc-park_daten/job_logs/kurz-$X.log \
   /media/oem/scan/venv-seg/bin/python -I tools/kurzkette.py lauf --ziel schwabentor-1122 --repo /media/oem/rcdaten/rc-park_wt/$X [--stufen <zusatz>]
 ```
+BUCHUNG (09.12.2026, Methoden-Review): JOB_RAM_MB >= 8300 (Finder braucht 7500 MB RAM / 1800 MiB GPU). Mit 6000 lief die Finder-Stufe in den Laeufen 011134/021114/024352 NICHT ('FINDER-LISTE NICHT GELAUFEN'), die Flecken-Liste stammte vom 07.12. = der Motor der Schleife hat nicht gemessen. Im Log nach dem Lauf pruefen: grep 'FINDER-LISTE' (muss eine Summe nennen, nicht 'NICHT GELAUFEN').
 Nach 2 min pruefen, dass er laeuft (`head -c 3000 <log>`: Zeilen "KURZKETTE ERGAENZT" und "KURZKETTE schwabentor-1122: Commit ..., Stufen [...]").
 Einmaligen Warter auf JOB_ENDE setzen (kein wiederkehrender Cron).
 
