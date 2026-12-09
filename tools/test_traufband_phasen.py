@@ -164,7 +164,40 @@ if PV:
             if J.get("phasen") != TK.PHASEN: fehler.append(f"G JSON ohne 'phasen' ({J.get('phasen')})")
             kk = J["waende"][0]["kanten"] if J.get("waende") else []
             if not any(k.get("n_phasen") == TK.PHASEN for k in kk): fehler.append("G keine Kante mit n_phasen in der JSON")
+            if not all("waagrecht" in k and "stuetze" in k for k in kk if "z" in k): fehler.append("G Kanten ohne Rueckprojektions-Stuetze/waagrecht in der JSON")
+
+# H ECHT Lauf kurz_20261209_151426 (int1209i mit Stufe 1 des Fixes): Nord-Region x-7,2 y19,9 z36,8 10,2 -> 51,0 m schlechter.
+#   Nord (+y, 29 Kameras nur Strasse) hatte keine eindeutige Rueckwand -> Median der anderen Waende 1,17/37,95 (Nordfotos stuetzen diese Linie nicht:
+#   Kantenanteil 0,10 gegen 0,32 auf der eigenen Geraden). Soll: eigene Sichtgerade, Mindesttiefe W_MIN, Decke auf der Geraden; Ost/Sued unveraendert.
+H5 = json.load(open(os.path.join(H, "testdaten", "tor132_lauf151426_traufband.json")))
+tl, dl, nzh, gemh = BT.umgang_ruecksprung_aus_kanten(copy.deepcopy(H5), ECKEN, Z_LO, Z_HI)
+if tl is None: fehler.append(f"H kein Ruecksprung: {nzh}")
+else:
+    if abs(tl[2] - BT.UMGANG_RUECK_W_MIN) > 1e-6 or not (37.4 <= dl[2] <= 37.8) or not any("+y: ANNAHME Mindesttiefe" in n_ and "Sichtgeraden" in n_ for n_ in nzh):
+        fehler.append(f"H Nord nicht aus eigener Sichtgerade: {tl[2]}/{dl[2]} ({[n_ for n_ in nzh if n_.startswith('+y')]})")
+    for i_, s_, t0, d0 in ((1, "+x", 1.204, 38.071), (3, "-x", 1.137, 37.823)):
+        if abs(tl[i_] - t0) > 0.01 or abs(dl[i_] - d0) > 0.01: fehler.append(f"H Nullkontrolle {s_}: {tl[i_]}/{dl[i_]} statt {t0}/{d0}")
+# H2 Sued-Raehm per waagrechten Blicken (echte Kartenausschnitte Lauf 121041 Phase 0): Raehm 37,16 nicht gesehen, Schwelle 36,26 gesehen
+SK = json.load(open(os.path.join(H, "testdaten", "tor132_sued_karten.json"))); info_s = [tuple(x) for x in SK["info"]]
+gesehen = {}
+for name, (w0, z0, vz) in {"raehm": (-0.087, 37.156, 1), "schwelle": (-0.10, 36.26, -1), "decke": (-1.137, 37.823, 1)}.items():
+    a_ = SK["ausschnitte"][name]; Aa = np.array(a_["A"], float); Aa[Aa > 1e8] = np.nan
+    kk_ = TK.stuetze_eintragen([dict(z=z0, w=w0, vorzeichen=vz)], Aa, np.array(a_["ws"]), np.array(a_["zs"]), info_s); gesehen[name] = kk_[0]["waagrecht"]
+if gesehen["raehm"]["gesehen"] or not gesehen["schwelle"]["gesehen"] or gesehen["raehm"]["n"] < TK.MIN_KAM:
+    fehler.append(f"H2 waagrechte Blicke: Raehm {gesehen['raehm']} Schwelle {gesehen['schwelle']}")
+H5b = copy.deepcopy(H5)
+for w in H5b["waende"]:
+    if w["seite"] != "-x": continue
+    for k in w["kanten"]:
+        if "z" in k and abs(k["z"] - 37.156) < 0.01 and k["vorzeichen"] == 1: k["waagrecht"] = gesehen["raehm"]
+        if "z" in k and abs(k["z"] - 36.26) < 0.02 and k["vorzeichen"] == -1: k["waagrecht"] = gesehen["schwelle"]
+ru_a, ro_a, _ = BT.umgang_riegel_aus_kanten(copy.deepcopy(H5), ECKEN, 36.0, 37.62, 0.25)
+ru_b, ro_b, nz_b = BT.umgang_riegel_aus_kanten(H5b, ECKEN, 36.0, 37.62, 0.25)
+if ro_a[3] < 0.4: fehler.append(f"H2 Ausgangslage Sued-Raehm {ro_a[3]} (Lauf 151426: 0,46)")
+if ro_b[3] > 0: fehler.append(f"H2 Sued-Raehm trotz waagrecht ungesehener Kante: {ro_b[3]} ({nz_b[3]})")
+if ru_b != ru_a or ro_b[:3] != ro_a[:3]: fehler.append(f"H2 Nullkontrolle Schwellen/Raehm anderer Waende: {ru_a}/{ro_a} -> {ru_b}/{ro_b}")
 
 if fehler: print("FEHLER traufband_phasen:", "; ".join(fehler)); sys.exit(1)
-print("OK traufband_phasen (TOR132): Kanten ueber %d Rasterphasen vereint; echter Lauf -x Rueckwand %.2f/%.2f statt Phantom 0,66/37,39, phasen-invariant; +x/-y unveraendert, +y ohne eigene Kante (Grund); saubere Kanten unmarkiert, Minderheitskante markiert; main rechnet alle Phasen"
-      % (TK.PHASEN, mx["tiefe"], mx["decke"]))
+print("OK traufband_phasen (TOR132): Kanten ueber %d Rasterphasen vereint; echter Lauf -x Rueckwand %.2f/%.2f statt Phantom 0,66/37,39, phasen-invariant; +x/-y unveraendert; "
+      "Lauf 151426: Nord aus eigener Sichtgerade %.2f/%.2f statt Median 1,17/37,95, Sued-Raehm 0 (waagrecht %s Sigma bei %d Kameras, Schwelle %s); main rechnet alle Phasen"
+      % (TK.PHASEN, mx["tiefe"], mx["decke"], tl[2], dl[2], gesehen["raehm"]["median"], gesehen["raehm"]["n"], gesehen["schwelle"]["median"]))

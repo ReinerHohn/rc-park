@@ -280,6 +280,28 @@ def phasen_vereinen(listen, dz_max=0.1, w_spanne=0.3, k_sigma=2):
     return out
 
 
+def stuetze_eintragen(kanten, A, ws, zs, info, t_waag=T_STREU_MIN, spitze_min=SPITZE_MIN):
+    """TOR132 (09.12.2026): RUECKPROJEKTION jeder Kante an ihrer triangulierten Lage (w, z) in die Kantenkarten (robust normiert, Vorzeichen) aller Kameras
+    der Wand - rasterfrei bis auf die naechste Zelle, unabhaengig davon, in welcher Rasterphase die Spitze gefunden wurde.
+      stuetze   = Median ueber alle Kameras von Vorzeichen x Karte (Kantenstaerke in Rausch-Sigma);
+      waagrecht = dieselbe Groesse nur ueber WAAGRECHTE Blicke (|Blickneigung| <= t_waag = T_STREU_MIN: 1 m Tiefe verschiebt die Kante dort < 0,25 m, eine
+                  Vorderkante sieht man also unabhaengig von der Tiefentriangulation); gesehen = Median >= spitze_min (SPITZE_MIN, wie jede Kameraspitze).
+    Beleg Sued-Raehm 37,16 (Lauf kurz_20261209_121041): waagrecht 16 Kameras Median 0,7 (keine Kante; Leerlinie 36,9: 1,5), Schwelle 36,26: 12,8.
+    A [kam, w, z] = Karten EINER Phase (zs); info wie kanten_aus_konsens."""
+    for k in kanten:
+        if "z" not in k or "w" not in k: continue
+        iw = int(np.argmin(np.abs(ws - float(k["w"])))); iz = int(np.argmin(np.abs(zs - float(k["z"])))); vz = k["vorzeichen"]
+        alle, waag = [], []
+        for c, (n, D, mpp, cw, hz) in enumerate(info):
+            v = A[c, iw, iz]
+            if not np.isfinite(v): continue
+            alle.append(vz * float(v))
+            if abs((float(k["z"]) - hz) / (D - float(k["w"]))) <= t_waag: waag.append(vz * float(v))
+        k["stuetze"] = round(float(np.median(alle)), 2) if alle else None
+        k["waagrecht"] = dict(n=len(waag), median=round(float(np.median(waag)), 2) if waag else None, gesehen=bool(waag) and float(np.median(waag)) >= spitze_min)
+    return kanten
+
+
 def zusammenfassen(kanten, dz_max=0.1, jacc_min=0.5):
     """Spitzen DERSELBEN Kante zusammenfassen: gleiches Vorzeichen, |dz| < dz_max und dieselben Kameras (Jaccard >= jacc_min) - entlang der Sichtgeraden
     der Mehrheitsgruppe entstehen Nebenspitzen (zwei Blickhoehen-Familien kreuzen zwei echte Kanten). Behalten wird die Spitze mit den meisten Kameras;
@@ -356,6 +378,7 @@ def main(argv=None):
         listen = [kanten_aus_konsens(np.stack(kp), ws, zp, ip) for zp, kp, ip in karten_ph if len(kp) >= MIN_KAM]   # [kam, w, z] je Phase
         wd["kanten"] = phasen_vereinen(listen)
         wd["phasen_instabil"] = sum(1 for k in wd["kanten"] if k.get("phasen_instabil"))
+        stuetze_eintragen(wd["kanten"], np.stack(karten), ws, zs_p, info)
         wd["kanten"].sort(key=lambda q: -q.get("z", q["z_raster"]))
         wd["kamera_liste"] = [dict(n=n, D=round(D, 1), mpp=round(mpp, 3), cos=round(cw, 2), hoehe=round(hz, 1)) for n, D, mpp, cw, hz in info]
         if a.stl:

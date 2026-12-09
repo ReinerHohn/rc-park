@@ -2845,11 +2845,15 @@ def umgang_riegel_aus_kanten(tbk, ecken, z0, z1, riegel, vor=0.08, min_kam=3):
             t = UMGANG_KANTE_W + 2 * float(k.get("sw_boot") or k.get("sw") or 0)
             if k.get("tiefe_mehrdeutig") and k.get("w_bereich"): return min(k["w_bereich"]) - t <= vor <= max(k["w_bereich"]) + t
             return abs(float(k["w"]) - vor) <= t
-        kk = [k for k in w_.get("kanten", []) if k.get("belegt") and "z" in k and "w" in k and not k.get("phasen_instabil")
-              and not k.get("tiefe_phasen_uneinig") and vorn(k)]   # TOR132: nur phasenfeste Kanten (Sued 37,17-37,24: Tiefe je Rasterphase -0,09 / -0,35 / -0,96 -> Raehm 0,45 oder keiner)
+        # TOR132 (09.12.2026): Vorderkante nur, wenn WAAGRECHTE Blicke sie sehen (traufband_kanten.stuetze_eintragen; Sued-Raehm 37,16: 16 waagrechte Kameras Median 0,7 Sigma
+        # = keine Kante, Foto od_07 offen bis ~37,6) - sehen >= min_kam waagrechte Kameras sie NICHT, ist es keine Riegel-/Raehmkante; Wahl nach Rueckprojektions-Stuetze
+        # (rasterfrei) statt n_kam (Rasterspitzen-Zaehlung, je Rasterphase anders: Nord-Schwelle 36,15 n 20 vs 36,45 n 21).
+        def waag_veto(k):
+            g = k.get("waagrecht") or {}; return int(g.get("n") or 0) >= min_kam and not g.get("gesehen")
+        kk = [k for k in w_.get("kanten", []) if k.get("belegt") and "z" in k and "w" in k and not waag_veto(k) and vorn(k)]
         def beste(lo, hi):
             c = [k for k in kk if lo <= float(k["z"]) <= hi]
-            return max(c, key=lambda k: (int(k.get("n_kam", 0)), -float(k.get("sz", 1)))) if c else None
+            return max(c, key=lambda k: (k.get("stuetze") is not None, float(k.get("stuetze") or 0), int(k.get("n_kam", 0)), -float(k.get("sz", 1)))) if c else None
         hr = min(UMGANG_RIEGEL_MAX, h / 2); ku = beste(z0 + UMGANG_KANTE_DZ, z0 + hr); ko = beste(z1 - hr, z1 - UMGANG_KANTE_DZ)
         ru.append(round(float(ku["z"]) - z0, 3) if ku else riegel); ro.append(round(z1 - float(ko["z"]), 3) if ko else 0.0)
         nz.append(f"{s_} ({w_.get('kameras')} Kameras): Schwelle " + (f"bis {float(ku['z']):.2f} ({ku.get('n_kam')} Kameras)" if ku else f"{riegel:.2f} ANNAHME (keine Kante)")
@@ -2882,11 +2886,44 @@ def umgang_ruecksprung_aus_kanten(tbk, ecken, z_lo, z_hi, min_waende=2):
         if k is not None: gem[s_] = dict(tiefe=t_[-1], decke=d_[-1], n_kam=k.get("n_kam"), sw=k.get("sw_boot") or k.get("sw"), sz=k.get("sz_boot") or k.get("sz"))
         nz.append(f"{s_}: " + (f"Rueckwand w {float(k['w']):+.2f} bis z {float(k['z']):.2f} ({k.get('n_kam')} Kameras, sw {gem[s_]['sw']})" if k else
                                f"keine eindeutige Rueckwand-Kante (w <= -{UMGANG_RUECK_W_MIN}, z {z_lo:.2f}..{z_hi:.2f})"))
+        if k is None:                                                  # TOR132: eigene Sichtgerade statt Median anderer Waende ("jede Seite eigen messen")
+            sg = umgang_sichtgerade(w_.get("kanten", []), z_lo, z_hi)
+            if sg:
+                t_[-1], d_[-1] = sg["tiefe"], sg["decke"]
+                nz.append(f"{s_}: ANNAHME Mindesttiefe {sg['tiefe']:.2f} auf der eigenen Sichtgeraden z = {sg['a']:.2f} {sg['m']:+.2f} w ({sg['n']} Kanten {sg['spanne']}, "
+                          f"Tiefe entlang der Geraden nicht trennbar) -> Decke {sg['decke']:.2f}; Fotoauftrag: erhoehte Blicke auf diese Wand")
+    offen = [i for i, v in enumerate(t_) if v is None]
+    if not offen: return t_, d_, nz, gem
     if len(gem) < min_waende:
         return None, None, nz + [f"nur {len(gem)} Waende mit Rueckwand-Kante (< {min_waende}) - Ruecksprung ANNAHME"], gem
     tm = round(float(np.median([v["tiefe"] for v in gem.values()])), 3); dm = round(float(np.median([v["decke"] for v in gem.values()])), 3)
-    nz.append(f"ohne eigene Kante: Median {len(gem)} Waende tiefe {tm:.2f} / decke {dm:.2f} (Spanne tiefe {min(v['tiefe'] for v in gem.values()):.2f}..{max(v['tiefe'] for v in gem.values()):.2f})")
+    nz.append(f"ohne eigene Kante und ohne eigene Sichtgerade: ANNAHME Median {len(gem)} Waende tiefe {tm:.2f} / decke {dm:.2f} (Spanne tiefe {min(v['tiefe'] for v in gem.values()):.2f}..{max(v['tiefe'] for v in gem.values()):.2f})")
     return [tm if v is None else v for v in t_], [dm if v is None else v for v in d_], nz, gem
+
+
+def umgang_sichtgerade(kanten, z_lo, z_hi):
+    """TOR132 (09.12.2026, Nord +y Lauf kurz_20261209_151426: 29 Kameras nur von der Strasse): eine Wand ohne eindeutige Rueckwand-Kante kann trotzdem EINE
+    Bildkante zeigen, deren Triangulation entlang der Sichtgeraden der Kamerafamilie wandert (Nord: 36,90/-0,30, 37,14/-0,39, 37,32/-0,45, 37,51/-0,51, 37,65/-0,55
+    = eine Gerade z = a + m w mit m < 0: tiefer = hoeher, Blick von unten). Die Fotos legen nur diese Gerade fest; jeder Punkt auf ihr sieht von der Strasse gleich aus.
+    Gebaut wird der flachste zulaessige Punkt (w = -UMGANG_RUECK_W_MIN, ANNAHME Mindesttiefe) statt des Medians anderer Waende (dessen Linie stuetzen die
+    Nordfotos nicht: Kantenanteil 0,10 gegen 0,32 auf der Geraden).
+    Kanten: belegt, weder phasen_instabil noch tiefe_mehrdeutig, gleiches Vorzeichen, hinter der Pfostenrueckseite (w < -(UMGANG_RUECK_W_MIN - UMGANG_KANTE_W)),
+    z_lo..z_hi; >= 2 Kanten, Ausgleichsgerade mit m < 0 und Rest <= groesste Bootstrap-Streuung sz der Kanten. -> dict(tiefe, decke, a, m, n, spanne) | None."""
+    w_max = -(UMGANG_RUECK_W_MIN - UMGANG_KANTE_W); best = None
+    for vz in (1, -1):
+        c = [k for k in kanten if k.get("belegt") and "z" in k and "w" in k and not k.get("phasen_instabil") and not k.get("tiefe_mehrdeutig")
+             and k.get("vorzeichen") == vz and float(k["w"]) < w_max and z_lo <= float(k["z"]) <= z_hi]
+        if len(c) < 2: continue
+        w = np.array([float(k["w"]) for k in c]); z = np.array([float(k["z"]) for k in c])
+        if np.ptp(w) < 1e-6: continue
+        m, a = np.polyfit(w, z, 1); rest = float(np.max(np.abs(z - (a + m * w))))
+        tol = max(float(k.get("sz_boot") or k.get("sz") or 0) for k in c)
+        if m >= 0 or rest > tol: continue
+        if best is None or len(c) > best["n"]:
+            dk = float(a + m * (-UMGANG_RUECK_W_MIN))
+            best = dict(tiefe=round(UMGANG_RUECK_W_MIN, 3), decke=round(dk, 3), a=float(a), m=float(m), n=len(c), spanne="w %.2f..%.2f z %.2f..%.2f" % (w.min(), w.max(), z.min(), z.max()))
+    if best and not (z_lo <= best["decke"] <= z_hi): return None
+    return best
 
 
 def umgang_aus_json(koerper, datei, tiefe=0.9):
