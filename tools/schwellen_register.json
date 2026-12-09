@@ -4317,6 +4317,25 @@
    "wert": 5.0,
    "beleg": "GPU-Port Runde 2 (07.12.2026, Zweig worktree-agent-a17aff5ed75ecd07c): nvidia-smi-Abfrage ~50 ms; nach GPU belegt fruehestens nach 5 s neu fragen, damit die Weiche bei vielen Aufrufen < 1 % Zeit kostet",
    "wirkung": "nur Wahl GPU/CPU (Laufzeit), Ergebnis bitgleich (test_gpu_weiche), keine Gestalt"
+  },
+  "tools/lot_wandneigung.py:DRUCK_MIN_MM": {
+   "klasse": "A",
+   "wert": 0.8,
+   "beleg": "Druckmindestmass 0,8 mm (CLAUDE.md); halbes davon (0,4 mm x 87 = 0,035 m) = zulaessige Abweichung der Wandflucht oben (KET144 09.12.2026)",
+   "wirkung": "Druckgrenze der Kippung (kipp_grenze_druck): darueber Lotkorrektur des Rahmens, keine Gestalt"
+  },
+  "tools/lot_wandneigung.py:H0_NENNER": {
+   "klasse": "A",
+   "wert": 87.0,
+   "beleg": "Massstab H0 1:87 (Definition)",
+   "wirkung": "Umrechnung Druckmindestmass -> Original-Meter"
+  },
+  "tools/lot_wandneigung.py:KIPP_GRENZE": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "LAGE-Grenze (Beleg im Modulkopf: 1120 1,0+-0,6 / 1122n 5,6+-0,3 cm/m); KET144 09.12.2026: nur noch Lage-Tor (rc 3). Ob ein Rahmen lotrecht heisst und gedreht wird, entscheidet die hergeleitete Druckgrenze (halbes Druckmindestmass / gemessene Wandhoehe, Schwabentor 0,035 m / 36 m = 0,10 cm/m)",
+   "herleitung": "tools/lot_wandneigung.py:kipp_grenze_druck",
+   "wirkung": "Lage bestanden ja/nein; Lotkorrektur ab Druckgrenze (keine Gestalt)"
   }
  },
  "weitere": [
