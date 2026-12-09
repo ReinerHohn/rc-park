@@ -4526,6 +4526,24 @@
    "wert": 0.7,
    "beleg": "45 Grad: Normale gehoert eindeutig zu einer von 4 Turmseiten",
    "wirkung": "nur Beschriftung/Seite der Finder-Flecken, keine Gestalt, Schwere unveraendert"
+  },
+  "tools/erfindung_tor.py:STIMME_M": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "= aenderung_foto_tor.STIMME_M = abweichungsfinder.TOL_M (Kantentoleranz des Finder-Lineals, Register dort); gleiche Abstimmung wie Aenderungs-/Bestenlisten-Tor, kein eigener Wert",
+   "wirkung": "ein Foto stimmt fuer/gegen die gebaute ANNAHME-Variante erst ab 0,2 m Laengendifferenz im Prisma; keine Wirkung auf die Gestalt (Tor)"
+  },
+  "tools/erfindung_tor.py:RAND_M": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "= abweichungsfinder.BUENDEL_M (Voxelkante des Finders, 3D-Identitaetsradius): Kanten an der Prismenflaeche liegen im selben Voxel wie die Flaeche",
+   "wirkung": "Zaehlraum = ANNAHME-Prisma + 0,4 m; keine Wirkung auf die Gestalt (Tor)"
+  },
+  "tools/bauteile.py:UMGANG_PFEILER_W": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "= Tiefe der Umgang-Pfosten in bauteile.umgang (Kasten w -0,3..vor, Querschnitt ANNAHME seit 16.11.); Fotos von aussen sehen an der Ecke nur die Frontschicht",
+   "wirkung": "Eckpfeiler einer MIT Fotobeleg geschlossenen Umgang-Ecke ist 0,3 m tief; der Gang dahinter bleibt offen (TOR132 Nachbesserung)"
   }
  },
  "weitere": [
