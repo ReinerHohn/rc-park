@@ -122,5 +122,6 @@
  "worktree-agent-afb8867120d7c562b": "zurueckgestellt 09.12.: GPU-Port versatz_schaetzen bitgleich (0 Abweichungen), GPU-Wache nennt Blatt-Werkzeug; Merge nach naechster Kurzkette mit Schnelltest-Gegenlauf",
  "worktree-agent-ad07180b3b8b8410a": "angenommen 09.12.: Finder-Stufe rot bei Nichtlaufen (Test test_kurzkette_finder_rot 0 Fehler), Merge nach Ende der Ketten",
  "worktree-agent-a4b98c476d7f1372b": "gemergt 09.12. (TOR128 widerlegt, Test tor128)",
- "worktree-agent-ab237254844ae5213": "gemergt 09.12. (9 Duldungen: 5 gebaut/widerlegt, 4 offen)"
+ "worktree-agent-ab237254844ae5213": "gemergt 09.12. (9 Duldungen: 5 gebaut/widerlegt, 4 offen)",
+ "int-integration-1209h": "gemergt: beide Zweige (afb88671 foto_diff versatz GPU, ad07180b Finder rot) liegen in main (Merge d388fcbac); der Integrationszweig war der Kurzketten-Stand kurz_20261209_142513 (Bestand 853 m), 09.12."
 }
