@@ -4484,6 +4484,18 @@
    "wert": 0.2,
    "beleg": "09.12. G5/KET144: Bezugsstrahl flacher als ~78 Grad zur Wandnormale (cos < 0,2) vervielfacht dw um > 5 (s = dw / cos) - streifender Blick; die Verschmelzung nimmt ohnehin nur Kameras bis --max-winkel 70 Grad",
    "wirkung": "Stuetzpunkt ungueltig -> Verschiebung 0 (alter Weg), gezaehlt (strahl.ohne_kamera)"
+  },
+  "tools/fassade_ortho.py:STRAHL_DU_EINIG_M": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "09.12. G5 Variante B (Koordinator-Vorgabe '<= 1 cm einig'): Teilbau 195446 - Seitenanteil du f03 streut ueber beste 3/5/10 bis 3,4 cm (z 23: +0,038/+0,048/+0,050), Lichtschlitz z 18 stand in 114050 seitlich; dz streut <= 2 cm. 1 cm ~ 1-2 px in den Torfotos (0,005-0,01 m/px)",
+   "wirkung": "du nur wo die Auswahlen einig sind, sonst du = 0 (nur Hoehenkorrektur), gezaehlt (strahl.du_einig)"
+  },
+  "tools/fassade_ortho.py:STRAHL_DU_AUSWAHLEN": {
+   "klasse": "B",
+   "wert": [3, 5, 10],
+   "beleg": "09.12. G5 Variante B: Koordinator-Vorgabe 'beste 3/5/10'; deckt die --beste-Werte der Kette (3) und des Standards (5) und eine doppelt so breite Auswahl ab",
+   "wirkung": "Kameraauswahlen, deren Bezugsstrahl-du fuer den Einigkeits-Guard verglichen wird"
   }
  },
  "weitere": [

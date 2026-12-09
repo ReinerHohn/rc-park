@@ -120,6 +120,22 @@ def messflaeche_anzug(objekt, F, versatz, winkel=5.0, abstand=0.3, tol=0.15):
 STRAHL_RASTER_M = 0.5
 STRAHL_DECKUNG_MIN = 0.9
 STRAHL_COS_MIN = 0.2
+# 09.12.2026 Variante B (Teilbau 195446: du haengt von der Kamerauswahl ab - beste 3/5/10 aendern du um ~2 cm, Lichtschlitz z18 stand in 114050 eine
+# Schlitzbreite seitlich): der Hoehenanteil dz ist robust (Streuung <= 2 cm), der Seitenanteil du nur, wo die Bezugsstrahlen mehrerer Kameraauswahlen
+# (beste STRAHL_DU_AUSWAHLEN Kameras je Punkt) ihn auf <= STRAHL_DU_EINIG_M einig bestimmen; sonst du = 0 (nur Hoehe korrigiert), gezaehlt.
+STRAHL_DU_EINIG_M = 0.01
+STRAHL_DU_AUSWAHLEN = (3, 5, 10)
+
+
+def strahl_du_einig(F, kams, beste=5, max_winkel=70.0, raster=None):
+    """strahl_auf_koerper mit Einigkeits-Guard fuer den Seitenanteil: du bleibt nur, wo die Auswahlen STRAHL_DU_AUSWAHLEN (beste k je Punkt) ihn auf
+    <= STRAHL_DU_EINIG_M einig bestimmen (sonst du = 0); dz immer aus der --beste-Auswahl. -> S wie strahl_auf_koerper + du_einig (bool), du_streuung (m)."""
+    S = strahl_auf_koerper(F, kams, beste=beste, max_winkel=max_winkel, raster=raster)
+    bs = list(STRAHL_DU_AUSWAHLEN)
+    D = np.stack([strahl_auf_koerper(F, kams, beste=b_, max_winkel=max_winkel, raster=raster)["du"] for b_ in bs])
+    spr = D.max(0) - D.min(0); ein = S["gueltig"] & (spr <= STRAHL_DU_EINIG_M)
+    S["du"] = np.where(ein, S["du"], 0.0); S["du_einig"] = ein; S["du_streuung"] = spr; S["du_auswahlen"] = bs
+    return S
 
 
 def strahl_guard(F):
@@ -488,7 +504,7 @@ def main(argv=None):
             return
         ks_ = [k_ for nr_, k_ in KAMS_STRAHL if F.get("_wahl") is None or nr_ in F["_wahl"]]
         X = F["_X"]; rel = F["_rel"]; n3 = np.array(F["n"] + [0.0]); d3 = np.array(F["d"] + [0.0]); o3 = np.array(F["o"] + [0.0])
-        S_ = strahl_auf_koerper(F, ks_, beste=a.beste, max_winkel=a.max_winkel)
+        S_ = strahl_du_einig(F, ks_, beste=a.beste, max_winkel=a.max_winkel)                     # Variante B: du nur wo Kameraauswahlen einig
         u_ = (X[:, :2] - o3[None, :2]) @ d3[:2]; du_, dz_ = strahl_zellen(S_, u_, X[:, 2])
         zm_ = X[:, 2] + dz_; wm_ = messflaeche_w(F, zm_)
         Sm_ = o3[None] + (u_ + du_)[:, None] * d3[None] + wm_[:, None] * n3[None] + zm_[:, None] * np.array([[0, 0, 1.0]])
@@ -497,9 +513,10 @@ def main(argv=None):
         F["messflaeche"]["anzug_messflaeche"] = F["messflaeche"].pop("anzug")                     # Zellen sind jetzt Koerperkoordinaten: Leser (messflaeche_w) setzen auf w_k = versatz
         F["messflaeche"]["strahl"] = dict(angewandt=True, grund=gr_, raster_m=STRAHL_RASTER_M, beste=a.beste, kameras=len(ks_), stuetzpunkte=int(g_.size), ohne_kamera=int((~g_).sum()),
                                           dz_m=[round(float(dzv.min()), 3), round(float(np.median(dzv)), 3), round(float(dzv.max()), 3)] if g_.any() else None,
-                                          du_m=[round(float(duv.min()), 3), round(float(np.median(duv)), 3), round(float(duv.max()), 3)] if g_.any() else None)
+                                          du_m=[round(float(duv.min()), 3), round(float(np.median(duv)), 3), round(float(duv.max()), 3)] if g_.any() else None,
+                                          du_einig=int((S_['du_einig'] & g_).sum()), du_auswahlen=S_['du_auswahlen'], du_einig_m=STRAHL_DU_EINIG_M)
         print(f"  {F['_id']}: Anzug-Strahl angewandt - Zelle = Koerperpunkt (w {F['messflaeche']['versatz']:+.3f}), Abtastung auf der Messflaeche am Bezugsstrahl ({len(ks_)} Kameras); dz min/med/max "
-              f"{F['messflaeche']['strahl']['dz_m']} m, du {F['messflaeche']['strahl']['du_m']} m, {F['messflaeche']['strahl']['ohne_kamera']}/{g_.size} Stuetzpunkte ohne Kamera (dort alter Weg)", flush=True)
+              f"{F['messflaeche']['strahl']['dz_m']} m, du {F['messflaeche']['strahl']['du_m']} m, {F['messflaeche']['strahl']['ohne_kamera']}/{g_.size} Stuetzpunkte ohne Kamera (dort alter Weg), du nur an {F['messflaeche']['strahl']['du_einig']}/{g_.size} (Auswahlen {S_['du_auswahlen']} einig <= {STRAHL_DU_EINIG_M} m, sonst nur Hoehe)", flush=True)
     def relief(F):                                                                                  # echtes Orthobild: je Zelle die VORDERSTE Modellflaeche entlang -Normale (Erker, Galerie, Arkadenrueckwand)
         if EBEN: return relief_eben(F)
         X = F["_X"]; n3 = np.array(F["n"] + [0.0]); vorn = F.get("relief_vorn", a.relief_vorn)          # Innenwand: nur kurz davor suchen, sonst traefe der Strahl die Bogenwand davor
