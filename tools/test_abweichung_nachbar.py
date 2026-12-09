@@ -12,7 +12,7 @@ Teil A synthetisch (CPU, embreex, < 5 s) - nachbar_maske, viele Varianten in EIN
   A2 Gegenprobe angebauter Nachbar, 0,3 m stark an der Wand (innerhalb NACHBAR_BAND_M) -> NICHT maskiert (kann fehlender eigener Anbau sein).
   A3 Gegenprobe Nachbar HINTER dem Modell neben dem Umriss -> NICHT maskiert (dort kann das Foto einen fehlenden eigenen Teil zeigen).
   A4 'nichts gefunden': Nachbar ausserhalb des Bilds -> leere Maske (kein None), ohne Nachbar-Verdecker -> None.
-Teil B ECHTE EINGABEN (Schwabentor-1122, Kurzlauf kurz_20261209_142513, STL + Kameras + LoD2; fehlen sie: 'NICHT PRUEFBAR', zaehlt als Fehler, nie still gruen):
+Teil B ECHTE EINGABEN (Schwabentor-1122, neuester abgeschlossener Kurzlauf - Befund aus kurz_20261209_142513, STL + Kameras + LoD2; fehlen sie: 'NICHT PRUEFBAR', zaehlt als Fehler, nie still gruen):
   B1 Stand vor dem Fix (ohne Nachbar-Verdecker): in den Gassenfotos liegen Fleckpixel (fehlt/zuviel/umriss_innen-Teile) HINTER dem LoD2-Nachbarn - ROT reproduziert.
   B2 mit LoD2-Nachbarn: dort 0 Fleckpixel.
   B3 Gegenprobe in allen 4 Fotos (auch commons_orig2__009, Galerie frei): Fleckpixel weiter als 40 px vom Nachbarn mit/ohne gleich (+-5 %).
@@ -30,7 +30,17 @@ def pruef(ok, text):
     print(("ok   " if ok else "FEHLER ") + text, flush=True)
     if not ok: F.append(text)
 
-LAUF = "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261209_142513/repo"
+def _lauf():
+    """Neuester ABGESCHLOSSENER Kurzlauf (kurzkette_ergebnis.json da) mit objekt.json + STL; Laufordner rotieren (142513 war am selben Tag weg)."""
+    if os.environ.get("TEST_NACHBAR_LAUF"): return os.environ["TEST_NACHBAR_LAUF"]
+    import glob
+    for d in sorted(glob.glob("/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_*"), reverse=True):
+        r = os.path.join(d, "repo")
+        if os.path.exists(os.path.join(d, "kurzkette_ergebnis.json")) and os.path.exists(os.path.join(r, "modelle", "schwabentor-1122", "objekt.json")) \
+                and os.path.exists(os.path.join(r, "modelle", "stl", "schwabentor-1122_1-87.stl")):
+            return r
+    return "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/(kein abgeschlossener Kurzlauf)/repo"
+LAUF = _lauf()
 GASSE = ["netz_commons_geo__022_Freiburg_im_Breisgau_TodorBozhinov_11", "eigen__IMG_20261106_113019", "video_frames_Bbzk0Qpb5l0__vf_208"]
 FREI = "commons_orig2__009"
 
