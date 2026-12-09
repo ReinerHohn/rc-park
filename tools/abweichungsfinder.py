@@ -139,7 +139,7 @@ VERD = None            # Fremdverdecker (wolke_verdeckung.Verdecker), in main ge
 NACHBAR_BAND_M = 1.0   # B Nachbargebaeude (LoD2) mindestens so weit VOR der Modellflaeche = Modellpixel verdeckt (LoD2-Kante 0,3-0,5 m neben der Fotokante, x 2)
 NACHBAR_RAND_M = 0.5   # B Saum um die Nachbar-Verdeckung, an der Modellflaeche gemessen (LoD2-Lage +-0,5 m): Kanten am Saum sind Nachbar oder unsicher
 NACHBAR = None         # Nachbar-Verdecker (dict mesh/ray/quelle/gebaeude), in main gesetzt; NACHBAR_PX[nr] = verdeckte Modellpixel je Foto
-NACHBAR_PX = {}
+NACHBAR_PX = {}; NACHBAR_HIMMEL_PX = {}; NACHBAR_UNTER_DACH = set()   # Pixel, die LoD2 verdeckt nennt, das Foto aber als Himmel zeigt (verworfen, gezaehlt)
 TEILE_MAX = 400        # A hoechstens so viele Flecken je Foto und Art (Rechenzeit)
 ZERL_MAX_PUNKTE = 4000 # A teilflecken(): hoechstens so viele Stichprobenpunkte je Befund im Nachbarschaftsgraphen (Rechenzeit; Zufallsauswahl fest)
 ZERL_KASTEN_ANTEIL = 0.5 # B teilflecken() Stufe 2: Kantenzug liegt mehrheitlich (> Haelfte seiner Punkte) im geweiteten Kasten eines anderen = dasselbe Bauteil
@@ -923,8 +923,14 @@ def nachbar_maske(cam, P0, hit, depth, zvoll):
     """Modellpixel, vor denen ein Nachbargebaeude (NACHBAR) mehr als NACHBAR_BAND_M naeher steht, plus Saum NACHBAR_RAND_M (in Pixeln an der Modelltiefe).
     Neben dem Modell (zvoll = Tiefe des naechsten Modellpixels) ebenso, aber NUR wenn der Nachbar DAVOR steht: was dort in Modelltiefe fehlen koennte, waere
     hinter ihm unsichtbar; steht er dahinter, kann das Foto dort einen fehlenden eigenen Teil zeigen (LoD2 ist kein Beleg, was davor ist) -> bleibt gemessen.
+    KAMERA UNTER EINEM LoD2-DACH (senkrechter Strahl nach oben trifft einen Nachbarn): das Foto wurde dort aufgenommen, wo LoD2 ein Haus hat - LoD2
+    oder Pose stimmt hier nicht, die Verdeckung waere erfunden (Lauf eckq_finder_1209: Video LMS3Va6psfY vf_002-017, od_03, commons_054 -> bis 735 000 px
+    'verdeckt', das Kamera-Tor wurde blind) -> None, gezaehlt in NACHBAR_UNTER_DACH. Foto schlaegt LoD2.
     -> bool (H, W) oder None ohne Nachbar-Verdecker."""
     if NACHBAR is None: return None
+    C = -np.asarray(cam["R"], float).T @ np.asarray(cam["k"]["t"], float)
+    if len(NACHBAR["ray"].intersects_location([C], [np.eye(3)[2]])[0]):                        # senkrecht nach oben
+        NACHBAR_UNTER_DACH.add(cam["nr"]); return None
     hn, dn = rendern(cam, NACHBAR["ray"], NACHBAR["mesh"], P0)[:2]
     dn_ = np.nan_to_num(dn, nan=np.inf)
     vd = hn & (dn_ < np.where(hit, np.nan_to_num(depth, nan=-np.inf), zvoll) - NACHBAR_BAND_M)
@@ -975,10 +981,16 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         # Lauf 1130h: vorderste Wolkentiefe je Zelle liegt fast ueberall 0,2-1 m vor dem Modell (Zell-Minimum, Rauschen) -> RELATIV zum Median des Fotos
         if np.isfinite(wd).sum() > 500: wd -= np.nanmedian(wd)
     else: wd = zf = None
+    seg_sky =np.isin(seg, [k for k, v in segnamen.items() if v == "sky"]) if seg is not None else None
     nbm = nachbar_maske(cam, P0, hit, depth, zvoll)                                         # 09.12.: Nachbarhaeuser (LoD2) vor dem Modell - nur Sicht, nie Form
     if nbm is not None:
-        NACHBAR_PX[cam["nr"]] = int((nbm & hit).sum()); stoer = stoer | nbm
-    seg_sky =np.isin(seg, [k for k, v in segnamen.items() if v == "sky"]) if seg is not None else None
+        # FOTO SCHLAEGT LoD2: wo das Foto Himmel zeigt, steht kein Haus davor (Kamera im/hinter einem LoD2-Bau oder Pose falsch, Video LMS3Va6psfY
+        # vf_002-017: LoD2 deckte ~300 000 px, das Kamera-Tor (Modell auf Himmel) wurde dadurch blind und liess die Fehlpose durch)
+        hm = sky if sky is not None else seg_sky
+        if hm is not None and seg_sky is not None: hm = hm | seg_sky
+        widerspruch = int((nbm & hm & hit).sum()) if hm is not None else 0       # nur auf dem Modell: Modell auf Foto-Himmel, LoD2 sagt verdeckt
+        if hm is not None: nbm = nbm & ~hm
+        NACHBAR_PX[cam["nr"]] = int((nbm & hit).sum()); NACHBAR_HIMMEL_PX[cam["nr"]] = widerspruch; stoer = stoer | nbm
     if sky is not None or seg_sky is not None: stoer = stoer | kabel_maske(gray, sky, seg_sky)   # Oberleitungen (Stichprobe 30.11.; unterer Himmel auto12050603#1)
     if ZEITV:   # 06.12. zeitveraenderliche Teile (Fleck auto12051636#2: Zeiger) - Stellung im Foto = Aufnahmezeit, kein Formfehler; Zaehlung in ZEITV_PX
         stoer = stoer | cv2.dilate(zeitv_maske(P3, hit, cam["nr"]).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
@@ -2260,7 +2272,7 @@ def main(argv=None):
     rv = np.asarray(kams[0]["k"].get("rahmen_verschiebung") or [0, 0, 0], float); vs = np.asarray([float(x) for x in a.verschieben.split(",")])
     mesh.apply_translation(rv + vs); ray = RayMeshIntersector(mesh)
     global NACHBAR
-    NACHBAR = None; NACHBAR_PX.clear()
+    NACHBAR = None; NACHBAR_PX.clear(); NACHBAR_HIMMEL_PX.clear(); NACHBAR_UNTER_DACH.clear()
     nb_, nb_txt = nachbarn_laden(obj, a.nachbarn)
     if nb_ is not None:                                                                      # Nachbarn stehen fest in der Welt: Kamerarahmen ja, Nullkontroll-Verschiebung nein
         nb_.apply_translation(rv); NACHBAR = dict(mesh=nb_, ray=RayMeshIntersector(nb_), quelle=nb_txt)
@@ -2341,7 +2353,7 @@ def main(argv=None):
                zeitveraenderlich=[dict(element=el_, teile=sum(z_["element"] == el_ for z_ in ZEITV), fotos=len([k_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos and v_ > 0]),
                                        px=int(sum(v_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos))) for el_ in sorted({z_["element"] for z_ in ZEITV})],
                abdeckung=abd, kantentiefe=dict(KT_PROBE) if KANTENTIEFE else None, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()},
-               nachbar_verdecker=dict(quelle=nb_txt, fotos=sum(1 for k in infos if NACHBAR_PX.get(k, 0) > 0), px_je_foto={k: NACHBAR_PX.get(k, 0) for k in infos}), umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
+               nachbar_verdecker=dict(quelle=nb_txt, fotos=sum(1 for k in infos if NACHBAR_PX.get(k, 0) > 0), px_je_foto={k: NACHBAR_PX.get(k, 0) for k in infos}, himmel_widerspruch_px={k: NACHBAR_HIMMEL_PX.get(k, 0) for k in infos if NACHBAR_HIMMEL_PX.get(k, 0)}, kamera_unter_lod2_dach=sorted(NACHBAR_UNTER_DACH)), umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
                befunde=[{k: v for k, v in b.items() if not k.startswith("_")} for b in befunde])
     json.dump(out, open(os.path.join(aus, "abweichungen.json"), "w"), ensure_ascii=False, indent=1)
     print(f"ABWEICHUNGEN {a.name}: {len(befunde)} Befunde {zaehl}, {time.time() - t0:.0f} s -> {os.path.join(aus, 'abweichungen.json')}", flush=True)

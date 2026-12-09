@@ -43,6 +43,7 @@ def _lauf():
 LAUF = _lauf()
 GASSE = ["netz_commons_geo__022_Freiburg_im_Breisgau_TodorBozhinov_11", "eigen__IMG_20261106_113019", "video_frames_Bbzk0Qpb5l0__vf_208"]
 FREI = "commons_orig2__009"
+HIMMEL_WIDERSPRUCH = ["video_frames_LMS3Va6psfY__vf_008", "video_frames_LMS3Va6psfY__vf_004"]   # LoD2 'davor', Foto zeigt Himmel
 
 
 def box(x0, x1, y0, y1, z0, z1):
@@ -73,6 +74,9 @@ def teil_a():
     m, hit = maske(box(-5, -3, 200, 204, 0, 8), [40.0, 1.0, 3.0], turm)
     m0, _ = maske(None, [40.0, 1.0, 3.0], turm)
     pruef(m is not None and m.sum() == 0 and m0 is None, f"A4 Nachbar nicht im Bild -> leere Maske ({int(m.sum())} px); ohne Verdecker -> None ({m0})")
+    AF.NACHBAR_UNTER_DACH.clear()
+    m, hit = maske(box(30, 50, -10, 10, 0, 12), [40.0, 1.0, 3.0], turm)               # Kamera steht IN einem LoD2-Haus (Dach ueber ihr)
+    pruef(m is None and "s" in AF.NACHBAR_UNTER_DACH, f"A5 Kamera unter LoD2-Dach -> kein Verdecker (sonst ganzes Bild 'verdeckt'), gemeldet ({m if m is None else int(m.sum())})")
 
 
 def teil_b():
@@ -122,6 +126,15 @@ def teil_b():
         if nr != FREI:
             pruef(h0 > 0, f"B1 {nr[:40]} ohne Nachbar-Verdecker (Stand vor dem Fix): {h0} Fleckpixel hinter dem LoD2-Nachbarn - ROT reproduziert")
             pruef(h1 == 0, f"B2 {nr[:40]} mit LoD2-Nachbarn: {h1} Fleckpixel hinter dem Nachbarn (Soll 0), Flecken gesamt {len(r0[0])} -> {len(r1[0])}")
+    # B4 (Finder-Lauf eckq_finder_1209 nachher: Summe 56,9 -> 62,5, neuer Rang 1 zuviel_umriss S 3,57 aus 13 Video-Frames, die vorher das Kamera-Tor
+    # 'Modell auf Himmel' abwies): LoD2 nannte dort ~300 000 px verdeckt, wo das Foto Himmel zeigt -> der Verdecker darf das Kamera-Tor nie umstimmen.
+    for nr in HIMMEL_WIDERSPRUCH:
+        c = alle.get(nr)
+        if c is None: pruef(False, f"B4 NICHT PRUEFBAR: Kamera {nr} fehlt"); continue
+        AF.NACHBAR_UNTER_DACH.clear(); r0, g0, _, _ = flecken(c, False); r1, g1, _, px1 = flecken(c, True)
+        pruef(nr in AF.NACHBAR_UNTER_DACH and not px1.get(nr), f"B4 {nr}: Kamera unter LoD2-Dach erkannt, keine Verdeckung ({px1.get(nr)} px)")
+        pruef((r0 is None) == (r1 is None), f"B4 {nr}: Kamera-Tor ohne/mit LoD2-Verdecker gleich ({'abgewiesen' if r0 is None else 'gemessen'} / "
+              f"{'abgewiesen' if r1 is None else 'gemessen'}; {g1 if r1 is None else ''}), verdeckt {px1.get(nr)} px, Himmel-Widerspruch {AF.NACHBAR_HIMMEL_PX.get(nr)} px")
 
 
 def teil_c():
