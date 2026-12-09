@@ -118,8 +118,14 @@ def main():
         import ast
         z = next(x for x in open(log, errors="replace") if x.startswith("KURZKETTE schwabentor-1122: Commit"))
         hand = ast.literal_eval(z.split("Stufen ", 1)[1].split("]", 1)[0] + "]")
+        # 09.12.2026: Code-Stand des echten Falls = int-integration-1207e (488573cf3), nicht der heutige Arbeitsbaum. Seit dbbb03f6a (07.12. 18:27) ist
+        # vordach_profil.py selbst gegen den Stand geaendert -> Grund 'Werkzeug geaendert' verdeckte den transitiven Leser (Schnelltest rot seit 07.12.).
+        alt = temp_ordner("test_kurzkette_ableiten_alt_")
+        r = subprocess.run(f"git -C {os.path.dirname(T)!r} archive 488573cf3 tools | tar -x -C {alt!r}", shell=True, capture_output=True, text=True)
+        T_alt = os.path.join(alt, "tools") if r.returncode == 0 and os.path.isfile(os.path.join(alt, "tools", "gesamtkette.py")) else None
+        pruef(T_alt is not None, f"Code-Stand 488573cf3 (int-integration-1207e) aus git geholt ({r.stderr.strip()[:120]})")
         t0 = time.time(); c0 = time.process_time()
-        with contextlib.redirect_stdout(io.StringIO()): E = KK.stufen_ableiten(st, T, hand)
+        with contextlib.redirect_stdout(io.StringIO()): E = KK.stufen_ableiten(st, T_alt or T, hand)
         dt = time.time() - t0; dc = time.process_time() - c0    # Rechenzeit: Wandzeit streut im parallelen Schnelltest (nice 15, 6 Arbeiter: 10,7 s gemessen)
         pruef("bauplan_vordach_profil" in E["ergaenzt"] and "vorbauten_auto.json" in E["ergaenzt"]["bauplan_vordach_profil"],
               f"bauplan_vordach_profil ergaenzt: {E['ergaenzt'].get('bauplan_vordach_profil')!r}")

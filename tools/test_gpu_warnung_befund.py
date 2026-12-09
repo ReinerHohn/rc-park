@@ -2,11 +2,12 @@
 """test_gpu_warnung_befund.py (09.12.2026): methoden_messpruefer.d_gpu_warnung_ohne_folge - GPU-Wache-Warnung ohne Folge bzw. Befund > 24 h unbearbeitet.
 Anlass: 350 Warnungen, traufe_aus_fotos.py rechnete in jeder Kurzkette auf 21 Kernen ohne GPU, Befund 05.12. 'PRIORITAET 1' blieb 4 Tage offen."""
 import importlib.util, json, os, sys, tempfile, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # pfade.temp_ordner (09.12.: Temp auf der Datenplatte, test_temp_ordner)
 D = os.path.dirname(os.path.abspath(__file__)); fehler = 0
 def pruef(ok, t):
     global fehler; print(("ok   " if ok else "FAIL ") + t); fehler += 0 if ok else 1
 sp = importlib.util.spec_from_file_location("mm", os.path.join(D, "methoden_messpruefer.py")); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
-tmp = tempfile.mkdtemp(); jetzt = time.time()
+tmp = __import__("pfade").temp_ordner("test_gpu_warnung_befund_"); jetzt = time.time()
 def ts(h): return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(jetzt - h * 3600))
 def w(werk, k, h): return f"{ts(h)} WARNUNG GPU-WACHE: rcpark-x stufe=- werkzeug={werk} rechnet auf {k} CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen\n"
 log = os.path.join(tmp, "w.log")

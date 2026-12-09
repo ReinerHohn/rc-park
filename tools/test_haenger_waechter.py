@@ -4,7 +4,7 @@ einmal je Warte-Episode melden, tote Eintraege verfallen, gpu_buchung.belegen tr
 Eigene Temp-Pfade (RCPARK_WARTEN_DIR, RCPARK_BEFUNDE); echte Buchungs-/Befunddateien bleiben unberuehrt. rc 0 = gruen."""
 import os, sys, json, time, re, tempfile, shutil, subprocess, importlib, inspect
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
-SB = tempfile.mkdtemp(prefix="haenger_wt_")
+SB = __import__("pfade").temp_ordner("haenger_wt_")
 os.environ.update(RCPARK_WARTEN_DIR=os.path.join(SB, "warten"), RCPARK_BEFUNDE=os.path.join(SB, "befunde.json"), JOB_HAENGER_S="1", HW_MEMAVAILABLE_MB="12000", JOB_NVSMI="echo 500")
 import haenger_waechter as HW
 HW.DATEN = SB

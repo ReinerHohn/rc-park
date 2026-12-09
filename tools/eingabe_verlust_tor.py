@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """eingabe_verlust_tor.py - Tor 'stille-eingabe-verlust': liest NUR <audit>/eingabe_zaehlung.json (geschrieben von tools/eingabe_zaehlung.lade an den
 Ladestellen fuer Kameras/Fotos/Masken/Vorfilter) und meldet jede Stelle, die mehr als ihre Schwelle ihrer Eingaben verloren hat (08.12.2026, TOR78 Kranz).
+Verwandt: tools/eingabe_zaehlung.py (schreibt die Zaehlung), tools/verlustbilanz.py (Verlust je Stufe rein/raus), tools/methoden_messpruefer.py (Klasse eingabe_verlust); Vorlaeufer: keiner.
 
 Aufruf: python3 -I tools/eingabe_verlust_tor.py <objekt.json | audit-ordner | eingabe_zaehlung.json> [--seit "JJJJ-MM-TT HH:MM:SS"] [--json AUS]
   --seit: nur Eintraege dieses Laufs (aeltere stammen aus einem kopierten Stand und werden als 'alt' gezaehlt, nicht gewertet).

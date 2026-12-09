@@ -13,7 +13,7 @@ def pruef(ok, text):
     if not ok: F_.append(text)
 
 pruef(hasattr(LB, "PUNKTE_CACHE"), "Schalter PUNKTE_CACHE vorhanden (alter Stand: fehlt)")
-d = tempfile.mkdtemp(prefix="lbpc_"); od = os.path.join(d, "obj"); mp = os.path.join(od, "messprotokoll"); roh = os.path.join(d, "roh"); os.makedirs(mp); os.makedirs(roh)
+d = __import__("pfade").temp_ordner("lbpc_"); od = os.path.join(d, "obj"); mp = os.path.join(od, "messprotokoll"); roh = os.path.join(d, "roh"); os.makedirs(mp); os.makedirs(roh)
 rng = np.random.default_rng(3); objekt = os.path.join(od, "objekt.json"); json.dump({}, open(objekt, "w"))
 for i, nm in enumerate(("a", "b", "c")):
     R = cv2.Rodrigues(np.array([0.05 * i, 0.1 - 0.03 * i, 0.02]))[0]; C = np.array([2.0 * i - 2, -25.0, 8.0])

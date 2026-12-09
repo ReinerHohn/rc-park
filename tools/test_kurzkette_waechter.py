@@ -24,7 +24,7 @@ def git(r, *a): return subprocess.run(["git", "-C", r, *a], capture_output=True,
 
 def main():
     import kurzkette as KK
-    d = tempfile.mkdtemp(prefix="kk_waechter_")
+    d = __import__("pfade").temp_ordner("kk_waechter_")
     repo = os.path.join(d, "repo"); os.makedirs(os.path.join(repo, "tools"))
     src = open(os.path.join(HIER, "kurzkette.py"), "rb").read()
     open(os.path.join(repo, "tools", "kurzkette.py"), "wb").write(src)
