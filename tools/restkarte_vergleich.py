@@ -16,6 +16,7 @@ Rauschband (tools/restkarte_rauschen.json 'restkarte', Unterbefehl band): aus La
 Gestalt kommt nie hieraus (nur Urteil gegen Fotokanten, .claude/rules/gestalt-aus-fotokanten.md).
 Aufruf: python3 -I tools/restkarte_vergleich.py vergleich ALT/abweichungen.json NEU/abweichungen.json [--band tools/restkarte_rauschen.json] [--json AUS]
         python3 -I tools/restkarte_vergleich.py band A.json B.json [C.json D.json ...] [--json tools/restkarte_rauschen.json]   (Paare: A~B, C~D gleichwertig)
+        python3 -I tools/restkarte_vergleich.py bezug modelle/<obj> <lauf|abweichungen.json> [--stl X.stl] [--grund TEXT]   (Finder-Bezug einfrieren, rc 0/2)
 rc vergleich: 0 = kein Rueckschritt-Fleck, 5 = ROT (Zeilen 'RESTKARTE RUECKSCHRITT ...'), 2 = kein Urteil (Restkarte fehlt).
 Test: tools/test_restkarte_vergleich.py (Attrappen, ohne GPU)."""
 import os, sys, json, math, argparse
@@ -148,6 +149,8 @@ def vergleich(alt_e, neu_e, band=None):
     if A is None or N is None or abs(va - vn) > 1e-9:
         grund = "Restkarte fehlt (" + ("Bezug" if A is None else "neuer Lauf") + ", Finder ohne Restkarte)" if (A is None or N is None) else f"Zellgroesse {va} != {vn}"
         return dict(urteil=FV["urteil"], text=f"{FV['text']}; NICHT VERORTET: {grund}", flecken=[], besser=[], foto=FV, fotosatz=fs, hinweis=hinweis + [grund])
+    fa, fn = alt_e.get("finder_version"), neu_e.get("finder_version")
+    if fa and fn and fa != fn: hinweis.append(f"FINDER-CODE GEWECHSELT (Bezug {fa}, neu {fn}): Aenderung kann vom Messgeraet stammen - Bezug neu einfrieren")
     if fs["kamera_gewechselt"]: hinweis.append(f"KAMERAS GEWECHSELT in {fs['kamera_gewechselt']} Fotos (neuer Rahmen/Lot/SfM): jeder Lauf gegen SEINE Kameras gemessen - "
                                                f"Vergleich gilt dem Modell im eigenen Rahmen")
     dk = delta_karte(A, N)
@@ -164,6 +167,71 @@ def vergleich(alt_e, neu_e, band=None):
 
 def vergleich_dateien(alt, neu, band=None):
     return vergleich(alt, neu, band)
+
+
+# 09.12.2026 (Planschritt S2, Befund WER163): FINDER-BEZUG EINFRIEREN. Die Kurzkette uebergibt <repo>/modelle/<obj>/bestand/finder_bezug.json an den Finder
+# (--bezug); niemand schrieb ihn -> jede Kurzkette 'RESTKARTE OHNE BEZUG', der gepaarte Restwert-Rueckschritt-Test lief nie. Geschrieben beim Einfrieren
+# eines Bestands (tools/bestenliste_tor.py aufnehmen, tools/bauteil_schleife.py einfrieren) oder von Hand (Unterbefehl bezug). Nur Messgeraet, keine Gestalt.
+BEZUG_DATEI = os.path.join("bestand", "finder_bezug.json")
+FOTOSATZ_DATEI = os.path.join("bestand", "finder_fotosatz.json")
+BEZUG_META = ("werkzeug", "finder_version", "stl_sha1", "stl", "name", "objekt", "kamera_liste", "rest_kappe_m")
+
+
+def finder_ausgabe_zu(pfad):
+    """Finder-Liste eines Laufs zu einem Pfad (abweichungen.json selbst, Laufordner kurz_* oder ein Pfad darin, z. B. das STL in <lauf>/repo/modelle/stl):
+    erste Vorfahr-Ebene mit finder/liste/abweichungen.json. -> Pfad oder None."""
+    p = os.path.abspath(pfad)
+    if os.path.isfile(p) and p.endswith(".json"): return p
+    while p and p != os.path.dirname(p):
+        c = os.path.join(p, "finder", "liste", "abweichungen.json")
+        if os.path.isfile(c): return c
+        p = os.path.dirname(p)
+    return None
+
+
+def bezug_aus_liste(J, fotosatz=None):
+    """abweichungen.json (dict) -> (bezug, '') oder (None, Grund). Verweigert laut: keine/alte Restkarte, leerer Restwert, anderer Fotosatz als der feste Satz
+    (gepaarter Vergleich gaebe sonst KEIN URTEIL oder Scheinfortschritt)."""
+    rk = J.get("restkarte") or {}
+    if not rk.get("zellen"): return None, "Finder-Ausgabe ohne Restkarte (Finder-Stand vor 09.12. oder Restkarte leer) - Finder mit diesem STL neu laufen lassen"
+    if "fehlt_len_m" not in (rk.get("spalten") or []): return None, "Restkarte erste Fassung (ohne Kantenlaenge je Art) - nicht vergleichbar"
+    rj = J.get("rest_je_foto") or {}
+    n_rest = sum(1 for v in rj.values() if (v or {}).get("rest_m") is not None)
+    if not n_rest: return None, "rest_je_foto ohne Messwert"
+    if fotosatz is not None:
+        kl = set(fotosatz.get("kamera_liste") or []); jl = set(J.get("kamera_liste") or [])
+        if not kl: return None, "fester Fotosatz ohne kamera_liste"
+        if jl != kl: return None, f"Fotosatz anders als der feste Satz (Finder {len(jl)} Kameras, fest {len(kl)}, gemeinsam {len(jl & kl)}) - gepaart nicht vergleichbar"
+    B = {k: J[k] for k in BEZUG_META if k in J}
+    B.update(restkarte=rk, rest_je_foto=rj, fotos_mit_restwert=n_rest)
+    return B, ""
+
+
+def bezug_schreiben(obj_dir, quelle, stl=None, grund="", lauf=None):
+    """FINDER-BEZUG einfrieren: <obj_dir>/bestand/finder_bezug.json aus der Finder-Liste des eingefrorenen Laufs. quelle = abweichungen.json oder Laufordner.
+    stl: nur schreiben, wenn die Finder-Liste zu DIESEM STL gehoert (stl_sha1). -> (rc, zeile); rc 0 geschrieben, 2 verweigert (alter Bezug bleibt)."""
+    import hashlib, time
+    q = finder_ausgabe_zu(quelle) if quelle else None
+    if not q: return 2, f"FINDER-BEZUG NICHT GESCHRIEBEN: keine Finder-Liste zu {quelle} (finder/liste/abweichungen.json)"
+    fs_p = os.path.join(obj_dir, FOTOSATZ_DATEI)
+    try: FS = json.load(open(fs_p))
+    except (OSError, ValueError) as e: return 2, f"FINDER-BEZUG NICHT GESCHRIEBEN: fester Fotosatz {fs_p} nicht lesbar ({type(e).__name__})"
+    try: J = json.load(open(q))
+    except (OSError, ValueError) as e: return 2, f"FINDER-BEZUG NICHT GESCHRIEBEN: {q} nicht lesbar ({type(e).__name__})"
+    if stl:
+        s = hashlib.sha1(open(stl, "rb").read()).hexdigest()[:16]
+        if str(J.get("stl_sha1") or "")[:16] != s:
+            return 2, f"FINDER-BEZUG NICHT GESCHRIEBEN: Finder-Liste {q} gehoert zu STL {J.get('stl_sha1')}, eingefroren wird {s} ({stl})"
+    B, g = bezug_aus_liste(J, FS)
+    if B is None: return 2, f"FINDER-BEZUG NICHT GESCHRIEBEN: {g} ({q})"
+    lauf = lauf or next((t for t in reversed(os.path.abspath(q).split(os.sep)) if t.startswith(("kurz_", "stand_", "sammel_"))), None)
+    B = dict(zweck="Bezug fuer den gepaarten Restkarten-Vergleich der Kurzkette (tools/kurzkette.py finder_cmd --bezug, tools/restkarte_vergleich.py)",
+             quelle=os.path.abspath(q), lauf=lauf, grund=grund, erstellt=time.strftime("%Y-%m-%d %H:%M:%S"),
+             fotosatz_sha1=hashlib.sha1(open(fs_p, "rb").read()).hexdigest()[:16], **B)
+    ziel = os.path.join(obj_dir, BEZUG_DATEI); tmp = ziel + ".tmp"; os.makedirs(os.path.dirname(ziel), exist_ok=True)
+    json.dump(B, open(tmp, "w"), ensure_ascii=False, separators=(",", ":")); os.replace(tmp, ziel)
+    return 0, (f"FINDER-BEZUG GESCHRIEBEN: {ziel} aus {q} (Lauf {lauf or '?'}, STL {B.get('stl_sha1')}, {len(B['restkarte']['zellen'])} Zellen, "
+               f"{B['fotos_mit_restwert']} Fotos, Finder {B.get('finder_version')})")
 
 
 def band_messen(paare, vox_pruef=True):
@@ -184,7 +252,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
     v = sub.add_parser("vergleich"); v.add_argument("alt"); v.add_argument("neu"); v.add_argument("--band"); v.add_argument("--json")
     b = sub.add_parser("band"); b.add_argument("laeufe", nargs="+"); b.add_argument("--json")
+    z = sub.add_parser("bezug"); z.add_argument("objekt_dir", help="modelle/<obj>"); z.add_argument("quelle", help="abweichungen.json oder Laufordner kurz_*")
+    z.add_argument("--stl"); z.add_argument("--grund", default="")
     a = ap.parse_args(argv)
+    if a.cmd == "bezug":
+        rc, zeile = bezug_schreiben(a.objekt_dir, a.quelle, a.stl, a.grund); print(zeile); return rc
     if a.cmd == "band":
         if len(a.laeufe) % 2: ap.error("Laeufe paarweise angeben")
         bd = band_messen(list(zip(a.laeufe[::2], a.laeufe[1::2]))); bd["quellen"] = a.laeufe

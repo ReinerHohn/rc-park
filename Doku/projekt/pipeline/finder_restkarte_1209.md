@@ -72,7 +72,19 @@ Nullpaar 121041 / 154955 (gleicher Modellcode; das STL ist mit dem von 142513 id
 - Folge: Die alte Flecken-Summe rauscht allein dadurch um ±3,1. Vorschlag Rauschband alte Summe ±4,7 (x1,5, EIN Paar, ANNAHME).
 
 ## Offen
-- `vorab_tor` und das Aufraeumen loeschten die Belegslaeufe 125459/134837/142513 eines offenen Befunds (KET147). Schutzluecke.
+- ~~Schutzluecke vorab_tor~~ erledigt 09.12. (S2, WER161): Ursache = Befunde nennen Laeufe in KURZFORM ('Bestand 211125', '011134/024352'), der Schutz suchte nur
+  den vollen Ordnernamen; belegt: `raeumen` loeschte kurz_20261208_211125 (15:49) und kurz_20261209_024352 (16:30) des in_arbeit-Befunds KET144. Jetzt
+  `vorab_tor.erwaehnt` (Kurzform HHMMSS) + Bezugslauf aus `bestand/finder_bezug.json`/`bestenliste.json`; Test `tools/test_vorab_beleg.py`. 125459/134837 stehen
+  NICHT in aufgeraeumt.log - wer sie loeschte, ist offen.
 - Das Band beruht auf einem nichttrivialen Nullpaar (ANNAHME, BAND_FAKTOR 1,5). Mit jedem weiteren Nullpaar nachmessen.
-- `bestand/finder_bezug.json` muss beim Einfrieren des Bestands mitgeschrieben werden (noch nicht verdrahtet). Bis dahin: Zeile RESTKARTE OHNE BEZUG.
+- ~~finder_bezug.json nicht verdrahtet~~ erledigt 09.12. (S2, WER163): `restkarte_vergleich.py bezug` / `bezug_schreiben` schreibt ihn aus der Finder-Liste
+  desselben STL (laut verweigert: keine/alte Restkarte, anderer Fotosatz, anderes STL; alter Bezug bleibt). Aufgerufen von `bestenliste_tor.py aufnehmen`
+  (STL im Laufordner -> dessen finder/liste) und `bauteil_schleife.py einfrieren` (voller Lauf: Finder mit allen Kameras = anderer Fotosatz -> nur laute Zeile).
+  Erster Bezug: kurz_20261209_204451 (Finder a5f6538804b0, 160 Fotos). Kurzkette meldet `FINDER-CODE GEWECHSELT`, wenn Bezug und Lauf andere Finder-Versionen
+  haben (121041 -> 204451 sah 'besser' -574 m2, das ist ueberwiegend der neue Finder-Code). Test `tools/test_finder_bezug.py` (`--echt` = Beweis unten).
+  Beweis echt (Bezug aus voll3/121041): 154955 gleich (-0,021 m, 39:48), Wiederholung 121041 gleich (0), Dach-Attrappe schlechter (2 Flecken 163 m2),
+  Lot-Attrappe schlechter (+1,54 m, 100:58, 21 Flecken).
+- Bauschritte (`<stl>.schritte.npz`, S3) gibt die Kurzkette jetzt ausdruecklich mit (`--schritte`; aelter als STL = aus; fehlt = Zeile ELEMENT-ID FEHLT).
+  In Kurzketten fehlen sie bis zum naechsten eingefrorenen VOLLEN Lauf: die Kurzkette baut mit dem Generator-Rumpf des Stands (204451: Rumpf vom 04.12.
+  ohne element_ids).
 - Der Vergleich ueber einen Rahmenwechsel (andere Kameras) misst jeden Lauf gegen seine eigenen Kameras. Das wird angezeigt, ist aber nicht getrennt.
