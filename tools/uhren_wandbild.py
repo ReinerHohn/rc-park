@@ -26,6 +26,7 @@ Ausgabe: {fid: {o, d, n, uhren: [{u, z, d_aussen, d_innen, stuetze_aussen, stuet
 rc 0 = mindestens eine Uhr, rc 3 = keine.
 """
 import sys, os, json, argparse, numpy as np, cv2
+if os.path.dirname(os.path.abspath(__file__)) not in sys.path: sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I: Nachbarmodule (foto_suche, wandbild_daten)
 
 
 def stuetze(kanten, cx, cy, r, tol=2):
@@ -583,6 +584,107 @@ def scheiben_in_einzelfotos(fein, fid, raster, u, z, ra, rand=1.0, min_st=0.7):
         yield dict(foto=os.path.basename(f)[:-4], im=im, cx=x0 + cx / s, cy=y0 + cy / s, r=r / s, stuetze=float(st))
 
 
+UHR_MITTE_BLICK_GRAD = 60.0     # Uhr-Mitte aus Fotos: nur Fotos, deren Blick hoechstens so schraeg auf die Wand faellt (Ellipse noch >= halb so breit wie hoch)
+UHR_MITTE_FOTOS_MAX = 40        # Uhr-Mitte aus Fotos: hoechstens so viele Fotos (groesste Scheibe zuerst; Rechenzeit)
+UHR_MITTE_SCHRITT_M = 0.01      # Uhr-Mitte aus Fotos: Feinraster der Suche (u, z) in m; grob 5 x, Tiefe w grob 10 x / fein 2,5 x
+
+
+def _kreis_welt(F, u, z, w, r, n_t=120):
+    """Aussenkreis (Radius r) mit Mitte (u, z) auf der Tiefe w vor der Fassadenebene F (o, d, n aus fassaden.json) -> Weltpunkte (K, n_t, 3); u, z, w Arrays (K,)."""
+    o = np.asarray(F["o"], float); d = np.asarray(F["d"], float); n = np.asarray(F["n"], float); t = np.linspace(0, 2 * np.pi, n_t, endpoint=False)
+    uu = np.asarray(u, float)[:, None] + r * np.cos(t)[None]; zz = np.asarray(z, float)[:, None] + r * np.sin(t)[None]; ww = np.asarray(w, float)[:, None] + 0 * uu
+    return np.stack([o[0] + uu * d[0] + ww * n[0], o[1] + uu * d[1] + ww * n[1], zz], -1)
+
+
+def mitte_aus_fotos(F, U, kams, bild_laden, w0=0.0, tol_px=2.0):
+    """UHR-MITTE AUS FOTOKANTEN (09.12.2026, Planschritt G3). KLASSE: Lage eines Bauteils aus EINEM Bild. Das feine Wandbild ist auf EIN Bezugsfoto gezogen
+    (fassade_fein: 'Massstab und Lage = Bezugsfoto auf der Modellebene ... Masse ueber foto_mass'); main() nahm Mitte u/z daraus (Kreis-Hough, 2 cm Raster).
+    Einzelfoto-Rauschen der Mitte ist ~0,12 m (MAD je Foto, Schwabentor 09.12.), dazu Parallaxe, wenn der Ring nicht in der Messflaeche liegt, und welches Foto
+    Bezug ist, wechselt von Lauf zu Lauf -> Nord-Uhr z 31,83..32,37 in den Laeufen 21.11.-09.12., Sued-Uhr 18 cm unter der Fotomitte (Fleck #4 Sued).
+    JETZT: der Aussenkreis (Radius aus dem Wandbild) wird mit jeder SfM-Kamera in die ROHFOTOS projiziert (keine Entzerrung), Kantenstuetze = Anteil der
+    Kreispunkte mit Canny-Kante in tol_px; gesucht wird die EINE Mitte (u, z) und Tiefe w, deren Summe der Stuetzen ueber alle Fotos am groessten ist
+    (Gitter grob -> fein, Fenster +- foto_suche.RAND_M um Wandbild-Mitte und Messflaeche w0) = Triangulation ueber alle Blickrichtungen zugleich.
+    Gueltig nur: >= foto_suche.MIN_FOTOS Fotos mit Stuetze >= foto_suche.LAENGE_MIN aus >= MIN_FOTOS Standpunkten, Tiefe nicht am Fensterrand, und die
+    Summe ist hoeher als am Wandbild-Kreis (sonst bleibt das Wandbild, Grund im Ergebnis). Rueckgabe dict(ok, grund, u, z, w, n_fotos, n_gut, standpunkte,
+    stuetze_neu, stuetze_alt, z_streuung, z_se, je_foto)."""
+    import foto_suche as FS
+    r = 0.5 * float(U["d_aussen"]); n = np.asarray(F["n"], float); u0, z0 = float(U["u"]), float(U["z"])
+    P0 = _kreis_welt(F, [u0], [z0], [w0], r)[0]; M0 = P0.mean(0); cos_min = np.cos(np.radians(UHR_MITTE_BLICK_GRAD)); K = []
+    for nm, k in kams.items():
+        v = M0 - np.asarray(k.C, float); h = np.linalg.norm(v[:2])
+        if h < 1e-6 or float(-(v[:2] @ n) / h) < cos_min: continue
+        x, y, zc = k.proj(P0)
+        if (zc <= 0).any() or x.min() < 0 or y.min() < 0 or x.max() >= k.W or y.max() >= k.H: continue
+        rpx = 0.5 * float(x.max() - x.min())
+        if rpx >= 25: K.append((rpx, nm))                                  # 25 px = zifferblatt_beleg min_r (12er-Teilung pruefbar)
+    K.sort(reverse=True); D = []
+    for rpx, nm in K[:UHR_MITTE_FOTOS_MAX]:
+        b = bild_laden(nm)
+        if b is None: continue
+        kan = cv2.Canny(cv2.GaussianBlur(b, (5, 5), 1.2), 40, 110)              # wie main() (Canny 40/110 nach Gauss 5x5)
+        D.append((nm, kams[nm], cv2.distanceTransform((kan == 0).astype(np.uint8), cv2.DIST_L2, 3)))
+    erg = dict(ok=False, n_fotos=len(D), wandbild=dict(u=u0, z=z0, w=round(float(w0), 3)))
+    if len(D) < FS.MIN_FOTOS: return dict(erg, grund=f"nur {len(D)} Fotos sehen die ganze Scheibe (< {FS.MIN_FOTOS})")
+
+    def stuetzen(g, weich=True):                                           # g (K, 3) = u, z, w -> (Fotos, K); weich: Gauss der Kantendistanz (sigma tol_px,
+        S = np.zeros((len(D), len(g)))                                     # eindeutiges Maximum auch auf dem Plateau 'Kante innerhalb tol_px'), sonst Anteil <= tol_px
+        for a in range(0, len(g), 4000):
+            P = _kreis_welt(F, g[a:a + 4000, 0], g[a:a + 4000, 1], g[a:a + 4000, 2], r)
+            for i, (_, k, dt) in enumerate(D):
+                x, y, zc = k.proj(P); xi = np.clip(np.round(x).astype(int), 0, dt.shape[1] - 1); yi = np.clip(np.round(y).astype(int), 0, dt.shape[0] - 1)
+                dd = dt[yi, xi]; S[i, a:a + 4000] = ((np.exp(-0.5 * (dd / tol_px) ** 2) if weich else (dd <= tol_px)) * (zc > 0)).mean(1)
+        return S
+
+    def gitter(m, schritt, halb):
+        ax = [m[j] + schritt[j] * np.arange(-halb[j], halb[j] + 1) for j in range(3)]
+        return np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+    s = UHR_MITTE_SCHRITT_M; R = FS.RAND_M
+    gs = (5 * s, 5 * s, 10 * s); hg = tuple(int(round(R / q)) for q in gs)
+    g = gitter((u0, z0, w0), gs, hg); S = g[np.argmax(stuetzen(g).sum(0))]
+    gf = (s, s, 2.5 * s); g = gitter(S, gf, (5, 5, 4)); SS = stuetzen(g); i = int(np.argmax(SS.sum(0))); b = g[i]
+    sw = SS[:, i]; alt_w = stuetzen(np.array([[u0, z0, w0]]))[:, 0]                  # weich: Wahl + Vergleich alt/neu
+    sb = stuetzen(b[None], weich=False)[:, 0]; alt = stuetzen(np.array([[u0, z0, w0]]), weich=False)[:, 0]   # Anteil: Bericht + 'gut'
+    gz = gitter(b, (2 * s, s, 0.0), (int(round(0.1 / s)), int(round(0.4 / s)), 0)); Sz = stuetzen(gz)  # je Foto beste z bei der gemeinsamen Tiefe (Streuung)
+    bz = gz[np.argmax(Sz, 1), 1]; gut = sb >= FS.LAENGE_MIN
+    ns = FS.standpunkte([D[j][1].C for j in range(len(D)) if gut[j]])
+    zs = bz[gut]; mad = float(1.4826 * np.median(np.abs(zs - np.median(zs)))) if len(zs) else float("nan")
+    # FOTOHAELFTEN (Tiefe und Hoehe haengen ueber den Blickwinkel zusammen; die Streuung je Foto bei fester Tiefe sieht das nicht): gemeinsamer Fit getrennt
+    # fuer jedes zweite Foto (A) und den Rest (B), mittleres Gitter um die Loesung (u +-10 s, z +-30 s, w +-30 s in 2 s / 2 s / 5 s); SE >= |zA - zB| / 2.
+    gh = gitter(b, (2 * s, 2 * s, 5 * s), (5, 15, 6)); Sh = stuetzen(gh); ia = np.arange(len(D)) % 2 == 0
+    hA, hB = gh[np.argmax(Sh[ia].sum(0))], gh[np.argmax(Sh[~ia].sum(0))]; se_h = 0.5 * float(np.max(np.abs(hA[:2] - hB[:2])))
+    erg.update(u=round(float(b[0]), 3), z=round(float(b[1]), 3), w=round(float(b[2]), 3), n_gut=int(gut.sum()), standpunkte=int(ns),
+               stuetze_neu=round(float(sb.mean()), 3), stuetze_alt=round(float(alt.mean()), 3), z_streuung=round(mad, 3),
+               z_se=round(max(mad / np.sqrt(max(1, len(zs))), se_h), 3), haelften=dict(A=[round(float(q), 3) for q in hA], B=[round(float(q), 3) for q in hB]),
+               je_foto=[dict(foto=D[j][0], stuetze_neu=round(float(sb[j]), 3), stuetze_alt=round(float(alt[j]), 3), z_bestes=round(float(bz[j]), 3)) for j in range(len(D))])
+    if gut.sum() < FS.MIN_FOTOS or ns < FS.MIN_FOTOS:
+        return dict(erg, grund=f"nur {int(gut.sum())} Fotos mit Kantenstuetze >= {FS.LAENGE_MIN} aus {ns} Standpunkten (< {FS.MIN_FOTOS})")
+    if abs(float(b[2]) - w0) >= R - 1e-9: return dict(erg, grund=f"Tiefe w {b[2]:+.2f} am Rand des Suchfensters (+-{R} m um die Messflaeche) - nicht bestimmt")
+    if sw.sum() <= alt_w.sum(): return dict(erg, grund=f"Fotokreis stuetzt nicht besser als der Wandbild-Kreis ({sb.mean():.3f} <= {alt.mean():.3f})")
+    return dict(erg, ok=True, grund=(f"Aussenkreis in {len(D)} Rohfotos ({int(gut.sum())} gut, {ns} Standpunkte): Kantenstuetze {alt.mean():.2f} -> {sb.mean():.2f}, "
+                                     f"Mitte u {u0:.3f} -> {b[0]:.3f}, z {z0:.3f} -> {b[1]:.3f} (Streuung je Foto {mad:.3f} m, Fotohaelften z {hA[1]:.3f}/{hB[1]:.3f}), Tiefe w {b[2]:+.3f}"))
+
+
+def mitte_setzen(U, F, objekt, fein, kam_):
+    """Kettenschritt: Uhr-Mitte u/z aus den Fotos (mitte_aus_fotos) statt aus dem Wandbild; Wandbild-Werte bleiben als U['mitte_wandbild'], Messung in
+    U['mitte_fotos']. Fehlt der Beleg (zu wenige Fotos, Tiefe offen, Absturz), bleibt das Wandbild und die Zeile 'ROT UHR-MITTE' nennt den Grund (nicht still)."""
+    from wandbild_daten import messflaeche_w
+    try:
+        if "kams" not in kam_:
+            import foto_suche as FS
+            kam_["kams"], kam_["bild"], _ = FS.kameras_objekt(objekt, os.path.dirname(os.path.abspath(fein)))
+        M = mitte_aus_fotos(F, U, kam_["kams"], kam_["bild"], w0=float(messflaeche_w(F, U["z"])))
+    except Exception as e_:
+        M = dict(ok=False, grund=f"Absturz {type(e_).__name__}: {e_}")
+    U["mitte_fotos"] = {k: v for k, v in M.items()}
+    if M.get("ok"):
+        U["mitte_wandbild"] = dict(u=U["u"], z=U["z"]); U["u"], U["z"] = M["u"], M["z"]
+        U["quelle"] = U.get("quelle", "") + "; Mitte u/z aus dem Aussenkreis in den Rohfotos (mitte_aus_fotos)"
+        print(f"{F.get('id')}: UHR-MITTE aus Fotos: {M['grund']}")
+    else:
+        print(f"{F.get('id')}: ROT UHR-MITTE nicht aus Fotos belegt - bleibt Wandbild (Bezugsfoto) u {U['u']:.3f} z {U['z']:.3f}: {M.get('grund')}")
+    return M
+
+
 def beleg_aus_einzelfotos(fein, fid, raster, u, z, ra, f0=0.55, f1=0.97, min_fotos=3, mehrheit=0.5, rand=None):
     """ZIFFERBLATT-BELEG AUS EINZELFOTOS (24.11.2026, Lauf 1122x: Uhr f01 im Mosaik verworfen, 12er-Teilung 1,14 < 1,2 - das feine Wandbild setzt die Scheibe aus
     mehreren Fotos zusammen, unteres Drittel aus einem Foto mit ausgewaschenem/versetztem Ring (Naht quer durch die Ziffern), dazu Zeiger mit Sonne/Mond im Ring 0,55-0,66 R).
@@ -733,7 +835,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("fein"); ap.add_argument("--elemente", required=True); ap.add_argument("--aus")
     ap.add_argument("--stimmen", type=int, default=3); ap.add_argument("--min_stuetze", type=float, default=0.85, help="21.11.: echte Uhr 98-100 %%, Scheinkreis im Erkerbild 77 %%"); a = ap.parse_args()
     od = os.path.dirname(os.path.abspath(a.objekt)); aus = a.aus or os.path.join(od, "audit", "uhren_auto.json")
-    E = json.load(open(a.elemente))["fassaden"]; FF = {f["id"]: f for f in json.load(open(os.path.join(a.fein, "fassaden.json")))["fassaden"]}; erg = {}; bilder = []; n_uhr = 0
+    E = json.load(open(a.elemente))["fassaden"]; FF = {f["id"]: f for f in json.load(open(os.path.join(a.fein, "fassaden.json")))["fassaden"]}; erg = {}; bilder = []; n_uhr = 0; kam_ = {}
     for fid, F in E.items():
         kand = [e for e in F.get("elemente", []) if e.get("klasse") == "uhr" and e.get("stimmen", 0) >= a.stimmen and e.get("stimmen", 0) >= 0.4 * max(1, e.get("gesehen", 1))]
         if not kand or fid not in FF: continue
@@ -781,6 +883,7 @@ def main():
             if di: cv2.circle(vis, (int(cx), int(cy)), int(innen[1]), (0, 200, 255), 2)
             vis_[id(e_["uhren"][-1])] = vis
         e_["uhren"], weg_ = dubletten_zusammenfassen(e_["uhren"]); e_["verworfen"] += weg_; n_uhr += len(e_["uhren"]); bilder += [vis_[id(U)] for U in e_["uhren"]]
+        for U in e_["uhren"]: mitte_setzen(U, FF[fid], a.objekt, a.fein, kam_)
         for v in e_["verworfen"]: print(f"{fid}: verworfen {v['kasten']}: {v['grund']}")
         erg[fid] = e_
     os.makedirs(os.path.dirname(aus), exist_ok=True)
