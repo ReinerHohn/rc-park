@@ -1938,6 +1938,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "KET149",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "MOSAIK-ORTHO an Turmecken: ortho_f00_fein.png setzt sich an der Ecke aus verdeckten Fotos zusammen (Dachziegel Nachbarhaus); Einzelorthos zeigen das Band durchlaufend (TOR128 widerlegt, Agent a4b98c47). Pruefen, welche Stufen/Urteile das Fein-Ortho als Wahrheit lesen und Ecken mit Verdeckung maskieren.",
+   "erstellt": "2026-12-09T13:59+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
