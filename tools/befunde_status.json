@@ -1925,9 +1925,11 @@
    "objekt": "schwabentor-1122",
    "text": "KET144-LOT: Lotkorrektur (Zweig worktree-agent-aa603ca43c47e900e, 1617b3e99/975406f86, gemergt in Worktree int1209e) nicht per Kurzkette pruefbar: Stufe lot_korrektur liegt in Gruppe tore (nicht teilbar, kurzkette.py ableiten VERWEIGERT); sfm-Wolke im geteilten Speicher wuerde in-place gedreht. Naechster Schritt: Kurzkette um lot_korrektur auf KOPIE des sfm-Ordners erweitern (Agent) oder Nachtlauf mit gesamtkette auf Kopie.",
    "erstellt": "2026-12-09T04:25+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "09.12. 14:20 LOT-KURZKETTE MIT GEGENPROBE (gleicher Weg Teilbau ab tore, linear, alles frisch, int1209e ec24f0c): MIT Lot-Korrektur kurz_20261209_125459 = 41 Regionen/5313 m, Dach 753, D1 700, D3 216, Bauweise 54/58; OHNE (RCPARK_LOT_KORREKTUR=aus) kurz_20261209_134837 = 22 Regionen/1930 m, A11 B12 C29 Dach37 D1 0 D2 0 D3 11, Bauweise 62/66; fairer Bestand main kurz_20261209_121041 = 19/849 m. Die Drehung allein kostet ~3400 m (Rueckschritt), der andere Weg ~1080 m. Lot-Korrektur NICHT mergen. Vermutung: K-Dateien/Kameras des eingefrorenen Stands im alten Rahmen (fototor_kameras schreibt nur RAHMEN.json), Mischstand fassaden_netz/fassaden_kette/mono_messkoerper nicht geprueft. Naechster Schritt: Kameras/Fotokanten konsistent mitdrehen oder Lot nur im vollen Lauf pruefen.",
+   "verlauf": [
+    "2026-12-09T14:23+01:00 offen->in_arbeit 09.12. 14:20 LOT-KURZKETTE MIT GEGENPROBE (gleicher Weg Teilbau ab tore, linear, alles frisch, int1209e ec24f0c): MIT Lot-Korrektur kurz_20261209_125459 = 41 Regionen/5313 m, Dach 753, D1 700, D3 216, Bauweise 54/58; OHNE (RCPARK_LOT_KORREKTUR=aus) kurz_20261209_134837 = 22 Regionen/1930 m, A11 B12 C29 Dach37 D1 0 D2 0 D3 11, Bauweise 62/66; fairer Bestand main kurz_20261209_121041 = 19/849 m. Die Drehung allein kostet ~3400 m (Rueckschritt), der andere Weg ~1080 m. Lot-Korrektur NICHT mergen. Vermutung: K-Dateien/Kameras des eingefrorenen Stands im alten Rahmen (fototor_kameras schreibt nur RAHMEN.json), Mischstand fassaden_netz/fassaden_kette/mono_messkoerper nicht geprueft. Naechster Schritt: Kameras/Fotokanten konsistent mitdrehen oder Lot nur im vollen Lauf pruefen."
+   ]
   },
   {
    "id": "KET148",

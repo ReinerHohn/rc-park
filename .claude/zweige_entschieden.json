@@ -117,5 +117,10 @@
  "verbindung-stufe-1208": "zurueckgestellt 09.12.: enthaelt bruecke-/freiraum-Stufe, Merge nur nach Kurzkette + Nullkontrolle (Quaderwand-Schein) - rote Abnahme test_luecken_nullkontrolle bewusst offen",
  "west-f03-nebenwirkung-1208": "zurueckgestellt 09.12.: West-f03-Fixes (TOR123) auf main revertiert (KET144); Wiederaufnahme erst nach Lotkorrektur (KET147), nicht vorher mergen",
  "worktree-agent-aa603ca43c47e900e": "zurueckgestellt 09.12.: Lotkorrektur (1617b3e99, 975406f86), Test gruen, Wirkung ungemessen; Merge erst nach Kurzkette mit lot_korrektur auf sfm-Kopie (KET147)",
- "worktree-agent-afed7166713512b5f": "verworfen 09.12.: Fix 0971336d2 anzug_ist_stufe schlechter als Bestand (D1-D3); nur Doku-Commit d5e66edc7 (Versucht-Zeile) relevant, wird mit der Lot-Doku uebernommen"
+ "worktree-agent-afed7166713512b5f": "verworfen 09.12.: Fix 0971336d2 anzug_ist_stufe schlechter als Bestand (D1-D3); nur Doku-Commit d5e66edc7 (Versucht-Zeile) relevant, wird mit der Lot-Doku uebernommen",
+ "worktree-agent-a697f8ed341fe1bbd": "zurueckgestellt 09.12.: Kurzkette-Ausnahme lot_korrektur auf sfm-Kopie funktioniert (kopie-sperre, Test gruen); Lot-Korrektur selbst im Teilbau Rueckschritt (kurz_20261209_125459 5313 m gegen Gegenprobe 134837 1930 m), siehe KET147",
+ "worktree-agent-afb8867120d7c562b": "zurueckgestellt 09.12.: GPU-Port versatz_schaetzen bitgleich (0 Abweichungen), GPU-Wache nennt Blatt-Werkzeug; Merge nach naechster Kurzkette mit Schnelltest-Gegenlauf",
+ "worktree-agent-ad07180b3b8b8410a": "angenommen 09.12.: Finder-Stufe rot bei Nichtlaufen (Test test_kurzkette_finder_rot 0 Fehler), Merge nach Ende der Ketten",
+ "worktree-agent-a4b98c476d7f1372b": "gemergt 09.12. (TOR128 widerlegt, Test tor128)",
+ "worktree-agent-ab237254844ae5213": "gemergt 09.12. (9 Duldungen: 5 gebaut/widerlegt, 4 offen)"
 }
