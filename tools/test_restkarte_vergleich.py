@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""test_restkarte_vergleich.py - Finder-Luecke KET147 (09.12.2026): Rueckschritt, den die Schwellen-Flecken-Summe nicht sieht, wird ueber die stetige
+Restkarte (tools/abweichungsfinder.py 'restkarte') gepaart je Zelle verortet (tools/restkarte_vergleich.py). Attrappen, ohne GPU/Finderlauf, < 2 s.
+Prueft: (1) Klasse: gleiche Flecken-Summe, Restkarte an einer Stelle schlechter -> Fleck dort; (2) verteilte Zunahme unter jeder Einzelzelle -> Kastensumme
+findet sie; (3) mehrere Orte in EINEM Lauf (Dach, Wand, Fuss) -> je ein Fleck an der richtigen Stelle; (4) Nullkontrolle gleich -> 0 Flecken; (5) Rauschen
+unter dem Band -> 0 Flecken; (6) Besserung -> kein Rueckschritt, 'besser'; (7) Fotosatz ungepaart / Restkarte fehlt -> KEIN URTEIL laut; (8) Band aus
+Nullpaar; (9) Finder: restkarte_beitrag summiert je Zelle, n_fotos je Foto einmal, Rahmenversatz abgezogen; (10) Quelltext ohne Objektwerte."""
+import os, sys, json, re, inspect
+import numpy as np
+T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
+import restkarte_vergleich as RV
+F = 0
+
+
+def pruef(ok, t):
+    global F
+    print(("ok    " if ok else "FEHLER ") + t)
+    if not ok: F += 1
+
+
+VOX = 0.8
+rng = np.random.default_rng(7)
+
+
+def lauf(zellen, fotos=("a", "b", "c", "d"), befunde=None, hash_="h"):
+    """zellen: {(i,j,k): gesamt_m2} -> abweichungen.json-dict mit Restkarte (Anteile fehlt/zuviel/umriss 50/30/20)."""
+    Z = [[i, j, k, round(0.5 * v, 6), round(0.3 * v, 6), round(0.2 * v, 6), 1.0, 20] for (i, j, k), v in sorted(zellen.items())]
+    return dict(restkarte=dict(vox_m=VOX, spalten=["i", "j", "k", "fehlt_m2", "zuviel_m2", "umriss_m2", "laenge_m", "n_fotos"], zellen=Z),
+                rest_je_foto={f: dict(rest_m=0.3, kam_hash=hash_) for f in fotos}, befunde=befunde or [])
+
+
+# Grundkoerper: Turm 10 x 10 Zellen Grundriss, 40 Zellen hoch, nur Huelle traegt Beitraege (wie Kanten auf der Oberflaeche)
+basis = {}
+for i in range(10):
+    for j in range(10):
+        for k in range(40):
+            if i in (0, 9) or j in (0, 9) or k == 39: basis[(i, j, k)] = float(rng.uniform(0.5, 1.5))
+band = dict(zelle_m2=2.0, fleck_m2=2.0, summe_m2=5.0)
+
+
+def mit(delta):
+    z = dict(basis)
+    for k, v in delta.items(): z[k] = z.get(k, 0.0) + v
+    return z
+
+
+# (1) KLASSE: Flecken-Summe gleich (Befundliste identisch), Restkarte am Dach schlechter
+fl_befunde = [dict(art="versetzt", schwere=0.95, mitte=[-7.5, 10.0, 35.7])]
+dach = {(i, j, 39): 1.2 for i in range(2, 5) for j in range(3, 6)}          # 9 Zellen x 1,2 m2
+A = lauf(basis, befunde=fl_befunde); N = lauf(mit(dach), befunde=fl_befunde)
+r = RV.vergleich(A, N, band)
+s_alt = sum(b["schwere"] for b in A["befunde"]); s_neu = sum(b["schwere"] for b in N["befunde"])
+pruef(s_alt == s_neu, f"Attrappe der Klasse: Flecken-Summe unveraendert ({s_alt} -> {s_neu}) - der alte Finder saehe nichts")
+pruef(len(r["flecken"]) == 1 and r["urteil"] == "schlechter", f"Restkarte meldet den Dach-Rueckschritt als EINEN Fleck ({len(r['flecken'])}, {r['urteil']})")
+if r["flecken"]:
+    f0 = r["flecken"][0]; erw = np.array([3.5, 4.5, 39.5]) * VOX
+    pruef(np.linalg.norm(np.array(f0["mitte"]) - erw) < VOX and abs(f0["delta_m2"] - 10.8) < 1e-6 and f0["schwere"] > 0,
+          f"Fleck am Ort (mitte {f0['mitte']} ~ {erw.round(2).tolist()}), Delta {f0['delta_m2']} = 10,8 m2, Schwere {f0['schwere']}")
+
+# (2) VERTEILT: jede Zelle nur +0,3 m2 (< Zellband 2,0), aber 5 x 5 Feld zusammenhaengend -> Kastensumme 2,7 > 2,0
+verteilt = {(0, j, k): 0.3 for j in range(2, 7) for k in range(10, 15)}
+r2 = RV.vergleich(lauf(basis), lauf(mit(verteilt)), band)
+pruef(len(r2["flecken"]) == 1 and abs(r2["flecken"][0]["delta_m2"] - 7.5) < 1e-6,
+      f"verteilte Verschlechterung unter jeder Einzelzelle wird als Fleck gefunden ({[f['delta_m2'] for f in r2['flecken']]}, erwartet 7,5)")
+
+# (3) VIELE ORTE in einem Lauf: Dach, Ostwand mittig, Fuss Westwand
+orte = {"Dach": {(i, 5, 39): 3.0 for i in range(3, 6)}, "Ost": {(9, j, 20): 3.0 for j in range(4, 7)}, "Fuss": {(0, j, 1): 3.0 for j in range(1, 4)}}
+alle = {}
+for d in orte.values(): alle.update(d)
+r3 = RV.vergleich(lauf(basis), lauf(mit(alle)), band)
+gef = sorted(int(f["mitte"][2] // VOX) for f in r3["flecken"])
+pruef(len(r3["flecken"]) == 3 and gef == [1, 20, 39], f"drei Orte -> drei Flecken an Dach/Wand/Fuss (z-Zellen {gef})")
+
+# (4) NULLKONTROLLE: gleiche Restkarte -> 0 Flecken, Urteil gleich
+r4 = RV.vergleich(lauf(basis), lauf(basis), band)
+pruef(r4["flecken"] == [] and r4["urteil"] == "gleich", f"Nullkontrolle: 0 Flecken, Urteil {r4['urteil']}")
+
+# (5) RAUSCHEN unter dem Band (je Zelle +-0,05, Kastensumme <= 27 x 0,05 = 1,35 < 2,0)
+rausch = {k: float(rng.uniform(-0.05, 0.05)) for k in basis}
+r5 = RV.vergleich(lauf(basis), lauf(mit(rausch)), band)
+pruef(r5["flecken"] == [], f"Rauschen unter dem Band: 0 Flecken ({len(r5['flecken'])}), Urteil {r5['urteil']}")
+
+# (6) BESSERUNG: Dach weniger Abweichung -> kein Rueckschritt, besser-Fleck
+r6 = RV.vergleich(lauf(mit(dach)), lauf(basis), band)
+pruef(r6["flecken"] == [] and len(r6["besser"]) == 1 and r6["urteil"] == "besser", f"Besserung: 0 Rueckschritt, {len(r6['besser'])} besser, Urteil {r6['urteil']}")
+
+# (7) KEIN URTEIL laut: Fotosatz ungepaart (Foto weg = Restkarte kleiner = Scheinfortschritt), Restkarte fehlt
+r7 = RV.vergleich(lauf(basis), lauf(basis, fotos=("a", "b")), band)
+pruef(r7["urteil"] is None and "Fotosatz" in r7["text"], f"ungepaarter Fotosatz -> KEIN URTEIL ({r7['text'][:70]})")
+r7b = RV.vergleich(dict(rest_je_foto={}), lauf(basis), band)
+pruef(r7b["urteil"] is None and "Restkarte fehlt" in r7b["text"], f"Bezug ohne Restkarte (alter Finder) -> KEIN URTEIL ({r7b['text'][:60]})")
+r7c = RV.vergleich(lauf(basis), lauf(mit(dach), hash_="anders"), band)
+pruef(r7c["flecken"] and any("KAMERAS GEWECHSELT" in h for h in r7c["hinweis"]), "Kamerawechsel (Lot/Rahmen) wird laut vermerkt, Urteil bleibt (jeder Lauf gegen eigene Kameras)")
+r7d = RV.vergleich(lauf(basis), lauf(mit(dach)), {})
+pruef(any("OHNE RAUSCHBAND" in h for h in r7d["hinweis"]) or r7d["flecken"], "ohne Rauschband: laut vermerkt, nie still")
+
+# (8) BAND aus Nullpaar: max |Kastensumme| x Faktor; danach ist das Nullpaar selbst ruhig, der Dach-Rueckschritt nicht
+bd = RV.band_messen([(lauf(basis), lauf(mit(rausch)))])
+r8a = RV.vergleich(lauf(basis), lauf(mit(rausch)), bd); r8b = RV.vergleich(lauf(basis), lauf(mit(dach)), bd)
+pruef(bd["zelle_m2"] > 0 and r8a["flecken"] == [] and len(r8b["flecken"]) == 1, f"Band aus Nullpaar ({bd['zelle_m2']} m2): Nullpaar ruhig, Dach rot")
+
+# (9) FINDER: restkarte_beitrag (Laufzeit-Test der echten Funktion)
+try:
+    import abweichungsfinder as AF
+    AF.RESTKARTE.clear(); AF.REST_VERSATZ[:] = (10.0, 0.0, 0.0)
+    ber = set()
+    P = np.array([[10.1, 0.1, 0.1], [10.2, 0.2, 0.2], [11.0, 0.1, 0.1], [np.nan, 0, 0]], np.float32)
+    AF.restkarte_beitrag(P, np.array([1.0, 2.0, 4.0, 9.0]), 0, laenge_m=np.array([0.1, 0.1, 0.1, 0.1]), beruehrt=ber)
+    AF.restkarte_beitrag(P[:1], np.array([0.5]), 2, beruehrt=ber)
+    for key in ber: AF.RESTKARTE[key][4] += 1
+    z0 = AF.RESTKARTE.get((0, 0, 0)); z1 = AF.RESTKARTE.get((1, 0, 0))
+    pruef(z0 is not None and abs(z0[0] - 3.0) < 1e-9 and abs(z0[2] - 0.5) < 1e-9 and abs(z0[3] - 0.2) < 1e-9 and z0[4] == 1 and z1 is not None and abs(z1[0] - 4.0) < 1e-9
+          and len(AF.RESTKARTE) == 2, f"Finder restkarte_beitrag: Rahmenversatz abgezogen, je Zelle summiert, NaN verworfen, n_fotos 1 je Foto ({AF.RESTKARTE})")
+    out = AF.restkarte_ausgabe(); va, Z, _ = RV.lade(dict(restkarte=out))
+    pruef(va == AF.REST_VOX_M and abs(out["summe_m2"] - 7.5) < 1e-9 and (0, 0, 0) in Z, f"Finder-Ausgabe liest restkarte_vergleich ({out['summe_m2']} m2)")
+    AF.RESTKARTE.clear(); AF.REST_VERSATZ[:] = 0
+except (ImportError, AttributeError) as ex:
+    pruef(False, f"abweichungsfinder ohne Restkarte ({ex!r})")
+
+# (9b) KETTE: kurzkette gibt dem Finder den Bezug (bestand/finder_bezug.json), sonst laute Zeile 'RESTKARTE OHNE BEZUG'
+import tempfile, hashlib
+import kurzkette as KK
+d_ = tempfile.mkdtemp(prefix="rk_kk_"); zi = "obj-x"; repo = os.path.join(d_, "repo"); aus_ = os.path.join(d_, "aus"); os.makedirs(aus_)
+os.makedirs(os.path.join(repo, "modelle", zi, "bestand")); stl = os.path.join(d_, "x.stl"); open(stl, "wb").write(b"s"); sha = hashlib.sha1(b"s").hexdigest()[:16]
+json.dump(dict(kamera_liste=["a"]), open(os.path.join(repo, "modelle", zi, KK.FINDER_FOTOSATZ), "w"))
+cx = dict(ziel=zi, repo=repo, R=repo, aus=aus_, stl=stl, P={}, env={})
+def _lauf(rk_v):
+    def f(cmd, a):
+        os.makedirs(os.path.join(a, "liste"), exist_ok=True)
+        json.dump(dict(stl_sha1=sha, befunde=[], restkarte=dict(zellen=[[0, 0, 0, 1, 0, 0, 1, 1]]), restkarte_vergleich=rk_v), open(os.path.join(a, "liste", "abweichungen.json"), "w")); return 0
+    return f
+_, i0 = KK.finder_liste(cx, trocken=True)
+r1, i1 = KK.finder_liste(cx, lauf_fn=_lauf(None))
+bz = os.path.join(repo, "modelle", zi, KK.FINDER_BEZUG); json.dump(lauf(basis), open(bz, "w"))
+_, i2 = KK.finder_liste(cx, trocken=True)
+r3, i3 = KK.finder_liste(cx, lauf_fn=_lauf(dict(text="Restkarte 1 -> 2 m2; 1 Rueckschritt-Flecken; Urteil schlechter")))
+pruef("--bezug" not in i0["cmd"] and "RESTKARTE OHNE BEZUG" in i1["zeile"] and i2["cmd"][i2["cmd"].index("--bezug") + 1] == bz and "Urteil schlechter" in i3["zeile"],
+      "Kurzkette: ohne Bezugsdatei laute Zeile 'RESTKARTE OHNE BEZUG', mit Bezug --bezug im Finderaufruf und Urteil in der Arbeitslisten-Zeile")
+import shutil; shutil.rmtree(d_, ignore_errors=True)
+
+# (10) QUELLTEXT: keine Objektwerte (Koordinaten, Lauf-/Objektnamen) in den Urteilsfunktionen
+src = "".join(inspect.getsource(f) for f in (RV.vergleich, RV.flecken, RV.delta_karte, RV.band_messen))
+src = "\n".join(l.split("#")[0] for l in src.splitlines())
+src = re.sub(r'"""[\s\S]*?"""', "", src)
+pruef(not re.search(r"schwabentor|kurz_2026|\b\d+\.\d{2,}\b", src, re.I), "Urteilsfunktionen ohne Objekt-/Laufliterale oder Messwerte")
+
+print("FEHLER gesamt:", F)
+sys.exit(1 if F else 0)

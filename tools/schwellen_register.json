@@ -4317,6 +4317,18 @@
    "wert": 5.0,
    "beleg": "GPU-Port Runde 2 (07.12.2026, Zweig worktree-agent-a17aff5ed75ecd07c): nvidia-smi-Abfrage ~50 ms; nach GPU belegt fruehestens nach 5 s neu fragen, damit die Weiche bei vielen Aufrufen < 1 % Zeit kostet",
    "wirkung": "nur Wahl GPU/CPU (Laufzeit), Ergebnis bitgleich (test_gpu_weiche), keine Gestalt"
+  },
+  "tools/restkarte_vergleich.py:BAND_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 09.12. (Finder-Luecke KET147): Sicherheitsfaktor auf das Rauschband der Restkarte, weil erst EIN Nullpaar gemessen ist (kurz_20261209_121041/142513, gleicher Modellcode); Band selbst = max |Kastensumme| des Nullpaars (tools/restkarte_rauschen.json)",
+   "wirkung": "nur Urteil/Rueckschritt-Flecken der Finder-Liste, keine Gestalt"
+  },
+  "tools/restkarte_vergleich.py:FOTOSATZ_MAX": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "wie EINGABEVERLUST-Grenze 5 % (kurzkette/methoden_messpruefer): mehr ungepaarte Fotos = Restkarte (Summe ueber Fotos) nicht vergleichbar -> KEIN URTEIL",
+   "wirkung": "nur Urteil, keine Gestalt"
   }
  },
  "weitere": [

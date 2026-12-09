@@ -436,6 +436,10 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
 # 160 Kameras 241-263 s, Speicherspitze 7,4 GB (mit 4500 MB Buchung Auslagerung, bis 2x so lang) -> Buchung des Kurzketten-Jobs pruefen.
 FINDER_RAM_MB, FINDER_GPU_MB = 7500, 1800
 FINDER_FOTOSATZ = os.path.join("bestand", "finder_fotosatz.json")
+# 09.12.2026 (Finder-Luecke KET147, tools/restkarte_vergleich.py): Bezug fuer den gepaarten Restkarten-Vergleich = Finder-Liste (abweichungen.json MIT
+# 'restkarte') des besten Stands auf demselben Fotosatz. Liegt sie vor, misst der Finder Rueckschritte als Flecken 'rest_rueckschritt' (zaehlen in der
+# Schwere-Summe) und die Zeile 'RESTKARTE ...' steht in info/zeile. Fehlt sie: laute Zeile, kein Rot (Bezug erst nach dem ersten Finder-Lauf mit Restkarte).
+FINDER_BEZUG = os.path.join("bestand", "finder_bezug.json")
 # 09.12.2026 (Methoden-Review Rangliste 1): nicht gelaufene Finder-Stufe = ROT (rc 5), nie nur laute Zeile; Abschalten nur bewusst (RCPARK_KURZKETTE_FINDER=0, Sammel/Fliessband).
 NICHT_GELAUFEN_ZUSATZ = " - ROT: Flecken-Liste dieses Laufs fehlt; die getrackte audit/abweichungen.json (Altstand) zaehlt nicht (bewusst aus: RCPARK_KURZKETTE_FINDER=0)"
 
@@ -444,7 +448,8 @@ def finder_cmd(ctx, fotosatz):
     R, ziel = ctx["R"], ctx["ziel"]; w = os.path.join(R, "tools", "abweichungsfinder.py")
     return [PY, "-W", "ignore", "-I", w if os.path.exists(w) else os.path.join(T, "abweichungsfinder.py"), os.path.join(R, "modelle", ziel, "objekt.json"),
             "--stl", ctx["stl"], "--name", "liste", "--aus", os.path.join(ctx["aus"], "finder"), "--kameras", "0", "--kameras_wie", fotosatz, "--bilder", "30"] \
-        + (["--daten", ctx["P"]["daten"]] if (ctx.get("P") or {}).get("daten") else [])
+        + (["--daten", ctx["P"]["daten"]] if (ctx.get("P") or {}).get("daten") else []) \
+        + (["--bezug", bz] if os.path.exists(bz := os.path.join(ctx.get("repo") or R, "modelle", ziel, FINDER_BEZUG)) else [])
 
 
 def finder_liste(ctx, lauf_fn=None, trocken=False):
@@ -482,7 +487,10 @@ def finder_liste(ctx, lauf_fn=None, trocken=False):
     if str(J.get("stl_sha1") or "")[:16] != s:
         info["zeile"] = f"VERALTETE FLECKENLISTE: stl_sha1 {J.get('stl_sha1')} != STL der Kette {s}"
         return [f"VERALTETE FLECKENLISTE: {ziel_j} stl_sha1 {J.get('stl_sha1')} != STL der Kette {s} ({ctx['stl']})"], info
-    info["zeile"] = f"FINDER-ARBEITSLISTE: {info['n']} Flecken, Summe Schwere {info['summe']}, Fotosatz {fs_sha}, STL {s}, {info['sekunden']} s -> {ziel_j}"
+    rkv = J.get("restkarte_vergleich") or {}
+    info["restkarte"] = (f"RESTKARTE {rkv.get('text')}" if rkv else
+                         (f"RESTKARTE OHNE BEZUG: {FINDER_BEZUG} fehlt - Rueckschritt unter Fleckschwellen ungeprueft" if J.get("restkarte") else "RESTKARTE FEHLT (Finder ohne Restkarte)"))
+    info["zeile"] = f"FINDER-ARBEITSLISTE: {info['n']} Flecken, Summe Schwere {info['summe']}, Fotosatz {fs_sha}, STL {s}, {info['sekunden']} s -> {ziel_j} | {info['restkarte']}"
     return [], info
 
 
