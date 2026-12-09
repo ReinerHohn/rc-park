@@ -1978,6 +1978,26 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "HNGkurzint1209mram12091731",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: kurz-int1209m (ram) wartet seit 961 s, obwohl RAM frei 8481 MiB (Bedarf 8300), GPU belegt 1628 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 13200 MiB + Job 8300 MiB > Grenze 13337 MiB (g5tor72_endm 6200 restkarte-voll2 7000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-09T17:47+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "WER153",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "Zone rund_x2y23z1 (Treppenturm): Zonenkasten enthaelt Steinrelief der Nachbarwand, erzeugt 'erfunden' (Praez ~0,57); unterer Nordschlitz az 85 z 4,75 zu kurz gemessen (0,37 statt ~0,6 m). Agent G5 09.12., Bilder /media/oem/rcdaten/tmp/plan_schleife/g5_tor72/",
+   "erstellt": "2026-12-09T17:54+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
