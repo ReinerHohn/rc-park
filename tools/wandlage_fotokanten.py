@@ -242,6 +242,14 @@ def main():
               + (f", Ecken {b['ecken']}" if b.get("ecken") else ""), flush=True)
     if a.trocken: print(f"-> TROCKEN: {sum(k['art'] == 'wandversatz' for k in KN)} von {len(ER)} Waenden wuerden auf die Fotokanten-Ebene gesetzt (nichts geschrieben)"); return 0
     KO = json.load(open(kp)) if os.path.exists(kp) else dict(quelle=QUELLE, korrekturen=[])
+    # 09.12.2026 KET144: Rahmen-Stempel (schon angewandte Lotkorrektur der Ausrichtung, tools/lot_wandneigung.rahmen_lot) - die naechste Lotkorrektur rechnet
+    # die hier gemessene Neigung in den dann gueltigen Rahmen um (keine Pendelei, wenn die Ausrichtung neu und ungedreht entsteht)
+    try:
+        sys.path.insert(0, HIER); import lot_wandneigung as _LW
+        _rl = _LW.rahmen_lot(os.path.join(od, "messprotokoll", f"SFM-AUSRICHTUNG-{os.path.basename(od)}.json"))
+        for k in KN:
+            if k["art"] == "messflaeche_anzug": k["rahmen_lot_cm_m"] = _rl
+    except Exception as e_: print("Rahmen-Stempel Lot nicht gesetzt:", type(e_).__name__, e_, flush=True)
     KO["korrekturen"] = [k for k in KO.get("korrekturen", []) if k.get("quelle") != QUELLE] + KN
     json.dump(KO, open(kp, "w"), indent=1)
     json.dump(dict(quelle=QUELLE, zeit=time.strftime("%Y-%m-%d %H:%M"), tol=a.tol, waende=ER), open(os.path.join(A, "wandlage_fotokanten.json"), "w"), indent=1)
