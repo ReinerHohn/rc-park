@@ -28,16 +28,29 @@ FOTOSATZ_MAX = 0.05    # B mehr als 5 % ungepaarte Fotos -> kein Urteil (Weglass
 
 
 def lade(e):
-    """abweichungen.json (Pfad oder dict) -> (vox_m, {(i,j,k): np.array([gesamt, fehlt, zuviel, umriss, laenge, n_fotos])}, rest_je_foto)."""
+    """abweichungen.json (Pfad oder dict) -> (vox_m, {(i,j,k): np.array([gesamt, fehlt_m2, fehlt_len, zuviel_m2, zuviel_len, umriss_m2, n_fotos])}, rest_je_foto)."""
     if isinstance(e, str): e = json.load(open(e))
     rk = e.get("restkarte")
     if not rk or not rk.get("zellen"): return None, None, e.get("rest_je_foto") or {}
     sp = rk["spalten"]; ix = {s: i for i, s in enumerate(sp)}
+    if "fehlt_len_m" not in ix: return None, None, e.get("rest_je_foto") or {}     # erste Fassung (Kappe 4 m, ohne Laenge je Art): nicht vergleichbar
     Z = {}
     for z in rk["zellen"]:
-        f, zu, u = z[ix["fehlt_m2"]], z[ix["zuviel_m2"]], z[ix["umriss_m2"]]
-        Z[(int(z[0]), int(z[1]), int(z[2]))] = np.array([f + zu + u, f, zu, u, z[ix["laenge_m"]], z[ix["n_fotos"]]], float)
+        w = [float(z[ix[c]]) for c in ("fehlt_m2", "fehlt_len_m", "zuviel_m2", "zuviel_len_m", "umriss_m2", "n_fotos")]
+        Z[(int(z[0]), int(z[1]), int(z[2]))] = np.array([w[0] + w[2] + w[4]] + w, float)
     return float(rk["vox_m"]), Z, e.get("rest_je_foto") or {}
+
+
+def zell_delta(a, n):
+    """Gepaarte Aenderung einer Zelle (m2): je Kantenart MITTLERE Abweichung (m2/Kantenlaenge) neu - alt, mal der kleineren Kantenlaenge (mehr/weniger
+    Kantenpixel allein aendert nichts), dazu die Silhouetten-XOR-Flaeche; Zelle nur in einem Lauf = ihr ganzer Beitrag (+ neu / - weg)."""
+    if a is None: return float(n[0])
+    if n is None: return -float(a[0])
+    d = float(n[5] - a[5])
+    for s_, l_ in ((1, 2), (3, 4)):
+        if a[l_] > 0 and n[l_] > 0: d += (n[s_] / n[l_] - a[s_] / a[l_]) * min(a[l_], n[l_])
+        else: d += float(n[s_] - a[s_])
+    return d
 
 
 def _gitter(keys):
@@ -46,17 +59,18 @@ def _gitter(keys):
 
 
 def delta_karte(alt, neu):
-    """Gepaarte Zell-Deltas neu - alt (gesamt) + Kastensumme; Rueckgabe dict mit Gitter."""
+    """Gepaarte Zell-Deltas (zell_delta) + Kastensumme; Rueckgabe dict mit Gitter."""
     from scipy import ndimage as ndi
     keys = set(alt) | set(neu); K, lo, shape = _gitter(keys)
-    D = np.zeros(shape); NF = np.zeros(shape); L = np.zeros(shape)
+    D = np.zeros(shape); NF = np.zeros(shape); L = np.zeros(shape); E = np.zeros(shape, bool)
     for k in keys:
         a = alt.get(k); n = neu.get(k); p = tuple((np.array(k) - lo).tolist())
-        D[p] = (n[0] if n is not None else 0.0) - (a[0] if a is not None else 0.0)
-        NF[p] = max(n[5] if n is not None else 0, a[5] if a is not None else 0); L[p] = max(n[4] if n is not None else 0, a[4] if a is not None else 0)
+        D[p] = zell_delta(a, n)
+        E[p] = True; NF[p] = max(n[6] if n is not None else 0, a[6] if a is not None else 0)
+        L[p] = max((n[2] + n[4]) if n is not None else 0, (a[2] + a[4]) if a is not None else 0)
     w = 2 * NACHBAR + 1
     S = ndi.uniform_filter(D, size=w, mode="constant") * w ** 3
-    return dict(D=D, S=S, NF=NF, L=L, lo=lo)
+    return dict(D=D, S=S, NF=NF, L=L, E=E, lo=lo)
 
 
 def flecken(dk, vox, zelle_m2, fleck_m2, vorzeichen=1, art="rest_rueckschritt"):
@@ -64,7 +78,7 @@ def flecken(dk, vox, zelle_m2, fleck_m2, vorzeichen=1, art="rest_rueckschritt"):
     (Abstand <= NACHBAR Zellen); Fleck ab vorzeichen x Delta >= fleck_m2."""
     from scipy import ndimage as ndi
     D, S, NF, L, lo = dk["D"], dk["S"] * vorzeichen, dk["NF"], dk["L"], dk["lo"]
-    lab, n = ndi.label(S > zelle_m2, structure=np.ones((3, 3, 3)))
+    lab, n = ndi.label((S > zelle_m2) & dk["E"], structure=np.ones((3, 3, 3)))   # nur Zellen mit Messung (leere Luft zaehlt nicht)
     if n == 0: return []
     dist, (ii, jj, kk) = ndi.distance_transform_edt(lab == 0, return_indices=True)
     zu = np.where(dist <= NACHBAR * math.sqrt(3) + 1e-6, lab[ii, jj, kk], 0)
@@ -113,9 +127,9 @@ def vergleich(alt_e, neu_e, band=None):
     dk = delta_karte(A, N)
     fl = flecken(dk, va, band["zelle_m2"], band["fleck_m2"], 1)
     bs = flecken(dk, va, band["zelle_m2"], band["fleck_m2"], -1, art="rest_besser")
-    sa = float(sum(v[0] for v in A.values())); sn = float(sum(v[0] for v in N.values())); ds = sn - sa
+    sa = float(sum(v[0] for v in A.values())); sn = float(sum(v[0] for v in N.values())); ds = float(dk["D"][dk["E"]].sum())   # gepaarte Summe
     urteil = "schlechter" if (fl or ds > band["summe_m2"]) else ("besser" if (bs and ds < -band["summe_m2"]) else "gleich")
-    text = (f"Restkarte {sa:.1f} -> {sn:.1f} m2 (Delta {ds:+.1f}, Band {band['summe_m2']:.1f}); {len(fl)} Rueckschritt-Flecken "
+    text = (f"Restkarte {sa:.1f} -> {sn:.1f} m2, gepaart Delta {ds:+.1f} m2 (Band {band['summe_m2']:.1f}); {len(fl)} Rueckschritt-Flecken "
             f"({sum(f['delta_m2'] for f in fl):.1f} m2, Schwere {sum(f['schwere'] for f in fl):.2f}), {len(bs)} besser-Flecken; Urteil {urteil}" + ("; " + "; ".join(hinweis) if hinweis else ""))
     return dict(urteil=urteil, text=text, summe_alt_m2=round(sa, 3), summe_neu_m2=round(sn, 3), delta_summe_m2=round(ds, 3), band=band, fotosatz=dict(fs, nur_alt=fs["nur_alt"][:20], nur_neu=fs["nur_neu"][:20]),
                 flecken=fl, besser=bs, schwere_summe=round(sum(f["schwere"] for f in fl), 3), hinweis=hinweis)
@@ -131,7 +145,7 @@ def band_messen(paare, vox_pruef=True):
     zmax = smax = 0.0; einzel = []
     for a, b in paare:
         va, A, _ = lade(a); vb, B, _ = lade(b)
-        dk = delta_karte(A, B); z = float(np.abs(dk["S"]).max()); s = abs(sum(v[0] for v in B.values()) - sum(v[0] for v in A.values()))
+        dk = delta_karte(A, B); z = float(np.abs(dk["S"][dk["E"]]).max()); s = abs(float(dk["D"][dk["E"]].sum()))
         zmax = max(zmax, z); smax = max(smax, s); einzel.append(dict(zelle_m2=round(z, 3), summe_m2=round(s, 3)))
     return dict(zelle_m2=round(zmax * BAND_FAKTOR, 3), fleck_m2=round(zmax * BAND_FAKTOR, 3), summe_m2=round(smax * BAND_FAKTOR, 3), faktor=BAND_FAKTOR, paare=einzel,
                 herleitung="max ueber gleichwertige Laufpaare (Nullkontrolle) x BAND_FAKTOR; Fleck-Schwelle = Zellschwelle (ein Rauschfleck ist hoechstens eine Kastensumme)")

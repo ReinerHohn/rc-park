@@ -24,8 +24,8 @@ rng = np.random.default_rng(7)
 
 def lauf(zellen, fotos=("a", "b", "c", "d"), befunde=None, hash_="h"):
     """zellen: {(i,j,k): gesamt_m2} -> abweichungen.json-dict mit Restkarte (Anteile fehlt/zuviel/umriss 50/30/20)."""
-    Z = [[i, j, k, round(0.5 * v, 6), round(0.3 * v, 6), round(0.2 * v, 6), 1.0, 20] for (i, j, k), v in sorted(zellen.items())]
-    return dict(restkarte=dict(vox_m=VOX, spalten=["i", "j", "k", "fehlt_m2", "zuviel_m2", "umriss_m2", "laenge_m", "n_fotos"], zellen=Z),
+    Z = [[i, j, k, round(0.5 * v, 6), 10.0, round(0.3 * v, 6), 10.0, round(0.2 * v, 6), 20] for (i, j, k), v in sorted(zellen.items())]
+    return dict(restkarte=dict(vox_m=VOX, spalten=["i", "j", "k", "fehlt_m2", "fehlt_len_m", "zuviel_m2", "zuviel_len_m", "umriss_m2", "n_fotos"], zellen=Z),
                 rest_je_foto={f: dict(rest_m=0.3, kam_hash=hash_) for f in fotos}, befunde=befunde or [])
 
 
@@ -106,13 +106,17 @@ try:
     ber = set()
     P = np.array([[10.1, 0.1, 0.1], [10.2, 0.2, 0.2], [11.0, 0.1, 0.1], [np.nan, 0, 0]], np.float32)
     AF.restkarte_beitrag(P, np.array([1.0, 2.0, 4.0, 9.0]), 0, laenge_m=np.array([0.1, 0.1, 0.1, 0.1]), beruehrt=ber)
-    AF.restkarte_beitrag(P[:1], np.array([0.5]), 2, beruehrt=ber)
-    for key in ber: AF.RESTKARTE[key][4] += 1
+    AF.restkarte_beitrag(P[:1], np.array([0.5]), 4, beruehrt=ber)
+    for key in ber: AF.RESTKARTE[key][5] += 1
     z0 = AF.RESTKARTE.get((0, 0, 0)); z1 = AF.RESTKARTE.get((1, 0, 0))
-    pruef(z0 is not None and abs(z0[0] - 3.0) < 1e-9 and abs(z0[2] - 0.5) < 1e-9 and abs(z0[3] - 0.2) < 1e-9 and z0[4] == 1 and z1 is not None and abs(z1[0] - 4.0) < 1e-9
-          and len(AF.RESTKARTE) == 2, f"Finder restkarte_beitrag: Rahmenversatz abgezogen, je Zelle summiert, NaN verworfen, n_fotos 1 je Foto ({AF.RESTKARTE})")
+    pruef(z0 is not None and abs(z0[0] - 3.0) < 1e-9 and abs(z0[1] - 0.2) < 1e-9 and abs(z0[4] - 0.5) < 1e-9 and z0[5] == 1 and z1 is not None and abs(z1[0] - 4.0) < 1e-9
+          and len(AF.RESTKARTE) == 2, f"Finder restkarte_beitrag: Rahmenversatz abgezogen, je Zelle summiert (Laenge in Folgespalte), NaN verworfen, n_fotos 1 je Foto ({AF.RESTKARTE})")
     out = AF.restkarte_ausgabe(); va, Z, _ = RV.lade(dict(restkarte=out))
-    pruef(va == AF.REST_VOX_M and abs(out["summe_m2"] - 7.5) < 1e-9 and (0, 0, 0) in Z, f"Finder-Ausgabe liest restkarte_vergleich ({out['summe_m2']} m2)")
+    pruef(va == AF.REST_VOX_M and abs(out["summe"]["fehlt_m2"] - 7.0) < 1e-9 and abs(out["mittel_m"]["fehlt"] - 7.0 / 0.3) < 1e-3 and (0, 0, 0) in Z,
+          f"Finder-Ausgabe (Summen, mittlere Abweichung) liest restkarte_vergleich ({out['summe']}, {out['mittel_m']})")
+    # INTENSIV: gleiche mittlere Abweichung, nur mehr Kantenpixel -> kein Rueckschritt; gleiche Pixel, groessere Abweichung -> Rueckschritt
+    a_ = np.array([3.0, 1.0, 10.0, 2.0, 10.0, 0.0, 5]); n1 = np.array([6.0, 2.0, 20.0, 4.0, 20.0, 0.0, 5]); n2 = np.array([4.5, 2.5, 10.0, 2.0, 10.0, 0.0, 5])
+    pruef(abs(RV.zell_delta(a_, n1)) < 1e-9 and abs(RV.zell_delta(a_, n2) - 1.5) < 1e-9, "zell_delta intensiv: doppelte Kantenlaenge bei gleicher Abweichung = 0, groessere Abweichung = +1,5")
     AF.RESTKARTE.clear(); AF.REST_VERSATZ[:] = 0
 except (ImportError, AttributeError) as ex:
     pruef(False, f"abweichungsfinder ohne Restkarte ({ex!r})")
