@@ -4550,6 +4550,30 @@
    "wert": 0.01,
    "beleg": "09.12.2026 G3: Feinraster 1 cm = Raster des feinen Wandbilds (fassade_fein zelle 0,01); grob 5 cm / Tiefe 10 cm (Rechengroesse)",
    "wirkung": "Aufloesung der Uhr-Mitte (u, z, w)"
+  },
+  "tools/erfindung_tor.py:STIMME_M": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "= aenderung_foto_tor.STIMME_M = abweichungsfinder.TOL_M (Kantentoleranz des Finder-Lineals, Register dort); gleiche Abstimmung wie Aenderungs-/Bestenlisten-Tor, kein eigener Wert",
+   "wirkung": "ein Foto stimmt fuer/gegen die gebaute ANNAHME-Variante erst ab 0,2 m Laengendifferenz im Prisma; keine Wirkung auf die Gestalt (Tor)"
+  },
+  "tools/erfindung_tor.py:RAND_M": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "= abweichungsfinder.BUENDEL_M (Voxelkante des Finders, 3D-Identitaetsradius): Kanten an der Prismenflaeche liegen im selben Voxel wie die Flaeche",
+   "wirkung": "Zaehlraum = ANNAHME-Prisma + 0,4 m; keine Wirkung auf die Gestalt (Tor)"
+  },
+  "tools/bauteile.py:UMGANG_PFEILER_W": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "= Tiefe der Umgang-Pfosten in bauteile.umgang (Kasten w -0,3..vor, Querschnitt ANNAHME seit 16.11.); Fotos von aussen sehen an der Ecke nur die Frontschicht",
+   "wirkung": "Eckpfeiler einer MIT Fotobeleg geschlossenen Umgang-Ecke ist 0,3 m tief; der Gang dahinter bleibt offen (TOR132 Nachbesserung)"
+  },
+  "tools/bauteile.py:ECKBELEG_LAGE_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Lagegleichheit Messung/Bauplan: Ecken aus ecken_gesetzt (Wandversatz 1-cm-Stufen) - 5 cm deutlich unter der Pfeilertiefe 0,3 m, ueber Rundungsrauschen",
+   "wirkung": "audit/umgang_eckbeleg.json gilt nur, wenn ihre Ecken auf 5 cm zum Bauplan passen; sonst veraltet -> ignoriert, Eckfelder offen (laut)"
   }
  },
  "weitere": [

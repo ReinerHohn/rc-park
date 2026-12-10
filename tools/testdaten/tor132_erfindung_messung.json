@@ -1,0 +1,350 @@
+{
+ "quelle": "Lauf kurz_20261209_213122: STL repo/modelle/stl/schwabentor-1122_1-87.stl, erfindung_tor pruefen mit Register (Stufe-3-Eckmauern nachgetragen, Kontrollen, umgang_annahmen_registrieren) -> /media/oem/rcdaten/tmp/tor132_ecken/tor_vorher/erfindung_tor.json (09.12.2026)",
+ "belege_213122": [
+  {
+   "seite": "wand",
+   "element": "Tordurchfahrt Fassade f00 (spitz, automatisch erkannt)",
+   "quelle": "OWLv2-Bogenkasten als Suchfenster (fassade_parsing.py) -> Ebenen-Sweep ueber die Fotos (fassade_tiefe.py: Durchblick = Fotos in der Wandtiefe nicht deckungsgleich) -> Formfamilie eingepasst (tools/oeffnungen_bogen.py), Fotos eigen__IMG_20261106_113130, eigen__IMG_20261106_113142, eigen__IMG_20261106_113141",
+   "hinweis": "ERKENNUNG, am Bild oeffnungen_<id>.jpg pruefen; ANNAHME: Durchfahrt - Querschnitt dieser Seite gilt bis zur Gebaeudemitte (5.84 m), Gegenseite f01 schneidet ihren eigenen; ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil, Gewoelbe nicht gemessen; ANNAHME: Tiefe 0.6 m, bis durchfahrt_pruefen den Torweg belegt; ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil; Innen: Kasten u -1.96..+2.44 bis Decke 7.31, Bogen nur an den Stirnen (0.75 / 0.75 m) - dichte Wolke; Stirnbogen hinten von f01 selbst; Fase aus Aussenkante (aussenmass b 5.21 s 7.13, Fotokanten) auf lichte Oeffnung in Tiefe 0.37 m (Parallaxe der Innenkante); ANNAHME: gerade Fase statt Stufe/Profil; Tiefe ab gesetzter Wand -0.41 m"
+  },
+  {
+   "seite": "wand",
+   "element": "Umgang unter der Traufe (offener Laufgang, Pfosten je Seite [4, 4, 4, 4])",
+   "quelle": "Kettenstufe bauplan: tools/umgang_aus_fotos.py (19 Fotos, Zone aus Bildkanten, Pfosten gezaehlt) -> bauteile.umgang",
+   "hinweis": "Ruecksprung 1.17/1.20/0.55/1.14 m / Decke 37.95/38.07/37.58/37.82 aus traufband_kanten (-y: keine eindeutige Rueckwand-Kante (w <= -0.55, z 36.07..38.22); +x: Rueckwand w -1.20 bis z 38.07 (35 Kameras, sw 0.032); +y: keine eindeutige Rueckwand-Kante (w <= -0.55, z 36.07..38.22); +y: ANNAHME Mindesttiefe 0.55 auf der eigenen Sichtgeraden z = 36.10 -2.69 w (2 Kanten w -0.40..-0.35 z 37.04..37.17, Tiefe entlang der Geraden nicht trennbar) -> Decke 37.58; Fotoauftrag: erhoehte Blicke auf diese Wand; -x: Rueckwand w -1.14 bis z 37.82 (29 Kameras, sw 0.05); ohne eigene Kante und ohne eigene Sichtgerade: ANNAHME Median 2 Waende tiefe 1.17 / decke 37.95 (Spanne tiefe 1.14..1.20)); ANNAHME: Eckfeld Mauer an Ecke 0,1,2,3 (Tiefe einer Nachbarwand nicht selbst gemessen, kein Durchschnitt in die Nachbarwand), Schwelle/Raehm 0.25/0.29/0.45/0.27 m, Pfosten 0,24 m (ANNAHME); f00: 4 Pfosten, innen u [-2.0, 2.03] (6 Fotos); f01: 4 Pfosten, innen u [-2.04, 1.97] (3 Fotos); f02: 4 Pfosten, innen u [-2.0, 1.46] (3 Fotos); Querschnitte Pfosten 0,24 m, Schwelle/Raehm 0,25 m; Pfostenzahl je Kante aus den Fotos DIESER Wand (pfosten_kanten); pfosten_je_seite = Mehrheit nur Anzeige/Fallback; ANNAHME: Wand f03 ohne eigene Pfostenzaehlung -> Mehrheit der Waende (4); Oberkante bis unter die Traufe 37.62 (turm_massliste umgang_oben; Zeilenkante z1 36.97 = Kopfband/Riegel); Riegel/Raehm aus traufband_kanten: -y (52 Kameras): Schwelle 0.25 ANNAHME (keine Kante), Raehm keiner - keine Fotokante 37.12..37.55, offen bis 37.62; +x (43 Kameras): Schwelle bis 36.29 (39 Kameras), Raehm keiner - keine Fotokante 37.12..37.55, offen bis 37.62; +y (29 Kameras): Schwelle bis 36.45 (21 Kameras), Raehm keiner - keine Fotokante 37.12..37.55, offen bis 37.62; -x (61 Kameras): Schwelle bis 36.27 (36 Kameras), Raehm keiner - keine Fotokante 37.12..37.55, offen bis 37.62; Ecken auf gesetzte Wandlage verschoben (Kanten -0.45, -0.41, +0.00, -0.24 m, bauteile.ecken_gesetzt)"
+  }
+ ],
+ "eintraege_vorher": [
+  {
+   "element": "Umgang Eckfeld Ecke 0 (Stufe 3: Mauer)",
+   "art": "voll",
+   "zweig": "ANNAHME: Eckfeld Mauer (Tiefe einer Nachbarwand nicht selbst gemessen) - b9e11e58c",
+   "urteil_lauf": "rot",
+   "grund_lauf": "unentschieden: 2 Fotos dafuer, 1 dagegen von 3 sehenden (Beleg braucht >= 3 und 67%)",
+   "n_gesehen": 3,
+   "fotos": [
+    {
+     "nr": "online2_orig__od_04",
+     "fuer_m": 0.96,
+     "gegen_m": 0.514
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153847_usb0",
+     "fuer_m": 0.351,
+     "gegen_m": 0.702
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153836_usb0",
+     "fuer_m": 1.041,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Eckfeld Ecke 1 (Stufe 3: Mauer)",
+   "art": "voll",
+   "zweig": "ANNAHME: Eckfeld Mauer (Tiefe einer Nachbarwand nicht selbst gemessen) - b9e11e58c",
+   "urteil_lauf": "rot",
+   "grund_lauf": "unentschieden: 2 Fotos dafuer, 0 dagegen von 3 sehenden (Beleg braucht >= 3 und 67%)",
+   "n_gesehen": 3,
+   "fotos": [
+    {
+     "nr": "eigen__eigen__IMG_20261123_153913_usb0",
+     "fuer_m": 0.355,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153847_usb0",
+     "fuer_m": 1.104,
+     "gegen_m": 0.265
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153836_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Eckfeld Ecke 2 (Stufe 3: Mauer)",
+   "art": "voll",
+   "zweig": "ANNAHME: Eckfeld Mauer (Tiefe einer Nachbarwand nicht selbst gemessen) - b9e11e58c",
+   "urteil_lauf": "rot",
+   "grund_lauf": "unentschieden: 2 Fotos dafuer, 0 dagegen von 12 sehenden (Beleg braucht >= 3 und 67%)",
+   "n_gesehen": 12,
+   "fotos": [
+    {
+     "nr": "eigen__IMG_20261106_113017",
+     "fuer_m": 0.0,
+     "gegen_m": 0.034
+    },
+    {
+     "nr": "eigen__IMG_20261106_113019",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113029",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113015",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.842,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114011",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.761,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114037",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114003",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153419_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114010",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Eckfeld Ecke 3 (Stufe 3: Mauer)",
+   "art": "voll",
+   "zweig": "ANNAHME: Eckfeld Mauer (Tiefe einer Nachbarwand nicht selbst gemessen) - b9e11e58c",
+   "urteil_lauf": "rot",
+   "grund_lauf": "unentschieden: 2 Fotos dafuer, 0 dagegen von 7 sehenden (Beleg braucht >= 3 und 67%)",
+   "n_gesehen": 7,
+   "fotos": [
+    {
+     "nr": "commons_orig2__054",
+     "fuer_m": 0.178,
+     "gegen_m": 0.215
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.637,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.637,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114037",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114003",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153419_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "KONTROLLE Schwelle +x",
+   "art": "voll",
+   "zweig": "Kontrolle: Teil mit eigener Fotokante (soll belegt sein)",
+   "urteil_lauf": "rot",
+   "grund_lauf": "unentschieden: 0 Fotos dafuer, 0 dagegen von 8 sehenden (Beleg braucht >= 3 und 67%)",
+   "n_gesehen": 8,
+   "fotos": [
+    {
+     "nr": "commons_orig2__051",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113029",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "commons_orig2__050",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__video_frames_VID20261123154247__vf_004",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113441",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__video_frames_VID20261123154247__vf_006",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__video_frames_VID20261123154247__vf_005",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114101",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "KONTROLLE Laufgang -x",
+   "art": "leer",
+   "zweig": "Kontrolle: Teil mit eigener Fotokante (soll belegt sein)",
+   "urteil_lauf": "rot",
+   "grund_lauf": "ungesehen: nur 2 Fotos sehen den Raum (< 3) - kein Fotobeleg",
+   "n_gesehen": 2,
+   "fotos": [
+    {
+     "nr": "commons_orig2__054",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.852
+    }
+   ]
+  },
+  {
+   "element": "Umgang Eckfeld Ecke 0 (-x/-y)",
+   "art": "leer",
+   "zweig": "Eckfeld offen, Tiefe -y nicht selbst gemessen (ANNAHME)",
+   "urteil_lauf": "rot",
+   "grund_lauf": "ungesehen: nur 0 Fotos sehen den Raum (< 3) - kein Fotobeleg",
+   "n_gesehen": 0,
+   "fotos": []
+  },
+  {
+   "element": "Umgang Eckfeld Ecke 1 (-y/+x)",
+   "art": "leer",
+   "zweig": "Eckfeld offen, Tiefe -y nicht selbst gemessen (ANNAHME)",
+   "urteil_lauf": "rot",
+   "grund_lauf": "ungesehen: nur 0 Fotos sehen den Raum (< 3) - kein Fotobeleg",
+   "n_gesehen": 0,
+   "fotos": []
+  },
+  {
+   "element": "Umgang Eckfeld Ecke 2 (+x/+y)",
+   "art": "leer",
+   "zweig": "Eckfeld offen, Tiefe +y nicht selbst gemessen (ANNAHME)",
+   "urteil_lauf": "rot",
+   "grund_lauf": "ungesehen: nur 0 Fotos sehen den Raum (< 3) - kein Fotobeleg",
+   "n_gesehen": 0,
+   "fotos": []
+  },
+  {
+   "element": "Umgang Eckfeld Ecke 3 (+y/-x)",
+   "art": "leer",
+   "zweig": "Eckfeld offen, Tiefe +y nicht selbst gemessen (ANNAHME)",
+   "urteil_lauf": "rot",
+   "grund_lauf": "ungesehen: nur 0 Fotos sehen den Raum (< 3) - kein Fotobeleg",
+   "n_gesehen": 0,
+   "fotos": []
+  },
+  {
+   "element": "Umgang Laufgang -y",
+   "art": "leer",
+   "zweig": "Ruecksprung 1.17 m ohne eigene Rueckwand-Fotokante (ANNAHME)",
+   "urteil_lauf": "belegt",
+   "grund_lauf": "4 Fotos belegen die gebaute Variante (67% der Stimmen)",
+   "n_gesehen": 6,
+   "fotos": [
+    {
+     "nr": "eigen__eigen__IMG_20261123_153903_6e00cc88",
+     "fuer_m": 1.561,
+     "gegen_m": 0.99
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153901_usb0",
+     "fuer_m": 0.974,
+     "gegen_m": 0.165
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153913_usb0",
+     "fuer_m": 0.727,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153847_usb0",
+     "fuer_m": 0.225,
+     "gegen_m": 0.634
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153836_usb0",
+     "fuer_m": 4.871,
+     "gegen_m": 2.758
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153915_usb0",
+     "fuer_m": 0.744,
+     "gegen_m": 3.049
+    }
+   ]
+  },
+  {
+   "element": "Umgang Laufgang +y",
+   "art": "leer",
+   "zweig": "Ruecksprung 0.55 m ohne eigene Rueckwand-Fotokante (ANNAHME)",
+   "urteil_lauf": "rot",
+   "grund_lauf": "ungesehen: nur 2 Fotos sehen den Raum (< 3) - kein Fotobeleg",
+   "n_gesehen": 2,
+   "fotos": [
+    {
+     "nr": "commons_orig2__054",
+     "fuer_m": 0.469,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.208
+    }
+   ]
+  }
+ ]
+}

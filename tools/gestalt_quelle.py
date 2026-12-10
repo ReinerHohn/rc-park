@@ -66,6 +66,7 @@ DRUCK_VORGAENGE = ("bauteile.aushoehlen", "bauteile.entlueften", "Generator (dec
 _NICHT = {}   # schritt -> [eintraege]
 _VETO = {}    # schritt -> [eintraege]
 _AKTIV = []   # Stapel der laufenden Schritte (Dekorator)
+_ANNAHME = {} # schritt -> [eintraege] (09.12.2026 TOR132: ANNAHME-REGISTER, s. annahme())
 
 
 def _sid(*teile):
@@ -130,15 +131,46 @@ def veto(element, art, wert_m, grenze_m, quelle, seite=None, text="", kennung=No
     return e
 
 
+def annahme(element, zweig, kaesten=None, art="voll", volumen_m3=None, flaeche_m2=None, beleg_fotos=None, kennung=None, schritt=None):
+    """ANNAHME-REGISTER (09.12.2026 TOR132 Umgang-Ecken, Nutzer "so etwas darf nicht nochmal passieren"): jeder Geometrie-Zweig, der Gestalt aus einem
+    ANNAHME-Rueckfall baut (kein Fotomass, Standardwert, Median anderer Waende, "bleibt Mauer"), traegt hier EINE Zeile ein - die ANNAHME steht sonst nur als
+    Text im Beleg (bauteile.py ~125 Stellen, Kettenlog zeigt 3) und kein Foto-Tor sieht sie. Die Zeile nennt WO (kaesten) und WAS (art):
+      kaesten: Liste Prismen dict(xy=[[x, y], ...] Umriss im Modellrahmen m, z=[z0, z1]) - der Raum, dessen Fuellung die ANNAHME entschieden hat;
+      art 'voll' = dort steht durch die ANNAHME Material (Mauer, Kasten), 'leer' = dort ist durch die ANNAHME eine Oeffnung, 'mass' = nur ein Mass (keine Gegenvariante).
+    Das Tor tools/erfindung_tor.py rendert je Eintrag Modell MIT und OHNE diesen Raum (Gegenvariante) in >= MIN_FOTOS Fotos und verlangt, dass die Fotos die
+    gebaute Variante belegen; sonst ROT "Erfindung ohne Fotobeleg". -> Eintrag."""
+    e = dict(element=str(element)[:200], zweig=str(zweig)[:300], art=art, kaesten=kaesten or [], schritt=schritt or _schritt())
+    if volumen_m3 is not None: e["volumen_m3"] = round(float(volumen_m3), 4)
+    if flaeche_m2 is not None: e["flaeche_m2"] = round(float(flaeche_m2), 4)
+    if beleg_fotos is not None: e["beleg_fotos"] = int(beleg_fotos)
+    e["kennung"] = str(kennung or "annahme@%s:%s" % (e["element"][:40], _sid(e["element"], e["zweig"], e["kaesten"])))[:200]
+    _ANNAHME.setdefault(e["schritt"], []).append(e)
+    return e
+
+
+def annahmen_aus_belegen(belege):
+    """Register-Zeilen aus BELEG-TEXTEN (Laeufe vor dem Register, Bausteine ohne eigenen annahme()-Aufruf): jeder Beleg mit 'ANNAHME' in hinweis/quelle/
+    element ergibt je ANNAHME-Satz eine Zeile art 'text' OHNE Kasten - das Tor meldet sie als 'nicht pruefbar (kein Ort)', nie als belegt."""
+    import re
+    out = []
+    for b in belege or []:
+        if not isinstance(b, dict): continue
+        t = " ".join(str(b.get(k) or "") for k in ("element", "quelle", "hinweis"))
+        for m in re.finditer(r"ANNAHME[^;()]{0,160}", t):
+            out.append(dict(element=str(b.get("element") or "?")[:200], zweig=m.group(0).strip()[:200], art="text", kaesten=[], schritt="beleg_text",
+                            seite=b.get("seite"), kennung="annahme@%s:%s" % (str(b.get("element") or "?")[:40], _sid(b.get("element"), m.group(0)))))
+    return out
+
+
 def zuruecksetzen():
     """Register leeren (Tests, die mehrere Bauten in einem Prozess rechnen)."""
-    _NICHT.clear(); _VETO.clear()
+    _NICHT.clear(); _VETO.clear(); _ANNAHME.clear()
 
 
 def schreiben(od, schritt=None):
     """audit/nicht_gebaut.json und audit/quellen_veto.json schreiben (Eintraege der genannten bzw. aller Schritte ersetzen die gleichnamigen in der Datei)."""
     A = os.path.join(od, "audit"); os.makedirs(A, exist_ok=True)
-    for name, Q in (("nicht_gebaut.json", _NICHT), ("quellen_veto.json", _VETO)):
+    for name, Q in (("nicht_gebaut.json", _NICHT), ("quellen_veto.json", _VETO), ("annahme_register.json", _ANNAHME)):
         p = os.path.join(A, name)
         try: D = json.load(open(p))
         except Exception: D = {}
@@ -153,7 +185,7 @@ def schreiben(od, schritt=None):
 @contextlib.contextmanager
 def im_schritt(schritt, od=None):
     """Kontext fuer Bausteine, die nicht per Dekorator laufen (z. B. Grundkoerper dach_bauen.gebaeude_aus_lod2): Eintraege laufen unter 'schritt', am Ende geschrieben."""
-    _AKTIV.append(schritt); _NICHT.setdefault(schritt, []); _VETO.setdefault(schritt, [])   # sammelt je Prozess (ein Generatorlauf), Datei je Schritt ersetzt
+    _AKTIV.append(schritt); _NICHT.setdefault(schritt, []); _VETO.setdefault(schritt, []); _ANNAHME.setdefault(schritt, [])   # sammelt je Prozess (ein Generatorlauf), Datei je Schritt ersetzt
     try: yield
     finally:
         _AKTIV.pop()
@@ -220,7 +252,7 @@ def gestalt_pflicht(schritt):
     def deko(f):
         @functools.wraps(f)
         def w(koerper, *args, **kw):
-            _AKTIV.append(schritt); _NICHT.setdefault(schritt, []); _VETO.setdefault(schritt, [])
+            _AKTIV.append(schritt); _NICHT.setdefault(schritt, []); _VETO.setdefault(schritt, []); _ANNAHME[schritt] = []   # je Lauf des Schritts neu
             try: erg = f(koerper, *args, **kw)
             finally: _AKTIV.pop()
             od = _od_aus(args, kw)
