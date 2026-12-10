@@ -1,4 +1,4 @@
-# Werkzeuge: test (565)
+# Werkzeuge: test (569)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -115,8 +115,10 @@
 - `tools/test_element_einpassen.py` [seg] test_element_einpassen.py - S9 Beweis 1 (synthetisch, Wahrheit bekannt, VOR dem Kaufhaus gelaufen): Rund-, Stich-, Spitzbogen verschiedener Masse (je andere Breite/Hoehe/Lage) + Kl
 - `tools/test_endmodell_tor.py` [gen] Test ENDMODELL-TOR + QUELLEN-WAECHTER (28.11.2026, Audit: Wolkenscheiben-Dach/Wolken-kasten0 liefen an allen Foto-Toren vorbei). Verwandt: tools/test_bestand_tor.py (gleiches Muste
 - `tools/test_endmodell_verwaist.py` [-] Test VERWAISTE BESTANDSZONEN im Endmodell-Tor (06.12.2026, Lauf main1206a: TOR63 fenster_f03_u11_z228-242 und TOR60 balkenkopf_f03_z220-224 RUECKSCHRITT gegen Bestand - beide Zonen
+- `tools/test_endmodell_zone_teile.py` [-] test_endmodell_zone_teile.py - Zone eines Elements aus der LAGE SEINER TEILE statt ganzer Wandbreite (Planschritt G5, 09.12.2026), < 2 s, CPU. Befund (Kurzkette kurz_20261209_21312
 - `tools/test_endmodell_zone_u.py` [-] test_endmodell_zone_u.py - endmodell_tor misst die ZONE DES ELEMENTS, nicht das ganze Wandband (TOR88, 05.12.2026). Befund (Schwabentor, Kette auto12050603): Element 'Fenster Fassa
 - `tools/test_entscheidungen.py` [-] Test tools/entscheidungen.py + tools/entscheidungen.json (30.11.2026, Irrfahrt-Bericht 2 C; synthetisch, < 2 s). A Register vollstaendig: massstab (k 0,9697 +- 0,0093, Laser 0,9692
+- `tools/test_erfindung_tor.py` [gen] test_erfindung_tor.py - Tor "Erfindung ohne Fotobeleg" + ANNAHME-Register (09.12.2026, TOR132 Nachbesserung: Umgang-Eckmauer aus ANNAHME, kein Tor rot). Ohne GPU/Render: (A) Abstim
 - `tools/test_familien_ausreisser.py` [-] test_familien_ausreisser.py - Praezision je Zone nur ueber Fotos MIT Modellkante + Familien-Ausreisser-Tor (tools/versuche/dreiervergleich_1128/dreiervergleich.py, 29.11.2026), < 2
 - `tools/test_farbdatei.py` [-] test_farbdatei.py - gesamtkette.farbdatei: Farbdatei zur Punktdatei, auch fuer die vereinte Wolke (27.11.2026). Vorfall: wf_ = W.replace("punkte_modell_", "punkte_farben_") traf pu
 - `tools/test_farbteile_neigung.py` [gen] test_farbteile_neigung.py - Schnelltest fuer tools/druck_farbteile.py: Plattentiefe folgt der OERTLICHEN Wand (18.11.2026). Synthetisch: Quader 12 x 8 x 10 m, um 2 Grad gegen die M
@@ -262,6 +264,7 @@
 - `tools/test_ketten_probelauf_sperre.py` [-] test_ketten_probelauf_sperre.py - PROBELAUF ENTKOPPELT von der MERGE-SPERRE (25.11.2026: ketten_probelauf.sh brach bei aktiver Sperre mit Exit 4 ab -> die Probelaeufe fuer Probe 33
 - `tools/test_klassen_cache.py` [-] test_klassen_cache.py - ortsteine.klassen mit Plattencache (05.12.2026, LZ1: schlitze/ortsteine rechnen dieselben Orthos doppelt): Treffer bitgleich zum frischen Rechnen, verschied
 - `tools/test_kneif_flut.py` [gen] Test (01.12.2026, Befund KET48): KNEIFKANTEN-FLUT bricht LAUT und SOFORT ab, statt den Rechner einzufrieren; kleine Faelle bleiben bitgleich. Anlass: Kurzkette 1201p, mindestwand (
+- `tools/test_kneif_obergrenze.py` [gen] test_kneif_obergrenze.py - kneifkanten_schliessen hat eine ABSOLUTE Klotz-Obergrenze und meldet, was es deshalb offen laesst (10.12.2026). Sekunden, < 300 MB, ohne GPU. Anlass: Bef
 - `tools/test_koerper_schleife.py` [gen] test_koerper_schleife.py - fester Test ohne GPU fuer tools/wolke_rest.py (Grobformen, Nachbar-Abtrennung), bauteile.wolkenrest_koerper und tools/koerper_schleife.py (21.11.2026).
 - `tools/test_konsens_urteil.py` [-] Test der Konsens-Annahme (global_mapper_konsens.urteil, 19.11.2026): gutes Modell traegt; duennes Rueckgrat / wenig Bilder / kein Clip -> Gruende + Ursache + Abhilfe.
 - `tools/test_konsolen_konsistenz.py` [-] test_konsolen_konsistenz.py [--alt] - synthetischer Test (25.11.2026, Kettenlauf 1122zf: Galerie mit 7 statt 6 Konsolen, zwei nur 0,48 m auseinander bei u -0,90 / -0,42; die Fotos 
@@ -331,6 +334,7 @@
 - `tools/test_nanmedian_gpu.py` [seg] test_nanmedian_gpu.py - tools/nanmedian_gpu.py gegen np.nanmedian(axis=0): Gleichheit inkl. NaN-Orte, OOM-Halbierung, Schalter, Rueckfall (05.12.2026). Aufruf: tools/py tools/test_
 - `tools/test_neben_details.py` [seg] test_neben_details.py - synthetische Pruefung von tools/neben_details.py (Detailansicht je Bauteil, 22.11.2026). Kein echtes Objekt, Sekunden. 1. Kamerawahl front: von vier Kameras
 - `tools/test_netz_fotos_holen.py` [-] Test netz_fotos_holen (19.11.2026): Suchbegriffe aus objekt.json, Zwischenspeicher je Quelle (frisch = uebersprungen), Trockenlauf ohne Netz.
+- `tools/test_netz_relief_fotobeleg.py` [-] test_netz_relief_fotobeleg.py - TOR78 Klasse A (09.12.2026, quellen_waechter Lauf kurz_20261209_142513: 7x 'Relief Fassade wXX (Fassaden-Kette)' mit Gestalt-Quelle 'Netz der dichte
 - `tools/test_nische_annahme.py` [seg] test_nische_annahme.py - fester synthetischer Test (24.11.2026, WEG_HAND_ZU_KETTE Punkt 2: Blendnischen der Nordfenster fehlten), < 60 s (unter Last mehr), nur CPU. Verwandt: tools
 - `tools/test_nische_enthalten.py` [-] test_nische_enthalten.py - nischen_fenster._eintrag: eine Nische wird nur gebaut, wenn das GEMESSENE Fenster in ihr liegt und ihre Form (bei geprueften Einzelfotos) aus >= MIN_FOTO
 - `tools/test_nische_geschwister_zone.py` [seg] test_nische_geschwister_zone.py - Geschwister-Regel in tools/nischen_fenster.py vergleicht ZONE gegen ZONE (29.11.2026), < 15 s, nur CPU.

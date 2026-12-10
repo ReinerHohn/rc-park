@@ -3599,7 +3599,18 @@ def _zahl_teile(k):
     return int(nk - (n - len(np.unique(F))))
 
 
-def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile=False):
+KNEIF_R_MAX_FAKTOR = 4.0    # Kneif-Klotz hoechstens 4 x Start-r (halbe Kantenlaenge); Herkunft B (abgeleitet): Start 0,25 mm -> 1 mm = 2 mm Klotz im Druck (~17 cm echt)
+
+
+def kneif_r_max(r, r_max=None):
+    """Absolute Obergrenze der halben Klotz-Kantenlaenge (10.12.2026, Finder kurz_20261210_004631 #23/#43): ohne Grenze wuchs r ueber 6 Runden x 1,5 und der
+    Teile-Waechter x 4 auf 0,25 x 1,5^5 x 4 = 7,6 mm (Druck) = 0,66 m echt - ein Klotz in Bauteilgroesse ohne Fotobeleg. r_max None -> KNEIF_R_MAX_FAKTOR x r;
+    Umgebung RCPARK_KNEIF_R_MAX (gleiche Einheit wie r) ueberschreibt."""
+    if os.environ.get("RCPARK_KNEIF_R_MAX"): return float(os.environ["RCPARK_KNEIF_R_MAX"])
+    return float(r_max) if r_max is not None else KNEIF_R_MAX_FAKTOR * float(r)
+
+
+def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile=False, r_max=None, bericht=None):
     """Kanten, an denen sich der Koerper nur beruehrt (4 Flaechen an einer Kante, z. B. Hohlraum tippt an eine Nische): im STL 'nicht wasserdicht'.
     Um jede solche Kante einen kleinen Klotz (r) auffuellen - schliesst die Beruehrung, oeffnet nie ein Loch.
     29.11.2026 TEILE-WAECHTER (Abnahme schwabentor-1122, Kette 1128i/1129a: 2 Splitter < 0,2 mm, Volumen ~0): der Rohkoerper war EIN Teil, erst die Kloetze dieser
@@ -3612,18 +3623,29 @@ def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile
     def klotz(a_, b_, rr):
         o = np.array([[sx, sy, sz] for sx in (-rr, rr) for sy in (-rr, rr) for sz in (-rr, rr)])
         return M.hull_points(np.r_[a_ + o, b_ + o].tolist())
+    # 10.12.2026 OBERGRENZE (Befund Kasten Nordkonsole, kurz_20261210_004631): Klotz nie groesser als r_max (halbe Kante); was groesser muesste, bleibt offen und wird
+    # als 'weggelassen (Obergrenze)' gemeldet - lieber eine gemeldete Kneifkante als ein erfundener Kasten. bericht (dict) bekommt Zaehler/Orte fuer Tests/Belege.
+    rmax = kneif_r_max(r, r_max); weg_gr = []; rep = bericht if isinstance(bericht, dict) else {}
+    rep.update(r_max=rmax, weggelassen_obergrenze=0, orte_obergrenze=[], offen_ende=0, r_benutzt=[])
     _marke("kneifkanten: Start %d Dreiecke" % koerper.num_tri()); n_teile = _zahl_teile(koerper) if ohne_neue_teile else None; _marke("kneifkanten: decompose fertig, %s Teile" % n_teile)
     for runde in range(runden):
         me = koerper.to_mesh(); _marke("kneifkanten: to_mesh fertig"); V = np.array(me.vert_properties)[:, :3].astype(np.float64); F = np.asarray(me.tri_verts)
         _marke("kneifkanten: vor unique V=%d" % len(V)); vq, inv = unique_zeilen(np.round(V, stellen), inverse=True, stellen=stellen); _marke("kneifkanten: unique V fertig"); F = inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
         e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); _marke("kneifkanten: vor unique Kanten %d" % len(e)); u, cnt = unique_zeilen(e, counts=True); bad = u[cnt > 2]; _marke("kneifkanten: %d Kneifkanten" % len(bad))
-        if not len(bad): break
+        if not len(bad): rep["offen_ende"] = 0; break
+        rep["offen_ende"] = int(len(bad))
         _flut = int(os.environ.get("RCPARK_KNEIF_FLUT_MAX", KNEIF_FLUT_MAX))
         if len(bad) > _flut:                                              # 01.12.2026 KET48: Flut = Fehler weiter vorn (Splitter), nicht hier reparierbar
             raise SystemExit("KNEIFKANTEN-FLUT: %d Kneifkanten > %d (RCPARK_KNEIF_FLUT_MAX) bei %d Dreiecken, %s Teilen - Abbruch statt Einfrieren "
                              "(KET48: Vereinigung aller Kloetze + Teile-Waechter Klotz fuer Klotz am Vollmodell = > 22 GB / Stunden). Ursache weiter vorn suchen "
                              "(z. B. mindestwand-Splitter: viele Teile mit ~0 Volumen); nicht die Grenze erhoehen" % (len(bad), _flut, koerper.num_tri(), n_teile))
-        r = r * (1.5 if runde else 1.0)                                 # an gekruemmten Flaechen (Bogenlaibung) wandert die Beruehrung sonst nur weiter
+        r_n = r * (1.5 if runde else 1.0)                               # an gekruemmten Flaechen (Bogenlaibung) wandert die Beruehrung sonst nur weiter
+        if r_n > rmax + 1e-12:                                            # Obergrenze: nicht weiter wachsen; Kneifkanten dieser Runde bleiben offen (gemeldet)
+            weg_gr += [0.5 * (a_ + b_) for a_, b_ in vq[bad]]
+            print(f"kneifkanten Obergrenze: Runde {runde + 1} braeuchte r {r_n:.4g} > r_max {rmax:.4g} -> {len(bad)} Kneifkanten weggelassen (offen)"
+                  + (" bei " + ", ".join("(%.3f %.3f %.3f)" % tuple(p) for p in weg_gr[-len(bad):][:4])), flush=True)
+            break
+        r = r_n; rep["r_benutzt"].append(round(float(r), 6)); groesse = [f_ for f_ in (1.0, 2.0, 4.0) if r * f_ <= rmax + 1e-12]
         # 01.12.2026 RAM-Bombe (Generator > 13 GB in stl_schreiben, Profil tools/ram_profil.py): jeder Klotz einzeln auf das ganze Feinmodell = lazy Kette mit tausenden Vereinigungen.
         # Jetzt: die kleinen Kloetze zuerst fuer sich (batch_boolean), dann EINE Vereinigung mit dem Koerper (Vereinigung ist assoziativ; gleiche Gestalt, Netzreihenfolge anders).
         neu = koerper + M.batch_boolean([klotz(a_, b_, r) for a_, b_ in vq[bad]], OpType.Add); neu.num_tri()
@@ -3631,15 +3653,16 @@ def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile
         if n_teile is not None and n_neu > n_teile:                      # Runde spaltet Teile ab -> Klotz fuer Klotz
             neu = koerper; groesser = []; weg = []
             for a_, b_ in vq[bad]:
-                for f_ in (1.0, 2.0, 4.0):
+                for f_ in groesse:                                       # 2r/4r nur bis zur Obergrenze r_max
                     t_ = neu + klotz(a_, b_, r * f_)
                     if _zahl_teile(t_) <= n_teile: neu = t_; (groesser.append(f_) if f_ > 1 else None); break
                 else: weg.append(0.5 * (a_ + b_))
-            print(f"kneifkanten Teile-Waechter: Runde {runde + 1} spaltete Teile ab -> {len(groesser)} Kloetze vergroessert (2r/4r), {len(weg)} weggelassen"
+            print(f"kneifkanten Teile-Waechter: Runde {runde + 1} spaltete Teile ab -> {len(groesser)} Kloetze vergroessert ({'/'.join('%gr' % f_ for f_ in groesse[1:]) or 'keine Vergroesserung unter r_max'}), {len(weg)} weggelassen"
                   + (" bei " + ", ".join("(%.3f %.3f %.3f)" % tuple(p) for p in weg[:4]) if weg else ""), flush=True)
         elif n_teile is not None: n_teile = n_neu                         # Kloetze duerfen Teile verbinden (Zahl sinkt) - neue Bezugszahl
         koerper = neu
         print("kneifkanten geschlossen:", len(bad))
+    rep["weggelassen_obergrenze"] = len(weg_gr); rep["orte_obergrenze"] = [[round(float(x), 4) for x in p] for p in weg_gr[:50]]
     return koerper
 
 

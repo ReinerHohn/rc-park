@@ -1,6 +1,12 @@
 {
  "stand": "2026-11-29",
  "eintraege": {
+  "tools/bauteile.py:KNEIF_R_MAX_FAKTOR": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "abgeleitet 10.12.2026 (Kasten Nordkonsole kurz_20261210_004631): Kneif-Klotz ist Netzreparatur, keine Gestalt; Start r 0,25 mm (stl_schreiben) -> hoechstens 1 mm halbe Kante = 2 mm Druck (~17 cm echt), unter Bauteilgroesse. Ohne Grenze wuchs er auf 7,6 mm (0,66 m echt) und setzte einen Kasten ohne Fotobeleg. Datei-Spur: mit Grenze 4 x r verschwindet der Kasten, 4-8 Kneifkanten bleiben offen und werden gemeldet",
+   "wirkung": "Gestalt-Schutz im Netzabschluss (stl_schreiben, aushoehlen, Druckteile): groessere Kloetze werden weggelassen und als 'kneifkanten Obergrenze ... weggelassen (offen)' gemeldet; RCPARK_KNEIF_R_MAX ueberschreibt"
+  },
   "tools/laufzeit_bericht.py:LEER_KERNE": {
    "klasse": "B",
    "wert": 2.0,
