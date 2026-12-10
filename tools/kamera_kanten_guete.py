@@ -56,6 +56,19 @@ def laden(od, pfad=None):
     return {nr: (m.get("klasse"), m.get("pose")) for nr, m in (J.get("kameras") or {}).items()}
 
 
+def frisch(pfad, stl, t0=None):
+    """Gehoert die Bewertung zu DIESEM STL (Kettenstufe M1d)? -> (ok, grund). Fehlt, nicht lesbar, Gegenprobe, aelter als t0 oder anderes stl_sha1 -> nicht ok."""
+    import hashlib
+    if not os.path.exists(pfad): return False, "Datei fehlt"
+    if t0 is not None and os.path.getmtime(pfad) < t0 - 1: return False, "nicht in diesem Lauf geschrieben"
+    try: J = json.load(open(pfad))
+    except Exception as e: return False, f"nicht lesbar ({type(e).__name__})"
+    if J.get("stoerung"): return False, "Gegenprobe-Datei (--stoer)"
+    s = hashlib.sha1(open(stl, "rb").read()).hexdigest()[:16] if os.path.exists(stl) else None
+    if not s or J.get("stl_sha1") != s: return False, f"anderes STL (stl_sha1 {J.get('stl_sha1')} != {s})"
+    return True, "frisch"
+
+
 def kosten_suche(dt, ys, xs, tau, such):
     """Gekappte Fasenentfernung je Bildverschiebung. Grob (Schritt 2) im Fenster +-such, dann fein (Schritt 1) um das Minimum.
     Rueckgabe c0, cmin, (dx, dy), crand (mittlere Kosten am Rand des Fensters = Kosten einer klar falschen Lage). Reine Funktion (Test mit Attrappe)."""
@@ -170,7 +183,21 @@ def kameras_alle(od, root, obj):
 
 _G = {}
 _G_PROZ = [1]
-VRAM_MB = 1500         # A VRAM-Budget aller GPU-Prozesse zusammen (Auftrag: <= 1500 MiB neben der Kurzkette)
+VRAM_MB = 1500         # A VRAM-Budget aller GPU-Prozesse zusammen (Auftrag: <= 1500 MiB neben der Kurzkette) = tools/gpu_budget.txt
+PROZ_MB = 500          # C VRAM je GPU-Prozess: Spitze 416 MiB gemessen (3 Prozesse, 10.12. WER174) + 20 % wie gpu_budget.txt -> Prozesse = Budget // PROZ_MB
+
+
+def geraet_args(env):
+    """GPU-BUCHUNG DER KETTENSTUFE (M1d 10.12.2026): Geraet/Prozesse aus der VRAM-Buchung des Kettenjobs (RCPARK_GPU_MB, tools/job_start.sh).
+    Budget = min(VRAM_MB, Buchung) im Job, ausserhalb eines Jobs VRAM_MB (gpu_budget.txt). Budget < PROZ_MB -> CPU (Embree, 0 MiB), laut. -> (args, zeile)."""
+    b = VRAM_MB
+    if env.get("RCPARK_JOB"):
+        g = int(env.get("RCPARK_GPU_MB") or 0)
+        b = min(VRAM_MB, g) if g > 0 else VRAM_MB
+    n = b // PROZ_MB
+    if n < 1:
+        return ["--geraet", "cpu"], f"KANTENBELEG AUF CPU: VRAM-Buchung {b} MiB < {PROZ_MB} MiB je GPU-Prozess (Embree, ~1,6x langsamer)"
+    return ["--geraet", "cuda", "--prozesse_gpu", str(n), "--vram_mb", str(b)], f"KANTENBELEG GPU: {n} Prozesse, VRAM {b} MiB"
 
 
 def _init(stl, objp, stoer, geraet="cpu"):
@@ -181,7 +208,9 @@ def _init(stl, objp, stoer, geraet="cpu"):
         torch.cuda.set_per_process_memory_fraction(min(1.0, VRAM_MB * 2 ** 20 / max(1, _G_PROZ[0]) / torch.cuda.get_device_properties(0).total_memory))
 
 
-def _init_gpu(stl, objp, stoer, geraet, n):
+def _init_gpu(stl, objp, stoer, geraet, n, vram=None):
+    global VRAM_MB
+    if vram: VRAM_MB = vram
     _G_PROZ[0] = n; _init(stl, objp, stoer, geraet)
 
 
@@ -229,9 +258,11 @@ def messen(cam):
 
 
 def main():
+    global VRAM_MB
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--stl", required=True); ap.add_argument("--wurzel"); ap.add_argument("--aus")
     ap.add_argument("--prozesse", type=int, default=8); ap.add_argument("--nur"); ap.add_argument("--stoer")
     ap.add_argument("--prozesse_gpu", type=int, default=3)
+    ap.add_argument("--vram_mb", type=int, default=VRAM_MB, help="VRAM-Budget aller GPU-Prozesse zusammen (Kettenstufe: geraet_args nach RCPARK_GPU_MB)")
     ap.add_argument("--geraet", default="cuda", help="cuda (Standard: Strahl-Render strahl_gpu + Verschiebungssuche torch) | cpu (Embree + numpy, Pool --prozesse)")
     a = ap.parse_args()
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); obj = json.load(open(objp))
@@ -241,12 +272,13 @@ def main():
     stoer = tuple(float(x) for x in a.stoer.split(",")) if a.stoer else None
     print(f"kamera_kanten_guete: {len(kams)} Kameras mit Foto (ohne Foto/Bildgroesse {len(ohne)}), Prozesse {a.prozesse}{', STOERUNG ' + a.stoer if stoer else ''}", flush=True)
     import time; t0 = time.time(); M = []
+    VRAM_MB = min(VRAM_MB, a.vram_mb) if a.vram_mb > 0 else VRAM_MB                 # spawn-Kinder importieren neu: Budget per initargs (_init_gpu)
     if a.geraet != "cpu":
         # GPU: Strahl-Render (strahl_gpu) + Verschiebungssuche (torch) je Foto; Foto lesen/Kanten bleiben CPU -> a.prozesse_gpu Prozesse (spawn, eigener
         # CUDA-Kontext ~0,2-0,5 GB je Prozess) ueberlappen CPU- und GPU-Anteil. VRAM-Anteil je Prozess = VRAM_MB / Prozesse.
         import multiprocessing as mp
         _G_PROZ[0] = a.prozesse_gpu
-        with mp.get_context("spawn").Pool(a.prozesse_gpu, initializer=_init_gpu, initargs=(a.stl, objp, stoer, a.geraet, a.prozesse_gpu)) as p:
+        with mp.get_context("spawn").Pool(a.prozesse_gpu, initializer=_init_gpu, initargs=(a.stl, objp, stoer, a.geraet, a.prozesse_gpu, VRAM_MB)) as p:
             for i, r in enumerate(p.imap(messen, kams, chunksize=4)):
                 M.append(r)
                 if (i + 1) % 100 == 0: print(f"  {i + 1}/{len(kams)}", flush=True)
@@ -264,7 +296,8 @@ def main():
     import collections
     for m in M: m["klasse"] = klassifizieren(m, s)
     zaehl = collections.Counter((str(m["sfm_klasse"]), m["klasse"]) for m in M)
-    erg = dict(werkzeug="kamera_kanten_guete.py", geraet=a.geraet, stl=os.path.abspath(a.stl), stoerung=a.stoer, breite=BREITE, tau_anteil=TAU_ANTEIL, such_anteil=SUCH_ANTEIL,
+    import hashlib
+    erg = dict(werkzeug="kamera_kanten_guete.py", geraet=a.geraet, stl=os.path.abspath(a.stl), stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest()[:16], stoerung=a.stoer, breite=BREITE, tau_anteil=TAU_ANTEIL, such_anteil=SUCH_ANTEIL,
                schwellen=s, schwellen_herleitung=dict(gewinn=s and s["herkunft"], c0=s and s["herkunft"]), zulassbar=[str(x) for x in ZULASSBAR],
                n=len(M), ohne_foto=len(ohne), zaehlung={f"{k[0]}|{k[1]}": v for k, v in sorted(zaehl.items())}, kameras={m["nr"]: m for m in M})
     aus = a.aus or os.path.join(od, "audit", "kamera_kanten_guete.json")

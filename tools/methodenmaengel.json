@@ -613,6 +613,14 @@
    "beleg": "M1 10.12.2026: bauplan_umgang_eckbeleg (seit 10.12.) in kurz_20261210_113528 umgang_eckbeleg_rc None, in keiner der 6 Kurzketten des Tages 'UMGANG-ECKBELEG' im Log",
    "quelle": "Planschritt M1",
    "detektor": "tools/test_kurzkette_ableiten.py"
+  },
+  {
+   "id": "MM74",
+   "klasse": "messgeraet_wechsel_durch_daten",
+   "titel": "Finder-Kamerasatz haengt am STL (Kantenbeleg kamera_kanten_guete je Lauf), finder_version (Code-Hash) wechselt dabei nicht - ungepaarte Schwere-Summe urteilt 'schlechter' allein durch andere Kameras; fester Fotosatz der Kurzkette schrumpft still (--kameras_wie)",
+   "beleg": "M1d 10.12.2026: kameras_waehlen 452 -> 952 mit Beleg (echter Nullbeweis kurz_20261210_113528); Stufe je Lauf eingefuehrt, abweichung_bilanz.urteil kannte nur finder_version/konstanten",
+   "quelle": "Planschritt M1 (M1d)",
+   "detektor": "tools/test_kette_kanten_guete.py"
   }
  ]
 }
