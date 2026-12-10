@@ -242,6 +242,33 @@
    ],
    "formfamilie_test": false,
    "naechster_schritt": "Skill fehlersucher-luecke: warum hat der Finder/die Kette das nicht gemeldet; Stufe 0 VORLAGE_BAUTEIL_RUNDE (>=3 Fotos), dann messen"
+  },
+  {
+   "teil": "vorbau:nord_konsole",
+   "merkmal": "Nord, unter dem Balkon: neuer komischer Kasten statt Konsole (rechte der vier Konsolen ist eine senkrechte Platte/Kasten, vorher korrekte Schraegkonsole). Finder #23/#43 meldeten es selbst (Restkarte-Rueckschritt).",
+   "text": "Nord, unter dem Balkon: neuer komischer Kasten statt Konsole (rechte der vier Konsolen ist eine senkrechte Platte/Kasten, vorher korrekte Schraegkonsole). Finder #23/#43 meldeten es selbst (Restkarte-Rueckschritt).",
+   "datum": "2026-12-10",
+   "wer": "Nutzer (Handy-Screenshots Viewer 01:53, Stand kurz_20261210_004631)",
+   "pruef_stichworte": [
+    "vorbau",
+    "nord",
+    "konsole"
+   ],
+   "formfamilie_test": false,
+   "naechster_schritt": "Skill fehlersucher-luecke; Ursache als Klasse, Zweig/Stufe finden"
+  },
+  {
+   "teil": "treppenturm:alt",
+   "merkmal": "Treppenturm und weitere alte Fehler sind auch im Stand 10.12. nachts noch alle drin (Nutzer 10.12.).",
+   "text": "Treppenturm und weitere alte Fehler sind auch im Stand 10.12. nachts noch alle drin (Nutzer 10.12.).",
+   "datum": "2026-12-10",
+   "wer": "Nutzer (Handy-Screenshots Viewer 01:53, Stand kurz_20261210_004631)",
+   "pruef_stichworte": [
+    "treppenturm",
+    "alt"
+   ],
+   "formfamilie_test": false,
+   "naechster_schritt": "Skill fehlersucher-luecke; Ursache als Klasse, Zweig/Stufe finden"
   }
  ]
 }
