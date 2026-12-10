@@ -601,11 +601,12 @@ def finder_liste(ctx, lauf_fn=None, trocken=False):
         return [f"VERALTETE FLECKENLISTE: {ziel_j} stl_sha1 {J.get('stl_sha1')} != STL der Kette {s} ({ctx['stl']})"], info
     # M1d 10.12.2026: abweichungsfinder --kameras_wie nimmt nur Satzkameras, die kameras_waehlen noch liefert - ein fehlendes Satzfoto schrumpft den Satz STILL
     # (Restkarte: Strafe = Kappe -> 'schlechter' ohne Modellaenderung). Satz nicht ganz gewaehlt = anderes Messgeraet -> ROT.
-    satz = (_lade(fs) or {}).get("kamera_liste") or []; gew = set(J.get("kamera_liste") or [])
-    fehlt_s = [k for k in satz if k not in gew]
+    satz = (_lade(fs) or {}).get("kamera_liste") or []; gew = {str(x) for x in J.get("kamera_liste") or []}
+    fehlt_s = [k for k in satz if str(k) not in gew] if "kamera_liste" in J else []
+    if "kamera_liste" not in J: info["fotosatz_pruefung"] = "NICHT PRUEFBAR: Finder-Liste ohne kamera_liste (alter Finder) - Vollstaendigkeit des Satzes ungeprueft"
     if fehlt_s:
         info["fotosatz_fehlt"] = fehlt_s
-        return [f"FINDER-FOTOSATZ UNVOLLSTAENDIG: {len(fehlt_s)} von {len(satz)} Satzkameras nicht gewaehlt ({', '.join(fehlt_s[:5])}) - "
+        return [f"FINDER-FOTOSATZ UNVOLLSTAENDIG: {len(fehlt_s)} von {len(satz)} Satzkameras nicht gewaehlt ({', '.join(map(str, fehlt_s[:5]))}) - "
                 f"anderes Messgeraet, Liste nicht mit dem Bezug vergleichbar (RCPARK_KANTEN_GUETE={env.get('RCPARK_KANTEN_GUETE')})"], info
     rkv = J.get("restkarte_vergleich") or {}
     info["restkarte"] = ((f"RUECKSCHRITT (Finder-Restwert gegen {FINDER_BEZUG}) " if rkv.get("urteil") == "schlechter" else "") + f"RESTKARTE {rkv.get('text')}" if rkv else

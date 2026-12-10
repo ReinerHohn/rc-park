@@ -29,6 +29,7 @@ def pruef(ok, t):
 
 
 import kamera_kanten_guete as KKG
+from pfade import temp_ordner
 import kurzkette as KK
 import bauteil_schleife as BS
 import abweichung_bilanz as AB
@@ -57,7 +58,7 @@ pos = {n: asrc.find(n) for n in ("kanten_guete_kurz", "bestenliste_pruefung", "e
 pruef(hasattr(KK, "kanten_guete_kurz") and 0 <= pos["kanten_guete_kurz"] < min(v for k, v in pos.items() if k != "kanten_guete_kurz" and v >= 0),
       f"B auswerten: kanten_guete_kurz vor den Verbrauchern ({pos})")
 if hasattr(KK, "kanten_guete_kurz"):
-    with tempfile.TemporaryDirectory() as td:
+    for td in [temp_ordner("kkg_test_")]:
         R = os.path.join(td, "R"); Z = os.path.join(R, "modelle", "zz"); os.makedirs(os.path.join(Z, "audit")); os.makedirs(os.path.join(td, "aus"))
         stl = os.path.join(td, "m.stl"); open(stl, "w").write("solid a\nendsolid a\n"); sha = hashlib.sha1(open(stl, "rb").read()).hexdigest()[:16]
         ctx = dict(ziel="zz", R=R, repo=R, stl=stl, aus=os.path.join(td, "aus"), env={"RCPARK_JOB": "x", "RCPARK_GPU_MB": "2500"}, kanten_guete=True)
@@ -105,7 +106,7 @@ pruef("kamera_kanten_guete" not in ja and "kamera_kanten_guete" not in nein and 
 
 # ---------------------------------------------------------------- E) fester Fotosatz
 if hasattr(KK, "finder_env"):
-    with tempfile.TemporaryDirectory() as td:
+    for td in [temp_ordner("kkg_test_")]:
         repo = os.path.join(td, "repo"); os.makedirs(os.path.join(repo, "modelle", "zz", "bestand"))
         ctx = dict(ziel="zz", repo=repo, env={"X": "1", "RCPARK_KANTEN_GUETE": "1"})
         e0 = KK.finder_env(ctx)
@@ -113,7 +114,7 @@ if hasattr(KK, "finder_env"):
         pruef(e0.get("RCPARK_KANTEN_GUETE") == "0" and e1.get("RCPARK_KANTEN_GUETE") == bf and e0.get("X") == "1",
               f"E Finder der Kurzkette: ohne eingefrorenen Beleg '0', mit bestand-Datei diese ({e0.get('RCPARK_KANTEN_GUETE')}, {e1.get('RCPARK_KANTEN_GUETE')})")
 else: pruef(False, "E kurzkette.finder_env fehlt (Finder der Kurzkette nimmt den Kantenbeleg des Laufs -> fester Fotosatz haengt am STL)")
-with tempfile.TemporaryDirectory() as td:
+for td in [temp_ordner("kkg_test_")]:
     repo = os.path.join(td, "repo"); os.makedirs(os.path.join(repo, "modelle", "zz", "bestand")); R = os.path.join(td, "R"); os.makedirs(os.path.join(R, "modelle", "zz"))
     fs = os.path.join(repo, "modelle", "zz", "bestand", "finder_fotosatz.json"); json.dump(dict(kamera_liste=["a", "b", "c"]), open(fs, "w"))
     stl = os.path.join(td, "m.stl"); open(stl, "w").write("solid a\nendsolid a\n"); sha = hashlib.sha1(open(stl, "rb").read()).hexdigest()[:16]
@@ -155,7 +156,7 @@ if "--echt" in sys.argv:
         os.environ["RCPARK_KANTEN_GUETE"] = v
         with contextlib.redirect_stdout(io.StringIO()): L, n = FK.kameras_waehlen(objp, obj, root, 100000, None)
         return [c["nr"] for c in L], sum(1 for c in L if c.get("beleg") == "kanten")
-    os.environ["RCPARK_EINGABE_ZAEHLUNG"] = os.path.join(tempfile.mkdtemp(prefix="kkg_echt_"), "eingabe_zaehlung.json")   # nie in den Laufordner schreiben
+    os.environ["RCPARK_EINGABE_ZAEHLUNG"] = os.path.join(temp_ordner("kkg_echt_"), "eingabe_zaehlung.json")   # nie in den Laufordner schreiben
     l0, g0 = wahl("0"); l1, g1 = wahl(kg); fs = json.load(open(os.path.join(ROOT, "modelle", "schwabentor-1122", "bestand", "finder_fotosatz.json")))["kamera_liste"]
     pruef(g0 == 0 and set(l0) <= set(l1) and len(l1) - len(l0) == g1, f"echt: ohne Beleg {len(l0)}, mit Beleg {len(l1)} (+{g1} per Kantenbeleg), alte Auswahl Teilmenge")
     pruef(set(fs) <= set(l0) and set(fs) <= set(l1), f"echt: fester Fotosatz {len(fs)} in beiden Auswahlen ganz enthalten (Kurzketten-Satz bitgleich)")
