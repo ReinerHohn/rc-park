@@ -144,5 +144,6 @@
  "int-integration-1210h": "10.12.: Vorstufe von int-integration-1210i (dort enthalten); Merge nach main nur ueber 1210i nach Abnahme",
  "fix-kneif-wirkung-1210": "10.12.: in Integration int-integration-1210j (Kurzkette laeuft); Merge nach main erst nach Abnahme",
  "fix-kneif-sicht-1210": "10.12.: in Integration int-integration-1210j (Kurzkette laeuft); Merge nach main erst nach Abnahme",
- "worktree-agent-a21a0fb64e5f750d1": "10.12.: in Integration int-integration-1210j (Kurzkette laeuft); Merge nach main erst nach Abnahme"
+ "worktree-agent-a21a0fb64e5f750d1": "10.12.: in Integration int-integration-1210j (Kurzkette laeuft); Merge nach main erst nach Abnahme",
+ "fix-kasten-konsole-1210": "10.12.: ersetzt durch fix-kneif-wirkung-1210 (wirkungsbasierte Grenze statt absoluter Klotz-Obergrenze, in int1210j); enthaelt zusaetzlich G6 (Netz-Basisrelief), das separat nach Abnahme geprueft wird; nicht mergen"
 }
