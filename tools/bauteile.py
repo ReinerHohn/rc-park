@@ -1353,7 +1353,11 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         belege.append(dict(seite="wand", gestalt_quelle=gq_r, element=f"Rundkoerper {H.get('id', '')} bei x {x:.2f} y {y:.2f}: Schaft r {float(np.median([p[1] for p in P])):.2f} m, z 0..{P[-1][0] + dz / 2:.2f} m, groesster Radius {max(p[1] for p in P):.2f} m",
                            quelle=(f"FOTO-UMRISS (tools/rund_aus_umriss.py): {H.get('umriss', {}).get('fotos')} Fotos, {H.get('umriss', {}).get('beobachtungen')} Umrissbeobachtungen, Drehprofil in {len(P)} Hoehen, Traufe {H.get('traufe')}; Lage aus der dichten Wolke (Wolkenradius {H.get('kreis_wolke', {}).get('r')} m nur Startwert)"
                                    if H.get("mass_quelle") == "foto_umriss" else f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Kreisausgleich Rest {H['kreis']['rest']} m, Drehprofil in {len(P)} Scheiben (tools/wolke_rest.py) - VORLAEUFIG, kein Fotomass"),
-                           hinweis="ANNAHME: voll (nicht hohl), " + ("Kegeldach siehe eigener Beleg" if kd else "oben flach abgeschlossen, wo die Wolke endet - Haube/Dach FEHLT") + "; Oeffnungen fehlen (Abwicklung noch nicht in der Kette)"))
+                           hinweis="ANNAHME: voll (nicht hohl), " + ("Kegeldach siehe eigener Beleg" if kd else "oben flach abgeschlossen, wo die Wolke endet - Haube/Dach FEHLT") + "; Oeffnungen fehlen (Abwicklung noch nicht in der Kette)",
+                           # 10.12.2026 (Treppenturm-Haubenfuss schief, Kurzkette 030824): Drehkoerper = waagerechte Kreise z 0..Spitze -> Kreis-Guard der Hoehenabbildung
+                           # (hoehen_angleich.kreis_rest, Achse senkrecht); Form fuer den Guard, kein neues Mass. Test tools/test_hoehen_drehkoerper.py.
+                           kreis=dict(mitte=[round(float(x), 4), round(float(y), 4), 0.0], n=[0.0, 0.0, 1.0], r=round(float(r_d_), 4), z1=round(float(z_d_), 4))))
+        KREISE_GEBAUT.append(dict(belege[-1]["kreis"], element=belege[-1]["element"][:60]))
     return koerper, belege
 
 
@@ -3699,11 +3703,26 @@ def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile
                              "(KET48: Vereinigung aller Kloetze + Teile-Waechter Klotz fuer Klotz am Vollmodell = > 22 GB / Stunden). Ursache weiter vorn suchen "
                              "(z. B. mindestwand-Splitter: viele Teile mit ~0 Volumen); nicht die Grenze erhoehen" % (len(bad), _flut, koerper.num_tri(), n_teile))
         r_n = r * (1.5 if runde else 1.0)                               # an gekruemmten Flaechen (Bogenlaibung) wandert die Beruehrung sonst nur weiter
-        if r_n > rmax + 1e-12:                                            # Obergrenze: nicht weiter wachsen; Kneifkanten dieser Runde bleiben offen (gemeldet)
-            weg_gr += [0.5 * (a_ + b_) for a_, b_ in vq[bad]]
-            print(f"kneifkanten Obergrenze: Runde {runde + 1} braeuchte r {r_n:.4g} > r_max {rmax:.4g} -> {len(bad)} Kneifkanten weggelassen (offen)"
-                  + (" bei " + ", ".join("(%.3f %.3f %.3f)" % tuple(p) for p in weg_gr[-len(bad):][:4])), flush=True)
-            break
+        if r_n > rmax + 1e-12:
+            # 10.12.2026 GRENZE NACH WIRKUNG (Folgeauftrag Kurzkette 030824: mit absoluter Grenze 4 statt 2 offene Kneifkanten): ueber r_max darf ein Klotz weiter
+            # wachsen, wenn er (fast) ganz im Koerper liegt - Mass ist das NEU hinzukommende Volumen (Klotz minus Koerper) <= ein Klotz der Groesse r_max ((2 r_max)^3).
+            # Der erfundene Kasten (Nordkonsole 004631: +1562 mm3 an einer 40-mm-Kante) bleibt weg, eine Kneifkante in einer Nische schliesst. Teile-Waechter gilt weiter.
+            r = r_n; vmax = (2.0 * rmax) ** 3; neu = koerper; zu = []; weg = []
+            for a_, b_ in vq[bad]:
+                k_ = klotz(a_, b_, r); zus = float((k_ - neu).volume())
+                if zus <= vmax:
+                    t_ = neu + k_
+                    if n_teile is None or _zahl_teile(t_) <= n_teile: neu = t_; zu.append(zus); continue
+                weg.append(0.5 * (a_ + b_))
+            rep.setdefault("wirkung_zugelassen", []).extend(round(z_, 6) for z_ in zu)
+            if not zu:                                                    # nichts mehr wirkungsarm schliessbar -> offen lassen, melden
+                weg_gr += weg
+                print(f"kneifkanten Obergrenze: Runde {runde + 1} braeuchte r {r_n:.4g} > r_max {rmax:.4g}, Zusatzvolumen > {vmax:.4g} -> {len(bad)} Kneifkanten weggelassen (offen)"
+                      + (" bei " + ", ".join("(%.3f %.3f %.3f)" % tuple(p) for p in weg[:4]) if weg else ""), flush=True)
+                break
+            print(f"kneifkanten Wirkungsgrenze: Runde {runde + 1} r {r:.4g} > r_max {rmax:.4g}: {len(zu)} Kloetze im Koerper zugelassen (Zusatzvolumen max {max(zu):.4g} <= {vmax:.4g}), "
+                  f"{len(weg)} zurueckgestellt" + (" bei " + ", ".join("(%.3f %.3f %.3f)" % tuple(p) for p in weg[:4]) if weg else ""), flush=True)
+            koerper = neu; continue
         r = r_n; rep["r_benutzt"].append(round(float(r), 6)); groesse = [f_ for f_ in (1.0, 2.0, 4.0) if r * f_ <= rmax + 1e-12]
         # 01.12.2026 RAM-Bombe (Generator > 13 GB in stl_schreiben, Profil tools/ram_profil.py): jeder Klotz einzeln auf das ganze Feinmodell = lazy Kette mit tausenden Vereinigungen.
         # Jetzt: die kleinen Kloetze zuerst fuer sich (batch_boolean), dann EINE Vereinigung mit dem Koerper (Vereinigung ist assoziativ; gleiche Gestalt, Netzreihenfolge anders).

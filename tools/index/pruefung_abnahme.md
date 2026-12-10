@@ -1,4 +1,4 @@
-# Werkzeuge: pruefung_abnahme (57)
+# Werkzeuge: pruefung_abnahme (58)
 - `tools/bestand_tor.py` [gen] bestand_tor.py - BESTAND-TOR: nie schlechter als der beste bisherige Kettenstand (24.11.2026, HART; Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell" / "sichere
 - `tools/bestenliste_tor.py` [seg] bestenliste_tor.py - BESTENLISTEN-TOR: jeder Lauf (voll UND Kurzkette) gegen den BESTEN bekannten Stand je Region, nicht nur gegen den Vorlauf (07.12.2026, Befunde TOR125/TOR126, C
 - `tools/breite_quellenvergleich.py` [-] breite_quellenvergleich.py - Helmbreite quer (E-W) je Hoehe aus DERSELBEN Silhouetten-Schaetzung (hybrid_abgleich.silhouette_quer) fuer Strassenwolke, Generator-STL, Drohnenwolke g
@@ -50,6 +50,7 @@
 - `tools/stufigkeit_tor.py` [gen] stufigkeit_tor.py - STUFIGKEITS-TOR je Bauteilzone (25.11.2026, Nutzer HART: "Lerne generell - IN DER KETTE - nichts manuell"; modelle/ERKENNTNISSE.md 25.11. "Hoehenfeld als Gestal
 - `tools/tor_verschiebung.py` [gen] tor_verschiebung.py - NULLKONTROLLE fuer das Foto-Tor ("F1 nachher > vorher"), Rippen-Befund 11.11. (rippen_diag/BERICHT.md).
 - `tools/turm_vektor.py` [gen] turm_vektor.py - TURMKOERPER ALS VEKTOR NACH DEM REZEPT DES HANDMODELLS V3 (30.11.2026, Nutzer: "ich dachte das machen wir seit gestern").
+- `tools/umgang_eckbeleg.py` [-] umgang_eckbeleg.py - Kettenstufe bauplan_umgang_eckbeleg (10.12.2026, TOR132 Fortsetzung): FOTOBELEG JE UMGANG-ECKE fuer den Eckpfeiler.
 - `tools/umriss_tor.py` [seg] umriss_tor.py <objekt.json> [FOTO ...] [--stl a.stl,...] [--tol 0.35] [--breite 0.6] [--eintragen] - UMRISS-TOR: Dachlinie des Modells gegen die Himmelskante im Foto.
 - `tools/v3_vergleich.py` [seg] v3_vergleich.py - Kettenmodell gegen Bezugsmodell (Handmodell V3) je Seite + beide gegen die Punktwolke (04.12.2026).
 - `tools/viewer_vergleich.py` [seg] viewer_vergleich.py - 3D-Vergleichsseite (three.js, eine HTML) aus DENSELBEN Dateien/Rahmen wie die Pruefwerkzeuge (CLAUDE.md Regel 3, Log-Fehler 4).

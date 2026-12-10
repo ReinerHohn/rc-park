@@ -71,5 +71,17 @@ finally: os.environ.pop("RCPARK_KNEIF_R_MAX", None)
 src = re.sub(r'"""[\s\S]*?"""', "", re.sub(r"#.*", "", inspect.getsource(BT.kneifkanten_schliessen) + (inspect.getsource(BT.kneif_r_max) if hasattr(BT, "kneif_r_max") else "")))   # Code ohne Kommentare/Docstrings (Historie nennt Orte)
 pruef(not re.search(r"w0\d|schwabentor|konsole|nord", src, re.I), "4. Quelltext ohne Wand-/Objekt-/Bauteilnamen")
 
+# 5. GRENZE NACH WIRKUNG (10.12.2026, Folgeauftrag Kurzkette 030824: absolute Grenze liess 4 statt 2 Kneifkanten offen): Kneifkante zwischen zwei Hohlraeumen
+#    im Koerper. Duenne Schlitze (Klotz liegt fast ganz im Koerper, Zusatzvolumen 2 w r L klein) -> trotz r > r_max geschlossen; dicke Hohlraeume (Klotz fuellt
+#    sichtbar auf = Kasten-Klasse) -> offen + gemeldet. Mass: Zusatzvolumen <= (2 r_max)^3.
+def schlitze(w):
+    return M.cube((4.0, 4.0, 3.0)).translate((-2.0, -2.0, -1.0)) - M.cube((w, 1.0, 1.0)).translate((-w, 0.0, 0.0)) - M.cube((1.0, w, 1.0)).translate((0.0, -w, 0.0))
+for w_, soll_zu in ((0.01, True), (0.5, False)):
+    k = schlitze(w_); out, rep = schliessen(k, r=0.25, stellen=4, r_max=0.1, ohne_neue_teile=True)
+    if rep is None: continue
+    zuw = out.volume() - k.volume()
+    if soll_zu: pruef(rep["offen_ende"] == 0 and 0 < zuw <= 8 * 0.1 ** 3 + 1e-9, f"5. duenne Schlitze w {w_}: Klotz im Koerper geschlossen trotz r > r_max (offen {rep['offen_ende']}, Zusatz {zuw:.4g} <= {8 * 0.1 ** 3:.4g})")
+    else: pruef(zuw <= 8 * 0.1 ** 3 + 1e-9 and rep["weggelassen_obergrenze"] >= 1, f"5. dicke Hohlraeume w {w_}: kein sichtbarer Auffuell-Klotz (Zusatz {zuw:.4g}), gemeldet {rep['weggelassen_obergrenze']}")
+
 print("ERGEBNIS test_kneif_obergrenze:", "ROT " + str(len(FEHLER)) if FEHLER else "alle bestanden")
 sys.exit(1 if FEHLER else 0)
