@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (207)
+# Werkzeuge: sonstige (208)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -172,6 +172,7 @@
 - `tools/terrain_skin_panels.py` [gen] terrain_skin_panels.py — Höhenfeld -> 3D-DRUCK-OBERFLÄCHENPLATTEN (Haut) fürs Gerüst.
 - `tools/terrain_spanten.py` [gen] terrain_spanten.py — Gelände als STECK-SPANTEN-Gerüst (egg-crate) statt Waffelgitter.
 - `tools/terrain_stack_tiles.py` [gen] terrain_stack_tiles.py — zerlegt ein hohes Gelände-STL in STECKBARE Kacheln.
+- `tools/testgeraet.py` [seg] testgeraet.py - Geraetewahl der Schnelltests (10.12.2026, Befund WER170, Nutzerregel 03.12.: alles was auf die GPU kann, auf die GPU).
 - `tools/textur_projektion.py` [seg] textur_projektion.py - Fotofarbe auf die Modelloberflaeche projizieren und AUTOMATISCH messen, wie viel Prozent je Seite/Hoehenband wirklich Farbe haben.
 - `tools/todtnau_bruecke.py` [gen] Todtnau/Hasenhorn — echtes LGL-1m-LiDAR. DRUCKTEIL : modelle/todtnau_gelaende.stl = Gelaende + Wasserlauf durchs echte Tal + geschlossenes Becken unten (Schlauchanschluss) + Auslas
 - `tools/todtnau_wasserfall.py` [gen] ECHTER Todtnauer Wasserfall — LGL-1m-LiDAR (Kachel 421/5298) + Wasserkreislauf.

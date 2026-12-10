@@ -1,4 +1,4 @@
-# Werkzeuge: pruefung_abnahme (55)
+# Werkzeuge: pruefung_abnahme (56)
 - `tools/bestand_tor.py` [gen] bestand_tor.py - BESTAND-TOR: nie schlechter als der beste bisherige Kettenstand (24.11.2026, HART; Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell" / "sichere
 - `tools/bestenliste_tor.py` [seg] bestenliste_tor.py - BESTENLISTEN-TOR: jeder Lauf (voll UND Kurzkette) gegen den BESTEN bekannten Stand je Region, nicht nur gegen den Vorlauf (07.12.2026, Befunde TOR125/TOR126, C
 - `tools/breite_quellenvergleich.py` [-] breite_quellenvergleich.py - Helmbreite quer (E-W) je Hoehe aus DERSELBEN Silhouetten-Schaetzung (hybrid_abgleich.silhouette_quer) fuer Strassenwolke, Generator-STL, Drohnenwolke g
@@ -39,6 +39,7 @@
 - `tools/profil_diff.py` [gen] profil_diff.py - Lage-/Breitenvergleich Modell gegen Punktwolke ENTLANG einer Fassade (Erker, Pfeiler, Oeffnungen), je Hoehenband. Automatische Fassung der Handmessung 6.11. (Nutze
 - `tools/pruefstand.py` [seg] pruefstand.py - GENERISCHER Abnahme-Pruefstand: misst ein STL gegen die Masstabelle eines Objekts.
 - `tools/realitaet_prozent.py` [-] realitaet_prozent.py - EINE Prozentzahl "wie nah ist das Modell an der Realitaet" fuer den aktuellen main-Stand (Nutzerwunsch 10.11.: "nach jedem neuen Ergebnis eine Prozentzahl").
+- `tools/restkarte_vergleich.py` [-] restkarte_vergleich.py - GEPAARTER VERGLEICH ZWEIER FINDER-RESTKARTEN je 3D-Zelle -> verortete Rueckschritt-Flecken (09.12.2026, Finder-Luecke KET147). Verwandt: tools/abweichungsf
 - `tools/schatten_tor.py` [seg] schatten_tor.py - SCHATTIERUNGS-MASS (Hinweis, KEIN Tor): passt die Schattierung des Modells unter dem Licht DIESES Fotos zum Foto? (Recherche 17.11.2026, Schritt 4 / F1; Vorlage t
 - `tools/schweben_pruefen.py` [gen] schweben_pruefen.py <netz.stl> [--massstab 87] [--tor] [--json AUS] - SCHWEBENDE TEILE: traegt jedes Teil auf seinen Traeger? (29.11.2026, Befund 1129b)
 - `tools/schwellen_beleg.py` [-] schwellen_beleg.py - SCHWELLEN-TOR: jede NEUE feste Zahl im Modulkopf von tools/*.py braucht Klasse und Beleg (25.11.2026, Nutzer HART: "Beweise, dass alles automatisch." "Nichts m

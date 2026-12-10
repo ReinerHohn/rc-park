@@ -17,7 +17,7 @@ rc 0 = bestanden.
 """
 import sys, os, json, re, tempfile, shutil, subprocess
 import numpy as np, cv2, trimesh
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pfade import temp_ordner   # 22.11.2026: Temp nicht auf Root, beim Ende aufgeraeumt (auch nach assert)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pfade import temp_ordner; import testgeraet as TG   # 10.12.2026 (WER170): Geraet = GPU wenn sichtbar, Faeden <= 2   # 22.11.2026: Temp nicht auf Root, beim Ende aufgeraeumt (auch nach assert)
 H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(H); PY = sys.executable
 F_ = 0
 SK = 87.0                                                                         # stl_massstab wie echte Objekte: STL in mm (1:87), Kette rechnet in Metern
@@ -78,8 +78,8 @@ def main():
             d = os.path.join(tmp, name); os.makedirs(os.path.join(d, "stabil"))
             for n, im in stabil.items(): cv2.imwrite(os.path.join(d, "stabil", n + ".png"), im)
             oj = os.path.join(tmp, f"objekt_{name}.json"); json.dump(dict(name="kreis", stl=vormodell, stl_massstab=SK), open(oj, "w"))
-            r = subprocess.run([PY, "-W", "ignore", "-I", os.path.join(H, "kantenstufe.py"), oj, "--ausrichtung", AU, "--bilder", bd, "--aus", d, "--geraet", "cpu",
-                                "--stabil_vorhanden", "--refs", "12"] + (["--messkoerper", mk] if "--suchraum" not in extra else []) + list(extra), capture_output=True, text=True)
+            r = subprocess.run([PY, "-W", "ignore", "-I", os.path.join(H, "kantenstufe.py"), oj, "--ausrichtung", AU, "--bilder", bd, "--aus", d, "--geraet", TG.geraet(),
+                                "--stabil_vorhanden", "--refs", "12"] + (["--messkoerper", mk] if "--suchraum" not in extra else []) + list(extra), capture_output=True, text=True, env=TG.env_cpu())
             Z = np.load(os.path.join(d, "sweep.npz")) if os.path.exists(os.path.join(d, "sweep.npz")) else None
             if Z is None: print((r.stdout + r.stderr)[-1500:])
             return r.returncode, (Z["P"] if Z is not None else np.zeros((0, 3))), open(os.path.join(d, "kam_wahl.json")).read() if os.path.exists(os.path.join(d, "kam_wahl.json")) else "", r

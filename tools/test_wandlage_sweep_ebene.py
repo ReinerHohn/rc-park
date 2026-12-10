@@ -14,6 +14,8 @@ Synthetik: Fassade u -5..5, z 0..30, Kamera 9,5 m vor der Wand in 1,6 m Hoehe; S
   F Kettenlog-Zeile + Korrektur 'wandversatz' ueber das Werkzeug (Fall A), Quelle im Beleg 'sweep_hoehenbaender'.
 Werte sind Testgeometrie, kein Objektmass. < 10 s."""
 import os, sys, json, subprocess
+# GERAET-CPU: reine numpy-/trimesh-Rechnung ohne Torch-Pfad (nichts auf die GPU portierbar); Rechenfaeden auf 2 begrenzt (WER170, 10.12.2026: Last 64 auf 28 Threads)
+os.environ.update({k: min(os.environ.get(k, "2"), "2") for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")})   # vor dem numpy-Import
 import numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 from pfade import temp_ordner

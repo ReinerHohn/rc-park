@@ -1,4 +1,4 @@
-# Werkzeuge: geometrie_flaechen (41)
+# Werkzeuge: geometrie_flaechen (42)
 - `tools/ablaufplaner.py` [-] ablaufplaner.py - ABLAUFPLANER der Kette, Phase 1 = SIMULATION (30.11.2026, Spec Doku/projekt/pipeline/planer.md; Befund LZ1: GPU in 72 % der Kettenzeit leer). Synonyme: Planer, Li
 - `tools/arkaden_fit.py` [seg] arkaden_fit.py - Arkadenboegen als FORMFAMILIE statt freier Kettenbildung (Koordinator 9.11., Runde 3). Eingabe: Gitter mit "saeulen" [{cx,cy,R,z_fuss,z_kopf}], ein oder mehrere Sw
 - `tools/auto_fit_alle.py` [-] auto_fit_alle.py <objekt> --wolke w.npy --fotos kam.json --bilder dir [--typen a,b,..] [--iter 40] Automatische Annaeherung ALLER parametrischen Bauteile an die Wolke (Nutzerwunsch
@@ -14,6 +14,7 @@
 - `tools/element_compare.py` [-] element_compare.py — FORM-Abgleich pro Bauteil: legt Foto-Ausschnitt NEBEN Modell-Ausschnitt.
 - `tools/element_einpassen.py` [seg] element_einpassen.py - SPEC S9: Erkennen + Einpassen von Elementen mit FREIEN PARAMETERN + Restpruefung (6.11.2026). Erster Durchstich: Arkadenboegen.
 - `tools/element_front.py` [seg] element_front.py - Frontansicht (orthogonal, Malerverfahren, Lichtschattierung) eines STL (mm, 1:87) auf eine Fassadenebene (fassaden.json) fuer den Sichtvergleich neben dem Ortho/
+- `tools/element_ids.py` [gen] element_ids.py - ELEMENT-ID JE DREIECK aus den Bauschritten des Generators (09.12.2026, Planschritt S3, Befund AF1 / Klasse K3 abb12a28). Verwandt: tools/abweichungsfinder.py (elem
 - `tools/elementbuch.py` [-] elementbuch.py - Elementbuch der Stufen-Laeufer (S1b, 2026-11-06): jedes neue/geaenderte/entfernte Element eines Kandidaten muss LOKAL bestehen.
 - `tools/flaeche_anpassen.py` [seg] flaeche_anpassen.py - Lage/Groesse einer Flaeche (Erker-n-Eck, Zylinder, Rotationsflaeche, Ebene) aus den FOTOS nachziehen (18.11.2026). Prinzip (Photokonsistenz): stimmt die Geome
 - `tools/flaeche_oder_oeffnung.py` [seg] flaeche_oder_oeffnung.py - Regel "Flaeche vs. Oeffnung" (Nutzer 9.11.): je Flaechenhypothese (Erdgeschoss-Front, Stirnwaende, Laubenrueckwand) Raster 0,5 m; je Zelle Wolkenpunkte A
