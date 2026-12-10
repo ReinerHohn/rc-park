@@ -60,7 +60,10 @@ def main():
             else: break
         return [l for l in out if l.strip()]
     ra = rumpf(alt, "    for e in E:\n"); rn = rumpf(neu, "    def zone(e):")
-    norm = lambda L: [l.replace("n_ok += 1; ", "").replace('subprocess.run([PY, "-I", os.path.join(HIER, "stabil_alle.py"), kp, BILDER, SD], capture_output=True, text=True)', "_stabil(kp)") for l in L]
+    # 10.12.2026 M2: Sweep-Aufruf ueber ebenen_bauplan.sweep_starten (im Prozess bei breite 1, sonst Unterprozess; Argumente unveraendert, test_skript_im_prozess)
+    sweep_ = lambda l: (l.replace('subprocess.run([PY, "-I", os.path.join(HIER, "kanten_tiefe_sweep_flaeche.py"), kw_,', 'sweep_starten([kw_,')
+                        .replace('                                   "--nbdist"', '                                  "--nbdist"').replace('], capture_output=True, text=True)', '], BREITE)'))
+    norm = lambda L: [sweep_(l.replace("n_ok += 1; ", "").replace('subprocess.run([PY, "-I", os.path.join(HIER, "stabil_alle.py"), kp, BILDER, SD], capture_output=True, text=True)', "_stabil(kp)")) for l in L]
     pruef(ra is not None and rn is not None and norm(ra) == rn, f"5 Rumpf zone(e) = alte Schleife bis auf n_ok/_stabil ({len(rn or [])} Zeilen)")
     print(f"{F} Fehler"); return 1 if F else 0
 

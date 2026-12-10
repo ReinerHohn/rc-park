@@ -75,12 +75,35 @@ def alle_raster(J):
     return all((U.get("variante") or "raster") == "raster" for F in J.values() for U in F.get("uhren", []))
 
 
-def messbauten(objekt, aus, daten=None, py=None, direkt=False, stand_ist_raster=False):
+def einheitlich(J):
+    """'raster'/'vektor', wenn uhren_auto.json JEDE Uhr mit dieser Variante baut (fehlend = raster), sonst None (gemischt)."""
+    v = {(U.get("variante") or "raster") for F in J.values() for U in F.get("uhren", [])}
+    return v.pop() if len(v) == 1 else None
+
+
+def beleg_f1_nachtragen(elemente, J):
+    """Messwerte f1_vektor/f1_raster je Uhr in den Uhr-Beleg von elemente.json, wie bauteile.uhren_aus_json sie beim Bau schreibt (Eintrag mit 'f1_vektor',
+    element 'Uhr <fid> (...'); Format wie baukasten_gen (indent=1, ensure_ascii=False). Nur noetig, wenn nach der Entscheidung kein Neubau laeuft. -> Zahl Eintraege."""
+    if not os.path.exists(elemente): return 0
+    E = json.load(open(elemente)); n = 0
+    for fid, F in J.items():
+        for U in F.get("uhren", []):
+            for e in E:
+                if isinstance(e, dict) and "f1_vektor" in e and str(e.get("element", "")).startswith(f"Uhr {fid} "):
+                    e["f1_vektor"], e["f1_raster"] = U.get("f1_vektor"), U.get("f1_raster"); n += 1
+    t = elemente + ".tmp"; json.dump(E, open(t, "w"), indent=1, ensure_ascii=False); os.replace(t, elemente)
+    return n
+
+
+def messbauten(objekt, aus, daten=None, py=None, direkt=False, stand_ist_raster=False, info=None):
     """Messbauten beider Varianten + dreiervergleich (Uhr-Zonen). Rueckgabe Pfad ergebnis.json oder None. Objekt liegt unter <R0>/modelle/<ziel>/objekt.json.
     stand_ist_raster (30.11.2026, Befund LZ1: Stufe 20,9 min = 3 Generatorlaeufe): das STL auf der Platte ist der Raster-Bau (Kette: bauen_mit_bauplan direkt davor,
     gleicher Befehl, alle Uhren raster - alle_raster). Dann wird es als raster.stl kopiert statt neu gebaut (Generator deterministisch: gleiche Eingabe ->
-    gleiches STL, Beleg Logbuch LZ1); danach liegt der VEKTOR-Stand auf der Platte -> der Aufrufer baut den Endstand immer neu."""
+    gleiches STL, Beleg Logbuch LZ1); danach liegt der VEKTOR-Stand auf der Platte.
+    info (dict, 10.12.2026): bekommt 'zuletzt' = Variante des letzten Messbaus, dessen Ausgaben jetzt auf der Platte liegen (None = keiner gebaut) - der Aufrufer
+    baut nur neu, wenn die Entscheidung davon abweicht."""
     import subprocess, shutil
+    info = {} if info is None else info; info["zuletzt"] = None
     od = os.path.dirname(os.path.abspath(objekt)); ziel = os.path.basename(od); R0 = os.path.dirname(os.path.dirname(od)); O = json.load(open(objekt))
     stl = O["stl"] if os.path.isabs(O["stl"]) else os.path.join(R0, O["stl"]); py = py or sys.executable; os.makedirs(aus, exist_ok=True); st = {}
     if stand_ist_raster and os.path.exists(stl):
@@ -90,7 +113,7 @@ def messbauten(objekt, aus, daten=None, py=None, direkt=False, stand_ist_raster=
         env = dict(os.environ, UHR_VARIANTE=var, RCPARK_NUR_BAUEN="1")
         # direkt (nur Messplatz ausserhalb der Kette, z. B. geteilter Pod): Generator-Befehl aus objekt.json ohne bauen_abnehmen-Tore (Platz/Sperre gelten dort fuer fremde Laeufe)
         bc = ["bash", "-c", O["generator"]] if direkt else ["bash", "tools/bauen_abnehmen.sh", ziel]
-        r = subprocess.run(bc, cwd=R0, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        r = subprocess.run(bc, cwd=R0, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); info["zuletzt"] = None if direkt else var
         open(os.path.join(aus, f"bau_{var}.log"), "w").write(r.stdout)
         if r.returncode not in (0, 1) or not os.path.exists(stl): print(f"Messbau {var} gescheitert (rc {r.returncode}), Log {aus}/bau_{var}.log"); return None
         st[var] = os.path.join(aus, f"{var}.stl"); shutil.copy2(stl, st[var])
@@ -106,7 +129,7 @@ def main():
     ap.add_argument("--raster", default="raster"); ap.add_argument("--vektor", default="vektor"); ap.add_argument("--messen", metavar="OBJEKT_JSON")
     ap.add_argument("--aus"); ap.add_argument("--daten"); ap.add_argument("--direkt", action="store_true", help="Messbauten mit dem Generator-Befehl direkt (Messplatz ausserhalb der Kette)")
     ap.add_argument("--stand_ist_raster", action="store_true", help="STL auf der Platte = frischer Bau dieses Stands (Kette: bauen_mit_bauplan direkt davor) - Raster-Messbau wiederverwenden, wenn alle Uhren raster")
-    a = ap.parse_args()
+    a = ap.parse_args(); mi = {}
     J = json.load(open(a.uhren_json)); au = os.path.dirname(os.path.abspath(a.uhren_json))
     wv_ = bool(a.messen and a.stand_ist_raster and not a.direkt and alle_raster(J))      # Raster-Messbau aus dem Stand -> Endstand immer neu bauen (Vektor lag zuletzt)
     if a.stand_ist_raster and a.messen and not wv_: print("--stand_ist_raster ignoriert: " + ("--direkt" if a.direkt else "nicht alle Uhren raster bzw. UHR_VARIANTE gesetzt") + " - Raster-Messbau wird gebaut")
@@ -121,7 +144,7 @@ def main():
         json.dump(J, open(a.uhren_json, "w"), indent=1)
         if not kand: print("keine Uhr mit druckbarem Vektor - keine Messung, Raster bleibt"); a.messen = None
         else:
-            a.ergebnis = messbauten(a.messen, a.aus or os.path.join(au, "uhr_variante"), a.daten, direkt=a.direkt, stand_ist_raster=wv_)
+            a.ergebnis = messbauten(a.messen, a.aus or os.path.join(au, "uhr_variante"), a.daten, direkt=a.direkt, stand_ist_raster=wv_, info=mi)
             if not a.ergebnis:
                 print("UHR-VARIANTE: Messung gescheitert - Raster bleibt")
                 if wv_: print(f"Neubau Raster-Stand (Vektor-Messbau lag zuletzt) rc {neubau(a.messen)}")
@@ -156,11 +179,25 @@ def main():
                   f"({U.get('f1_fotos')} Fotos); druckbar raster {'ja' if dr.get('ok') else 'NEIN'} (Inseln {dr.get('inseln')}, Stege {dr.get('steg_anteil')}, Zeigerteile {dr.get('zeiger_teile')}), "
                   f"vektor {'ja' if dv.get('ok') else 'NEIN'} (Inseln {dv.get('inseln')}, Stege {dv.get('steg_anteil')}, Zeigerteile {dv.get('zeiger_teile')})")
     json.dump(J, open(a.uhren_json, "w"), indent=1)
-    if a.messen and not a.direkt and any(U.get("variante") == "vektor" for F in J.values() for U in F.get("uhren", [])):    # Vektor gewinnt -> Stand neu bauen (zuletzt lag Raster auf der Platte)
-        print(f"Neubau mit Vektor-Uhr rc {neubau(a.messen)}")
-    elif a.messen and wv_ and a.ergebnis:                                  # alle raster, aber zuletzt lag der Vektor-Messbau auf der Platte
-        print(f"Neubau Raster-Stand (Vektor-Messbau lag zuletzt) rc {neubau(a.messen)}")
+    if a.messen and not a.direkt: endstand(J, a.messen, mi.get("zuletzt"), wv_ and bool(a.ergebnis))
     return 3 if not n_uhr else (4 if fehlt else 0)
+
+
+def endstand(J, objekt, zuletzt, vektor_lag_zuletzt):
+    """Endstand nach der Entscheidung herstellen. zuletzt = Variante des letzten Messbaus auf der Platte (messbauten info). Rueckgabe 'kein_neubau' | 'neubau'.
+    10.12.2026 (M2 Laufzeit, Kurzkette 10.12.: Stufe 149 s, davon Neubau ~37 s): baut die Entscheidung JEDE Uhr mit der Variante des letzten Messbaus, IST dieser
+    der Endstand - ein Neubau mit 'variante' aus uhren_auto.json baut dasselbe (Generator: UHR_VARIANTE oder U['variante']); nur die Messwerte f1_* fehlen im Beleg
+    -> beleg_f1_nachtragen. Beweis: Stufe alt/neu auf Kopie kurz_20261210_113528, Ausgaben gleich (Doku/projekt/betrieb/laufzeit-gpu.md).
+    RCPARK_UHR_NEUBAU_IMMER=1 = alter Weg (immer neu bauen, wenn Vektor gewinnt oder der Vektor-Messbau zuletzt lag)."""
+    soll = einheitlich(J) if os.environ.get("RCPARK_UHR_NEUBAU_IMMER") != "1" else None
+    if soll and soll == zuletzt:
+        n = beleg_f1_nachtragen(os.path.join(os.path.dirname(os.path.abspath(objekt)), "elemente.json"), J)
+        print(f"Kein Neubau: Endstand {soll} = letzter Messbau auf der Platte (Beleg f1 nachgetragen: {n} Uhr(en))"); return "kein_neubau"
+    if any(U.get("variante") == "vektor" for F in J.values() for U in F.get("uhren", [])):    # Vektor gewinnt -> Stand neu bauen (zuletzt lag Raster auf der Platte)
+        print(f"Neubau mit Vektor-Uhr rc {neubau(objekt)}"); return "neubau"
+    if vektor_lag_zuletzt:                                                   # alle raster, aber zuletzt lag der Vektor-Messbau auf der Platte
+        print(f"Neubau Raster-Stand (Vektor-Messbau lag zuletzt) rc {neubau(objekt)}"); return "neubau"
+    return "kein_neubau"
 
 
 def neubau(objekt):

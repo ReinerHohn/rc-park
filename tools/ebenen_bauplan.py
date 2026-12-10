@@ -133,13 +133,13 @@ def foto_uebereinstimmung(K, P, SD, hit=0.4, max_p=20000, dichte=None, herkunft=
     liegen tiefer (0,15-0,4: Silhouetten wandern mit dem Blick). -> {foto: Anteil} (-1 = < 200 Punkte im Bild); dichte (dict) bekommt je Foto die Zufallsrate (Kantenanteil der Karte).
     28.11.2026 herkunft (je Punkt der Name des Referenzfotos, aus dem Vorlauf-Sweep): ein Foto wird NUR an den Punkten der ANDEREN Referenzen gemessen - seine eigenen
     Referenzpunkte liegen per Bau auf seinen Kanten (Selbstbestaetigung, Tauschtest: Ergebnis darf nicht von der eigenen Vorlauf-Teilnahme abhaengen)."""
-    import cv2
+    import cv2, karten_cache as KC
     P = np.asarray(P, float); HK = None if herkunft is None else np.asarray(herkunft)
     if len(P) > max_p:
         ix = np.random.default_rng(0).choice(len(P), max_p, replace=False); P = P[ix]; HK = None if HK is None else HK[ix]
     out = {}
     for f, k in K.items():
-        im = cv2.imread(os.path.join(SD, os.path.splitext(f)[0] + ".png"), 0)
+        im = KC.lesen(os.path.join(SD, os.path.splitext(f)[0] + ".png"), 0)      # 10.12.2026 M2: dieselben Karten wie Vorlauf-/Hauptlauf-Sweep (Cache an im Prozess)
         if im is None: continue
         hm = cv2.dilate((im >= 255 * hit).astype(np.uint8), np.ones((3, 3), np.uint8)); sj = im.shape[1] / float(k["W"]); Pf = P if HK is None else P[HK != f]
         X = Pf @ np.array(k["Rn"], float).T + np.array(k["tn"], float); zc = X[:, 2]; ok = zc > 1.0
@@ -197,6 +197,19 @@ def breite_aus_umgebung(n, env=None):
     b = max(1, min(k, n, gr, rr))
     if b < k: print(f"WARNUNG EBENEN-BREITE: {k} gewuenscht, {b} moeglich (Buchung RCPARK_GPU_MB={g}, RCPARK_RAM_MB={r}; je Zone {EBENEN_VRAM_MB} MiB VRAM / {EBENEN_RAM_MB} MiB RAM)", flush=True)
     return b
+
+
+SWEEP = os.path.join(HIER, "kanten_tiefe_sweep_flaeche.py")
+KARTEN_CACHE_MB = int(os.environ.get("RCPARK_KARTEN_CACHE_MB", "1000"))   # 10.12.2026 M2: Stabilkarte 3,3 MB + Rohmaske 2 MB je Foto -> ~190 Fotos = Kamerasatz einer Zone mit Nachfuellen; 0 = aus
+
+
+def sweep_starten(args, breite=1):
+    """10.12.2026 (M2 Laufzeit, Kurzkette 10.12.: bauplan_ebenen 141 s auf dem kritischen Pfad, 14 Sweep-Unterprozesse mit je Python-Start + torch/cv2/trimesh-Import +
+    CUDA-Kontext): Kanten-Sweep IM PROZESS (tools/skript_im_prozess.py, Skript unveraendert, Ergebnis bitgleich - Test tools/test_skript_im_prozess.py).
+    Nur bei breite 1 (Zonen nacheinander); mit Faeden (RCPARK_EBENEN_BREITE > 1) Unterprozess wie bisher, weil sys.argv/stdout prozessweit sind.
+    RCPARK_SKRIPT_IM_PROZESS=0 = alter Weg. Rueckgabe CompletedProcess (returncode, stdout, stderr)."""
+    import skript_im_prozess as SIP
+    return SIP.lauf(SWEEP, args, im_prozess=(breite <= 1 and SIP.im_prozess_an()))
 
 
 def zonen_laufen(E, zone, breite):
@@ -270,7 +283,8 @@ def main():
             for j, wj in enumerate(np.arange(w0s, w1s + 1e-6, ds)):
                 E.append(dict(id=f"{e_['id'][:3]}_s{j:02d}", art="schicht", fassade=e_["fassade"], o=e_["o"], d=e_["d"], n=e_["n"], w=round(e_["w"] + float(wj), 3), w_wand=e_["w"], neigung=e_.get("neigung"), zone=e_["zone"], band=round(ds / 2, 3)))
     if a.nur: E = [e for e in E if nur_passt(e["id"], a.nur)]
-    PY = sys.executable; n_ok = 0
+    PY = sys.executable; n_ok = 0; BREITE = breite_aus_umgebung(len(E)); import skript_im_prozess as SIP, karten_cache as KC
+    if BREITE <= 1 and SIP.im_prozess_an(): KC.groesse_mb(KARTEN_CACHE_MB)      # 10.12.2026 M2: Sweeps im Prozess teilen die Kartenlesungen (Zone: Vorlauf, Sicht am Foto, Hauptlauf)
     SICHT_ARTEN = set() if os.environ.get("OHNE_EBENEN_SICHT") == "1" else {x for x in a.sicht_arten.split(",") if x}; WOLKE = None
     if SICHT_ARTEN and a.wolke and os.path.exists(a.wolke):
         try: WOLKE = np.load(a.wolke, mmap_mode="r")[:, :3].astype(np.float32)
@@ -284,8 +298,8 @@ def main():
         kw_e = KW; plus = []
         def sweep_lauf(kw_, n_refs, extra):
             if os.path.exists(sw): os.remove(sw)
-            return subprocess.run([PY, "-I", os.path.join(HIER, "kanten_tiefe_sweep_flaeche.py"), kw_, SD, sw, "--flaeche", stl, "--flaeche_skala", "1.0", "--box3", box, "--band", str(e["band"]), "--ziel_auto",
-                                   "--nbdist", "80", "--refs", str(n_refs)] + extra + (["--nb_seite", str(a.nb_seite)] if a.nb_seite > 0 else []) + (["--nb_geo", str(a.nb_geo)] if a.nb_geo > 0 else []) + ["--nb", "12", "--maxpx", str(a.maxpx)], capture_output=True, text=True)
+            return sweep_starten([kw_, SD, sw, "--flaeche", stl, "--flaeche_skala", "1.0", "--box3", box, "--band", str(e["band"]), "--ziel_auto",
+                                  "--nbdist", "80", "--refs", str(n_refs)] + extra + (["--nb_seite", str(a.nb_seite)] if a.nb_seite > 0 else []) + (["--nb_geo", str(a.nb_geo)] if a.nb_geo > 0 else []) + ["--nb", "12", "--maxpx", str(a.maxpx)], BREITE)
         def karten(namen):                                                       # fehlende Stabilkarten (vorhandene bleiben); -> Namen MIT Karte
             fehlt = [f for f in namen if not os.path.exists(os.path.join(SD, os.path.splitext(f)[0] + ".png"))]
             if fehlt and os.path.isdir(BILDER):
@@ -354,10 +368,11 @@ def main():
               + (f", NICHT GESEHEN {e['sicht']['anteil_unter_n_min'] * 100:.0f} % (< {e['sicht']['n_min']} sehende Kameras)" if e.get("sicht") else "") + f" ({e['sekunden']} s)", flush=True)
     def _stabil(kp):                                                     # Stabilkarten in den GETEILTEN Ordner SD: nie zwei Zonen gleichzeitig (gleiche Karte, nicht atomar)
         with _SD_SPERRE: return subprocess.run([PY, "-I", os.path.join(HIER, "stabil_alle.py"), kp, BILDER, SD], capture_output=True, text=True)
-    zonen_laufen(E, zone, breite_aus_umgebung(len(E)))
+    zonen_laufen(E, zone, BREITE)
     n_ok = sum(1 for e in E if e.get("punkte"))
     json.dump(dict(quelle="tools/ebenen_bauplan.py", ebenen=E), open(os.path.join(a.aus, "ebenen.json"), "w"), indent=1)
-    print(f"-> {os.path.join(a.aus, 'ebenen.json')}: {n_ok} von {len(E)} Ebenen mit Kantenpunkten"); return 0 if n_ok else 3
+    print(f"-> {os.path.join(a.aus, 'ebenen.json')}: {n_ok} von {len(E)} Ebenen mit Kantenpunkten (Sweeps {'im Prozess' if BREITE <= 1 and SIP.im_prozess_an() else 'als Unterprozess'}, Karten-Cache {KC.stand()})")
+    return 0 if n_ok else 3
 
 
 if __name__ == "__main__": sys.exit(main())

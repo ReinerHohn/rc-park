@@ -10,6 +10,7 @@ neben_detail_uhr_f00.jpg: Raster-Uhr zerrissen) fuer den VEKTOR-BAUKASTEN der Tu
     Ziffernring reicht: gemessene Zifferhoehe und Zeigerlaenge hoechstens 10 % unter dem Sollmass (alt: Kreisausschluss schnitt die Ziffernenden ab, Zeigersuche
     nur r < 0,98 ri)
   7 punkte_mass: Masse als Punkte aus 3 Fotos verschiedener Uhrzeit (Zeiger gedreht) -> Mehrheit; Spitze ueber einer Ziffer = verdeckt (zaehlt nicht)
+  10 (M2 10.12.) Endstand ohne Neubau, wenn der letzte Messbau (Variante auf der Platte) die Entscheidung ist; f1 in den Beleg; Gegenproben gemischt/raster/Schalter
   8 echte Zeichenmasken je Foto (tools/testdaten/uhr_fotos_f00/f01.npz = Stand 1129 032940, 13 bzw. 5 Einzelfotos): Vektor-Zifferhoehe und Pfeilspitze nicht
     mehr als 10 % unter dem Fotomass (Median der guten Fotos); Pfeilspitze im Ziffernring (> ri), Vektor druckbar. Alt (Stand-Code): 0,59 statt 0,80 m, 1,52 statt 1,90 m
 Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_uhr_variante.py   (CPU, ~15 s: Teil 8 misst 18 echte Fotomasken)
@@ -148,6 +149,31 @@ def main():
         UV.messbauten(os.path.join(od, "objekt.json"), os.path.join(t9, "aus2"), py="/bin/false", direkt=True)
         n9b = len(open(os.path.join(t9, "aufrufe")).read().split())
         pruef(n9b == 2 and open(os.path.join(t9, "aus2", "raster.stl"), "rb").read() == b"BAU-raster", f"ohne Schalter wie bisher: 2 Generatorlaeufe ({n9b}), Raster neu gebaut")
+    print("10 Laufzeit (M2 10.12.: Stufe 149 s, Neubau ~37 s = derselbe Bau wie der Vektor-Messbau): kein Neubau, wenn der letzte Messbau der Endstand ist")
+    if not hasattr(UV, "endstand"): pruef(False, "uhr_variante.endstand fehlt (alter Weg: Neubau nach jedem Vektor-Sieg)")
+    else:
+        t10 = temp_ordner("uhr_m2_"); od = os.path.join(t10, "modelle", "obj"); os.makedirs(od); os.makedirs(os.path.join(t10, "tools")); stl = os.path.join(t10, "modelle", "stl", "obj.stl")
+        os.makedirs(os.path.dirname(stl)); open(stl, "wb").write(b"STAND-RASTER"); json.dump(dict(stl=stl, generator="false"), open(os.path.join(od, "objekt.json"), "w"))
+        open(os.path.join(t10, "tools", "bauen_abnehmen.sh"), "w").write(f'echo "$UHR_VARIANTE" >> {t10}/aufrufe; printf "BAU-$UHR_VARIANTE" > {stl}\n')   # Generator-Attrappe (Kette: ohne --direkt)
+        mi = {}; UV.messbauten(os.path.join(od, "objekt.json"), os.path.join(t10, "aus"), py="/bin/false", stand_ist_raster=True, info=mi)
+        pruef(mi.get("zuletzt") == "vektor" and open(stl, "rb").read() == b"BAU-vektor", f"messbauten meldet die Variante auf der Platte: {mi.get('zuletzt')}")
+        E0 = [dict(element="Uhr f0 (Durchmesser 5.00 m): Zifferblatt", variante="vektor", f1_vektor=None, f1_raster=None, d_aussen=5.0), dict(element="Uhr f9 x", f1_vektor=0.5), dict(element="Tor", u=1.5)]
+        ej = os.path.join(od, "elemente.json"); json.dump(E0, open(ej, "w"), indent=1, ensure_ascii=False)
+        neu_ = []; UV_neubau = UV.neubau; UV.neubau = lambda o: neu_.append(o) or 0
+        try:
+            Jv = {"f0": {"uhren": [{"variante": "vektor", "f1_vektor": 0.33, "f1_raster": 0.30}]}}
+            r1 = UV.endstand(Jv, os.path.join(od, "objekt.json"), "vektor", True); E1 = json.load(open(ej))
+            pruef(r1 == "kein_neubau" and not neu_ and E1[0]["f1_vektor"] == 0.33 and E1[0]["f1_raster"] == 0.30 and E1[1]["f1_vektor"] == 0.5 and E1[2] == E0[2],
+                  f"Vektor gewinnt, Vektor-Messbau liegt auf der Platte -> KEIN Neubau ({r1}, Neubauten {len(neu_)}), f1 in den Uhr-Beleg (nur Uhr f0)")
+            Jg = {"f0": {"uhren": [{"variante": "vektor"}]}, "f1": {"uhren": [{"variante": "raster"}]}}
+            pruef(UV.endstand(Jg, os.path.join(od, "objekt.json"), "vektor", True) == "neubau" and len(neu_) == 1, "Gegenprobe gemischt (vektor + raster) -> Neubau")
+            Jr = {"f0": {"uhren": [{"variante": "raster"}]}}
+            pruef(UV.endstand(Jr, os.path.join(od, "objekt.json"), "vektor", True) == "neubau" and len(neu_) == 2, "Gegenprobe Raster gewinnt, Vektor lag zuletzt -> Neubau")
+            pruef(UV.endstand(Jr, os.path.join(od, "objekt.json"), "raster", False) == "kein_neubau" and len(neu_) == 2, "Raster gewinnt, Raster-Messbau lag zuletzt -> kein Neubau (wie bisher)")
+            os.environ["RCPARK_UHR_NEUBAU_IMMER"] = "1"
+            pruef(UV.endstand(Jv, os.path.join(od, "objekt.json"), "vektor", True) == "neubau" and len(neu_) == 3, "RCPARK_UHR_NEUBAU_IMMER=1 -> alter Weg (Neubau)")
+        finally: UV.neubau = UV_neubau; os.environ.pop("RCPARK_UHR_NEUBAU_IMMER", None)
+        shutil.rmtree(t10, True)
     print("ERGEBNIS: " + ("alles gruen" if F == 0 else f"{F} FEHLER")); return 1 if F else 0
 
 
