@@ -227,6 +227,16 @@ KV_FREI_M = 0.2        # B Feinvoxel (m) der Freiraum-Probe = 2 x Sweep-Schritt 
 KV_SICHT = 0.5         # B Sichtprobe fehlt_koerper: ein Foto ZEIGT die Stelle, wenn >= so viel der frei gesehenen Kantenpunkte eine richtungsgleiche Fotokante haben (Mehrheit); Gruppe braucht sicht_anteil >= KV_SICHT der sehenden Fotos; Stoerer, wenn in >= KV_SICHT der Fotos >= KV_SICHT der Punkte auf Stoerer fallen
 KV_SICHT_N = 200       # A hoechstens so viele Kantenpunkte je Gruppe in der Sichtprobe (Rechenzeit, Stichprobe mit festem Seed)
 KV_PROBE = {}          # Zaehler des Koerper-vor-Flaeche-Sweeps (Ausgabe 'koerper_vorn' in abweichungen.json, nie still)
+# ORTSPROBE (S04 10.12.2026, Brunnen Sued: 105 taugliche Kameras, Finder nutzte 20 - fester Ganz-Modell-Fotosatz + Klasse nur 'gut' + Kasten-Test des
+# ganzen Modells): der Koerper-Sweep urteilt je ORT mit Kameras aus ALLEN zugelassenen (SfM gut + kanten_gut) nach Sicht auf den Ort; der feste Fotosatz
+# bleibt nur fuer die Flecken-Konvergenz (Kandidatenorte = Gruppen des ersten Sweeps). Test tools/test_finder_ortsprobe.py.
+ORTSPROBE = True       # in main (--ohne_ortsprobe schaltet aus; wirkt nur mit --koerper_vorn)
+ORT_MAX_KAM = 24       # A Kameras je Ort (Rechenzeit ~2 s je neu gemessenem Foto; 8 x MIN_FOTOS), Rundlauf ueber Standpunkte
+ORT_BUDGET = 300       # A neu zu messende Fotos je Lauf ueber alle Orte (~10 min); Orte darueber behalten das Urteil des festen Satzes, gezaehlt
+ORT_STANDPUNKT_M = 1.5  # B ein Standpunkt = Kamerazentren < 1,5 m (Serienbilder/Videoframes am selben Ort), wie S04-Trichter 'unabhaengige Standpunkte'
+ORT_MAX_ORTE = 60      # A hoechstens so viele Kandidatenorte je Lauf (Kamerawahl + Sweep ~3 s je Ort); Rest behaelt das Urteil des festen Satzes, gezaehlt
+ORT_GRUENDE_AUS = ("hinten", "schon_kantentiefe", "modellumriss")   # Gruppen mit anderem Urteil sind keine Kandidatenorte
+KV_GRUPPEN = []        # alle Gruppen des letzten Koerper-Sweeps (Ort-Kasten, grund, punkte) -> Kandidatenorte der Ortsprobe
 KT_PROBE = {}          # Zaehler des letzten Laufs (Ausgabe 'kantentiefe' in abweichungen.json, nie still)
 KT_LETZTE = {}         # Arrays des letzten Laufs (Diagnose/Test: Ort, Gipfel, Partner je Kantenpunkt), nicht in der Ausgabe
 NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest", "kamerarest_umriss")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
@@ -1926,6 +1936,7 @@ def kantentiefe(infos, bounds, modus="flaeche", bekannt=()):
     vorn = modus == "vorn"; PR = KV_PROBE if vorn else KT_PROBE
     def quelle_(inf): return inf["kt"]["vorn"] if vorn else inf["kt"]
     PR.clear(); t0 = time.time()
+    if vorn: KV_GRUPPEN.clear()
     nrs = [k for k, inf in infos.items() if inf.get("kt") is not None and (not vorn or inf["kt"].get("vorn") is not None) and len(quelle_(inf)["P"])]
     PR.update(fotos=len(nrs), punkte=0)
     if len(nrs) < MIN_FOTOS: PR["grund"] = f"weniger als {MIN_FOTOS} Fotos mit Kantenpunkten"; return []
@@ -2072,6 +2083,10 @@ def kantentiefe(infos, bounds, modus="flaeche", bekannt=()):
             elif len(keep) < MIN_FOTOS: grund = "getrennt"
             elif vz < KT_VORZEICHEN: grund = "vorzeichen"
             elif anteil < KT_ANTEIL: grund = "anteil"
+            if vorn:                                                                            # S04: Kandidatenort fuer die Ortsprobe (Fussabdruck + Kanten + Parallaxe)
+                Qo = np.vstack([P[sel], X[sel, ist[sel]]]); ro = max(BUENDEL_M, abs(tm0))
+                KV_GRUPPEN.append(dict(grund=grund or "befund", punkte=int(len(sel)), fotos=len(fotos), mitte=np.round(np.median(P[sel], 0), 2).tolist(),
+                                       kasten=[np.round(Qo.min(0) - ro, 2).tolist(), np.round(Qo.max(0) + ro, 2).tolist()]))
             if grund:
                 PR["verworfen"][grund] = PR["verworfen"].get(grund, 0) + 1
                 vg.append(dict(grund=grund, punkte=int(len(sel)), mitte=np.round(np.median(P[sel], 0), 2).tolist(), tiefe_m=round(float(np.median(dz)), 2),
@@ -2106,10 +2121,168 @@ def kantentiefe(infos, bounds, modus="flaeche", bekannt=()):
                                                  unschaerfe_m=round(float(np.median(sig_pt[sel])), 3), trennende_partner=int(np.median(n_tr[sel])),
                                                  **({} if n_kon is None else dict(freiraum_konflikt=n_kon, anteil_flaeche=round(anteil_flaeche, 2), umriss_erklaert=round(ue, 2), getrennt_bei_m=round(dm_, 2), sicht=sp, rahmen=rahmen))),
                                 _flecken=fl_, _teilpunkte=Pm.astype(np.float32)))
+        if vorn and ORTSPROBE:
+            # S04 KEIME (nur Kandidatenorte der Ortsprobe, kein Befund): zusammenhaengende Voxel abweichender Punkte AUSSERHALB der Konsens-Gruppen, in denen
+            # schon EIN Foto Beleg-Dichte hat (>= KV_MIN_PUNKTE) - im festen Fotosatz sehen oft nur 1-2 Fotos die Stelle (Brunnen 20 von 105 tauglichen)
+            gesehen_k = set(kons); n_keim = 0
+            for s0 in sorted(refs):
+                if s0 in gesehen_k: continue
+                gr = [s0]; gesehen_k.add(s0); oi = 0
+                while oi < len(gr):
+                    for n_ in nachbarn(gr[oi]):
+                        if n_ in refs and n_ not in gesehen_k: gesehen_k.add(n_); gr.append(n_)
+                    oi += 1
+                sel = ia[np.isin(ka, gr)]; je_f = np.bincount(ref[sel], minlength=len(nrs))
+                if je_f.max() < KV_MIN_PUNKTE: continue
+                Qo = np.vstack([P[sel], X[sel, ist[sel]]]); ro = max(BUENDEL_M, abs(float(np.median(dS[sel])))); n_keim += 1
+                KV_GRUPPEN.append(dict(grund="keim", punkte=int(len(sel)), fotos=int((je_f >= KV_MIN_PUNKTE).sum()), mitte=np.round(np.median(P[sel], 0), 2).tolist(),
+                                       kasten=[np.round(Qo.min(0) - ro, 2).tolist(), np.round(Qo.max(0) + ro, 2).tolist()]))
+            PR["keime"] = n_keim
     if abw.sum() >= MIN_FOTOS: PR["verworfen_gruppen"] = sorted(vg, key=lambda g: -g["punkte"])[:30]
     PR.update(befunde=len(befunde), sekunden=round(time.time() - t0, 1))
     print(f"  {'KOERPER VOR FLAECHE' if vorn else 'KANTENTIEFE'}: { {k: v for k, v in PR.items() if k != 'verworfen_gruppen'} }", flush=True)
     return sorted(befunde, key=lambda b: -b["schwere"])
+
+
+def ort_zugelassen(objp, obj, root, rv=None):
+    """S04 (10.12.2026): ALLE zugelassenen Kameras fuer Ortsproben = fotokanten_tor.kameras_waehlen OHNE Obergrenze (SfM 'gut' + 'kanten_gut' mit gleicher
+    Pose-Kennung, kamera_kanten_guete), OHNE Kasten-Test des ganzen Modells (eine Nahaufnahme eines Orts zeigt das Modell nie zu 60 % / MIN_BILDANTEIL).
+    rv: nur Kameras dieses Rahmens. -> (Liste, Zaehler posen/zugelassen/nicht_zugelassen/anderer_rahmen) - nie still."""
+    alle, _ = FK.kameras_waehlen(objp, obj, root, 10 ** 9, None)
+    od = os.path.dirname(os.path.abspath(objp)); n_posen = 0
+    for kp in glob.glob(os.path.join(od, "messprotokoll", "K-*.json")):
+        try: n_posen += int("rvec" in (json.load(open(kp)).get("kamera") or {}))
+        except Exception: pass
+    Z = dict(posen=n_posen, zugelassen=len(alle), nicht_zugelassen=n_posen - len(alle))
+    if rv is not None:
+        gl = [c for c in alle if np.linalg.norm(np.asarray(c["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - np.asarray(rv, float)) <= 1e-6]
+        Z["anderer_rahmen"] = len(alle) - len(gl); Z["zugelassen"] = len(gl); alle = gl
+    return alle, Z
+
+
+def ort_kandidaten(gruppen):
+    """Kandidatenorte der Ortsprobe: Gruppen des ersten Koerper-Sweeps (KV_GRUPPEN) ohne anderes Urteil (ORT_GRUENDE_AUS), ueberlappende Kaesten vereint.
+    Reihenfolge: Orte mit Befund zuerst, dann nach Punktzahl (Budget ORT_BUDGET trifft die schwaechsten)."""
+    L = [dict(kasten=[np.asarray(g["kasten"][0], float), np.asarray(g["kasten"][1], float)], gruppen=[g]) for g in gruppen if g["grund"] not in ORT_GRUENDE_AUS]
+    weiter = True
+    while weiter:
+        weiter = False
+        for i in range(len(L)):
+            for j in range(i + 1, len(L)):
+                a, b = L[i]["kasten"], L[j]["kasten"]
+                if (a[0] <= b[1]).all() and (b[0] <= a[1]).all():
+                    L[i] = dict(kasten=[np.minimum(a[0], b[0]), np.maximum(a[1], b[1])], gruppen=L[i]["gruppen"] + L[j]["gruppen"]); del L[j]; weiter = True; break
+            if weiter: break
+    for o in L: o["befund"] = any(g["grund"] == "befund" for g in o["gruppen"]); o["punkte"] = sum(g["punkte"] for g in o["gruppen"])
+    return sorted(L, key=lambda o: (not o["befund"], -o["punkte"]))
+
+
+def ort_kameras(kand, kasten, sh, NB, n=None):
+    """Kameras fuer EINEN Ort aus allen zugelassenen: erfindung_tor.kameras_fuer_raum (Ort im Bild, Strahl zum Ort trifft das gebaute Modell erst am Ort,
+    Reihenfolge nach Projektionsgroesse), dann RUNDLAUF ueber Standpunkte (Kamerazentren < ORT_STANDPUNKT_M = einer) bis n (ORT_MAX_KAM): erst je Standpunkt
+    die groesste Ansicht, dann die zweite ... - Serienbilder verdraengen keine anderen Blickrichtungen. Stoerer werden NICHT vorab je Kamera verworfen:
+    der Sweep sperrt sie punktweise (Stoerermaske je Pixel), kv_sicht_probe zaehlt verdeckte Fotos im Nenner. -> (Liste nr, Zaehler)."""
+    import erfindung_tor as ET
+    lo, hi = np.asarray(kasten[0], float), np.asarray(kasten[1], float)
+    kk = [dict(xy=[[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]], z=[float(lo[2]), float(hi[2])])]
+    nrs, Z = ET.kameras_fuer_raum(kand, kk, np.asarray(sh, float), NB, 10 ** 9)
+    C = {c["nr"]: np.asarray(c["C"], float).ravel() for c in kand}; gr = []
+    for nr in nrs:
+        for g in gr:
+            if np.linalg.norm(C[nr] - C[g[0]]) < ORT_STANDPUNKT_M: g.append(nr); break
+        else: gr.append([nr])
+    n = n or ORT_MAX_KAM; wahl = []; r = 0
+    while len(wahl) < n and any(len(g) > r for g in gr):
+        for g in gr:
+            if len(g) > r and len(wahl) < n: wahl.append(g[r])
+        r += 1
+    Z = dict(Z, standpunkte=len(gr), gewaehlt=len(wahl), standpunkte_gewaehlt=min(len(gr), len(wahl)))
+    return wahl, Z
+
+
+def _info_modellrahmen(info, sh):
+    """Wie main nach foto_messen: Kantenpunkte und Kamera vom Kamerarahmen (Modell + sh) in den Modellrahmen; Teile, die nur die Flecken-Konvergenz
+    braucht, fallen weg (Speicher)."""
+    s32 = np.asarray(sh, np.float32); kt = info.get("kt")
+    for q in ([] if kt is None else [kt, kt.get("vorn")]):
+        if q is not None: q["P"] = q["P"] - s32; q["P2"] = q["P2"] - s32
+    info["t"] = info["t"] + info["R"] @ np.asarray(sh, float)
+    for k in ("abd", "fu_roh", "fu_fremd"): info.pop(k, None)
+    return info
+
+
+def ortsprobe(infos, gruppen, vorher, bounds_m, bekannt, mesh, ray, sh, hdirs, seg_dir, segnamen, breite, kand, kand_z, himmel_neu=None):
+    """ORTSPROBE (S04 10.12.2026): Koerper-Sweep je Kandidatenort mit Kameras aus ALLEN zugelassenen (ort_kameras) statt dem festen Fotosatz der
+    Flecken-Konvergenz. Je Ort: fehlende Fotos messen (foto_messen; globale Zaehler REST/RESTKARTE/... werden danach zurueckgesetzt, die Konvergenz-
+    Messung bleibt bitgleich), Quellen = Koerper-Sweep-Kantenpunkte (kt vorn) im Ort-Kasten (gleiche Punktdichte wie der erste Sweep), kantentiefe(modus='vorn') nur ueber die
+    Ort-Kameras. Orte ueber ORT_BUDGET behalten das Urteil des ersten Sweeps (vorher), gezaehlt. -> (Befunde, Zusatz-infos fuer Bilder, Bericht je Ort)."""
+    import copy
+    t0 = time.time(); orte = ort_kandidaten(gruppen); NB = (ray, mesh); kd = {c["nr"]: c for c in kand}
+    budget = ORT_BUDGET; neu_alle = []
+    for j, o in enumerate(orte):
+        if j >= ORT_MAX_ORTE: o.update(wahl=[], Z=dict(grenze=f"mehr als ORT_MAX_ORTE {ORT_MAX_ORTE} Orte"), aus=True); continue
+        o["wahl"], o["Z"] = ort_kameras(kand, o["kasten"], sh, NB)
+        neu = [nr for nr in o["wahl"] if nr not in infos and nr not in neu_alle]
+        o["aus"] = len(neu) > budget
+        if o["aus"]: o["Z"]["budget"] = f"{len(neu)} neue Fotos > Restbudget {budget}"; continue
+        budget -= len(neu); neu_alle += neu
+    if neu_alle and seg_dir: segnamen = seg_rechnen([kd[nr] for nr in neu_alle], seg_dir, breite) or segnamen
+    fehlt = [(nr, kd[nr]["foto"]) for nr in neu_alle if isinstance(FK.himmel_laden(hdirs, nr, 4, 4), str)]
+    if fehlt and himmel_neu:
+        os.makedirs(himmel_neu, exist_ok=True); lst = os.path.join(himmel_neu, ".fehlt_ort_%d.json" % os.getpid()); json.dump(fehlt, open(lst, "w"))
+        subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fotokanten_tor.py"), "--nur_himmel", lst, himmel_neu], check=False)
+        os.remove(lst); hdirs = list(hdirs) + [himmel_neu]
+    sn = copy.deepcopy((REST, RESTKARTE, NACHBAR_PX, NACHBAR_HIMMEL_PX, NACHBAR_UNTER_DACH, ZEITV_PX))
+    offen = {}
+    for o in orte:
+        if not o["aus"]:
+            for nr in o["wahl"]: offen[nr] = offen.get(nr, 0) + 1
+    extra = {}; fehl = {}; befunde = []; bericht = []; behalten = set()
+    def in_k(p, k): return bool((np.asarray(p, float) >= k[0]).all() and (np.asarray(p, float) <= k[1]).all())
+    try:
+        for i, o in enumerate(orte):
+            lo, hi = o["kasten"]; Z = dict(o["Z"], zugelassen=kand_z.get("zugelassen"))
+            gz = [dict(grund=g["grund"], mitte=g["mitte"], punkte=g["punkte"], fotos=g["fotos"]) for g in o["gruppen"]]
+            if o["aus"]:
+                b_ = [b for b in vorher if in_k(b["mitte"], o["kasten"])]; befunde += b_
+                bericht.append(dict(ort=i + 1, kasten=[lo.round(2).tolist(), hi.round(2).tolist()], gruppen=gz, trichter=dict(Z, gemessen=0), urteil="fester Fotosatz (Budget)",
+                                    befunde=[(b["art"], b["mitte"], b["schwere"]) for b in b_])); continue
+            for nr in o["wahl"]:
+                if nr in infos or nr in extra or nr in fehl: continue
+                r, g = foto_messen(kd[nr], mesh, ray, hdirs, seg_dir, segnamen, breite)
+                if r is None: fehl[nr] = g; continue
+                extra[nr] = _info_modellrahmen(r[1], sh)
+            io = {}; n_quelle = 0
+            for nr in o["wahl"]:
+                inf = infos.get(nr) or extra.get(nr)
+                if inf is None or inf.get("kt") is None or inf["kt"].get("vorn") is None: continue
+                # Quellen = die Koerper-Sweep-Punkte des Fotos (kv_auswahl ueber seine ganze Ansicht, wie im ersten Sweep) IM Ort-Kasten: gleiche
+                # Punktdichte wie dort, KV_MIN_PUNKTE bleibt kalibriert (ein dichterer Ort-Vorrat paarte Fugen zu Belegen: Nullkontrolle K2 rot, S 1,07)
+                V = inf["kt"]["vorn"]; s_ = np.flatnonzero(((V["P"] >= lo) & (V["P"] <= hi)).all(1))
+                io[nr] = dict(inf, kt=dict(inf["kt"], vorn={k: V[k][s_] for k in ("uv", "P", "P2")})); n_quelle += int(len(s_) >= KV_MIN_PUNKTE)
+            Z.update(gemessen=len(io), messfehler=sum(1 for nr in o["wahl"] if nr in fehl), ohne_kantenpunkte_am_ort=len(io) - n_quelle,
+                     aus_festem_satz=sum(1 for nr in io if nr in infos))
+            b_ = kantentiefe(io, bounds_m, modus="vorn", bekannt=bekannt) if len(io) >= MIN_FOTOS else []
+            pr = {k: v for k, v in KV_PROBE.items() if k != "verworfen_gruppen"}; vg = (KV_PROBE.get("verworfen_gruppen") or [])[:5]
+            b_ = [b for b in b_ if in_k(b["mitte"], o["kasten"])]
+            for b in b_: b["ortsprobe"] = i + 1; behalten |= set(b["fotos"])
+            befunde += b_
+            bericht.append(dict(ort=i + 1, kasten=[lo.round(2).tolist(), hi.round(2).tolist()], gruppen=gz, trichter=Z, kameras=list(io), probe=pr, verworfen_gruppen=vg,
+                                urteil="ortsprobe", befunde=[(b["art"], b["mitte"], b["schwere"], b["n_fotos"], b["kantentiefe"]["getrennte_fotos"]) for b in b_]))
+            print(f"  ORTSPROBE {i + 1}/{len(orte)} {np.round(0.5 * (lo + hi), 1).tolist()}: zugelassen {Z['zugelassen']}, im Bild {Z['im_bild']}, frei {Z['frei']}, "
+                  f"verdeckt {Z['verdeckt']}, Standpunkte {Z['standpunkte']} -> gewaehlt {Z['gewaehlt']} ({Z['standpunkte_gewaehlt']} Standpunkte, {Z['aus_festem_satz']} aus dem festen Satz), "
+                  f"gemessen {Z['gemessen']} (Fehler {Z['messfehler']}, ohne Kantenpunkte am Ort {Z['ohne_kantenpunkte_am_ort']}) -> {len(b_)} Befunde {[(b['art'], b['n_fotos']) for b in b_]} "
+                  f"| verworfen {pr.get('verworfen')}", flush=True)
+            for nr in o["wahl"]:
+                if nr in offen:
+                    offen[nr] -= 1
+                    if offen[nr] <= 0 and nr not in behalten: extra.pop(nr, None)
+    finally:
+        for ziel, quelle in zip((REST, RESTKARTE, NACHBAR_PX, NACHBAR_HIMMEL_PX, NACHBAR_UNTER_DACH, ZEITV_PX), sn): ziel.clear(); ziel.update(quelle)
+    extra = {k: v for k, v in extra.items() if k in behalten}
+    print(f"  ORTSPROBE: {len(orte)} Orte ({sum(o['aus'] for o in orte)} ueber Budget/Ortgrenze), {len(neu_alle)} Fotos neu gemessen ({len(fehl)} nicht messbar), "
+          f"{len(befunde)} Befunde, {time.time() - t0:.0f} s", flush=True)
+    return befunde, extra, bericht
 
 
 def video_quelle(nr):
@@ -2527,11 +2700,14 @@ def main(argv=None):
                     "aus - nur fuer den Vergleich mit dem alten Messgeraet")
     ap.add_argument("--koerper_vorn", action="store_true", help="Finder-Art fehlt_koerper (M1 10.12.: Tiefen-Sweep 'Koerper vor der Modellflaeche', "
                     "Brunnen/Sockel/Pfeiler am Fuss) aus - nur fuer den Vergleich mit dem alten Messgeraet")
+    ap.add_argument("--ohne_ortsprobe", action="store_true", help="S04 10.12.: Koerper-Sweep nur mit dem festen Fotosatz (altes Messgeraet, Vergleich) statt "
+                    "je Kandidatenort mit allen zugelassenen Kameras nach Sicht (abweichungsfinder.ortsprobe)")
     ap.add_argument("--bezug", help="abweichungen.json eines Bezugslaufs (Vorlauf/bester Stand, gleicher Fotosatz, mit 'restkarte'): Restkarten gepaart je Zelle "
                     "vergleichen -> Befunde 'rest_rueckschritt' (tools/restkarte_vergleich.py); Rauschband aus tools/restkarte_rauschen.json")
     a = ap.parse_args(argv)
-    global FLAECHE, KANTENTIEFE, BOGEN_UMRISS, KOERPER_VORN
+    global FLAECHE, KANTENTIEFE, BOGEN_UMRISS, KOERPER_VORN, ORTSPROBE
     FLAECHE = bool(a.flaeche); KANTENTIEFE = not a.ohne_kantentiefe; BOGEN_UMRISS = not a.ohne_bogen_umriss; KOERPER_VORN = bool(a.koerper_vorn)
+    ORTSPROBE = not a.ohne_ortsprobe
     if a.kameras < 0:
         ap.error("--kameras muss mindestens 0 sein")
     t0 = time.time(); REST.clear()
@@ -2586,7 +2762,7 @@ def main(argv=None):
     rw = obj.get("rahmen_wand") or {}
     mitte = np.array([0.5 * (rw["u0"] + rw["u1"]), 0.5 * (rw["v0"] + rw["v1"])]) if all(k in rw for k in ("u0", "u1", "v0", "v1")) else 0.5 * (mesh.bounds[0, :2] + mesh.bounds[1, :2])
     print(f"abweichungsfinder {a.name}: {os.path.basename(a.stl)} {len(mesh.faces)} Dreiecke, {len(kams)}/{n_alle} Kameras, Laden {time.time() - t0:.0f} s", flush=True)
-    alle = []; infos = {}; gruende = {}
+    alle = []; infos = {}; gruende = {}; infos_zusatz = {}
     for i, cam in enumerate(kams):
         if np.linalg.norm(np.asarray(cam["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - rv) > 1e-6: gruende[cam["nr"]] = "anderer Rahmen"; continue
         t1 = time.time()
@@ -2617,19 +2793,30 @@ def main(argv=None):
     if KANTENTIEFE:
         kt_b = kantentiefe(infos, bounds_m); befunde = sorted(befunde + kt_b, key=lambda b: -b["schwere"])
         KV_PROBE.clear()
-        if KOERPER_VORN: befunde = sorted(befunde + kantentiefe(infos, bounds_m, modus="vorn", bekannt=kt_b), key=lambda b: -b["schwere"])   # M1 10.12.
+        if KOERPER_VORN:                                                                     # M1 10.12.
+            kv_b = kantentiefe(infos, bounds_m, modus="vorn", bekannt=kt_b)
+            if ORTSPROBE:   # S04 10.12.: Urteil je Ort mit allen zugelassenen Kameras; der feste Satz liefert nur die Kandidatenorte
+                import copy
+                kv1 = copy.deepcopy(KV_PROBE); kand, kand_z = ort_zugelassen(objp, obj, root, rv)
+                print(f"  ORTSPROBE Kameras: {kand_z}", flush=True)
+                kv_b, infos_zusatz, ber = ortsprobe(infos, list(KV_GRUPPEN), kv_b, bounds_m, kt_b, mesh, ray, rv + vs, hdirs, seg_dir, segnamen, a.breite, kand, kand_z,
+                                                    himmel_neu=a.himmel_dir or os.path.join(a.aus, "himmel"))
+                KV_PROBE.clear(); KV_PROBE.update(kv1, ortsproben=ber, ortsprobe_kameras=kand_z, ortsprobe_konstanten=dict(ORT_MAX_KAM=ORT_MAX_KAM, ORT_BUDGET=ORT_BUDGET, ORT_MAX_ORTE=ORT_MAX_ORTE,
+                                                  ORT_STANDPUNKT_M=ORT_STANDPUNKT_M))
+            befunde = sorted(befunde + kv_b, key=lambda b: -b["schwere"])
     if a.flaeche:
         fn = flaeche_normale(infos, bounds_m); befunde = sorted(befunde + fn, key=lambda b: -b["schwere"])
         print(f"  FLAECHENPRUEFUNG: {len(fn)} Befunde flaeche_normale" + (f" (Schwelle q {fn[0]['schwelle_q']}, Rauschen {fn[0]['rauschen_q']})" if fn else ""), flush=True)
     for b in befunde:
         d = np.array(b["mitte"][:2]) - mitte; b["seite"] = FK.seite_von(d[0], d[1], konv)
     id_zuordnung(befunde, IDS, mesh, (rv + vs).astype(float))                                  # 09.12. S3: Bauteil + Seite aus dem Element-ID-Render der Fleckpixel
-    innen_probe(befunde, infos, ray, (rv + vs).astype(float), grundriss=huelle)                # Durchgang: seite 'Innen' (nur tief im Grundriss, nicht Galerie/Laube)
+    infos_bild = dict(infos, **infos_zusatz)                                                 # S04: Ortsproben-Fotos nur fuer Bilder/Innen-Probe ihrer eigenen Befunde
+    innen_probe(befunde, infos_bild, ray, (rv + vs).astype(float), grundriss=huelle)                # Durchgang: seite 'Innen' (nur tief im Grundriss, nicht Galerie/Laube)
     for i, b in enumerate(befunde):
         b["id"] = i + 1
         if i < a.bilder:
-            p = os.path.join(aus, "bilder", f"b{i + 1:03d}.jpg"); befund_bild(b, infos, p, i + 1); b["bild"] = p
-    uebersicht(befunde, infos, aus, a.name)
+            p = os.path.join(aus, "bilder", f"b{i + 1:03d}.jpg"); befund_bild(b, infos_bild, p, i + 1); b["bild"] = p
+    uebersicht(befunde, infos_bild, aus, a.name)
     abd = []
     eo = od if a.elemente is None else a.elemente
     if eo != "aus" and os.path.exists(os.path.join(eo, "elemente.json")):
