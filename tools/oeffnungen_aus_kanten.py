@@ -955,15 +955,70 @@ def main():
     od = os.path.dirname(os.path.abspath(a.objekt)); aus = a.aus or os.path.join(od, "audit"); os.makedirs(aus, exist_ok=True)
     EJ = [e for e in json.load(open(os.path.join(a.ebenen, "ebenen.json")))["ebenen"] if e.get("art") == "wand" and (not a.nur or e["id"] in a.nur.split(","))]
     W = np.asarray(np.load(a.wolke)[:, :3], float) if a.wolke else None; ber = dict(quelle="tools/oeffnungen_aus_kanten.py", wolke=a.wolke or None, ebenen={}); n_ges = 0
-    for e in EJ:
-        if not e.get("sweep") or not os.path.exists(e["sweep"]): print(f"{e['id']}: keine Kantenpunkte"); continue
+    # B6 10.12.2026 (bauplan_oeffnungen_wandbild 82-132 s, GPU 0 %, 2,5 Kerne; Profil: 1010 Nelder-Mead-Ausgleiche = 67 von 127 s, sequentiell, Kleinstfelder -
+    # kein GPU-Fall): die Waende sind voneinander UNABHAENGIG -> je Wand ein Prozess (fork), Ausgabe in Wandreihenfolge, Ergebnis bitgleich.
+    n_p, txt_p = wand_prozesse(len(EJ)); print(txt_p, file=sys.stderr, flush=True)
+    for e, (txt, erg) in zip(EJ, je_wand_parallel(lambda e: _wand_lauf(e, a, aus, W), EJ, n_p)):
+        sys.stdout.write(txt); sys.stdout.flush()
+        if erg is None: continue
+        n_ges += len(erg["oeffnungen"]); ber["ebenen"][e["id"]] = erg
+    json.dump(ber, open(os.path.join(aus, "oeffnungen_kanten.json"), "w"), indent=1, ensure_ascii=False)
+    print(f"-> {os.path.join(aus, 'oeffnungen_kanten.json')}: {n_ges} Oeffnungen")
+    if a.uebernehmen: print(f"uebernehmen: {uebernehmen(ber, a.uebernehmen)} gebaute Oeffnung(en) mit Wandbild-Massen in {a.uebernehmen}")
+    return 0 if n_ges else 3
+
+
+WAND_PROZESSE = int(os.environ.get("RCPARK_OEFF_PROZESSE", "4"))   # B6 10.12.: hoechstens so viele Prozesse je Wand (1 = alter Weg, nacheinander im Hauptprozess)
+WAND_RAM_MB = 1800     # B6 10.12. gemessen (PSS-Summe echte Eingabe): je Wand-Prozess ~1,7 GB (Bild-Cache 1200 MB je Prozess; 600 MB = langsamer als seriell); 4 Prozesse 7,1 GB
+WAND_RAM_RESERVE_MB = 2000   # so viel MemAvailable bleibt frei; Prozesszahl = min(WAND_PROZESSE, Waende, (MemAvailable - Reserve) / WAND_RAM_MB), Ergebnis davon unabhaengig
+
+
+def wand_prozesse(n_waende):
+    """Prozesszahl nach freiem RAM (Ergebnis ist fuer jede Zahl bitgleich, nur die Zeit aendert sich) -> (n, Grund-Text)."""
+    try: frei = int(next(z.split()[1] for z in open("/proc/meminfo") if z.startswith("MemAvailable"))) // 1024
+    except Exception: frei = 0
+    n = max(1, min(WAND_PROZESSE, n_waende, (frei - WAND_RAM_RESERVE_MB) // WAND_RAM_MB))
+    return n, f"OEFF-PROZESSE: {n} fuer {n_waende} Waende (MemAvailable {frei} MB, je Prozess {WAND_RAM_MB} MB, Reserve {WAND_RAM_RESERVE_MB} MB, hoechstens {WAND_PROZESSE})"
+
+
+def je_wand_parallel(f, liste, n):
+    """[f(x) for x in liste] - mit n > 1 in n fork-Prozessen (Reihenfolge erhalten). f liefert (Text, Ergebnis); Text = alles, was die Wand druckt.
+    Fehler in einem Kind -> Ausnahme im Hauptprozess (nie still). n <= 1 oder ein Element -> im Hauptprozess."""
+    n = max(1, min(int(n), len(liste)))
+    if n == 1: return [f(x) for x in liste]
+    import multiprocessing as mp
+    global _WAND_F
+    _WAND_F = f
+    with mp.get_context("fork").Pool(n) as P:
+        return list(P.imap(_wand_kind, liste, chunksize=1))
+
+
+_WAND_F = None
+
+
+def _wand_kind(x):
+    return _WAND_F(x)
+
+
+def _wand_lauf(e, a, aus, W):
+    """Eine Wand (Rumpf der frueheren Schleife in main, unveraendert): -> (gedruckter Text, sauber(erg) oder None)."""
+    import io, contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        erg = _wand_rechnen(e, a, aus, W)
+    return buf.getvalue(), erg
+
+
+def _wand_rechnen(e, a, aus, W):
+    if True:
+        if not e.get("sweep") or not os.path.exists(e["sweep"]): print(f"{e['id']}: keine Kantenpunkte"); return None
         P = np.load(e["sweep"])["P"].astype(float); wk = None
         if W is not None:
             uw, zw, ww = ebenen_koord(W, e); nah = (ww > -5.0) & (ww < 3.0) & (uw > e["zone"][0] - 0.1) & (uw < e["zone"][1] + 0.1); wk = (uw[nah], zw[nah], ww[nah])
         fd = os.path.join(os.path.dirname(os.path.abspath(a.ebenen.rstrip("/"))), "fassade_fein") if a.wandbild == "auto" else a.wandbild
         wb = wandbild_laden(fd, e, a.objekt) if fd else None
         print(f"{e['id']}: Wandbild " + (f"{wb['quelle']} + {len(wb['einzeln'])} Einzelfotos mit Kamera" if wb else "keins (Form/Masse nur aus Wolke/Kanten)"))
-        erg = ebene_auswerten(e, P, wk, wb); erg["wandbild"] = None if wb is None else dict(ordner=fd, bild=wb["quelle"], einzelfotos=len(wb["einzeln"])); n_ges += len(erg["oeffnungen"])
+        erg = ebene_auswerten(e, P, wk, wb); erg["wandbild"] = None if wb is None else dict(ordner=fd, bild=wb["quelle"], einzelfotos=len(wb["einzeln"]))
         print(f"{e['id']}: {len(erg['oeffnungen'])} Oeffnungen ({erg.get('quelle')}, Zelle {erg.get('zelle')} m, {erg['kantenpunkte']} Kantenpunkte" + (f", {erg['ohne_tiefe']} geschlossene Zuege ohne Tiefe verworfen" if erg.get("ohne_tiefe") else "") + ")")
         for o in erg["oeffnungen"]:
             print(f"  {o['id']}: {'' if o['sicher'] else 'UNSICHER '}{o['form']:12s} ({o['form_quelle']}) u {o['zone'][0]:+.2f}..{o['zone'][1]:+.2f} Breite {o['breite']['wert']:.2f} Sohle {o['sohlbank']['wert']:.2f} "
@@ -977,11 +1032,7 @@ def main():
                       f"Scheitel innen {(wi.get('innen') or {}).get('scheitel')} aussen {(wi.get('aussen') or {}).get('scheitel')}" + (f"  HINWEIS {wi['hinweis']}" if wi.get("hinweis") else ""))
             for i_ in o.get("innen", []): print(f"      innen: {i_['form']} Breite {i_['breite']['wert']:.2f} Sohle {i_['sohlbank']['wert']:.2f} Scheitel {i_['scheitel']['wert']:.2f} Tiefe {i_['laibung_tiefe']['wolke']}")
         if a.bild and "_kanten" in erg: kontrollbild(e, erg, os.path.join(aus, f"oeffnungen_kanten_{e['id']}.jpg"), wandbild=wb)
-        ber["ebenen"][e["id"]] = sauber(erg)
-    json.dump(ber, open(os.path.join(aus, "oeffnungen_kanten.json"), "w"), indent=1, ensure_ascii=False)
-    print(f"-> {os.path.join(aus, 'oeffnungen_kanten.json')}: {n_ges} Oeffnungen")
-    if a.uebernehmen: print(f"uebernehmen: {uebernehmen(ber, a.uebernehmen)} gebaute Oeffnung(en) mit Wandbild-Massen in {a.uebernehmen}")
-    return 0 if n_ges else 3
+        return sauber(erg)
 
 
 if __name__ == "__main__": sys.exit(main())

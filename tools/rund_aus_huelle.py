@@ -24,7 +24,9 @@ Ausgabe: koerper_auto.json je Rundhaufen Block 'huelle'; mit --uebernehmen: guel
 Aufruf: rund_aus_huelle.py <objekt.json> [--koerper K] [--uebernehmen] [--bild B] [--cache C] [--root R] [--min-ppm 20]
 rc 0 = Dach gueltig, rc 3 = kein Rundkandidat, rc 4 = zu wenig Fotos/kein gueltiges Dach (nichts uebernommen).
 """
-import sys, os, json, argparse, math, numpy as np
+import sys, os
+if __name__ == "__main__": os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # B6 10.12.2026: kleine (n,3)@(3,3) weckten ~20 BLAS-Faeden (CPU-user 107 -> 21 s, Wand gleich 27 s, Ausgabe bytegleich)
+import json, argparse, math, numpy as np
 
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
 try: import bild_cache; bild_cache.installieren()   # 05.12.2026 LZ1: grosse Orthos nur einmal entkodieren (RCPARK_BILD_CACHE_MB=0 = aus)
@@ -190,6 +192,15 @@ def dach_block_punkte(PH, E):
                        "Querschnitt per gepaartem t-Test; Kugel direkt (abgesetzter Koerper ueber der Haube)")
 
 
+def gitter_punkte(A, q, xs, zs):
+    """Abtastgitter Hoehen x quer (Zeilen z, Spalten x): Punkt = (A0 + x q0, A1 + x q1, z), Reihenfolge z aussen, x innen.
+    B6 10.12.2026: vektorisiert statt Python-Liste je Punkt (325 901 np.array-Aufrufe = 23 s eigene Zeit von main), elementweise dieselben float64-Operationen
+    -> bitgleich (test_rund_huelle_vektor.py V3)."""
+    xs = np.asarray(xs, float); zs = np.asarray(zs, float); nz, nx = len(zs), len(xs)
+    X = np.empty((nz * nx, 3)); X[:, 0] = np.tile(A[0] + xs * q[0], nz); X[:, 1] = np.tile(A[1] + xs * q[1], nz); X[:, 2] = np.repeat(zs, nx)
+    return X
+
+
 def main(argv=None):
     import cv2, flaeche_ortho as FO, dach_aus_fotos as DA
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--koerper"); ap.add_argument("--uebernehmen", action="store_true"); ap.add_argument("--bild")
@@ -228,7 +239,7 @@ def main(argv=None):
             im = cv2.imread(pf)
             if im is None: grund("Foto fehlt"); continue
             sb = im.shape[1] / (c["cx"] * 2); sm = M_.shape[1] / float(W0); xs = np.arange(-xr, xr + 1e-9, max(0.01, 0.5 / (ppm * sb)))
-            X = np.array([[A[0] + x * q[0], A[1] + x * q[1], z] for z in zs for x in xs]); p, zp, _ = FO.projektion(X, c)
+            X = gitter_punkte(A, q, xs, zs); p, zp, _ = FO.projektion(X, c)
             pb = p * sb; inn = (zp > 0.5) & (pb[:, 0] >= 0) & (pb[:, 1] >= 0) & (pb[:, 0] <= im.shape[1] - 1) & (pb[:, 1] <= im.shape[0] - 1)
             col = cv2.remap(im, pb[:, 0].astype(np.float32).reshape(len(zs), -1), pb[:, 1].astype(np.float32).reshape(len(zs), -1), cv2.INTER_LINEAR,
                             borderMode=cv2.BORDER_REPLICATE).reshape(-1, 3).astype(float)        # Gitter Hoehen x quer (remap: je Achse < 32767)
