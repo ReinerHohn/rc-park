@@ -4,6 +4,7 @@ Vorher stand in 7 Tests fest `--geraet cpu` ("Waechter-Test ohne GPU", historisc
 Last 64 auf 28 Threads, GPU leer. Jetzt: geraet() = "cuda", wenn eine CUDA-Karte sichtbar ist (CUDA_VISIBLE_DEVICES= macht sie unsichtbar -> "cpu"),
 sonst "cpu"; ist weniger als VRAM_FREI_MIN_MIB frei, ebenfalls "cpu" (dann env_cpu() nutzen). RCPARK_TEST_GERAET=cpu|cuda erzwingt (z. B. fuer die Messung alt/neu). Test: tools/test_geraet_cpu_begruendet.py.
 Bleibt ein Test auf der CPU, weil der CPU-Pfad der Pruefling ist, steht dort `# GERAET-CPU: <Begruendung>` und env_cpu() begrenzt die Rechenfaeden.
+Verwandt: tools/test_geraet_cpu_begruendet.py (Pruefer dieser Geraetewahl), tools/gpu_budget.txt (VRAM-Buchung), tools/job_start.sh (RCPARK_JOB-Buchung)
 Aufruf: import testgeraet as TG; TG.geraet(); TG.env_cpu(os.environ)."""
 import os
 
