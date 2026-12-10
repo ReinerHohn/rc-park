@@ -22,10 +22,11 @@ def main(a):
     for d in sorted(glob.glob(os.path.join(ROOT, ".claude", "worktrees", "agent-*"))):
         rc, b = g("rev-parse", "--abbrev-ref", "HEAD", cwd=d)
         if rc: continue
+        ruhig = aktiv_min(d)   # VOR git status (status schreibt den Index und wuerde die Ruhezeit auf 0 setzen)
         if g("status", "--porcelain", cwd=d)[1]: bleibt.append((d, "schmutzig")); continue
         sha = g("rev-parse", b)[1]; gesichert = g("rev-parse", "origin/" + b)[1] == sha or g("merge-base", "--is-ancestor", b, "origin/main")[0] == 0
         if not gesichert: bleibt.append((d, "Zweig nicht gepusht")); continue
-        if aktiv_min(d) < ruhe: bleibt.append((d, "aktiv (<%g min)" % ruhe)); continue
+        if ruhig < ruhe: bleibt.append((d, "aktiv (<%g min)" % ruhe)); continue
         if not trocken: g("worktree", "unlock", d); rc2, o = g("worktree", "remove", d)
         else: rc2 = 0
         (weg if rc2 == 0 else bleibt).append((d, "" if rc2 == 0 else "remove fehlgeschlagen"))
