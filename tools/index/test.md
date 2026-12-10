@@ -1,4 +1,4 @@
-# Werkzeuge: test (575)
+# Werkzeuge: test (584)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -11,6 +11,7 @@
 - `tools/test_abweichung_bogen_umriss.py` [seg] test_abweichung_bogen_umriss.py - BEWEIS fuer die Finder-Arten 'fehlt_bogen' und 'umriss_innen' (06.12.2026, Auftrag AF2, Methoden-Review 05.12. Abschnitt 1 Punkt 4: "Finder blind 
 - `tools/test_abweichung_farbprobe.py` [seg] test_abweichung_farbprobe.py - Rot-Probe fuer abweichungsfinder.farb_probe (MALEREI-PROBE) unter echten Fotobedingungen (07.12.2026, AF-SUEDECKE).
 - `tools/test_abweichung_flaeche.py` [seg] test_abweichung_flaeche.py - BEWEIS (bekannte Wahrheit) fuer die FLAECHENPRUEFUNG des Abweichungsfinders (05.12.2026, Coordinator: Abweichungen OHNE scharfe Fotokante - Vertiefung,
+- `tools/test_abweichung_fuss_koerper.py` [seg] test_abweichung_fuss_koerper.py - BEWEIS fuer die Finder-Luecke M1 (10.12.2026, Kette main 0b42fccb8, Lauf kurz_20261210_113528): ein KOERPER VOR DER WAND am Fuss (Wandbrunnen: Bru
 - `tools/test_abweichung_innen.py` [seg] test_abweichung_innen.py - BEWEIS: der Abweichungsfinder sieht Formfehler an INNENFLAECHEN eines Durchgangs (06.12.2026, Befund BL15 Durchfahrt-Decke Schwabentor: Modell Gewoelbe, 
 - `tools/test_abweichung_kabel.py` [seg] test_abweichung_kabel.py - abweichungsfinder.kabel_maske: Oberleitung im UNTEREN Himmel (Fleck auto12050603#1/#8, 05.12.2026).
 - `tools/test_abweichung_kamerarest.py` [seg] test_abweichung_kamerarest.py - BEWEIS fuer die Klasse 'Kamerarest an kleinen, hohen Teilen wird zuviel_umriss' (07.12.2026, Auftrag AF3-FINDER).
@@ -94,6 +95,7 @@
 - `tools/test_dichte_diagnose.py` [col] test_dichte_diagnose.py - ROTE PROBE fuer das Hinweis-Tor tools/dichte_diagnose.py (Kettenstufe tor_dichte_diagnose{}, rc 3 = >= 5 RECHEN-Zellen mit >= 100 Sparse-Punkten). Anlass 
 - `tools/test_draehte_gpu.py` [seg] test_draehte_gpu.py - Laufzeit-Port 05.12.2026 (LZ1, Kettenlauf auto12050603: Stufe draehte 214 s bei GPU 0 %): wolke_draehte._pca (lokale PCA je Voxel, Gather + einsum + eigh in f
 - `tools/test_drehkoerper_naht_druckbar.py` [gen] test_drehkoerper_naht_druckbar.py - Laterne/Zwiebel als EIN nahtloser Drehkoerper + Nadel druckbar (Blindpruefung 30.11.2026, Befund 17).
+- `tools/test_drehprofil_gleichstand.py` [-] test_drehprofil_gleichstand.py - Laternenhaube: GLEICHSTAND im Synthese-Raster + Formbeiwert des Haubenunterteils (09.12.2026, Plan G2).
 - `tools/test_drehprofil_punkte.py` [-] test_drehprofil_punkte.py - DREHPROFIL ALS PUNKTE (V3-Rezept) fuer Laterne/Haube: tools/drehprofil_punkte.py + bauteile.laterne_aus_block (29.11.2026). Ohne Dateien, < 10 s.
 - `tools/test_druck_duenn.py` [gen] test_druck_duenn.py - DRUCKBARKEIT Hohlwand + Spitze (30.11.2026, Blindpruefer Befund 6 und 17), synthetisch, venv-seg (manifold3d, trimesh, shapely).
 - `tools/test_durchfahrt_dichte.py` [-] test_durchfahrt_dichte.py - Rueckwand-Pruefung in tools/durchfahrt_pruefen.py DICHTEUNABHAENGIG (28.11.2026). Synthetisch < 10 s, Realfall ~1 min (liest nur).
@@ -181,6 +183,7 @@
 - `tools/test_gewaende_vorderseite.py` [gen] test_gewaende_vorderseite.py - synthetischer Test KET55 (04.12.2026, Bestand-Tor TOR55 Tuer f04 auf dem runden Treppenturm), < 10 s, nur CPU.
 - `tools/test_gewaende_vorstand.py` [gen] test_gewaende_vorstand.py - Abnahme Fenster r7 (29.11.2026, Runde 8): buendige Rahmung auf der ECHTEN Oberflaeche + Modellbau-Mindestvorstand. A Tuer im RUNDEN Turm (Zylinder 0,15 
 - `tools/test_gitter_kurven.py` [-] Beweistest gitter_kurven.py (synthetisch): Gerade, Kreisbogen (R 1,9 m, 150 Grad), kubische Bezier, Bogen in 2 Fragmenten (Luecke 33 cm) und Gerade in 2 Fragmenten (Luecke 20 cm) -
+- `tools/test_gitter_ursprung.py` [-] test_gitter_ursprung.py - Regionen-Abstimmung der gepaarten Foto-Tore (aenderung_foto_tor.regionen, genutzt von bestenliste_tor) darf nicht am willkuerlichen URSPRUNG des Voxelgitt
 - `tools/test_gps_anker.py` [-] Fester Test (Sekunden, ohne GPU) fuer den GPS-ANKER der LoD2-Ausrichtung (22.11.2026, Nulllauf kette-schwabentor-null-1122d: vereinte Seiten 0+1, GPS-Fit der Kameras gut, aber der 
 - `tools/test_gps_eine_quelle.py` [-] Fester Test (Sekunden, CPU): EINE Quelle der Wahrheit fuer das Foto-GPS in Ausrichtung (sfm_lod2_ausrichten) und GPS-Tor (lage_gps_pruefen) - 22.11.2026. Befund Lauf kette-schwaben
 - `tools/test_gps_seiten_pruefen.py` [-] Fester Test gps_seiten_pruefen.urteil_2d: Kameras im Halbkreis vor und hinter einem Turm (GPS mit 4 m Rauschen), Modell gedreht+skaliert. Richtig -> GPS-STIMMIG; Rueckseite durch d
@@ -302,6 +305,7 @@
 - `tools/test_laufzeit_vergleich.py` [-] test_laufzeit_vergleich.py - Test fuer tools/laufzeit_vergleich.py (04.12.2026, Fall endmodell_tor 9,6 -> 19,5 min unbemerkt). Prueft: Dauer bis zum naechsten Stufenstart, letzte S
 - `tools/test_leerlauf_messen.py` [-] test_leerlauf_messen.py - tools/leerlauf_messen.py mit synthetischer Messung (kuehlung_live-Format) und Journal-Attrappe (08.12.2026). Nachgestellt: Nacht 07./08.12. - Kurzkette en
 - `tools/test_leistung_messen.py` [-] test_leistung_messen.py - Kurztest fuer tools/leistung_messen.py (22.11.2026): synthetische numpy-Schleife (~1 s, ~120 MB, 1-2 Threads), Sweep mit Platzhalter, Auswertung 'kleinste
+- `tools/test_lineal_gepaart.py` [seg] test_lineal_gepaart.py - BEWEIS Planschritt S2 (10.12.2026): GEPAARTE Foto-Tore messen alle verglichenen Staende mit DEMSELBEN Kamerarauschen kam_px. Anlass (Maschine, Kurzketten 0
 - `tools/test_linie_verlaengern_stein.py` [-] test_linie_verlaengern_stein.py - Linienband-Ende (TOR128, 08.12.2026), < 5 s, nur CPU.
 - `tools/test_linien_anschluss_keil.py` [-] test_linien_anschluss_keil.py - fester Test (06.12.2026, TOR102) fuer linien_bauteile.bauteil_aus_profil: ein WANDNAHER Anschluss (TOR97-Regel, Kante 'unbestimmt', Sweep-Median an 
 - `tools/test_linien_anschluss_wandnah.py` [-] test_linien_anschluss_wandnah.py - fester Test (06.12.2026, TOR97) fuer linien_bauteile.profile_bilden: Wandanschluss eines Gesimses aus einer Kante, deren Sweep-MEDIAN an der Wand
@@ -345,6 +349,7 @@
 - `tools/test_nische_wandbezug.py` [seg] test_nische_wandbezug.py - ROTE PROBE Rundbogenfenster in Blendnische (25.11.2026, Kette 1122zd f00 'eckig mit L-/Kreuzformen'), < 30 s, nur CPU. Verwandt: test_laibung_aus_fotos.p
 - `tools/test_nischen_fenster.py` [seg] test_nischen_fenster.py - fester synthetischer Test fuer tools/nischen_fenster.py (+ Bau in bauteile.fenster_aus_json), < 10 s, nur CPU.
 - `tools/test_normteil_massstab.py` [seg] test_normteil_massstab.py - Test fuer tools/normteil_massstab.py (29.11.2026). Synthetisch, keine Werte eines echten Objekts. Ein rundes Zeichen (weisse Platte, rote Scheibe, weiss
+- `tools/test_nullpaar_waechter.py` [gen] test_nullpaar_waechter.py - STAENDIGER NULLPAAR-WAECHTER fuer die Urteilsfunktionen der Kurzkette (10.12.2026, Planschritt M1b, Klasse "Urteil kippt ohne echte Aenderung": Gitter-U
 - `tools/test_nullstart_schritte.py` [-] test_nullstart_schritte.py - BEWEIS, dass jede gelernte Erkenntnis ein fester Nullstart-Schritt mit Tor ist (2026-11-04, Nutzerregel beweis-pflicht-nullstart). Quelle der Pflicht: 
 - `tools/test_oeffnung_bauart.py` [seg] test_oeffnung_bauart.py - Bauart-Baustein "Oeffnung im Steingewaende" (tools/oeffnung_bauart.py, 30.11.2026) an SYNTHETISCHEN Einzelfoto-Orthos. Wand weiss verputzt, Rundbogenloch 
 - `tools/test_oeffnungen_aus_kanten.py` [seg] test_oeffnungen_aus_kanten.py - fester Test (ohne GPU, ohne Daten) fuer tools/oeffnungen_aus_kanten.py.
@@ -496,6 +501,7 @@
 - `tools/test_tor_wirkung.py` [gen] test_tor_wirkung.py [--liste] - WAECHTER 'Wirkung still abgeschaltet' (25.11.2026). Synthetisch, CPU, ~10-30 s.
 - `tools/test_tore_nan.py` [-] Fester Test (< 2 s, ohne GPU): KEIN VERGLEICHS-TOR WERTET EINEN NICHT-ENDLICHEN MESSWERT STILL ALS 'gleich'/gruen (04.12.2026, Klasse NaN). Befund (M4-Stufigkeit-Agent, Zweig workt
 - `tools/test_torweg_dicke.py` [gen] test_torweg_dicke.py - TORWEG-DICKE NICHT AUS DER SCHNITTTIEFE ZURUECKRECHNEN (TOR101, 06.12.2026). Ohne Dateien, < 30 s.
+- `tools/test_traufband_gpu.py` [seg] test_traufband_gpu.py - GPU-Port traufband_kanten.karte (10.12.2026, Planschritt M2, Stufe bauplan_traufband_kanten 104 s bei GPU 1,9 %): BITGLEICH zur CPU. A karte() GPU (Projekti
 - `tools/test_traufband_kanten.py` [-] test_traufband_kanten.py - synthetischer Test (Paket A 06.12.2026) fuer tools/traufband_kanten.py: A Zwei waagrechte Kanten (Traufkante w +0,97 z 37,71 'unten dunkler', Umgang-Unte
 - `tools/test_traufband_phasen.py` [gen] test_traufband_phasen.py - TOR132 (09.12.2026): Kanten-Tiefe darf nicht an der RASTERPHASE haengen (tools/traufband_kanten.phasen_vereinen + main). Befund: Lauf kurz_20261209_12104
 - `tools/test_traufe_aus_fotos.py` [seg] test_traufe_aus_fotos.py - Traufe des Hauptdachs aus Fotokanten (tools/traufe_aus_fotos.py, bauteile.traufkasten/traufe_einbauen, hand_vergleich), 21.11.2026. Anlass Schwabentor-11
@@ -515,6 +521,7 @@
 - `tools/test_v3_vergleich.py` [gen] test_v3_vergleich.py - Test fuer tools/v3_vergleich.py (04.12.2026), synthetisch (Quader 40x40x100 mm). 1 gleiche Netze -> 0 Flecken, Median 0 (rote Probe gegen Scheinbefunde) 2 Ke
 - `tools/test_verbund_schwachstellen.py` [-] Synthetischer Test verbund_schwachstellen.py (Sekunden): zwei dichte Bildgruppen, verbunden ueber 1 / 3 / 10 Bruecken-Bilder; eine Gruppe allein. Erwartet: Gelenk bei 1 Bild (zu_du
 - `tools/test_verdecker_eigenwand.py` [gen] test_verdecker_eigenwand.py - Fotowahl/Verdeckung der Fotostufe haengt NICHT vom Vorlauf-Relief der eigenen Wand ab (TOR88, 05.12.2026). Befund: fassaden_kette gab fuer Wand w00 im
+- `tools/test_verkleinern_gpu.py` [-] test_verkleinern_gpu.py - wandbild_daten.verkleinern (Blockmittel nur ueber Daten) auf der GPU BITGLEICH zum alten float64-Weg (10.12.2026, Plan M2).
 - `tools/test_verlustbilanz.py` [-] test_verlustbilanz.py - Verlustbilanz (tools/verlustbilanz.py) an synthetischen Kettenordnern (Sekunden, keine echten Daten). Faelle: (1) Nulllauf schwabentor-1122: gewaehlter Clip
 - `tools/test_versatz_gpu.py` [seg] test_versatz_gpu.py - GPU-Port foto_diff.versatz_schaetzen + Netz-Ladecache (Befund WER146 / KET148, 09.12.2026): BITGLEICH zur CPU. 1. np_summe_gpu.mittel_wie_numpy == np.mean (fl
 - `tools/test_versuch_log.py` [-] Test versuch_log: Eintrag, Identitaetswarnung (BS7-Fall), Fehlschlag, Liste. Exit 0 = ALLE BESTANDEN.
@@ -537,6 +544,7 @@
 - `tools/test_vordach_vorbau.py` [seg] test_vordach_vorbau.py - fester synthetischer Test (21.11.2026, schwabentor-1120 Stadtseite, Nutzerbild neben_eigen__IMG_20261106_113231) fuer (1) tools/vordach_profil.messen: Walm
 - `tools/test_vordach_zuschnitt.py` [seg] test_vordach_zuschnitt.py - Laufzeit-Port 04.12.2026 (Kette 1130d/1204a: bauplan_vordach_profil 3,4-5,1 min auf einem Kern): Foto.bewerte/traufe rechnen mit RCPARK_VORDACH_ZUSCHNIT
 - `tools/test_vordergrund_quader.py` [-] test_vordergrund_quader.py - synthetischer Test (21.11.2026, Schwabentor w01, Lauf 1121s) fuer (1) tools/relief_vordergrund.py: Verkehrsschild (0,6 x 0,8 m, +15 cm) DIREKT auf eine
+- `tools/test_vorlauf_abstammung.py` [-] test_vorlauf_abstammung.py - Vorlauf des Kurzketten-Urteils nach ABSTAMMUNG, nicht nach Uhrzeit (10.12.2026, Planschritt M1, Befund KET169).
 - `tools/test_vorpruefen_cache.py` [-] Test Zwischenspeicher der Bildvorpruefung (bilder_vorpruefen.Speicher, 19.11.2026): Ergebnis bleibt ueber Neustart, geaenderte Datei = neue Kennung, anderer Referenzsatz = anderer 
 - `tools/test_vorziehen.py` [-] test_vorziehen.py - tools/vorziehen.py (01.12.2026): Ablaufplaner AUSFUEHRUNG ausser der Reihe (Overlay-Namensraum) ueber gesamtkette.lauf. Synthetisch, < 20 s. KURZKETTE s1 (schre
 - `tools/test_vorziehen_block.py` [-] test_vorziehen_block.py - KETTENBLOCK im Vorziehen (08.12.2026, Echtlauf kurz_20261207_211625: Graph-Schranke 34,4 min, Vorziehen-Plan nur 40,5 von 42,8 min, echt netto 98 s; Kurzl
@@ -565,6 +573,7 @@
 - `tools/test_wolken_vereinen_kette.py` [-] test_wolken_vereinen_kette.py - Dummy-Test des Kettenschritts wolken_vereinen (tools/wolken_vereinen_kette.py, tools/gesamtkette.py) ohne Rechenjob (27.11.2026). Prueft: Register d
 - `tools/test_wolken_vereinen_stufe.sh` [sh] test_wolken_vereinen_stufe.sh - Dummy-Test der Nachtketten-Schlussstufe tools/wolken_vereinen_stufe.sh (27.11.2026): zwei kleine Wolken, direkt (WV_DIREKT=1, kein systemd-Job). Erw
 - `tools/test_wolkenrest_fototor.py` [gen] test_wolkenrest_fototor.py - Foto-Annahmeregel fuer Wolkenrest-Koerper (tools/wolkenrest_fotobeleg.py, bauteile.wolkenrest_koerper/fotokoerper_aus_wolkenlage, tools/objekt_anlegen.
+- `tools/test_worktrees_aufraeumen.py` [-] test_worktrees_aufraeumen.py - Aufraeumregeln (10.12.2026). Verwandt: tools/worktrees_aufraeumen.py. Vorlaeufer: keiner. Echtes Wegwerf-Repo: ein sauberer gepushter Worktree wird e
 - `tools/test_zone_koerper_lage.py` [-] test_zone_koerper_lage.py - Element beschreibt einen gezonten Koerper (06.12.2026, Auftrag AF-KEGELDACH, Lauf main1206d Fleck #3). Befund: der Abweichungsfinder beschriftete Fleck 
 - `tools/test_zonen_kameras.py` [seg] test_zonen_kameras.py [--alt] - synthetischer Test KAMERAWAHL JE ZONE (25.11.2026, Befund Galerie 1122zd: Pfosten kurz, Vordach schief, Vorbau-Ebene mit der Haelfte der Kantenpunkt
 - `tools/test_zonen_nachfuellen.py` [seg] test_zonen_nachfuellen.py [--alt] - synthetischer Test NACHFUELLEN der Kamerawahl je Zone (28.11.2026, Befund Kette 1128g: Bestand-Tor ROT, EINGANG f02_wand:kantenpunkte 50153 -> 2

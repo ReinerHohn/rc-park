@@ -48,7 +48,7 @@ P_VORZEICHEN = 0.05          # B Restwert-Urteil nur, wenn die Fotos gerichtet b
 VERSUCHE_MAX = 2             # Memory feedback-vollautomatisch: 2 flache Laeufe = Methode wechseln
 NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest", "kamerarest_umriss")  # wie abweichungsfinder.NULL_ARTEN: belegte Nicht-Formfehler (Schwere 0), kein Arbeitspaket
 FAMILIE = {"fehlt_kante": "fehlt", "fehlt_umriss": "fehlt", "zuviel_kante": "zuviel", "zuviel_umriss": "zuviel", "versetzt": "versetzt",
-           "fehlt_bogen": "fehlt", "umriss_innen": "zuviel"}   # AF2 06.12.: Bogen = fehlende Kante, Umriss innen = Modellumriss ohne Fotobeleg
+           "fehlt_bogen": "fehlt", "umriss_innen": "zuviel", "fehlt_koerper": "fehlt"}   # AF2 06.12.: Bogen = fehlende Kante, Umriss innen = Modellumriss ohne Fotobeleg; M1 10.12.: Koerper vor der Flaeche fehlt
 
 
 def verlauf_dir(objekt):
