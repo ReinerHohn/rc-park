@@ -258,7 +258,8 @@ def pakete(F, bm, element=None, versuche=None):
                       teil_von=sorted({b["teil_von"] for b in g if b.get("teil_von")}),
                       ohne_bauteil=not el, laeufe_gesehen=max(int(b.get("laeufe") or 1) for b in g),
                       versuche=len(tries), erschoepft=len(tries) >= VERSUCHE_MAX))
-    P.sort(key=lambda p: (p["erschoepft"], -p["schwere"], -p["n_fotos"]))
+    # 10.12.2026: Rueckschritt-Flecken (Finder rest_rueckschritt = der neue Stand hat verschlechtert) VOR allen anderen: ein Rueckschritt blockiert Veroeffentlichung und Merge, Altlasten nicht (Anlass: Nord-Konsole als Kasten)
+    P.sort(key=lambda p: (p["erschoepft"], "rest_rueckschritt" not in p["arten"], -p["schwere"], -p["n_fotos"]))
     return P
 
 
