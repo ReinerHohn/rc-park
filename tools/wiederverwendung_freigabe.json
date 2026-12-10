@@ -1,0 +1,38 @@
+{
+ "_doku": "Freigabe-Register fuer tools/ergebnis_wiederverwendung.py (Plan B1, 10.12.2026). Eine Stufe darf ihr Ergebnis aus einem Vorlauf uebernehmen NUR mit Nullpaar-Beleg: >= 2 Laeufe mit gleichem STL + gleichem erreichbarem Code (code_stand fein), Ausgaben nach Normalisierung (Laufpfad -> <LAUF>, Zeitfelder) bytegleich. Messung offline an /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261210_* (STL md5 c69d44d1), Code-Stand je Lauf aus git archive des Laufcommits (die repo-Kopie von kurz_20261210_153506 wurde NACH dem Lauf ueberschrieben, erfindung_tor.py 16:39). Neue Stufe: erst Nullpaar messen (tools/wiederverwendung_probe.py), dann eintragen.",
+ "stufen": {
+  "abweichungsfinder_liste": {
+   "nullpaar": [
+    "kurz_20261210_073400",
+    "kurz_20261210_091653",
+    "kurz_20261210_095354"
+   ],
+   "code_fein": "14103c035d60",
+   "beleg": "finder/liste 37 Dateien (abweichungen.json, Bilder, Restkarte) normalisiert bytegleich in allen drei Laeufen; zweites Paar kurz_20261210_143447 = kurz_20261210_153506 (37 Dateien gleich). GPU-Stufe: kein Rauschen in der Ausgabe nachweisbar (deckt sich mit finder_rueckblick_1208: gleiches STL zweimal 131 = 131 Flecken, max |dS| 0).",
+   "datum": "2026-12-10"
+  },
+  "erfindung_tor": {
+   "nullpaar": [
+    "kurz_20261210_073400",
+    "kurz_20261210_091653",
+    "kurz_20261210_095354",
+    "kurz_20261210_132128"
+   ],
+   "code_fein": "abe924718b77 (073400/091653), 01644043b86f (095354/132128)",
+   "beleg": "erfindung/ 3 Dateien (erfindung_tor.json, e01/e02.jpg) normalisiert bytegleich je Paar; Gegenprobe: kurz_20261210_143447 (Code 253aaf, M1 Kamerawahl) weicht ab - Code-Aenderung wird erkannt. Probe 10.12. (Overlay kurz_20261210_153506, aktueller Code): Durchgang 2 Treffer in 1,0 s, Ausgaben == frisch (5 Dateien), Nullpaar 1==3; Rechnen unter strace 134,7 s gegen 101,6 s ohne.",
+   "datum": "2026-12-10"
+  }
+ },
+ "abgelehnt": {
+  "bestenliste_tor": {
+   "nullpaar": [
+    "kurz_20261210_073400",
+    "kurz_20261210_091653"
+   ],
+   "code_fein": "58ea968af0a0",
+   "beleg": "bestenliste/ 13 Dateien (bestenliste_tor.json, b01..b12.jpg): Bilder bytegleich, JSON gleich bis auf 4 Ablauf-Zaehler cache/{neu,ref}_{treffer,gerechnet} (Masken-Cache warm/kalt, kein Ergebnisfeld); zweites Paar kurz_20261210_095354 = kurz_20261210_143447 (13 Dateien gleich). Bei Uebernahme stehen die Cache-Zaehler des Quelllaufs im JSON.",
+   "datum": "2026-12-10",
+   "grund": "Probe 10.12. (tools/wiederverwendung_probe.py am Lauf kurz_20261210_153506): schreibt ausserhalb ihres Ausgabeordners (998 Dateien Masken-Cache /media/oem/rcdaten/rc-park_bestenliste_cache, dazu <R>/modelle/<ziel>/audit/bestenliste_tor.json) -> der Mechanismus legt nie ab, die Stufe zahlte nur den strace-Aufschlag; Gewinn laut Offline-Messung ohnehin nur 29 s in 1 von 5 Folgelaeufen. Wieder freigeben erst, wenn die Audit-Kopie in den Ausgabeordner wandert und der Cache-Ordner als fluechtig belegt ist."
+  }
+ }
+}

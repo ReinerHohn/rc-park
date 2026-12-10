@@ -43,6 +43,7 @@ import os, re, sys, json, time, shutil, hashlib, argparse, subprocess
 
 T = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(T); sys.path.insert(0, T)
 import bauteil_schleife as BS
+import ergebnis_wiederverwendung as EW
 
 WURZEL = os.environ.get("RCPARK_KURZKETTE_WURZEL", "/media/oem/rcdaten/rc-park_kurzkette")
 PY = "/media/oem/scan/venv-seg/bin/python"
@@ -448,6 +449,24 @@ def gepaarter_vorlauf(ctx):
     return stl, g
 
 
+def stufe_laufen(ctx, name, cmd, aus, env=None):
+    """10.12.2026 Plan B1 (fuenf Kurzketten, STL c69d44d1 bytegleich, je Lauf Finder ~300 s + Erfindung ~80 s + Bestenliste neu gerechnet): Pruefstufe nach
+    dem Bau ueber tools/ergebnis_wiederverwendung.py - Ergebnis eines Vorlaufs uebernehmen, wenn STL/Argumente + erreichbarer Code + gelesene Eingaben
+    gleich sind (Pfade normalisiert: <LAUF> = dieser Kurzlauf, <REPO> = gepruefter Checkout), sonst rechnen (laute Zeile mit Grund). Die Eingabe-Zaehlung
+    der Stufe (eingabe_zaehlung) geht in IHREN Ausgabeordner (sonst Nebenwirkung ausserhalb = kein Eintrag) und wird danach ins Audit eingespielt
+    (bei Uebernahme mit Zeit = jetzt, damit das Tor stille-eingabe-verlust sie als Teil dieses Laufs wertet). -> (rc, info)."""
+    log = os.path.join(ctx["aus"], "kurzkette.log"); env = dict(env or ctx.get("env") or os.environ); os.makedirs(aus, exist_ok=True)
+    import eingabe_zaehlung as EZ
+    ziel_z = EZ.pfad(os.path.join(ctx["R"], "modelle", ctx["ziel"], "audit")) if not env.get("RCPARK_EINGABE_ZAEHLUNG") else env["RCPARK_EINGABE_ZAEHLUNG"]
+    zj = os.path.join(aus, EZ.DATEI); env["RCPARK_EINGABE_ZAEHLUNG"] = zj
+    with open(log, "a") as L: L.write(f"\n[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)}\n")
+    rc, info = EW.lauf(name, cmd, aus, log=log, paare=[("<LAUF>", ctx["aus"]), ("<REPO>", ctx.get("repo") or ctx["R"])], cwd=ctx["R"], env=env,
+                       timeout=3600, ok_rc=(0, RC_ROT), lauf_name=os.path.basename(ctx["aus"].rstrip("/")))
+    n = EZ.einspielen(zj, ziel_z, jetzt=bool(info.get("wiederverwendet")))
+    info["eingabe_zaehlung"] = f"{n} Stelle(n) -> {ziel_z}"
+    return rc, info
+
+
 def bestenliste_pruefung(ctx, lauf_fn=None):
     """07.12.2026 TOR125/TOR126 (Klasse: Rueckschritt gegen den BESTEN Stand bleibt still): das Bestand-Tor oben vergleicht nur Zonen und nennt im Stand
     schon Rotes 'geerbt' - kurz1207e erbte so Vordach-Ende und Phantom-Balken von main1207c. Hier: tools/bestenliste_tor.py, neues STL gegen die Bestenliste
@@ -463,15 +482,11 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
            "--liste", os.path.join(ctx["repo"], "modelle", ziel, "bestand", "bestenliste.json")] + (["--vorlauf", st_stl] if os.path.exists(st_stl) else [])
     vg, vg_grund = gepaarter_vorlauf(ctx)                                        # 10.12.2026 S03 ZONEN-TOR: gegen den Vorlauf-LAUF (Vorfahr-Commit), nicht nur den Stand
     if vg: cmd += ["--vorlauf_gepaart", vg]
-    t = time.time()
+    t = time.time(); wv = {}
     if lauf_fn: rc = lauf_fn(cmd, aus)
-    else:
-        with open(os.path.join(ctx["aus"], "kurzkette.log"), "a") as L:
-            L.write(f"\n[{time.strftime('%H:%M:%S')}] bestenliste_tor: {' '.join(cmd)}\n"); L.flush()
-            try: rc = subprocess.run(cmd, cwd=ctx["R"], stdout=L, stderr=subprocess.STDOUT, env=ctx["env"], timeout=3600).returncode
-            except subprocess.TimeoutExpired: rc = -9
+    else: rc, wv = stufe_laufen(ctx, "bestenliste_tor", cmd, aus)
     J = _lade(os.path.join(aus, "bestenliste_tor.json")) or {}
-    info = dict(rc=rc, sekunden=round(time.time() - t), rot=len(J.get("rot") or []), gedeckt=len(J.get("gedeckt") or []), unter_schwelle=len(J.get("unter_schwelle") or []),
+    info = dict(rc=rc, sekunden=round(time.time() - t), wiederverwendung=wv.get("zeile"), rot=len(J.get("rot") or []), gedeckt=len(J.get("gedeckt") or []), unter_schwelle=len(J.get("unter_schwelle") or []),
                 referenzen=[r.get("name") for r in J.get("referenzen") or []], json=os.path.join(aus, "bestenliste_tor.json"))
     ZT = J.get("zonen_tor") or {}
     info["zonen_tor"] = dict(vorlauf=vg, grund=vg_grund, aktiv=ZT.get("aktiv"), zeile=ZT.get("zeile") or f"ZONEN-TOR AUS: {vg_grund} - globales Urteil",
@@ -498,15 +513,11 @@ def erfindung_pruefung(ctx, lauf_fn=None):
     werkzeug = os.path.join(ctx["R"], "tools", "erfindung_tor.py")
     cmd = [PY, "-W", "ignore", "-I", werkzeug if os.path.exists(werkzeug) else os.path.join(T, "erfindung_tor.py"), "pruefen", os.path.join(ctx["R"], "modelle", ziel, "objekt.json"),
            "--stl", ctx["stl"], "--register", reg, "--elemente", os.path.join(ctx["R"], "modelle", ziel, "elemente.json"), "--aus", aus]
-    t = time.time()
+    t = time.time(); wv = {}
     if lauf_fn: rc = lauf_fn(cmd, aus)
-    else:
-        with open(os.path.join(ctx["aus"], "kurzkette.log"), "a") as L:
-            L.write(f"\n[{time.strftime('%H:%M:%S')}] erfindung_tor: {' '.join(cmd)}\n"); L.flush()
-            try: rc = subprocess.run(cmd, cwd=ctx["R"], stdout=L, stderr=subprocess.STDOUT, env=ctx["env"], timeout=3600).returncode
-            except subprocess.TimeoutExpired: rc = -9
+    else: rc, wv = stufe_laufen(ctx, "erfindung_tor", cmd, aus)
     J = _lade(os.path.join(aus, "erfindung_tor.json")) or {}
-    info = dict(rc=rc, sekunden=round(time.time() - t), rot=len(J.get("rot") or []), mit_ort=J.get("n_mit_ort"), ohne_ort=J.get("n_ohne_ort"), json=os.path.join(aus, "erfindung_tor.json"))
+    info = dict(rc=rc, sekunden=round(time.time() - t), wiederverwendung=wv.get("zeile"), rot=len(J.get("rot") or []), mit_ort=J.get("n_mit_ort"), ohne_ort=J.get("n_ohne_ort"), json=os.path.join(aus, "erfindung_tor.json"))
     if rc == 0: return [], info
     if rc == 5 and J.get("rot"):
         return [f"ERFINDUNG OHNE FOTOBELEG ({len(J['rot'])} ANNAHME-Teil(e), Bilder {aus}/bilder): " + "; ".join(e.get("text", "?") for e in J["rot"])[:900]], info
@@ -607,14 +618,10 @@ def finder_liste(ctx, lauf_fn=None, trocken=False):
                  f"(Kurzkette mit JOB_RAM_MB>={FINDER_RAM_MB} JOB_GPU_MB>={FINDER_GPU_MB} starten)")
             return [z + NICHT_GELAUFEN_ZUSATZ], dict(zeile=z, nicht_gelaufen=True, fotosatz=fs, fotosatz_sha1=fs_sha)
     if trocken: return [], dict(zeile="FINDER-LISTE PLAN: " + " ".join(cmd), cmd=cmd, fotosatz=fs, fotosatz_sha1=fs_sha)
-    t = time.time(); aus = os.path.join(ctx["aus"], "finder")
+    t = time.time(); aus = os.path.join(ctx["aus"], "finder"); wv = {}
     if lauf_fn: rc = lauf_fn(cmd, aus)
-    else:
-        with open(os.path.join(ctx["aus"], "kurzkette.log"), "a") as L:
-            L.write(f"\n[{time.strftime('%H:%M:%S')}] abweichungsfinder_liste: {' '.join(cmd)}\n"); L.flush()
-            try: rc = subprocess.run(cmd, cwd=ctx["R"], stdout=L, stderr=subprocess.STDOUT, env=env, timeout=3600).returncode
-            except subprocess.TimeoutExpired: rc = -9
-    info = dict(rc=rc, sekunden=round(time.time() - t), fotosatz=fs, fotosatz_sha1=fs_sha, kanten_guete=env.get("RCPARK_KANTEN_GUETE"))
+    else: rc, wv = stufe_laufen(ctx, "abweichungsfinder_liste", cmd, aus, env=env)
+    info = dict(rc=rc, sekunden=round(time.time() - t), fotosatz=fs, fotosatz_sha1=fs_sha, kanten_guete=env.get("RCPARK_KANTEN_GUETE"), wiederverwendung=wv.get("zeile"))
     J = _lade(os.path.join(aus, "liste", "abweichungen.json"))
     if rc != 0 or not J:
         info["zeile"] = f"FINDER-LISTE NICHT GELAUFEN: keine Liste (rc {rc}, {aus}/liste, Log kurzkette.log) - Arbeitsliste fehlt"; info["nicht_gelaufen"] = True
