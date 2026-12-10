@@ -3,6 +3,7 @@
 Rendert je Stand 6 Ansichten (Sued, Nord, West, Ost, Laufgang schraeg SW und NO bei z 37) nach ORDNER und schreibt das Pruefzeichen
 <ablage>/<sha256(HTML)[:16]>.json. Der Hook .claude/hooks/ansicht_waechter.py laesst publish nur mit Pruefzeichen fuer GENAU diese Datei zu.
 Danach MUESSEN die Bilder mit Read angesehen werden (Hook kann das nicht pruefen; Bericht nennt je Ansicht einen Befund).
+Verwandt: tools/modell_ansicht.py, .claude/hooks/ansicht_waechter.py, Skill handy-3d. Vorlaeufer: keiner.
 Modellrahmen: Sued-Wand x ca. -7,7 (Blick +x), Nord x ca. 3,3, Ost y ca. 9, West y ca. 25; Mitte (-2,17,22)."""
 import sys, os, json, hashlib, subprocess, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ABLAGE = "/media/oem/rcdaten/tmp/ansicht_pflicht"
