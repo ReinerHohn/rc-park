@@ -204,6 +204,15 @@ def p_kette_regionen(KU):
     for a, b, t in ((J, Jz, "Vorlauf zerfallen"), (Jz, J, "Lauf zerfallen"), (Jz2, J, "Lauf unter Schwelle zerfallen"), (J, Jz2, "Vorlauf unter Schwelle zerfallen")):
         Uz = KU.regionen_urteil(a, b, "vorlauf"); nb = [(x["ampel"], x["grund"][:60]) for x in Uz if x["ampel"] in ("NEU", "BESSER")]
         out.append((f"gitter (Zerfall in Teilregionen, gleiche Ort-Summe): {t}", not nb, str(nb)))
+    # messgeraet (10.12.2026 S01, kurz_20261210_153506 -> 200352: STL bitgleich, Kamera-Pool 452 -> 952, 6 Regionen 'neu schlechter'): dasselbe Modell mit
+    # anderem Kamerasatz gemessen -> Laengen skalieren mit der Fotozahl; das Urteil darf daraus weder NEU noch BESSER machen
+    m0 = dict(lineal="l", pool_n=452, kanten_beleg=0, n_kameras=161, kamerasatz_sha="a", neu_sha="s")
+    m1 = dict(m0, pool_n=952, kanten_beleg=500, n_kameras=231, kamerasatz_sha="b")
+    gr = lambda X, f: dict(X, rot=[dict(r, laenge_m=r["laenge_m"] * f) for r in X["rot"]], unter_schwelle=[dict(r, laenge_m=r["laenge_m"] * f) for r in X["unter_schwelle"]])
+    for f in (2.5, 0.4):
+        Um = KU.regionen_urteil(dict(gr(J, f), messgeraet=m1), dict(J, messgeraet=m0), None)
+        nb = [(x["ampel"], x["grund"][:60]) for x in Um if x["ampel"] in ("NEU", "BESSER")]
+        out.append((f"messgeraet (gleiches STL, anderer Kamera-Pool, Laengen x{f})", not nb, str(nb)))
     return out
 
 

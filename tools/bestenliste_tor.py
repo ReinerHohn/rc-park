@@ -62,6 +62,17 @@ def lineal_sha():
     return h.hexdigest()[:10]
 
 
+def messgeraet_kennung(U, neu=None):
+    """10.12.2026 S01 MESSGERAET-KENNUNG (Klasse messgeraet_wechsel, MM70/MM74): kurz_20261210_153506 -> 200352, STL bitgleich, Kamera-Pool 452 -> 952
+    (M1c/M1d kamera_kanten_guete: 500 Kameras per Kantenbeleg zugelassen), Kamerasatz 161 -> 231, Regionssumme 688 -> 1689 m; kette_urteil meldete 6 Regionen
+    'neu schlechter'. Die Datei trug nur die Kamerazahl. Jetzt alles, was das Lineal ausmacht und NICHT vom gemessenen STL abhaengt (Lineal-Code, Pool-Groesse,
+    Zahl Kantenbeleg-Kameras), plus der Kamerasatz selbst (haengt ueber die Sichtwahl leicht vom STL ab) und das STL. Vergleich: kette_urteil.messgeraet_paar."""
+    nrs = sorted(str(c.get("nr") if c.get("nr") is not None else c.get("foto")) for c in U.get("kams") or [])
+    return dict(lineal=lineal_sha(), pool_n=int(U.get("n_alle") or 0), kanten_beleg=sum(1 for c in U.get("kams") or [] if c.get("beleg") == "kanten"),
+                n_kameras=len(nrs), kamerasatz_sha=hashlib.sha256("\n".join(nrs).encode()).hexdigest()[:16], kamerasatz=nrs,
+                neu_sha=_sha_datei(neu) if neu and os.path.isfile(neu) else None)
+
+
 def liste_pfad(obj_name, root=None):
     return os.path.join(root or os.path.dirname(HIER), "modelle", obj_name, "bestand", "bestenliste.json")
 
@@ -614,7 +625,7 @@ def pruefen(a):
     for e in E["rot"] + E["gedeckt"] + E["unter_schwelle"]: e.pop("_kopf", None)
     erg = dict(werkzeug="tools/bestenliste_tor.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), neu=os.path.abspath(a.neu),
                referenzen=[dict(name=r["name"], stl=r["stl"], ausgenommen=len(r.get("ausgenommen") or [])) for r in refs], referenzen_fehlen=fehlt,
-               kameras=len(U["kams"]), fotos_neu=len(kam_nr), nicht=gruende, lineal_ungepaart=ungepaart, melde_m=a.melde_m if a.melde_m is not None else MELDE_M,
+               kameras=len(U["kams"]), messgeraet=messgeraet_kennung(U, a.neu), fotos_neu=len(kam_nr), nicht=gruende, lineal_ungepaart=ungepaart, melde_m=a.melde_m if a.melde_m is not None else MELDE_M,
                rot=E["rot"], gedeckt=E["gedeckt"], unter_schwelle=E["unter_schwelle"], ausgenommen=E["ausgenommen"],
                regionen_je_referenz={r["name"]: [x for x in R if x["urteil"] == "schlechter"][:40] for r, R in je_ref},
                cache=dict(neu_treffer=N.treffer, neu_gerechnet=N.neu, ref_treffer=sum(M.treffer for M in RM), ref_gerechnet=sum(M.neu for M in RM)),

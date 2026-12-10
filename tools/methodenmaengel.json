@@ -637,6 +637,14 @@
    "beleg": "S04 10.12.2026 /media/oem/rcdaten/tmp/s04_brunnen/trichter.json: Brunnen Sued 105 taugliche Kameras (44 Standpunkte), Finder 20 (11); 65 Verlust Klasse nur 'gut', 20 Kasten-Test; Fuesse Sued/West/Nord gleich",
    "quelle": "Planschritt S04 (Zweig s04-1210)",
    "detektor": "tools/test_finder_ortsprobe.py"
+  },
+  {
+   "id": "MM77",
+   "klasse": "messgeraet_wechsel_durch_daten",
+   "titel": "kette_urteil verglich Bestenliste-Regionslaengen (Summen ueber Fotos) zweier Laeufe ungepaart: bestenliste_tor.json trug nur die Kamerazahl, kein Lineal/Pool/Kamerasatz - neuer Kamera-Pool (Kantenbeleg M1c/M1d) machte bei bitgleicher STL 6 Regionen 'neu schlechter' (Geschwister von MM74, dort nur Finder geschuetzt)",
+   "beleg": "S01 10.12.2026: kurz_20261210_153506 -> 200352, STL sha1 ba597a39 gleich, Kameras 161/452 -> 231/952, Fotos 143 -> 225, Regionssumme 688,1 -> 1688,7 m; Nullpaar 132128/153506 (gleiches Messgeraet) bitgleich",
+   "quelle": "Planschritt S01",
+   "detektor": "tools/test_urteil_messgeraet_gepaart.py"
   }
  ]
 }
