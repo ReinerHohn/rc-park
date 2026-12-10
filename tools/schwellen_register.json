@@ -4633,6 +4633,18 @@
    "wert": 0.03,
    "beleg": "Haube bildet die Kante, wenn das Foto dort >= 3 cm (1-2 px bei 40-60 px/m) breiter ist als Pfosten + Krempe allein - aus Bildaufloesung hergeleitet",
    "wirkung": "Sichtbarkeitsvorhersage der Haubenkante je Foto"
+  },
+  "tools/abweichungsfinder.py:KV_ZELLE_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "Zellgroesse der gleichmaessigen Quellwahl kv_auswahl; Stelle von Koerpergroesse (Brunnenstock 0,5 m, Sockel, Bank)",
+   "wirkung": "Quellwahl des Koerper-vor-Flaeche-Sweeps (Finder-Art fehlt_koerper, Standard aus), keine Gestalt aus Wolke"
+  },
+  "tools/abweichungsfinder.py:KV_FREI_M": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "Feinvoxel der Freiraum-Probe = 2 x Sweep-Schritt KT_SCHRITT_M (Lage einer verorteten Fotokante)",
+   "wirkung": "Freiraum-Probe des Koerper-vor-Flaeche-Sweeps (Finder-Art fehlt_koerper, Standard aus)"
   }
  },
  "weitere": [
