@@ -188,6 +188,10 @@ def urteil(b0, b1, satz=None, band=None):
     if k0["sha"] != k1["sha"]:                                                   # M1d: Kamerasatz per Kantenbeleg gewechselt -> Schwere (ungepaart) kein Urteil
         us = None; t += (f" | KANTENBELEG-KAMERAS GEAENDERT ({k0['n']} -> {k1['n']}): Schwere-Summe ungepaart nicht vergleichbar (anderer Fotosatz), "
                          f"nur Rest gepaart zaehlt")
+        r1_ = b1.get("rest_je_foto") or {}; s_eng = [k for k in (satz or []) if r1_.get(k) is not None]
+        if satz and len(s_eng) < len(satz):                                      # Kamerawahl (Nahsicht-Luecke) haengt an den Kantenbeleg-Kameras: Satzfotos fallen
+            t += f" | SATZ NUR AUF {len(s_eng)} GEMEINSAMEN FOTOS ({len(satz) - len(s_eng)} durch den Kantenbeleg-Wechsel nicht gewaehlt, keine Strafe)"
+            satz = s_eng                                                         # weg ohne Modellaenderung (M1d: 53 von 160) -> keine Kappen-Strafe
     g = gepaart(b0, b1, satz); ur = None
     if g:
         if g["bruch"]: return dict(urteil=None, ok=None, grund="bruch", gepaart=g,

@@ -146,6 +146,15 @@ alt = {k: v for k, v in b0.items() if k != "kantenbeleg"}
 U3 = AB.urteil(alt, AB.bilanz(dict(d1, kantenbeleg_kameras=[], kamera_liste=["a"])), satz=["a"], band=dict(summe_schwere=0.5, rest_mittel_m=0.01))
 pruef(U3["urteil"] == "schlechter", f"F alter Verlaufseintrag ohne Feld = kein Kantenbeleg -> unveraendert ({U3['urteil']})")
 
+# F2) echter Fall M1d (vergleich.py): mit 117 Kantenbeleg-Kameras faellt die Render-Nahsicht-Zulassung (Abdeckungsluecke) fuer 53 alte Satzfotos weg
+#     -> 'SATZFOTO FEHLT 53' mit Kappen-Strafe = 'schlechter' ohne Modellaenderung. Bei Kantenbeleg-Wechsel zaehlt der Satz nur auf den gemeinsamen Fotos (laut).
+d2 = dict(d0, rest_je_foto={"a": dict(rest_m=0.1), "b": dict(rest_m=0.2)}, kamera_liste=["a", "b"])
+d3 = dict(d0, rest_je_foto={"a": dict(rest_m=0.1), "h1": dict(rest_m=0.3)}, kamera_liste=["a", "h1"], kantenbeleg_kameras=["h1"])
+U4 = AB.urteil(AB.bilanz(d2), AB.bilanz(d3), satz=["a", "b"], band=dict(summe_schwere=0.5, rest_mittel_m=0.01))
+pruef(U4["urteil"] != "schlechter" and "GEMEINSAM" in U4["text"], f"F2 Kantenbeleg-Wechsel + Satzfoto fehlt -> Satz auf gemeinsame Fotos, kein 'schlechter' ({U4['urteil']}, {U4['text'][-160:]})")
+U5 = AB.urteil(AB.bilanz(d2), AB.bilanz(dict(d3, kantenbeleg_kameras=[])), satz=["a", "b"], band=dict(summe_schwere=0.5, rest_mittel_m=0.01))
+pruef(U5["urteil"] == "schlechter" and "SATZFOTO FEHLT" in U5["text"], f"F2 Gegenprobe gleicher Kantenbeleg, Satzfoto fehlt -> weiter Strafe/'schlechter' ({U5['urteil']})")
+
 # ---------------------------------------------------------------- echt: Nullbeweis mit echten K-Dateien (nur Lesen, CPU)
 if "--echt" in sys.argv:
     K = sys.argv[sys.argv.index("--echt") + 1] if len(sys.argv) > sys.argv.index("--echt") + 1 else \
