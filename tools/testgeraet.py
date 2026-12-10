@@ -2,11 +2,12 @@
 
 Vorher stand in 7 Tests fest `--geraet cpu` ("Waechter-Test ohne GPU", historisch ohne Pruefung, ob die GPU dasselbe liefert): 3 Prozesse x 8 Kerne,
 Last 64 auf 28 Threads, GPU leer. Jetzt: geraet() = "cuda", wenn eine CUDA-Karte sichtbar ist (CUDA_VISIBLE_DEVICES= macht sie unsichtbar -> "cpu"),
-sonst "cpu". RCPARK_TEST_GERAET=cpu|cuda erzwingt (z. B. fuer die Messung alt/neu). Test: tools/test_geraet_cpu_begruendet.py.
+sonst "cpu"; ist weniger als VRAM_FREI_MIN_MIB frei, ebenfalls "cpu" (dann env_cpu() nutzen). RCPARK_TEST_GERAET=cpu|cuda erzwingt (z. B. fuer die Messung alt/neu). Test: tools/test_geraet_cpu_begruendet.py.
 Bleibt ein Test auf der CPU, weil der CPU-Pfad der Pruefling ist, steht dort `# GERAET-CPU: <Begruendung>` und env_cpu() begrenzt die Rechenfaeden.
 Aufruf: import testgeraet as TG; TG.geraet(); TG.env_cpu(os.environ)."""
 import os
 
+VRAM_FREI_MIN_MIB = 1200   # freier GPU-Speicher, ab dem ein Test auf cuda geht; darunter cpu (Kette 2500 + Tests <= 800 MiB, Summe <= 7000)
 FAEDEN = "2"   # BLAS/OMP-Faeden je Test-Prozess: 8 parallele Tests x 28 Kerne ueberbuchten sonst die Maschine (Last 64 auf 28 Threads)
 
 
@@ -16,7 +17,8 @@ def geraet():
     if os.environ.get("CUDA_VISIBLE_DEVICES") == "": return "cpu"
     try:
         import torch
-        return "cuda" if torch.cuda.is_available() else "cpu"
+        if not torch.cuda.is_available(): return "cpu"
+        return "cuda" if torch.cuda.mem_get_info()[0] / 2**20 >= VRAM_FREI_MIN_MIB else "cpu"   # GPU voll (z. B. Kette + Agenten) -> CPU mit begrenzten Faeden
     except Exception:
         return "cpu"
 
