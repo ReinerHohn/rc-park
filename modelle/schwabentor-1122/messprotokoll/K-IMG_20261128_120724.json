@@ -1,0 +1,45 @@
+{
+ "foto": "IMG_20261128_120724",
+ "seite": "unbekannt",
+ "punkte": {},
+ "linien": {},
+ "kamera": {
+  "rvec": [
+   0.7841929285273846,
+   0.6443020928785742,
+   -1.3863846515787435
+  ],
+  "t": [
+   -12.681493749020278,
+   27.95933415574842,
+   32.863304938630684
+  ],
+  "f_px": 5382.024842911569,
+  "cx": 1000.0,
+  "cy": 1266.5,
+  "k1": 0.0,
+  "bild": [
+   2000,
+   2533
+  ],
+  "standort_xyz": [
+   44.065,
+   8.775,
+   1.96
+  ],
+  "hoehe_ueber_gelaende": 1.96,
+  "brennweite_quelle": "zusatz",
+  "herkunft": "abgeleitet",
+  "sfm_guete": {
+   "n_beob": 3258
+  },
+  "rahmen_verschiebung": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "rahmen": "cdf7ac3cebab",
+  "bild_datei": "/media/oem/rcdaten/rc-park_daten_neu/zusatz_20261128_hybrid/lg/bilder/IMG_20261128_120724.jpg",
+  "quelle": "zusatz:/media/oem/rcdaten/rc-park_daten_neu/zusatz_20261128_hybrid/lg (kameras_zusatz.py: sparse_handy im SfM-Rahmen der Ausrichtung, Rahmen-Tor 0.0 m / 0.0 Grad an 903 Referenzbildern); Bildpixel x 1.0000"
+ }
+}

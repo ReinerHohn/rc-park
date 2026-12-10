@@ -1,0 +1,32 @@
+{
+ "id": "M-IMG_20261128_120724-002",
+ "foto": "IMG_20261128_120724",
+ "kamera": "K-IMG_20261128_120724",
+ "ebene": "0.9996,0.0297,0=3.853",
+ "name": "P-A Umgang-Eckpfosten Ecke 2 Wand 1 Breite (Profilkanten)",
+ "mess_px": [
+  1641.1,
+  985.0,
+  1670.4,
+  985.0
+ ],
+ "P1": [
+  3.235,
+  20.856,
+  36.516
+ ],
+ "P2": [
+  3.226,
+  21.161,
+  36.532
+ ],
+ "dz": 0.016,
+ "dy": 0.305,
+ "dx": -0.009,
+ "abstand": 0.306,
+ "z1": 36.516,
+ "z2": 36.532,
+ "unsicherheit_rel": 0.0055,
+ "unsicherheit_m": 0.044,
+ "massstab_von": "Kamera K-IMG_20261128_120724 aus amtlichen Ankern (LoD2/DOM1/Dokument), Ebene 0.9996,0.0297,0=3.853 (+-0.3 m)"
+}

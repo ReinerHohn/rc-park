@@ -1,6 +1,141 @@
 {
  "_doku": "Masstabelle = einzige Wahrheit ueber die Masse; siehe modelle/METHODE_MASSTABELLE.md",
- "konstanten": {},
+ "konstanten": {
+  "umgang_eckpfosten": {
+   "-x|-y": {
+    "-y": {
+     "breite_m": 0.182,
+     "streuung_m": 0.032,
+     "fotos": 4,
+     "unsicherheit_m": 0.045,
+     "abweichung_zum_modell_m": -0.188,
+     "lage_u_median_m": [
+      0.148,
+      0.325
+     ],
+     "protokolle": [
+      "M-IMG_20261128_114303-001",
+      "M-IMG_20261128_114342-001",
+      "M-IMG_20261128_114405-001",
+      "M-IMG_20261128_115723-001"
+     ],
+     "quelle": "tools/foto_mass.py --kamera --ebene (Wandfront), Kanten aus Helligkeitsprofil je Foto; Kamerawahl nach Sicht (Strahltest gegen STL kurz_20261210_143447) + Klasse gut/kanten_gut (m1c kanten_guete4)",
+     "datum": "2026-12-10",
+     "planschritt": "P-A",
+     "u": [
+      0.148,
+      0.325
+     ],
+     "urteil": "Abweichung -0.188 m > 2 x Unsicherheit 0.090 m bei 4 Fotos -> Bauplan"
+    },
+    "-x": {
+     "breite_m": 0.304,
+     "streuung_m": 0.001,
+     "fotos": 2,
+     "unsicherheit_m": 0.055,
+     "abweichung_zum_modell_m": -0.066,
+     "lage_u_median_m": [
+      0.142,
+      0.447
+     ],
+     "protokolle": [
+      "M-IMG_20261128_113957-001",
+      "M-IMG_20261128_114000-001"
+     ],
+     "quelle": "tools/foto_mass.py --kamera --ebene (Wandfront), Kanten aus Helligkeitsprofil je Foto; Kamerawahl nach Sicht (Strahltest gegen STL kurz_20261210_143447) + Klasse gut/kanten_gut (m1c kanten_guete4)",
+     "datum": "2026-12-10",
+     "planschritt": "P-A",
+     "urteil": "kein Beleg fuer Aenderung (Abweichung -0.066 m, 2 x Unsicherheit 0.110 m, 2 Fotos) - Modell bleibt"
+    }
+   },
+   "+x|-y": {
+    "+x": {
+     "breite_m": 0.322,
+     "streuung_m": 0.008,
+     "fotos": 3,
+     "unsicherheit_m": 0.04,
+     "abweichung_zum_modell_m": -0.048,
+     "lage_u_median_m": [
+      -0.041,
+      0.277
+     ],
+     "protokolle": [
+      "M-IMG_20261128_120709-001",
+      "M-IMG_20261128_120724-001",
+      "M-eigen__IMG_20261106_113128-001"
+     ],
+     "quelle": "tools/foto_mass.py --kamera --ebene (Wandfront), Kanten aus Helligkeitsprofil je Foto; Kamerawahl nach Sicht (Strahltest gegen STL kurz_20261210_143447) + Klasse gut/kanten_gut (m1c kanten_guete4)",
+     "datum": "2026-12-10",
+     "planschritt": "P-A",
+     "urteil": "kein Beleg fuer Aenderung (Abweichung -0.048 m, 2 x Unsicherheit 0.080 m, 3 Fotos) - Modell bleibt"
+    }
+   },
+   "+x|+y": {
+    "+x": {
+     "breite_m": 0.298,
+     "streuung_m": 0.014,
+     "fotos": 4,
+     "unsicherheit_m": 0.036,
+     "abweichung_zum_modell_m": -0.072,
+     "lage_u_median_m": [
+      0.254,
+      0.556
+     ],
+     "protokolle": [
+      "M-IMG_20261128_120709-002",
+      "M-IMG_20261128_120724-002",
+      "M-eigen__IMG_20261106_113128-002",
+      "M-eigen__IMG_20261106_113205-007"
+     ],
+     "quelle": "tools/foto_mass.py --kamera --ebene (Wandfront), Kanten aus Helligkeitsprofil je Foto; Kamerawahl nach Sicht (Strahltest gegen STL kurz_20261210_143447) + Klasse gut/kanten_gut (m1c kanten_guete4)",
+     "datum": "2026-12-10",
+     "planschritt": "P-A",
+     "urteil": "kein Beleg fuer Aenderung (Abweichung -0.072 m, 2 x Unsicherheit 0.072 m, 4 Fotos) - Modell bleibt"
+    }
+   },
+   "+y|-x": {
+    "+y": {
+     "breite_m": 0.296,
+     "streuung_m": 0.014,
+     "fotos": 2,
+     "unsicherheit_m": 0.087,
+     "abweichung_zum_modell_m": -0.074,
+     "lage_u_median_m": [
+      -0.018,
+      0.277
+     ],
+     "protokolle": [
+      "M-IMG_20261126_163507-001",
+      "M-IMG_20261126_163509-001"
+     ],
+     "quelle": "tools/foto_mass.py --kamera --ebene (Wandfront), Kanten aus Helligkeitsprofil je Foto; Kamerawahl nach Sicht (Strahltest gegen STL kurz_20261210_143447) + Klasse gut/kanten_gut (m1c kanten_guete4)",
+     "datum": "2026-12-10",
+     "planschritt": "P-A",
+     "urteil": "kein Beleg fuer Aenderung (Abweichung -0.074 m, 2 x Unsicherheit 0.174 m, 2 Fotos) - Modell bleibt"
+    },
+    "-x": {
+     "breite_m": 0.31,
+     "streuung_m": 0.003,
+     "fotos": 2,
+     "unsicherheit_m": 0.058,
+     "abweichung_zum_modell_m": -0.06,
+     "lage_u_median_m": [
+      0.335,
+      0.645
+     ],
+     "protokolle": [
+      "M-IMG_20261128_113957-002",
+      "M-IMG_20261128_114000-002"
+     ],
+     "quelle": "tools/foto_mass.py --kamera --ebene (Wandfront), Kanten aus Helligkeitsprofil je Foto; Kamerawahl nach Sicht (Strahltest gegen STL kurz_20261210_143447) + Klasse gut/kanten_gut (m1c kanten_guete4)",
+     "datum": "2026-12-10",
+     "planschritt": "P-A",
+     "urteil": "kein Beleg fuer Aenderung (Abweichung -0.060 m, 2 x Unsicherheit 0.116 m, 2 Fotos) - Modell bleibt"
+    }
+   },
+   "_doku": "Umgang-Eckpfosten je Ecke (Seitenpaar) und Kante (Seite): u = Abstand ab der Ecke entlang der Kante in die Wand (m), nur bei Beleg gesetzt; liest bauteile.umgang_eckpfosten_lesen (>= MIN_FOTOS, Breite >= Druckmass). Modell vorher: Silhouette 0,37 m je Kante (Pfostentiefe 0,3 + vor 0,07)."
+  }
+ },
  "messungen": {
   "hoehe": {
    "typ": "hoehe_max"
