@@ -4645,6 +4645,18 @@
    "wert": 0.2,
    "beleg": "Feinvoxel der Freiraum-Probe = 2 x Sweep-Schritt KT_SCHRITT_M (Lage einer verorteten Fotokante)",
    "wirkung": "Freiraum-Probe des Koerper-vor-Flaeche-Sweeps (Finder-Art fehlt_koerper, Standard aus)"
+  },
+  "tools/erfindung_tor.py:FREI_MIN": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "10.12. M1 Kamerawahl mit Sicht (kameras_fuer_raum): Kamera sieht den Raum, wenn >= 30 % der Randproben im Bild frei per Strahl erreichbar sind (wie im_bild-Anteil); Messung kurz_20261210_113528: 164-273 freie Kameras je Umgang-Ecke, 9-14 von 16 der alten Wahl verdeckt; Test tools/test_erfindung_kamerawahl.py",
+   "wirkung": "nur Kamerawahl des Erfindungs-Tors (welche Fotos abstimmen), keine Gestalt"
+  },
+  "tools/erfindung_tor.py:FREI_TOL_M": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "10.12. M1: erster Modelltreffer bis 0,35 m vor der Probe = frei - Eckpfeiler-Frontschicht bauteile.UMGANG_PFEILER_W 0,3 m + 5 cm Rand (die Probe liegt auf dem Rand des Prismas, das selbst gebaut sein kann)",
+   "wirkung": "nur Kamerawahl des Erfindungs-Tors, keine Gestalt"
   }
  },
  "weitere": [
