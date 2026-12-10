@@ -154,3 +154,6 @@ Stand: Testzweig integ-1130n (turm_vektor + oeffnung_bauart + Register), Bauweis
 
 ## UEBERGABE 30.11.2026 17:45
 Stand: Selbstverbesserungs-Hooks + Befund-Status (24 h), CPU-Deckel 31 W gefunden/behoben (85 W, Waechter-Dienst), Abweichungsfinder R2 auf main (verdeckt klar 2/10), Generatorprofil 213 s/Bau, Befunde LZ1/UH1/AF1/AW1, Sammel-Kurzkette 5 Zweige laeuft, Planer-Spez Doku/projekt/pipeline/planer.md. Max 3 Agenten + 1 Kette. Details: `.claude/UEBERGABE.md`.
+
+## UEBERGABE 10.12.2026 17:30
+Stand und Laeufe siehe `.claude/UEBERGABE.md`: Modell unveraendert (Bauweise 55/66), Startort-STL-Ursache behoben, Bestenliste-Regionen am Foto entschieden, Zonen-Tor/Eckpfosten/B1/Brunnen-Trichter in Arbeit.
