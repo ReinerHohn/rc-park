@@ -117,19 +117,32 @@ def _umgebung_schluessel(U):
 def masken_packen(m):
     """Finder-Masken -> kompakt (Tiefe float16, Masken bitgepackt). Auch das NEUE Modell geht durch diese Rundung, damit Null = 0 bleibt."""
     H, W = m["dep"].shape
+    kp = [np.nan if m.get(k) is None else float(m[k]) for k in ("kam_px", "kam_px_eigen")]   # S2: Lineal (benutztes / eigenes Kamerarauschen) mitspeichern
     return dict(dep=np.where(m["hit"], m["dep"], np.nan).astype(np.float16), bad=np.packbits(m["bad"]), me=np.packbits(m["me"]),
-                R=np.asarray(m["R"], float), t=np.asarray(m["t"], float), P0=np.array([m["P0"][k] for k in ("W", "H", "f", "cx", "cy")], float))
+                R=np.asarray(m["R"], float), t=np.asarray(m["t"], float), P0=np.array([m["P0"][k] for k in ("W", "H", "f", "cx", "cy")], float),
+                kam=np.array(kp, float))
 
 
 def masken_entpacken(z):
     W, H, f, cx, cy = [float(x) for x in z["P0"]]; W, H = int(W), int(H)
     dep = z["dep"].astype(np.float32); hit = np.isfinite(dep)
-    return dict(hit=hit, dep=dep, bad=np.unpackbits(z["bad"])[:H * W].reshape(H, W).astype(bool), me=np.unpackbits(z["me"])[:H * W].reshape(H, W).astype(bool),
-                R=np.asarray(z["R"]), t=np.asarray(z["t"]), P0=dict(W=W, H=H, f=f, cx=cx, cy=cy))
+    m = dict(hit=hit, dep=dep, bad=np.unpackbits(z["bad"])[:H * W].reshape(H, W).astype(bool), me=np.unpackbits(z["me"])[:H * W].reshape(H, W).astype(bool),
+             R=np.asarray(z["R"]), t=np.asarray(z["t"]), P0=dict(W=W, H=H, f=f, cx=cx, cy=cy))
+    if "kam" in z:
+        k = [None if not np.isfinite(x) else float(x) for x in np.asarray(z["kam"], float)]; m["kam_px"], m["kam_px_eigen"] = k[0], k[1]
+    return m
+
+
+def _kam_kennung(kam):
+    """Teil des Cache-Dateinamens je Lineal (S2): eigenes Kamerarauschen = '' (wie bisher), fest None = '_kN', fest x = '_k<x>'."""
+    if isinstance(kam, str) and kam == _AT().AF.KAM_EIGEN: return ""
+    return "_kN" if kam is None else f"_k{float(kam):.4f}"
 
 
 class Masken:
-    """Finder-Masken eines STL je Kamera, mit Zwischenspeicher. mesh wird erst geladen, wenn eine Kamera fehlt (Referenz meist voll im Cache)."""
+    """Finder-Masken eines STL je Kamera, mit Zwischenspeicher. mesh wird erst geladen, wenn eine Kamera fehlt (Referenz meist voll im Cache).
+    Je Kamera und LINEAL (S2): Referenzen mit eigenem Kamerarauschen (EIGEN), das neue Modell mit dem kam_px der jeweiligen Referenz."""
+    EIGEN = object()
     def __init__(self, stl, obj, U, breite, cache=CACHE, objname="obj"):
         self.stl, self.obj, self.U, self.breite = stl, obj, U, breite
         zus = _umgebung_schluessel(U)
@@ -144,8 +157,8 @@ class Masken:
                 m, _ = _AT().mesh_laden(self.stl, self.obj); m.apply_translation(self.U["rv"]); self.ray = (RayMeshIntersector(m), m)
         return self.ray
 
-    def _pfad(self, cam):
-        return os.path.join(self.dir, _kam_schluessel(cam, self.U["rv"], self.U) + ".npz") if self.dir else None
+    def _pfad(self, cam, kam):
+        return os.path.join(self.dir, _kam_schluessel(cam, self.U["rv"], self.U) + _kam_kennung(kam) + ".npz") if self.dir else None
 
     def _laden(self, p):
         """-> ('ok', gepackt) / ('grund', Text) / None (fehlt oder kaputt)."""
@@ -153,32 +166,39 @@ class Masken:
         try:
             z = np.load(p, allow_pickle=False)
             if "grund" in z.files: return ("grund", str(z["grund"]))
+            if "kam" not in z.files: return None                                            # S2: Eintrag ohne Lineal (vor 10.12.) -> neu rechnen
             return ("ok", {k: z[k] for k in z.files})
         except Exception: return None                                                       # kaputte Datei -> neu rechnen
 
-    def vorhanden(self, cam):
-        p = self._pfad(cam); return cam["nr"] in self.mem or bool(p and os.path.exists(p))   # kaputte Datei: holen() rechnet seriell nach
+    def vorhanden(self, cam, kam=EIGEN):
+        kam = self._eigen(kam); p = self._pfad(cam, kam)
+        return (cam["nr"], _kam_kennung(kam)) in self.mem or bool(p and os.path.exists(p))  # kaputte Datei: holen() rechnet seriell nach
 
-    def rechnen(self, cam):
-        """Finder-Masken rendern + in den Cache schreiben; Ergebnis gepackt im Speicher (Lauf ohne Cache rechnet nicht doppelt). Fadensicher."""
-        p = self._pfad(cam); ray, mesh = self._mesh(); U = self.U
-        m, g = _AT()._finder_masken(cam, ray, mesh, U["hdirs"], U["seg_dir"], U["segnamen"], self.breite)
+    @staticmethod
+    def _eigen(kam):
+        return _AT().AF.KAM_EIGEN if kam is Masken.EIGEN else kam
+
+    def rechnen(self, cam, kam=EIGEN):
+        """Finder-Masken rendern + in den Cache schreiben; Ergebnis gepackt im Speicher (Lauf ohne Cache rechnet nicht doppelt). Fadensicher.
+        kam = Masken.EIGEN (Standard: eigenes Kamerarauschen) oder das Lineal der Referenz (float/None, S2 gepaart)."""
+        kam = self._eigen(kam); p = self._pfad(cam, kam); ray, mesh = self._mesh(); U = self.U
+        m, g = _AT()._finder_masken(cam, ray, mesh, U["hdirs"], U["seg_dir"], U["segnamen"], self.breite, kam_px_fest=kam)
         e = ("grund", str(g)) if m is None else ("ok", masken_packen(m))
         if p:
             os.makedirs(self.dir, exist_ok=True); tmp = p + f".{os.getpid()}.tmp.npz"
             if m is None: np.savez(tmp, grund=np.array(str(g)))
             else: np.savez_compressed(tmp, **e[1])
             os.replace(tmp, p)
-        with self._lock: self.mem[cam["nr"]] = e; self.neu += 1
+        with self._lock: self.mem[(cam["nr"], _kam_kennung(kam))] = e; self.neu += 1
         return e
 
-    def holen(self, cam):
+    def holen(self, cam, kam=EIGEN):
         """-> (masken dict, None) oder (None, Grund)."""
-        e = self.mem.get(cam["nr"])
+        kam = self._eigen(kam); key = (cam["nr"], _kam_kennung(kam)); e = self.mem.get(key)
         if e is None:
-            e = self._laden(self._pfad(cam))
-            if e is not None: self.treffer += 1; self.mem[cam["nr"]] = e                     # je Block einmal laden (pruefen leert mem nach dem Block)
-        if e is None: e = self.rechnen(cam)
+            e = self._laden(self._pfad(cam, kam))
+            if e is not None: self.treffer += 1; self.mem[key] = e                           # je Block einmal laden (pruefen leert mem nach dem Block)
+        if e is None: e = self.rechnen(cam, kam)
         if e[0] == "grund": return None, e[1]
         return masken_entpacken(e[1]), None
 
@@ -199,12 +219,13 @@ def vorrechnen(auftraege, n):
     laufzeit-gpu.md, Ausgabe alt/neu identisch). Faeden statt Prozesse: Embree, OpenCV und torch geben die GIL frei, der Fremdverdecker (CUDA) und
     die Embree-Szenen werden geteilt (kein zweites CUDA-Netz je Prozess)."""
     if not auftraege: return
+    auftraege = [tuple(x) + ((Masken.EIGEN,) if len(x) == 2 else ()) for x in auftraege]   # (Masken, cam[, Lineal kam])
     if n <= 1:
-        for M, cam in auftraege: M.rechnen(cam)
+        for M, cam, kam in auftraege: M.rechnen(cam, kam)
         return
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(n) as ex:
-        for f in [ex.submit(M.rechnen, cam) for M, cam in auftraege]: f.result()
+        for f in [ex.submit(M.rechnen, cam, kam) for M, cam, kam in auftraege]: f.result()
 
 
 # ---------------------------------------------------------------- Urteil (rein, ohne Rendern - Test)
@@ -303,7 +324,7 @@ def pruefen(a):
     cache = None if a.ohne_cache else CACHE
     N = Masken(a.neu, obj, U, a.breite, cache=cache, objname=obj_name); RM = [Masken(r["stl"], obj, U, a.breite, cache=cache, objname=obj_name) for r in refs]
     print(f"bestenliste_tor: neu {a.neu}, {len(refs)} Referenz(en) {[r['name'] for r in refs]}, {len(U['kams'])}/{U['n_alle']} Kameras", flush=True)
-    fotos = [[] for _ in refs]; gruende = {}; rv = U["rv"]; kam_nr = {}
+    fotos = [[] for _ in refs]; gruende = {}; rv = U["rv"]; kam_nr = {}; ungepaart = {}
     kams = [c for c in U["kams"] if np.linalg.norm(np.asarray(c["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - rv) <= 1e-6]
     ids = {id(c) for c in kams}
     for c in U["kams"]:
@@ -313,21 +334,38 @@ def pruefen(a):
     blk = max(4, 3 * nf)                                                                     # Bloecke: Speicher begrenzt (gepackte Masken nur je Block im RAM)
     for b0 in range(0, len(kams), blk):
         B_ = kams[b0:b0 + blk]; t1 = time.time()
-        vorrechnen([(N, c) for c in B_ if not N.vorhanden(c)], nf)                           # Ergebnis je Kamera unabhaengig von Reihenfolge/Faden
-        ok = [c for c in B_ if N.holen(c)[0] is not None]                                    # Referenzen nur, wo das neue Modell gemessen ist (wie seriell)
-        vorrechnen([(M, c) for c in ok for M in RM if not M.vorhanden(c)], nf)
+        # S2 (10.12.2026, 030824 -> 040357: kam_px je STL koppelte die Westecke 43 -> 129 m an die Haube): GEPAARTES LINEAL - zuerst die Referenzen mit
+        # eigenem Kamerarauschen (fest, Cache wie bisher), dann das neue Modell je Foto mit dem kam_px JEDER Referenz (gleiche Werte = ein Rendern).
+        vorrechnen([(M, c) for c in B_ for M in RM if not M.vorhanden(c)], nf)
+        lin = {}                                                                             # nr -> [Lineal je Referenz | None wenn Referenz ohne Messung]
+        for c in B_:
+            L = []
+            for M in RM:
+                m, _ = M.holen(c); L.append(None if m is None else (AT.lineal_der_referenz(m),))
+            lin[c["nr"]] = L
+        auftr = {}
+        for c in B_:
+            for x in lin[c["nr"]]:
+                if x is not None and not N.vorhanden(c, x[0]): auftr[(c["nr"], _kam_kennung(x[0]))] = (N, c, x[0])
+        vorrechnen(list(auftr.values()), nf)
         t_r += time.time() - t1; t1 = time.time()
         for cam in B_:                                                                       # Vergleich und Reihenfolge der Ergebnisse wie bisher (seriell)
-            n, g = N.holen(cam)
-            if n is None: gruende[cam["nr"]] = f"neu: {g}"; continue
-            kam_nr[cam["nr"]] = cam
+            gemessen = False; g_neu = None
             for i, M in enumerate(RM):
-                m, g = M.holen(cam)
-                if m is None: continue
+                x = lin[cam["nr"]][i]
+                if x is None: continue
+                m, _ = M.holen(cam); n, g = N.holen(cam, x[0])
+                if n is None: g_neu = g_neu or g; continue
+                gemessen = True; kam_nr[cam["nr"]] = cam
                 r, _ = AT.masken_vergleich(cam["nr"], m, n, rv, mit_bild=False); fotos[i].append(r)
+                if r.get("lineal_ungepaart"): ungepaart[cam["nr"]] = r.get("kam_px")
+            if not gemessen:
+                if g_neu is not None: gruende[cam["nr"]] = f"neu: {g_neu}"
+                elif all(x is None for x in lin[cam["nr"]]): gruende[cam["nr"]] = "keine Referenz misst dieses Foto"
         for M in [N] + RM:
             for c in B_:
-                if M.dir: M.mem.pop(c["nr"], None)                                           # mit Cache: Platte haelt sie (Bilder laden nach)
+                if M.dir:
+                    for k_ in [k_ for k_ in M.mem if k_[0] == c["nr"]]: M.mem.pop(k_, None)  # mit Cache: Platte haelt sie (Bilder laden nach)
         t_v += time.time() - t1
     print(f"  Masken rechnen {t_r:.0f} s ({nf} Faeden), Vergleich {t_v:.0f} s", flush=True)
     je_ref = [(ref, AT.regionen(F)) for ref, F in zip(refs, fotos)]
@@ -340,7 +378,7 @@ def pruefen(a):
         masken = {}
         for nr in reg["fotos_schlechter"]:
             if nr not in kam_nr or len(masken) >= 6: continue
-            n, _ = N.holen(kam_nr[nr]); m, _ = RM[ri].holen(kam_nr[nr])
+            m, _ = RM[ri].holen(kam_nr[nr]); n, _ = N.holen(kam_nr[nr], AT.lineal_der_referenz(m)) if m is not None else (None, None)
             im, _ = AF.foto_arbeit(kam_nr[nr], a.breite)
             if n is None or m is None or im is None: continue
             import cv2; n["im"] = cv2.imencode(".jpg", im)[1]
@@ -351,7 +389,7 @@ def pruefen(a):
     for e in E["rot"] + E["gedeckt"] + E["unter_schwelle"]: e.pop("_kopf", None)
     erg = dict(werkzeug="tools/bestenliste_tor.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), neu=os.path.abspath(a.neu),
                referenzen=[dict(name=r["name"], stl=r["stl"], ausgenommen=len(r.get("ausgenommen") or [])) for r in refs], referenzen_fehlen=fehlt,
-               kameras=len(U["kams"]), fotos_neu=len(kam_nr), nicht=gruende, melde_m=a.melde_m if a.melde_m is not None else MELDE_M,
+               kameras=len(U["kams"]), fotos_neu=len(kam_nr), nicht=gruende, lineal_ungepaart=ungepaart, melde_m=a.melde_m if a.melde_m is not None else MELDE_M,
                rot=E["rot"], gedeckt=E["gedeckt"], unter_schwelle=E["unter_schwelle"], ausgenommen=E["ausgenommen"],
                regionen_je_referenz={r["name"]: [x for x in R if x["urteil"] == "schlechter"][:40] for r, R in je_ref},
                cache=dict(neu_treffer=N.treffer, neu_gerechnet=N.neu, ref_treffer=sum(M.treffer for M in RM), ref_gerechnet=sum(M.neu for M in RM)),
@@ -364,6 +402,7 @@ def pruefen(a):
         os.makedirs(a.audit, exist_ok=True); shutil.copy(os.path.join(a.aus, "bestenliste_tor.json"), os.path.join(a.audit, "bestenliste_tor.json"))
     for e in E["rot"]: print(f"BESTENLISTE RUECKSCHRITT {e['text']}", flush=True)
     for e in E["gedeckt"]: print(f"BESTENLISTE GEDECKT ({e['befund']}) {e['text']}", flush=True)
+    if ungepaart: print(f"WARNUNG LINEAL UNGEPAART: {len(ungepaart)} Fotos mit verschiedenem kam_px Referenz/neu - dort nicht gepaart", flush=True)
     print(f"ERGEBNIS bestenliste_tor: {len(E['rot'])} ROT, {len(E['gedeckt'])} gedeckt, {len(E['unter_schwelle'])} unter Meldeschwelle {erg['melde_m']} m, "
           f"{len(E['ausgenommen'])} ausgenommen; Referenzen {[r['name'] for r in refs]}; Cache neu {N.treffer}/{N.treffer + N.neu}, Referenzen "
           f"{erg['cache']['ref_treffer']}/{erg['cache']['ref_treffer'] + erg['cache']['ref_gerechnet']}; {erg['laufzeit_s']:.0f} s -> {os.path.join(a.aus, 'bestenliste_tor.json')}", flush=True)

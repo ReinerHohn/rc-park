@@ -127,5 +127,8 @@
  "worktree-agent-a3e5070c3793edefd": "zurueckgestellt 09.12.: G6/TOR78 Klasse A (Netz-Basisrelief nur mit Fotobeleg, Commits 6b5657081, 9278db5b6, Test gruen) braucht eine Kurzkette mit Rueckprojektions-Tor; wird in die Sammel-Kurzkette nach s (mit West-f03 und Ortsteil-Zonen) integriert, nicht verworfen",
  "int-integration-1209n": "aufgegangen: Inhalt (G6/TOR78 Klasse A, a3e5070c3793edefd, plus aaff8c5f2a2da34ef) steckt in int-integration-1210a, laeuft als Kurzkette kurz-int1210a (10.12.)",
  "int-integration-1209o": "aufgegangen: nur Merge des TOR132-Zweigs abd56c54ac8fad16d (Stufe 2), der samt Stufe 3 in main liegt; git cherry main: 0 Commits fehlen, 10.12.",
- "int-integration-1209p": "verworfen 10.12.2026: Integrationszweig vom 09.12. (Merge von a22bbc90, dessen Inhalt in main/1210a-b aufgegangen oder durch die Integrationen 1210a/b ersetzt); Stand durch int-integration-1210b ueberholt"
+ "int-integration-1209p": "verworfen 10.12.2026: Integrationszweig vom 09.12. (Merge von a22bbc90, dessen Inhalt in main/1210a-b aufgegangen oder durch die Integrationen 1210a/b ersetzt); Stand durch int-integration-1210b ueberholt",
+ "worktree-agent-a8679334edbc0ec71": "zurueckgestellt 10.12.2026: G2 Laterne (Gleichstand Synthese-Raster, 457a2ab92), noch nicht abgenommen; kommt in die naechste Sammel-Kurzkette nach int1210d (Laterne-Bauteil, Bild neben Bestand pruefen)",
+ "int-integration-1209s": "verworfen 10.12.2026: Integrationszweig vom 09.12., ersetzt durch int-integration-1210a bis 1210f (Inhalt dort oder in main)",
+ "worktree-agent-a57bfa6d69c07e96a": "zurueckgestellt 10.12.2026: West-f03 Anzug-Fix (a57bfa6d), in Pruefung in Kurzkette int1210g (mit G2 Laterne); Entscheidung nach Bestenliste je Wand"
 }
