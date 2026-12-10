@@ -15,6 +15,8 @@ ist (10.12.2026 M1/KET169: vorher der zeitlich letzte, auch aus fremden/verworfe
 AMPEL je Region (Bestenliste): NEU = schlechter als der Stand und ohne Vorlauf-Nachbar (<= NAH_M) oder gegen den Vorlauf um >= WACHS_FAKTOR gewachsen;
   GEERBT = nicht schlechter als der eingefrorene Stand ('Bestand gleich schlecht', die Referenz des Standes fehlt in 'referenzen') ODER im Vorlauf <= NAH_M
   mit aehnlicher Kantenlaenge; BESSER = gegen den Vorlauf um >= WACHS_FAKTOR geschrumpft oder (rote Vorlauf-Region) verschwunden/unter der Meldeschwelle.
+  UNVERGLEICHBAR (10.12.2026 S01) = Messgeraet von Lauf und Vorlauf verschieden (messgeraet_paar: Lineal-Code, Kamera-Pool, Kantenbeleg, Kamerasatz bei
+  gleichem STL) -> kein NEU/BESSER aus dem Laengenvergleich, Gesamtzeile 'MESSGERAET GEWECHSELT'. Test tools/test_urteil_messgeraet_gepaart.py.
 AMPEL je Bauteil (Bauweise): Bauteil-ID = Bauart-Wort(e) + Fassade(n) aus dem Elementnamen, Paarung Stand<->Lauf je ID ueber die Lage im Namen (u/z/x/y,
   <= PAAR_M), sonst Reihenfolge. FESTER NENNER = Bauteile des Standes (ohne vorgang/oberflaeche), nicht N des Laufs. vektor->vektor GLEICH, nicht-vektor
   -> vektor BESSER, vektor -> nicht-vektor oder WEG = NEU (Ort aus dem Namen), nicht-vektor -> nicht-vektor GEERBT; Bauteile nur im Lauf = 'dazu' (nicht im Nenner),
@@ -36,7 +38,7 @@ WACHS_FAKTOR = 1.5       # ANNAHME: Kantenlaenge >= x1,5 = gewachsen (NEU), <= /
 PAAR_M = 1.5             # Bauteilpaarung Stand <-> Lauf: Lage im Namen (u/z bzw. x/y) naeher als das
 GUT = "vektor_fotomass"
 KEIN_BAUTEIL = ("vorgang", "oberflaeche")
-AMPELN = ("NEU", "GEERBT", "BESSER", "GLEICH")
+AMPELN = ("NEU", "GEERBT", "BESSER", "GLEICH", "UNVERGLEICHBAR")    # UNVERGLEICHBAR: 10.12.2026 S01, Messgeraet gewechselt
 
 
 def _lade(p):
@@ -81,13 +83,42 @@ def orte(G, nah=None):
     return list(O.values())
 
 
+MG_FELDER = (("lineal", "Lineal-Code"), ("pool_n", "Kamera-Pool"), ("kanten_beleg", "Kantenbeleg-Kameras"))
+
+
+def messgeraet_paar(J, JV):
+    """10.12.2026 S01 GEPAARTE MESSLATTE (Klasse messgeraet_wechsel, klassen-absicherung Klasse 5): Regionslaengen zweier Bestenliste-Laeufe sind Summen
+    ueber die gemessenen Fotos - nur vergleichbar, wenn beide mit demselben Messgeraet gemessen wurden. Echt kurz_20261210_153506 -> 200352: STL bitgleich,
+    Pool/Kamerasatz gewachsen, 6 Regionen 'neu schlechter' ohne Modellaenderung.
+    -> (True | False | None, grund). False = gewechselt (Lineal-Code, Pool, Kantenbeleg-Zahl verschieden, oder bei GLEICHEM STL ein anderer Kamerasatz;
+    alte Dateien ohne Kennung: Kamerazahl verschieden). None = nicht pruefbar (Kennung fehlt, Kamerazahl gleich/fehlt) - Vergleich wie bisher, laut markiert.
+    Anderer Kamerasatz bei ANDEREM STL bleibt vergleichbar (die Sichtwahl haengt am Modell, kameras_gepaart), wird aber im Grund genannt."""
+    if not J or not JV: return None, "kein Vorlauf"
+    M, MV = J.get("messgeraet"), JV.get("messgeraet")
+    if not (isinstance(M, dict) and isinstance(MV, dict)):
+        k, kv = J.get("kameras"), JV.get("kameras")
+        if k is not None and kv is not None and k != kv: return False, f"Kamerazahl {kv} -> {k} (Messgeraet-Kennung fehlt, alte Datei)"
+        return None, "Messgeraet nicht pruefbar (Kennung fehlt in " + ("Lauf und Vorlauf" if not isinstance(M, dict) and not isinstance(MV, dict)
+                                                                      else "Lauf" if not isinstance(M, dict) else "Vorlauf") + ")"
+    ab = [f"{t} {MV.get(f)} -> {M.get(f)}" for f, t in MG_FELDER if M.get(f) != MV.get(f)]
+    satz_gleich = M.get("kamerasatz_sha") == MV.get("kamerasatz_sha")
+    stl_gleich = bool(M.get("neu_sha")) and M.get("neu_sha") == MV.get("neu_sha")
+    if not satz_gleich and stl_gleich: ab.append(f"Kamerasatz {MV.get('n_kameras')} -> {M.get('n_kameras')} bei gleichem STL")
+    if ab: return False, "; ".join(ab)
+    return True, "" if satz_gleich else f"Kamerasatz {MV.get('n_kameras')} -> {M.get('n_kameras')} (anderes STL, Sichtwahl)"
+
+
 def regionen_urteil(J, JV, stand_ref):
     """J = bestenliste_tor.json des Laufs, JV = des Vorlaufs (oder None). -> Liste Zeilen, EINE je Ort mit roter Region (Lauf oder Vorlauf).
+    10.12.2026 S01: Laengenvergleich Lauf/Vorlauf nur bei gepaartem Messgeraet (messgeraet_paar); gewechselt -> Ampel UNVERGLEICHBAR statt NEU/BESSER
+    (GEERBT gegen den Stand bleibt: Lauf-intern gepaart). Nicht pruefbar -> Vergleich wie bisher, Grund nennt es.
     10.12.2026 M1b ORT-VEREINIGUNG: Regionen beider Laeufe (rot UND unter der Schwelle) werden gemeinsam zu Orten verkettet (Mitte <= NAH_M), je Ort Summe Lauf L
     gegen Summe Vorlauf Lv. Vorher: Lauf = EINE Region, Vorlauf = Summe aller <= NAH_M - dieselbe Kante zerfaellt je Gitter anders in Teilregionen, das
     Nullpaar (gleiche Masken, nur Gitterversatz, 073400, 72 Paare) bekam 639 BESSER und 12 NEU; jetzt 10/10 (Messung Doku foto-tore.md 10.12. M1b)."""
     out = []; RL = _regionen(J); RV = _regionen(JV) if JV else []
     lg = lambda x: float(x.get("laenge_m") or 0)
+    gp, gp_grund = messgeraet_paar(J, JV) if JV else (None, "")
+    mw = f"Messgeraet gewechselt, nicht vergleichbar ({gp_grund})"
     G = [dict(x, _seite="L") for x in RL] + [dict(x, _seite="V") for x in RV]
     for o in sorted(orte(G), key=lambda o: -max(lg(x) for x in o)):
         lauf = [x for x in o if x["_seite"] == "L"]; vor = [x for x in o if x["_seite"] == "V"]
@@ -95,20 +126,24 @@ def regionen_urteil(J, JV, stand_ref):
         L = sum(lg(x) for x in lauf); Lv = sum(lg(x) for x in vor)
         teile = f" (Ort {len(lauf)}/{len(vor)} Teilregionen Lauf/Vorlauf)" if len(lauf) > 1 or len(vor) > 1 else ""
         bez = (f"Vorlauf {Lv:.1f} m -> {L:.1f} m (<= {NAH_M:g} m: {', '.join(v['kennung'] for v in vor)[:120]})" if vor else "") + teile
+        if gp is None and gp_grund and JV: bez += f" [{gp_grund}]"
         if rotL:
             r = rotL[0]
-            if vor and Lv > 0 and L * WACHS_FAKTOR <= Lv:                        # Gewinn gegen den Vorlauf zuerst (TOR131: bleibt gegen main rot, schrumpft aber)
+            if gp is not False and vor and Lv > 0 and L * WACHS_FAKTOR <= Lv:    # Gewinn gegen den Vorlauf zuerst (TOR131: bleibt gegen main rot, schrumpft aber)
                 out.append(_zeile_r(r, "BESSER", f"geschrumpft x{L / Lv:.2f} (bleibt rot): {bez}")); continue
             if stand_ref and all(stand_ref not in (x.get("referenzen") or []) for x in rotL):
                 out.append(_zeile_r(r, "GEERBT", f"Bestand gleich schlecht (nicht schlechter als der Stand '{stand_ref}', nur gegen {', '.join(r.get('referenzen') or [])})"
                                     + (f"; {bez}" if bez else ""))); continue
+            if gp is False:
+                out.append(_zeile_r(r, "UNVERGLEICHBAR", f"{mw}: " + (bez or "kein Vorlauf-Nachbar") + " - Rueckschritt nur gepaart pruefbar (Zonen-Tor/Nullpaar)")); continue
             if not vor:
                 out.append(_zeile_r(r, "NEU", "schlechter als der Stand, kein Vorlauf-Nachbar <= %g m" % NAH_M + ("" if JV else " (kein Vorlauf)") + teile)); continue
             if Lv > 0 and L >= WACHS_FAKTOR * Lv: out.append(_zeile_r(r, "NEU", f"gewachsen x{L / Lv:.2f}: {bez}"))
             else: out.append(_zeile_r(r, "GEERBT", f"Vorlauf gleich ({bez})"))
         elif rotV:
             v = rotV[0]
-            if not lauf: out.append(_zeile_r(v, "BESSER", f"Vorlauf-Region ({lg(v):.1f} m) im Lauf verschwunden (keine Region <= {NAH_M:g} m)", "vorlauf"))
+            if gp is False: out.append(_zeile_r(v, "UNVERGLEICHBAR", f"{mw}: Vorlauf-Region {lg(v):.1f} m, Lauf {L:.1f} m", "vorlauf"))
+            elif not lauf: out.append(_zeile_r(v, "BESSER", f"Vorlauf-Region ({lg(v):.1f} m) im Lauf verschwunden (keine Region <= {NAH_M:g} m)", "vorlauf"))
             elif L * WACHS_FAKTOR <= Lv:                                           # Hysterese: wirklich geschrumpft, nicht nur in Teile unter MELDE_M zerfallen
                 out.append(_zeile_r(v, "BESSER", f"Vorlauf-Region {lg(v):.1f} m -> unter der Meldeschwelle (Ort {Lv:.1f} m -> {L:.1f} m)", "vorlauf"))
     return out
@@ -203,7 +238,7 @@ def bauteile_urteil(ES, EN, EV=None):
         zeilen.append(dict(id=f"{n['typ']} {n['fass']}".strip() + (f" z{n['lage']['z']:.1f}" if n["lage"].get("z") is not None else ""), ampel="BESSER", dazu=True,
                            grund="Stand hat es nicht, Lauf als Vektor" + ("; schon im Vorlauf" if dv else ""), ort=_ort(n["fass"], n["lage"]), stand=None,
                            lauf=str(n["e"].get("name"))[:110], klasse_stand=None, klasse_lauf=n["e"].get("klasse"), klasse_vorlauf=None))
-    zaehl = {a: sum(z["ampel"] == a for z in zeilen) for a in AMPELN}
+    zaehl = {a: sum(z["ampel"] == a for z in zeilen) for a in AMPELN if a != "UNVERGLEICHBAR"}      # Bauteile: Stand gegen Lauf, kein Messgeraet
     return dict(nenner=len(S), nenner_quelle="stand", zeilen=zeilen, zaehl=zaehl, dazu=len(dazu), dazu_liste=dazu, vorlauf_bauweise=EV is not None,
                 vektor_stand=sum(s["e"].get("klasse") == GUT for s in S), vektor_lauf_gepaart=vg)
 
@@ -327,6 +362,7 @@ def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None,
         if os.path.isdir(vorlauf): JV = _lade(os.path.join(vorlauf, "bestenliste", "bestenliste_tor.json")); EV = _lade(os.path.join(vorlauf, "kurzkette_ergebnis.json"))
         else: JV = _lade(vorlauf)
     st_ref = stand_referenz(J, stand)
+    MG = messgeraet_paar(J, JV) if (J and JV) else (None, "kein Vorlauf")          # 10.12.2026 S01: gepaarte Messlatte
     R = regionen_urteil(J, JV, st_ref) if J else []
     a_dir = os.path.join(lauf, "repo", "modelle", ziel, "audit")
     BS = _lade(bauweise_stand or os.path.join(lauf, "bauweise_stand.json")); BN = _lade(bauweise or os.path.join(a_dir, "bauweise_bilanz.json"))
@@ -347,19 +383,20 @@ def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None,
     if vgl is False: rot = list(rot) + [f"NICHT VERGLEICHBAR: {vgl_g}"]
     zeile = (f"URTEIL {os.path.basename(os.path.abspath(lauf))}" + {True: "", False: f" NICHT VERGLEICHBAR ({vgl_g[:160]})", None: f" ({vgl_g})"}[vgl]
              + f": neu schlechter {zaehl['NEU']}, geerbt {zaehl['GEERBT']}, besser {zaehl['BESSER']} (gleich {zaehl['GLEICH']})"
-             f" - Regionen {zr['NEU']}/{zr['GEERBT']}/{zr['BESSER']} (Kante neu {sum(float(r.get('laenge_m') or 0) for r in R if r['ampel'] == 'NEU'):.0f} m; Vorlauf {os.path.basename(str(vorlauf)) if JV else 'keiner'} [{vl_grund[:160]}], Stand-Referenz {st_ref})"
+             + (f" - MESSGERAET GEWECHSELT ({MG[1][:160]}): {zr['UNVERGLEICHBAR']} Regionen nicht vergleichbar (kein Rueckschritt-Urteil gegen den Vorlauf)" if MG[0] is False else "")
+             + f" - Regionen {zr['NEU']}/{zr['GEERBT']}/{zr['BESSER']} (Kante neu {sum(float(r.get('laenge_m') or 0) for r in R if r['ampel'] == 'NEU'):.0f} m; Vorlauf {os.path.basename(str(vorlauf)) if JV else 'keiner'} [{vl_grund[:160]}], Stand-Referenz {st_ref})"
              f", Bauteile Nenner {BT['nenner']} fest: {BT['zaehl'].get('NEU', 0)}/{BT['zaehl'].get('GEERBT', 0)}/{BT['zaehl'].get('BESSER', 0)} gleich {BT['zaehl'].get('GLEICH', 0)} dazu {BT['dazu']}"
              f", Bestand-Tor {zb['NEU']}/{zb['GEERBT']}/{zb['BESSER']}" + (" | ROT: " + "; ".join(rot) if rot else ""))
     return dict(werkzeug="tools/kette_urteil.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), lauf=os.path.abspath(lauf), vorlauf=vorlauf if JV else None, vorlauf_grund=vl_grund, stand=stand,
                 stand_referenz=st_ref, commit=E.get("commit"), regeln=dict(NAH_M=NAH_M, WACHS_FAKTOR=WACHS_FAKTOR, PAAR_M=PAAR_M), zaehl=zaehl, zeile=zeile, rot=rot,
-                vergleichbar=vgl, vergleichbar_grund=vgl_g, teilstand=TS, teilstand_vorlauf=TSV,
+                vergleichbar=vgl, vergleichbar_grund=vgl_g, messgeraet_gepaart=MG[0], messgeraet_grund=MG[1], teilstand=TS, teilstand_vorlauf=TSV,
                 regionen=R, bauteile=BT, bestand=BE, finder=FI, bauweise_absolut=E.get("bauweise") and {k: E["bauweise"].get(k) for k in ("stand", "N_stand", "neu", "N_neu")})
 
 
 def markdown(U):
     L = [f"# Urteil {os.path.basename(U['lauf'])}", "", U["zeile"], "", f"Stand {U['stand']}, Commit {U.get('commit')}, Vorlauf {U.get('vorlauf')}, "
          f"Regeln {U['regeln']}. Bauweise absolut (nur Info): {U.get('bauweise_absolut')}", ""]
-    for a in ("NEU", "BESSER", "GEERBT"):
+    for a in ("NEU", "BESSER", "UNVERGLEICHBAR", "GEERBT"):
         rr = [r for r in U["regionen"] if r["ampel"] == a]
         if rr:
             L.append(f"## Regionen {a} ({len(rr)})")
