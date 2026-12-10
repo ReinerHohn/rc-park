@@ -156,5 +156,6 @@
  "worktree-agent-a57521ad9d3ae2363": "10.12.: in Integration int-integration-1210m (Kurzkette laeuft; bauplan_umgang_eckbeleg laeuft darin erstmals); Merge nach main nach Abnahme",
  "worktree-agent-aeacebc8708e7d944": "10.12.: in main gemergt (Finder fehlt_koerper, Schalter aus)",
  "worktree-agent-aa4b666f62ab9216e": "10.12.: in main gemergt (Frische per Inhalt statt Code-mtime)",
- "int-integration-1210l": "10.12.: Integrationsstand 1210l abgeloest (Kurzkette fertig, Nachfolger 1210m/n); einziger eigener Inhalt = Merge von worktree-agent-a220f535b5dc8c4b3, dieser Zweig ist in main (merge-base --is-ancestor belegt), masstabelle.json identisch mit main; Zweig bleibt gesichert, nichts zu mergen"
+ "int-integration-1210l": "10.12.: Integrationsstand 1210l abgeloest (Kurzkette fertig, Nachfolger 1210m/n); einziger eigener Inhalt = Merge von worktree-agent-a220f535b5dc8c4b3, dieser Zweig ist in main (merge-base --is-ancestor belegt), masstabelle.json identisch mit main; Zweig bleibt gesichert, nichts zu mergen",
+ "worktree-agent-a2774fbf9819d0107": "10.12.: in main gemergt (bbcbb093e), nur Doku-Zeile Versucht: Umgang-Ecke 1 nichts zu bauen"
 }
