@@ -9,7 +9,8 @@ neu und ist KEIN Tor (kein neues Rot-Kriterium ausser der Pruefung der eigenen E
 Quellen je Kurzlauf <lauf> (alles schon da): kurzkette_ergebnis.json (Stand, Bestand-Tor), bestenliste/bestenliste_tor.json (Regionen schlechter als
 Bestenliste/Stand, Feld 'referenzen' je Region), bauweise_stand.json (Bauweise je Element des Standes, gleiche Zaehlregel) + repo/modelle/<ziel>/audit/
 bauweise_bilanz.json (je Element dieses Laufs), optional repo/modelle/<ziel>/audit/abweichungen_liste.json (Finder-Arbeitsliste der Kurzkette, Stufe
-abweichungsfinder_liste in tools/kurzkette.py). Vorlauf = juengster frueherer Kurzlauf auf demselben Stand mit Bestenliste (oder --vorlauf DIR|bestenliste.json).
+abweichungsfinder_liste in tools/kurzkette.py). Vorlauf = juengster frueherer Kurzlauf auf demselben Stand mit Bestenliste, dessen Commit VORFAHR des Lauf-Commits
+ist (10.12.2026 M1/KET169: vorher der zeitlich letzte, auch aus fremden/verworfenen Zweigen; vorlauf_waehlen) (oder --vorlauf DIR|bestenliste.json).
 
 AMPEL je Region (Bestenliste): NEU = schlechter als der Stand und ohne Vorlauf-Nachbar (<= NAH_M) oder gegen den Vorlauf um >= WACHS_FAKTOR gewachsen;
   GEERBT = nicht schlechter als der eingefrorene Stand ('Bestand gleich schlecht', die Referenz des Standes fehlt in 'referenzen') ODER im Vorlauf <= NAH_M
@@ -249,23 +250,54 @@ def vergleichbarkeit(TS, TSV):
 
 
 # ------------------------------------------------------------------ Gesamt
-def vorlauf_finden(lauf, stand):
+def ist_vorfahr(a, b, repo=None):
+    """Commit a Vorfahr von (oder gleich) Commit b? -> True/False, None = nicht pruefbar (kein git, Commit unbekannt). git merge-base --is-ancestor im Repo
+    dieses Werkzeugs (Worktrees teilen die Objekte; die Laufkopie <lauf>/repo hat kein .git)."""
+    if not a or not b: return None
+    if str(a) == str(b): return True
+    import subprocess
+    try: r = subprocess.run(["git", "-C", repo or os.path.dirname(os.path.abspath(__file__)), "merge-base", "--is-ancestor", str(a), str(b)],
+                            capture_output=True, timeout=30).returncode
+    except Exception: return None
+    return True if r == 0 else False if r == 1 else None
+
+
+def vorlauf_waehlen(lauf, stand, ahnen=None):
+    """10.12.2026 M1/KET169 VORLAUF NACH ABSTAMMUNG: juengster fruehrerer Kurzlauf auf demselben Stand (mit Bestenliste), dessen Commit ein VORFAHR (oder gleich)
+    des Commits dieses Laufs ist. Vorher: zeitlich letzter Lauf, auch von einem fremden/verworfenen Zweig -> dasselbe STL bekam je nach Laufreihenfolge ein
+    anderes NEU/GEERBT (gemessen 0-4 Regionen, 0-221 m Kante je Lauf; int1210h gegen verworfenen int1210g 1 Region 18 m NEU, gegen Vorfahr int1210f 0).
+    ahnen(a, b) -> True/False/None (Standard ist_vorfahr). Nicht pruefbar -> Kandidat zaehlt nicht (kein stiller Rueckfall auf die Uhrzeit).
+    -> (pfad oder None, grund). Test tools/test_vorlauf_abstammung.py."""
+    ahnen = ahnen or ist_vorfahr
     basis = os.path.dirname(os.path.abspath(lauf)); me = os.path.basename(os.path.abspath(lauf))
+    c = (_lade(os.path.join(lauf, "kurzkette_ergebnis.json")) or {}).get("commit")
+    fremd, offen = [], []
     for n in sorted(os.listdir(basis) if os.path.isdir(basis) else [], reverse=True):
         if not n.startswith("kurz_") or n >= me: continue
         d = os.path.join(basis, n)
         if not os.path.exists(os.path.join(d, "bestenliste", "bestenliste_tor.json")): continue
         E = _lade(os.path.join(d, "kurzkette_ergebnis.json")) or {}
         if stand and E.get("stand") and os.path.realpath(E["stand"]) != os.path.realpath(stand): continue
-        return d
-    return None
+        v = ahnen(E.get("commit"), c) if c else None
+        if v is True:
+            return d, (f"Vorfahr {n} (Commit {str(E.get('commit'))[:9]} -> {str(c)[:9]})"
+                       + (f"; uebersprungen fremde Zweige {', '.join(fremd[:4])}" if fremd else "") + (f"; Abstammung nicht pruefbar {', '.join(offen[:4])}" if offen else ""))
+        (fremd if v is False else offen).append(n)
+    if not c: return None, "Commit dieses Laufs fehlt - Abstammung nicht pruefbar, kein Vorlauf (NEU gilt gegen den Stand)"
+    return None, ("kein Vorfahr-Lauf auf diesem Stand (NEU gilt gegen den Stand)" + (f"; fremde Zweige {', '.join(fremd[:4])}" if fremd else "")
+                  + (f"; Abstammung nicht pruefbar: {', '.join(offen[:4])}" if offen else ""))
 
 
-def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None, bauweise_stand=None, finder=None, stl=None, top=30, bauweise_vorlauf=None):
+def vorlauf_finden(lauf, stand, ahnen=None):
+    return vorlauf_waehlen(lauf, stand, ahnen)[0]
+
+
+def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None, bauweise_stand=None, finder=None, stl=None, top=30, bauweise_vorlauf=None, ahnen=None):
     E = _lade(ergebnis or os.path.join(lauf, "kurzkette_ergebnis.json")) or {}
     ziel = E.get("ziel") or ""; stand = E.get("stand")
     J = _lade(bestenliste or os.path.join(lauf, "bestenliste", "bestenliste_tor.json"))
-    if vorlauf == "auto": vorlauf = vorlauf_finden(lauf, stand)
+    vl_grund = "von Hand"
+    if vorlauf == "auto": vorlauf, vl_grund = vorlauf_waehlen(lauf, stand, ahnen)          # 10.12.2026 M1/KET169: nach Abstammung, nicht Uhrzeit
     JV = EV = None
     if vorlauf and vorlauf != "keiner":
         if os.path.isdir(vorlauf): JV = _lade(os.path.join(vorlauf, "bestenliste", "bestenliste_tor.json")); EV = _lade(os.path.join(vorlauf, "kurzkette_ergebnis.json"))
@@ -291,10 +323,10 @@ def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None,
     if vgl is False: rot = list(rot) + [f"NICHT VERGLEICHBAR: {vgl_g}"]
     zeile = (f"URTEIL {os.path.basename(os.path.abspath(lauf))}" + {True: "", False: f" NICHT VERGLEICHBAR ({vgl_g[:160]})", None: f" ({vgl_g})"}[vgl]
              + f": neu schlechter {zaehl['NEU']}, geerbt {zaehl['GEERBT']}, besser {zaehl['BESSER']} (gleich {zaehl['GLEICH']})"
-             f" - Regionen {zr['NEU']}/{zr['GEERBT']}/{zr['BESSER']} (Kante neu {sum(float(r.get('laenge_m') or 0) for r in R if r['ampel'] == 'NEU'):.0f} m; Vorlauf {os.path.basename(str(vorlauf)) if JV else 'keiner'}, Stand-Referenz {st_ref})"
+             f" - Regionen {zr['NEU']}/{zr['GEERBT']}/{zr['BESSER']} (Kante neu {sum(float(r.get('laenge_m') or 0) for r in R if r['ampel'] == 'NEU'):.0f} m; Vorlauf {os.path.basename(str(vorlauf)) if JV else 'keiner'} [{vl_grund[:160]}], Stand-Referenz {st_ref})"
              f", Bauteile Nenner {BT['nenner']} fest: {BT['zaehl'].get('NEU', 0)}/{BT['zaehl'].get('GEERBT', 0)}/{BT['zaehl'].get('BESSER', 0)} gleich {BT['zaehl'].get('GLEICH', 0)} dazu {BT['dazu']}"
              f", Bestand-Tor {zb['NEU']}/{zb['GEERBT']}/{zb['BESSER']}" + (" | ROT: " + "; ".join(rot) if rot else ""))
-    return dict(werkzeug="tools/kette_urteil.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), lauf=os.path.abspath(lauf), vorlauf=vorlauf if JV else None, stand=stand,
+    return dict(werkzeug="tools/kette_urteil.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), lauf=os.path.abspath(lauf), vorlauf=vorlauf if JV else None, vorlauf_grund=vl_grund, stand=stand,
                 stand_referenz=st_ref, commit=E.get("commit"), regeln=dict(NAH_M=NAH_M, WACHS_FAKTOR=WACHS_FAKTOR, PAAR_M=PAAR_M), zaehl=zaehl, zeile=zeile, rot=rot,
                 vergleichbar=vgl, vergleichbar_grund=vgl_g, teilstand=TS, teilstand_vorlauf=TSV,
                 regionen=R, bauteile=BT, bestand=BE, finder=FI, bauweise_absolut=E.get("bauweise") and {k: E["bauweise"].get(k) for k in ("stand", "N_stand", "neu", "N_neu")})

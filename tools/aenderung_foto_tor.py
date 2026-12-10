@@ -37,6 +37,13 @@ STIMME_M = TOL_M            # B Laengendifferenz je Foto und Voxel, ab der das F
 QUOTE = 2.0 / 3.0           # B Zweidrittelmehrheit der abstimmenden Fotos (eine Aenderung, die die Haelfte der Fotos besser sieht, ist kein Rueckschritt)
 NETTO_R = 1                 # B oertliche Verrechnung: 1 Voxel (= BUENDEL_M) Nachbarschaft = eine verschobene Kante hebt sich auf (Test Detail-Umbau)
 MIN_AENDER_PX = 30          # A weniger geaenderte Pixel je Foto = Vernetzungsrauschen, Foto stimmt nicht ab
+# 10.12.2026 M1 GITTER-URSPRUNG (Nullpaar: dieselben Masken von kurz_20261210_065409, nur der Ursprung des Voxelgitters um 1/4 bzw. 1/2 Voxel verschoben:
+# Bestenliste-Rot 21-25 Regionen, 809-953 m Kante - der Ursprung ist willkuerlich, das Urteil hing an ihm). Gegenmittel: GEMITTELTE VERSCHOBENE GITTER
+# (averaged shifted histogram, Scott 1985): Abstimmung auf ASH_TEILUNG^3 Gittern, je um BUENDEL_M/ASH_TEILUNG versetzt; eine Feinzelle (BUENDEL_M/ASH_TEILUNG)
+# gehoert zur Region, wenn ihr Voxel in mehr als ASH_MEHRHEIT der Gitter dasselbe Urteil hat; Laenge = Mittel der Gitter. Test tools/test_gitter_ursprung.py.
+ASH_TEILUNG = int(os.environ.get("RCPARK_ASH_TEILUNG", "3"))   # B 3 -> 27 Gitter; gemessen 10.12. (3 Laeufe, schiefe Urspruenge): rote Kante Spanne alt 137-189 m, T2 85-104, T3 27-44, T4 31-45 m; Abstimmung 1,7 s je Referenz
+ASH_MEHRHEIT = 0.5          # B Feinzelle in > Haelfte der Gitter schlechter (bzw. besser)
+ASH = os.environ.get("RCPARK_ASH", "1") != "0"   # Schalter nur fuer den Vergleich mit dem alten Messgeraet (Gitter 0)
 
 
 def mesh_laden(stl, obj):
@@ -112,7 +119,7 @@ def masken_vergleich(nr, a, n, rv, mit_bild=True):
     dz = np.where(beide, np.abs(np.nan_to_num(a["dep"]) - np.nan_to_num(n["dep"])), 0)
     chg0 = (a["hit"] ^ n["hit"]) | (beide & (dz > TOL_M))
     lin = lineal_paar(a, n)
-    if chg0.sum() < MIN_AENDER_PX: return dict(nr=nr, aender_px=int(chg0.sum()), voxel={}, **lin), None
+    if chg0.sum() < MIN_AENDER_PX: return dict(nr=nr, aender_px=int(chg0.sum()), voxel={}, voxel_fein={}, **lin), None
     dv = np.where(n["hit"], n["dep"], a["dep"]); hv = n["hit"] | a["hit"]
     _, lb = cv2.distanceTransformWithLabels((~hv).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     hy, hx = np.nonzero(hv); zt = np.zeros(lb.max() + 1, np.float32); zt[lb[hy, hx]] = dv[hy, hx]
@@ -125,14 +132,17 @@ def masken_vergleich(nr, a, n, rv, mit_bild=True):
     R, t = n["R"], n["t"]; u, v = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
     Xc = np.stack([(u - P0["cx"]) / f * zvoll, (v - P0["cy"]) / f * zvoll, zvoll], -1).astype(np.float32)
     P3 = (Xc - t.astype(np.float32)) @ R.astype(np.float32) - rv.astype(np.float32)
-    vox = {}
+    vox = {}; fein = {}
     for maske, s in ((schl, 0), (bess, 1)):
         ys, xs = np.nonzero(maske)
         if not len(ys): continue
-        kk = np.floor(P3[ys, xs] / BUENDEL_M).astype(np.int64); L = mpp[ys, xs]
-        for key, l in zip(map(tuple, kk), L):
-            e = vox.setdefault(key, [0.0, 0.0]); e[s] += float(l)
-    r = dict(nr=nr, aender_px=int(chg0.sum()), schlechter_m=round(float(mpp[schl].sum()), 3), besser_m=round(float(mpp[bess].sum()), 3), voxel=vox, **lin)
+        L = mpp[ys, xs].astype(np.float64)
+        for ziel, kante in ((vox, BUENDEL_M), (fein, BUENDEL_M / ASH_TEILUNG)):         # grob (Gitter 0) und FEIN (ASH, Ursprung je Gitter verschoben)
+            kk = np.floor(P3[ys, xs] / kante).astype(np.int64)
+            u_, inv = np.unique(kk, axis=0, return_inverse=True); sm = np.bincount(inv.ravel(), weights=L, minlength=len(u_))
+            for key, l in zip(map(tuple, u_.tolist()), sm):
+                e = ziel.setdefault(key, [0.0, 0.0]); e[s] += float(l)
+    r = dict(nr=nr, aender_px=int(chg0.sum()), schlechter_m=round(float(mpp[schl].sum()), 3), besser_m=round(float(mpp[bess].sum()), 3), voxel=vox, voxel_fein=fein, **lin)
     if not mit_bild or n.get("im") is None: return r, None
     im = cv2.imdecode(n["im"], cv2.IMREAD_COLOR)
     return r, dict(im=im, schl=schl, bess=bess, fe=a["bad"] | n["bad"], me_a=a["me"], me_n=n["me"], R=R, t=t, P0=P0, rv=rv)
@@ -198,9 +208,88 @@ def _netto(vx, r):
     return out
 
 
-def regionen(fotos, netto_r=None):
-    """Voxel-Abstimmung (oertlich verrechnet, NETTO_R) ueber die Fotos -> zusammenhaengende Regionen (26er-Nachbarschaft) je Urteil."""
+def _abstimmung(fotos, r, schluessel="voxel"):
+    """Je Voxel: Fotos schlechter/besser + Summe der Netto-Laengen; Urteil je Voxel (MIN_FOTOS, QUOTE). -> (st, {urteil: set(voxel)})."""
+    st = {}
+    for F in fotos:
+        for key, d in _netto(F[schluessel], r).items():
+            if abs(d) <= STIMME_M: continue
+            e = st.setdefault(key, dict(s=set(), b=set(), d=0.0)); (e["s"] if d > 0 else e["b"]).add(F["nr"]); e["d"] += d
+    V = {"schlechter": {k for k, e in st.items() if len(e["s"]) >= MIN_FOTOS and len(e["s"]) / (len(e["s"]) + len(e["b"])) >= QUOTE},
+         "besser": {k for k, e in st.items() if len(e["b"]) >= MIN_FOTOS and len(e["b"]) / (len(e["s"]) + len(e["b"])) >= QUOTE}}
+    return st, V
+
+
+def _komponenten(V):
+    out = []; gesehen = set()
+    for k0 in sorted(V):
+        if k0 in gesehen: continue
+        comp = []; stack = [k0]; gesehen.add(k0)
+        while stack:
+            k = stack.pop(); comp.append(k)
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        q = (k[0] + dx, k[1] + dy, k[2] + dz)
+                        if q in V and q not in gesehen: gesehen.add(q); stack.append(q)
+        out.append(comp)
+    return out
+
+
+def _gitter_fotos(fotos, o, T):
+    """Feinzellen eines Fotos -> Voxel des um o (Feinzellen, 0..T-1 je Achse) verschobenen Gitters: Voxel j umfasst Feinzellen T*j - o .. T*j - o + T-1."""
+    out = []
+    for F in fotos:
+        g = {}
+        for (i, j, k), (w, b) in (F.get("voxel_fein") or {}).items():
+            key = ((i + o[0]) // T, (j + o[1]) // T, (k + o[2]) // T); e = g.setdefault(key, [0.0, 0.0]); e[0] += w; e[1] += b
+        out.append(dict(nr=F["nr"], voxel=g))
+    return out
+
+
+def regionen_ash(fotos, r, T=None, mehrheit=None):
+    """GEMITTELTE VERSCHOBENE GITTER (10.12.2026 M1): Abstimmung wie regionen() auf T^3 Gittern (Ursprung je um BUENDEL_M/T versetzt), Feinzelle im Urteil,
+    wenn ihr Voxel in > mehrheit der Gitter so urteilt; Regionen = 26er-Komponenten der Feinzellen; Laenge = Mittel ueber die Gitter (Summe der Netto-Laengen
+    der Voxel, die Feinzellen der Region tragen); Fotos = Vereinigung. Gleiche Feldnamen wie regionen()."""
+    T = T or ASH_TEILUNG; mehrheit = ASH_MEHRHEIT if mehrheit is None else mehrheit
+    offs = [(a, b, c) for a in range(T) for b in range(T) for c in range(T)]; G = []
+    for o in offs:
+        st, V = _abstimmung(_gitter_fotos(fotos, o, T), r); G.append((o, st, V))
+    zellen = set().union(*[set(F.get("voxel_fein") or {}) for F in fotos]) if fotos else set()
+    rand = set()                                                                              # Feinzellen in Urteils-Voxeln, die keine Messzelle tragen
+    for o, st, V in G:
+        for kk in V["schlechter"] | V["besser"]:
+            for dx in range(T):
+                for dy in range(T):
+                    for dz in range(T): rand.add((kk[0] * T - o[0] + dx, kk[1] * T - o[1] + dy, kk[2] * T - o[2] + dz))
+    zellen |= rand
+    out = []; Bf = BUENDEL_M / T
+    for urteil in ("schlechter", "besser"):
+        Z = set()
+        for f in zellen:
+            n = sum(1 for o, st, V in G if ((f[0] + o[0]) // T, (f[1] + o[1]) // T, (f[2] + o[2]) // T) in V[urteil])
+            if n > mehrheit * len(G): Z.add(f)
+        for comp in _komponenten(Z):
+            L_ = []; fs, fb = set(), set()
+            for o, st, V in G:
+                ks = {((f[0] + o[0]) // T, (f[1] + o[1]) // T, (f[2] + o[2]) // T) for f in comp} & V[urteil]
+                L_.append(abs(sum(st[k]["d"] for k in ks)))
+                for k in ks: fs |= st[k]["s"]; fb |= st[k]["b"]
+            K = np.array(comp, float) * Bf
+            out.append(dict(urteil=urteil, voxel=round(len(comp) / T ** 3, 2), mitte=[round(float(x), 2) for x in (K.mean(0) + Bf / 2)],
+                            kasten=[[round(float(x), 2) for x in K.min(0)], [round(float(x), 2) for x in K.max(0) + Bf]],
+                            fotos_schlechter=sorted(fs), fotos_besser=sorted(fb), n_schlechter=len(fs), n_besser=len(fb),
+                            laenge_m=round(float(np.mean(L_)), 2), gitter=len(G)))
+    out.sort(key=lambda r: (r["urteil"] != "schlechter", -r["laenge_m"]))
+    return out
+
+
+def regionen(fotos, netto_r=None, ash=None):
+    """Voxel-Abstimmung (oertlich verrechnet, NETTO_R) ueber die Fotos -> zusammenhaengende Regionen (26er-Nachbarschaft) je Urteil.
+    ash (Standard ASH): gemittelte verschobene Gitter (regionen_ash), wenn alle Fotos 'voxel_fein' tragen; sonst ein Gitter (Ursprung 0) wie bis 10.12."""
     r = NETTO_R if netto_r is None else netto_r
+    if (ASH if ash is None else ash) and any("voxel_fein" in F for F in fotos) and all("voxel_fein" in F or not F.get("voxel") for F in fotos):   # Foto ohne Aenderung zaehlt nicht
+        return regionen_ash(fotos, r)
     st = {}
     for F in fotos:
         for key, d in _netto(F["voxel"], r).items():
