@@ -248,6 +248,16 @@ def _spur_nachher(B, name, sp, e, cache=None):
         if os.path.exists(sp): os.remove(sp)
 
 
+def _warten_rusage(p):
+    """10.12.2026 M2 (Kurzlauf kurz_20261210_004631: 9 Stufen 'Bedarf ungemessen', alle < 2 Auslastungsproben a ~10 s; Hauptfaden wartete deshalb 256 s auf
+    vorgezogene Stufen): Stufenprozess per os.wait4 einsammeln statt p.wait() -> gleicher rc, dazu ru_maxrss = RAM-Spitze des groessten Einzelprozesses
+    (Stufenprozess + eingesammelte Nachfahren) in MiB. Misst nur, steuert nichts. Schon anderweitig eingesammelt (Zeitlimit-Faden) -> p.wait(), None."""
+    try: _, st_, ru_ = os.wait4(p.pid, 0)
+    except ChildProcessError: p.wait(); return None
+    if p.returncode is None: p.returncode = os.waitstatus_to_exitcode(st_)
+    return int(round(ru_.ru_maxrss / 1024))
+
+
 def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), _spur_rueckfall=None):
     """Eine Stufe starten. 16.11.2026 (Stabilisierung): Ausgabe laeuft ZEILENWEISE ins Log (vorher erst am Stufenende - eine 30-Minuten-Stufe war blind, ein Haenger nicht zu erkennen);
     Zeitlimit je Stufe (Standard RCPARK_STUFE_MAX_S = 3 h, die Prozessgruppe wird beendet) - ein Haenger auf einem Kern hielt am 16.11. die Kette stundenlang an."""
@@ -260,7 +270,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), _spur_rueck
     if pf_:                                                                                           # 17.11.2026: Stufe schreibt auf eine andere Platte (Verknuepfung) - dort pruefen; kein Abbruch der Kette, die Stufe gilt als gescheitert
         e = dict(stufe=name, rc=3, ok=False, sekunden=0, fehler="PLATZ/PLATTE: " + pf_ + " - Stufe nicht gestartet"); B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B); print("    FEHLER: " + e["fehler"], flush=True); return 3, ""
     cs_ = _code_stand_stufe(name, cmd)
-    t0 = time.time(); print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []
+    t0 = time.time(); print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []; ram_max_ = None
     with open(log, "a") as L:
         L.write(f"\n=== {name}  [{time.strftime('%Y-%m-%d %H:%M:%S')}]\n"); L.flush()
         sc_ = _scache_an(); tr_ = None; vor_ = {}
@@ -294,7 +304,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), _spur_rueck
         if p is not None:
             uhr = threading.Timer(timeout, _stop); uhr.daemon = True; uhr.start()
             for z in p.stdout: teile.append(z); L.write(z); L.flush()
-            p.wait(); uhr.cancel()
+            ram_max_ = _warten_rusage(p); uhr.cancel()
         if abgelaufen: L.write(f"ZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet\n")
     r = _Erg((p.returncode if p is not None else tr_[0]["rc"]) if not abgelaufen else 124, "".join(teile) + (f"\nZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet" if abgelaufen else ""))
     DS_ = __import__("datei_spur")
@@ -306,6 +316,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), _spur_rueck
         return _lauf_einmal(B, name, DS_.ohne_spur(cmd), log, ok, timeout, platz, _spur_rueckfall=g_)
     e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), start=round(t0, 1), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [], **cs_)
     if _spur_rueckfall: e["spur_rueckfall"] = _spur_rueckfall
+    if p is not None and ram_max_ is not None: e["ram_max_prozess_mb"] = ram_max_
     if r.returncode != 0 and "Traceback (most recent call last)" in r.stdout: e["ok"] = False; e["fehler"] = "Python-Absturz: " + ([z_ for z_ in r.stdout.strip().splitlines() if re.match(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b", z_)] or r.stdout.strip().splitlines())[-1][:200]; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: mehrere Stufen lassen rc 1/3/4 als Hinweis gelten - ein Absturz ist nie ein Hinweis
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1

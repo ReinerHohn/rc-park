@@ -47,7 +47,7 @@ def stufen(bericht, lauf=1, ab_schritt=None):
     S, L = laeufe(bericht)
     if ab_schritt is None: ab_schritt = L[-lauf] if len(L) >= lauf else 0
     bis = next((i for i in L if i > ab_schritt), len(S))
-    out = [dict(stufe=e["stufe"], start=float(e["start"]), sekunden=float(e.get("sekunden") or 0), parallel=e.get("parallel"))
+    out = [dict(stufe=e["stufe"], start=float(e["start"]), sekunden=float(e.get("sekunden") or 0), parallel=e.get("parallel"), ram_max_prozess_mb=e.get("ram_max_prozess_mb"))
            for e in S[ab_schritt:bis] if e.get("start") and "sekunden" in e and "rc" in e]
     return out, (S[ab_schritt] if ab_schritt < len(S) else {})
 
