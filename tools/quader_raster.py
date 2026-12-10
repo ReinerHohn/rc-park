@@ -473,17 +473,57 @@ def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke
     return h, dict(info, lab=lab)
 
 
+def _wert(v):
+    """Parameter fuer den Frische-Schluessel: Felder als sha1 (Form, Typ, Bytes), dict/list rekursiv, Rest als repr."""
+    import hashlib
+    if isinstance(v, np.ndarray): return "arr:" + hashlib.sha1(repr((v.shape, str(v.dtype))).encode() + np.ascontiguousarray(v).tobytes()).hexdigest()
+    if isinstance(v, dict): return {str(a): _wert(b) for a, b in sorted(v.items(), key=lambda x: str(x[0]))}
+    if isinstance(v, (list, tuple)): return [_wert(x) for x in v]
+    if isinstance(v, (np.floating, np.integer, np.bool_)): return v.item()
+    return v if isinstance(v, (str, int, float, bool, type(None))) else repr(v)
+
+
+def _frische(f_in, ffn, kw):
+    """Frische-Schluessel (tools/stufen_cache.frische_schluessel): INHALT von f_in + fassaden.json, Einzelbilder des Wandbilds (Name, Groesse, mtime_ns -
+    434 MB Bilder je Wand zu hashen kostet mehr als der Schritt; Daten-mtime haengt nicht am Checkout), Code quader_raster.py samt tools-Importen
+    (code_stand: Inhalt, nicht Zeit), Parameter kw + SCALE/MINMM."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stufen_cache as SC
+    bilder = []
+    for p in sorted(glob.glob(os.path.join(ffn, "ortho_*_einzeln", "*.png"))):
+        try: st = os.stat(p); bilder.append([os.path.relpath(p, ffn), st.st_size, st.st_mtime_ns])
+        except OSError: pass
+    return SC.frische_schluessel(ein=[f_in, os.path.join(ffn, "fassaden.json")], code=[os.path.abspath(__file__)],
+                                 werte=dict(kw=_wert(kw), bilder=bilder, scale=SCALE, minmm=MINMM))
+
+
+def _marke_weg(f_out):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stufen_cache as SC
+    SC.marke_weg(f_out)
+
+
 def quader_datei(f_in, ffn, f_out=None, **kw):
     """quader_auf_relief fuer eine Reliefdatei; schreibt <f_in>_q.npz (+ .jpg: links vorher, rechts nachher, schattiert). Liefert (pfad, info) - pfad = f_in ohne Ergebnis."""
     f_out = f_out or f_in[:-4] + "_q.npz"
-    if os.path.exists(f_out) and os.path.getmtime(f_out) >= max(os.path.getmtime(f_in), os.path.getmtime(__file__), os.path.getmtime(os.path.join(ffn, "fassaden.json")) if os.path.exists(os.path.join(ffn, "fassaden.json")) else 0.0) and os.environ.get("QUADER_NEU") != "1":
-        try: return f_out, dict(json.loads(str(np.load(f_out)["quader_raster"])), zwischenstand=True)      # Generator laeuft je Kette mehrfach: Ergebnis wiederverwenden
-        except Exception: pass
+    # 10.12.2026 (Planschritt M1, Befund 'gleicher Code, anderes STL je Startort'): frueher Frische per mtime (f_out >= mtime von f_in, DIESER Datei, fassaden.json).
+    # mtime der Code-Datei = Checkout-Zeitpunkt: im alten Haupt-Checkout (quader_raster.py 04.12.) galten die mit copy2 aus dem Stand kopierten *_q.npz (07.12.)
+    # als frisch und wurden still uebernommen, in einem frischen Worktree (10.12.) neu gerechnet -> w01/w02/w07 124/84/109 vs 127/77/110 Steine, STL 805c vs c69d.
+    # Jetzt Inhalt: Eingaben + Code (samt tools-Importen) + Parameter kw (Boegen, Uhren-Freiflaechen, Zone, Vorn-Quelle) - Ergebnis ohne Marke wird neu gerechnet.
+    k = _frische(f_in, ffn, kw)
+    if os.path.exists(f_out) and os.environ.get("QUADER_NEU") != "1":
+        import stufen_cache as SC
+        ok, grund = SC.ist_frisch(f_out, k)
+        if ok:
+            try: return f_out, dict(json.loads(str(np.load(f_out)["quader_raster"])), zwischenstand=True)      # Generator laeuft je Kette mehrfach: Ergebnis wiederverwenden
+            except Exception: pass
+        else: print(f"    quader_raster {os.path.basename(f_out)}: neu ({grund})", flush=True)
     Z = dict(np.load(f_in)); h, info = quader_auf_relief(Z, ffn, **kw)
     if h is None:
         if os.path.exists(f_out): os.remove(f_out)                        # altes Ergebnis gilt nicht mehr
+        _marke_weg(f_out)
         return f_in, info
     lab = info.pop("lab"); Z["rel"] = h; Z["stein_id"] = lab; Z["quader_raster"] = json.dumps(info, ensure_ascii=False); np.savez_compressed(f_out, **Z)
+    import stufen_cache as SC
+    SC.merken(f_out, k, info=dict(werkzeug="quader_raster.quader_datei"))
     try:
         from PIL import Image
         def sch(r): px = float(Z["px"]); lx = np.gradient(r, px, axis=1); lz = np.gradient(r, px, axis=0); return (np.clip(0.7 - 0.5 * lx + 0.7 * lz, 0, 1) * 255).astype(np.uint8)

@@ -321,15 +321,18 @@ def teile_bauen(obj, name, root, out, massstab, neu=False, parallel=4):
     toks = shlex.split(obj["generator"]); env = dict(os.environ); i = 0
     while i < len(toks) and "=" in toks[i] and not toks[i].startswith("/"): k, v = toks[i].split("=", 1); env[k] = os.path.expanduser(v); i += 1
     cmd = [os.path.expanduser(toks[i])] + toks[i + 1:]; sd = os.path.join(out, "teile_stl"); os.makedirs(sd, exist_ok=True)
-    ref = max(os.path.getmtime(os.path.join(root, "tools", "baukasten_gen.py")), os.path.getmtime(os.path.join(root, "modelle", name, "objekt.json")))
+    # 10.12.2026 (M1): Frische per INHALT (objekt.json + baukasten_gen.py samt tools-Importen + Generatorbefehl), nicht per mtime - die mtime der Code-Datei ist
+    # der Checkout-Zeitpunkt (alter Haupt-Checkout: alte Teil-STL galten als frisch, frischer Worktree: neu gebaut -> Ergebnis je Startort verschieden).
+    import stufen_cache as SC
+    ref = SC.frische_schluessel(ein=[os.path.join(root, "modelle", name, "objekt.json")], code=[os.path.join(root, "tools", "baukasten_gen.py")], werte=obj["generator"])
     liste = [(b["typ"], b.get("gruppe") or b["typ"]) for b in obj["bauteile"] if b.get("aktiv", True) is not False]
     def eins(j_t):
         j, (typ, gr) = j_t; sn = f"_teilsicht_{os.getpid()}_{j}.stl"; ziel = os.path.join(sd, f"{j:02d}_" + typ.replace(":", "_").replace("/", "_") + ".stl")
-        if os.path.exists(ziel) and not neu and os.path.getmtime(ziel) > ref: return typ, gr, ziel
+        if os.path.exists(ziel) and not neu and SC.ist_frisch(ziel, ref + ":" + typ)[0]: return typ, gr, ziel
         e = dict(env, NUR_BAUTEIL=typ, STL_NAME=sn, ELEMENTE_AUS="/dev/null"); p = subprocess.run(cmd, cwd=root, env=e, capture_output=True, text=True)
         gen = os.path.join(root, "modelle", "stl", sn)
         if p.returncode != 0 or not os.path.exists(gen): return typ, gr, None
-        shutil.move(gen, ziel); return typ, gr, ziel
+        shutil.move(gen, ziel); SC.merken(ziel, ref + ":" + typ); return typ, gr, ziel
     with cf.ThreadPoolExecutor(parallel) as ex: return list(ex.map(eins, enumerate(liste)))
 
 def stl_m(pfad, massstab):
