@@ -141,5 +141,8 @@
  "int-integration-1210e": "10.12.: Vorstufe von int-integration-1210i (dort enthalten); Merge nach main nur ueber 1210i nach Abnahme",
  "int-integration-1210f": "10.12.: Vorstufe von int-integration-1210i (dort enthalten); Merge nach main nur ueber 1210i nach Abnahme",
  "int-integration-1210g": "10.12.: nicht in 1210i (enthaelt West-f03, verursachte flachen Suedsockel); bleibt draussen bis fassade_ortho-Ursache behoben",
- "int-integration-1210h": "10.12.: Vorstufe von int-integration-1210i (dort enthalten); Merge nach main nur ueber 1210i nach Abnahme"
+ "int-integration-1210h": "10.12.: Vorstufe von int-integration-1210i (dort enthalten); Merge nach main nur ueber 1210i nach Abnahme",
+ "fix-kneif-wirkung-1210": "10.12.: in Integration int-integration-1210j (Kurzkette laeuft); Merge nach main erst nach Abnahme",
+ "fix-kneif-sicht-1210": "10.12.: in Integration int-integration-1210j (Kurzkette laeuft); Merge nach main erst nach Abnahme",
+ "worktree-agent-a21a0fb64e5f750d1": "10.12.: in Integration int-integration-1210j (Kurzkette laeuft); Merge nach main erst nach Abnahme"
 }
