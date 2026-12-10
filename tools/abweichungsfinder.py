@@ -2181,10 +2181,10 @@ def ort_kameras(kand, kasten, sh, NB, n=None):
     Reihenfolge nach Projektionsgroesse), dann RUNDLAUF ueber Standpunkte (Kamerazentren < ORT_STANDPUNKT_M = einer) bis n (ORT_MAX_KAM): erst je Standpunkt
     die groesste Ansicht, dann die zweite ... - Serienbilder verdraengen keine anderen Blickrichtungen. Stoerer werden NICHT vorab je Kamera verworfen:
     der Sweep sperrt sie punktweise (Stoerermaske je Pixel), kv_sicht_probe zaehlt verdeckte Fotos im Nenner. -> (Liste nr, Zaehler)."""
-    import erfindung_tor as ET
+    import erfindung_tor as ERFT
     lo, hi = np.asarray(kasten[0], float), np.asarray(kasten[1], float)
     kk = [dict(xy=[[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]], z=[float(lo[2]), float(hi[2])])]
-    nrs, Z = ET.kameras_fuer_raum(kand, kk, np.asarray(sh, float), NB, 10 ** 9)
+    nrs, Z = ERFT.kameras_fuer_raum(kand, kk, np.asarray(sh, float), NB, 10 ** 9)
     C = {c["nr"]: np.asarray(c["C"], float).ravel() for c in kand}; gr = []
     for nr in nrs:
         for g in gr:
