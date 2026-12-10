@@ -47,12 +47,18 @@ def roh_ordner():
     return d or None
 
 
+def _lesen(p):
+    try: import karten_cache as KC_
+    except ImportError: return cv2.imread(p, 0)
+    return KC_.lesen(p, 0)
+
+
 def roh_maske(ordner, foto, shape):
     """bool (H,W) True = Stoerer, auf die Kartengroesse gebracht; None = keine Maskendatei fuer dieses Foto."""
     if not ordner: return None
     p = os.path.join(ordner, os.path.splitext(os.path.basename(foto))[0] + ".png")
     if not os.path.exists(p): return None
-    m = cv2.imread(p, 0)
+    m = _lesen(p)                                                                 # 10.12.2026 M2: Lese-Cache (aus = cv2.imread; an nur im Prozess von ebenen_bauplan)
     if m is None: return None
     if m.shape != tuple(shape[:2]): m = cv2.resize(m, (shape[1], shape[0]), interpolation=cv2.INTER_NEAREST)
     return m == 0

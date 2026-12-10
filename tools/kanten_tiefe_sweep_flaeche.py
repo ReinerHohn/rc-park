@@ -20,9 +20,9 @@ import sys, os, json, time, zlib, numpy as np, cv2, torch, torch.nn.functional a
 def opt(n, d, t=float): return t(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d
 NREF = opt("--refs", 40, int); NB = opt("--nb", 12, int); VMIN = opt("--vmin", 0.6); HIT = opt("--hit", 0.4); SMIN = opt("--smin", 0.7); DMIN = opt("--dmin", 4.0); DMAX = opt("--dmax", 90.0); BZ = opt("--basis_ziel", 6.0); BMAX = opt("--basis_max", 25.0); TOLPX = opt("--tolpx", 1, int); BREL = opt("--basis_rel", 0.0); DZ = opt("--dz", 0.0); MAXPX = opt("--maxpx", 40000, int)
 dev = opt("--geraet", "cuda", str); KAM = json.load(open(sys.argv[1])); sd = sys.argv[2]; fs = [f for f in sorted(KAM) if os.path.exists(os.path.join(sd, os.path.splitext(f)[0] + ".png"))]; J = len(fs); t0 = time.time()
-V = []; 
+V = []; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import karten_cache as KC_   # 10.12.2026 M2: Lese-Cache, nur wenn der Aufrufer ihn im Prozess einschaltet (sonst = cv2.imread)
 for f in fs:
-    v = cv2.imread(os.path.join(sd, os.path.splitext(f)[0] + ".png"), 0); V.append(v)
+    v = KC_.lesen(os.path.join(sd, os.path.splitext(f)[0] + ".png"), 0); V.append(v)
 # 29.11.2026 STOERMASKE (Fehlerklasse Laub/Menschen/Fahrzeuge vor dem Bauteil, Befund fenster_f01): Stabilkarte in der Maske = 0 -> dort weder Referenzkante
 # noch Nachbarstimme (kein Kantenbeleg aus Laub). Rohmasken RCPARK_STOERMASKE_ROH (Kettenstufe 'stoermaske'); RCPARK_STOERMASKE=aus oder ohne Ordner = alter Weg bitgleich.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stoer_sicht as SS_
