@@ -43,3 +43,20 @@ Test `tools/test_abweichung_fuss_koerper.py` (Schnelltest): K0 Standard blind, K
 - Brunnen NICHT gefunden: alle 5 Gruppen im Umkreis 3 m haben 0-2 Belege bei 16-21 sehenden Fotos (Baeume decken die Stelle in 10-13 weiteren Fotos).
   Bedingung "fehlalarmfrei" am echten Lauf erfuellt, Bedingung "Brunnen belegt" nicht -> Schalter bleibt aus; naechster Hebel: Fotos/Kameras mit freier
   Sicht auf den Brunnen (Kamerazahl dort zaehlen), nicht weitere Schwellen.
+
+## S04 10.12. abends: Ortsprobe mit allen zugelassenen Kameras (Zweig `s04-1210`)
+- Befund (Maschine, `/media/oem/rcdaten/tmp/s04_brunnen/trichter.json`): Brunnen 105 taugliche Kameras (44 Standpunkte), Finder nutzte 20 (11); 65 Verlust Klasse
+  nur 'gut', 20 Kasten-Test des ganzen Modells, fester Fotosatz fror beides ein. Klasse MM75 `ortsprobe_aus_ganzmodell_fotosatz`.
+- Fix `abweichungsfinder.ortsprobe` (nur mit `--koerper_vorn`, `--ohne_ortsprobe` = alt): Kandidatenorte = Gruppen + Keime (1 Foto mit Beleg-Dichte) des ersten
+  Sweeps, je Ort Kameras aus ALLEN zugelassenen (`ort_zugelassen`: kameras_waehlen ohne Obergrenze, SfM gut + kanten_gut), Sicht per `kameras_fuer_raum`, Rundlauf
+  ueber Standpunkte (ORT_STANDPUNKT_M 1,5) bis ORT_MAX_KAM 24, kein Stoerer-Vorfilter (punktweise im Sweep). Quellen = kt 'vorn' des Fotos im Ort-Kasten (gleiche
+  Punktdichte; ein dichterer Ort-Vorrat machte K2 rot, S 1,07). Trichter je Ort in `koerper_vorn.ortsproben`. erfindung_tor waehlt ebenfalls aus allen zugelassenen.
+- Sackgasse: Ketten-Vereinen ueberlappender Ortskaesten -> 1 Ort ueber den ganzen Turm (21 x 22 x 45 m); jetzt Zuordnung nur bei Mitte im Kasten (Test O6).
+- Nullbeweis (gleiche STL kurz_20261210_113528, Fotosatz 160): aus/alt/neu2 und gegen m1_k2 an2/aus1: 122 Befunde ohne Koerper, rest_je_foto, restkarte bitgleich,
+  Schwere-Summe 58,067. Tests `tools/test_finder_ortsprobe.py` O1-O6 (rot vorher), test_abweichung_fuss_koerper weiter gruen.
+- Echt neu2 (`/media/oem/rcdaten/tmp/s04_1210/finder/neu2`): 48 Orte, je Median 24 Kameras (3 aus dem festen Satz), 257 Fotos neu gemessen, +675 s.
+  BRUNNEN NICHT BELEGT: Ort 8 mit 23 Kameras / 24 Standpunkten -> 9 Gruppen, alle grund 'fotos' (0 Beleg-Fotos bei 11-13 sehenden); nur 125 abweichende Punkte.
+  Fuesse ebenso ohne fehlt_koerper (Sued-Ostpfeiler ohne Kandidatenort; Nord-Ostpfeiler Ort 2: 0-2 Belege von 7-19; Treppenturm-Fuss Ort 11: sicht 0,36 = 5/13).
+  Neu: fehlt_koerper West z 11,5 (Treppenturm/Westwand-Kehle, Bild b015: Turmumriss versetzt, kein Koerper - Fehlalarm-Verdacht), ebenenversatz z 19,6.
+  -> Kamerazahl war NICHT der Engpass des Brunnen-Urteils; Schalter bleibt aus. Naechster Hebel: je Brunnenfoto pruefen, warum der Sweep die Stockkanten nicht
+  verortet (Silhouetten-Kanten eines runden/profilierten Stocks wandern mit der Blickrichtung, KT_HIT 0,5 aller sehenden Partner bei 140 Grad Azimutspanne).
