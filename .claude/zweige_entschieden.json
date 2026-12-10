@@ -136,5 +136,11 @@
  "worktree-agent-af7375a187eb542eb": "zurueckgestellt 10.12.2026: G3 Uhr Mitte aus mehreren Fotos (365519ced), in Kurzketten int1210c-g geprueft ohne eigenen Rueckschritt; Merge nach main erst bei Abnahme der Integration; Zeigergroesse offen",
  "int-integration-1210b": "verworfen 10.12.2026: erste Integration mit Ecken/G3/G5/G6, ersetzt durch int-integration-1210c bis 1210h (G6 ist nicht der Verursacher des Kastens, bewiesen; G6 bleibt separat offen)",
  "worktree-agent-a4d9873c5fef5d126": "zurueckgestellt 10.12.2026: Durchfahrt innen (49fb07ab8/9eb091edd), keine Modellaenderung (Agent: es fehlen zwei Pfeilertiefen, Foto vom Nutzer noetig); wird mit dem Fotoauftrag wieder aufgenommen",
- "worktree-agent-a2a542f5289cebbe6": "10.12.: Ecken-/Erfindungs-Tor-Zweig (0478358d9) ist in Integration int-integration-1210i (laeuft als Kurzkette int1210i); Merge nach main erst nach Abnahme (6 Ansichten, kein Rueckschritt, Schnelltest nur fremde Fehler)"
+ "worktree-agent-a2a542f5289cebbe6": "10.12.: Ecken-/Erfindungs-Tor-Zweig (0478358d9) ist in Integration int-integration-1210i (laeuft als Kurzkette int1210i); Merge nach main erst nach Abnahme (6 Ansichten, kein Rueckschritt, Schnelltest nur fremde Fehler)",
+ "int-integration-1210c": "10.12.: Vorstufe von int-integration-1210i (dort enthalten); Merge nach main nur ueber 1210i nach Abnahme",
+ "int-integration-1210d": "10.12.: nicht in 1210i (enthaelt West-f03, verursachte flachen Suedsockel); bleibt draussen bis fassade_ortho-Ursache behoben",
+ "int-integration-1210e": "10.12.: Vorstufe von int-integration-1210i (dort enthalten); Merge nach main nur ueber 1210i nach Abnahme",
+ "int-integration-1210f": "10.12.: Vorstufe von int-integration-1210i (dort enthalten); Merge nach main nur ueber 1210i nach Abnahme",
+ "int-integration-1210g": "10.12.: nicht in 1210i (enthaelt West-f03, verursachte flachen Suedsockel); bleibt draussen bis fassade_ortho-Ursache behoben",
+ "int-integration-1210h": "10.12.: Vorstufe von int-integration-1210i (dort enthalten); Merge nach main nur ueber 1210i nach Abnahme"
 }
