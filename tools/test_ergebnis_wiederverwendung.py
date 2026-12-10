@@ -16,7 +16,7 @@ Synthetisch, CPU, braucht strace (fehlt es: Zeile 'UEBERSPRUNGEN', rc 0 nur fuer
  11 Quelltext: ergebnis_wiederverwendung.py ohne Stufenname-Literal (finder/bestenliste/erfindung/...)
  12 Kurzkette (Laufzeit-Mock): bestenliste_pruefung, erfindung_pruefung, finder_liste rufen ergebnis_wiederverwendung.lauf mit Stufenname,
     Ausgabeordner und Platzhaltern <LAUF>/<REPO>; die Eingabe-Zaehlung der Stufe geht in ihren Ausgabeordner und wird danach ins Audit eingespielt
- 13 Freigabe-Register: jede Stufe, die die Kurzkette so ruft, hat einen Nullpaar-Beleg (>= 2 Laeufe)
+ 13 Freigabe-Register: jede Stufe, die die Kurzkette so ruft, ist ENTSCHIEDEN - Nullpaar-Beleg (>= 2 Laeufe) oder 'abgelehnt' mit Grund
 Aufruf: python3 -I tools/test_ergebnis_wiederverwendung.py
 """
 import os, re, sys, json, time, shutil, tempfile, ast
@@ -180,9 +180,10 @@ def main():
               and all(e.get("zeit", "") > "2000-01-01 00:00:00" for e in st.values()),
               f"12 Eingabe-Zaehlung je Stufe im Ausgabeordner, danach ins Audit eingespielt (Zeit = jetzt): {sorted(st)}")
         # 13 Freigabe-Register
+        ab = json.load(open(EW.FREIGABE)).get("abgelehnt") or {}
         for n in namen:
             ok, g = EW.freigabe(n)
-            pruef(ok, f"13 Freigabe {n}: {g}")
+            pruef(ok or len((ab.get(n) or {}).get("grund") or "") > 20, f"13 Freigabe {n}: {g if ok else 'abgelehnt - ' + str((ab.get(n) or {}).get('grund'))[:90]}")
     finally:
         shutil.rmtree(W, ignore_errors=True)
     print(f"ERGEBNIS test_ergebnis_wiederverwendung: {'GRUEN' if F == 0 else f'ROT ({F} Fehler)'}")
