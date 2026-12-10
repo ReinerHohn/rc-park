@@ -23,3 +23,4 @@ oeffnungen_wandbild.py 1450 Spitze 1196 (Schwabentor, Tiefensweep GPU, KURVE_GPU
 ebenen_bauplan.py 2700 Spitze 2222 (Schwabentor, Hauptprozess mit ebene_sicht wolke_veto/nanmedian GPU; Sweep-Kindprozesse nacheinander je ~820; pmon 03.12. gpustufen-m1); RCPARK_EBENE_SICHT_GPU=0 = ohne ebene_sicht-GPU
 relief_putz.py 450 Spitze 348 (gpu_gauss in putz_wandbild.glatt_karte, Schwabentor; pmon 03.12. gpustufen-m1); RCPARK_GAUSS_GPU=0 = scipy, 0 MiB
 bauen_abnehmen.sh 1500 Spitze 1172 (Generator Schwabentor, 6 Kindprozesse der Relief-Vorbereitung je ~200 MiB: gpu_gauss-Triton + gpu_morph; vram_je_dienst 0,5 s, Job gpugen-m2 03.12.); RCPARK_GAUSS_GPU=0 RCPARK_MORPH_GPU=0 = CPU, 0 MiB
+kamera_kanten_guete.py 1500 Spitze 3 x 416 = 1248 (3 Prozesse --prozesse_gpu 3, strahl_gpu + torch, nvidia-smi 0,5 s, 10.12. M1c WER174, Schwabentor 431k Dreiecke); --geraet cpu = Embree, 0 MiB

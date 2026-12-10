@@ -92,6 +92,26 @@ if KKG:
         with contextlib.redirect_stderr(io.StringIO()): Lg2, _ = FK.kameras_waehlen(objp, obj, T, 1000, gute=("grob",))
         pruef([c["nr"] for c in Lg] == [c["nr"] for c in Lg2], "D Aufrufer mit eigener Klassenliste ohne 'gut' unveraendert")
 
+    # F) GPU-Port (WER174, 10.12.): Verschiebungssuche und Strahl-Render auf der GPU = CPU-Ergebnis (Attrappe: Quader-Netz, Kamera schraeg)
+    try:
+        import torch; gpu = torch.cuda.is_available()
+    except Exception: gpu = False
+    if not gpu: print("    --   F GPU nicht verfuegbar: GPU-Pfad NICHT geprueft (kein Urteil)")
+    else:
+        H, W = 300, 400; me = np.zeros((H, W), np.uint8); cv2.rectangle(me, (60, 50), (200, 220), 1, 1); cv2.line(me, (230, 40), (360, 260), 1, 1); ys, xs = np.nonzero(me)
+        fe = np.zeros_like(me); fe[np.clip(ys - 3, 0, H - 1), np.clip(xs + 5, 0, W - 1)] = 1; dt = cv2.distanceTransform((fe == 0).astype(np.uint8), cv2.DIST_L2, 5)
+        a_ = KKG.kosten_suche(dt, ys, xs, 4.0, 12); b_ = KKG.kosten_suche_gpu(dt, ys, xs, 4.0, 12)
+        pruef(a_[2] == b_[2] and all(abs(x - y) < 1e-6 for x, y in ((a_[0], b_[0]), (a_[1], b_[1]), (a_[3], b_[3]))), f"F kosten_suche_gpu = kosten_suche ({a_} / {b_})")
+        import trimesh, abweichungsfinder as AF
+        from trimesh.ray.ray_pyembree import RayMeshIntersector
+        m = trimesh.creation.box(extents=(4.0, 6.0, 8.0)); m.apply_translation((0, 0, 4.0)); C = np.array([14.0, 9.0, 3.0])
+        f_ = C - np.array([0, 0, 4.0]); f_ = -f_ / np.linalg.norm(f_); r_ = np.cross(f_, [0, 0, 1.0]); r_ /= np.linalg.norm(r_); Rm = np.stack([r_, np.cross(f_, r_), f_])
+        cam = dict(R=Rm, k=dict(t=(-Rm @ C).tolist())); P0 = dict(W=160, H=120, f=150.0, cx=80.0, cy=60.0)
+        h1, d1, n1, *_ = AF.rendern(cam, RayMeshIntersector(m), m, P0); h2, d2, n2 = KKG.rendern_gpu(cam, np.asarray(m.triangles), m, P0)
+        gl = h1 & h2
+        pruef((h1 != h2).mean() < 0.005 and np.nanmax(np.abs(d1[gl] - d2[gl])) < 1e-3 and np.abs(n1[gl] - n2[gl]).max() < 1e-4,
+              f"F rendern_gpu = Embree-Render (Treffer ungleich {(h1 != h2).mean():.4f}, Tiefe max {np.nanmax(np.abs(d1[gl] - d2[gl])):.2e} m)")
+
     # E) Quelltext
     def literale(f):
         src = re.sub(r"#.*", "", inspect.getsource(f)); src = re.sub(r'"""[\s\S]*?"""', "", src)
