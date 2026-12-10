@@ -4645,6 +4645,18 @@
    "wert": 0.2,
    "beleg": "Feinvoxel der Freiraum-Probe = 2 x Sweep-Schritt KT_SCHRITT_M (Lage einer verorteten Fotokante)",
    "wirkung": "Freiraum-Probe des Koerper-vor-Flaeche-Sweeps (Finder-Art fehlt_koerper, Standard aus)"
+  },
+  "tools/abweichungsfinder.py:KV_SICHT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Mehrheit: eine echte Koerperkante erscheint in jedem Foto, das die Stelle frei sieht und dort Kantenpunkte hat; synthetisch gemessen 10.12.: Koerper K1 Sichtanteil 0,90, Nullkontrolle K2 (Fugen neben modelliertem Brunnenstock) 0,40; Hintergrund-Trefferquote auf Quaderfugen 0,5-0,7 (Einzeltreffer taugen nicht als Beleg). Dieselbe Mehrheit fuer Stoerer (Anteil der Fotos mit X auf Stoerermaske) und Ebenenversatz (Rahmen in Gruppentiefe >= halber Innenanteil)",
+   "wirkung": "Verwerfen von fehlt_koerper-Gruppen (grund sicht/stoerer) und Einordnung flaechiger Gruppen als Art ebenenversatz (Finder-Art fehlt_koerper, Standard aus)"
+  },
+  "tools/abweichungsfinder.py:KV_SICHT_N": {
+   "klasse": "A",
+   "wert": 200,
+   "beleg": "Rechenzeit: Stichprobe der Gruppenkanten je Sichtprobe (fester Seed)",
+   "wirkung": "Genauigkeit der Sichtprobe kv_sicht_probe (Finder-Art fehlt_koerper, Standard aus)"
   }
  },
  "weitere": [
