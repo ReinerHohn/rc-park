@@ -4327,7 +4327,7 @@
   "tools/kette_urteil.py:WACHS_FAKTOR": {
    "klasse": "B",
    "wert": 1.5,
-   "beleg": "ANNAHME 08.12. (Docstring kette_urteil): Rauschband der Regionslaenge ungemessen; TOR131 110 -> 67 m = 0,61 liegt darunter, A->B 107 -> 119 m = gleich; sollte aus Wiederholungslaeufen folgen",
+   "beleg": "GEMESSEN 10.12. M1b (Wert unveraendert): Rauschband der ORT-Summe im Nullpaar (gleiche Finder-Masken, 9 Gitterversaetze, je Lauf 72 Paare; 065409/040357/004631/073400, 4010 Orte >= MELDE_M; /media/oem/rcdaten/tmp/m1b/ort_rauschband.py): Verhaeltnis max/min Median 1,08, 95 % 1,42, 99 % 2,78 -> 1,5 liegt knapp ueber dem 95-%-Quantil, 3,5 % der Orte kippen im Nullpaar (Grenze, Doku foto-tore.md 10.12. M1b). Vorher ANNAHME 08.12.; TOR131 110 -> 67 m = 0,61 liegt darunter, A->B 107 -> 119 m = gleich",
    "wirkung": "nur Urteil NEU/BESSER im Kurzketten-Bericht, keine Gestalt"
   },
   "tools/kette_urteil.py:PAAR_M": {
@@ -4601,6 +4601,12 @@
    ],
    "beleg": "Turmmitte im Modellrahmen aus Grundriss-Boundingbox x -8,9..5,1 / y 9..25; nur Blickrichtung der Bildkamera",
    "wirkung": "nur Ansicht fuer den Menschen, keine Gestalt"
+  },
+  "tools/aenderung_foto_tor.py:ASH_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "10.12. M1 (gemittelte verschobene Gitter): Feinzelle im Urteil, wenn ihr Voxel in mehr als der Haelfte der ASH_TEILUNG^3 Gitter so urteilt (Mehrheitsentscheid, symmetrisch fuer schlechter/besser); Nullbeweis test_gitter_ursprung + test_nullpaar_waechter (ganze Feinzellen bitgleich, beliebiger Versatz gleiche rote Orte). Nachgetragen M1b 10.12.",
+   "wirkung": "nur Bestenliste-Regionen (Urteil RUECKSCHRITT/Meldung), keine Gestalt"
   }
  },
  "weitere": [
