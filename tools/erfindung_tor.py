@@ -137,6 +137,44 @@ def _sichtbar(cam, kaesten, rv):
     return float(np.ptp(u) * np.ptp(v))
 
 
+FREI_MIN = 0.3         # B Anteil der Raum-Proben (im Bild), die der Strahl von der Kamera frei erreicht - darunter sieht das Foto den Raum nicht (Ueberstand, Laibung)
+FREI_TOL_M = 0.35      # B erster Modelltreffer bis so weit VOR der Probe zaehlt noch als frei (Eckpfeiler-Frontschicht UMGANG_PFEILER_W 0,3 m + Rand)
+
+
+def _proben(kaesten, n=4):
+    """Proben auf dem Rand der Prismen: je Umrisskante n Punkte x 3 Hoehen (5 cm innerhalb von z0/z1)."""
+    P = []
+    for k in kaesten:
+        xy = np.asarray(k["xy"], float); z0, z1 = map(float, k["z"]); zz = np.linspace(z0 + 0.05, z1 - 0.05, 3) if z1 - z0 > 0.1 else [0.5 * (z0 + z1)]
+        for a, b in zip(xy, np.roll(xy, -1, 0)):
+            for s in np.linspace(0, 1, n, endpoint=False): P += [[*(a + s * (b - a)), z] for z in zz]
+    return np.asarray(P, float).reshape(-1, 3)
+
+
+def kameras_fuer_raum(kams, kaesten, rv, NB, max_kam):
+    """KAMERAWAHL MIT SICHT (10.12.2026, Planschritt M1): die max_kam Kameras mit der groessten Projektion des Raums UNTER DENEN, die ihn frei sehen
+    (Strahl Kamera -> Probe trifft das gebaute Modell NB = (Intersector, Mesh im Kamerarahmen) erst an der Probe, FREI_TOL_M; >= FREI_MIN der Proben im Bild).
+    Grund: Wahl nur nach Projektion (_sichtbar) nahm an den Umgang-Ecken 9-14 von 16 steile Nahblicke, in denen der Dachueberstand die Ecke verdeckt; 164-273
+    Kameras sahen sie frei. -> (Liste nr, Zaehler dict(im_bild, frei, verdeckt))."""
+    P = _proben(kaesten) + rv; ray = NB[0]; kand = []; Z = dict(im_bild=0, frei=0, verdeckt=0)
+    for c in kams:
+        sz = _sichtbar(c, kaesten, rv)
+        if sz <= 0: continue
+        k = c["k"]; R = np.asarray(c["R"], float); t = np.array(k["t"], float).ravel(); W, H = float(k["bild"][0]), float(k["bild"][1]); f = float(k["f_px"])
+        X = P @ R.T + t; vor = X[:, 2] > 0.5
+        u = f * X[:, 0] / np.maximum(X[:, 2], 1e-6) + float(k.get("cx", W / 2)); v = f * X[:, 1] / np.maximum(X[:, 2], 1e-6) + float(k.get("cy", H / 2))
+        im = vor & (u >= 0) & (u < W) & (v >= 0) & (v < H)
+        if im.mean() < FREI_MIN: continue
+        Z["im_bild"] += 1
+        C = -R.T @ t; Q = P[im]; d = Q - C; L = np.linalg.norm(d, axis=1); d = d / L[:, None]
+        loc, idx, _ = ray.intersects_location(np.repeat(C[None], len(Q), 0), d, multiple_hits=False)
+        hit = np.full(len(Q), np.inf); hit[idx] = np.linalg.norm(loc - C, axis=1)
+        if np.mean(hit >= L - FREI_TOL_M) >= FREI_MIN: Z["frei"] += 1; kand.append((sz, c["nr"]))
+        else: Z["verdeckt"] += 1
+    kand.sort(key=lambda x: (-x[0], x[1]))
+    return [nr for _, nr in kand[:max_kam]], Z
+
+
 def _bild(pfad, kacheln, kopf):
     import cv2
     if not kacheln: return None
@@ -175,10 +213,11 @@ def pruefen(a):
                 e = dict(e); e["art"], e["anteil_gebaut"] = art_bestimmen(mN, kk)
             try: mA = variante(mN, kk, e["art"]); mA.apply_translation(rv); varis.append((e, kk, (RayMeshIntersector(mA), mA), None))
             except Exception as x_: varis.append((e, kk, None, f"kein Urteil - Gegenvariante nicht baubar: {type(x_).__name__}: {str(x_)[:120]}"))
-        wahl = {}
+        wahl = {}; sicht = {}
         for i, (e, kk, A, g) in enumerate(varis):
-            s = sorted(((_sichtbar(c, kk, rv), c["nr"]) for c in U["kams"]), reverse=True)
-            wahl[i] = [nr for sz, nr in s if sz > 0][:a.max_kam]
+            wahl[i], sicht[i] = kameras_fuer_raum(U["kams"], kk, rv, NB, a.max_kam)          # M1 10.12.: nur Kameras, die den Raum frei sehen
+            print(f"  Kamerawahl {e.get('kennung') or e.get('element')}: {sicht[i]['im_bild']} im Bild, {sicht[i]['frei']} frei, {sicht[i]['verdeckt']} verdeckt "
+                  f"-> {len(wahl[i])} gewaehlt (von {len(U['kams'])} Finder-Kameras)", flush=True)
         alle = sorted({nr for v in wahl.values() for nr in v}); fotos = {i: [] for i in wahl}; kach = {i: [] for i in wahl}; gesehen = {i: 0 for i in wahl}
         print(f"erfindung_tor: {len(mit)} Eintraege mit Ort, {len(ohne)} ohne Ort, {len(alle)} Kameras", flush=True)
         for cam in U["kams"]:
@@ -216,7 +255,7 @@ def pruefen(a):
             u = dict(urteil="rot", grund=g) if g else urteil(fotos[i], gesehen[i])
             bild = _bild(os.path.join(a.aus, "bilder", f"e{i + 1:02d}.jpg"), kach[i], f"{u['urteil'].upper()} {e.get('element')} ({e.get('art')}): {u['grund']}")
             erg["eintraege"].append(dict(kennung=e.get("kennung"), element=e.get("element"), zweig=e.get("zweig"), art=e.get("art"), kaesten=e.get("kaesten"),
-                                         schritt=e.get("schritt"), fotos=fotos[i], bild=bild, **({"anteil_gebaut": e["anteil_gebaut"]} if "anteil_gebaut" in e else {}), **u))
+                                         schritt=e.get("schritt"), fotos=fotos[i], bild=bild, kamerawahl=dict(sicht[i], gewaehlt=wahl[i]),**({"anteil_gebaut": e["anteil_gebaut"]} if "anteil_gebaut" in e else {}), **u))
     rot = [e for e in erg["eintraege"] if e["urteil"] == "rot"]; erg["rot"] = [dict(kennung=e["kennung"], element=e["element"], text=f"ERFINDUNG OHNE FOTOBELEG {e['element']}: "
                                                                                     f"{e['zweig']} - {e['grund']}" + (f" -> {e['bild']}" if e.get("bild") else "")) for e in rot]
     erg["laufzeit_s"] = round(time.time() - t0, 1)

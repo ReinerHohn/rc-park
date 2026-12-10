@@ -227,6 +227,31 @@ def _lade(p):
     except (OSError, ValueError): return None
 
 
+def neue_stufen(S, karte, tools):
+    """NEUE STUFE SEIT DEM STAND (10.12.2026, Planschritt M1: Kurzkette kurz_20261210_113528 'umgang_eckbeleg_rc': None - die am 10.12. eingebaute Stufe
+    bauplan_umgang_eckbeleg stand nicht im Stand vom 07.12., zweig_stufen/planen gehen nur ueber S['stufen'], bauteil_schleife.entscheid gab still rc None
+    zurueck; der Umgang wurde ohne eck_beleg gebaut, alle Ecken offen). Klasse: eine Stufe, deren Werkzeug der eingefrorene volle Lauf nie erreicht hat, laeuft
+    in keiner Kurzkette, bis ein voller Lauf neu eingefroren ist.
+    Regel: Stufe in der Karte von tools/gesamtkette.py, nicht im Stand, Gruppe mit Guard (keine Bauten/IMMER/Muster 'x*'), und mindestens ein DIREKTES Werkzeug
+    kommt in keinem code_stand_teile des Standes vor (= Datei war fuer den vollen Lauf unerreichbar/neu). Stufen, deren Werkzeug der Stand kennt, liefen im vollen
+    Lauf nur wegen ihrer Bedingung nicht - die bleiben draussen (wie im vollen Lauf).
+    -> ({teilbar: grund}, {nicht_teilbar: grund})."""
+    bekannt = set()
+    for e in S["stufen"].values():
+        t = e.get("code_stand_teile")
+        if isinstance(t, dict): bekannt |= set(t)
+        bekannt |= {os.path.basename(w) for w in e.get("werkzeuge") or []}
+    ja, nein = {}, {}
+    for n, e in sorted(karte.items()):
+        if n.endswith("*") or n in S["stufen"] or n.startswith(("bauen", "abnahme_nach")) or n in BS.IMMER or n.startswith(BS.IMMER_PRAEFIX): continue
+        if e.get("gruppe") not in BS.GUARD_GRUPPEN or not e.get("werkzeuge"): continue
+        w = [x for x in e["werkzeuge"] if os.path.basename(x) not in bekannt]
+        if not w: continue
+        g = f"NEUE Stufe seit dem Stand (Werkzeug {', '.join(w)} im eingefrorenen Lauf nie erreicht)"
+        (ja if e["gruppe"] in BS.TEIL_GRUPPEN else nein)[n] = g
+    return ja, nein
+
+
 def stufen_ableiten(stand, tools, hand=()):
     """STUFENLISTE SELBST ABLEITEN (07.12.2026, Befund TOR124: Kurzkette kurz_20261207_152114 auf int-integration-1207e GRUEN, obwohl bauplan_vordach_profil
     nicht lief - bauplan_vorbauten schrieb vorbauten_auto.json neu (z_anschluss 20,25), vordach_profil.json blieb 17,03 aus dem Stand, STL-Vordach flach).
@@ -244,12 +269,15 @@ def stufen_ableiten(stand, tools, hand=()):
     S = json.load(open(os.path.join(stand, "stand.json"))); karte = BS.stufen_karte(open(os.path.join(tools, "gesamtkette.py")).read())
     werk = lambda n: [w for w in (BS.karte_eintrag(karte, n) or {}).get("werkzeuge") or (S["stufen"].get(n) or {}).get("werkzeuge") or [] if w in geaendert]
     ergaenzt = {n: f"Werkzeug {', '.join(werk(n))} gegen den Stand geaendert" for n in ja if not BS.passt(n, hand)}
+    neu_ja, neu_nein = neue_stufen(S, karte, tools)                              # 10.12.2026 M1: Stufe NEU seit dem Stand lief nie (umgang_eckbeleg_rc None)
+    ergaenzt.update({n: g for n, g in neu_ja.items() if not BS.passt(n, hand)})
     kurz = list(hand) + sorted(ergaenzt)
     P = BS.planen(stand, "kurzkette", tools, kurz=kurz, lesend=True, cache=C)
     for n, g in sorted((P.get("gelesen") or {}).items()):
         if not BS.passt(n, hand): ergaenzt[n] = g
     ng = [f"Stufe {n} (Gruppe {g}): Werkzeug {', '.join(werk(n))} geaendert - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in nein]
     ng += [f"Stufe {n}: {g} - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in P.get("nicht_geprueft") or []]
+    ng += [f"Stufe {n}: {g} - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in sorted(neu_nein.items())]
     return dict(kurz=kurz, laufen=P["laufen"], plan=P, ergaenzt=ergaenzt, nicht_geprueft=ng, unbekannt=P.get("folge_unbekannt") or [],
                 sekunden=round(time.time() - t0, 1))
 

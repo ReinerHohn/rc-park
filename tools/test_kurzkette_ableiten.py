@@ -106,6 +106,26 @@ def main():
         pruef("stufen_ableiten(" in q.split("def lauf(")[1].split("def bestand_cmd")[0], "lauf() ruft stufen_ableiten")
         P0 = BS.planen(sd, "kurzkette", code, kurz=["bauplan_a"])
         pruef("bauplan_b" not in P0["laufen"], "planen ohne lesend: Teilbau-Verhalten unveraendert (keine Leser)")
+        print("6. NEUE Stufe seit dem Stand (M1 10.12.: bauplan_umgang_eckbeleg lief in kurz_20261210_113528 nie, rc None)")
+        # neue Stufen: e (neues Werkzeug, teilbar), f (Werkzeug a_werk.py, das der Stand kennt: lief im vollen Lauf nur wegen der Bedingung nicht),
+        # g (neues Werkzeug, Gruppe fassaden = nicht teilbar), h (neues Werkzeug, Hand-Liste)
+        gk6 = GK.replace('        bauen(B, "bauen_mit_bauplan", z, log)\n',
+                         '        lauf(B, "bauplan_e", [PY, "-I", "tools/e_werk.py", ZR], log)\n        lauf(B, "bauplan_f", [PY, "-I", "tools/a_werk.py", ZR, "--x"], log)\n'
+                         '        bauen(B, "bauen_mit_bauplan", z, log)\n') + '''    if dran("fassaden"):\n        lauf(B, "fassaden_neu", [PY, "-I", "tools/g_werk.py", ZR], log)\n'''
+        open(os.path.join(code, "gesamtkette.py"), "w").write(gk6)
+        for w in ("e_werk.py", "g_werk.py"): open(os.path.join(code, w), "w").write(f"# {w}\nprint(1)\n")
+        with contextlib.redirect_stdout(io.StringIO()): A6 = KK.stufen_ableiten(sd, code, ())
+        g6 = A6["ergaenzt"].get("bauplan_e", "")
+        pruef("bauplan_e" in A6["kurz"] and "NEU" in g6 and "e_werk.py" in g6, f"neue Stufe bauplan_e ERGAENZT mit Grund: {g6!r}")
+        pruef("bauplan_e" in A6["laufen"], f"neue Stufe in 'laufen' sichtbar ({sorted(A6['laufen'])})")
+        pruef("bauplan_f" not in A6["kurz"] and "bauplan_f" not in A6["laufen"], "GEGENPROBE bauplan_f (Werkzeug im Stand bekannt) bleibt draussen")
+        pruef(any("fassaden_neu" in x and "NEU" in x for x in A6["nicht_geprueft"]), f"neue nicht teilbare Stufe laut NICHT geprueft: {A6['nicht_geprueft']}")
+        pruef(not any(n.startswith("bauen") for n in A6["ergaenzt"]), "keine Baustufe als neu ergaenzt")
+        with contextlib.redirect_stdout(io.StringIO()): A6h = KK.stufen_ableiten(sd, code, ["bauplan_e"])
+        pruef("bauplan_e" in A6h["kurz"] and "bauplan_e" not in A6h["ergaenzt"], "Hand-Liste: neue Stufe nicht doppelt, nicht als ergaenzt")
+        open(os.path.join(code, "gesamtkette.py"), "w").write(GK)
+        with contextlib.redirect_stdout(io.StringIO()): A6n = KK.stufen_ableiten(sd, code, ())
+        pruef(not any("NEU" in g for g in A6n["ergaenzt"].values()) and not any("NEU" in x for x in A6n["nicht_geprueft"]), "NULLPROBE: Karte = Stand -> keine neue Stufe")
     finally:
         shutil.rmtree(td, ignore_errors=True)
 
@@ -130,6 +150,13 @@ def main():
         pruef("bauplan_vordach_profil" in E["ergaenzt"] and "vorbauten_auto.json" in E["ergaenzt"]["bauplan_vordach_profil"],
               f"bauplan_vordach_profil ergaenzt: {E['ergaenzt'].get('bauplan_vordach_profil')!r}")
         pruef(dc < 10, f"Ableitung Rechenzeit {dc:.1f} s < 10 s (Wandzeit {dt:.1f} s)")
+        print("7. echter Fall M1: heutiger Code gegen Stand 07.12. -> bauplan_umgang_eckbeleg (Werkzeug umgang_eckbeleg.py seit 10.12.) laeuft")
+        if os.path.isfile(os.path.join(T, "umgang_eckbeleg.py")):
+            with contextlib.redirect_stdout(io.StringIO()): E7 = KK.stufen_ableiten(st, T, [])
+            pruef("bauplan_umgang_eckbeleg" in E7["kurz"] and "NEU" in E7["ergaenzt"].get("bauplan_umgang_eckbeleg", ""),
+                  f"bauplan_umgang_eckbeleg ergaenzt: {E7['ergaenzt'].get('bauplan_umgang_eckbeleg')!r}")
+            neu7 = sorted(n for n, g in E7["ergaenzt"].items() if g.startswith("NEUE"))
+            pruef(len(neu7) <= 12, f"nur wirklich neue Stufen ({len(neu7)}): {neu7}")
     print("FEHLER: " + "; ".join(FEHLER) if FEHLER else "alle Pruefungen bestanden")
     return 1 if FEHLER else 0
 
