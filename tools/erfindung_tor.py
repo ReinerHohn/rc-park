@@ -34,7 +34,21 @@ MIN_FOTOS = 3          # A Nutzerregel: Beleg aus >= 3 Fotos (wie abweichungsfin
 QUOTE = 2.0 / 3.0      # B wie aenderung_foto_tor.QUOTE (Zweidrittelmehrheit der abstimmenden Fotos)
 STIMME_M = 0.2         # B wie aenderung_foto_tor.STIMME_M = Finder-TOL_M (Laengendifferenz je Foto, darunter Kantenrauschen)
 MAX_KAM = 16           # B Laufzeit (~5 s je Render): die MAX_KAM Kameras mit dem groessten Prisma im Bild; >= 5 x MIN_FOTOS Stimmen moeglich
+LINEAL = "positiv"    # 10.12.2026: Stimmen nur aus POSITIVEN Fotobelegen (aenderung_foto_tor.POSITIV_ARTEN); "voll" = alle Finder-Arten (alt, Schatten-Fehler: Kontrolle Tordurchfahrt)
 RAND_M = 0.4           # B Zaehlraum = Prisma + 1 Voxel (BUENDEL_M 0,4 des Finders): Kanten AN der Prismenflaeche gehoeren zur Entscheidung
+
+
+def dicke(kaesten):
+    """Kleinste Ausdehnung der Prismen (Breite des Umrisses ueber alle Kantenrichtungen bzw. Hoehe) in m - 10.12.2026: Raum duenner als die Kantentoleranz
+    des Finder-Lineals (abweichungsfinder.TOL_M) verschiebt keine Kante messbar; das Tor kann ihn nicht pruefen (nicht pruefbar, nie belegt)."""
+    d = np.inf
+    for k in kaesten or []:
+        Q = np.asarray(k["xy"], float); d = min(d, float(k["z"][1]) - float(k["z"][0]))
+        for a, b in zip(Q, np.roll(Q, -1, 0)):
+            t = b - a; L = np.linalg.norm(t)
+            if L < 1e-9: continue
+            nn = np.array([-t[1], t[0]]) / L; d = min(d, float(np.ptp((Q - a) @ nn)))
+    return d
 
 
 def urteil(fotos, n_gesehen=None):
@@ -82,6 +96,20 @@ def im_raum(P3, kaesten, r=RAND_M):
     return m
 
 
+def art_bestimmen(mesh, kaesten, n=6):
+    """art 'auto' (10.12.2026, Messstufe umgang_eckbeleg: dasselbe Prisma kann im Vorlauf-STL gefuellt oder offen sein): Anteil der Gitterpunkte im
+    Prisma, die im gebauten Modell liegen. > 1/2 -> 'voll' (Gegenvariante nimmt weg), sonst 'leer' (Gegenvariante fuellt). -> (art, anteil)."""
+    P = []
+    for k in kaesten:
+        xy = np.asarray(k["xy"], float); lo, hi = xy.min(0), xy.max(0); z0, z1 = map(float, k["z"])
+        g = np.stack(np.meshgrid(np.linspace(lo[0], hi[0], n + 2)[1:-1], np.linspace(lo[1], hi[1], n + 2)[1:-1], np.linspace(z0, z1, n + 2)[1:-1]), -1).reshape(-1, 3)
+        P.append(g[_innen(g[:, :2], xy)])
+    P = np.concatenate(P) if P else np.zeros((0, 3))
+    if not len(P): return "leer", 0.0
+    a = float(np.mean(mesh.contains(P)))
+    return ("voll" if a > 0.5 else "leer"), round(a, 3)
+
+
 def variante(mesh, kaesten, art):
     """Gegenvariante: gebaut MINUS Prismen (art voll) bzw. PLUS Prismen (art leer), Boolesch mit manifold3d. -> trimesh."""
     import trimesh
@@ -126,11 +154,15 @@ def pruefen(a):
     if not (a.register and os.path.exists(a.register)) and not a.elemente: print(f"KEIN URTEIL: Register {a.register} fehlt"); return 2
     REG = register_laden(a.register, a.elemente)
     if a.nur: REG = [e for e in REG if a.nur in (e.get("element", "") + " " + e.get("zweig", "") + " " + e.get("kennung", ""))]
-    mit = [e for e in REG if e.get("kaesten") and e.get("art") in ("voll", "leer")]; ohne = [e for e in REG if e not in mit]
+    import abweichungsfinder as AF0
+    mit = [e for e in REG if e.get("kaesten") and e.get("art") in ("voll", "leer", "auto")]; ohne = [e for e in REG if e not in mit]
+    duenn = [e for e in mit if dicke(e["kaesten"]) < AF0.TOL_M]; mit = [e for e in mit if e not in duenn]
     os.makedirs(os.path.join(a.aus, "bilder"), exist_ok=True)
     erg = dict(werkzeug="tools/erfindung_tor.py", stl=os.path.abspath(a.stl), register=a.register, n_register=len(REG), n_mit_ort=len(mit), n_ohne_ort=len(ohne),
-               konstanten=dict(MIN_FOTOS=MIN_FOTOS, QUOTE=round(QUOTE, 3), STIMME_M=STIMME_M, MAX_KAM=a.max_kam, RAND_M=RAND_M), eintraege=[], nicht_pruefbar=[
-                   dict(kennung=e.get("kennung"), element=e.get("element"), zweig=e.get("zweig"), urteil="nicht pruefbar (Mass-ANNAHME ohne Gegenvariante)" if e.get("kaesten") else "nicht pruefbar (kein Ort)") for e in ohne])
+               konstanten=dict(LINEAL=LINEAL, MIN_FOTOS=MIN_FOTOS, QUOTE=round(QUOTE, 3), STIMME_M=STIMME_M, MAX_KAM=a.max_kam, RAND_M=RAND_M), eintraege=[], nicht_pruefbar=[
+                   dict(kennung=e.get("kennung"), element=e.get("element"), zweig=e.get("zweig"), urteil="nicht pruefbar (Mass-ANNAHME ohne Gegenvariante)" if e.get("kaesten") else "nicht pruefbar (kein Ort)") for e in ohne]
+                   + [dict(kennung=e.get("kennung"), element=e.get("element"), zweig=e.get("zweig"), urteil=f"nicht pruefbar (Raum {dicke(e['kaesten']):.3f} m duenner als "
+                           f"Finder-Kantentoleranz {AF0.TOL_M} m)") for e in duenn], n_unter_aufloesung=len(duenn))
     if mit:
         objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); mN, off = AT.mesh_laden(a.stl, obj)
         U = AT.umgebung(objp, obj, mN, 0, None, None, None, a.wolke)
@@ -139,6 +171,8 @@ def pruefen(a):
         varis = []
         for e in mit:
             kk = [dict(xy=(np.asarray(k["xy"], float) - off[:2]).tolist(), z=[float(k["z"][0]) - off[2], float(k["z"][1]) - off[2]]) for k in e["kaesten"]]
+            if e.get("art") == "auto":
+                e = dict(e); e["art"], e["anteil_gebaut"] = art_bestimmen(mN, kk)
             try: mA = variante(mN, kk, e["art"]); mA.apply_translation(rv); varis.append((e, kk, (RayMeshIntersector(mA), mA), None))
             except Exception as x_: varis.append((e, kk, None, f"kein Urteil - Gegenvariante nicht baubar: {type(x_).__name__}: {str(x_)[:120]}"))
         wahl = {}
@@ -152,10 +186,12 @@ def pruefen(a):
             n, gr = AT._finder_masken(cam, NB[0], NB[1], U["hdirs"], U["seg_dir"], U["segnamen"], AF.BREITE)
             if n is None: continue
             P0 = n["P0"]; im = None
+            if LINEAL == "positiv": n = dict(n, bad=n["bad_positiv"])
             for i, (e, kk, A, g) in enumerate(varis):
                 if A is None or cam["nr"] not in wahl[i]: continue
                 al, gr = AT._finder_masken(cam, A[0], A[1], U["hdirs"], U["seg_dir"], U["segnamen"], AF.BREITE)
                 if al is None: continue
+                if LINEAL == "positiv": al = dict(al, bad=al["bad_positiv"])
                 r, _ = AT.masken_vergleich(cam["nr"], al, n, rv, mit_bild=False)
                 diff_px = r["aender_px"]
                 if diff_px < AT.MIN_AENDER_PX: continue                      # Kamera sieht keinen Unterschied (verdeckt/zu klein) -> sieht den Raum nicht
@@ -179,13 +215,13 @@ def pruefen(a):
             u = dict(urteil="rot", grund=g) if g else urteil(fotos[i], gesehen[i])
             bild = _bild(os.path.join(a.aus, "bilder", f"e{i + 1:02d}.jpg"), kach[i], f"{u['urteil'].upper()} {e.get('element')} ({e.get('art')}): {u['grund']}")
             erg["eintraege"].append(dict(kennung=e.get("kennung"), element=e.get("element"), zweig=e.get("zweig"), art=e.get("art"), kaesten=e.get("kaesten"),
-                                         schritt=e.get("schritt"), fotos=fotos[i], bild=bild, **u))
+                                         schritt=e.get("schritt"), fotos=fotos[i], bild=bild, **({"anteil_gebaut": e["anteil_gebaut"]} if "anteil_gebaut" in e else {}), **u))
     rot = [e for e in erg["eintraege"] if e["urteil"] == "rot"]; erg["rot"] = [dict(kennung=e["kennung"], element=e["element"], text=f"ERFINDUNG OHNE FOTOBELEG {e['element']}: "
                                                                                     f"{e['zweig']} - {e['grund']}" + (f" -> {e['bild']}" if e.get("bild") else "")) for e in rot]
     erg["laufzeit_s"] = round(time.time() - t0, 1)
     json.dump(erg, open(os.path.join(a.aus, "erfindung_tor.json"), "w"), indent=1, ensure_ascii=False)
     for e in erg["eintraege"]: print(f"{'ERFINDUNG OHNE FOTOBELEG' if e['urteil'] == 'rot' else 'BELEGT'} {e['element']} ({e['art']}): {e['grund']}" + (f" -> {e['bild']}" if e.get("bild") else ""), flush=True)
-    print(f"ERGEBNIS erfindung_tor: {len(rot)} ROT, {len(erg['eintraege']) - len(rot)} belegt, {len(ohne)} nicht pruefbar (kein Ort / Mass-ANNAHME) von {len(REG)} Register-Eintraegen "
+    print(f"ERGEBNIS erfindung_tor: {len(rot)} ROT, {len(erg['eintraege']) - len(rot)} belegt, {len(ohne)} nicht pruefbar (kein Ort / Mass-ANNAHME), {len(duenn)} unter Aufloesung von {len(REG)} Register-Eintraegen "
           f"({erg['laufzeit_s']:.0f} s) -> {os.path.join(a.aus, 'erfindung_tor.json')}", flush=True)
     return 5 if rot else 0
 

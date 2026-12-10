@@ -1645,6 +1645,11 @@ def main():
                     # Stirnhoehe/Untersicht der Massliste aus DIESEN Kanten (turm_vektor.stirn_aus_kanten) - Massliste neu, sonst gaelte die Stirn des Vorlaufs
                     if erg_["traufband_kanten_rc"] == 0:
                         erg_["turm_massliste_rc"] = lauf(B, "bauplan_turm_massliste_stirn", [PY, "-u", "-I", "tools/turm_vektor.py", "massliste", ZR, "--ebenen", os.path.join(eb_, "ebenen.json")], log, ok=(0, 2, 3))[0]
+                # 10.12.2026 TOR132 Fortsetzung (Kurzkette kurz_20261210_004631: Umgang-Ecken offen, Fotos zeigen vorne Eckquader, niemand erzeugte eck_beleg):
+                # FOTOBELEG JE UMGANG-ECKE (tools/umgang_eckbeleg.py): Eckpfeiler-Prisma je Ecke im Vorlauf-STL (objekt.json 'stl', vor dem Bau dieses Laufs) mit dem
+                # Erfindungs-Tor abstimmen -> audit/umgang_eckbeleg.json (eck_beleg; bauteile.umgang_aus_json baut den Pfeiler nur bei >= 3 Fotos). rc 3 = kein Urteil (alle offen).
+                if os.path.exists(os.path.join(Z, "audit", "umgang_auto.json")):
+                    erg_["umgang_eckbeleg_rc"] = lauf(B, "bauplan_umgang_eckbeleg", [PY, "-u", "-W", "ignore", "-I", "tools/umgang_eckbeleg.py", ZR], log, ok=(0, 3), timeout=3600)[0]
                 # 28.11.2026 (Nutzer "Das Dach soll so aussehen wie in echt"): DACH ALS WANDBILD je Dachseite (tools/dach_wandbild.py: Abwicklung ueber das gemessene
                 # Profil, Median vieler Fotos, Tiefe je Zelle per Sweep -> audit/dach_wandbild/dach_wandbild.json = Bauplan Relief/Ziegelreihen). Nur Messung, baut noch nichts.
                 erg_["dach_wandbild_rc"] = lauf(B, "bauplan_dach_wandbild", [PY, "-u", "-W", "ignore", "-I", "tools/dach_wandbild.py", ZR], log, ok=(0, 3))[0] if fl_rc_ in (0, 4) else 3

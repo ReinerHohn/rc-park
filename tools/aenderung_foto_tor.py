@@ -52,6 +52,12 @@ def modell_karten(cam, ray, mesh, P0):
     return dict(hit=hit, dep=dep, me=ms | mi, mew=ms | mi | mw, R=R, t=t)
 
 
+# 10.12.2026 (TOR132 Fortsetzung, Kontrolle Tordurchfahrt kurz_20261210_004631: Foto zeigt die offene Durchfahrt mit Strassenbahn, das volle Lineal stimmte 8:3
+# fuer ZU - im dunklen Torweg fehlen Fotokanten, jede Laibungskante des offenen Modells zaehlt als 'zuviel_kante'): Finder-Arten, die eine im FOTO VORHANDENE
+# Struktur melden, die das Modell nicht erklaert. Fehlende Fotokanten (zuviel_*) sind im Schatten kein Gegenbeleg. Nutzer: tools/erfindung_tor.py (Beleg-Frage).
+POSITIV_ARTEN = ("fehlt_kante", "fehlt_bogen", "fehlt_umriss")
+
+
 def _finder_masken(cam, ray, mesh, hdirs, seg_dir, segnamen, breite):
     """FINDER-LINEAL (07.12., 2. Fassung): AF.foto_messen auf EIN Modell -> (Bild, Arbeitsrahmen, Treffer, Tiefe, Widerspruchsmaske aller Finder-Arten,
     R, t) oder (None, Grund). Grund: die 1. Fassung zaehlte rohe Canny-Kanten und jede Modellkante -> Textur, dunkle Durchfahrt, Palme/Strassenbahn
@@ -60,9 +66,12 @@ def _finder_masken(cam, ray, mesh, hdirs, seg_dir, segnamen, breite):
     if r is None: return None, grund
     _, info = r; H, W = info["H"], info["W"]
     bad = np.zeros((H, W), bool)
-    for m in info["erg"].values(): bad |= np.unpackbits(m)[:H * W].reshape(H, W).astype(bool)
+    pos = np.zeros((H, W), bool)                                          # 10.12.2026: nur POSITIVE Fotobelege (Fotostruktur, die das Modell nicht erklaert)
+    for k, m in info["erg"].items():
+        mk = np.unpackbits(m)[:H * W].reshape(H, W).astype(bool); bad |= mk
+        if k in POSITIV_ARTEN: pos |= mk
     dep = info["tiefe"].astype(np.float32); hit = np.isfinite(dep)
-    return dict(hit=hit, dep=np.where(hit, dep, np.nan), bad=bad, R=info["R"], t=info["t"], im=info["im"],
+    return dict(hit=hit, dep=np.where(hit, dep, np.nan), bad=bad, bad_positiv=pos, R=info["R"], t=info["t"], im=info["im"],
                 me=np.unpackbits(info["me"])[:H * W].reshape(H, W).astype(bool),
                 P0=dict(W=W, H=H, f=info["f"], cx=info["cx"], cy=info["cy"])), None
 

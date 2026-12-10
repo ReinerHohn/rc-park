@@ -77,6 +77,9 @@ class Wand:
         """Querschnitt (quer um u, hoch = z) von w0 bis w1 durch die Wand ziehen (w0 < 0 = in die Wand hinein)."""
         return M.extrude(querschnitt, w1 - w0).translate((0, 0, w0)).transform(self.matrix(u))
     def kasten(self, u0, u1, z0, z1, w0, w1): return M.hull_points([self.punkt(u, z, w) for u in (u0, u1) for z in (z0, z1) for w in (w0, w1)])
+    def ort(self, u0, u1, z0, z1, w0, w1):
+        """Raum von kasten(...) als Register-Prisma dict(xy, z) im Modellrahmen (gestalt_quelle.annahme, tools/erfindung_tor.py; 10.12.2026)."""
+        return dict(xy=[[round(float(c), 3) for c in self.punkt(u, 0.0, w)[:2]] for u, w in ((u0, w0), (u1, w0), (u1, w1), (u0, w1))], z=[round(float(z0), 3), round(float(z1), 3)])
     def huelle(self, pts): return M.hull_points([self.punkt(u, z, w) for u, z, w in pts])
     def scheibe(self, u, z, durchmesser, w0, w1, nseg=64): return M.cylinder(w1 - w0, durchmesser / 2, durchmesser / 2, nseg).translate((0, 0, w0)).transform(self.matrix(u)).translate((0, 0, z))
     def fenster(self, u0, u1, z0, z1, w, tiefe=0.12, teiler=(), kaempfer=None, b=0.07, rahmen=0.05, sprossen=(), b_sprosse=0.03):
@@ -2568,6 +2571,7 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
     import json, os
     if not os.path.exists(datei): return koerper, [], None
     belege = []; z_massiv = None; kp_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"); OJ_ = json.load(open(datei))
+    GQ._ANNAHME["oeffnungen_aus_json"] = []                                   # ANNAHME-Register je Bau neu (GQ.schreiben am Ende)
     # Gegenseiten mit EIGENER Durchfahrt zurueck auf diese Fassade (oeffnungen_bogen Fall a/b): deren Stirnbogen schneidet sie selbst
     eigen_ = {(fid_, x_.get("gegen")) for fid_, F_ in OJ_.items() if isinstance(F_, dict) for x_ in F_.get("oeffnungen", []) if x_.get("gebaut") and x_.get("durchfahrt")}
     for fid, F in OJ_.items():
@@ -2599,11 +2603,17 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                     wb_ = wb_n_
                 koerper = koerper - W.prisma(QS_, u=x["u"], w0=-wa_ - 0.01, w1=vor) - W.kasten(I_["u_links"], I_["u_rechts"], x.get("unten", 0.0) - 0.5, I_["decke"], -wb_, -wa_)
                 if not hinten_eigen_: koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=-wb_ + 0.01)
+                tief_ = wb_ if hinten_eigen_ else max(T_, wb_)
                 x = dict(x, annahmen=list(x.get("annahmen", [])) + [f"Innen: Kasten u {I_['u_links']:+.2f}..{I_['u_rechts']:+.2f} bis Decke {I_['decke']:.2f}, Bogen nur an den Stirnen "
                                                                       f"({I_['stirn_vorn']:.2f} / {I_['stirn_hinten']:.2f} m) - dichte Wolke; Stirnbogen hinten "
                                                                       + (f"von {x.get('gegen')} selbst" if hinten_eigen_ else "= dieser Bogen (ANNAHME, Gegenseite ohne eigene Durchfahrt)")])
             else:
-                koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=vor); I_ = None
+                koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=vor); I_ = None; tief_ = T_
+            an_ = [str(a_) for a_ in x.get("annahmen", []) if "ANNAHME" in str(a_)]
+            if an_:      # 10.12.2026 TOR132 Fortsetzung: Oeffnung (Tiefe/Querschnitt) aus ANNAHME -> Register art 'leer' (Gegenvariante: zu), Raum = lichter Querschnitt x Schnitttiefe
+                GQ.annahme(("Tordurchfahrt" if x.get("durchfahrt") else "Bogenoeffnung") + f" Fassade {fid} u {x['u']:+.2f}", "; ".join(an_)[:300],
+                           kaesten=[W.ort(x["u"] - 0.5 * x["breite"], x["u"] + 0.5 * x["breite"], x.get("unten", 0.0), x["scheitel"], -tief_, 0.0)], art="leer",
+                           volumen_m3=x["breite"] * (x["scheitel"] - x.get("unten", 0.0)) * tief_, schritt="oeffnungen_aus_json")
             koerper, fase_ = gewaende_fase(koerper, W, x, vor)                     # 06.12.2026 (Paket D, TOR82): Aussenkante in der Wandebene (aussenmass) ist offen, nicht Mauer
             if fase_: x = dict(x, annahmen=list(x.get("annahmen", [])) + [fase_])
             # 30.11.2026 (Blindpruefung Befund 15: Durchfahrt als Tonnengewoelbe, Fotos 113451/113459 zeigen flache Balkendecke): die TIEFENFORM einer Durchfahrt
@@ -2790,6 +2800,44 @@ def eckfeld_geschlossen(eck_beleg, n):
     None/fehlend/zu wenige Fotos -> offen (ungesehene Wand nie erfinden)."""
     if not isinstance(eck_beleg, (list, tuple)) or len(eck_beleg) != n: return [False] * n
     return [isinstance(v, (int, float)) and not isinstance(v, bool) and v >= GQ.MIN_FOTOS for v in eck_beleg]
+
+
+ECKBELEG_DATEI = "umgang_eckbeleg.json"   # Messstufe bauplan_umgang_eckbeleg (tools/umgang_eckbeleg.py), neben audit/umgang_auto.json
+ECKBELEG_LAGE_M = 0.05                    # B Ecken der Messung muessen auf diese Lage mit dem Bauplan uebereinstimmen (sonst Messung veraltet -> ignoriert, laut)
+
+
+def eck_beleg_lesen(datei, ecken):
+    """eck_beleg fuer umgang(): aus audit/umgang_eckbeleg.json (Messstufe, eigene Datei statt Anreicherung von umgang_auto.json - TOR103 verlorene
+    Anreicherung) nur, wenn deren Ecken mit dem Bauplan uebereinstimmen (<= ECKBELEG_LAGE_M); sonst umgang_auto.json 'eck_beleg' (alt). -> (Liste|None, Meldung)."""
+    import json, os
+    n = len(ecken); f = os.path.join(os.path.dirname(os.path.abspath(datei)), ECKBELEG_DATEI)
+    if os.path.exists(f):
+        try: M = json.load(open(f))
+        except Exception as e_: return None, "Eckbeleg-Messung %s nicht lesbar (%s) - Eckfelder offen" % (ECKBELEG_DATEI, type(e_).__name__)
+        eb, ek = M.get("eck_beleg"), M.get("ecken")
+        if not (isinstance(eb, list) and len(eb) == n and isinstance(ek, list) and len(ek) == n):
+            return None, "Eckbeleg-Messung ohne Urteil (%s) - Eckfelder offen" % str(M.get("grund") or "eck_beleg fehlt")[:120]
+        d = float(np.max(np.linalg.norm(np.asarray(ek, float)[:, :2] - np.asarray(ecken, float)[:, :2], axis=1)))
+        if d > ECKBELEG_LAGE_M: return None, "Eckbeleg-Messung VERALTET (Ecken %.2f m verschoben) - ignoriert, Eckfelder offen" % d
+        return eb, "Eckbeleg gemessen (%s, %s)" % (ECKBELEG_DATEI, os.path.basename(str(M.get("stl") or "?")))
+    J = json.load(open(datei)) if os.path.exists(datei) else {}
+    eb = J.get("eck_beleg")
+    return (eb if isinstance(eb, list) and len(eb) == n else None), ""
+
+
+def umgang_eck_messorte(P):
+    """Messorte je Ecke fuer die Eckbeleg-Stufe aus umgang_plan P: Eckpfeiler-Prisma (umgang_eckpfeiler) und Eckfeld-Prisma (umgang_eckfelder) im selben
+    Hoehenband wie das Register (Schwelle + 5 cm .. Laufgang-Oberkante - 5 cm). -> Liste dict(i, pfeiler, eckfeld) (Ecken mit Band < 0,2 m fehlen)."""
+    ecken, n = P["ecken"], len(P["ecken"]); z0, z1 = P["z0"], P["z1"]
+    je = lambda x, d=None: [(None if v is None else float(v)) for v in x] if isinstance(x, (list, tuple)) and len(x) == n else [None if (x if x is not None else d) is None else float(x if x is not None else d)] * n
+    ru = je(P["ri"]); ro = je(P["ro"], P["ri"]); dl = je(P["dk"]); tl = je(P["tiefe"])
+    zo = [max(z1 - ro[i], dl[i]) if dl[i] is not None else z1 - ro[i] for i in range(n)]
+    out = []
+    for i in range(n):
+        j = (i - 1) % n; zl, zh = z0 + max(ru[i], ru[j]) + 0.05, min(zo[i], zo[j]) - 0.05
+        if zh - zl < 0.2: continue
+        out.append(dict(i=i, pfeiler=umgang_eckpfeiler(ecken, tl, zl, zh)[i], eckfeld=umgang_eckfelder(ecken, tl, zl, zh)[i]))
+    return out
 
 
 def umgang_eckpfeiler(ecken, tiefe, z_lo, z_hi, d=None):
@@ -3005,15 +3053,14 @@ def umgang_sichtgerade(kanten, z_lo, z_hi):
     return best
 
 
-def umgang_aus_json(koerper, datei, tiefe=0.9):
-    """Offener Umgang aus der Kettenstufe 'bauplan' (tools/umgang_aus_fotos.py -> audit/umgang_auto.json: z0, z1, pfosten_je_seite, ecken). Baut nur bei gefunden=true.
-    Schwelle/Raehm hoechstens 1/5 der Zonenhoehe (ANNAHME Querschnitt), Ruecksprung 'tiefe' = ANNAHME, ausser traufband_kanten.json misst die Rueckwand (umgang_ruecksprung_aus_kanten, 06.12.2026 Paket A3). VOR aushoehlen aufrufen (die Hohlraumschale folgt dem Ruecksprung).
-    Liefert (koerper, belege)."""
+def umgang_plan(datei, tiefe=0.9):
+    """Geometrie-Plan des offenen Umgangs genau so, wie umgang_aus_json ihn baut (10.12.2026 TOR132 Fortsetzung: die Messstufe tools/umgang_eckbeleg.py
+    braucht dieselben Ecken/Tiefen/Hoehen, ohne zu bauen). -> dict(ok=True, J, z0, z1, p, pk, ri, ro, dk, tg, tiefe, ecken, wvs, t_quelle) oder dict(ok=False, belege=[...])."""
     import json, os
-    if not os.path.exists(datei): return koerper, []
+    if not os.path.exists(datei): return dict(ok=False, belege=[])
     J = json.load(open(datei))
     if not J.get("gefunden"):
-        return koerper, [dict(seite="wand", element="Laufgang unter der Traufe NICHT gebaut", quelle="bauteile.umgang_aus_json; " + os.path.basename(datei), hinweis=str(J.get("grund", ""))[:200])]
+        return dict(ok=False, belege=[dict(seite="wand", element="Laufgang unter der Traufe NICHT gebaut", quelle="bauteile.umgang_aus_json; " + os.path.basename(datei), hinweis=str(J.get("grund", ""))[:200])])
     z0, z1, p = float(J["z0"]), float(J["z1"]), int(J["pfosten_je_seite"])
     # Paket A 06.12.2026: Turm-Massliste (tools/turm_vektor.py) setzt den Wandkopf auf die Untersicht der Traufe, wenn die Umgang-Zeilenkante > 1 Stirn darunter liegt
     # (umgang_oben) - der offene Laufgang reicht dann bis unter die Traufe, sonst stuende zwischen z1 und Wandkopf eine volle Wand (statt vorher des Keils).
@@ -3028,7 +3075,7 @@ def umgang_aus_json(koerper, datei, tiefe=0.9):
         J.setdefault("annahmen", []).append("turm_massliste nicht lesbar (%s) - z1 aus umgang_auto.json" % type(e_).__name__)
     h = z1 - z0
     if h < 0.5 or p < 2 or len(J.get("ecken") or []) < 3:
-        return koerper, [dict(seite="wand", element="Laufgang unter der Traufe NICHT gebaut", quelle="bauteile.umgang_aus_json", hinweis="Zone %.2f m / %d Pfosten / Ecken ungueltig" % (h, p))]
+        return dict(ok=False, belege=[dict(seite="wand", element="Laufgang unter der Traufe NICHT gebaut", quelle="bauteile.umgang_aus_json", hinweis="Zone %.2f m / %d Pfosten / Ecken ungueltig" % (h, p))])
     ri = min(0.25, 0.2 * h)
     ecken, wvs = ecken_gesetzt(J["ecken"], os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"), z=(z0, z1))
     pk = J.get("pfosten_kanten"); pk = [int(x) for x in pk] if isinstance(pk, list) and len(pk) == len(ecken) and all(int(x) >= 2 for x in pk) else p   # je Kante (24.11.2026), alt: Mehrheit
@@ -3052,7 +3099,19 @@ def umgang_aus_json(koerper, datei, tiefe=0.9):
             else: t_quelle += " (" + "; ".join(nzr) + ")"
         except Exception as e_:
             t_quelle += " (Ruecksprung aus traufband_kanten nicht lesbar: %s)" % type(e_).__name__
-    eb = J.get("eck_beleg") if isinstance(J.get("eck_beleg"), list) and len(J.get("eck_beleg")) == len(ecken) else None   # Fotos je Ecke, die eine Schliessung zeigen (Messstufe)
+    return dict(ok=True, J=J, z0=z0, z1=z1, p=p, pk=pk, ri=ri, ro=ro, dk=dk, tg=tg, tiefe=tiefe, ecken=ecken, wvs=wvs, t_quelle=t_quelle)
+
+
+def umgang_aus_json(koerper, datei, tiefe=0.9):
+    """Offener Umgang aus der Kettenstufe 'bauplan' (tools/umgang_aus_fotos.py -> audit/umgang_auto.json: z0, z1, pfosten_je_seite, ecken). Baut nur bei gefunden=true.
+    Schwelle/Raehm hoechstens 1/5 der Zonenhoehe (ANNAHME Querschnitt), Ruecksprung 'tiefe' = ANNAHME, ausser traufband_kanten.json misst die Rueckwand (umgang_ruecksprung_aus_kanten, 06.12.2026 Paket A3). VOR aushoehlen aufrufen (die Hohlraumschale folgt dem Ruecksprung).
+    Liefert (koerper, belege)."""
+    import os
+    P_ = umgang_plan(datei, tiefe)
+    if not P_["ok"]: return koerper, P_["belege"]
+    J, z0, z1, p, pk, ri, ro, dk, tg, tiefe, ecken, wvs, t_quelle = (P_[k] for k in ("J", "z0", "z1", "p", "pk", "ri", "ro", "dk", "tg", "tiefe", "ecken", "wvs", "t_quelle"))
+    eb, eb_z = eck_beleg_lesen(datei, ecken)                                                   # Fotos je Ecke, die eine Schliessung zeigen (Messstufe umgang_eckbeleg)
+    if eb_z: t_quelle += "; " + eb_z
     zu = eckfeld_geschlossen(eb, len(ecken))
     t_quelle += "; Eckfelder: " + ", ".join("Ecke %d %s" % (i, ("geschlossen (%d Fotos Beleg)" % eb[i]) if zu[i] else ("offen (Schliessung %s Fotos < %d)" % (eb[i] if eb else "ohne", GQ.MIN_FOTOS)))
                                             for i in range(len(ecken)))

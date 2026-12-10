@@ -740,6 +740,9 @@ def ecke_gesetzt(Fa, K, fassaden, korrekturen_json=None, max_abstand=0.6, max_co
     return float(u_e), Nb.get("id"), wv
 
 
+REGISTER_SCHRITT = "ortsteine"   # Schritt im ANNAHME-Register (audit/annahme_register.json)
+
+
 def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, korrekturen_json=None):
     """Bloecke aus ortsteine_erkennen() an den Koerper. Je Stein: Putzflaeche daneben per Strahl (bauteile._oberflaeche_w), Block von dort -einbinden bis +Vorsprung,
     u von der Kante (um den Vorsprung um die Ecke) bis Steinbreite; Teilsteine (Stossfugen) mit Druckmass-Fuge. Kanten mit durchgefallenem Tor werden nicht gebaut.
@@ -748,6 +751,8 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
     Liefert (koerper, belege)."""
     sys.path.insert(0, HIER)
     from bauteile import Wand, _oberflaeche_w
+    import gestalt_quelle as GQ
+    GQ._ANNAHME[REGISTER_SCHRITT] = []                                    # 10.12.2026 TOR132 Fortsetzung: ANNAHME-Register je Bau neu (tools/erfindung_tor.py)
     belege = []; v_min = druck_m(0.5); fuge = druck_m(1.0)
     fam = [K["vorsprung_m"] for Fa in J.get("fassaden", []) for K in (Fa.get("kanten") or []) if K.get("vorsprung_m") is not None and (K.get("tor") or {}).get("bestanden", True)]
     v_fam = float(np.median(fam)) if len(fam) >= FAMILIE_MIN else None   # 30.11.2026 (Befund 5): ungemessene Kante = Formfamilie der gemessenen Kanten desselben Baus statt Druckmass
@@ -767,7 +772,7 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
             vor = max(K["vorsprung_m"], v_min) if gemessen else max(v_fam if v_fam is not None else v_min, v_min)
             pk = [(u_s + r_ * (s["b"] + probe_ab), 0.5 * (s["z0"] + s["z1"])) for s in st]
             ws = _oberflaeche_w(koerper, W, pk)
-            gebaut = []; teile = None; n_teil = 0
+            gebaut = []; teile = None; n_teil = 0; orte = []
             for q, (s, w_s) in enumerate(zip(st, ws)):
                 if w_s is None: continue
                 z0_, z1_ = s["z0"], s["z1"]
@@ -786,9 +791,14 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
                     if t < m_ - 1: ub -= fuge / 2
                     if ub - ua < druck_m(1.0): continue
                     k_ = W.kasten(ua, ub, z0_, z1_, w_s - einbinden, w_s + vor); teile = k_ if teile is None else teile + k_; n_teil += 1
+                    orte.append((W.ort(ua, ub, z0_, z1_, w_s, w_s + vor), (ub - ua) * (z1_ - z0_)))      # Vorsprung-Schicht vor der Putzflaeche
                 gebaut.append(dict(z0=round(z0_, 2), z1=round(z1_, 2), b=s["b"], teile=m_, w=round(w_s, 3), u_ecke=round(u_ks, 3)))
             if teile is None: continue
             koerper = koerper + teile
+            if not gemessen:                                                  # Vorsprung = ANNAHME (Formfamilie/Druckmass): Material vor der Putzflaeche ohne eigenes Fotomass
+                GQ.annahme(f"Ortsteine Fassade {Fa['id']} am Wand{K['ende']} z {K['z0']:.1f}-{K['z1']:.1f}", f"Vorsprung {vor:.3f} m = " + ("Formfamilie" if v_fam is not None else "Druckmass")
+                           + " (ANNAHME, kein Sweep-Mass dieser Kante)", kaesten=[o_ for o_, _ in orte], art="voll", flaeche_m2=sum(a_ for _, a_ in orte),
+                           volumen_m3=vor * sum(a_ for _, a_ in orte), schritt=REGISTER_SCHRITT)
             belege.append(dict(seite="wand", element=f"Ortsteine/Eckverzahnung Fassade {Fa['id']} am Wand{K['ende']}: {len(gebaut)} Lagen ({n_teil} Steine), z {K['z0']:.1f}..{K['z1']:.1f}, lang {K['lang_m']:.2f} / kurz {K['kurz_m']:.2f} m, Zahnung {K['zahnung']:.2f}",
                                quelle=f"tools/ortsteine.py: Stein/Putz (Farbe) im feinen Wandbild (Mosaik aus {Fa.get('mosaik_fotos')} ausgerichteten Fotos"
                                       + (", Luecken aus ausgerichteten Einzelfotos ergaenzt" if K.get("aus_ergaenzung") else "") + f"), Formfamilie in {fm} von {Fa.get('fotos')} Einzelfotos bestaetigt, "
@@ -825,7 +835,11 @@ def ortsteine_anbauen(koerper, objekt_json):
         except Exception as e:
             print(f"    ortsteine: FEHLER {type(e).__name__}: {str(e)[:160]}", flush=True)
             return koerper, [dict(seite="wand", rolle="nicht_gebaut", element="Ortsteine NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"{type(e).__name__}: {str(e)[:160]}")]
-    return ortsteine_bauen(koerper, J, korrekturen_json=os.path.join(od, "audit", "schleife_korrekturen.json"))
+    koerper, belege = ortsteine_bauen(koerper, J, korrekturen_json=os.path.join(od, "audit", "schleife_korrekturen.json"))
+    if os.path.isdir(os.path.join(od, "audit")):                         # ANNAHME-Register nur im Objekt-Audit (Tests mit losen Dateien: kein Rest)
+        try: __import__("gestalt_quelle").schreiben(od, REGISTER_SCHRITT)
+        except Exception as e_: print(f"    ortsteine: ANNAHME-Register nicht geschrieben ({type(e_).__name__})", flush=True)
+    return koerper, belege
 
 
 def main():

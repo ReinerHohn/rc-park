@@ -4544,6 +4544,12 @@
    "wert": 0.3,
    "beleg": "= Tiefe der Umgang-Pfosten in bauteile.umgang (Kasten w -0,3..vor, Querschnitt ANNAHME seit 16.11.); Fotos von aussen sehen an der Ecke nur die Frontschicht",
    "wirkung": "Eckpfeiler einer MIT Fotobeleg geschlossenen Umgang-Ecke ist 0,3 m tief; der Gang dahinter bleibt offen (TOR132 Nachbesserung)"
+  },
+  "tools/bauteile.py:ECKBELEG_LAGE_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Lagegleichheit Messung/Bauplan: Ecken aus ecken_gesetzt (Wandversatz 1-cm-Stufen) - 5 cm deutlich unter der Pfeilertiefe 0,3 m, ueber Rundungsrauschen",
+   "wirkung": "audit/umgang_eckbeleg.json gilt nur, wenn ihre Ecken auf 5 cm zum Bauplan passen; sonst veraltet -> ignoriert, Eckfelder offen (laut)"
   }
  },
  "weitere": [
