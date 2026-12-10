@@ -1,0 +1,247 @@
+{
+ "quelle": "/media/oem/rcdaten/tmp/tor132_ecken/tor_nachher/erfindung_tor.json (Eckfelder offen, Stand kurz_20261209_213122 + TOR132-Nachbesserung, art leer)",
+ "eintraege": [
+  {
+   "element": "Umgang Eckfeld Ecke 0 (-x/-y)",
+   "art": "leer",
+   "urteil": "rot",
+   "grund": "unentschieden: 0 Fotos dafuer, 2 dagegen von 10 sehenden (Beleg braucht >= 3 und 67%)",
+   "fotos": [
+    {
+     "nr": "online2_orig__od_04",
+     "fuer_m": 0.452,
+     "gegen_m": 0.447
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153847_usb0",
+     "fuer_m": 0.312,
+     "gegen_m": 0.393
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153836_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.358
+    },
+    {
+     "nr": "eigen__IMG_20261106_113031",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113017",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113029",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113015",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.42
+    }
+   ]
+  },
+  {
+   "element": "Umgang Eckfeld Ecke 1 (-y/+x)",
+   "art": "leer",
+   "urteil": "rot",
+   "grund": "gegen: 4 Fotos sprechen fuer die Gegenvariante, 0 dafuer",
+   "fotos": [
+    {
+     "nr": "eigen__eigen__IMG_20261123_153913_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153847_usb0",
+     "fuer_m": 0.179,
+     "gegen_m": 0.5
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153836_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113017",
+     "fuer_m": 0.962,
+     "gegen_m": 0.854
+    },
+    {
+     "nr": "eigen__IMG_20261106_113019",
+     "fuer_m": 0.273,
+     "gegen_m": 2.062
+    },
+    {
+     "nr": "eigen__IMG_20261106_113029",
+     "fuer_m": 0.0,
+     "gegen_m": 2.604
+    },
+    {
+     "nr": "eigen__IMG_20261106_113015",
+     "fuer_m": 0.0,
+     "gegen_m": 0.351
+    },
+    {
+     "nr": "eigen__IMG_20261106_113441",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Eckfeld Ecke 2 (+x/+y)",
+   "art": "leer",
+   "urteil": "rot",
+   "grund": "unentschieden: 1 Fotos dafuer, 2 dagegen von 12 sehenden (Beleg braucht >= 3 und 67%)",
+   "fotos": [
+    {
+     "nr": "eigen__IMG_20261106_113017",
+     "fuer_m": 0.034,
+     "gegen_m": 0.308
+    },
+    {
+     "nr": "eigen__IMG_20261106_113019",
+     "fuer_m": 0.0,
+     "gegen_m": 0.342
+    },
+    {
+     "nr": "eigen__IMG_20261106_113029",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113015",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.12,
+     "gegen_m": 0.241
+    },
+    {
+     "nr": "eigen__IMG_20261106_114011",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.12,
+     "gegen_m": 0.201
+    },
+    {
+     "nr": "eigen__IMG_20261106_114037",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114003",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153419_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114010",
+     "fuer_m": 0.378,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.083,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Eckfeld Ecke 3 (+y/-x)",
+   "art": "leer",
+   "urteil": "rot",
+   "grund": "gegen: 3 Fotos sprechen fuer die Gegenvariante, 0 dafuer",
+   "fotos": [
+    {
+     "nr": "commons_orig2__054",
+     "fuer_m": 0.0,
+     "gegen_m": 0.534
+    },
+    {
+     "nr": "eigen__IMG_20261106_113031",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113017",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113019",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113029",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113015",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.637
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.037,
+     "gegen_m": 0.637
+    },
+    {
+     "nr": "eigen__IMG_20261106_114037",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114003",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153419_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.07
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.174,
+     "gegen_m": 0.0
+    }
+   ]
+  }
+ ]
+}

@@ -215,10 +215,38 @@ eck = a3 + 0.25 * d3 - 0.8 * n3                          # im Eckfeld: 0,8 m hin
 mitte = a3 + 5.0 * d3 - 0.8 * n3                         # Laufgang Sued Mitte
 p_eck, p_mitte = (*eck, 37.0), (*mitte, 37.0)
 if voll(alt, p_eck): fehler.append("I Ausgangslage: alter Weg sollte das Eckfeld ausschneiden")
-if not voll(neu, p_eck): fehler.append("I Eckfeld Nordwest trotz ungemessener Nordtiefe ausgeschnitten")
+# I-NEU (TOR132 Nachbesserung, Nutzer 09.12. 23:18 Viewer kurz_20261209_213122: "an den Ecken steht jetzt Wand, es ist aber ein begehbarer Gang"):
+#   die Stufe-3-Mauer war selbst erfunden. Soll: Eckfeld OFFEN ohne Fotobeleg (auch wenn eine Nachbarwand ihre Tiefe nicht misst), geschlossen NUR mit
+#   eck_beleg >= GQ.MIN_FOTOS; Nullkontrolle: ohne Beleg ist der Koerper volumengleich zum alten Weg (Waende mit belegten Kanten unveraendert).
+if voll(neu, p_eck): fehler.append("I Eckfeld Nordwest ohne Fotobeleg geschlossen (erfundene Mauer, TOR132 Nachbesserung)")
+if abs(neu.volume() - alt.volume()) > 1e-6: fehler.append(f"I Nullkontrolle: ohne Eckbeleg Volumen {neu.volume():.4f} != alter Weg {alt.volume():.4f}")
 if voll(neu, p_mitte) or voll(alt, p_mitte): fehler.append("I Nullkontrolle: Laufgang Sued Mitte muss offen bleiben")
 alle = BT.umgang(roh, ECKEN, 36.0, 37.62, tiefe=tl_i, decke=dl_i, riegel=0.27, riegel_oben=0.0, tiefe_gemessen=[True] * 4)
 if voll(alle, p_eck): fehler.append("I alle Waende gemessen: Eckfeld muss offen bleiben (alter Weg)")
+try:
+    zu3 = BT.umgang(roh, ECKEN, 36.0, 37.62, tiefe=tl_i, decke=dl_i, riegel=0.27, riegel_oben=0.0, tiefe_gemessen=tg_, eck_beleg=[0, 0, 0, BT.GQ.MIN_FOTOS])
+    zu2 = BT.umgang(roh, ECKEN, 36.0, 37.62, tiefe=tl_i, decke=dl_i, riegel=0.27, riegel_oben=0.0, tiefe_gemessen=tg_, eck_beleg=[0, 0, 0, BT.GQ.MIN_FOTOS - 1])
+    pfl = a3 + 0.5 * d3 - 0.15 * n3; p_pf = (*pfl, 37.0)  # Frontschicht der Ecke (0,15 m hinter der Front, neben dem Eckpfosten)
+    if not voll(zu3, p_pf): fehler.append("I Eckfeld mit Fotobeleg (>= MIN_FOTOS): Eckpfeiler in der Frontschicht muss stehen")
+    p_gang = (*(a3 + 0.45 * d3 - 0.8 * n3), 37.0)          # hinter BEIDEN Pfeilerschichten (0,3), in beiden Laufgaengen (0,55 / 1,14)
+    if voll(zu3, p_gang): fehler.append("I Eckfeld mit Fotobeleg: Gang HINTER dem Eckpfeiler muss begehbar bleiben (von aussen ungesehen)")
+    if voll(zu2, p_eck) or voll(zu2, p_pf): fehler.append("I Guard: Eckfeld mit < MIN_FOTOS Fotos Beleg geschlossen")
+    if voll(neu, p_pf): fehler.append("I ohne Beleg: Frontschicht der Ecke muss offen sein")
+    if voll(zu3, p_mitte): fehler.append("I Nullkontrolle: Eckbeleg darf den Laufgang Mitte nicht schliessen")
+    # Register: offene Ecken aus ANNAHME-Tiefe und Waende ohne eigene Rueckwand stehen mit Prisma im ANNAHME-Register (Tor tools/erfindung_tor.py)
+    reg_ = BT.umgang_annahmen_registrieren(ECKEN, tl_i, 36.0, 37.62, 0.27, 0.0, dl_i, tg_, None, schritt="test_I")
+    ecken_r = sorted(e["element"].split()[3] for e in reg_ if "Eckfeld" in e["element"]); waende_r = sorted(e["element"].split()[-1] for e in reg_ if "Laufgang" in e["element"])
+    if ecken_r != ["0", "1", "2", "3"] or waende_r != ["+y", "-y"]: fehler.append(f"I Register: Ecken {ecken_r} (Soll 0-3), Waende {waende_r} (Soll +y/-y)")
+    if any(not e["kaesten"] or len(e["kaesten"][0]["xy"]) < 4 for e in reg_): fehler.append("I Register: Eintrag ohne Prisma")
+    if any(e["art"] != "mass" for e in reg_): fehler.append("I Register: offene Eckfelder/ANNAHME-Tiefen sind Mass-ANNAHMEN (art mass), kein erfundenes Material")
+    pr = BT.umgang_eckfelder(ECKEN, tl_i, 36.3, 37.5)[3]
+    def _innen(poly, q):                                  # Strahltest (ohne shapely/matplotlib im Generator-venv)
+        c_ = False; P_ = np.asarray(poly, float)
+        for a_, b_ in zip(P_, np.roll(P_, -1, 0)):
+            if (a_[1] > q[1]) != (b_[1] > q[1]) and q[0] < a_[0] + (q[1] - a_[1]) * (b_[0] - a_[0]) / (b_[1] - a_[1]): c_ = not c_
+        return c_
+    if not _innen(pr["xy"], eck[:2]): fehler.append("I Eckfeld-Prisma Ecke 3 enthaelt den Eckpunkt-Probe nicht")
+except TypeError as e_: fehler.append(f"I eck_beleg fehlt in bauteile.umgang ({e_})")
 
 if fehler: print("FEHLER traufband_phasen:", "; ".join(fehler)); sys.exit(1)
 print("OK traufband_phasen (TOR132): Kanten ueber %d Rasterphasen vereint; echter Lauf -x Rueckwand %.2f/%.2f statt Phantom 0,66/37,39, phasen-invariant; +x/-y unveraendert; "

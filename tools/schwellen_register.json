@@ -4327,7 +4327,7 @@
   "tools/kette_urteil.py:WACHS_FAKTOR": {
    "klasse": "B",
    "wert": 1.5,
-   "beleg": "ANNAHME 08.12. (Docstring kette_urteil): Rauschband der Regionslaenge ungemessen; TOR131 110 -> 67 m = 0,61 liegt darunter, A->B 107 -> 119 m = gleich; sollte aus Wiederholungslaeufen folgen",
+   "beleg": "GEMESSEN 10.12. M1b (Wert unveraendert): Rauschband der ORT-Summe im Nullpaar (gleiche Finder-Masken, 9 Gitterversaetze, je Lauf 72 Paare; 065409/040357/004631/073400, 4010 Orte >= MELDE_M; /media/oem/rcdaten/tmp/m1b/ort_rauschband.py): Verhaeltnis max/min Median 1,08, 95 % 1,42, 99 % 2,78 -> 1,5 liegt knapp ueber dem 95-%-Quantil, 3,5 % der Orte kippen im Nullpaar (Grenze, Doku foto-tore.md 10.12. M1b). Vorher ANNAHME 08.12.; TOR131 110 -> 67 m = 0,61 liegt darunter, A->B 107 -> 119 m = gleich",
    "wirkung": "nur Urteil NEU/BESSER im Kurzketten-Bericht, keine Gestalt"
   },
   "tools/kette_urteil.py:PAAR_M": {
@@ -4533,6 +4533,54 @@
    "beleg": "Kette bucht 2500 MiB, Tests <= 800 MiB (gemessene Peaks 198-384 MiB je Test), Summengrenze 7000 MiB von 8188 MiB",
    "wirkung": "nur Geraetewahl der Schnelltests (cuda oder cpu), keine Gestalt"
   },
+  "tools/uhren_wandbild.py:UHR_MITTE_BLICK_GRAD": {
+   "klasse": "B",
+   "wert": 60.0,
+   "beleg": "09.12.2026 G3 Uhr-Mitte aus Rohfotos: Blick hoechstens 60 Grad schraeg auf die Wand = Ellipse >= halb so breit wie hoch (cos 60 = 0,5, wie fotowahl SICHT_MIN 0,5 Mehrheit); Schwabentor 213122: f00 40 Fotos (31 mit Stuetze >= 0,5, 20 Standpunkte), f01 40 (33, 25)",
+   "wirkung": "nur Fotoauswahl fuer die Uhr-Mitte (Lage u/z); zu wenige Fotos -> Wandbild bleibt, ROT UHR-MITTE"
+  },
+  "tools/uhren_wandbild.py:UHR_MITTE_FOTOS_MAX": {
+   "klasse": "A",
+   "wert": 40,
+   "beleg": "09.12.2026 G3: Rechenbegrenzung (grosste Scheibe zuerst); 40 Fotos ~15 s je Uhr auf der CPU; Ergebnis Schwabentor mit 40 Fotos z-Streuung je Foto 0,04-0,09 m, Fotohaelften z f00 32,39/32,37, f01 31,89/31,93 (u f00 bis 0,24 auseinander -> SE 0,12)",
+   "wirkung": "Laufzeit der Stufe bauplan_uhren"
+  },
+  "tools/uhren_wandbild.py:UHR_MITTE_SCHRITT_M": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "09.12.2026 G3: Feinraster 1 cm = Raster des feinen Wandbilds (fassade_fein zelle 0,01); grob 5 cm / Tiefe 10 cm (Rechengroesse)",
+   "wirkung": "Aufloesung der Uhr-Mitte (u, z, w)"
+  },
+  "tools/erfindung_tor.py:STIMME_M": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "= aenderung_foto_tor.STIMME_M = abweichungsfinder.TOL_M (Kantentoleranz des Finder-Lineals, Register dort); gleiche Abstimmung wie Aenderungs-/Bestenlisten-Tor, kein eigener Wert",
+   "wirkung": "ein Foto stimmt fuer/gegen die gebaute ANNAHME-Variante erst ab 0,2 m Laengendifferenz im Prisma; keine Wirkung auf die Gestalt (Tor)"
+  },
+  "tools/erfindung_tor.py:RAND_M": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "= abweichungsfinder.BUENDEL_M (Voxelkante des Finders, 3D-Identitaetsradius): Kanten an der Prismenflaeche liegen im selben Voxel wie die Flaeche",
+   "wirkung": "Zaehlraum = ANNAHME-Prisma + 0,4 m; keine Wirkung auf die Gestalt (Tor)"
+  },
+  "tools/bauteile.py:UMGANG_PFEILER_W": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "= Tiefe der Umgang-Pfosten in bauteile.umgang (Kasten w -0,3..vor, Querschnitt ANNAHME seit 16.11.); Fotos von aussen sehen an der Ecke nur die Frontschicht",
+   "wirkung": "Eckpfeiler einer MIT Fotobeleg geschlossenen Umgang-Ecke ist 0,3 m tief; der Gang dahinter bleibt offen (TOR132 Nachbesserung)"
+  },
+  "tools/bauteile.py:ECKBELEG_LAGE_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Lagegleichheit Messung/Bauplan: Ecken aus ecken_gesetzt (Wandversatz 1-cm-Stufen) - 5 cm deutlich unter der Pfeilertiefe 0,3 m, ueber Rundungsrauschen",
+   "wirkung": "audit/umgang_eckbeleg.json gilt nur, wenn ihre Ecken auf 5 cm zum Bauplan passen; sonst veraltet -> ignoriert, Eckfelder offen (laut)"
+  },
+  "tools/bauteile.py:KNEIF_R_MAX_FAKTOR": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "abgeleitet 10.12.2026 (Kasten Nordkonsole kurz_20261210_004631): Kneif-Klotz ist Netzreparatur, keine Gestalt; Start r 0,25 mm (stl_schreiben) -> hoechstens 1 mm halbe Kante = 2 mm Druck (~17 cm echt), unter Bauteilgroesse. Ohne Grenze wuchs er auf 7,6 mm (0,66 m echt) und setzte einen Kasten ohne Fotobeleg. Datei-Spur: mit Grenze 4 x r verschwindet der Kasten, 4-8 Kneifkanten bleiben offen und werden gemeldet",
+   "wirkung": "Gestalt-Schutz im Netzabschluss (stl_schreiben, aushoehlen, Druckteile): groessere Kloetze werden weggelassen und als 'kneifkanten Obergrenze ... weggelassen (offen)' gemeldet; RCPARK_KNEIF_R_MAX ueberschreibt"
+  },
   "tools/rueckschritt_bilder.py:ABSTAND_M": {
    "klasse": "B",
    "wert": 14.0,
@@ -4553,6 +4601,12 @@
    ],
    "beleg": "Turmmitte im Modellrahmen aus Grundriss-Boundingbox x -8,9..5,1 / y 9..25; nur Blickrichtung der Bildkamera",
    "wirkung": "nur Ansicht fuer den Menschen, keine Gestalt"
+  },
+  "tools/aenderung_foto_tor.py:ASH_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "10.12. M1 (gemittelte verschobene Gitter): Feinzelle im Urteil, wenn ihr Voxel in mehr als der Haelfte der ASH_TEILUNG^3 Gitter so urteilt (Mehrheitsentscheid, symmetrisch fuer schlechter/besser); Nullbeweis test_gitter_ursprung + test_nullpaar_waechter (ganze Feinzellen bitgleich, beliebiger Versatz gleiche rote Orte). Nachgetragen M1b 10.12.",
+   "wirkung": "nur Bestenliste-Regionen (Urteil RUECKSCHRITT/Meldung), keine Gestalt"
   }
  },
  "weitere": [

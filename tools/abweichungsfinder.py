@@ -998,7 +998,14 @@ def nachbar_maske(cam, P0, hit, depth, zvoll):
     return cv2.dilate(vd.astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8)).astype(bool)
 
 
-def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
+KAM_EIGEN = "eigen"    # foto_messen(kam_px_fest=KAM_EIGEN): Kamerarauschen am eigenen Modellumriss messen (ungepaart, Standard)
+
+
+def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite, kam_px_fest=KAM_EIGEN):
+    """kam_px_fest (10.12.2026, Planschritt S2, Kurzketten 030824 -> 040357: kam_px von commons_orig2__054 3,0 -> 2,8 px nur durch die Haube, zuviel_umriss
+    an der Westecke 250 -> 306 px bei gleicher Geometrie): GEPAARTE Vergleiche messen alle Staende mit DEMSELBEN Kamerarauschen (float, oder None = Rueckfall
+    1,5 px wie ohne Himmelsumriss) - sonst koppelt die Toleranz je Foto entfernte Stellen an jede Umrissaenderung. Standard KAM_EIGEN = ungepaart wie bisher.
+    Gemessenes eigenes Rauschen steht immer in info['kam_px_eigen'], das benutzte in info['kam_px']."""
     im, P0 = foto_arbeit(cam, breite)
     if im is None: return None, "Foto nicht lesbar"
     W, H = P0["W"], P0["H"]; f = P0["f"]
@@ -1062,7 +1069,9 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         dt_fs = cv2.distanceTransform((~fs).astype(np.uint8), cv2.DIST_L2, 5)
         au = ms & cv2.dilate((sky & ~hit).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool) & ~rand
         if au.sum() > 200: kam_px = float(np.median(dt_fs[au]))
-    tol_px = np.maximum(TOL_M / np.maximum(mpp, 1e-4), KAM_FAKTOR * (kam_px if kam_px is not None else 1.5)).astype(np.float32)
+    kam_px_eigen = kam_px
+    if not (isinstance(kam_px_fest, str) and kam_px_fest == KAM_EIGEN): kam_px = None if kam_px_fest is None else float(kam_px_fest)   # gepaart: Lineal der Referenz
+    tol_px =np.maximum(TOL_M / np.maximum(mpp, 1e-4), KAM_FAKTOR * (kam_px if kam_px is not None else 1.5)).astype(np.float32)
     tol_px = np.minimum(tol_px, 0.05 * max(W, H))
     lpx = (MIN_LINIE_M / np.maximum(mpp, 1e-4)).astype(np.float32)
     erg = {a: np.zeros((H, W), bool) for a in arten()}; wert = np.zeros((H, W), np.float32); werte = {}
@@ -1191,7 +1200,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     F = []
     for a in arten(): F += flecken(erg[a], werte.get(a, wert), P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd, nrm=nrm,
                                    teil_schwere=tn if a in ARTEN_NACHBAR else None)
-    info = dict(nr=cam["nr"], W=W, H=H, f=f, cx=P0["cx"], cy=P0["cy"], R=R, t=t, C=C, kam_px=kam_px, kam_m=kam_m, fremd_anteil=fremd_anteil, tol_med_px=float(np.median(tol_px[hit])),
+    info = dict(nr=cam["nr"], W=W, H=H, f=f, cx=P0["cx"], cy=P0["cy"], R=R, t=t, C=C, kam_px=kam_px, kam_px_eigen=kam_px_eigen, kam_m=kam_m, fremd_anteil=fremd_anteil, tol_med_px=float(np.median(tol_px[hit])),
                 tiefe=np.where(hit, depth, np.inf).astype(np.float16), stoer=stoer, sky=sky,
                 im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in arten()},
                 n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd, fu_roh=fu_roh, fu_fremd=fu_fremd, himmel_veto=veto_px)
