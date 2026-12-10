@@ -125,5 +125,6 @@
  "int-integration-1209k": "gemergt: enthaelt nur den Schnelltest-Zweig worktree-agent-a2cce273a98633ca4, der in main liegt (Kurzkette kurz_20261209_181526 = 853 m wie Bestand), 09.12.",
  "int-integration-1209l": "gemergt: enthaelt nur den TOR132-Zweig worktree-agent-abd56c54ac8fad16d (Stufe 2, b9e11e58c Stufe 3 ersetzt ihn), in main; Kurzkette 163803 war Zwischenstand (Nord 49 m), 195446 der Endstand (714 m), 09.12.",
  "worktree-agent-a3e5070c3793edefd": "zurueckgestellt 09.12.: G6/TOR78 Klasse A (Netz-Basisrelief nur mit Fotobeleg, Commits 6b5657081, 9278db5b6, Test gruen) braucht eine Kurzkette mit Rueckprojektions-Tor; wird in die Sammel-Kurzkette nach s (mit West-f03 und Ortsteil-Zonen) integriert, nicht verworfen",
- "int-integration-1209n": "aufgegangen: Inhalt (G6/TOR78 Klasse A, a3e5070c3793edefd, plus aaff8c5f2a2da34ef) steckt in int-integration-1210a, laeuft als Kurzkette kurz-int1210a (10.12.)"
+ "int-integration-1209n": "aufgegangen: Inhalt (G6/TOR78 Klasse A, a3e5070c3793edefd, plus aaff8c5f2a2da34ef) steckt in int-integration-1210a, laeuft als Kurzkette kurz-int1210a (10.12.)",
+ "int-integration-1209o": "aufgegangen: nur Merge des TOR132-Zweigs abd56c54ac8fad16d (Stufe 2), der samt Stufe 3 in main liegt; git cherry main: 0 Commits fehlen, 10.12."
 }
