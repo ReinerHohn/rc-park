@@ -57,3 +57,9 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 ## Vorsicht
 - Haupt-Checkout /home/oem/git/rc-park ist 21 Commits hinter origin/main und hat ~4200 uncommittete Dateien (u. a. `tools/befunde_status.json`, vom Nutzer/Läufen); `git pull` dort kollidiert → Merges NUR in sauberen Worktrees (z. B. /media/oem/rcdaten/rc-park_wt/eck-1210) und `git push origin HEAD:main`. Diese Übergabe-Datei steht im Haupt-Checkout lokal UND wird über einen sauberen Worktree gepusht; bei Pull-Konflikt lokale Fassung verwerfen.
 - Nichts löschen ohne ausdrückliches „Ja" (außer saubere gesicherte Worktrees); `befunde_status.json` nicht anfassen.
+
+## Nachtrag 21:15 (Drift-Agent a3e109594ed8c2412 hat berichtet, Zweig gepusht)
+- Ursache der 6 „neu schlechter“ bei bitgleicher STL: Messgerät gewechselt (Kamerapool 452→952, `kameras` 161→231, Regionslänge 688→1689 m), Urteil verglich ungepaart. Nullpaar belegt: Messlatte je Gerät stabil.
+- Fix auf Zweig `worktree-agent-a3e109594ed8c2412` (Commits 6fada882b, 8622db8e3, gepusht, NICHT in main): `messgeraet_kennung` in bestenliste_tor.py, `messgeraet_paar` in kette_urteil.py → Ampel UNVERGLEICHBAR statt NEU/BESSER; neuer Test test_urteil_messgeraet_gepaart (vorher 10 rot, jetzt 0), MM77 in methodenmaengel.json. Schnelltest auf dem Zweig: 3 Fehler (Befund-Status, Doku-Worktrees, test_abweichung_zuordnung), keiner aus dem Fix. Alt/neu auf 200352 vs 153506: „neu schlechter 6“ → „0, MESSGERAET GEWECHSELT, 6 Regionen nicht vergleichbar“.
+- NÄCHSTER SCHRITT 1 (statt Nr. 3 oben): diesen Zweig per `3d-agent-abnahme` prüfen und in sauberem Worktree nach main mergen (Hinweis: MM77 könnte mit einer anderen MM77-Nummer im Brunnen-Zweig kollidieren, `tools/methodenmaengel.json` prüfen). Übergangslücke: Bezug auf neuen Pool neu setzen (wie M1d) NICHT gemacht.
+- Damit gilt für die Brunnen-Frage wieder: Messlatte ist verlässlich, ein Pilot (Nachtdreh) wäre bewertbar.
