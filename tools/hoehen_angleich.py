@@ -346,8 +346,18 @@ def kreise_aus_elementen(elemente):
 
 def kreis_rest(J, kreis, n_r=6, n_w=24):
     """Ungleiche Verschiebung eines Kreises unter der Abbildung J: Punkte auf Ringen 0..r in der Kreisebene (Mitte + a t + b z, t waagerecht in der Wand);
-    Rest = max |dz - Median(dz)| (gleichmaessiges Heben verformt nicht)."""
-    c = np.asarray(kreis["mitte"], float); nv = np.asarray(kreis["n"], float)[:2]; r = float(kreis["r"]); tv = np.array([-nv[1], nv[0]]) / max(1e-9, float(np.linalg.norm(nv)))
+    Rest = max |dz - Median(dz)| (gleichmaessiges Heben verformt nicht).
+    10.12.2026 (Treppenturm-Haubenfuss schief, Kurzkette 030824): n mit 3 Komponenten und |n_z| > 0,5 = WAAGERECHTER Kreis eines Drehkoerpers (Achse senkrecht,
+    mitte z .. z1 = Hoehenbereich): Ringe in mehreren Hoehen, Rest je Hoehe gegen den Median DIESER Hoehe (Heben/Strecken laengs der Achse verformt nicht)."""
+    c = np.asarray(kreis["mitte"], float); r = float(kreis["r"]); n3 = np.asarray(kreis["n"], float)
+    if len(n3) >= 3 and abs(float(n3[2])) > 0.5:
+        z0_ = float(c[2]); z1_ = float(kreis.get("z1", z0_)); rest_ = 0.0
+        for zh in np.linspace(z0_, z1_, max(2, int(np.ceil(abs(z1_ - z0_) / 0.25)) + 1)):
+            w = np.linspace(0.0, 2 * np.pi, n_w, endpoint=False)
+            Q = np.concatenate([np.c_[c[0] + rr * np.cos(w), c[1] + rr * np.sin(w), np.full(n_w, zh)] for rr in np.linspace(r / n_r, r, n_r)])
+            d = verschiebung(np.r_[[[c[0], c[1], zh]], Q], J); rest_ = max(rest_, float(np.max(np.abs(d - np.median(d)))))
+        return rest_
+    nv = n3[:2]; tv = np.array([-nv[1], nv[0]]) / max(1e-9, float(np.linalg.norm(nv)))
     P = [c.copy()]
     for rr in np.linspace(r / n_r, r, n_r):
         for w in np.linspace(0.0, 2 * np.pi, n_w, endpoint=False):

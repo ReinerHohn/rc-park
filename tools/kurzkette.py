@@ -431,6 +431,31 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
     return [f"BESTENLISTE-TOR KEIN URTEIL (rc {rc}, {aus}/bestenliste_tor.json, Log kurzkette.log) - Rueckschritt gegen den besten Stand ungeprueft"], info
 
 
+def erfindung_pruefung(ctx, lauf_fn=None):
+    """09.12.2026 TOR132 Nachbesserung (Klasse: Gebautes aus ANNAHME-Zweig ohne Fotobeleg bleibt still - Umgang-Eckmauer, Bestenliste belohnte sie):
+    tools/erfindung_tor.py auf das ANNAHME-Register des Laufs (R/modelle/<ziel>/audit/annahme_register.json, gestalt_quelle.annahme). -> (rot-Zeilen, info).
+    rc 5 = Erfindung ohne Fotobeleg -> ROT; Register fehlt -> WARNUNG im info (alter Generatorstand), rc 2/sonst = kein Urteil -> ROT (nie still)."""
+    ziel, aus = ctx["ziel"], os.path.join(ctx["aus"], "erfindung")
+    reg = os.path.join(ctx["R"], "modelle", ziel, "audit", "annahme_register.json")
+    if not os.path.exists(reg): return [], dict(rc=None, warnung=f"ANNAHME-Register fehlt ({reg}) - Erfindungs-Tor nicht gelaufen")
+    werkzeug = os.path.join(ctx["R"], "tools", "erfindung_tor.py")
+    cmd = [PY, "-W", "ignore", "-I", werkzeug if os.path.exists(werkzeug) else os.path.join(T, "erfindung_tor.py"), "pruefen", os.path.join(ctx["R"], "modelle", ziel, "objekt.json"),
+           "--stl", ctx["stl"], "--register", reg, "--elemente", os.path.join(ctx["R"], "modelle", ziel, "elemente.json"), "--aus", aus]
+    t = time.time()
+    if lauf_fn: rc = lauf_fn(cmd, aus)
+    else:
+        with open(os.path.join(ctx["aus"], "kurzkette.log"), "a") as L:
+            L.write(f"\n[{time.strftime('%H:%M:%S')}] erfindung_tor: {' '.join(cmd)}\n"); L.flush()
+            try: rc = subprocess.run(cmd, cwd=ctx["R"], stdout=L, stderr=subprocess.STDOUT, env=ctx["env"], timeout=3600).returncode
+            except subprocess.TimeoutExpired: rc = -9
+    J = _lade(os.path.join(aus, "erfindung_tor.json")) or {}
+    info = dict(rc=rc, sekunden=round(time.time() - t), rot=len(J.get("rot") or []), mit_ort=J.get("n_mit_ort"), ohne_ort=J.get("n_ohne_ort"), json=os.path.join(aus, "erfindung_tor.json"))
+    if rc == 0: return [], info
+    if rc == 5 and J.get("rot"):
+        return [f"ERFINDUNG OHNE FOTOBELEG ({len(J['rot'])} ANNAHME-Teil(e), Bilder {aus}/bilder): " + "; ".join(e.get("text", "?") for e in J["rot"])[:900]], info
+    return [f"ERFINDUNGS-TOR KEIN URTEIL (rc {rc}, {aus}/erfindung_tor.json, Log kurzkette.log) - ANNAHME-Geometrie ungeprueft"], info
+
+
 # 08.12.2026 Methoden-Review Lauf 3 (Doku/projekt/pipeline/finder_rueckblick_1208.md): FINDER ALS ARBEITSLISTE - KEIN Rueckschritt-Tor (0 von 3 ueber dem
 # Rauschband, 2 cm Lage = 23 % neue Flecken). Fester Fotosatz aus <repo>/modelle/<ziel>/bestand/finder_fotosatz.json (kamera_liste), Messung 08.12.:
 # 160 Kameras 241-263 s, Speicherspitze 7,4 GB (mit 4500 MB Buchung Auslagerung, bis 2x so lang) -> Buchung des Kurzketten-Jobs pruefen.
@@ -637,6 +662,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
                    "Bestenliste/Finder/Urteil bewerten ein UNFERTIGES Modell; Rueckschritte NICHT dem Code zuschreiben, Lauf wiederholen")
         BL_rot = [f"TEILSTAND (nicht dem Code zuzuschreiben) - {z}" for z in BL_rot]
     rot += BL_rot
+    EF_rot, EF = (ctx.get("erfindung_fn") or erfindung_pruefung)(ctx)            # 09.12.2026 TOR132: ANNAHME-Geometrie braucht Fotobeleg
+    rot += EF_rot
     FL = None
     if ctx.get("finder_liste"):                                                  # 08.12.2026: Finder als Arbeitsliste (nur lauf(), Tests ohne den Schalter)
         FL_rot, FL = finder_liste(ctx); rot += FL_rot; print(f"KURZKETTE {FL['zeile']}", flush=True)
@@ -648,13 +675,13 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     C1 = codestand(repo); cs_rot, cs_hinweis = codestand_vergleich(repo, C0, C1)      # 05.12.2026: Doku-Commit waehrend des Laufs = Hinweis, nicht ROT
     if cs_rot: rot.append(cs_rot)
     dauer = round((time.time() - t0) / 60, 1)
-    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else []) + EV_w
+    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else []) + EV_w + ([EF["warnung"]] if EF.get("warnung") else [])
     E = dict(gruen=not rot, rot=rot, warnung=warn, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), ergaenzt=P.get("ergaenzt") or {}, nicht_geprueft=P.get("nicht_geprueft_text") or [], bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
-             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS)
+             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF)
     if FL is not None: E["finder_liste"] = FL
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:

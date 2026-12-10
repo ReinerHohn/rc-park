@@ -180,7 +180,38 @@ def element_u_bereich(e, F):
     if isinstance(e.get("u0"), (int, float)) and isinstance(e.get("u1"), (int, float)) and e["u1"] > e["u0"]: return float(e["u0"]), float(e["u1"]), "feld"
     m = RX_U.search(str(e.get("element") or ""))
     if m and _f(m.group(2)) > _f(m.group(1)): return _f(m.group(1)) - U_RAND, _f(m.group(2)) + U_RAND, "text"
+    t_ = element_u_teile(e, F)                                                # 09.12.2026 G5: Lage der Teile vor dem Ganzwand-Fallback
+    if t_: return t_[0], t_[1], "teile"
     u = F.get("u") or [-50, 50]; return float(u[0]), float(u[1]), U_FALLBACK
+
+
+def _zahl(x): return isinstance(x, (int, float)) and not isinstance(x, bool) and np.isfinite(x)
+
+
+def element_u_teile(e, F):
+    """09.12.2026 (Planschritt G5, Kurzkette kurz_20261209_213122): u-Bereich aus der LAGE DER TEILE, die der Erzeuger ins Element schreibt - sonst fiel jedes Element
+    ohne Felder u0/u1 / Text 'u A..B' auf die ganze Fassadenbreite (alle 13 Ortstein-Kanten, Uhr, Vorbau, Sohlbank, Balkenkopf); die Eckstreifen-Zone deckte so die
+    ganze Wand und stahl im Finder die Beschriftung (Georgsbild-Malerei, Uhr, Fensternische als 'ortsteine_*'). Gelesen wird (Vereinigung aller Treffer, + U_RAND):
+      - Teile mit u0/u1 (Feld ist dict oder Liste von dicts: kasten, masse ...),
+      - Eckteile mit u_ecke + b: Streifen von der Ecke zur Wandmitte (Richtung aus fassaden.json u), um die Ecke um vorsprung_m verlaengert,
+      - mitte_u +- halber Durchmesser/Breite (d_aussen | durchmesser | breite),
+      - Reihe: Liste u + Liste teilung (Positionen = erstes u + Summe der Teilungen), +- halbe breite.
+    -> (u0, u1) oder None (keine Teil-Lage: Aufrufer meldet den Fallback)."""
+    I = []; mitte = 0.5 * sum(F.get("u") or [0.0, 0.0])
+    vor = float(e["vorsprung_m"]) if _zahl(e.get("vorsprung_m")) else 0.0
+    for v in e.values():
+        for p in ([v] if isinstance(v, dict) else [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []):
+            if _zahl(p.get("u0")) and _zahl(p.get("u1")) and p["u1"] > p["u0"]: I.append((float(p["u0"]), float(p["u1"])))
+            elif _zahl(p.get("u_ecke")) and _zahl(p.get("b")) and p["b"] > 0:
+                r = 1.0 if mitte >= p["u_ecke"] else -1.0; a, b = p["u_ecke"] - r * vor, p["u_ecke"] + r * p["b"]; I.append((min(a, b), max(a, b)))
+    d_ = next((float(e[k]) for k in ("d_aussen", "durchmesser", "breite") if _zahl(e.get(k)) and e[k] > 0), 0.0)
+    if _zahl(e.get("mitte_u")): I.append((e["mitte_u"] - d_ / 2, e["mitte_u"] + d_ / 2))
+    U = e.get("u") if isinstance(e.get("u"), list) else []
+    if U and all(_zahl(x) for x in U):
+        T = [x for x in (e.get("teilung") or []) if _zahl(x)] if isinstance(e.get("teilung"), list) else []
+        P = list(U) + list(U[0] + np.cumsum(T)) if T else list(U); I.append((min(P) - d_ / 2, max(P) + d_ / 2))
+    if not I: return None
+    return min(a for a, _ in I) - U_RAND, max(b for _, b in I) + U_RAND
 
 
 def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dreiecke=None, luecken=None):
@@ -451,7 +482,7 @@ def zonen_neu_zugeschnitten(B, Z_, tol=U_NEU_TOL):
     weg = []
     for z, e in B["zonen"].items():
         g0 = (e or {}).get("geo") or {}; g1 = ((Z_.get(z) or {}).get("geo")) or {}
-        if (Z_.get(z) or {}).get("u_quelle") in ("feld", "text") and all(k in g0 and k in g1 for k in ("u0", "u1")) and (abs(g0["u0"] - g1["u0"]) > tol or abs(g0["u1"] - g1["u1"]) > tol):
+        if (Z_.get(z) or {}).get("u_quelle") in ("feld", "text", "teile") and all(k in g0 and k in g1 for k in ("u0", "u1")) and (abs(g0["u0"] - g1["u0"]) > tol or abs(g0["u1"] - g1["u1"]) > tol):
             weg.append(dict(zone=z, u_alt=[round(g0["u0"], 2), round(g0["u1"], 2)], u_neu=[round(g1["u0"], 2), round(g1["u1"], 2)], quelle=Z_[z]["u_quelle"]))
     if not weg: return B, []
     B2 = dict(B); B2["zonen"] = {z: e for z, e in B["zonen"].items() if z not in {w["zone"] for w in weg}}
@@ -529,7 +560,7 @@ def main(argv=None):
     for w_ in NEU_ZU: print(f"ENDMODELL ZONE NEU ZUGESCHNITTEN: {w_['zone']} u {w_['u_alt']} -> {w_['u_neu']} (u aus {w_['quelle']}); alter Kasten + Vergleichswerte verworfen, neu eingefroren", flush=True)
     VW = verwaiste_zonen(B, Z_)                       # 06.12.2026 TOR63/TOR60: Bestandszonen ohne ableitendes Element (vor dem Einmischen der eingefrorenen Zonen)
     FB_ = sorted(z for z, e in Z_.items() if e.get("u_quelle") == U_FALLBACK)
-    if FB_: print(f"ENDMODELL u-FALLBACK: {len(FB_)} Wandzonen ohne u-Bereich im Element (weder Felder u0/u1 noch Text 'u A..B') = ganze Fassadenbreite: " + ", ".join(FB_), flush=True)
+    if FB_: print(f"ENDMODELL u-FALLBACK: {len(FB_)} Wandzonen ohne u-Bereich im Element (weder Felder u0/u1 noch Text 'u A..B' noch Teil-Lage) = ganze Fassadenbreite: " + ", ".join(FB_), flush=True)
     eingefroren = {z for z, e in ((B or {}).get("zonen") or {}).items() if e.get("geo") and e.get("fotos")}
     fotos_z = fotos_je_zone(op, od, daten, {z: e for z, e in Z_.items() if z not in eingefroren}, a.fotos, FWI)
     for z, e in ((B or {}).get("zonen") or {}).items():                          # eingefrorene Zonen/Fotos des Bestands haben Vorrang

@@ -1,0 +1,656 @@
+{
+ "quelle": "Kontrolle Tordurchfahrt (Foto: offen, Strassenbahn im Torweg), STL kurz_20261210_004631, Register aus oeffnungen_aus_json (art leer)",
+ "lineale": {
+  "voll": [
+   {
+    "element": "Tordurchfahrt Fassade f00 u +0.24",
+    "art": "leer",
+    "urteil": "rot",
+    "grund": "gegen: 5 Fotos sprechen fuer die Gegenvariante, 2 dafuer",
+    "fotos": [
+     {
+      "nr": "commons_orig2__054",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "online2_orig__od_04",
+      "fuer_m": 1.311,
+      "gegen_m": 1.339
+     },
+     {
+      "nr": "commons_orig2__051",
+      "fuer_m": 2.264,
+      "gegen_m": 6.165
+     },
+     {
+      "nr": "commons_orig2__050",
+      "fuer_m": 3.387,
+      "gegen_m": 5.359
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+      "fuer_m": 0.0,
+      "gegen_m": 0.927
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+      "fuer_m": 0.0,
+      "gegen_m": 0.927
+     },
+     {
+      "nr": "eigen__video_frames_VID20261123154247__vf_004",
+      "fuer_m": 0.0,
+      "gegen_m": 0.365
+     },
+     {
+      "nr": "eigen__video_frames_VID20261123154247__vf_002",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__IMG_20261106_114101",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__IMG_20261106_113418",
+      "fuer_m": 6.9,
+      "gegen_m": 3.276
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153636_usb0",
+      "fuer_m": 6.859,
+      "gegen_m": 6.338
+     }
+    ]
+   },
+   {
+    "element": "Tordurchfahrt Fassade f01 u -0.18",
+    "art": "leer",
+    "urteil": "rot",
+    "grund": "gegen: 8 Fotos sprechen fuer die Gegenvariante, 3 dafuer",
+    "fotos": [
+     {
+      "nr": "commons_orig2__054",
+      "fuer_m": 0.816,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "online2_orig__od_16",
+      "fuer_m": 0.518,
+      "gegen_m": 9.456
+     },
+     {
+      "nr": "online2_orig__od_04",
+      "fuer_m": 1.64,
+      "gegen_m": 2.428
+     },
+     {
+      "nr": "commons_orig2__051",
+      "fuer_m": 0.334,
+      "gegen_m": 4.242
+     },
+     {
+      "nr": "eigen__IMG_20261106_113031",
+      "fuer_m": 23.471,
+      "gegen_m": 5.857
+     },
+     {
+      "nr": "commons_orig2__050",
+      "fuer_m": 2.666,
+      "gegen_m": 4.399
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+      "fuer_m": 0.0,
+      "gegen_m": 1.623
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+      "fuer_m": 0.0,
+      "gegen_m": 1.623
+     },
+     {
+      "nr": "eigen__video_frames_VID20261123154247__vf_004",
+      "fuer_m": 0.0,
+      "gegen_m": 0.365
+     },
+     {
+      "nr": "eigen__video_frames_VID20261123154247__vf_002",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__IMG_20261106_114101",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__IMG_20261106_113418",
+      "fuer_m": 6.656,
+      "gegen_m": 2.615
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153636_usb0",
+      "fuer_m": 6.549,
+      "gegen_m": 7.707
+     }
+    ]
+   }
+  ],
+  "positiv": [
+   {
+    "element": "Tordurchfahrt Fassade f00 u +0.24",
+    "art": "leer",
+    "urteil": "rot",
+    "grund": "gegen: 4 Fotos sprechen fuer die Gegenvariante, 3 dafuer",
+    "fotos": [
+     {
+      "nr": "commons_orig2__054",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "online2_orig__od_04",
+      "fuer_m": 0.942,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "commons_orig2__051",
+      "fuer_m": 0.354,
+      "gegen_m": 3.584
+     },
+     {
+      "nr": "commons_orig2__050",
+      "fuer_m": 0.933,
+      "gegen_m": 1.178
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+      "fuer_m": 0.0,
+      "gegen_m": 0.28
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+      "fuer_m": 0.0,
+      "gegen_m": 0.28
+     },
+     {
+      "nr": "eigen__video_frames_VID20261123154247__vf_004",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__video_frames_VID20261123154247__vf_002",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__IMG_20261106_114101",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__IMG_20261106_113418",
+      "fuer_m": 6.9,
+      "gegen_m": 1.268
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153636_usb0",
+      "fuer_m": 6.859,
+      "gegen_m": 5.676
+     }
+    ]
+   },
+   {
+    "element": "Tordurchfahrt Fassade f01 u -0.18",
+    "art": "leer",
+    "urteil": "belegt",
+    "grund": "5 Fotos belegen die gebaute Variante (71% der Stimmen)",
+    "fotos": [
+     {
+      "nr": "commons_orig2__054",
+      "fuer_m": 0.816,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "online2_orig__od_16",
+      "fuer_m": 0.518,
+      "gegen_m": 8.879
+     },
+     {
+      "nr": "online2_orig__od_04",
+      "fuer_m": 1.64,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "commons_orig2__051",
+      "fuer_m": 0.334,
+      "gegen_m": 2.727
+     },
+     {
+      "nr": "eigen__IMG_20261106_113031",
+      "fuer_m": 23.567,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "commons_orig2__050",
+      "fuer_m": 2.666,
+      "gegen_m": 1.178
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__video_frames_VID20261123154247__vf_004",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__video_frames_VID20261123154247__vf_002",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__IMG_20261106_114101",
+      "fuer_m": 0.0,
+      "gegen_m": 0.0
+     },
+     {
+      "nr": "eigen__IMG_20261106_113418",
+      "fuer_m": 6.656,
+      "gegen_m": 1.268
+     },
+     {
+      "nr": "eigen__eigen__IMG_20261123_153636_usb0",
+      "fuer_m": 6.549,
+      "gegen_m": 6.478
+     }
+    ]
+   }
+  ]
+ },
+ "eckbeleg_positiv_004631": [
+  {
+   "element": "Umgang Ecke 0 pfeiler (Messung eck_beleg)",
+   "art": "leer",
+   "fotos": [
+    {
+     "nr": "online2_orig__od_04",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153836_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Ecke 0 eckfeld (Messung eck_beleg)",
+   "art": "leer",
+   "fotos": [
+    {
+     "nr": "online2_orig__od_04",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153847_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153836_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Ecke 1 pfeiler (Messung eck_beleg)",
+   "art": "leer",
+   "fotos": [
+    {
+     "nr": "eigen__eigen__IMG_20261123_153913_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153847_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153836_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113017",
+     "fuer_m": 0.069,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113019",
+     "fuer_m": 0.956,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113029",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113015",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113441",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Ecke 1 eckfeld (Messung eck_beleg)",
+   "art": "leer",
+   "fotos": [
+    {
+     "nr": "eigen__eigen__IMG_20261123_153913_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153847_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153836_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113017",
+     "fuer_m": 0.069,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113019",
+     "fuer_m": 0.956,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113029",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113015",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113441",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Ecke 2 pfeiler (Messung eck_beleg)",
+   "art": "leer",
+   "fotos": [
+    {
+     "nr": "eigen__IMG_20261106_113017",
+     "fuer_m": 0.034,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113019",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113029",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113015",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114011",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114037",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114003",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153419_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114010",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Ecke 2 eckfeld (Messung eck_beleg)",
+   "art": "leer",
+   "fotos": [
+    {
+     "nr": "eigen__IMG_20261106_113017",
+     "fuer_m": 0.034,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113019",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113029",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_113015",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114011",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114037",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114003",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153419_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114010",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Ecke 3 pfeiler (Messung eck_beleg)",
+   "art": "leer",
+   "fotos": [
+    {
+     "nr": "commons_orig2__054",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114037",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114003",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153419_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  },
+  {
+   "element": "Umgang Ecke 3 eckfeld (Messung eck_beleg)",
+   "art": "leer",
+   "fotos": [
+    {
+     "nr": "commons_orig2__054",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153459_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153500_fedbc82e",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114037",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__IMG_20261106_114003",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "eigen__eigen__IMG_20261123_153419_usb0",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    },
+    {
+     "nr": "online_orig__od_03",
+     "fuer_m": 0.0,
+     "gegen_m": 0.0
+    }
+   ]
+  }
+ ]
+}
