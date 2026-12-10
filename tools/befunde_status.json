@@ -2156,9 +2156,33 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT West-f03-Fix (fassade_ortho strahl, e14aba622) in Kurzkette kurz_20261209_232105: rote Kante 3733 m statt 715-729 m (Rauschen ca. 2 %), 10 Regionen neu schlechter, Finder 135 Flecken Summe 76,8 statt 52-53; Hauptregionen Nord x 3,3-4,2 (z 5-24). NICHT mergen; Agentenmessung f00 'deckungsgleich' widerspruchlich",
    "erstellt": "2026-12-10T00:02+01:00",
+   "status": "widerlegt",
+   "beleg": "Fehlzuschreibung: Kette 232105 brach mit PLATZ ZU KNAPP vor bauen_mit_bauplan ab, bewertet wurde Teilstand (Agent ae6baad, STL-Vergleich 213122/224617/232105); Zweig a57bfa6d nicht belegt gut oder schlecht",
+   "verlauf": [
+    "2026-12-10T00:52+01:00 offen->widerlegt Fehlzuschreibung: Kette 232105 brach mit PLATZ ZU KNAPP vor bauen_mit_bauplan ab, bewertet wurde Teilstand (Agent ae6baad, STL-Vergleich 213122/224617/232105); Zweig a57bfa6d nicht belegt gut oder schlecht"
+   ]
+  },
+  {
+   "id": "KET169",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "METHODE Kurzkette-Urteil 'neu schlechter' nimmt den letzten Lauf als Vorlauf, auch wenn der ein Rueckschritt war (s: 3733 m): kurz_20261210_000222 meldet 'neu schlechter 1' obwohl rote Kante 833 m gegen 715-729 m auf main; Vergleich muss gegen den besten Stand/Nullpaar-Rauschband laufen",
+   "erstellt": "2026-12-10T00:50+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "WER170",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "GPU kanten_tiefe_sweep_flaeche.py/kantenstufe.py in Schnelltests (test_stoer_sicht u. a.) laufen mit --geraet cpu, 3 Prozesse x 8 Kerne, Last 64 auf 28 Threads, GPU 68 % kaum genutzt (Nutzerbeobachtung 10.12.: Sweep ist GPU-Arbeit)",
+   "erstellt": "2026-12-10T00:52+01:00",
+   "status": "gebaut",
+   "beleg": "Zweig ae6248b1 (a53619927) gemergt: 6 Tests auf cuda (CPU-user 155->45 s, 160->37 s), 2 reine numpy-Tests mit GERAET-CPU-Begruendung, GPU-Wache nimmt Schnelltests aus; test_geraet_cpu_begruendet gruen",
+   "verlauf": [
+    "2026-12-10T01:28+01:00 offen->gebaut Zweig ae6248b1 (a53619927) gemergt: 6 Tests auf cuda (CPU-user 155->45 s, 160->37 s), 2 reine numpy-Tests mit GERAET-CPU-Begruendung, GPU-Wache nimmt Schnelltests aus; test_geraet_cpu_begruendet gruen"
+   ]
   }
  ]
 }
