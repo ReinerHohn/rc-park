@@ -64,5 +64,26 @@ def _schreiben(e, audit):
         tmp = p + f".{os.getpid()}.tmp"; json.dump(d, open(tmp, "w"), indent=1, ensure_ascii=False); os.replace(tmp, p)
 
 
+def einspielen(quelle, ziel, jetzt=False):
+    """10.12.2026 Plan B1 (tools/kurzkette.stufe_laufen): Stellen einer stufeneigenen Zaehl-JSON (Stufe lief mit RCPARK_EINGABE_ZAEHLUNG=<aus>/...) in die
+    Ziel-JSON uebernehmen (gleiche Sperre wie _schreiben). jetzt=True (Ergebnis aus einem Vorlauf uebernommen): zeit = jetzt + 'uebernommen', damit das Tor
+    (--seit Laufstart) die Zaehlung als Teil DIESES Laufs wertet. -> Anzahl Stellen (0 = Quelle fehlt/leer)."""
+    try: st = (json.load(open(quelle)).get("stellen") or {})
+    except (OSError, ValueError): return 0
+    if not st or not ziel: return 0
+    z = time.strftime("%Y-%m-%d %H:%M:%S")
+    os.makedirs(os.path.dirname(os.path.abspath(ziel)), exist_ok=True)
+    import fcntl
+    with open(ziel + ".sperre", "w") as sp:
+        fcntl.flock(sp, fcntl.LOCK_EX)
+        try: d = json.load(open(ziel))
+        except (OSError, ValueError): d = {}
+        for n, e in st.items():
+            if jetzt: e = dict(e, zeit=z, uebernommen=True)
+            d.setdefault("stellen", {})[n] = e
+        tmp = ziel + f".{os.getpid()}.tmp"; json.dump(d, open(tmp, "w"), indent=1, ensure_ascii=False); os.replace(tmp, ziel)
+    return len(st)
+
+
 if __name__ == "__main__":
     print(__doc__)

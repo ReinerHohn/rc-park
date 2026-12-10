@@ -1,6 +1,24 @@
 {
  "stand": "2026-11-29",
  "eintraege": {
+  "tools/ergebnis_wiederverwendung.py:MAX_EINTRAEGE": {
+   "klasse": "B",
+   "wert": 4,
+   "beleg": "ANNAHME 10.12. (Plan B1): je Stufe 4 Varianten (Finder ~8 MB, Bestenliste ~2 MB, Erfindung ~0,5 MB je Eintrag); in den Kurzketten 10.12. kamen je Stufe hoechstens 2 Code-Staende auf demselben STL wieder vor",
+   "wirkung": "nur Laufzeit (aeltester Eintrag faellt weg = naechster Lauf rechnet), keine Gestalt, kein Tor"
+  },
+  "tools/ergebnis_wiederverwendung.py:TEXT_MAX_MB": {
+   "klasse": "B",
+   "wert": 64,
+   "beleg": "ANNAHME 10.12.: Text-Eingaben bis 64 MB werden normalisiert (Laufpfad, Zeitstempel); groessere als Bytes - groesste JSON-Eingabe der Kurzkette (abweichungen/bestenliste) < 10 MB",
+   "wirkung": "nur Laufzeit (groessere Textdatei mit Laufpfad = Fehltreffer, Stufe rechnet), keine Gestalt"
+  },
+  "tools/ergebnis_wiederverwendung.py:MIN_FREI_GB": {
+   "klasse": "B",
+   "wert": 15,
+   "beleg": "wie tools/stufen_cache.py / tools/bau_cache.py MIN_FREI_GB (Mindestplatz scan, Memory feedback-interne-ssd-nur-noetiges)",
+   "wirkung": "nur Ablage (darunter kein Eintrag, Stufe rechnet weiter), keine Gestalt"
+  },
   "tools/laufzeit_bericht.py:LEER_KERNE": {
    "klasse": "B",
    "wert": 2.0,
