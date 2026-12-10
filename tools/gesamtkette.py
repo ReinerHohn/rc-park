@@ -2038,6 +2038,21 @@ def main():
                   oben=[f"{b_['id']} {b_['art']} {(b_.get('ort') or {}).get('fassade') or ''} {(b_.get('ort') or {}).get('bauteil') or ''} -> {(b_.get('vorschlag') or {}).get('werkzeug', '')[:60]}" for b_ in top_],
                   hinweis="ANSEHEN: audit/befunde/bNN.jpg; je Befund ein Agent (Skill kette-schleife)")
         except Exception as e: notiz(B, "befundliste_ergebnis", False, fehler=f"audit/befunde.json nicht lesbar (befundliste rc {rc_b}): {type(e).__name__} {e}"[:240])
+    # 10.12.2026 M1d (Nutzer-JA 10.12.): KAMERA-BEWERTUNG ALS KETTENSTUFE. tools/kamera_kanten_guete.py rendert das FERTIGE Modell in jede Kamera und misst die Pose
+    # gegen die Fotokanten -> audit/kamera_kanten_guete.json (Pose-Kennung je Kamera, stl_sha1). Leser: fotokanten_tor.kameras_waehlen (Klasse fehlt/'grob' +
+    # kanten_gut -> zugelassen) im Finder und im Bestenliste-Tor unten. Lage: nach der letzten Baustufe (braucht das STL), vor den Verbrauchern. Teilbau/Kurzkette
+    # ruft sie selbst (kurzkette.kanten_guete_kurz). Fehlgeschlagen/anderes STL -> Datei wird zu *.veraltet umbenannt (Verbraucher: Auswahl wie vor M1, laut).
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB and os.environ.get("RCPARK_KANTEN_GUETE", "1") != "0":
+        import kamera_kanten_guete as KKG_
+        _kgj = os.path.join(Z, "audit", "kamera_kanten_guete.json"); _stl_kg = os.path.join(ROOT, json.load(open(ZJ)).get("stl") or os.path.join("modelle", "stl", f"{a.ziel}_1-87.stl"))
+        _kga, _kgz = KKG_.geraet_args(os.environ); print(f"    {_kgz}", flush=True); t_kg = time.time()
+        rc_kg, _ = lauf(B, "kamera_kanten_guete", [PY, "-W", "ignore", "-I", "tools/kamera_kanten_guete.py", ZJ, "--stl", _stl_kg, "--aus", _kgj] + _kga, log, ok=(0,), timeout=3600)
+        _kgok, _kggrund = KKG_.frisch(_kgj, _stl_kg, t_kg)
+        if rc_kg == 0 and _kgok:
+            _kgd = json.load(open(_kgj)); notiz(B, "kamera_kanten_guete_ergebnis", True, n=_kgd.get("n"), zaehlung=_kgd.get("zaehlung"), geraet=_kgz)
+        else:
+            if os.path.exists(_kgj): os.replace(_kgj, _kgj + ".veraltet")
+            notiz(B, "kamera_kanten_guete_ergebnis", False, fehler=f"KANTENBELEG NICHT GELAUFEN (rc {rc_kg}, {_kggrund}) - Finder/Bestenliste waehlen Kameras wie vor M1 (nur SfM-gut)")
     # 30.11.2026 ABWEICHUNGSFINDER (Nutzer: "automatisch erkennen, die Methode aendern"): OHNE Zonen und OHNE Bezugsmodell je SfM-Foto das fertige Modell rendern,
     # Abweichungsflecken (Kante fehlt/zu viel, Umriss am Himmel fehlt/zu viel, Farb-/Materialgrenzen) in 3D verorten, ueber >= 3 Fotos buendeln, nach Schwere
     # sortieren -> <daten>/abweichungen/kette/{abweichungen.json, bilder/bNNN.jpg, uebersicht*.jpg} + Kopie audit/abweichungen.json. Hinweis, kein Tor.
