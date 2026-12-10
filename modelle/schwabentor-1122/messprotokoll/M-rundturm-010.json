@@ -1,0 +1,37 @@
+{
+ "id": "M-rundturm-010",
+ "typ": "triangulation",
+ "foto": "rundturm",
+ "name": "Rundturm Schlitz Westseite (Gitter)",
+ "beobachtungen": [
+  {
+   "kamera": "K-eigen__IMG_20261106_114037",
+   "px": [
+    1488.0,
+    1830.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114013",
+   "px": [
+    183.0,
+    2275.0
+   ]
+  }
+ ],
+ "P": [
+  1.157,
+  24.499,
+  10.677
+ ],
+ "strahl_abstand_m": [
+  0.051,
+  0.051
+ ],
+ "schnittwinkel_grad": [
+  57.0
+ ],
+ "z": 10.677,
+ "unsicherheit_m": 0.069,
+ "massstab_von": "Kameras K-eigen__IMG_20261106_114037, K-eigen__IMG_20261106_114013 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}

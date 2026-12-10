@@ -1,0 +1,47 @@
+{
+ "id": "M-rundturm-007",
+ "typ": "triangulation",
+ "foto": "rundturm",
+ "name": "Rundturm Tuerblatt unten links (Sockel/Schwelle)",
+ "beobachtungen": [
+  {
+   "kamera": "K-eigen__IMG_20261106_113536",
+   "px": [
+    1504.0,
+    2853.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114114",
+   "px": [
+    2204.0,
+    3549.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114059",
+   "px": [
+    1079.0,
+    3500.0
+   ]
+  }
+ ],
+ "P": [
+  2.911,
+  22.446,
+  0.314
+ ],
+ "strahl_abstand_m": [
+  0.053,
+  0.081,
+  0.069
+ ],
+ "schnittwinkel_grad": [
+  39.7,
+  66.1,
+  26.3
+ ],
+ "z": 0.314,
+ "unsicherheit_m": 0.092,
+ "massstab_von": "Kameras K-eigen__IMG_20261106_113536, K-eigen__IMG_20261106_114114, K-eigen__IMG_20261106_114059 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}

@@ -1,0 +1,47 @@
+{
+ "id": "M-rundturm-002",
+ "typ": "triangulation",
+ "foto": "rundturm",
+ "name": "Rundturm Kegelspitze (Fuss der Stange)",
+ "beobachtungen": [
+  {
+   "kamera": "K-eigen__IMG_20261106_114013",
+   "px": [
+    622.0,
+    2015.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114037",
+   "px": [
+    1395.0,
+    1595.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114125",
+   "px": [
+    2315.0,
+    1440.0
+   ]
+  }
+ ],
+ "P": [
+  1.471,
+  22.88,
+  14.151
+ ],
+ "strahl_abstand_m": [
+  0.036,
+  0.144,
+  0.118
+ ],
+ "schnittwinkel_grad": [
+  44.6,
+  73.8,
+  34.0
+ ],
+ "z": 14.151,
+ "unsicherheit_m": 0.163,
+ "massstab_von": "Kameras K-eigen__IMG_20261106_114013, K-eigen__IMG_20261106_114037, K-eigen__IMG_20261106_114125 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}

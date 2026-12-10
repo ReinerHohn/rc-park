@@ -1,0 +1,47 @@
+{
+ "id": "M-rundturm-004",
+ "typ": "triangulation",
+ "foto": "rundturm",
+ "name": "Rundturm Schild oben links",
+ "beobachtungen": [
+  {
+   "kamera": "K-eigen__IMG_20261106_113536",
+   "px": [
+    1437.0,
+    1525.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114114",
+   "px": [
+    1992.0,
+    2137.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114059",
+   "px": [
+    1031.0,
+    2210.0
+   ]
+  }
+ ],
+ "P": [
+  3.049,
+  22.483,
+  3.923
+ ],
+ "strahl_abstand_m": [
+  0.03,
+  0.022,
+  0.016
+ ],
+ "schnittwinkel_grad": [
+  39.9,
+  64.3,
+  24.6
+ ],
+ "z": 3.923,
+ "unsicherheit_m": 0.041,
+ "massstab_von": "Kameras K-eigen__IMG_20261106_113536, K-eigen__IMG_20261106_114114, K-eigen__IMG_20261106_114059 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}

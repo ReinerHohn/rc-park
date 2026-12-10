@@ -1,0 +1,47 @@
+{
+ "id": "M-rundturm-006",
+ "typ": "triangulation",
+ "foto": "rundturm",
+ "name": "Rundturm Tuergewaende Ohr rechts oben",
+ "beobachtungen": [
+  {
+   "kamera": "K-eigen__IMG_20261106_113536",
+   "px": [
+    1959.0,
+    2084.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114114",
+   "px": [
+    2457.0,
+    2689.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114059",
+   "px": [
+    1217.0,
+    2710.0
+   ]
+  }
+ ],
+ "P": [
+  2.825,
+  23.748,
+  2.244
+ ],
+ "strahl_abstand_m": [
+  0.009,
+  0.006,
+  0.003
+ ],
+ "schnittwinkel_grad": [
+  43.9,
+  73.6,
+  29.8
+ ],
+ "z": 2.244,
+ "unsicherheit_m": 0.018,
+ "massstab_von": "Kameras K-eigen__IMG_20261106_113536, K-eigen__IMG_20261106_114114, K-eigen__IMG_20261106_114059 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}

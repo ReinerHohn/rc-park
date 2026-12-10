@@ -1,0 +1,47 @@
+{
+ "id": "M-rundturm-001",
+ "typ": "triangulation",
+ "foto": "rundturm",
+ "name": "Rundturm Knauf Mitte",
+ "beobachtungen": [
+  {
+   "kamera": "K-eigen__IMG_20261106_114013",
+   "px": [
+    652.0,
+    1890.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114037",
+   "px": [
+    1388.0,
+    1505.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_114125",
+   "px": [
+    2270.0,
+    1305.0
+   ]
+  }
+ ],
+ "P": [
+  1.471,
+  22.917,
+  15.221
+ ],
+ "strahl_abstand_m": [
+  0.011,
+  0.02,
+  0.013
+ ],
+ "schnittwinkel_grad": [
+  42.5,
+  69.7,
+  32.7
+ ],
+ "z": 15.221,
+ "unsicherheit_m": 0.04,
+ "massstab_von": "Kameras K-eigen__IMG_20261106_114013, K-eigen__IMG_20261106_114037, K-eigen__IMG_20261106_114125 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}
