@@ -587,7 +587,8 @@
    "titel": "Geometrie aus ANNAHME-Zweig innerhalb eines foto-gemessenen Elements (Umgang-Eckfeld 'bleibt Mauer') wird gebaut, ohne dass ein Tor fragt, ob Fotos sie belegen; das Kanten-Lineal (Bestenliste/Finder) belohnt Zumachen im dunklen Laufgang (fehlende Fotokante = Gegenbeleg, 852 -> 714 m)",
    "beleg": "TOR132 Stufe 3 b9e11e58c, Lauf kurz_20261209_213122 (Nutzer 09.12. 23:18: Ecken geschlossen, begehbarer Gang); Finder-Widerspruch je Eckausschnitt offen/zu gleich (179/184, 258/252, 185/185, 92/88 m, 30-48 Fotos je Ecke); 108 ANNAHME-Saetze in 72 Belegen des Laufs, Kettenlog zeigt 3",
    "quelle": "TOR132 Nachbesserung 09.12.2026 (Skill fehlersucher-luecke)",
-   "detektor": "tools/erfindung_tor.py"
+   "detektor": "tools/erfindung_tor.py",
+   "id": "MM71"
   },
   {
    "id": "MM70",
@@ -604,6 +605,30 @@
    "beleg": "M1 10.12.2026: Kurzketten Haupt-Checkout 104314/113528 STL 805c53b7, Worktree 095354/132128 STL c69d44d1 (je Startort bytegleich). Erste Abweichung erster Bau bauen_mit_fenstern 416010 vs 417570 Dreiecke; quader_raster w01/w02/w07_mono 124/84/109 vs 127/77/110 Steine. quader_raster.py mtime Haupt 04.12. < Stand-_q 07.12. < Worktree 10.12. Alle Nicht-Code-Eingaben der Kopie zeigten in beiden Faellen auf dasselbe Ziel (Vermutung uncommittete Eingabe widerlegt). Geschwister: lod2_gebaeude.extract (Schluessel mit Code-mtime, nur Laufzeit), teile_sichtpruefung.teile_bauen (Teil-STL frisch per mtime baukasten_gen.py)",
    "quelle": "Planschritt M1 (Messung /tmp-Scratch vergleich.py ueber repo/modelle/<ziel>, daten, aussen der vier Laufordner)",
    "detektor": "tools/test_frische_ohne_code_mtime.py"
+  },
+  {
+   "id": "MM72",
+   "klasse": "kamerawahl_ohne_sicht",
+   "titel": "Beleg-Tor waehlt Fotos nach Projektionsgroesse ohne Sichtpruefung: erfindung_tor nahm je Raum die 16 groessten Projektionen (steile Nahblicke von unten), der Raum lag hinter Ueberstand/Gesims - Tor meldet 'unentschieden'/Fotoauftrag, obwohl hunderte Fotos ihn frei zeigen",
+   "beleg": "M1 10.12.2026 Kurzkette kurz_20261210_113528: je Umgang-Ecke 164-273 Kameras mit Foto frei (Strahl gegen Modell), Finder-Satz 49-62, gewaehlte 16 davon 9-14 verdeckt; mit Sichtwahl Ecke 1 von 0 auf 4/5 Fotos belegt, gesehen 4-12 -> 14-15",
+   "quelle": "Planschritt M1, Messung /media/oem/rcdaten/tmp/m1_kameras/trichter.json, eck16/ vs eckfix/",
+   "detektor": "tools/test_erfindung_kamerawahl.py"
+  },
+  {
+   "id": "MM73",
+   "klasse": "neue_stufe_nie_in_kurzkette",
+   "titel": "Kurzkette fuehrt eine seit dem eingefrorenen Stand NEU eingebaute Stufe nie aus (zweig_stufen/planen nur ueber stand.json-Stufen, entscheid gibt still rc None) - die Stufe gilt als eingebaut, ihr Ergebnis fehlt",
+   "beleg": "M1 10.12.2026: bauplan_umgang_eckbeleg (seit 10.12.) in kurz_20261210_113528 umgang_eckbeleg_rc None, in keiner der 6 Kurzketten des Tages 'UMGANG-ECKBELEG' im Log",
+   "quelle": "Planschritt M1",
+   "detektor": "tools/test_kurzkette_ableiten.py"
+  },
+  {
+   "id": "MM74",
+   "klasse": "messgeraet_wechsel_durch_daten",
+   "titel": "Finder-Kamerasatz haengt am STL (Kantenbeleg kamera_kanten_guete je Lauf), finder_version (Code-Hash) wechselt dabei nicht - ungepaarte Schwere-Summe urteilt 'schlechter' allein durch andere Kameras; fester Fotosatz der Kurzkette schrumpft still (--kameras_wie)",
+   "beleg": "M1d 10.12.2026: kameras_waehlen 452 -> 952 mit Beleg (echter Nullbeweis kurz_20261210_113528); Stufe je Lauf eingefuehrt, abweichung_bilanz.urteil kannte nur finder_version/konstanten",
+   "quelle": "Planschritt M1 (M1d)",
+   "detektor": "tools/test_kette_kanten_guete.py"
   }
  ]
 }

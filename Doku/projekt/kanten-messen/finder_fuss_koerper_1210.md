@@ -24,3 +24,22 @@ Test `tools/test_abweichung_fuss_koerper.py` (Schnelltest): K0 Standard blind, K
   Brunnenbereich, Belegpunkte im Bild aber auf Baum/Schildmast -> Brunnen NICHT belegt. #14 Sued z 15 (88 m2) und #20 Nord z 7 (36 m2): Punkte ueber die ganze
   Wand 0,8-1,1 m davor = Ebenenversatz oder Fehlzuordnung, kein Koerper. #17 Sued z 7,4: Steintextur, vermutlich Fehlalarm.
 - Naechster Schritt: K2 gruen machen (Partnerseite: Kante muss in allen sehenden Fotos erscheinen), flaechige Gruppen als Ebenenversatz statt Koerper melden.
+
+## Nachfolge 10.12. nachmittags: K2 gruen, Ebenenversatz, Stoerer (Zweig `worktree-agent-a2b3d1944230c2a56`)
+- Ursache K2 als Klasse: GEISTERPAARUNG auf dichtem Fugenraster. Die Hintergrund-Trefferquote einer richtungsgleichen Fotokante in 2 px liegt auf
+  Quaderfugen bei 0,5-0,7 (gemessen je Foto, K1 und K2 gleich) - Einzeltreffer und auch "Kante in allen sehenden Fotos" (Punkt-Trefferquote K1 0,75
+  gegen K2 0,67) trennen nicht; auch "von Modellkanten erklaert" und "auf Modellumriss" (K2 0,41 gegen K1 0,07, aber Gruppe nur nah am Stock) nicht.
+  Was trennt: der SICHTANTEIL der Ausgangsfotos - von den Fotos, die die Stelle frei sehen (Gruppenkanten X im Bild, vor der Modellflaeche, kein Himmel/
+  Stoerer) UND dort Kantenpunkte als Quelle haben (Kasten Fussabdruck + Gruppentiefe), sind wie viele selbst Beleg? K1 9/10 = 0,90, K2 4/10 = 0,40.
+- Fix `kv_sicht_probe` (nur Modus vorn): grund `sicht` bei sicht_anteil < KV_SICHT 0,5; Fotos, in denen ein segmentierter Stoerer die Stelle deckt,
+  zaehlen im Nenner (Stoerer kein Beleg); grund `stoerer`, wenn X in >= 50 % der Fotos auf der Stoerermaske liegt. Art `ebenenversatz` statt
+  fehlt_koerper, wenn die Gruppe keinen Umriss hat (Rahmen BUENDEL_M um den Fussabdruck fehlt oder liegt >= halb so oft in Gruppentiefe wie innen)
+  oder nur die Minderheit ihrer Fussabdruck-Zellen in Gruppentiefe liegt (Zellen-Mehrheit: K1 42/72, echt #14 113/553, #20 64/226).
+- Test `tools/test_abweichung_fuss_koerper.py`: rot mit altem Finder (K2 S 0,38, K2b, E3 fehlt_koerper S 8,03, Q), jetzt gruen K0/K1/K1b/K2/K2b/K3/E1-E3/Q.
+  BEKANNT S1: Baum nur in 9/16 Fotos segmentiert -> Scheingruppe 1 m neben der Krone mit Sichtanteil genau 0,50, S 0,49 (Grenze; nicht auf den Fall eingestellt).
+- Echter Lauf kurz_20261210_113528 (`/media/oem/rcdaten/tmp/m1_k2/finder/an2`, aus1): uebrige 122 Flecken bitgleich zu neu4 (an UND aus), Schalter aus
+  = keine Probe. fehlt_koerper 5 -> 0: #12 Brunnenort (Baum/Mast) sicht 0,08 (2 Belege von 16 sehenden + 10 stoererverdeckten, Stoerer 0,43), #17 sicht 0,15,
+  #47 sicht 0,14; #14 Sued (Eckquader, Bild b013) und #20 Nord -> ebenenversatz. Weitere Gruppe Ost (2,87; 22,59; 2,4) grund stoerer 0,59.
+- Brunnen NICHT gefunden: alle 5 Gruppen im Umkreis 3 m haben 0-2 Belege bei 16-21 sehenden Fotos (Baeume decken die Stelle in 10-13 weiteren Fotos).
+  Bedingung "fehlalarmfrei" am echten Lauf erfuellt, Bedingung "Brunnen belegt" nicht -> Schalter bleibt aus; naechster Hebel: Fotos/Kameras mit freier
+  Sicht auf den Brunnen (Kamerazahl dort zaehlen), nicht weitere Schwellen.

@@ -227,6 +227,31 @@ def _lade(p):
     except (OSError, ValueError): return None
 
 
+def neue_stufen(S, karte, tools):
+    """NEUE STUFE SEIT DEM STAND (10.12.2026, Planschritt M1: Kurzkette kurz_20261210_113528 'umgang_eckbeleg_rc': None - die am 10.12. eingebaute Stufe
+    bauplan_umgang_eckbeleg stand nicht im Stand vom 07.12., zweig_stufen/planen gehen nur ueber S['stufen'], bauteil_schleife.entscheid gab still rc None
+    zurueck; der Umgang wurde ohne eck_beleg gebaut, alle Ecken offen). Klasse: eine Stufe, deren Werkzeug der eingefrorene volle Lauf nie erreicht hat, laeuft
+    in keiner Kurzkette, bis ein voller Lauf neu eingefroren ist.
+    Regel: Stufe in der Karte von tools/gesamtkette.py, nicht im Stand, Gruppe mit Guard (keine Bauten/IMMER/Muster 'x*'), und mindestens ein DIREKTES Werkzeug
+    kommt in keinem code_stand_teile des Standes vor (= Datei war fuer den vollen Lauf unerreichbar/neu). Stufen, deren Werkzeug der Stand kennt, liefen im vollen
+    Lauf nur wegen ihrer Bedingung nicht - die bleiben draussen (wie im vollen Lauf).
+    -> ({teilbar: grund}, {nicht_teilbar: grund})."""
+    bekannt = set()
+    for e in S["stufen"].values():
+        t = e.get("code_stand_teile")
+        if isinstance(t, dict): bekannt |= set(t)
+        bekannt |= {os.path.basename(w) for w in e.get("werkzeuge") or []}
+    ja, nein = {}, {}
+    for n, e in sorted(karte.items()):
+        if n.endswith("*") or n in S["stufen"] or n.startswith(("bauen", "abnahme_nach")) or n in BS.IMMER or n.startswith(BS.IMMER_PRAEFIX): continue
+        if e.get("gruppe") not in BS.GUARD_GRUPPEN or not e.get("werkzeuge"): continue
+        w = [x for x in e["werkzeuge"] if os.path.basename(x) not in bekannt]
+        if not w: continue
+        g = f"NEUE Stufe seit dem Stand (Werkzeug {', '.join(w)} im eingefrorenen Lauf nie erreicht)"
+        (ja if e["gruppe"] in BS.TEIL_GRUPPEN else nein)[n] = g
+    return ja, nein
+
+
 def stufen_ableiten(stand, tools, hand=()):
     """STUFENLISTE SELBST ABLEITEN (07.12.2026, Befund TOR124: Kurzkette kurz_20261207_152114 auf int-integration-1207e GRUEN, obwohl bauplan_vordach_profil
     nicht lief - bauplan_vorbauten schrieb vorbauten_auto.json neu (z_anschluss 20,25), vordach_profil.json blieb 17,03 aus dem Stand, STL-Vordach flach).
@@ -244,12 +269,15 @@ def stufen_ableiten(stand, tools, hand=()):
     S = json.load(open(os.path.join(stand, "stand.json"))); karte = BS.stufen_karte(open(os.path.join(tools, "gesamtkette.py")).read())
     werk = lambda n: [w for w in (BS.karte_eintrag(karte, n) or {}).get("werkzeuge") or (S["stufen"].get(n) or {}).get("werkzeuge") or [] if w in geaendert]
     ergaenzt = {n: f"Werkzeug {', '.join(werk(n))} gegen den Stand geaendert" for n in ja if not BS.passt(n, hand)}
+    neu_ja, neu_nein = neue_stufen(S, karte, tools)                              # 10.12.2026 M1: Stufe NEU seit dem Stand lief nie (umgang_eckbeleg_rc None)
+    ergaenzt.update({n: g for n, g in neu_ja.items() if not BS.passt(n, hand)})
     kurz = list(hand) + sorted(ergaenzt)
     P = BS.planen(stand, "kurzkette", tools, kurz=kurz, lesend=True, cache=C)
     for n, g in sorted((P.get("gelesen") or {}).items()):
         if not BS.passt(n, hand): ergaenzt[n] = g
     ng = [f"Stufe {n} (Gruppe {g}): Werkzeug {', '.join(werk(n))} geaendert - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in nein]
     ng += [f"Stufe {n}: {g} - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in P.get("nicht_geprueft") or []]
+    ng += [f"Stufe {n}: {g} - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in sorted(neu_nein.items())]
     return dict(kurz=kurz, laufen=P["laufen"], plan=P, ergaenzt=ergaenzt, nicht_geprueft=ng, unbekannt=P.get("folge_unbekannt") or [],
                 sekunden=round(time.time() - t0, 1))
 
@@ -342,7 +370,8 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     t_k = round(time.time() - t_k)
     ctx = dict(ziel=ziel, stand=stand, repo=repo, fotos=fotos, wurzel=wurzel, ziel_min=ziel_min, t0=t0, rot=rot, C0=C0, SM=SM, P=P, BT_stand=BT_stand, aus=aus, bz=bz,
                R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env,
-               finder_liste=not getrennt and os.environ.get("RCPARK_KURZKETTE_FINDER", "1") != "0")     # Sammel/Fliessband: kein Finder (7,4 GB neben dem naechsten Bau)
+               finder_liste=not getrennt and os.environ.get("RCPARK_KURZKETTE_FINDER", "1") != "0",
+               kanten_guete=not getrennt and os.environ.get("RCPARK_KANTEN_GUETE", "1") != "0")      # M1d: Fliessband ohne (GPU/RAM neben dem naechsten Bau)     # Sammel/Fliessband: kein Finder (7,4 GB neben dem naechsten Bau)
     return ctx if getrennt else auswerten(ctx)
 
 
@@ -497,6 +526,53 @@ FINDER_BEZUG = os.path.join("bestand", "finder_bezug.json")
 NICHT_GELAUFEN_ZUSATZ = " - ROT: Flecken-Liste dieses Laufs fehlt; die getrackte audit/abweichungen.json (Altstand) zaehlt nicht (bewusst aus: RCPARK_KURZKETTE_FINDER=0)"
 
 
+# 10.12.2026 M1d (Nutzer-JA 10.12.): KAMERA-BEWERTUNG ALS STUFE DER KURZKETTE. Die Verbraucher (bestenliste_tor/aenderung_foto_tor, erfindung_tor ->
+# fotokanten_tor.kameras_waehlen) laufen hier in kurzkette.py, nicht im Teilbau der gesamtkette -> die Stufe auch hier, nach dem Bau, vor ihnen.
+# Der FINDER der Kurzkette bekommt den Beleg des Laufs NICHT (finder_env): sein fester Fotosatz darf nicht am STL haengen (Messgeraet = Satz + Code).
+KANTEN_GUETE_BESTAND = os.path.join("bestand", "kamera_kanten_guete.json")
+
+
+def kanten_guete_kurz(ctx, lauf_fn=None):
+    """STUFE kamera_kanten_guete der Kurzkette: tools/kamera_kanten_guete.py auf das STL DIESES Laufs -> <R>/modelle/<ziel>/audit/kamera_kanten_guete.json.
+    -> (rot, info). rc != 0 / Datei fehlt / anderes STL -> ROT 'KANTENBELEG NICHT GELAUFEN' und die Datei wird zu *.veraltet umbenannt (die Verbraucher
+    waehlen dann wie vor M1, nie mit einem Beleg eines anderen STL). ctx['kanten_guete'] False (Fliessband/RCPARK_KANTEN_GUETE=0) -> laute Zeile, kein Rot."""
+    import kamera_kanten_guete as KKG
+    ziel = ctx["ziel"]; kgj = os.path.join(ctx["R"], "modelle", ziel, "audit", "kamera_kanten_guete.json"); env = ctx.get("env") or os.environ
+    if not ctx.get("kanten_guete"):
+        if os.path.exists(kgj): os.replace(kgj, kgj + ".veraltet")
+        return [], dict(zeile="KANTENBELEG AUS (Fliessband/Sammel oder RCPARK_KANTEN_GUETE=0): Kameras wie vor M1 (nur SfM-gut)")
+    ga, gz = KKG.geraet_args(env)
+    w = os.path.join(ctx["R"], "tools", "kamera_kanten_guete.py")
+    cmd = [PY, "-W", "ignore", "-I", w if os.path.exists(w) else os.path.join(T, "kamera_kanten_guete.py"), os.path.join(ctx["R"], "modelle", ziel, "objekt.json"),
+           "--stl", ctx["stl"], "--wurzel", ctx["R"], "--aus", kgj] + ga
+    t = time.time()
+    if lauf_fn: rc = lauf_fn(cmd, os.path.dirname(kgj))
+    else:
+        with open(os.path.join(ctx["aus"], "kurzkette.log"), "a") as L:
+            L.write(f"\n[{time.strftime('%H:%M:%S')}] kamera_kanten_guete ({gz}): {' '.join(cmd)}\n"); L.flush()
+            try: rc = subprocess.run(cmd, cwd=ctx["R"], stdout=L, stderr=subprocess.STDOUT, env=env, timeout=3600).returncode
+            except subprocess.TimeoutExpired: rc = -9
+    ok, grund = KKG.frisch(kgj, ctx["stl"], t)
+    info = dict(rc=rc, sekunden=round(time.time() - t), geraet=gz, json=kgj)
+    if rc != 0 or not ok:
+        if os.path.exists(kgj): os.replace(kgj, kgj + ".veraltet")
+        info["zeile"] = f"KANTENBELEG NICHT GELAUFEN: rc {rc}, {grund} ({kgj}, Log kurzkette.log) - Bestenliste/Erfindungs-Tor waehlen Kameras wie vor M1"
+        return [info["zeile"]], info
+    J = _lade(kgj) or {}; z = J.get("zaehlung") or {}
+    info.update(n=J.get("n"), gehoben=sum(v for k, v in z.items() if k.split("|")[0] in ("None", "grob") and k.endswith("|kanten_gut")), stl_sha1=J.get("stl_sha1"))
+    info["zeile"] = f"KANTENBELEG: {info['n']} Kameras bewertet, {info['gehoben']} ohne Klasse/grob per Kantenbeleg zugelassen, {info['sekunden']} s ({gz}) -> {kgj}"
+    return [], info
+
+
+def finder_env(ctx):
+    """Umgebung des Finders der Kurzkette (fester Fotosatz = festes Messgeraet): RCPARK_KANTEN_GUETE = eingefrorener Beleg <repo>/modelle/<ziel>/
+    bestand/kamera_kanten_guete.json (gehoert zum Fotosatz) oder '0' (Satz nur aus SfM-gut) - NIE der Beleg dieses Laufs (haengt am STL)."""
+    env = dict(ctx.get("env") or os.environ)
+    b = os.path.join(ctx["repo"], "modelle", ctx["ziel"], KANTEN_GUETE_BESTAND)
+    env["RCPARK_KANTEN_GUETE"] = b if os.path.exists(b) else "0"
+    return env
+
+
 def finder_schritte(stl):
     """09.12.2026 S2 (Folgeauftrag S3): Bauschritte <stl>.schritte.npz des Generators AUSDRUECKLICH mit dem STL an den Finder (Element-ID je Dreieck).
     -> (Argumente, Zeile). Nur frisch (npz nicht aelter als das STL, der Generator schreibt sie nach dem STL); alt = 'aus' (sonst IDs eines anderen Baus);
@@ -520,7 +596,7 @@ def finder_liste(ctx, lauf_fn=None, trocken=False):
     """STUFE abweichungsfinder_liste (nach der Bauphase, reine Arbeitsliste): Finder auf das STL DIESES Kurzlaufs mit FESTEM Fotosatz -> <R>/modelle/<ziel>/audit/
     abweichungen_liste.json (+ fotosatz, fotosatz_sha1). Die alte Kopie audit/abweichungen.json (stl_sha1 eines Repo-Stands) wird NICHT benutzt.
     -> (rot, info). ROT nur 'VERALTETE FLECKENLISTE' (stl_sha1 der Liste != STL der Kette). Kein Fotosatz / Buchung zu klein / Finder-rc != 0 / keine Liste -> ROT 'FINDER-LISTE NICHT GELAUFEN' (09.12.)."""
-    ziel = ctx["ziel"]; fs = os.path.join(ctx["repo"], "modelle", ziel, FINDER_FOTOSATZ); env = ctx.get("env") or os.environ
+    ziel = ctx["ziel"]; fs = os.path.join(ctx["repo"], "modelle", ziel, FINDER_FOTOSATZ); env = finder_env(ctx)        # M1d: nie Kantenbeleg des Laufs
     if not os.path.exists(fs):
         z = f"FINDER-LISTE NICHT GELAUFEN: fester Fotosatz fehlt ({fs})"; return [z + NICHT_GELAUFEN_ZUSATZ], dict(zeile=z, nicht_gelaufen=True)
     fs_sha = hashlib.sha1(open(fs, "rb").read()).hexdigest()[:16]; cmd = finder_cmd(ctx, fs)
@@ -538,7 +614,7 @@ def finder_liste(ctx, lauf_fn=None, trocken=False):
             L.write(f"\n[{time.strftime('%H:%M:%S')}] abweichungsfinder_liste: {' '.join(cmd)}\n"); L.flush()
             try: rc = subprocess.run(cmd, cwd=ctx["R"], stdout=L, stderr=subprocess.STDOUT, env=env, timeout=3600).returncode
             except subprocess.TimeoutExpired: rc = -9
-    info = dict(rc=rc, sekunden=round(time.time() - t), fotosatz=fs, fotosatz_sha1=fs_sha)
+    info = dict(rc=rc, sekunden=round(time.time() - t), fotosatz=fs, fotosatz_sha1=fs_sha, kanten_guete=env.get("RCPARK_KANTEN_GUETE"))
     J = _lade(os.path.join(aus, "liste", "abweichungen.json"))
     if rc != 0 or not J:
         info["zeile"] = f"FINDER-LISTE NICHT GELAUFEN: keine Liste (rc {rc}, {aus}/liste, Log kurzkette.log) - Arbeitsliste fehlt"; info["nicht_gelaufen"] = True
@@ -551,6 +627,15 @@ def finder_liste(ctx, lauf_fn=None, trocken=False):
     if str(J.get("stl_sha1") or "")[:16] != s:
         info["zeile"] = f"VERALTETE FLECKENLISTE: stl_sha1 {J.get('stl_sha1')} != STL der Kette {s}"
         return [f"VERALTETE FLECKENLISTE: {ziel_j} stl_sha1 {J.get('stl_sha1')} != STL der Kette {s} ({ctx['stl']})"], info
+    # M1d 10.12.2026: abweichungsfinder --kameras_wie nimmt nur Satzkameras, die kameras_waehlen noch liefert - ein fehlendes Satzfoto schrumpft den Satz STILL
+    # (Restkarte: Strafe = Kappe -> 'schlechter' ohne Modellaenderung). Satz nicht ganz gewaehlt = anderes Messgeraet -> ROT.
+    satz = (_lade(fs) or {}).get("kamera_liste") or []; gew = {str(x) for x in J.get("kamera_liste") or []}
+    fehlt_s = [k for k in satz if str(k) not in gew] if "kamera_liste" in J else []
+    if "kamera_liste" not in J: info["fotosatz_pruefung"] = "NICHT PRUEFBAR: Finder-Liste ohne kamera_liste (alter Finder) - Vollstaendigkeit des Satzes ungeprueft"
+    if fehlt_s:
+        info["fotosatz_fehlt"] = fehlt_s
+        return [f"FINDER-FOTOSATZ UNVOLLSTAENDIG: {len(fehlt_s)} von {len(satz)} Satzkameras nicht gewaehlt ({', '.join(map(str, fehlt_s[:5]))}) - "
+                f"anderes Messgeraet, Liste nicht mit dem Bezug vergleichbar (RCPARK_KANTEN_GUETE={env.get('RCPARK_KANTEN_GUETE')})"], info
     rkv = J.get("restkarte_vergleich") or {}
     info["restkarte"] = ((f"RUECKSCHRITT (Finder-Restwert gegen {FINDER_BEZUG}) " if rkv.get("urteil") == "schlechter" else "") + f"RESTKARTE {rkv.get('text')}" if rkv else
                          (f"RESTKARTE OHNE BEZUG: {FINDER_BEZUG} fehlt - Rueckschritt unter Fleckschwellen ungeprueft" if J.get("restkarte") else "RESTKARTE FEHLT (Finder ohne Restkarte)"))
@@ -680,6 +765,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
                 if x not in nr2: k_, v_ = _schluessel(x); geerbt_w.append(f"GEERBT (Stand-STL mit denselben {fotos} Fotos {GP[k_]:.3f}, dieser Commit {v_:.3f}): {x} - Sache des vollen Laufs/Bauteil-Agenten")
             nr = nr2
         if nr: rot.append(f"BESTAND RUECKSCHRITT NEU (nicht schon im Stand): " + "; ".join(nr)[:400])
+    KG_rot, KG = (ctx.get("kanten_guete_fn") or kanten_guete_kurz)(ctx)          # 10.12.2026 M1d: Kamera-Bewertung VOR ihren Verbrauchern (Bestenliste, Erfindung)
+    rot += KG_rot; print(f"KURZKETTE {KG['zeile']}", flush=True)
     BL_rot, BL = (besten_fn or bestenliste_pruefung)(ctx)                        # 07.12.2026 TOR125/126: gegen den BESTEN Stand, nicht nur den geerbten
     # 10.12.2026 KET168: abgebrochene Kette (rc 3, z. B. PLATZ ZU KNAPP vor bauen_mit_bauplan) = STL einer FRUEHEREN Baustufe. Die Bestenliste meldete dessen
     # fehlende Bauteile als Rueckschritt des Codes (kurz_20261209_232105). Rueckschritt-Zeilen dann ausdruecklich als TEILSTAND, nicht dem Code zuzuschreiben.
@@ -715,7 +802,7 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), ergaenzt=P.get("ergaenzt") or {}, nicht_geprueft=P.get("nicht_geprueft_text") or [], bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
-             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF)
+             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF, kanten_guete=KG)
     if FL is not None: E["finder_liste"] = FL
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:

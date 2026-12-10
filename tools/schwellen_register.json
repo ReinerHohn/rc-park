@@ -4663,6 +4663,114 @@
    "wert": 0.2,
    "beleg": "Feinvoxel der Freiraum-Probe = 2 x Sweep-Schritt KT_SCHRITT_M (Lage einer verorteten Fotokante)",
    "wirkung": "Freiraum-Probe des Koerper-vor-Flaeche-Sweeps (Finder-Art fehlt_koerper, Standard aus)"
+  },
+  "tools/erfindung_tor.py:FREI_MIN": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "10.12. M1 Kamerawahl mit Sicht (kameras_fuer_raum): Kamera sieht den Raum, wenn >= 30 % der Randproben im Bild frei per Strahl erreichbar sind (wie im_bild-Anteil); Messung kurz_20261210_113528: 164-273 freie Kameras je Umgang-Ecke, 9-14 von 16 der alten Wahl verdeckt; Test tools/test_erfindung_kamerawahl.py",
+   "wirkung": "nur Kamerawahl des Erfindungs-Tors (welche Fotos abstimmen), keine Gestalt"
+  },
+  "tools/erfindung_tor.py:FREI_TOL_M": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "10.12. M1: erster Modelltreffer bis 0,35 m vor der Probe = frei - Eckpfeiler-Frontschicht bauteile.UMGANG_PFEILER_W 0,3 m + 5 cm Rand (die Probe liegt auf dem Rand des Prismas, das selbst gebaut sein kann)",
+   "wirkung": "nur Kamerawahl des Erfindungs-Tors, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KV_SICHT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Mehrheit: eine echte Koerperkante erscheint in jedem Foto, das die Stelle frei sieht und dort Kantenpunkte hat; synthetisch gemessen 10.12.: Koerper K1 Sichtanteil 0,90, Nullkontrolle K2 (Fugen neben modelliertem Brunnenstock) 0,40; Hintergrund-Trefferquote auf Quaderfugen 0,5-0,7 (Einzeltreffer taugen nicht als Beleg). Dieselbe Mehrheit fuer Stoerer (Anteil der Fotos mit X auf Stoerermaske) und Ebenenversatz (Rahmen in Gruppentiefe >= halber Innenanteil)",
+   "wirkung": "Verwerfen von fehlt_koerper-Gruppen (grund sicht/stoerer) und Einordnung flaechiger Gruppen als Art ebenenversatz (Finder-Art fehlt_koerper, Standard aus)"
+  },
+  "tools/abweichungsfinder.py:KV_SICHT_N": {
+   "klasse": "A",
+   "wert": 200,
+   "beleg": "Rechenzeit: Stichprobe der Gruppenkanten je Sichtprobe (fester Seed)",
+   "wirkung": "Genauigkeit der Sichtprobe kv_sicht_probe (Finder-Art fehlt_koerper, Standard aus)"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_VOR": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "ANNAHME 09.12. (G5): Pfeiler vor der Stirnkante bis 0,4 m; Synthetik Nullkontrolle buendig 0,0 gemessen, Suchrand = nicht gemessen",
+   "wirkung": "Suchbereich nach innen des senkrechten Wand-Sweeps"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_RUECK_MAX": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 09.12. (G5): Ruecksprung hinter Stirnpfeiler Groessenordnung Mauerdicke; Schwabentor gemessen 0,55-0,65, Wolke 0,4-0,5; Synthetik 0,3/0,5/0,8 gruen",
+   "wirkung": "Suchbereich nach aussen; Minimum am Rand = nicht gemessen"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_Z0": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 09.12. (G5): Pflaster/Sockelband unter 0,3 m nicht als Wand werten",
+   "wirkung": "untere Grenze der Wandzellen"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_ZELLE": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 09.12. (G5): Putzwand texturarm -> groeber als Decke (0,1); Schwabentor 200-400 sichere Zellen je Wand",
+   "wirkung": "Zellraster Tiefe x Hoehe der Wand"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_MIN_ZELLEN": {
+   "klasse": "B",
+   "wert": 20,
+   "beleg": "hergeleitet: MIN_ZELLEN // 2 (eine Wand statt Decke); Schwabentor f01 rechts 0 Zellen -> kein Urteil",
+   "wirkung": "Urteil erst ab 20 sicheren Zellen; Pfeilerbeleg ab 10"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_SPANNE_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 09.12. (G5): Synthetik-Nullkontrolle ohne Ruecksprung zeigte 4 Fehlzeilen ueber 0,6 m an der Pfeilerecke -> Ruecksprung erst ueber >= 1 m und >= Haelfte der Zeilen",
+   "wirkung": "kuerzere Abweichung = Nische/Fehlgriff, kein Ruecksprung"
+  },
+  "tools/kamera_kanten_guete.py:TAU_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "ANNAHME 10.12. (M1): Kappung der Fasenentfernung 1 % der langen Bildseite (~10 px bei 960) - Kanten weiter weg zaehlen als 'fehlt'; wirkt fuer Referenz und Pruefling gleich (Schwellen aus dem Quantil der SfM-gut-Kameras)",
+   "wirkung": "nur Posenbeleg (kamera_kanten_guete) -> Kamerazulassung in fotokanten_tor.kameras_waehlen"
+  },
+  "tools/kamera_kanten_guete.py:SUCH_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 10.12. (M1): Suchfenster der Bildverschiebung +-3 % der langen Seite; Median-Versatz der SfM-gut-Kameras kurz_20261210_113528 weit darunter",
+   "wirkung": "nur Posenbeleg (kamera_kanten_guete) -> Kamerazulassung in fotokanten_tor.kameras_waehlen"
+  },
+  "tools/kamera_kanten_guete.py:Q_REF": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "ANNAHME 10.12. (M1): Pruefling mind. so gut wie 90 % der SfM-'gut'-Kameras (Gewinn und c0); die eigentlichen Schwellen werden je Lauf aus der Referenz gemessen (schwellen_herleitung im JSON); Gegenprobe Stoerung 0,3 Grad/0,3 m im Bericht M1",
+   "wirkung": "Kamerazulassung im Finder/erfindung_tor (welche Fotos urteilen), keine Gestalt direkt"
+  },
+  "tools/kamera_kanten_guete.py:MIN_KANTEN_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "ANNAHME 10.12. (M1): unter 0,2 % der Bildpixel Modellkante (~1800 px bei 960x720) ist die Fasenentfernung Zufall -> nicht_pruefbar (bleibt draussen, gezaehlt)",
+   "wirkung": "nur Posenbeleg (kamera_kanten_guete) -> Kamerazulassung in fotokanten_tor.kameras_waehlen"
+  },
+  "tools/durchfahrt_innen_fotos.py:SICHT_FREI_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 10.12. (M1): wie Trichter-Messung der Pfeilerenden (0,5) und erfindung_tor.FREI_MIN (0,3 fuer Raeume): Mehrheit der Wandproben im Bild und frei durch die Stirnoeffnung",
+   "wirkung": "Kamerawahl der Innenwand-Messung (welche Fotos den Sweep speisen)"
+  },
+  "tools/durchfahrt_innen_fotos.py:MAX_KAM_WAND": {
+   "klasse": "B",
+   "wert": 16,
+   "beleg": "ANNAHME 10.12. (M1): Laufzeit des senkrechten Sweeps linear in der Kamerazahl; 16 wie erfindung_tor.MAX_KAM; Messung 47-154 frei sehende Kameras je Innenwand",
+   "wirkung": "Kamerazahl je Innenwand"
+  },
+  "tools/kamera_kanten_guete.py:VRAM_MB": {
+   "klasse": "A",
+   "wert": 1500,
+   "beleg": "Auftrag M1c/M1d 10.12.: max 1500 MiB VRAM neben der Kurzkette; = Eintrag tools/gpu_budget.txt (Test test_kette_kanten_guete C)",
+   "wirkung": "nur Laufzeit/GPU-Budget der Stufe kamera_kanten_guete, keine Klassifikation"
+  },
+  "tools/kamera_kanten_guete.py:PROZ_MB": {
+   "klasse": "C",
+   "wert": 500,
+   "beleg": "gemessen 10.12. WER174: Spitze 416 MiB je GPU-Prozess (3 Prozesse, nvidia-smi 0,5 s, Schwabentor 431k Dreiecke) + 20 % wie gpu_budget.txt",
+   "wirkung": "Prozesszahl = Buchung // PROZ_MB; < 1 -> CPU (geraet_args); nur Laufzeit, gleiches Ergebnis"
   }
  },
  "weitere": [

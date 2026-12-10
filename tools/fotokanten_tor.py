@@ -95,6 +95,10 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
     od = os.path.dirname(os.path.abspath(objp)); L = []
     import pfade
     alle, unbewertet, andere_klasse, ohne_foto = [], [], [], []                # 08.12.2026 STILLER EINGABEVERLUST: jeder Ausschluss wird gezaehlt
+    # M1 10.12.2026: POSENBELEG AUS DEN FOTOKANTEN (tools/kamera_kanten_guete.py -> audit/kamera_kanten_guete.json): Kamera ohne SfM-Klasse oder 'grob'
+    # mit 'kanten_gut' (Modell-Rueckprojektion mind. so gut wie Q_REF der SfM-'gut'-Kameras, gleiche Pose-Kennung) ist belegt -> zugelassen, gezaehlt.
+    import kamera_kanten_guete as KKG
+    kg = KKG.laden(od) if "gut" in gute else {}; gehoben = []
     for kp in sorted(glob.glob(os.path.join(od, "messprotokoll", "K-*.json"))):
         try: K = json.load(open(kp))
         except Exception: continue
@@ -102,6 +106,8 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
         if not k or "rvec" not in k: continue
         nr = os.path.basename(kp)[2:-5]; alle.append(nr); kl = (k.get("sfm_guete") or {}).get("klasse")
         # REGEL (08.12.2026): ohne sfm_guete.klasse = Pose unbewertet (kamera_verfeinern, alte kameras_zusatz-Eintraege) -> nicht im Finder, aber gezaehlt
+        kb = kg.get(nr)
+        if kl in KKG.ZULASSBAR and kb and kb[0] == "kanten_gut" and kb[1] == KKG.pose_kennung(k): gehoben.append(nr); kl = "gut"
         if not kl: unbewertet.append(nr); continue
         if kl not in gute: andere_klasse.append(nr); continue
         fd = os.path.join(root, obj["fotos_dir"]); fp = (glob.glob(os.path.join(fd, nr + "_*")) or glob.glob(os.path.join(fd, nr + ".*")))
@@ -109,11 +115,12 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
         if not fp: ohne_foto.append(nr); continue
         R, _ = cv2.Rodrigues(np.array(k["rvec"], float)); C = -R.T @ np.array(k["t"], float)
         az = math.degrees(math.atan2(C[1], C[0])) % 360
-        L.append(dict(nr=nr, k=k, foto=fp[0], az=az, R=R, C=C))
+        L.append(dict(nr=nr, k=k, foto=fp[0], az=az, R=R, C=C, **({"beleg": "kanten"} if nr in gehoben else {})))     # M1d: Messgeraet-Kennung im Finder
     import eingabe_zaehlung as EZ
     au = os.path.join(od, "audit")
     EZ.lade(len(alle) - len(andere_klasse), len(L), "fotokanten_tor.kameras_waehlen", audit=au, was="Kameras",
-            grund=f"ohne Klasse {len(unbewertet)} (sfm_guete nie bewertet), ohne Foto {len(ohne_foto)}; Finder-Kameraquelle", leer_rot=bool(alle))
+            grund=f"ohne Klasse {len(unbewertet)} (sfm_guete nie bewertet), ohne Foto {len(ohne_foto)}; Finder-Kameraquelle"
+                  + (f"; {len(gehoben)} per Kantenbeleg zugelassen (kamera_kanten_guete)" if kg else ""), leer_rot=bool(alle))
     EZ.lade(len(alle), len(alle) - len(andere_klasse), "fotokanten_tor.kameras_waehlen.klasse", audit=au, was="Kameras", art="vorfilter", schwelle=1.0,
             grund=f"Klasse nicht in {list(gute)} (bewusster Filter, nur gezaehlt)", leer_rot=False)
     sek = {}

@@ -224,6 +224,8 @@ KV_PUNKTE = 1200       # A Quellpunkte je Foto fuer den Koerper-vor-Flaeche-Swee
 KV_ZELLE_M = 1.0       # B Zellgroesse (m) der gleichmaessigen Quellwahl kv_auswahl (Stelle von Koerpergroesse: Brunnenstock 0,5 m, Sockel, Bank)
 KV_MIN_PUNKTE = int(math.ceil(KT_MIN_PUNKTE * KV_PUNKTE / KT_PUNKTE))   # B Beleg-Foto im Koerper-Sweep: gleiche Punktdichte wie KT_MIN_PUNKTE bei KT_PUNKTE (= 6; Fugenraster-Zufall K1b: 2-3 Punkte je Foto)
 KV_FREI_M = 0.2        # B Feinvoxel (m) der Freiraum-Probe = 2 x Sweep-Schritt KT_SCHRITT_M (Lage einer verorteten Fotokante)
+KV_SICHT = 0.5         # B Sichtprobe fehlt_koerper: ein Foto ZEIGT die Stelle, wenn >= so viel der frei gesehenen Kantenpunkte eine richtungsgleiche Fotokante haben (Mehrheit); Gruppe braucht sicht_anteil >= KV_SICHT der sehenden Fotos; Stoerer, wenn in >= KV_SICHT der Fotos >= KV_SICHT der Punkte auf Stoerer fallen
+KV_SICHT_N = 200       # A hoechstens so viele Kantenpunkte je Gruppe in der Sichtprobe (Rechenzeit, Stichprobe mit festem Seed)
 KV_PROBE = {}          # Zaehler des Koerper-vor-Flaeche-Sweeps (Ausgabe 'koerper_vorn' in abweichungen.json, nie still)
 KT_PROBE = {}          # Zaehler des letzten Laufs (Ausgabe 'kantentiefe' in abweichungen.json, nie still)
 KT_LETZTE = {}         # Arrays des letzten Laufs (Diagnose/Test: Ort, Gipfel, Partner je Kantenpunkt), nicht in der Ausgabe
@@ -1856,6 +1858,44 @@ def umriss_erklaert(Xg, infos, n_max=60):
     return float(((erk > 0.5 * n) & (n > 0)).mean()) if len(Xg) else 0.0
 
 
+def kv_sicht_probe(Xk, infos, belege, kasten, n_max=KV_SICHT_N):
+    """SICHTANTEIL einer Koerper-Gruppe (M1 10.12., Nullkontrolle K2: Wandfugen neben einem MODELLIERTEN Brunnenstock paarten sich in 4 von 12 Fotos,
+    die die Stelle sahen, zufaellig 0,9 m vor der Wand - die anderen 8 Fotos lieferten dort Kantenpunkte, die NICHT dorthin fanden). Eine echte
+    Koerperkante erscheint in JEDEM Foto, das die Stelle frei sieht, und der Sweep verortet sie von dort aus an derselben Stelle. Je Foto:
+      FREI   = >= KV_SICHT der Gruppenkanten X (Stichprobe <= n_max) im Bild, vor oder an der Modellflaeche (Modelltiefe >= Tiefe - max(KT_MIN_M, 4 %)),
+               kein Himmel, kein Stoerer;
+      SEHEND = frei UND das Foto hat an der Stelle Kantenpunkte als Quelle (>= KV_MIN_PUNKTE Quellpunkte mit Modellpunkt im Kasten der Gruppe; nur dann
+               haette es Beleg werden koennen - ferne Fotos mit duenner Stichprobe zaehlen nicht gegen die Gruppe);
+      ZEIGT  = sehend und Beleg-Foto der Gruppe (>= KV_MIN_PUNKTE Punkte in Gruppentiefe).
+    sicht_anteil = zeigende / (sehende + STOERER-VERDECKTE) Fotos: ein Foto, das an der Stelle Kantenpunkte hat, in dem aber ein segmentierter Stoerer
+    die Mehrheit der Stelle deckt, kann den Koerper nicht bestaetigen und zaehlt im Nenner (Stoerer sind kein Beleg; ein nur teilweise segmentierter
+    Baum paart Fugen in den Fotos, die ihn nicht erkennen, zu Scheinkanten - synthetisch S1). Belege, die nicht frei sehen, zaehlen nicht. STOERER: Fotos, in denen X im Bild vor der Modellflaeche liegt,
+    aber >= KV_SICHT der Punkte auf die Stoerermaske (Baum, Mast, Person, Fahrzeug) fallen - ist das >= KV_SICHT dieser Fotos, verortet die Gruppe einen
+    Stoerer (seine Kanten paaren sich ueber die Fotos so konsistent wie ein Bauteil; die Segmentierung erfasst ihn nur in einem Teil der Fotos).
+    Rueckgabe dict mit Zaehlern (nie still)."""
+    Xk = np.asarray(Xk, np.float64)
+    if len(Xk) > n_max: Xk = Xk[np.random.default_rng(5).choice(len(Xk), n_max, replace=False)]
+    lo, hi = np.asarray(kasten[0], np.float64), np.asarray(kasten[1], np.float64); belege = set(belege)
+    sehend = zeigt = vor = auf_stoer = beleg_nicht_frei = stoer_sehend = 0
+    for nr, inf in infos.items():
+        if inf.get("kt") is None or inf["kt"].get("vorn") is None: continue
+        u1, v1, z = _kt_proj(Xk, inf); ui = np.round(u1 - 0.5).astype(int); vi = np.round(v1 - 0.5).astype(int)
+        im = (z > 0.3) & (ui >= 0) & (ui < inf["W"]) & (vi >= 0) & (vi < inf["H"])
+        if im.sum() < KV_SICHT * len(Xk): continue
+        ui = np.where(im, ui, 0); vi = np.where(im, vi, 0)
+        vo = im & (inf["tiefe"][vi, ui].astype(np.float32) >= z - np.maximum(KT_MIN_M, 0.04 * z))
+        if inf.get("sky") is not None: vo &= ~inf["sky"][vi, ui]
+        if vo.sum() < KV_SICHT * len(Xk): continue
+        st = vo & inf["stoer"][vi, ui]; vor += 1; auf_stoer += int(st.sum() >= KV_SICHT * vo.sum())
+        Pq = inf["kt"]["vorn"]["P"]; quelle = int(((Pq >= lo) & (Pq <= hi)).all(1).sum()) >= KV_MIN_PUNKTE
+        if (vo & ~st).sum() < KV_SICHT * len(Xk):
+            beleg_nicht_frei += int(nr in belege); stoer_sehend += int(quelle and st.sum() > 0); continue
+        if not quelle: continue
+        sehend += 1; zeigt += int(nr in belege)
+    return dict(sehend=sehend, zeigt=zeigt, stoer_sehend=stoer_sehend, sicht_anteil=round(zeigt / max(1, sehend + stoer_sehend), 2), beleg_nicht_frei=beleg_nicht_frei,
+                vor_flaeche=vor, auf_stoerer=auf_stoer, stoer_anteil=round(auf_stoer / max(1, vor), 2))
+
+
 def kantentiefe(infos, bounds, modus="flaeche", bekannt=()):
     """KANTENTIEFE (06.12.2026, Befund BL15; Grenze des Kantenvergleichs aus Zweig finder-innen): eine GLATTE Modellflaeche (keine Modellkante), an der
     die Fotos Kanten zeigen, aber in anderer Tiefe, bleibt fuer fehlt_kante/zuviel_kante unsichtbar (Gewoelbe gegen flache Balkendecke, Fassade zu weit
@@ -1997,6 +2037,21 @@ def kantentiefe(infos, bounds, modus="flaeche", bekannt=()):
                     ks = schl_f((Xk[:, None, :] + s_[None, :, None] * rk[:, None, :]).reshape(-1, 3)).reshape(len(ab_), len(s_))
                     n_kon = int((np.isin(ks, gv_n) & (s_[None, :] < lk[:, None])).any(1).sum())
                 anteil_flaeche = anteil; anteil = n_gl / max(1, n_gl + n_kon)   # Annahme: Freiraum; Gewicht: Anteil unter der Flaeche (s. Schwere)
+                # SICHTANTEIL + STOERER (s. kv_sicht_probe): Kasten der Quellpunkte = Fussabdruck + Parallaxe der Gruppentiefe (schraeger Blick trifft die
+                # Wand um bis zu |Tiefe| versetzt), mindestens BUENDEL_M
+                rk_ = max(BUENDEL_M, abs(tm0)); sp = kv_sicht_probe(X[sel, ist[sel]], infos, fotos, (P[sel].min(0) - rk_, P[sel].max(0) + rk_))
+                # RAHMEN (Ebenenversatz gegen Koerper): Ring um den Fussabdruck (BUENDEL_M breit, Modellpunkte) - ein Koerper hat einen Umriss, daneben
+                # sehen die Fotos die Flaeche in Modelltiefe; liegt der Rahmen ebenso in Gruppentiefe (oder fehlt er), ist die Gruppe flaechig
+                ring = set(fp_n)
+                for _ in range(int(math.ceil(BUENDEL_M / vox))): ring |= set().union(*[set(nachbarn(kk)) for kk in ring])
+                ring -= set(fp_n); vr = iv[np.isin(kv, list(ring))]
+                rahmen = dict(verortet=int(len(vr)), passend=int(passend[vr].sum()), gruppentiefe=int((np.abs(dS[vr] - tm0) <= max(KT_MIN_M, 0.5 * abs(tm0))).sum()))
+                rahmen["anteil_gruppentiefe"] = round(rahmen["gruppentiefe"] / max(1, rahmen["verortet"]), 2)
+                vk_ = iv[np.isin(kv, list(fp))]; rahmen["kern_verortet"] = int(len(vk_))
+                gk_ = np.abs(dS[vk_] - tm0) <= max(KT_MIN_M, 0.5 * abs(tm0)); kz_, inv_ = np.unique(kv[np.isin(kv, list(fp))], return_inverse=True)
+                n_z = np.bincount(inv_, minlength=len(kz_)); g_z = np.bincount(inv_, weights=gk_.astype(float), minlength=len(kz_))
+                rahmen["zellen"] = int(len(kz_)); rahmen["zellen_dominiert"] = int((g_z >= 0.5 * n_z).sum())
+                rahmen["kern_anteil"] = round(int((np.abs(dS[vk_] - tm0) <= max(KT_MIN_M, 0.5 * abs(tm0))).sum()) / max(1, len(vk_)), 2)
             # GETRENNTE Ausgangsfotos: Serienbilder vom selben Standpunkt und fast gleiche Fernblicke sind EIN Beleg. Foto j zaehlt neu, wenn es jedes schon
             # gezaehlte Foto k TRENNT (gleiche Definition wie beim Partner): KT_MIN_M entlang des Strahls von k verschiebt die Gruppenmitte in j um >= 2 x Toleranz
             # modus vorn: getrennt an der GRUPPENTIEFE (die behauptete Abweichung muss die Fotos trennen, nicht die kleinste meldbare KT_MIN_M)
@@ -2012,13 +2067,15 @@ def kantentiefe(infos, bounds, modus="flaeche", bekannt=()):
             elif vorn and any(np.linalg.norm(mg - np.asarray(b_["kanten_mitte"], float)) <= BUENDEL_M for b_ in bekannt): grund = "schon_kantentiefe"
             elif vorn and ue >= 0.5: grund = "modellumriss"     # Partnerkanten = modellierter Tiefensprung (s. umriss_erklaert)
             elif len(fotos) < MIN_FOTOS: grund = "fotos"
+            elif vorn and sp["stoer_anteil"] >= KV_SICHT: grund = "stoerer"   # Gruppe verortet einen Baum/Mast/Fahrzeug (s. kv_sicht_probe)
+            elif vorn and sp["sicht_anteil"] < KV_SICHT: grund = "sicht"      # Kante fehlt in der Mehrheit der Fotos, die die Stelle frei sehen (K2)
             elif len(keep) < MIN_FOTOS: grund = "getrennt"
             elif vz < KT_VORZEICHEN: grund = "vorzeichen"
             elif anteil < KT_ANTEIL: grund = "anteil"
             if grund:
                 PR["verworfen"][grund] = PR["verworfen"].get(grund, 0) + 1
                 vg.append(dict(grund=grund, punkte=int(len(sel)), mitte=np.round(np.median(P[sel], 0), 2).tolist(), tiefe_m=round(float(np.median(dz)), 2),
-                               fotos=len(fotos), getrennt=len(keep), vorzeichen=round(vz, 2), anteil=round(anteil, 2), **({} if n_kon is None else dict(konflikt=n_kon))))
+                               fotos=len(fotos), getrennt=len(keep), vorzeichen=round(vz, 2), anteil=round(anteil, 2), **({} if n_kon is None else dict(konflikt=n_kon, anteil_flaeche=round(anteil_flaeche, 2), sicht=sp, rahmen=rahmen))))
                 continue
             Pm = P[sel]; tm = float(np.median(dz)); lo_, hi_ = np.percentile(Pm, 5, axis=0), np.percentile(Pm, 95, axis=0)
             fl = len(fp) * vox * vox; Ps = Pm[np.random.default_rng(1).choice(len(Pm), min(60, len(Pm)), replace=False)]
@@ -2030,7 +2087,16 @@ def kantentiefe(infos, bounds, modus="flaeche", bekannt=()):
             for nr in fotos:
                 q = sel[ref[sel] == nrs.index(nr)]; uv = quelle_(infos[nr])["uv"][q - np.searchsorted(ref, nrs.index(nr))]
                 fl_.append(dict(nr=nr, P=P[q].astype(np.float32), fl_m2=float(len(q)), box=[int(uv[:, 0].min()), int(uv[:, 1].min()), int(uv[:, 0].max()) + 1, int(uv[:, 1].max()) + 1]))
-            befunde.append(dict(art="fehlt_koerper" if vorn else "kantentiefe", fotos=fotos, n_fotos=len(fotos), n_sichtbar=int(n_vis), quote=round(len(fotos) / max(1, n_vis), 2),
+            art_ = "kantentiefe"
+            if vorn:
+                # EBENENVERSATZ statt Koerper (M1 10.12., echt neu4 #14 Sued 88 m2 / #20 Nord 36 m2: Fotokanten ueber die ganze Wand 0,8-1,1 m davor): ein
+                # Koerper hat einen UMRISS - im Rahmen um seinen Fussabdruck sehen die Fotos die Flaeche in Modelltiefe, Gruppentiefe ist dort seltener als
+                # innen. Fehlt der Rahmen (Gruppe deckt die Flaeche) oder liegt er ebenso oft in Gruppentiefe (>= KV_SICHT x innen), ist die Gruppe
+                # FLAECHIG: Ebene der Modellflaeche versetzt oder Wiederholmuster-Fehlzuordnung - Art 'ebenenversatz', kein fehlender Koerper.
+                flaechig = (rahmen["verortet"] < KV_MIN_PUNKTE or rahmen["anteil_gruppentiefe"] >= KV_SICHT * anteil_flaeche
+                            or rahmen["zellen_dominiert"] < KV_SICHT * rahmen["zellen"])
+                art_ = "ebenenversatz" if flaechig else "fehlt_koerper"; PR[art_] = PR.get(art_, 0) + 1
+            befunde.append(dict(art=art_, fotos=fotos, n_fotos=len(fotos), n_sichtbar=int(n_vis), quote=round(len(fotos) / max(1, n_vis), 2),
                                 mitte=np.round(np.median(Pm, 0), 2).tolist(), kanten_mitte=np.round(np.median(X[sel, ist[sel]], 0), 2).tolist(), tiefe_m=round(tm, 2),
                                 duenn=False, wolke_m=None, flach=False, foto_klassen={}, kasten=[np.round(lo_, 2).tolist(), np.round(hi_, 2).tolist()],
                                 flaeche_m2=round(fl, 3), ausdehnung_m=round(float(np.linalg.norm(hi_ - lo_)) + vox, 2), abweichung_m=round(abs(tm), 3),
@@ -2038,7 +2104,7 @@ def kantentiefe(infos, bounds, modus="flaeche", bekannt=()):
                                 punkte_modell=np.round(Pm[:: max(1, len(Pm) // 40)][:40], 2).tolist(), punkte_kante=np.round(X[sel, ist[sel]][:: max(1, len(sel) // 40)][:40], 2).tolist(),
                                 kantentiefe=dict(getrennte_fotos=len(keep), punkte=int(len(sel)), verortet_unter_flaeche=int(len(vin)), passend_unter_flaeche=n_pass, anteil=round(anteil, 2), vorzeichen=round(vz, 2),
                                                  unschaerfe_m=round(float(np.median(sig_pt[sel])), 3), trennende_partner=int(np.median(n_tr[sel])),
-                                                 **({} if n_kon is None else dict(freiraum_konflikt=n_kon, anteil_flaeche=round(anteil_flaeche, 2), umriss_erklaert=round(ue, 2), getrennt_bei_m=round(dm_, 2)))),
+                                                 **({} if n_kon is None else dict(freiraum_konflikt=n_kon, anteil_flaeche=round(anteil_flaeche, 2), umriss_erklaert=round(ue, 2), getrennt_bei_m=round(dm_, 2), sicht=sp, rahmen=rahmen))),
                                 _flecken=fl_, _teilpunkte=Pm.astype(np.float32)))
     if abw.sum() >= MIN_FOTOS: PR["verworfen_gruppen"] = sorted(vg, key=lambda g: -g["punkte"])[:30]
     PR.update(befunde=len(befunde), sekunden=round(time.time() - t0, 1))
@@ -2191,7 +2257,7 @@ def versetzt_zusammen(befunde):
 
 # ---------------------------------------------------------------- Bilder
 FARBE = {"fehlt_kante": (0, 230, 255), "zuviel_kante": (0, 0, 255), "zuviel_umriss": (255, 0, 255), "fehlt_umriss": (255, 160, 0), "versetzt": (0, 140, 255),
-         "fremd_umriss": (160, 160, 160), "farbkante_flach": (190, 190, 120), "bildfest": (120, 120, 120), "kantentiefe": (255, 255, 0), "fehlt_koerper": (255, 128, 0),
+         "fremd_umriss": (160, 160, 160), "farbkante_flach": (190, 190, 120), "bildfest": (120, 120, 120), "kantentiefe": (255, 255, 0), "fehlt_koerper": (255, 128, 0), "ebenenversatz": (200, 160, 255),
          "fehlt_bogen": (0, 255, 120), "umriss_innen": (200, 0, 160), "kamerarest_umriss": (200, 140, 200)}
 
 
@@ -2600,7 +2666,7 @@ def main(argv=None):
         if r_.get("rest_m") is None: r_["grund"] = gruende.get(c["nr"], "kein Restwert")
         rest[c["nr"]] = r_
     out = dict(werkzeug="tools/abweichungsfinder.py", finder_version=version, stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest()[:16],
-               rest_je_foto=rest, rest_kappe_m=KAPPE_M, restkarte=rk, restkarte_vergleich=({k: v for k, v in rk_vergleich.items() if k != "flecken"} if rk_vergleich else None), name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], kameras_nahsicht=nah_, fotos_gemessen=len(infos),
+               rest_je_foto=rest, rest_kappe_m=KAPPE_M, restkarte=rk, restkarte_vergleich=({k: v for k, v in rk_vergleich.items() if k != "flecken"} if rk_vergleich else None), name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], kantenbeleg_kameras=sorted(c["nr"] for c in kams if c.get("beleg") == "kanten"), kameras_nahsicht=nah_, fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
                BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M,
                BOGEN_UMRISS=BOGEN_UMRISS, BOGEN_RES_PX=BOGEN_RES_PX, BOGEN_KNICK_GRAD=BOGEN_KNICK_GRAD, BOGEN_WINKEL_GRAD=BOGEN_WINKEL_GRAD, BOGEN_MIN_M=BOGEN_MIN_M, BOGEN_SIGMA_PX=BOGEN_SIGMA_PX, UI_SUCH_M=UI_SUCH_M, UI_GIPFEL=UI_GIPFEL, UI_KONTRAST=UI_KONTRAST),
