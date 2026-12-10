@@ -16,7 +16,6 @@ Details: `modelle/METHODE_MESSEN_DANN_BAUEN.md` · `modelle/LOGBUCH_RIPPEN_2026-
 
 ## Versucht
 **Kanten-Drahtgitter & Linien-Features**
-- 9.11. · Streuer-/Kontrastfilter → ✗ verworfen · warfen echte Dachkanten weg; Filter an zweiter Referenz prüfen [archiv/LOGBUCH_2026-11-09 Runde 3]
 - 9.11. · LIMAP mit Wolkentiefe → ✗ verworfen · 91 Linien, meist nicht auf Fotokanten [NICHTS_GEBRACHT 9.11.]
 - 25.11. · LIMAP je Zone ohne Wolke (DeepLSD, nur SfM-Posen, Holdout) → ✗ fuer Gesims · Linien am Holdout echt (227/307, Nullkontrollen ok), aber Gesims K_L 0 m gegen Sweep 7,5 m; waagerechte Kanten fehlen [kanten-messen/limap_messplan.md]
 - 28.11. · LIMAP T1/T2 Z1 Gesims f01 (Parameter einzeln, GlueStick, VP, Punkte, Trichter) → ~ · Ursache Gesims-Verlust = exhaustive Paarung (Vorschlaege da, +-20 cm Streuung, keiner ueberlebt); GlueStick K_L 7,0 gegen K_S 7,5 m (ganze Wand 10,6 gegen 10,7), Einzelparameter alle 0, VP/voll wieder 0; Senkrechte: LIMAP nur Fugen/Turmecken, Eckquader nur Sweep; abgebrochen fuer Turm-Kette [limap_messplan §9]
