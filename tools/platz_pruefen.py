@@ -12,6 +12,9 @@ def main():
     p.add_argument("--daten-pfad", default="/media/oem/scan")
     p.add_argument("--nicht-aufraeumen", action="store_true")
     a = p.parse_args()
+    if not a.nicht_aufraeumen:   # 10.12.2026 WER171: Agenten-Worktrees (je ~690 MB) fuellten Root, Ketten brachen ab
+        try: subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'worktrees_aufraeumen.py')], stdout=sys.stderr, timeout=300)
+        except Exception: pass
     r = pruefen(a)
     root_frei = shutil.disk_usage("/").free / 1e9
     if (r or root_frei < a.root_aufraeumen_gb) and not a.nicht_aufraeumen:
