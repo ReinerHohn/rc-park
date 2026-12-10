@@ -157,6 +157,26 @@ def p_faeden(BT):
     return [("faeden 1 gegen 4", A.mem == B.mem and len(A.mem) == 24, f"{len(A.mem)}/{len(B.mem)} Masken")]
 
 
+def p_zonen(BT):
+    """bestenliste_tor.zonen_urteil + stl_zone (S03 Zonen-Tor): reihenfolge (Regionen/globale Rot vertauscht), gitter (alles um denselben Vektor verschoben),
+    gleich (nichts gegen den Vorlauf schlechter -> 0 ROT), netz (Dreiecksreihenfolge/Eckreihenfolge -> Zone leer)."""
+    def g(x, L, h=0.5):
+        return dict(urteil="schlechter", mitte=[x, 0.0, 0.0], kasten=[[x - h, -h, -h], [x + h, h, h]], laenge_m=L, n_schlechter=9, n_besser=1, fotos_schlechter=[])
+    def glob(x, L): r = g(x, L); return dict(r, kennung=BT.kennung(r), referenzen=["main"], text="t")
+    def lauf(RG, GL, s=0.0):
+        sh = lambda r: dict(r, mitte=[r["mitte"][0] + s, r["mitte"][1] + s, r["mitte"][2] + s], kasten=[[v + s for v in r["kasten"][0]], [v + s for v in r["kasten"][1]]])
+        Z = [[[-1 + s] * 3, [1 + s] * 3]]
+        U = BT.zonen_urteil(dict(rot=[sh(x) for x in GL], gedeckt=[], unter_schwelle=[]), [sh(x) for x in RG],
+                            lambda k: any(BT._ueberlappt(k, z, 0.8) for z in Z), lambda k, rn: 0.6)
+        return sorted(round(e["mitte"][0] - s, 2) for e in U["rot"]), sorted(round(e["mitte"][0] - s, 2) for e in U["geerbt"])
+    RG = [g(0, 40), g(30, 20), g(60, 5)]; GL = [glob(0, 50), glob(90, 30)]
+    a = lauf(RG, GL); b = lauf(list(reversed(RG)), list(reversed(GL))); c = lauf(RG, GL, s=3.37)
+    rng = np.random.default_rng(2); T = rng.random((300, 3, 3)) * 5; P = T[rng.permutation(len(T))][:, [1, 2, 0]]
+    return [("reihenfolge", a == b and a[0] == [0, 30], f"{a} / {b}"), ("gitter (Verschiebung)", a == c, f"{a} / {c}"),
+            ("gleich (nichts gegen Vorlauf schlechter)", lauf([], GL) == ([], [0, 90]), str(lauf([], GL))),
+            ("netz (Dreiecks-/Eckreihenfolge)", BT.stl_zone(P, T)["status"] == "leer", BT.stl_zone(P, T)["status"])]
+
+
 def region(x, y, z, L, refs=("main", "vorlauf")):
     return dict(kennung=f"bestenliste@x{x:.1f}y{y:.1f}z{z:.1f}", mitte=[x, y, z], kasten=[[x - .4, y - .4, z - .4], [x + .4, y + .4, z + .4]], laenge_m=L,
                 n_schlechter=5, n_besser=1, referenzen=list(refs))
@@ -272,6 +292,7 @@ REGISTER = {   # modul.funktion -> (Pruefung, Module)
     "aenderung_foto_tor.modell_karten": ("p_netz", ("aenderung_foto_tor",)),
     "bestenliste_tor.urteil": ("p_regionen", ("aenderung_foto_tor", "bestenliste_tor")),
     "bestenliste_tor.vorrechnen": ("p_faeden", ("bestenliste_tor",)),
+    "bestenliste_tor.zonen_urteil": ("p_zonen", ("bestenliste_tor",)),
     "kette_urteil.regionen_urteil": ("p_kette_regionen", ("kette_urteil",)),
     "kette_urteil.bauteile_urteil": ("p_kette_bauteile", ("kette_urteil",)),
     "kette_urteil.bestand_urteil": ("p_kette_bestand", ("kette_urteil",)),

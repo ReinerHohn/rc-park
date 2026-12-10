@@ -282,6 +282,212 @@ def urteil(je_ref, befunde=None, melde_m=None, zeit=None):
     return dict(rot=rot, gedeckt=gedeckt, unter_schwelle=unter, ausgenommen=ausg, n_gruppen=len(gruppen))
 
 
+# ---------------------------------------------------------------- ZONEN-TOR (10.12.2026, Planschritt S03, Nutzer-JA: "Merge-Tor je Zone, wenn es Sinn macht")
+# WARUM (gemessen 10.12.): seit 07.12. endeten 29 Kurzketten nur am Bestenliste-Tor rot (~29 h Rechenzeit, nie gemergt). Das globale Urteil oben vergleicht das
+# GANZE Modell mit main1206d + eingefrorenem Stand: 16-25 geerbte Regionen (8 davon Phantome laut S01-Bildpruefung) blockierten jeden Zweig, auch einen, dessen
+# STL bitgleich mit dem Vorlauf war (kurz_20261210_091653/095354). LOESUNG: mit --vorlauf_gepaart (STL des juengsten Kurzlaufs eines VORFAHR-Commits auf demselben
+# Stand, tools/kette_urteil.vorlauf_waehlen) wird zusaetzlich neu gegen diesen Vorlauf gemessen (gleiche Kameras, gleiches Lineal) und je Region geurteilt:
+#  ZONE = Raumbereich, den der Diff im MODELL erreicht: Dreiecke, die nur in einem der beiden STL vorkommen (aus den Daten, keine Bauteilliste), + Randband RAND_M.
+#  (a) Region IN der Zone sperrt, wenn sie schlechter als der Vorlauf UND (am selben Ort) schlechter als eine Bestenliste-Referenz ist, und die Geometrie im
+#      Kasten gegen beide um mehr als GEO_TOL_M abweicht (S01 10.12.: 6 von 16 Regionen 'schlechter' bei 2-4 cm p90 Geometrieabstand = Lineal-Rauschen).
+#  (b) Region AUSSERHALB der Zone sperrt, wenn sie schlechter als der Vorlauf ist (Geometrie dort gleich -> Ursache Verdeckung/Lineal: laut, sperrt trotzdem).
+#  GEERBT = globales Rot ohne Gegenstueck gegen den Vorlauf: sperrt NICHT, steht aber vollstaendig in 'zonen_tor.geerbt' + Kurzketten-Warnung (nie verschwiegen).
+#  Guard: kein/unlesbarer Vorlauf-STL -> 'zone nicht bestimmbar' -> bisheriges globales Urteil (rc wie vorher). Ohne --vorlauf_gepaart (voller Lauf) aendert
+#  sich nichts (Nullbeweis tools/test_bestenliste_zonen.py). Rauschband: gleiches STL = gleiche Masken = 0 Regionen (Nullpaar per Konstruktion);
+#  Regionen gegen den Vorlauf zaehlen erst ab MELDE_M wie das globale Urteil.
+GEO_TOL_M = None    # = abweichungsfinder.TOL_M (Finder-Kantentoleranz, kein eigenes Lineal) - gesetzt in _zkonst()
+RAND_M = None       # = abweichungsfinder.BUENDEL_M (3D-Identitaetsradius des Finders) - gesetzt in _zkonst()
+GEO_DICHTE_M = 0.05  # B Abtastabstand der Oberflaeche fuer den Geometrieabstand: Fehler <= 3,5 cm << GEO_TOL_M 0,2 m
+RUND_M = 1e-4        # B Rundung der Eckpunkte beim Dreiecksvergleich (0,1 mm Original = 1 um H0; float32-STL: 1e-6 relativ)
+
+
+def _zkonst():
+    global GEO_TOL_M, RAND_M
+    if GEO_TOL_M is None: GEO_TOL_M = _AT().TOL_M
+    if RAND_M is None: RAND_M = _AT().BUENDEL_M
+    return GEO_TOL_M, RAND_M
+
+
+def stl_dreiecke(stl, obj):
+    """Dreiecke (n,3,3) im Rahmen von aenderung_foto_tor.mesh_laden (Modellrahmen der Regionen) -> (T, off)."""
+    m, off = _AT().mesh_laden(stl, obj)
+    return np.asarray(m.vertices, float)[np.asarray(m.faces)], off
+
+
+def _schluessel(T):
+    q = np.ascontiguousarray(np.round(np.asarray(T, float) / RUND_M).astype(np.int64))
+    q = np.sort(q.view([("x", np.int64), ("y", np.int64), ("z", np.int64)]).reshape(q.shape[0], 3), axis=1)      # Eckreihenfolge egal
+    return [r.tobytes() for r in q]
+
+
+def _abtasten(T, d):
+    """Punkte auf Dreiecken T (n,3,3) im Abstand <= d (Ecken + baryzentrisches Raster je nach laengster Kante)."""
+    if len(T) == 0: return np.zeros((0, 3))
+    e = np.max(np.linalg.norm(T - np.roll(T, 1, axis=1), axis=2), axis=1); k = np.maximum(1, np.ceil(e / d)).astype(int); P = [T.reshape(-1, 3)]
+    for kk in np.unique(k):
+        if kk <= 1: continue
+        S = T[k == kk]; ij = [(i, j) for i in range(kk + 1) for j in range(kk + 1 - i)]
+        B = np.array([[1 - (i + j) / kk, i / kk, j / kk] for i, j in ij])
+        P.append(np.einsum("bk,nkd->nbd", B, S).reshape(-1, 3))
+    return np.concatenate(P)
+
+
+def stl_zone(Tn, Tv):
+    """Diff-Zone zweier STL (Dreiecke im selben Modellrahmen): Dreiecke, die nur in einem vorkommen -> dict(status, punkte (k,3), n_neu, n_vor, geaendert_neu,
+    geaendert_vor). status 'leer' = bitgleiche Geometrie (Zone leer)."""
+    kn, kv = _schluessel(Tn), _schluessel(Tv); sn, sv = set(kn), set(kv)
+    an = np.array([k not in sv for k in kn], bool) if len(kn) else np.zeros(0, bool)
+    av = np.array([k not in sn for k in kv], bool) if len(kv) else np.zeros(0, bool)
+    P = np.concatenate([_abtasten(Tn[an], _zkonst()[1] / 2), _abtasten(Tv[av], _zkonst()[1] / 2)]) if an.any() or av.any() else np.zeros((0, 3))
+    return dict(status="leer" if len(P) == 0 else "ok", punkte=P, n_neu=len(kn), n_vor=len(kv), geaendert_neu=int(an.sum()), geaendert_vor=int(av.sum()))
+
+
+# ---- ZONE AUS DEM BELEGUNGSRASTER + HASHBAUM (Nutzer-Idee 10.12. abends): dieselbe Form kann anders trianguliert sein (Dreiecks-Hash = Zone ueberall), darum
+# Belegung der Oberflaeche in Zellen ZELLE_M, Hash je Blatt (BLOCK^3 Zellen), innere Knoten = Hash der Kinder (Oktree). Wurzel gleich = Zone leer. Geaenderte
+# Blaetter -> Zellen, die nur auf einer Seite belegt sind UND auf der anderen keinen belegten Nachbarn im Abstand TOL_ZELLEN haben (Abtast-/Triangulationsrauschen).
+ZELLE_M = 0.05       # B Zellkante des Belegungsrasters (Nutzer: "z. B. 5 cm"); << GEO_TOL_M 0,2 m, Rechenzeit gemessen im Bericht S03
+BLOCK = 8            # B Blattkante in Zellen (8^3 Zellen = 40 cm Wuerfel), nur Rechenaufteilung - Ergebnis davon unabhaengig (Test)
+TOL_ZELLEN = 1       # B Nachbarschaft (Chebyshev, Zellen), in der eine Belegung als 'gleich' gilt: Nullpaar Neu-Triangulation (Unterteilung) gemessen S03
+
+
+def _codes(idx):
+    return (idx[..., 0] << 42) | (idx[..., 1] << 21) | idx[..., 2]
+
+
+def belegung(T, ursprung, zelle=None):
+    """Belegte Zellen der Oberflaeche (Abtastung zelle/2) -> int-Indizes (k,3), eindeutig."""
+    zelle = ZELLE_M if zelle is None else zelle; T = np.asarray(T, float); C = []
+    if len(T) == 0: return np.zeros((0, 3), np.int64)
+    e = np.max(np.linalg.norm(T - np.roll(T, 1, axis=1), axis=2), axis=1); k = np.maximum(1, np.ceil(e / (zelle / 2))).astype(int)
+    o = np.argsort(k, kind="stable"); T, k = T[o], k[o]; i0 = 0
+    while i0 < len(T):                                                             # Stuecke mit gleichem Raster, <= ~2 Mio Punkte je Stueck (Speicher)
+        kk = k[i0]; nb = (kk + 1) * (kk + 2) // 2; i1 = min(np.searchsorted(k, kk, side="right"), i0 + max(1, 2_000_000 // nb))
+        ij = [(i, j) for i in range(kk + 1) for j in range(kk + 1 - i)]
+        Bz = np.array([[1 - (i + j) / kk, i / kk, j / kk] for i, j in ij])
+        P = np.einsum("bk,nkd->nbd", Bz, T[i0:i1]).reshape(-1, 3)
+        C.append(np.unique(_codes(np.floor((P - ursprung) / zelle).astype(np.int64)))); i0 = i1
+    c = np.unique(np.concatenate(C)); m = (1 << 21) - 1
+    return np.stack([c >> 42, (c >> 21) & m, c & m], 1)
+
+
+def hashbaum(idx, block=None):
+    """Oktree-Hashbaum ueber belegten Zellen: -> (wurzel, blaetter {blockkoord: hash}, ebenen). Blatt = Hash der sortierten Zellcodes im Block."""
+    block = BLOCK if block is None else block
+    if len(idx) == 0: return hashlib.sha256(b"leer").hexdigest()[:16], {}, 0
+    b = idx // block; c = _codes(idx); bc = _codes(b); o = np.lexsort((c, bc)); bc, c, b = bc[o], c[o], b[o]
+    gr = np.flatnonzero(np.r_[True, bc[1:] != bc[:-1], True])
+    blatt = {tuple(b[gr[i]]): hashlib.sha256(c[gr[i]:gr[i + 1]].tobytes()).hexdigest()[:16] for i in range(len(gr) - 1)}
+    ebene = blatt; n = 1
+    while len(ebene) > 1:
+        el = {}
+        for k in sorted(ebene): el.setdefault(tuple(x // 2 for x in k), []).append(f"{k}:{ebene[k]}")
+        ebene = {k: hashlib.sha256("|".join(v).encode()).hexdigest()[:16] for k, v in el.items()}; n += 1
+    k, h = next(iter(ebene.items()))
+    return hashlib.sha256(f"{k}:{h}:{n}".encode()).hexdigest()[:16], blatt, n
+
+
+def zone_raster(Tn, Tv, zelle=None, tol_zellen=None, block=None):
+    """Diff-Zone aus Belegungsraster + Hashbaum -> dict wie stl_zone (status leer/ok, punkte = Mitten geaenderter Zellen im Modellrahmen) + Zaehler/Zeit."""
+    from scipy.spatial import cKDTree
+    zelle = ZELLE_M if zelle is None else zelle; tol = TOL_ZELLEN if tol_zellen is None else tol_zellen; block = BLOCK if block is None else block
+    t0 = time.time(); Tn = np.asarray(Tn, float); Tv = np.asarray(Tv, float)
+    lo = np.min([x.reshape(-1, 3).min(0) for x in (Tn, Tv) if len(x)], axis=0); ursprung = np.floor(lo / zelle) * zelle - zelle
+    A, B = belegung(Tn, ursprung, zelle), belegung(Tv, ursprung, zelle); t_bel = time.time() - t0
+    wa, ba, ne = hashbaum(A, block); wb, bb, _ = hashbaum(B, block); t_baum = time.time() - t0 - t_bel
+    info = dict(zelle_m=zelle, tol_zellen=tol, block=block, zellen_neu=len(A), zellen_vor=len(B), blaetter=len(set(ba) | set(bb)), ebenen=ne,
+                wurzel_neu=wa, wurzel_vor=wb, n_neu=len(Tn), n_vor=len(Tv), geaendert_neu=0, geaendert_vor=0, art="raster")
+    if wa == wb:
+        return dict(info, status="leer", punkte=np.zeros((0, 3)), blaetter_geaendert=0, zellen_geaendert=0, sekunden=dict(belegung=round(t_bel, 2), baum=round(t_baum, 2)))
+    bg = np.array([k for k in set(ba) | set(bb) if ba.get(k) != bb.get(k)], np.int64).reshape(-1, 3)
+    D = np.array(np.meshgrid(*[[-1, 0, 1]] * 3)).T.reshape(-1, 3)
+    c_g = _codes(bg); c_nb = np.unique(_codes(np.clip((bg[:, None, :] + D[None]).reshape(-1, 3), 0, None)))
+    def in_blaettern(X, ring):                                                     # Zellen der geaenderten Blaetter (+ Nachbarblaetter fuer die Gegenseite)
+        if len(X) == 0: return X
+        return X[np.isin(_codes(X // block), c_nb if ring else c_g)]
+    def nur(X, Y):
+        Xg, Yr = in_blaettern(X, False), in_blaettern(Y, True)
+        if len(Xg) == 0: return Xg
+        if len(Yr) == 0: return Xg
+        d, _ = cKDTree(Yr).query(Xg, p=np.inf, distance_upper_bound=tol + 0.5)
+        return Xg[~np.isfinite(d)]
+    gA, gB = nur(A, B), nur(B, A); G = np.concatenate([gA, gB])
+    P = (G + 0.5) * zelle + ursprung
+    return dict(info, status="leer" if len(P) == 0 else "ok", punkte=P, blaetter_geaendert=len(bg), zellen_geaendert=len(G), geaendert_neu=len(gA), geaendert_vor=len(gB),
+                sekunden=dict(belegung=round(t_bel, 2), baum=round(t_baum, 2), gesamt=round(time.time() - t0, 2)))
+
+
+def in_zone(zone, kasten, rand=None):
+    rand = _zkonst()[1] if rand is None else rand
+    P = zone["punkte"]
+    if len(P) == 0: return False
+    lo = np.asarray(kasten[0], float) - rand; hi = np.asarray(kasten[1], float) + rand
+    return bool(np.any(np.all((P >= lo) & (P <= hi), axis=1)))
+
+
+def geo_abstand(Ta, Tb, kasten, rand=None, d=None):
+    """Geometrieabstand zweier Modelle IM KASTEN (+rand): p90 der Abstaende der Oberflaechenpunkte beider Seiten zur jeweils anderen (Abtastung d).
+    -> float (inf = Geometrie nur auf einer Seite, 0.0 = keine Geometrie im Kasten)."""
+    from scipy.spatial import cKDTree
+    rand = _zkonst()[1] if rand is None else rand; d = GEO_DICHTE_M if d is None else d
+    lo = np.asarray(kasten[0], float) - rand; hi = np.asarray(kasten[1], float) + rand
+
+    def teil(T):
+        if len(T) == 0: return np.zeros((0, 3))
+        m = np.all((T.max(1) >= lo) & (T.min(1) <= hi), axis=1)
+        P = _abtasten(T[m], d); return P[np.all((P >= lo) & (P <= hi), axis=1)]
+    A, B = teil(Ta), teil(Tb)
+    if len(A) == 0 and len(B) == 0: return 0.0
+    if len(A) == 0 or len(B) == 0: return float("inf")
+    da, _ = cKDTree(B).query(A); db, _ = cKDTree(A).query(B)
+    return float(np.percentile(np.concatenate([da, db]), 90))
+
+
+def zonen_urteil(E, regionen_gepaart, zone_fn, geo_fn, melde_m=None, tol=None):
+    """REIN (Test): E = globales urteil() (rot/gedeckt/unter_schwelle), regionen_gepaart = aenderung_foto_tor.regionen neu gegen den gepaarten Vorlauf,
+    zone_fn(kasten) -> bool (Kasten + Randband beruehrt die Diff-Zone), geo_fn(kasten, referenzname) -> Geometrieabstand neu<->Referenz im Kasten (m).
+    -> dict(rot, geerbt, nur_vorlauf, unter_tol, unter_schwelle_vorlauf). rot = sperrende Eintraege (Felder wie urteil()['rot'] + zone/grund)."""
+    AT = _AT(); melde_m = MELDE_M if melde_m is None else melde_m; tol = _zkonst()[0] if tol is None else tol
+    G = [g for g in regionen_gepaart if g.get("urteil") == "schlechter"]
+    rot, nur_vor, unter_tol, unter_v, getroffen = [], [], [], [], set()
+    glob = list(E.get("rot") or []) + list(E.get("gedeckt") or [])
+
+    def eintrag(g, zone, grund, **x):
+        e = dict(kennung=kennung(g), mitte=g["mitte"], kasten=g["kasten"], laenge_m=g["laenge_m"], n_schlechter=g["n_schlechter"], n_besser=g["n_besser"],
+                 referenzen=["vorlauf_gepaart"], fotos_schlechter=list(g.get("fotos_schlechter") or [])[:12], zone=zone, grund=grund, _g=g, **x)
+        e["text"] = (f"{e['kennung']}: ZONEN-TOR {grund} - {g['n_schlechter']} Fotos schlechter / {g['n_besser']} besser als der gepaarte Vorlauf, "
+                     f"{g['laenge_m']} m Kante, Kasten {g['kasten']}"); return e
+    for g in sorted(G, key=lambda r: -r["laenge_m"]):
+        if g["laenge_m"] < melde_m: unter_v.append(eintrag(g, None, f"unter Meldeschwelle {melde_m} m")); continue
+        z = bool(zone_fn(g["kasten"]))
+        if not z:
+            rot.append(eintrag(g, False, "(b) AUSSERHALB der Zone schlechter als der Vorlauf (Geometrie dort unveraendert: Verdeckung/Lineal pruefen)")); continue
+        gv = geo_fn(g["kasten"], "vorlauf_gepaart")
+        if gv <= tol: unter_tol.append(eintrag(g, True, f"Geometrie im Kasten nur {gv:.3f} m vom Vorlauf (<= TOL_M {tol} m) - Lineal-Rauschen, sperrt nicht", geo_vorlauf_m=round(gv, 3))); continue
+        ref_tr = [h for h in glob if _ueberlappt(h["kasten"], g["kasten"], AT.BUENDEL_M)]
+        geo_r = {}
+        for h in ref_tr:
+            for rn in h.get("referenzen") or []:
+                if rn not in geo_r: geo_r[rn] = geo_fn(h["kasten"], rn)
+        echt = [h for h in ref_tr if any(geo_r[rn] > tol for rn in h.get("referenzen") or [])]
+        for h in ref_tr: getroffen.add(h["kennung"])
+        if echt:
+            rot.append(eintrag(g, True, f"(a) IN der Zone schlechter als Vorlauf UND Bestenliste ({', '.join(sorted({r for h in echt for r in h['referenzen']}))}; "
+                                        f"{', '.join(h['kennung'] for h in echt)})", geo_vorlauf_m=round(gv, 3), geo_referenz_m={k: round(v, 3) for k, v in geo_r.items()},
+                               bestenliste=[h["kennung"] for h in echt]))
+        else:
+            nur_vor.append(eintrag(g, True, "IN der Zone schlechter als der Vorlauf, aber nicht schlechter als die Bestenliste" + (" (Geometrie dort <= TOL_M gleich der Referenz)" if ref_tr else ""),
+                                   geo_vorlauf_m=round(gv, 3), geo_referenz_m={k: round(v, 3) for k, v in geo_r.items()}))
+    geerbt = []
+    for h in E.get("rot") or []:
+        if h["kennung"] in {k for e in rot for k in e.get("bestenliste") or []}: continue
+        x = {k: v for k, v in h.items() if not k.startswith("_")}
+        x["zone"] = bool(zone_fn(h["kasten"]))
+        x["grund_geerbt"] = ("gegen den gepaarten Vorlauf nicht schlechter (Fehler stammt nicht aus diesem Diff)" if h["kennung"] not in getroffen
+                             else "am Ort schlechter als der Vorlauf, aber Geometrie <= TOL_M bzw. nur Lineal-Rauschen")
+        geerbt.append(x)
+    return dict(rot=rot, geerbt=geerbt, nur_vorlauf=nur_vor, unter_tol=unter_tol, unter_schwelle_vorlauf=unter_v)
+
+
 # ---------------------------------------------------------------- Pruefen
 def kameras_fehlen_grund(objp, obj, root):
     """07.12.2026 TOR129: Grund, warum keine Kamera da ist - statt nacktem 'keine Kameras' (Tor stumm in jeder Agenten-Kurzkette: objekt.json eines
@@ -323,8 +529,10 @@ def pruefen(a):
     del mN
     cache = None if a.ohne_cache else CACHE
     N = Masken(a.neu, obj, U, a.breite, cache=cache, objname=obj_name); RM = [Masken(r["stl"], obj, U, a.breite, cache=cache, objname=obj_name) for r in refs]
+    ZG = zonen_vorbereiten(getattr(a, "vorlauf_gepaart", None), a.neu)                      # S03 Zonen-Tor: None = nicht verlangt (voller Lauf, altes Urteil)
+    if ZG and ZG.get("rendern"): RM.append(Masken(ZG["stl"], obj, U, a.breite, cache=cache, objname=obj_name))   # gleiche Kameras U (Wahl nur aus neu + Bestenliste)
     print(f"bestenliste_tor: neu {a.neu}, {len(refs)} Referenz(en) {[r['name'] for r in refs]}, {len(U['kams'])}/{U['n_alle']} Kameras", flush=True)
-    fotos = [[] for _ in refs]; gruende = {}; rv = U["rv"]; kam_nr = {}; ungepaart = {}
+    fotos = [[] for _ in RM]; gruende = {}; rv = U["rv"]; kam_nr = {}; ungepaart = {}
     kams = [c for c in U["kams"] if np.linalg.norm(np.asarray(c["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - rv) <= 1e-6]
     ids = {id(c) for c in kams}
     for c in U["kams"]:
@@ -371,20 +579,34 @@ def pruefen(a):
     je_ref = [(ref, AT.regionen(F)) for ref, F in zip(refs, fotos)]
     BF = json.load(open(a.befunde)) if a.befunde and os.path.exists(a.befunde) else {"befunde": []}
     E = urteil(je_ref, BF, a.melde_m)
+    Z = None
+    if ZG is not None:
+        Z = zonen_auswerten(ZG, E, AT.regionen(fotos[-1]) if ZG.get("rendern") else [], a.neu, obj, refs, a.melde_m)
+        print(f"ZONEN-TOR: {Z['zeile']}", flush=True)
     t_mess = time.time() - t0
     os.makedirs(os.path.join(a.aus, "bilder"), exist_ok=True)
-    for i, e in enumerate((E["rot"] + E["gedeckt"])[:a.bilder]):                       # Bild je Eintrag: gegen die Referenz mit der laengsten Region dort
-        reg = e["_kopf"]; ri = next(j for j, r in enumerate(refs) if r["name"] == reg["referenz"])
+    def bild_fuer(reg, MR, pfad):
         masken = {}
         for nr in reg["fotos_schlechter"]:
             if nr not in kam_nr or len(masken) >= 6: continue
-            m, _ = RM[ri].holen(kam_nr[nr]); n, _ = N.holen(kam_nr[nr], AT.lineal_der_referenz(m)) if m is not None else (None, None)
+            m, _ = MR.holen(kam_nr[nr]); n, _ = N.holen(kam_nr[nr], AT.lineal_der_referenz(m)) if m is not None else (None, None)
             im, _ = AF.foto_arbeit(kam_nr[nr], a.breite)
             if n is None or m is None or im is None: continue
             import cv2; n["im"] = cv2.imencode(".jpg", im)[1]
             _, mk = AT.masken_vergleich(nr, m, n, rv)
             if mk: masken[nr] = mk
-        e["bild"] = os.path.join(a.aus, "bilder", f"b{i + 1:02d}.jpg"); AT.bild(reg, masken, e["bild"])
+        AT.bild(reg, masken, pfad); return pfad
+    for i, e in enumerate((E["rot"] + E["gedeckt"])[:a.bilder]):                       # Bild je Eintrag: gegen die Referenz mit der laengsten Region dort
+        reg = e["_kopf"]; ri = next(j for j, r in enumerate(refs) if r["name"] == reg["referenz"])
+        e["bild"] = bild_fuer(reg, RM[ri], os.path.join(a.aus, "bilder", f"b{i + 1:02d}.jpg"))
+    if Z is not None and Z["aktiv"] and ZG.get("rendern"):                                  # S03: Bild je sperrender Zonen-Region (FOTO | VORLAUF | NEU)
+        for i, e in enumerate(Z["rot"][:a.bilder]):
+            e["bild"] = bild_fuer(e["_g"], RM[-1], os.path.join(a.aus, "bilder", f"z{i + 1:02d}.jpg")); e["text"] += f" -> {e['bild']}"
+    if Z is not None:
+        bk = {e["kennung"]: e.get("bild") for e in E["rot"]}
+        for e in Z.get("geerbt") or []: e["bild"] = bk.get(e["kennung"])
+        for k_ in ("rot", "nur_vorlauf", "unter_tol", "unter_schwelle_vorlauf"):
+            for e in Z.get(k_) or []: e.pop("_g", None)
     for e in E["rot"]: e["text"] += f" -> {e.get('bild')}"
     for e in E["rot"] + E["gedeckt"] + E["unter_schwelle"]: e.pop("_kopf", None)
     erg = dict(werkzeug="tools/bestenliste_tor.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), neu=os.path.abspath(a.neu),
@@ -394,19 +616,69 @@ def pruefen(a):
                regionen_je_referenz={r["name"]: [x for x in R if x["urteil"] == "schlechter"][:40] for r, R in je_ref},
                cache=dict(neu_treffer=N.treffer, neu_gerechnet=N.neu, ref_treffer=sum(M.treffer for M in RM), ref_gerechnet=sum(M.neu for M in RM)),
                laufzeit_s=round(time.time() - t0, 1), laufzeit_messung_s=round(t_mess, 1))
+    if Z is not None:                                                                        # S03: nur mit --vorlauf_gepaart; ohne bleibt die Datei wie bisher
+        erg["zonen_tor"] = {k: v for k, v in Z.items() if k != "rot"}
+        if Z["aktiv"]: erg["rot_global"] = erg["rot"]; erg["rot"] = Z["rot"]                  # 'rot' = sperrendes Urteil (merge_sperre/rot_inventar), global bleibt sichtbar
     for f in ("fotos_schlechter",):
         for x in erg["regionen_je_referenz"].values():
             for r in x: r[f] = r[f][:12]; r.pop("fotos_besser", None)
     json.dump(erg, open(os.path.join(a.aus, "bestenliste_tor.json"), "w"), indent=1, ensure_ascii=False)
     if a.audit:
         os.makedirs(a.audit, exist_ok=True); shutil.copy(os.path.join(a.aus, "bestenliste_tor.json"), os.path.join(a.audit, "bestenliste_tor.json"))
-    for e in E["rot"]: print(f"BESTENLISTE RUECKSCHRITT {e['text']}", flush=True)
+    if Z is not None and Z["aktiv"]:
+        for e in Z["rot"]: print(f"BESTENLISTE RUECKSCHRITT (Zonen-Tor) {e['text']}", flush=True)
+        for e in Z["geerbt"]: print(f"BESTENLISTE GEERBT (sperrt nicht, Zonen-Tor) {e['text']}", flush=True)
+    else:
+        for e in E["rot"]: print(f"BESTENLISTE RUECKSCHRITT {e['text']}", flush=True)
     for e in E["gedeckt"]: print(f"BESTENLISTE GEDECKT ({e['befund']}) {e['text']}", flush=True)
     if ungepaart: print(f"WARNUNG LINEAL UNGEPAART: {len(ungepaart)} Fotos mit verschiedenem kam_px Referenz/neu - dort nicht gepaart", flush=True)
     print(f"ERGEBNIS bestenliste_tor: {len(E['rot'])} ROT, {len(E['gedeckt'])} gedeckt, {len(E['unter_schwelle'])} unter Meldeschwelle {erg['melde_m']} m, "
           f"{len(E['ausgenommen'])} ausgenommen; Referenzen {[r['name'] for r in refs]}; Cache neu {N.treffer}/{N.treffer + N.neu}, Referenzen "
           f"{erg['cache']['ref_treffer']}/{erg['cache']['ref_treffer'] + erg['cache']['ref_gerechnet']}; {erg['laufzeit_s']:.0f} s -> {os.path.join(a.aus, 'bestenliste_tor.json')}", flush=True)
+    if Z is not None and Z["aktiv"]: return 5 if Z["rot"] else 0
     return 5 if E["rot"] else 0
+
+
+def zonen_vorbereiten(stl_v, neu):
+    """S03: None = Zonen-Tor nicht verlangt. Sonst dict(stl, rendern, grund): rendern False, wenn das gepaarte STL fehlt (-> Rueckfall global) oder
+    bitgleich mit dem neuen ist (Zone leer, keine Messung noetig)."""
+    if stl_v is None: return None
+    if not os.path.isfile(stl_v): return dict(stl=stl_v, rendern=False, fehlt=True, grund=f"gepaarter Vorlauf-STL fehlt ({stl_v})")
+    if _sha_datei(stl_v) == _sha_datei(neu): return dict(stl=os.path.abspath(stl_v), rendern=False, gleich=True, grund="STL bitgleich mit dem gepaarten Vorlauf")
+    return dict(stl=os.path.abspath(stl_v), rendern=True, grund="")
+
+
+def zonen_auswerten(ZG, E, regionen_gepaart, neu, obj, refs, melde_m=None):
+    """S03: Zone aus den STL, Urteil je Region. Guard: Zone nicht bestimmbar -> aktiv False (Rueckfall auf das globale Urteil E, laut)."""
+    tol, rand = _zkonst(); basis = dict(vorlauf_gepaart=ZG["stl"], geo_tol_m=tol, rand_m=rand, rot_global_n=len(E["rot"]))
+    if ZG.get("fehlt"):
+        return dict(basis, aktiv=False, rot=E["rot"], geerbt=[], zeile=f"ZONE NICHT BESTIMMBAR ({ZG['grund']}) - globales Bestenliste-Urteil gilt ({len(E['rot'])} ROT)")
+    if ZG.get("gleich"):
+        U = zonen_urteil(E, [], lambda k: False, lambda k, r: float("inf"), melde_m, tol)
+        return dict(basis, **U, aktiv=True, zone=dict(status="leer", geaendert_neu=0, geaendert_vor=0),
+                    zeile=f"Zone leer ({ZG['grund']}): 0 ROT, {len(U['geerbt'])} geerbt (sperren nicht, Liste zonen_tor.geerbt); global waeren {len(E['rot'])} ROT")
+    try:
+        Tn, on = stl_dreiecke(neu, obj); Tv, ov = stl_dreiecke(ZG["stl"], obj)
+        try: Zo = zone_raster(Tn, Tv)                                                         # bevorzugt: Belegungsraster + Hashbaum (Daten, triangulationsfest)
+        except Exception as e_r:                                                              # Rueckfall 1: Dreiecks-Diff (strenger: jede Neu-Triangulation = Zone)
+            Zo = dict(stl_zone(Tn, Tv), art="dreiecke", raster_fehler=f"{type(e_r).__name__}: {str(e_r)[:120]}")
+        T = {"vorlauf_gepaart": Tv}; RS = {r["name"]: r["stl"] for r in refs}
+
+        def geo(k, rn):
+            if rn not in T:
+                if rn not in RS: return float("inf")                                          # unbekannte Referenz: nie als 'gleich' werten
+                T[rn] = stl_dreiecke(RS[rn], obj)[0]
+            return geo_abstand(Tn, T[rn], k)
+        U = zonen_urteil(E, regionen_gepaart, lambda k: in_zone(Zo, k), geo, melde_m, tol)
+    except Exception as e:
+        return dict(basis, aktiv=False, rot=E["rot"], geerbt=[], zeile=f"ZONE NICHT BESTIMMBAR ({type(e).__name__}: {str(e)[:160]}) - globales Bestenliste-Urteil gilt ({len(E['rot'])} ROT)")
+    zone = dict({k: v for k, v in Zo.items() if k != "punkte"}, n_punkte=len(Zo["punkte"]),
+                kasten=[Zo["punkte"].min(0).round(2).tolist(), Zo["punkte"].max(0).round(2).tolist()] if len(Zo["punkte"]) else None,
+                rahmen_versatz_m=round(float(np.linalg.norm(np.asarray(on) - np.asarray(ov))), 4))
+    return dict(basis, **U, aktiv=True, zone=zone,
+                zeile=(f"{len(U['rot'])} ROT (Zone {Zo.get('art')}: {Zo['geaendert_neu']}/{Zo['geaendert_vor']} "
+                       f"{'Zellen' if Zo.get('art') == 'raster' else 'Dreiecke'} neu/Vorlauf geaendert),{len(U['geerbt'])} geerbt (sperren nicht), "
+                       f"{len(U['nur_vorlauf'])} nur gegen Vorlauf, {len(U['unter_tol'])} unter TOL_M, {len(U['unter_schwelle_vorlauf'])} unter Meldeschwelle; global waeren {len(E['rot'])} ROT"))
 
 
 # ---------------------------------------------------------------- Pflege der Liste
@@ -450,6 +722,7 @@ def main(argv=None):
     p.add_argument("--bilder", type=int, default=12); p.add_argument("--melde_m", type=float); p.add_argument("--ohne_cache", action="store_true")
     p.add_argument("--faeden", type=int, default=None, help="Faeden fuer fehlende Masken (Standard: freie Kerne, hoechstens 6; 1 = seriell wie vor 08.12.)")
     p.add_argument("--befunde", default=os.path.join(HIER, "befunde_status.json"))
+    p.add_argument("--vorlauf_gepaart", help="S03 Zonen-Tor: STL des Kurzlaufs eines Vorfahr-Commits auf demselben Stand (kette_urteil.vorlauf_waehlen); ohne = globales Urteil")
     q = sp.add_parser("liste"); q.add_argument("objekt")
     q = sp.add_parser("aufnehmen"); q.add_argument("objekt"); q.add_argument("name"); q.add_argument("stl"); q.add_argument("--grund", required=True)
     q.add_argument("--finder", help="Finder-Liste (abweichungen.json mit restkarte) zu diesem STL; Standard: finder/liste des Laufs, in dem das STL liegt")
