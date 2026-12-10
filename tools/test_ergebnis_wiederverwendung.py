@@ -82,7 +82,8 @@ def main():
     global F
     EW.MIN_FREI_GB = 0                                                     # Testablage klein, /tmp knapp
     EW.MAX_EINTRAEGE = 20                                                  # alle Varianten behalten (Fall 10 braucht den Eintrag aus A)
-    W = tempfile.mkdtemp(prefix="test_wiederverwendung_")
+    from pfade import temp_ordner
+    W = temp_ordner("test_wiederverwendung_")
     try:
         fg = os.path.join(W, "freigabe.json")
         json.dump(dict(stufen=dict(teststufe=dict(nullpaar=["lauf1", "lauf2"], beleg="Test"))), open(fg, "w"))
