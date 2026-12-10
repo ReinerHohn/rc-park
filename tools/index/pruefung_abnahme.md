@@ -1,4 +1,4 @@
-# Werkzeuge: pruefung_abnahme (56)
+# Werkzeuge: pruefung_abnahme (57)
 - `tools/bestand_tor.py` [gen] bestand_tor.py - BESTAND-TOR: nie schlechter als der beste bisherige Kettenstand (24.11.2026, HART; Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell" / "sichere
 - `tools/bestenliste_tor.py` [seg] bestenliste_tor.py - BESTENLISTEN-TOR: jeder Lauf (voll UND Kurzkette) gegen den BESTEN bekannten Stand je Region, nicht nur gegen den Vorlauf (07.12.2026, Befunde TOR125/TOR126, C
 - `tools/breite_quellenvergleich.py` [-] breite_quellenvergleich.py - Helmbreite quer (E-W) je Hoehe aus DERSELBEN Silhouetten-Schaetzung (hybrid_abgleich.silhouette_quer) fuer Strassenwolke, Generator-STL, Drohnenwolke g
@@ -10,6 +10,7 @@
 - `tools/eingabe_verlust_tor.py` [-] eingabe_verlust_tor.py - Tor 'stille-eingabe-verlust': liest NUR <audit>/eingabe_zaehlung.json (geschrieben von tools/eingabe_zaehlung.lade an den Ladestellen fuer Kameras/Fotos/Ma
 - `tools/element_vergleich.py` [seg] element_vergleich.py - Foto | Modell je ELEMENT automatisch nebeneinander + Oeffnungs-Abgleich (Register CF: "kleine Boegelchen" dreimal uebersehen).
 - `tools/endmodell_tor.py` [gen] endmodell_tor.py - FOTO-TOR AM FERTIGEN MODELL je automatisch abgeleiteter Bauteilzone (28.11.2026). Anlass (Audit 28.11.): das Foto-Tor der Kette (Stufe fototor: foto_diff/foto_to
+- `tools/erfindung_tor.py` [seg] erfindung_tor.py - TOR "ERFINDUNG OHNE FOTOBELEG": jede Geometrie, die ein Bau-Baustein aus einem ANNAHME-Rueckfall gebaut hat (ANNAHME-Register audit/annahme_register.json, gestal
 - `tools/erkennerkasten_pruefen.py` [seg] erkennerkasten_pruefen.py - ERKENNERKASTEN VOR DER VERWENDUNG PRUEFEN (24.11.2026): eine 'tuer'/'fenster'-Box des Erkenners (OWLv2, fassade_parsing -> elemente.json bzw. oeffnungen
 - `tools/freiraum_audit.py` [-] freiraum_audit.py - Freiraumkette fuer das aktuelle Objekt-STL (von tools/bauen_abnehmen.sh vor dem Pruefstand aufgerufen; Pruefstand-Messer freiraum_offen liest das Ergebnis). obj
 - `tools/freiraum_pruefen.py` [seg] freiraum_pruefen.py - ALLGEMEINE Pruefung "Modell gegen gesehenen Freiraum" (Nutzer 5.11. 13:53: keine Spezialfaelle wie "Seitenbogen = Durchgang").

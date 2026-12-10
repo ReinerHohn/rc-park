@@ -4574,6 +4574,12 @@
    "wert": 0.05,
    "beleg": "Lagegleichheit Messung/Bauplan: Ecken aus ecken_gesetzt (Wandversatz 1-cm-Stufen) - 5 cm deutlich unter der Pfeilertiefe 0,3 m, ueber Rundungsrauschen",
    "wirkung": "audit/umgang_eckbeleg.json gilt nur, wenn ihre Ecken auf 5 cm zum Bauplan passen; sonst veraltet -> ignoriert, Eckfelder offen (laut)"
+  },
+  "tools/bauteile.py:KNEIF_R_MAX_FAKTOR": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "abgeleitet 10.12.2026 (Kasten Nordkonsole kurz_20261210_004631): Kneif-Klotz ist Netzreparatur, keine Gestalt; Start r 0,25 mm (stl_schreiben) -> hoechstens 1 mm halbe Kante = 2 mm Druck (~17 cm echt), unter Bauteilgroesse. Ohne Grenze wuchs er auf 7,6 mm (0,66 m echt) und setzte einen Kasten ohne Fotobeleg. Datei-Spur: mit Grenze 4 x r verschwindet der Kasten, 4-8 Kneifkanten bleiben offen und werden gemeldet",
+   "wirkung": "Gestalt-Schutz im Netzabschluss (stl_schreiben, aushoehlen, Druckteile): groessere Kloetze werden weggelassen und als 'kneifkanten Obergrenze ... weggelassen (offen)' gemeldet; RCPARK_KNEIF_R_MAX ueberschreibt"
   }
  },
  "weitere": [
