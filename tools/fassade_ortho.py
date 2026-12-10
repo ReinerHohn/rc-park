@@ -100,8 +100,90 @@ def messflaeche_anzug(objekt, F, versatz, winkel=5.0, abstand=0.3, tol=0.15):
         if nk @ n > math.cos(math.radians(winkel)) and abs((ok_ - o) @ n) < abstand:
             a_ = float(K["w_a"]) + float((ok_ - o) @ n)
             if abs(a_ - versatz) > tol: return None, f"Anzug {K.get('id')} verworfen: Gerade bei z_ref {a_:+.3f} liegt {abs(a_ - versatz):.3f} m neben dem Wandversatz {versatz:+.3f} (> {tol})"
-            return dict(a=round(a_, 3), c_z=float(K["c_z"]), z_ref=float(K["z_ref"]), quelle=f"Anzug aus Fotokanten-Hoehenbaendern ({K.get('id')})"), ""
+            zm_ = [float(m_[0]) for m_ in ((K.get("beleg") or {}).get("modi") or []) if len(m_) >= 2]      # 09.12.2026 G5/KET144: wo der Anzug gemessen ist (Guard strahl_auf_koerper)
+            return dict(a=round(a_, 3), c_z=float(K["c_z"]), z_ref=float(K["z_ref"]), quelle=f"Anzug aus Fotokanten-Hoehenbaendern ({K.get('id')})",
+                        **({"z_gemessen": [round(min(zm_), 2), round(max(zm_), 2)]} if zm_ else {})), ""
     return None, "kein Anzug fuer diese Fassade (lotrecht)"
+
+
+# 09.12.2026 G5 / KET144 / TOR102 / TOR123 (West f03: Fenster z 11/18/23 samt Gewaende in 3/3 Fotos nach OBEN versetzt, F1 z 18 0,148 -> 0,000).
+# KLASSE: Das Wandbild wird auf der Messflaeche mit Anzug w_m(z) = a + c_z (z - z_ref) gemessen (scharf, alle Kameras treffen dort dieselbe Wandstelle), die
+# Leser (Fenster, Schlitze, Nischen, Gewaende, Ortsteine, Linien ...) setzen die gemessenen (u, z) aber unveraendert auf den LOTRECHTEN Koerper (Wandversatz w_k).
+# Liegt w_m um dw hinter/vor w_k, steht jedes Merkmal im Foto um ~dw x tan(Blickhoehe) zu hoch/tief (f03 z 18: dw -0,10 m, ~0,12 m). Der reine Verzicht auf
+# den Anzug (897debfce, revertiert) machte das Wandbild unscharf (Rueckschritt f00/f01). FIX: Zelle (u, z) bezeichnet den Koerperpunkt P_k = (u, w_k, z);
+# abgetastet wird der Punkt, in dem der BEZUGSSTRAHL durch P_k die Messflaeche trifft. Bezugsstrahl = mittlere Blickrichtung der --beste Kameras mit der
+# besten Guete (cos/mpp, dieselbe Guete wie die Verschmelzung) je Stuetzpunkt (Raster STRAHL_RASTER_M, dazwischen bilinear). So zeigt die Zelle, was die
+# messenden Fotos am Koerperpunkt sehen; das Bauteil am Koerper (u, z) deckt sich im Foto mit dem Fotomerkmal. Die Messflaeche bleibt (Schaerfe, Verdecker).
+# Guard: nur wo der Anzug ueber die ganze Wandhoehe gemessen ist (Hoehenband-Modi decken >= STRAHL_DECKUNG_MIN der Wandhoehe), sonst alter Weg, laut.
+# Fassaden.json: 'anzug' -> 'anzug_messflaeche' + 'strahl' (Zellen sind Koerperkoordinaten; messflaeche_w der Leser liefert dann w_k).
+# Quelle der Gestalt: unveraendert Fotokanten/Wandbild; der Fix aendert nur, WO die gemessene Gestalt am Koerper sitzt (Kamerastrahlen der SfM-Kameras).
+STRAHL_RASTER_M = 0.5
+STRAHL_DECKUNG_MIN = 0.9
+STRAHL_COS_MIN = 0.2
+# 09.12.2026 Variante B (Teilbau 195446: du haengt von der Kamerauswahl ab - beste 3/5/10 aendern du um ~2 cm, Lichtschlitz z18 stand in 114050 eine
+# Schlitzbreite seitlich): der Hoehenanteil dz ist robust (Streuung <= 2 cm), der Seitenanteil du nur, wo die Bezugsstrahlen mehrerer Kameraauswahlen
+# (beste STRAHL_DU_AUSWAHLEN Kameras je Punkt) ihn auf <= STRAHL_DU_EINIG_M einig bestimmen; sonst du = 0 (nur Hoehe korrigiert), gezaehlt.
+STRAHL_DU_EINIG_M = 0.01
+STRAHL_DU_AUSWAHLEN = (3, 5, 10)
+
+
+def strahl_du_einig(F, kams, beste=5, max_winkel=70.0, raster=None):
+    """strahl_auf_koerper mit Einigkeits-Guard fuer den Seitenanteil: du bleibt nur, wo die Auswahlen STRAHL_DU_AUSWAHLEN (beste k je Punkt) ihn auf
+    <= STRAHL_DU_EINIG_M einig bestimmen (sonst du = 0); dz immer aus der --beste-Auswahl. -> S wie strahl_auf_koerper + du_einig (bool), du_streuung (m)."""
+    S = strahl_auf_koerper(F, kams, beste=beste, max_winkel=max_winkel, raster=raster)
+    bs = list(STRAHL_DU_AUSWAHLEN)
+    D = np.stack([strahl_auf_koerper(F, kams, beste=b_, max_winkel=max_winkel, raster=raster)["du"] for b_ in bs])
+    spr = D.max(0) - D.min(0); ein = S["gueltig"] & (spr <= STRAHL_DU_EINIG_M)
+    S["du"] = np.where(ein, S["du"], 0.0); S["du_einig"] = ein; S["du_streuung"] = spr; S["du_auswahlen"] = bs
+    return S
+
+
+def strahl_guard(F):
+    """-> (anzug dict | None, Grund). Anzug gilt fuer die Strahlverschiebung nur, wenn seine Hoehenband-Modi die Wandhoehe F['z'] zu >= STRAHL_DECKUNG_MIN decken."""
+    if os.environ.get("RCPARK_ANZUG_STRAHL", "an") == "aus": return None, "aus (RCPARK_ANZUG_STRAHL=aus)"
+    A = ((F.get("messflaeche") or {}).get("anzug"))
+    if not A: return None, "kein Anzug"
+    zg = A.get("z_gemessen"); z0, z1 = float(F["z"][0]), float(F["z"][1])
+    if not zg: return None, "Anzug ohne gemessene Hoehenspanne (z_gemessen fehlt) - alter Weg"
+    d_ = (min(z1, float(zg[1])) - max(z0, float(zg[0]))) / max(z1 - z0, 1e-6)
+    if d_ < STRAHL_DECKUNG_MIN: return None, f"Anzug nur ueber {d_:.0%} der Wandhoehe gemessen (z {zg[0]:.1f}-{zg[1]:.1f} von {z0:.1f}-{z1:.1f}, < {STRAHL_DECKUNG_MIN:.0%}) - alter Weg"
+    return A, f"Anzug ueber {d_:.0%} der Wandhoehe gemessen"
+
+
+def strahl_auf_koerper(F, kams, beste=5, max_winkel=70.0, raster=None):
+    """Bezugsstrahl-Verschiebung je Stuetzpunkt. F: Fassade (n, d, o, u, z, messflaeche.versatz + .anzug); kams: Liste dict(C (3,), R (3,3), t (3,), tr (3,), f, cx, cy).
+    -> dict(us, zs, du (nz, nu), dz (nz, nu), gueltig (nz, nu) bool, dw (nz, nu)) - Verschiebung vom Koerperpunkt (u, w_k, z) entlang des Bezugsstrahls bis zur Messflaeche:
+    Messpunkt = (u + du, w_m(z + dz), z + dz). Ungueltig (keine Kamera / streifender Strahl) -> du = dz = 0 (alter Weg) und gezaehlt."""
+    raster = STRAHL_RASTER_M if raster is None else raster
+    A = F["messflaeche"]["anzug"]; wk = float(F["messflaeche"].get("versatz", 0.0) or 0.0); a_, c_, zr_ = float(A["a"]), float(A["c_z"]), float(A["z_ref"])
+    n = np.array(list(F["n"]) + [0.0]); d = np.array(list(F["d"]) + [0.0]); o = np.array(list(F["o"]) + [0.0]); ez = np.array([0.0, 0.0, 1.0])
+    us = np.arange(F["u"][0], F["u"][1] + raster, raster); zs = np.arange(F["z"][0], F["z"][1] + raster, raster)
+    U, Z = np.meshgrid(us, zs); P = o[None] + U.ravel()[:, None] * d[None] + wk * n[None] + Z.ravel()[:, None] * ez[None]
+    G = np.zeros((len(P), len(kams))); V = np.zeros((len(kams), len(P), 3)); cgr = math.cos(math.radians(max_winkel))
+    for j, k in enumerate(kams):
+        v = k["C"][None] - P; dist = np.linalg.norm(v, axis=1); cw = (v @ n) / np.maximum(dist, 1e-9)
+        pc = (P + k["tr"][None]) @ k["R"].T + k["t"][None]; zc = np.maximum(pc[:, 2], 1e-6); pu = k["f"] * pc[:, 0] / zc + k["cx"]; pv = k["f"] * pc[:, 1] / zc + k["cy"]
+        ok = (cw > cgr) & (pc[:, 2] > 1) & (pu > 0) & (pu < 2 * k["cx"]) & (pv > 0) & (pv < 2 * k["cy"]) & (dist > 0.5) & (dist < 2000)
+        G[:, j] = np.where(ok, k["f"] * cw * cw / np.maximum(dist, 1e-9), 0.0); V[j] = v / np.maximum(dist, 1e-9)[:, None]      # Guete cos/mpp = f cos^2 / dist
+    if len(kams) > beste:                                                                          # nur die --beste je Punkt (wie die Verschmelzung)
+        thr = -np.partition(-G, beste - 1, axis=1)[:, beste - 1:beste]; G = np.where(G >= np.maximum(thr, 1e-12), G, 0.0)
+    r = np.einsum("pj,jpk->pk", G, V); rn = np.linalg.norm(r, axis=1); r = r / np.maximum(rn, 1e-12)[:, None]
+    r_n = r @ n; r_z = r[:, 2]; r_d = r @ d; den = r_n - c_ * r_z
+    gut = (G.sum(1) > 0) & (r_n > STRAHL_COS_MIN) & (np.abs(den) > 1e-3)
+    s = np.where(gut, (a_ + c_ * (Z.ravel() - zr_) - wk) / np.where(gut, den, 1.0), 0.0)     # w_k + s r_n = w_m(z + s r_z)
+    sh = (len(zs), len(us))
+    return dict(us=us, zs=zs, du=(s * r_d).reshape(sh), dz=(s * r_z).reshape(sh), dw=(s * r_n).reshape(sh), gueltig=gut.reshape(sh))
+
+
+def strahl_zellen(S, u, z):
+    """Verschiebung (du, dz) an beliebigen Zellen (u, z) bilinear aus dem Stuetzraster von strahl_auf_koerper (Rand: naechster Stuetzpunkt)."""
+    us, zs = S["us"], S["zs"]
+    fu = np.clip((np.asarray(u, float) - us[0]) / max(us[1] - us[0], 1e-9) if len(us) > 1 else np.zeros_like(u), 0, len(us) - 1)
+    fz = np.clip((np.asarray(z, float) - zs[0]) / max(zs[1] - zs[0], 1e-9) if len(zs) > 1 else np.zeros_like(z), 0, len(zs) - 1)
+    i0 = np.minimum(np.floor(fu).astype(int), len(us) - 1); j0 = np.minimum(np.floor(fz).astype(int), len(zs) - 1)
+    i1 = np.minimum(i0 + 1, len(us) - 1); j1 = np.minimum(j0 + 1, len(zs) - 1); a_ = fu - i0; b_ = fz - j0
+    def bl(M): return M[j0, i0] * (1 - a_) * (1 - b_) + M[j0, i1] * a_ * (1 - b_) + M[j1, i0] * (1 - a_) * b_ + M[j1, i1] * a_ * b_
+    return bl(S["du"]), bl(S["dz"])
 
 
 from wandbild_daten import messflaeche_w      # 06.12.2026 ABW106: Lage der Messflaeche je Hoehe (Anzug), gemeinsam mit den Lesern (linien_bauteile)
@@ -369,6 +451,14 @@ def main(argv=None):
         return __import__("kamera_plausibel").messkamera(n_, c_, mit_tor)      # 23.11.2026: Regel nach kamera_plausibel.messkamera (gleiche Regel fuer die Abdeckungsschaetzung der Stufe seiten)
     fotos = a.fotos.split(",") if a.fotos else sorted(n_ for n_, c_ in alle_k.items() if _ok(n_, c_))
     print(f"{len(fotos)} Messkameras" + ("" if mit_tor else " (kein buendel_tor im Objekt: alle eigenen/Commons/online + nachgezogene Fremdfotos)"), flush=True)
+    KAMS_STRAHL = []                                                                                 # 09.12.2026 G5/KET144: Messkameras fuer den Bezugsstrahl (strahl_auf_koerper), nur aus den K-Dateien
+    for nr_ in fotos:
+        c_ = alle_k.get(nr_)
+        if not c_: continue
+        try:
+            Rs_ = cv2.Rodrigues(np.asarray(c_["rvec"], float))[0]; ts_ = np.asarray(c_["t"], float); trs_ = np.asarray(c_.get("rahmen_verschiebung", [0, 0, 0]), float)
+            KAMS_STRAHL.append((nr_, dict(C=-Rs_.T @ ts_ - trs_, R=Rs_, t=ts_, tr=trs_, f=float(c_["f_px"]), cx=float(c_["cx"]), cy=float(c_["cy"]))))
+        except Exception: continue
     if EBEN:
         if MK is None: sys.exit("Messkoerper leer (keine LoD2-Flaechen)")
         m = MK; VSB = dict(zustand="messkoerper", gruppen=0, dreiecke=0)
@@ -407,6 +497,26 @@ def main(argv=None):
         for poly in F["polys_uz"]: cv2.fillPoly(mp_, [np.array([[(u_ - r_["u0"]) / r_["zelle"], (r_["z1"] - z_) / r_["zelle"]] for u_, z_ in poly], np.int32)], 1)
         rel = np.where(mp_.ravel() > 0, messflaeche_w(F, X[:, 2]), np.nan)                          # 06.12.2026 ABW106: je Hoehe (Anzug), sonst lotrecht wie bisher
         F["_loch"] = np.zeros(len(rel), bool); F["_S"] = X + n3 * np.nan_to_num(rel, nan=0.0)[:, None]; F["_rel"] = rel
+    def strahl_anwenden(F):                                                                         # 09.12.2026 G5/KET144: Zelle = Koerperpunkt, Abtastung am Bezugsstrahl (siehe strahl_auf_koerper)
+        A_, gr_ = strahl_guard(F)                                                                   # nach der Kamerawahl: Bezug = die Kameras, die die Wand wirklich malen
+        if A_ is None:
+            if F["messflaeche"].get("anzug"): F["messflaeche"]["strahl"] = dict(angewandt=False, grund=gr_); print(f"  {F['_id']}: Anzug-Strahl NICHT angewandt ({gr_})", flush=True)
+            return
+        ks_ = [k_ for nr_, k_ in KAMS_STRAHL if F.get("_wahl") is None or nr_ in F["_wahl"]]
+        X = F["_X"]; rel = F["_rel"]; n3 = np.array(F["n"] + [0.0]); d3 = np.array(F["d"] + [0.0]); o3 = np.array(F["o"] + [0.0])
+        S_ = strahl_du_einig(F, ks_, beste=a.beste, max_winkel=a.max_winkel)                     # Variante B: du nur wo Kameraauswahlen einig
+        u_ = (X[:, :2] - o3[None, :2]) @ d3[:2]; du_, dz_ = strahl_zellen(S_, u_, X[:, 2])
+        zm_ = X[:, 2] + dz_; wm_ = messflaeche_w(F, zm_)
+        Sm_ = o3[None] + (u_ + du_)[:, None] * d3[None] + wm_[:, None] * n3[None] + zm_[:, None] * np.array([[0, 0, 1.0]])
+        F["_S"] = np.where(np.isfinite(rel)[:, None], Sm_, F["_S"])
+        g_ = S_["gueltig"]; dzv = S_["dz"][g_]; duv = S_["du"][g_]
+        F["messflaeche"]["anzug_messflaeche"] = F["messflaeche"].pop("anzug")                     # Zellen sind jetzt Koerperkoordinaten: Leser (messflaeche_w) setzen auf w_k = versatz
+        F["messflaeche"]["strahl"] = dict(angewandt=True, grund=gr_, raster_m=STRAHL_RASTER_M, beste=a.beste, kameras=len(ks_), stuetzpunkte=int(g_.size), ohne_kamera=int((~g_).sum()),
+                                          dz_m=[round(float(dzv.min()), 3), round(float(np.median(dzv)), 3), round(float(dzv.max()), 3)] if g_.any() else None,
+                                          du_m=[round(float(duv.min()), 3), round(float(np.median(duv)), 3), round(float(duv.max()), 3)] if g_.any() else None,
+                                          du_einig=int((S_['du_einig'] & g_).sum()), du_auswahlen=S_['du_auswahlen'], du_einig_m=STRAHL_DU_EINIG_M)
+        print(f"  {F['_id']}: Anzug-Strahl angewandt - Zelle = Koerperpunkt (w {F['messflaeche']['versatz']:+.3f}), Abtastung auf der Messflaeche am Bezugsstrahl ({len(ks_)} Kameras); dz min/med/max "
+              f"{F['messflaeche']['strahl']['dz_m']} m, du {F['messflaeche']['strahl']['du_m']} m, {F['messflaeche']['strahl']['ohne_kamera']}/{g_.size} Stuetzpunkte ohne Kamera (dort alter Weg), du nur an {F['messflaeche']['strahl']['du_einig']}/{g_.size} (Auswahlen {S_['du_auswahlen']} einig <= {STRAHL_DU_EINIG_M} m, sonst nur Hoehe)", flush=True)
     def relief(F):                                                                                  # echtes Orthobild: je Zelle die VORDERSTE Modellflaeche entlang -Normale (Erker, Galerie, Arkadenrueckwand)
         if EBEN: return relief_eben(F)
         X = F["_X"]; n3 = np.array(F["n"] + [0.0]); vorn = F.get("relief_vorn", a.relief_vorn)          # Innenwand: nur kurz davor suchen, sonst traefe der Strahl die Bogenwand davor
@@ -469,6 +579,8 @@ def main(argv=None):
                 if F["_id"] == w_.get("id") and float(np.dot(F["n"][:2], (w_.get("n") or [0, 0])[:2])) > 0.98:
                     F["_wahl"] = (set(fotos) if F["_wahl"] is None else F["_wahl"]) - set(w_.get("ohne") or []); F["fotos_gesperrt"] = sorted(set(w_.get("ohne") or []) & set(fotos))
                     print(f"  {F['_id']}: {len(F['fotos_gesperrt'])} Fotos gesperrt (uneinig, {os.path.basename(_sp)})", flush=True)
+    if EBEN:
+        for F in fas: strahl_anwenden(F)                                                            # 09.12.2026 G5/KET144 (siehe strahl_auf_koerper)
     import threading, render_kern as rk; GPU_SPERRE = threading.Lock(); m_alle = trimesh.util.concatenate([m, nb]) if nb is not None else m
     # 17.11.2026 (2) ZELLRECHNUNG AUF DER GPU (Nutzer: "warum so viel CPU, so wenig GPU"). Profil 1 cm: nach dem Strahlkern war der groesste Posten die Rechnung ueber ALLE Zellen je Foto und Fassade
     # (Blickvektor, Entfernung, Projektion, Bildrand, Aufloesung: ~35 s auf einem Kern), obwohl meist nur ein Teil der Zellen im Bild liegt. Die GPU rechnet dieselben Formeln in float64 und gibt nur die
