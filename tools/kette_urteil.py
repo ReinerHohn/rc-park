@@ -49,7 +49,8 @@ def _abst(a, b): return sum((float(x) - float(y)) ** 2 for x, y in zip(a, b)) **
 
 # ------------------------------------------------------------------ Regionen (Bestenliste)
 def _regionen(J):
-    return [dict(r, _rot=True) for r in (J or {}).get("rot") or []] + [dict(r, _rot=False) for r in ((J or {}).get("unter_schwelle") or []) + ((J or {}).get("gedeckt") or [])]
+    rot = (J or {}).get("rot_global", (J or {}).get("rot")) or []        # S03: mit Zonen-Tor ist 'rot' das sperrende Urteil, die Ampel bleibt auf dem globalen
+    return [dict(r, _rot=True) for r in rot] + [dict(r, _rot=False) for r in ((J or {}).get("unter_schwelle") or []) + ((J or {}).get("gedeckt") or [])]
 
 
 def stand_referenz(J, stand):
@@ -285,7 +286,7 @@ def ist_vorfahr(a, b, repo=None):
     return True if r == 0 else False if r == 1 else None
 
 
-def vorlauf_waehlen(lauf, stand, ahnen=None):
+def vorlauf_waehlen(lauf, stand, ahnen=None, commit=None):
     """10.12.2026 M1/KET169 VORLAUF NACH ABSTAMMUNG: juengster fruehrerer Kurzlauf auf demselben Stand (mit Bestenliste), dessen Commit ein VORFAHR (oder gleich)
     des Commits dieses Laufs ist. Vorher: zeitlich letzter Lauf, auch von einem fremden/verworfenen Zweig -> dasselbe STL bekam je nach Laufreihenfolge ein
     anderes NEU/GEERBT (gemessen 0-4 Regionen, 0-221 m Kante je Lauf; int1210h gegen verworfenen int1210g 1 Region 18 m NEU, gegen Vorfahr int1210f 0).
@@ -293,7 +294,7 @@ def vorlauf_waehlen(lauf, stand, ahnen=None):
     -> (pfad oder None, grund). Test tools/test_vorlauf_abstammung.py."""
     ahnen = ahnen or ist_vorfahr
     basis = os.path.dirname(os.path.abspath(lauf)); me = os.path.basename(os.path.abspath(lauf))
-    c = (_lade(os.path.join(lauf, "kurzkette_ergebnis.json")) or {}).get("commit")
+    c = commit or (_lade(os.path.join(lauf, "kurzkette_ergebnis.json")) or {}).get("commit")   # commit: S03 Zonen-Tor (Ergebnis noch nicht geschrieben)
     fremd, offen = [], []
     for n in sorted(os.listdir(basis) if os.path.isdir(basis) else [], reverse=True):
         if not n.startswith("kurz_") or n >= me: continue

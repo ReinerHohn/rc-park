@@ -2193,6 +2193,32 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "HNGs03zoneram12101629",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: s03-zone (ram) wartet seit 961 s, obwohl RAM frei 10716 MiB (Bedarf 8000), GPU belegt 18 MiB (Bedarf 1500, Grenze 7000) - Grund: RAM-Buchung: gebucht 12590 MiB + Job 8000 MiB > Grenze 13337 MiB (m1d-finder 7500 m1k2-zwei 7600 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-10T16:45+01:00",
+   "status": "gebaut",
+   "beleg": "Ursache: eigene Buchung JOB_RAM_MB=8000 zu hoch neben kurz-int1210n (8300); Job neu mit 4000 MB gestartet, lief durch (JOB_ENDE rc=0, /media/oem/rcdaten/tmp/s03_zone/batch.log)",
+   "verlauf": [
+    "2026-12-10T18:40+01:00 offen->gebaut Ursache: eigene Buchung JOB_RAM_MB=8000 zu hoch neben kurz-int1210n (8300); Job neu mit 4000 MB gestartet, lief durch (JOB_ENDE rc=0, /media/oem/rcdaten/tmp/s03_zone/batch.log)"
+   ]
+  },
+  {
+   "id": "TOR173",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "Bestenliste-Zonen-Tor Klasse (b): Region x-7.5 y9.3 z16-24 (Kasten [[-8.0,8.8,16.3],[-6.9,10.1,23.7]]) AUSSERHALB der Diff-Zone schlechter als der gepaarte Vorlauf main1206d (G1 kurz_20261210_143447: 25 Fotos schlechter/10 besser, 44.1 m Kante; G2 Stand 1207c: 25/9, 38.0 m), Geometrie dort unveraendert. Ursache-Hypothese: Verdeckung (andere Geometrie davor) oder Lineal (Kamerasatz/Kantenmasken). Bilder /media/oem/rcdaten/tmp/s03_zone/G1_kurz_20261210_143447/bilder/z02.jpg, G2_stand1207c/bilder/z02.jpg. Warnt seit S03-Folgefix nur noch, nicht verworfen.",
+   "erstellt": "2026-12-10T18:40+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": [],
+   "kennungen": [
+    "bestenliste@x-7.5y9.3z20.3",
+    "bestenliste@x-7.5y9.3z20.8"
+   ]
   }
  ]
 }

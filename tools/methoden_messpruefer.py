@@ -548,8 +548,9 @@ def d_gpu_warnung_ohne_folge(log=None, befunde_datei=None, tage=5, min_warn=3, m
 def groessen(L):
     E = L["ergebnis"]; bw = E.get("bauweise") or {}
     J = _lade(os.path.join(L["dir"], "bestenliste", "bestenliste_tor.json")) or {}
-    rot = J.get("rot") if isinstance(J.get("rot"), list) else None
-    bst = E.get("bestand") or {}
+    rot = J.get("rot_global", J.get("rot"))                          # S03 10.12.: Zeitreihe bleibt auf dem globalen Urteil (mit Zonen-Tor ist 'rot' das sperrende)
+    rot = rot if isinstance(rot, list) else None
+    bst =E.get("bestand") or {}
     rs = bst.get("zonen") if isinstance(bst, dict) and isinstance(bst.get("zonen"), list) else None
     return dict(bauweise_neu=bw.get("neu"), bauweise_N=bw.get("N_neu"), rot_anzahl=len(E["rot"]) if isinstance(E.get("rot"), list) else None,
                 bestand_rueckschritte=len(rs) if rs is not None else None, stufen=len(E.get("stufen") or []) or None,

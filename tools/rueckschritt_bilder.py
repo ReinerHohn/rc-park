@@ -15,7 +15,7 @@ ABSTAND_M = 14.0; HOEHE_PLUS = 2.0; BRENN = 1800
 def stl_von(d): return os.path.join(d, "repo", "modelle", "stl", "schwabentor-1122_1-87.stl")
 def rot(d):
     j = json.load(open(os.path.join(d, "bestenliste", "bestenliste_tor.json")))
-    return [(tuple(float(v) for v in (x.get("ort") or x.get("mitte"))), float(x.get("laenge_m") or 0)) for x in j.get("rot") or []]
+    return [(tuple(float(v) for v in (x.get("ort") or x.get("mitte"))), float(x.get("laenge_m") or 0)) for x in j.get("rot_global", j.get("rot")) or []]   # S03: globales Rot
 def finder(d):
     p = os.path.join(d, "repo", "modelle", "schwabentor-1122", "audit", "abweichungen_liste.json")
     return json.load(open(p)).get("befunde", []) if os.path.exists(p) else []
