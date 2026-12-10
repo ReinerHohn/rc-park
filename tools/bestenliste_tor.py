@@ -632,7 +632,9 @@ def pruefen(a):
         for e in E["rot"]: print(f"BESTENLISTE RUECKSCHRITT {e['text']}", flush=True)
     for e in E["gedeckt"]: print(f"BESTENLISTE GEDECKT ({e['befund']}) {e['text']}", flush=True)
     if ungepaart: print(f"WARNUNG LINEAL UNGEPAART: {len(ungepaart)} Fotos mit verschiedenem kam_px Referenz/neu - dort nicht gepaart", flush=True)
-    print(f"ERGEBNIS bestenliste_tor: {len(E['rot'])} ROT, {len(E['gedeckt'])} gedeckt, {len(E['unter_schwelle'])} unter Meldeschwelle {erg['melde_m']} m, "
+    n_rot = (f"{len(Z['rot'])} ROT (Zonen-Tor; global {len(E['rot'])}, {len(Z.get('geerbt') or [])} geerbt)"   # Zeile = sperrendes Urteil wie rc/JSON
+             if Z is not None and Z["aktiv"] else f"{len(E['rot'])} ROT")
+    print(f"ERGEBNIS bestenliste_tor: {n_rot}, {len(E['gedeckt'])} gedeckt, {len(E['unter_schwelle'])} unter Meldeschwelle {erg['melde_m']} m, "
           f"{len(E['ausgenommen'])} ausgenommen; Referenzen {[r['name'] for r in refs]}; Cache neu {N.treffer}/{N.treffer + N.neu}, Referenzen "
           f"{erg['cache']['ref_treffer']}/{erg['cache']['ref_treffer'] + erg['cache']['ref_gerechnet']}; {erg['laufzeit_s']:.0f} s -> {os.path.join(a.aus, 'bestenliste_tor.json')}", flush=True)
     if Z is not None and Z["aktiv"]: return 5 if Z["rot"] else 0
