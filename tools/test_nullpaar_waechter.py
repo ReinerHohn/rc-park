@@ -168,12 +168,13 @@ def p_zonen(BT):
         Z = [[[-1 + s] * 3, [1 + s] * 3]]
         U = BT.zonen_urteil(dict(rot=[sh(x) for x in GL], gedeckt=[], unter_schwelle=[]), [sh(x) for x in RG],
                             lambda k: any(BT._ueberlappt(k, z, 0.8) for z in Z), lambda k, rn: 0.6)
-        return sorted(round(e["mitte"][0] - s, 2) for e in U["rot"]), sorted(round(e["mitte"][0] - s, 2) for e in U["geerbt"])
+        return (sorted(round(e["mitte"][0] - s, 2) for e in U["rot"]), sorted(round(e["mitte"][0] - s, 2) for e in U["geerbt"]),
+                sorted(round(e["mitte"][0] - s, 2) for e in U.get("warnung_ausserhalb") or []))   # (b) ausserhalb warnt nur (S03-Folgefix 10.12.)
     RG = [g(0, 40), g(30, 20), g(60, 5)]; GL = [glob(0, 50), glob(90, 30)]
     a = lauf(RG, GL); b = lauf(list(reversed(RG)), list(reversed(GL))); c = lauf(RG, GL, s=3.37)
     rng = np.random.default_rng(2); T = rng.random((300, 3, 3)) * 5; P = T[rng.permutation(len(T))][:, [1, 2, 0]]
-    return [("reihenfolge", a == b and a[0] == [0, 30], f"{a} / {b}"), ("gitter (Verschiebung)", a == c, f"{a} / {c}"),
-            ("gleich (nichts gegen Vorlauf schlechter)", lauf([], GL) == ([], [0, 90]), str(lauf([], GL))),
+    return [("reihenfolge", a == b and a[0] == [0] and a[2] == [30], f"{a} / {b}"), ("gitter (Verschiebung)", a == c, f"{a} / {c}"),
+            ("gleich (nichts gegen Vorlauf schlechter)", lauf([], GL) == ([], [0, 90], []), str(lauf([], GL))),
             ("netz (Dreiecks-/Eckreihenfolge)", BT.stl_zone(P, T)["status"] == "leer", BT.stl_zone(P, T)["status"])]
 
 
