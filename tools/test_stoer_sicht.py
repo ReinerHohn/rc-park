@@ -20,6 +20,7 @@ rc 0 = bestanden.
 import sys, os, json, re, shutil, subprocess
 import numpy as np, cv2
 H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(H); sys.path.insert(0, H)
+import testgeraet as TG   # 10.12.2026 (WER170): Geraet = GPU wenn sichtbar (sonst cpu), Rechenfaeden <= 2
 os.environ.pop("RCPARK_STOERMASKE", None); os.environ.pop("RCPARK_STOERMASKE_ROH", None)
 F_ = 0
 
@@ -92,8 +93,8 @@ def formstufe():
             for n, im in stabil.items(): cv2.imwrite(os.path.join(d, "stabil", n + ".png"), im)
             oj = os.path.join(tmp, f"objekt_{name}.json"); json.dump(dict(name="stoer", stl=mk, stl_massstab=KK.SK), open(oj, "w"))
             e = {k_: v_ for k_, v_ in os.environ.items() if not k_.startswith("RCPARK_STOERMASKE")}; e.update(env)
-            r = subprocess.run([sys.executable, "-W", "ignore", "-I", os.path.join(H, "kantenstufe.py"), oj, "--ausrichtung", AU, "--bilder", bd, "--aus", d, "--geraet", "cpu",
-                                "--stabil_vorhanden", "--refs", "12", "--messkoerper", mk], capture_output=True, text=True, env=e)
+            r = subprocess.run([sys.executable, "-W", "ignore", "-I", os.path.join(H, "kantenstufe.py"), oj, "--ausrichtung", AU, "--bilder", bd, "--aus", d, "--geraet", TG.geraet(),
+                                "--stabil_vorhanden", "--refs", "12", "--messkoerper", mk], capture_output=True, text=True, env=TG.env_cpu(e))
             sw = os.path.join(d, "sweep.npz"); P = np.load(sw)["P"] if os.path.exists(sw) else np.zeros((0, 3))
             if not len(P): print((r.stdout + r.stderr)[-1500:])
             try: B = json.load(open(os.path.join(d, "kanten_bericht.json")))

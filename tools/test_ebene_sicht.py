@@ -17,7 +17,7 @@ CPU, < 1 min. Exit 0 = bestanden, 1 = Fehler (mit --alt: altes Verfahren in S1/S
 import os, sys, json, subprocess, warnings
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
 os.environ.setdefault("OMP_NUM_THREADS", "4")
-from pfade import temp_ordner
+from pfade import temp_ordner; import testgeraet as TG   # 10.12.2026 (WER170): Geraet = GPU wenn sichtbar, Faeden <= 2
 import numpy as np, cv2
 import ebene_sicht as ES
 ALT = "--alt" in sys.argv; fehler = []
@@ -141,8 +141,8 @@ box = ",".join(f"{x:.2f}" for x in np.r_[V_.min(0) - 1.5, V_.max(0) + 1.5])
 def sweep(modus, tag=""):
     sw = os.path.join(t2, f"sw_{modus}{tag}.npz")
     r = subprocess.run([sys.executable, "-I", os.path.join(H_, "kanten_tiefe_sweep_flaeche.py"), kj, SD2, sw, "--flaeche", stl, "--flaeche_skala", "1.0", "--box3", box, "--band", "0.5",
-                        "--ziel_auto", "--nbdist", "80", "--refs", str(len(K2)), "--nb_rel", "1.3", "--nb", "12", "--maxpx", "6000", "--geraet", "cpu", "--nb_seite", "0.26", "--nb_geo", "15"]
-                       + (["--sicht", sp] if modus != "alt" else []) + (["--sicht_nachbarn"] if modus == "nachbarn" else []), capture_output=True, text=True)
+                        "--ziel_auto", "--nbdist", "80", "--refs", str(len(K2)), "--nb_rel", "1.3", "--nb", "12", "--maxpx", "6000", "--geraet", TG.geraet(), "--nb_seite", "0.26", "--nb_geo", "15"]
+                       + (["--sicht", sp] if modus != "alt" else []) + (["--sicht_nachbarn"] if modus == "nachbarn" else []), capture_output=True, text=True, env=TG.env_cpu())
     if r.returncode != 0: print(r.stderr[-800:])
     if not os.path.exists(sw): return np.zeros((0, 3)), np.array([], str)
     Z = np.load(sw); return Z["P"].astype(float), np.array([str(Z["fotos"][a]) for a in Z["ref"]])

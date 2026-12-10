@@ -19,7 +19,7 @@ rc 0 = bestanden.
 """
 import sys, os, json, shutil, subprocess
 import numpy as np, cv2, trimesh
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pfade import temp_ordner
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pfade import temp_ordner; import testgeraet as TG   # 10.12.2026 (WER170): Geraet = GPU wenn sichtbar, Faeden <= 2
 import kantenstufe as KS
 H = os.path.dirname(os.path.abspath(__file__)); PY = sys.executable; F_ = 0; SK = 87.0
 WAND_Y = -4.0; TK_Y = WAND_Y - 1.0
@@ -117,9 +117,9 @@ def main():
             d = os.path.join(tmp, name); os.makedirs(os.path.join(d, "stabil"))
             for n, im in stabil.items(): cv2.imwrite(os.path.join(d, "stabil", n + ".png"), im)
             oj = os.path.join(tmp, f"objekt_{name}.json"); json.dump(dict(name="traufzone", stl=vm, stl_massstab=SK), open(oj, "w"))
-            r = subprocess.run([PY, "-W", "ignore", "-I", os.path.join(H, "kantenstufe.py"), oj, "--ausrichtung", AU, "--bilder", bd, "--aus", d, "--geraet", "cpu",
+            r = subprocess.run([PY, "-W", "ignore", "-I", os.path.join(H, "kantenstufe.py"), oj, "--ausrichtung", AU, "--bilder", bd, "--aus", d, "--geraet", TG.geraet(),
                                 "--stabil_vorhanden", "--refs", "16", "--max_fotos", "16", "--messkoerper", mk] + list(extra), capture_output=True, text=True,
-                               env=dict(os.environ, OMP_NUM_THREADS=os.environ.get("OMP_NUM_THREADS", "4")))   # CPU-Torch nicht ueberbuchen (parallele Agenten)
+                               env=TG.env_cpu())   # CPU-Torch nicht ueberbuchen (parallele Agenten): Faeden <= 2
             sp = os.path.join(d, "sweep.npz"); Z = np.load(sp) if os.path.exists(sp) else None
             if Z is None: print((r.stdout + r.stderr)[-1500:])
             B = json.load(open(os.path.join(d, "kanten_bericht.json"))) if os.path.exists(os.path.join(d, "kanten_bericht.json")) else {}

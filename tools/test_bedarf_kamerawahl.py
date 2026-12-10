@@ -12,6 +12,8 @@ sehen die Luecke ueber das Nachbardach.
   6 je Quelle: zweite Aufnahmeserie (schlechterer Rang) bekommt fuer die Luecke eigene Plaetze (ohne Quellenangabe 0)
 Aufruf: /media/oem/scan/venv-seg/bin/python -I tools/test_bedarf_kamerawahl.py"""
 import os, sys, json, tempfile, shutil
+# GERAET-CPU: reine numpy-/trimesh-Rechnung ohne Torch-Pfad (nichts auf die GPU portierbar); Rechenfaeden auf 2 begrenzt (WER170, 10.12.2026: Last 64 auf 28 Threads)
+os.environ.update({k: min(os.environ.get(k, "2"), "2") for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")})   # vor dem numpy-Import
 import numpy as np, trimesh
 T_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T_)
 import bedarf_kamerawahl as BK, kantenstufe as KS, foto_nutzung_bilanz as FN

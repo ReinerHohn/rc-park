@@ -1,4 +1,5 @@
-# Werkzeuge: ansicht_html_render (25)
+# Werkzeuge: ansicht_html_render (26)
+- `tools/ansicht_pflicht.py` [-] ansicht_pflicht.py HTML --stl a.stl[,b.stl] [--aus ORDNER] - Pflicht vor jeder Veroeffentlichung der 3D-Seite (Nutzer 09.12.2026, Umgang-Ecken uebersehen). Rendert je Stand 6 Ansic
 - `tools/bauwerk_szene.py` [gen] bauwerk_szene.py — ein BAUWERK-Mesh ins echte LGL-Gelände setzen.
 - `tools/beobachtung_aus_viewer.py` [-] Viewer-Klick -> Beobachtung in der Masstabelle (Regel 2, Lehre L48/L48b: Fund per GEOMETRIE dem Teil zuordnen, nicht raten). Eingabe: der JSON-Text aus dem Viewer ("Alle kopieren")
 - `tools/combined_view.py` [-] combined_view.py — KOMBINIERTE Vorschau: Rippen-Skelett + HAUT + Einhäng-Platte.

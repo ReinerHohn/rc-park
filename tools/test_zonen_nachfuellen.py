@@ -17,7 +17,7 @@ TAUSCHTEST (Feedback 'Tauschtest gegen zirkulaere Messung'): anderer Vorlauf (Pu
 CPU, ~1-2 min. Exit 0 = bestanden, 1 = Fehler (mit --alt erwartet: 1)."""
 import os, sys, json, subprocess, shutil
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
-from pfade import temp_ordner
+from pfade import temp_ordner; import testgeraet as TG   # 10.12.2026 (WER170): Geraet = GPU wenn sichtbar, Faeden <= 2
 import numpy as np, cv2, trimesh
 ALT = "--alt" in sys.argv; NF = 1 if ALT else 4
 fehler = []
@@ -64,8 +64,8 @@ box = ",".join(f"{x:.2f}" for x in np.r_[V.min(0) - 1.5, V.max(0) + 1.5])
 def sweep(namen, aus):
     kj = os.path.join(TMP, "kam_" + aus + ".json"); json.dump({f: K[f] for f in namen}, open(kj, "w")); sw = os.path.join(TMP, aus + ".npz")
     r = subprocess.run([sys.executable, "-I", os.path.join(H, "kanten_tiefe_sweep_flaeche.py"), kj, SD, sw, "--flaeche", stl, "--flaeche_skala", "1.0", "--box3", box, "--band", "0.5",
-                        "--ziel_auto", "--nbdist", "80", "--refs", str(len(namen)), "--nb_rel", "1.3", "--nb", "12", "--maxpx", "3000", "--geraet", "cpu", "--nb_seite", "0.26", "--nb_geo", "15"],
-                       capture_output=True, text=True)
+                        "--ziel_auto", "--nbdist", "80", "--refs", str(len(namen)), "--nb_rel", "1.3", "--nb", "12", "--maxpx", "3000", "--geraet", TG.geraet(), "--nb_seite", "0.26", "--nb_geo", "15"],
+                       capture_output=True, text=True, env=TG.env_cpu())
     if r.returncode != 0: print(r.stderr[-600:])
     return np.load(sw)["P"].astype(float) if os.path.exists(sw) else np.zeros((0, 3))
 

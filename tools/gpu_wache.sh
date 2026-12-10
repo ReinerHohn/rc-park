@@ -4,6 +4,9 @@
 # Lehre 2026-11-14 (Nutzer: "warum macht die GPU nichts?"): video_suchen.py lief mit OpenCV-SIFT auf 18 Kernen, GPU 0 % - zweimal am selben Tag
 # unbemerkt. Die Wache meldet so etwas nach 2 min, statt dass der Nutzer es sieht. Gestartet automatisch von tools/job_start.sh (RCPARK_OHNE_GPU_WACHE=1 schaltet ab).
 NAME="$1"; LOG="$2"; U="rcpark-$NAME"; WL=/media/oem/scan/rc-park_daten/gpu_warnungen.log
+# 10.12.2026 (Befund WER170): Schnelltest-Einheiten (Name enthaelt 'schnelltest') sind Sammlungen vieler kleiner Pruefungen, kein Kettenwerkzeug zum Portieren;
+# ihre GPU-Nutzung steuert tools/schnelltest.sh selbst (GPU-Warteschlange, flexible Pruefungen, tools/testgeraet.py). Keine Warnung, kein Befund. Test: tools/test_geraet_cpu_begruendet.py
+case "$NAME" in *schnelltest*) exit 0;; esac
 sleep 20
 CG=$(systemctl --user show -p ControlGroup --value "$U" 2>/dev/null); D="/sys/fs/cgroup$CG"
 [ -n "$CG" ] && [ -f "$D/cpu.stat" ] || exit 0

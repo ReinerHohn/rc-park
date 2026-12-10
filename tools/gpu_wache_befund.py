@@ -7,7 +7,7 @@ zum zweiten Mal, entsteht automatisch ein Befund in tools/befunde_status.json (q
 Offene Befunde > 24 h machen den Schnelltest rot (befund_status --pruefen) - der Umbau kann nicht mehr liegen bleiben.
 
 Aufruf (aus tools/gpu_wache.sh nach jeder Warnung): gpu_wache_befund.py [WARNUNGSLOG]   -> druckt "neu GPU-..." oder nichts; rc 0.
-Ausnahmen: Testlaeufer (viele kleine, unabhaengige Pruefprogramme, kein Werkzeug zum Portieren).
+Ausnahmen: Einheiten mit 'schnelltest' im Namen (WER170) und Testlaeufer (viele kleine, unabhaengige Pruefprogramme, kein Werkzeug zum Portieren).
 Verwandt: tools/gpu_wache.sh, tools/gpu_wache_stufe.py, tools/befund_status.py. Vorlaeufer: keiner.
 """
 import os, re, sys
@@ -23,6 +23,7 @@ MUSTER = re.compile(r"WARNUNG GPU-WACHE: (\S+) stufe=(\S+)(?: werkzeug=(\S+))?")
 
 def schluessel(einheit, stufe, werkzeug):
     """Kettenstufe, wenn bekannt; sonst das Werkzeug-Skript; sonst nichts (Einheitsnamen wechseln je Lauf -> kein verlaesslicher Schluessel)."""
+    if "schnelltest" in (einheit or ""): return None   # 10.12.2026 (WER170): Schnelltest-Einheiten sind kein Port-Ziel (auch Altwarnungen im Log)
     if stufe and stufe != "-": return stufe
     if werkzeug and werkzeug != "-" and werkzeug not in AUSNAHMEN: return werkzeug
     return None
