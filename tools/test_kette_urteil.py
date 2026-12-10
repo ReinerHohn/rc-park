@@ -138,7 +138,8 @@ def main():
         pruef(any("VERALTETE FLECKENLISTE" in r for r in rot2), f"8 Finder-Liste mit fremdem stl_sha1 -> ROT 'veraltete Fleckenliste' ({rot2})")
         ctx_k = dict(ctx, env=dict(os.environ, RCPARK_JOB="x", RCPARK_RAM_MB="4500", RCPARK_GPU_MB="3500")); n0 = len(cmds)
         rot3, info3 = KK.finder_liste(ctx_k, lauf_fn=attrappe)
-        pruef(not rot3 and len(cmds) == n0 and "Buchung" in (info3.get("zeile") or ""), f"8 Job-Buchung RAM 4500 < 7500 -> nicht gestartet, laute Zeile, kein Rot ({info3.get('zeile')})")
+        pruef(len(rot3) == 1 and "FINDER-LISTE NICHT GELAUFEN" in rot3[0] and len(cmds) == n0 and "Buchung" in (info3.get("zeile") or "") and info3.get("nicht_gelaufen"),
+              f"8 Job-Buchung RAM 4500 < 7500 -> nicht gestartet, ROT 'FINDER-LISTE NICHT GELAUFEN' (nie still scheitern, 09.12.) ({rot3}, {info3.get('zeile')})")
     # 9 Bauteile gegen den VORLAUF (08.12. Fall 1208f/172348: 'Band f00 z11.6'/'Band f01 z14.8' als NEU, obwohl schon im Vorlauf 162452 weg)
     S9 = [el(0, "Band f00 z 11.40-11.88 m, u -6.0..-3.8, Ausladung 0.10 m", wz="linien_bauteile"),     # a: weg in Vorlauf + Lauf -> GEERBT
           el(1, "Band f01 z 14.60-15.08 m, u -2.3..0.95, Ausladung 0.10 m", wz="linien_bauteile"),     # b: im Vorlauf da, im Lauf weg -> NEU

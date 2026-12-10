@@ -430,6 +430,24 @@ def rot_inventar_kurz(ziel, audit, daten, aus, t0):
     except Exception as e: return None, f"ROT-INVENTAR FEHLER: {type(e).__name__}: {e} (tools/rot_inventar.py; rote Meldungen des Kurzlaufs NICHT gesammelt)"
 
 
+def gepaarter_vorlauf(ctx):
+    """10.12.2026 S03 ZONEN-TOR: STL des juengsten frueheren Kurzlaufs auf demselben Stand, dessen Commit VORFAHR dieses Commits ist (kette_urteil.vorlauf_waehlen,
+    gleiche Wurzel). Guard: Vorlauf ohne STL, abgebrochen (Teilstand/Ketten-rc) oder mit nicht neu gebautem STL zaehlt nicht -> (None, Grund) = globales Urteil.
+    ctx['vorlauf_gepaart'] = Pfad erzwingt (Tests/Nachmessung), = '' schaltet aus. -> (stl oder None, grund)."""
+    if "vorlauf_gepaart" in ctx: return (ctx["vorlauf_gepaart"] or None), "vorgegeben"
+    import kette_urteil as KU_
+    try: d, g = KU_.vorlauf_waehlen(ctx["aus"], ctx.get("stand"), commit=(ctx.get("C0") or {}).get("head"))
+    except Exception as e: return None, f"Vorlaufwahl abgestuerzt ({type(e).__name__}: {e})"[:200]
+    if not d: return None, g
+    E = _lade(os.path.join(d, "kurzkette_ergebnis.json")) or {}
+    stl = os.path.join(d, "repo", "modelle", "stl", f"{ctx['ziel']}_1-87.stl")
+    if not os.path.isfile(stl): return None, f"{g}: STL fehlt ({stl})"
+    if (E.get("teilstand") or {}).get("abbruch"): return None, f"{g}: Vorlauf ist TEILSTAND (Kette brach ab) - nicht als Bezug"
+    if E.get("kette_rc") is not None and E.get("kette_rc") not in GUT_RC_KETTE: return None, f"{g}: Vorlauf Ketten-rc {E.get('kette_rc')} - nicht als Bezug"
+    if any(str(r).startswith("STL nicht neu gebaut") for r in E.get("rot") or []): return None, f"{g}: Vorlauf-STL nicht neu gebaut - nicht als Bezug"
+    return stl, g
+
+
 def bestenliste_pruefung(ctx, lauf_fn=None):
     """07.12.2026 TOR125/TOR126 (Klasse: Rueckschritt gegen den BESTEN Stand bleibt still): das Bestand-Tor oben vergleicht nur Zonen und nennt im Stand
     schon Rotes 'geerbt' - kurz1207e erbte so Vordach-Ende und Phantom-Balken von main1207c. Hier: tools/bestenliste_tor.py, neues STL gegen die Bestenliste
@@ -443,6 +461,8 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
     cmd = [PY, "-W", "ignore", "-I", werkzeug if os.path.exists(werkzeug) else os.path.join(T, "bestenliste_tor.py"), "pruefen", os.path.join(ctx["R"], "modelle", ziel, "objekt.json"),
            "--neu", ctx["stl"], "--aus", aus, "--audit", os.path.join(ctx["R"], "modelle", ziel, "audit"),
            "--liste", os.path.join(ctx["repo"], "modelle", ziel, "bestand", "bestenliste.json")] + (["--vorlauf", st_stl] if os.path.exists(st_stl) else [])
+    vg, vg_grund = gepaarter_vorlauf(ctx)                                        # 10.12.2026 S03 ZONEN-TOR: gegen den Vorlauf-LAUF (Vorfahr-Commit), nicht nur den Stand
+    if vg: cmd += ["--vorlauf_gepaart", vg]
     t = time.time()
     if lauf_fn: rc = lauf_fn(cmd, aus)
     else:
@@ -453,8 +473,16 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
     J = _lade(os.path.join(aus, "bestenliste_tor.json")) or {}
     info = dict(rc=rc, sekunden=round(time.time() - t), rot=len(J.get("rot") or []), gedeckt=len(J.get("gedeckt") or []), unter_schwelle=len(J.get("unter_schwelle") or []),
                 referenzen=[r.get("name") for r in J.get("referenzen") or []], json=os.path.join(aus, "bestenliste_tor.json"))
+    ZT = J.get("zonen_tor") or {}
+    info["zonen_tor"] = dict(vorlauf=vg, grund=vg_grund, aktiv=ZT.get("aktiv"), zeile=ZT.get("zeile") or f"ZONEN-TOR AUS: {vg_grund} - globales Urteil",
+                             rot_global=len(J.get("rot_global") or []) if ZT.get("aktiv") else None,
+                             geerbt=[e.get("text", e.get("kennung", "?"))[:300] for e in ZT.get("geerbt") or []],
+                             warnung_ausserhalb=[e.get("text", e.get("kennung", "?"))[:300] for e in ZT.get("warnung_ausserhalb") or []])   # S03 (b): warnt, sperrt nicht
     if rc == 0: return [], info
     if rc == 5 and J.get("rot"):
+        if ZT.get("aktiv"):
+            return [f"BESTENLISTE RUECKSCHRITT ZONEN-TOR ({len(J['rot'])} Region(en) gegen den gepaarten Vorlauf {vg} schlechter, Bilder {aus}/bilder z*.jpg; "
+                    f"{len(ZT.get('geerbt') or [])} geerbt sperren nicht): " + "; ".join(e.get("text", e.get("kennung", "?")) for e in J["rot"])[:900]], info
         return [f"BESTENLISTE RUECKSCHRITT ({len(J['rot'])} Region(en) schlechter als der beste bekannte Stand, Bilder {aus}/bilder): "
                 + "; ".join(e.get("text", e.get("kennung", "?")) for e in J["rot"])[:900]], info
     return [f"BESTENLISTE-TOR KEIN URTEIL (rc {rc}, {aus}/bestenliste_tor.json, Log kurzkette.log) - Rueckschritt gegen den besten Stand ungeprueft"], info
@@ -749,6 +777,12 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
                    "Bestenliste/Finder/Urteil bewerten ein UNFERTIGES Modell; Rueckschritte NICHT dem Code zuschreiben, Lauf wiederholen")
         BL_rot = [f"TEILSTAND (nicht dem Code zuzuschreiben) - {z}" for z in BL_rot]
     rot += BL_rot
+    ZT_ = (BL or {}).get("zonen_tor") or {}
+    if ZT_.get("aktiv") and ZT_.get("geerbt"):                                   # S03: geerbte Rote sperren nicht, werden aber nie verschwiegen
+        geerbt_w.append(f"BESTENLISTE GEERBT (Zonen-Tor, sperrt nicht; {ZT_.get('zeile')}): " + "; ".join(ZT_["geerbt"])[:1200])
+    elif ZT_ and not ZT_.get("aktiv"): geerbt_w.append(f"BESTENLISTE {ZT_.get('zeile')}")
+    if ZT_.get("aktiv") and ZT_.get("warnung_ausserhalb"):                       # S03 (b): ausserhalb der Zone schlechter, Geometrie gleich -> Verdeckung/Lineal
+        geerbt_w.append("BESTENLISTE WARNUNG AUSSERHALB DER ZONE (sperrt nicht, Verdeckung/Lineal pruefen): " + "; ".join(ZT_["warnung_ausserhalb"])[:1200])
     EF_rot, EF = (ctx.get("erfindung_fn") or erfindung_pruefung)(ctx)            # 09.12.2026 TOR132: ANNAHME-Geometrie braucht Fotobeleg
     rot += EF_rot
     FL = None

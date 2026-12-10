@@ -10,7 +10,7 @@ nach Sicht - verdeckte Kameras verdraengen sehende, das Tor meldet 'unentschiede
      nur freie, Zaehler nennt die verdeckten (sichtbarer Fehlerpfad).
   B) GEGENPROBE: ohne Verdecker (kein Ueberstand) bleibt die Reihenfolge nach Groesse (Nahkamera zuerst).
   C) Nullfall: keine Kamera sieht frei -> leere Wahl, Zaehler frei 0 (kein Urteil 'belegt' moeglich, Tor meldet 'ungesehen').
-  D) Quelltext: pruefen() nutzt kameras_fuer_raum (nicht mehr _sichtbar allein), keine Ortsliterale in der Funktion.
+  D) Quelltext: pruefen() nutzt kameras_fuer_raum (nicht mehr _sichtbar allein), keine Ortsliterale in der Funktion; Pool = alle zugelassenen (S04, ort_zugelassen).
 Ohne GPU, < 5 s."""
 import os, sys, re, inspect
 import numpy as np
@@ -64,6 +64,10 @@ def main():
     print("D) Quelltext")
     q = inspect.getsource(ET.pruefen)
     pruef("kameras_fuer_raum(" in q, "pruefen() waehlt ueber kameras_fuer_raum")
+    # S04 10.12.: Kandidaten aus ALLEN zugelassenen Kameras (ort_zugelassen), nicht aus dem Kasten-Satz des Finders (U["kams"]); Schleife ueber denselben Pool
+    q_ = re.sub(r"#.*", "", q)
+    pruef("ort_zugelassen(" in q_ and "kameras_fuer_raum(pool" in q_ and "for cam in pool" in q_,
+          "pruefen() waehlt aus allen zugelassenen Kameras (AF.ort_zugelassen), nicht aus dem Finder-Kastensatz (S04)")
     f_ = re.sub(r"#.*", "", re.sub(r'"""[\s\S]*?"""', "", inspect.getsource(ET.kameras_fuer_raum)))
     pruef(not re.search(r"ecke|umgang|schwab|\[-?\d+\.\d+,", f_, re.I), "keine Orts-/Bauteil-Literale in kameras_fuer_raum")
     print("FEHLER: " + "; ".join(FEHLER) if FEHLER else "alle Pruefungen bestanden")

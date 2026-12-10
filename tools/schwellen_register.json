@@ -4294,6 +4294,24 @@
    "beleg": "Beweislauf 07.12.2026 /media/oem/rcdaten/tmp/bestenliste_beweis (main1206d -> main1207c/kurz1207e, 1206a -> 1206b -> 1206d): Regionen je Uebergang am Bild klassifiziert; Nutzerfunde r04 133 m / r06 110 m weit darueber, Regionen < 10 m = 1-5 Voxel aus 3-8 Fotos (Detail-/Vernetzungsrauschen). Nulllauf gleiches STL = 0 Regionen per Konstruktion.",
    "wirkung": "SCHLECHTER-Region gegen die Bestenliste wird erst ab 10 m Netto-Kantenlaenge (Summe ueber Fotos) ROT; darunter Liste unter_schwelle (sichtbar, sperrt nicht)"
   },
+  "tools/bestenliste_tor.py:GEO_DICHTE_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "S03 10.12.2026 Zonen-Tor: Abtastabstand der Oberflaeche fuer geo_abstand (p90 Punkt-zu-Punkt); Fehler der Naeherung <= Abstand/sqrt(2) = 3,5 cm, weit unter dem Urteil GEO_TOL_M = abweichungsfinder.TOL_M 0,2 m; Test tools/test_bestenliste_zonen.py (0,5 m Versatz -> 0,45..0,55)",
+   "wirkung": "nur Messgenauigkeit des Geometrieabstands im Regionskasten; Urteilsschwelle bleibt TOL_M"
+  },
+  "tools/bestenliste_tor.py:ZELLE_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "S03 10.12.2026 Zonen-Tor, Nutzer-Idee Hashbaum ('Belegungsraster z. B. 5 cm'): Zellkante << GEO_TOL_M 0,2 m (Finder-Toleranz), mit TOL_ZELLEN 1 wird eine Lageaenderung unter ~5-10 cm nicht Zone (Neu-Triangulation p50 0,45 mm). Nullpaare (gleich, je Dreieck 4-fach unterteilt, 805c/c69d) und Rechenzeit gemessen: Doku/projekt/kanten-messen/foto-tore.md Zeile 10.12. S03; Test tools/test_bestenliste_zonen.py 4b",
+   "wirkung": "Aufloesung der Diff-Zone; die Urteilsschwelle je Region bleibt TOL_M (geo_abstand)"
+  },
+  "tools/bestenliste_tor.py:RUND_M": {
+   "klasse": "B",
+   "wert": 0.0001,
+   "beleg": "S03 10.12.2026 Zonen-Tor: Rundung der Eckpunkte (Modellrahmen m) beim Dreiecksvergleich zweier STL; float32-STL hat ~1e-6 relative Aufloesung (40 m -> 4e-5 m), 0,1 mm Original = 1 um H0 liegt unter jeder druckbaren Aenderung. Groesser = Aenderungen verschluckt (Zone zu klein), kleiner = float-Rauschen erzeugt Zone (nur strenger). Test tools/test_bestenliste_zonen.py",
+   "wirkung": "welche Dreiecke als geaendert gelten (Diff-Zone); Fehlerrichtung streng (Zone eher zu gross)"
+  },
   "tools/vordach_profil.py:HOEHE_MIN": {
    "klasse": "B",
    "wert": 0.15,
@@ -4753,6 +4771,30 @@
    "wert": 500,
    "beleg": "gemessen 10.12. WER174: Spitze 416 MiB je GPU-Prozess (3 Prozesse, nvidia-smi 0,5 s, Schwabentor 431k Dreiecke) + 20 % wie gpu_budget.txt",
    "wirkung": "Prozesszahl = Buchung // PROZ_MB; < 1 -> CPU (geraet_args); nur Laufzeit, gleiches Ergebnis"
+  },
+  "tools/abweichungsfinder.py:ORT_MAX_KAM": {
+   "klasse": "A",
+   "wert": 24,
+   "beleg": "Rechenzeit (~2 s je neu gemessenem Foto) und 8 x MIN_FOTOS; S04 10.12.: Brunnen Sued 44 unabhaengige Standpunkte, Rundlauf ueber Standpunkte nimmt je Standpunkt erst eine Ansicht",
+   "wirkung": "Kameras je Ortsprobe des Koerper-Sweeps (fehlt_koerper, Standard aus)"
+  },
+  "tools/abweichungsfinder.py:ORT_BUDGET": {
+   "klasse": "A",
+   "wert": 300,
+   "beleg": "Rechenzeit ~10 min fuer neu gemessene Fotos je Finderlauf; Orte darueber behalten das Urteil des festen Satzes (gezaehlt im Bericht 'ortsproben')",
+   "wirkung": "Ortsprobe fehlt_koerper (Standard aus)"
+  },
+  "tools/abweichungsfinder.py:ORT_MAX_ORTE": {
+   "klasse": "A",
+   "wert": 60,
+   "beleg": "Rechenzeit (Kamerawahl + Sweep ~3 s je Ort); Rest behaelt das Urteil des festen Satzes, gezaehlt",
+   "wirkung": "Ortsprobe fehlt_koerper (Standard aus)"
+  },
+  "tools/abweichungsfinder.py:ORT_STANDPUNKT_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "wie S04-Trichter 'unabhaengige Standpunkte' (/media/oem/rcdaten/tmp/s04_brunnen/s04_c.py): Serienbilder/Videoframes vom selben Ort liegen < 1,5 m auseinander",
+   "wirkung": "Rundlauf der Kamerawahl je Ort (ort_kameras)"
   }
  },
  "weitere": [

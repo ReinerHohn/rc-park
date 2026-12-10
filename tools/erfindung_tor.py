@@ -185,7 +185,7 @@ def _bild(pfad, kacheln, kopf):
 
 def pruefen(a):
     import cv2
-    import abweichungsfinder as AF, aenderung_foto_tor as AT
+    import abweichungsfinder as AF, aenderung_foto_tor as AT, fotokanten_tor as FK_
     from trimesh.ray.ray_pyembree import RayMeshIntersector
     t0 = time.time(); AF.KANTENTIEFE = False
     if not os.path.isfile(a.stl): print(f"KEIN URTEIL: STL {a.stl} fehlt"); return 2
@@ -214,13 +214,22 @@ def pruefen(a):
             try: mA = variante(mN, kk, e["art"]); mA.apply_translation(rv); varis.append((e, kk, (RayMeshIntersector(mA), mA), None))
             except Exception as x_: varis.append((e, kk, None, f"kein Urteil - Gegenvariante nicht baubar: {type(x_).__name__}: {str(x_)[:120]}"))
         wahl = {}; sicht = {}
+        # S04 10.12.: Kandidaten = ALLE zugelassenen Kameras (SfM gut + kanten_gut), nicht der Kasten-Satz des Finders (ganzes Modell >= 60 % im Bild und
+        # >= MIN_BILDANTEIL: Nahaufnahmen eines Raums fielen raus) - Ortsprobe nach Sicht auf den Ort (abweichungsfinder.ort_zugelassen)
+        pool, pz = AF.ort_zugelassen(objp, obj, os.path.dirname(os.path.dirname(os.path.dirname(objp))), rv); n_finder = len(U["kams"])
+        pool = pool or U["kams"]; erg["kameras_zugelassen"] = dict(pz, finder_kastensatz=n_finder)
+        print(f"  Kameras fuer Ortsproben: {pz} (Finder-Kastensatz {n_finder})", flush=True)
         for i, (e, kk, A, g) in enumerate(varis):
-            wahl[i], sicht[i] = kameras_fuer_raum(U["kams"], kk, rv, NB, a.max_kam)          # M1 10.12.: nur Kameras, die den Raum frei sehen
+            wahl[i], sicht[i] = kameras_fuer_raum(pool, kk, rv, NB, a.max_kam)                # M1 10.12.: nur Kameras, die den Raum frei sehen
+            fk_ = {c["nr"] for c in U["kams"]}; sicht[i]["davon_finder_kastensatz"] = sum(1 for nr in wahl[i] if nr in fk_)
             print(f"  Kamerawahl {e.get('kennung') or e.get('element')}: {sicht[i]['im_bild']} im Bild, {sicht[i]['frei']} frei, {sicht[i]['verdeckt']} verdeckt "
-                  f"-> {len(wahl[i])} gewaehlt (von {len(U['kams'])} Finder-Kameras)", flush=True)
+                  f"-> {len(wahl[i])} gewaehlt (von {len(pool)} zugelassenen; {sicht[i]['davon_finder_kastensatz']} davon im Finder-Kastensatz)", flush=True)
         alle = sorted({nr for v in wahl.values() for nr in v}); fotos = {i: [] for i in wahl}; kach = {i: [] for i in wahl}; gesehen = {i: 0 for i in wahl}
         print(f"erfindung_tor: {len(mit)} Eintraege mit Ort, {len(ohne)} ohne Ort, {len(alle)} Kameras", flush=True)
-        for cam in U["kams"]:
+        if U["seg_dir"]: U["segnamen"] = AF.seg_rechnen([c for c in pool if c["nr"] in alle], U["seg_dir"], AF.BREITE) or U["segnamen"]   # Stoerer auch fuer neue Kameras
+        erg["ohne_himmelsmaske"] = sorted(nr for nr in alle if isinstance(FK_.himmel_laden(U["hdirs"], nr, 4, 4), str))
+        if erg["ohne_himmelsmaske"]: print(f"  WARNUNG: {len(erg['ohne_himmelsmaske'])} gewaehlte Kameras ohne Himmelsmaske (Himmel zaehlt als Flaeche)", flush=True)
+        for cam in pool:
             if cam["nr"] not in alle: continue
             n, gr = AT._finder_masken(cam, NB[0], NB[1], U["hdirs"], U["seg_dir"], U["segnamen"], AF.BREITE)
             if n is None: continue
