@@ -1,49 +1,46 @@
-# Übergabe 10.12.2026 17:30
-Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild+BAUWEISE-Zahl vor jedem Fortschrittssatz (BERICHT-WÄCHTER), Schätzungen = ANNAHME. Nutzer ist sehr ungeduldig und will SICHTBAREN Fortschritt am Modell.
+# Übergabe 10.12.2026 17:50
+Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild+BAUWEISE-Zahl vor jedem Fortschrittssatz (BERICHT-WÄCHTER), Schätzungen = ANNAHME. Nutzer ist sehr ungeduldig, schimpft, will SICHTBAREN Fortschritt am Modell; auf Beschimpfungen nicht eingehen, weiterarbeiten.
 
 ## Auftrag
-- Nutzer: „Ich will einfach möglichst schnell die Methode verbessern, dass wir aus Fotos ein druckbares 3D-Modell bekommen." „Wann verbessert sich das 3D-Modell?" „Der Brunnen und die ausladenden Füsse fehlen. Untersuche die Methode." „Ich hab genug Fotos" (=> Kameras zählen, kein Fotoauftrag).
-- Stehend: max 2 Agenten + 1 Kette (heute überschritten, Agenten warteten auf eigene Jobs); Agentenaufträge mit „Planschritt: <ID aus plan_befunde_2026-12-10.md>", „Quelle:" (maschine/tor/kette/…), „BAUWEISE vorher:", „Skill geladen:"; nie idle; GPU-Konflikt vermeiden (Agenten-Finderläufe + Kette gleichzeitig stauten 30 min).
+- Nutzer: „Ich will einfach möglichst schnell die Methode verbessern, dass wir aus Fotos ein druckbares 3D-Modell bekommen." „Wann verbessert sich das 3D-Modell?" „Der Brunnen und die ausladenden Füsse fehlen. Untersuche die Methode." „Ich hab genug Fotos" (stimmte: Kameras reichen, der Finder verliert sie). „Du weisst, wo du was geändert hast und musst nur diesen Bereich prüfen" (-> Zonen-Tor).
+- Stehend: max 2 Agenten + 1 Kette (heute oft überschritten); Agentenaufträge mit „Planschritt: <ID aus plan_befunde_2026-12-10.md>", „Quelle:" (maschine/tor/kette/…), „BAUWEISE vorher:", „Skill geladen:"; nie idle; GPU nicht gleichzeitig mit Agenten-Messläufen belegen.
 
 ## Erledigt und geprüft
-- Bauweise unverändert **55/66** (Bezug 07.12.; Kettenzeile „62/66" ist Lauf-Wert, nur mehrdeutig berichtet). Das Modell hat sich heute NICHT verändert: STL c69d44d1… bytegleich in int1210k/l/m und main1210c.
-- In main gepusht: Frische per Inhalt statt Code-mtime (Startort-STL-Ursache; Haupt-Checkout-Lauf main1210c = c69d44d1 wie Worktree-Läufe), Uhren/Ebenen-Laufzeit, Finder fehlt_koerper (Schalter AUS) + Sichtanteil/K2 grün/Art ebenenversatz, Kamerawahl nach Sicht + neue Stufen in Kurzkette (MM72/73), Schwellenregister, Skill `klassen-absicherung`, Workflow methoden-review erweitert (Wirksamkeit/Vorrunde/Zeit/Übertragbarkeit), Review `Doku/projekt/pipeline/methoden_review_20261210.md`, Plan `/media/oem/rcdaten/tmp/plan_schleife/plan_befunde_2026-12-10.md`.
-- Bestenliste 16 Regionen am Foto entschieden (Agent S01): 2 echte Rückschritte (r01 Durchfahrtsbogen Nord Fasen, r15 Laufgang-Oberkante Nord, beide vom 07.12.), 8 Phantome, 6 unentscheidbar; 7 hängen am fehlerhaften Vorlauf-Bezug stand_20261207_103053 (nicht ausnehmbar) -> Stand neu einfrieren nötig. Bilder `/tmp/claude-29999/s/897979246212/scratchpad/bl/`.
-- Umgang-Ecke 1 geprüft: Modell offen + Eckpfosten = Foto, nichts zu bauen.
-- Brunnen am echten Lauf NICHT belegt (0-2 Belegfotos von 16-21 freisichtigen, Bäume verdecken); Finder-Schalter bleibt aus.
-- GPU-Befund WER174 (kamera_kanten_guete 235 s -> 147 s) status gebaut (Zweig m1c-1210).
-- Schnelltest hat ~9-13 fremde Rote (Selbst-Wächter, Befund-Status, merge_sperre-Tests, testgeraet-Kopf, test_abweichung_zuordnung, test_kurzkette_ableiten Rechenzeit 10,9 s unter Last 96).
+- Bauweise weiter **55/66** (Bezug 07.12.; „62/66" in Kettenzeilen ist ein anderer Bezug). Das Gesamtmodell hat sich heute NICHT verändert (STL c69d44d1… in int1210k/l/m und main1210c).
+- In main gepusht (HEAD fb106a718): Frische per Inhalt statt Code-mtime (Startort-STL-Ursache; main1210c aus Haupt-Checkout = c69d44d1 wie Worktree-Läufe), Uhren/Ebenen-Laufzeit, Finder fehlt_koerper (Schalter AUS) + Sichtanteil/K2/Art ebenenversatz, Kamerawahl nach Sicht + neue Stufen in Kurzkette (MM72/73), Kamera-Bewertung kamera_kanten_guete als Kettenstufe (m1d, MM74, GPU 147 s), Skill `klassen-absicherung`, methoden-review-Workflow erweitert, Review `Doku/projekt/pipeline/methoden_review_20261210.md`, Plan `/media/oem/rcdaten/tmp/plan_schleife/plan_befunde_2026-12-10.md`.
+- Bestenliste 16 Regionen am Foto entschieden (S01): 2 echte Rückschritte (Durchfahrtsbogen Nord Fasen, Laufgang-Oberkante Nord, beide vom 07.12.), 8 Phantome, 6 unentscheidbar; 7 hängen am fehlerhaften Vorlauf-Bezug stand_20261207_103053 -> Stand neu einfrieren nötig.
+- Umgang-Ecken sind im Modell offen mit Eckpfosten = Foto (nichts zu bauen). Brunnen/Füße: S04-Trichter belegt GENUG Kameras (Brunnen 105 taugliche, 44 Standpunkte; Süd/West/Nord je 23-63), Finder verliert sie (105 -> 20: Klassenfilter 'gut' 65, Kasten-Test 20, fester 160er-Satz). Ost: Ort unklar (Nachbarhaus), Treppenturm-Fuß ohne klare Verbreiterung.
+- Zonenbau Eckpfosten (Agent a5708c0c, Commit 47398dc91/2bc282d63, Zweig worktree-agent-a5708c0cb7bbbfb9e): Ecke 0 Wand -y Pfostenbreite Foto 0,18 m (4 Fotos) statt Modell 0,37 m -> korrigiert; Hohlkammer im Pfosten geschlossen (bauteile.MASSIV). Nur Zonenbau, NICHT im Gesamtmodell geprüft. Bilder `/media/oem/rcdaten/tmp/pa_pfosten/zone/`.
+- Schnelltest hat ~9 fremde Rote (Selbst-Wächter, Befund-Status, kette_urteil Fall 8, Doku-Worktrees, test_abweichung_zuordnung, testgeraet-Kopf, test_kurzkette_ableiten Zeitgrenze unter Last).
 
 ## Läuft gerade
-- Agent a765172fd63260ee4: Merge-Tor je ZONE + Zone aus Voxel-Hashbaum (Zweig m2zone-1210, noch nicht gepusht). Prüfen: `git fetch; git log origin/m2zone-1210`. Folge: Zahl „wären grün" von 29 roten Ketten + Gegenprobe r01/r15 bleiben rot; dann mergen.
-- Agent a97e1e107a6f8124d: B1 Ergebnis bei gleichem STL/Inhalts-Schlüssel wiederverwenden (Zweig b1-1210, nur lokal im Worktree .claude/worktrees/agent-a97e1e107a6f8124d; Dienst rcpark-b1-probe2).
-- Agent a5708c0cb7bbbfb9e: Umgang-Eckpfosten Breite je Ecke aus Fotos (foto_mass) + Hohlkammer schließen (Zweig worktree-agent-a5708c0cb7bbbfb9e, Commit lokal; erste mögliche echte Gestaltänderung). Folge: Vorher/Nachher-Bild, BAUWEISE, dann Teilbau.
-- Agent a02c76945000606d1: Trichter Kameras für Brunnen und ausladende Füße (nur zählen; Ergebnis /media/oem/rcdaten/tmp/s04_brunnen/). Entscheidet: reichen ≥3 Fotos je Seite, welcher Pfad verliert sie.
-- Agent a8cba159d81326c7d (m1d-1210: Kamera-Bewertung als Kettenstufe, Nutzer „Ja"): Zweig gepusht (37f12734c), Dienst rcpark-m1d-finder läuft (Finder alt/neu auf einem STL). Bericht steht aus.
-- Keine Kurzkette läuft. Letzte: kurz_20261210_153506 (main1210c, ROT nur Bestenliste, neu schlechter 0).
+- Kurzkette int1210n (main + Eckpfosten-Zweig, Worktree /media/oem/rcdaten/rc-park_wt/int1210n, Start ~17:30, Dienst rcpark-kurz-int1210n, Log `/media/oem/scan/rc-park_daten/job_logs/kurz-int1210n.log`, Prüf: `grep -E "KURZKETTE (ROT|BAUWEISE)|URTEIL" <log>`). Folge: Bild neben Bestand (neben_details), BAUWEISE vorher->nachher, STL-Ecke 0 messen, bei grün/nur-geerbt-rot Eckpfosten-Zweig nach main (Zonen-Tor-Logik).
+- Agent a765172fd63260ee4: Zonen-Tor (Voxel-Hashbaum 5 cm, Zweig m2zone-1210 Commit e3b435c08 WIP gepusht). Vorläufig: Zone trägt (Nullpaare 0 Zellen mit Toleranz 1; 805c vs c69d = 92 Zellen im Kasten x -7,9..3,4, y 17,9..19,9, z 0..9,9 = echte Steinänderung am Südsockel). Job s03-zone misst 4 weitere Ketten + Gegenprobe r01/r15 (muss rot bleiben). Rest 60-90 min.
+- Agent a81091e99b8398954: S04 Ortsproben des Finders mit allen zugelassenen Kameras (Zweig s04-1210, noch nicht gepusht; auf sicherung-zweige gesichert).
+- Fertig, nicht gemergt: b1-1210 (Ergebnis-Wiederverwendung; Gewinn nur ~154 s brutto/~75 s netto je Lauf, bewusst NICHT gemergt), worktree-agent-a5708c0cb7bbbfb9e (Eckpfosten, geht über int1210n).
 
 ## Nächste Schritte
-1. `git fetch; python3 -I tools/zweige_inventur.py --kurz` (rc 3 -> `bash tools/zweige_sichern.sh`; lokale Zweige b1-1210 und a5708c0c sind gefährdet), dann Berichte der Agenten prüfen (3d-agent-abnahme).
-2. Eckpfosten-Agent: bei belegter Abweichung Teilbau + Bild + `tools/bauweise_bilanz.py`; ersten sichtbaren Stand dem Nutzer als Bild + 3D-HTML (Skill handy-3d, „Teilbau, nicht gegen Gesamtmodell geprüft" kennzeichnen).
-3. Zonen-Tor mergen (nur wenn echte Rückschritte r01/r15 rot bleiben); Stand neu einfrieren (Vorlauf-Bezug fehlerhaft); Duldungen TOR71/72/78 abgelaufen -> Nutzer fragen.
-4. Brunnen/Füße erst bauen, wenn S04-Trichter ≥3 freisichtige Fotos je Seite belegt (sonst Fotoauftrag-Entwurf, nicht ausführen).
-5. Zweige m1c-1210/m1d-1210 (Kamera-Posenbewertung, Kettenstufe) nach Finder alt/neu-Beleg mergen; Plan S02 (Zweigstau), S03/S05 (Finder-Bezug neu, Rauschband).
-6. Offen: 2 echte Bestenliste-Rückschritte (Fasen Durchfahrtsbogen Nord, Laufgang-Oberkante Nord) als Agentenauftrag; Hohlkammer im Eckpfosten (Druck); Ecke 3 Zoomfoto-Posenversatz 0,24-0,49 m.
+1. Kette int1210n abwarten und auswerten (Skill lauf-auswerten, 3d-agent-abnahme): Nebeneinander-Bild, BAUWEISE, Eckpfosten Ecke 0 in STL messen.
+2. Zonen-Tor-Bericht prüfen; nur mergen, wenn r01/r15 rot bleiben; danach Stand neu einfrieren (Vorlauf-Bezug fehlerhaft), Duldungen TOR71/72/78 abgelaufen -> Nutzer fragen.
+3. S04-Agent: wenn Brunnen/Füße ≥3 unabhängige Standpunkte belegen -> Teilbau je Ort (Skill 3d-teilbau-runde), Seiten einzeln messen, nichts spiegeln.
+4. Finder-Bezug nach m1d neu setzen (Ablauf in Doku/projekt/kanten-messen.md, M1d Offen: Beleg einfrieren, Satz, Bezug, Nullpaar, ein Commit); Finder-RAM 9,9 GB > Buchung 7,5 GB prüfen.
+5. Zwei echte Bestenliste-Rückschritte als Agentenauftrag (Fasen Durchfahrtsbogen Nord, Laufgang-Oberkante Nord); Eckpfosten Ecke 0/2 Lage 0,1-0,3 m; Ecke 3 Zoomfoto-Posenversatz.
+6. Root-Platte: 4,4 GB frei (Grenze Job-Start 3 GB); Worktrees fertiger Agenten erst entfernen, wenn Harness-Sperre weg (nie --force ohne Nutzer-Ja; heute zwei alte per --force auf Nutzer-„Ja" entfernt).
 
 ## Entscheidungen des Nutzers
-- ✓ Kamera-Bewertung als Kettenstufe verdrahten (10.12.). ✓ Merge-Tor je Zone, „alles ist erlaubt". ✓ Methoden-Review mit 4 neuen Blöcken.
-- ? Duldungen TOR71/72/78 verlängern oder rot lassen. ? Neuer Rechner/Desktop (nicht empfohlen: Engpass ist Prozess, nicht CPU; 8 GB VRAM erst fürs Münster relevant).
+- ✓ Kamera-Bewertung als Kettenstufe; ✓ Merge-Tor je Zone („alles ist erlaubt"); ✓ Methoden-Review erweitern; ✓ alte Dinge entfernen (--force für zwei Martinstor-Worktrees).
+- ? Duldungen TOR71/72/78 verlängern oder rot lassen. ? Welcher „Fuß Ost/Südwest" gemeint ist (Bild vom Nutzer nötig). ? Desktop-PC: nicht empfohlen (Engpass ist Prozess).
 
 ## Fehler und Lehren dieser Sitzung
-- Ich habe heute zu viele Vollketten für Messfixes gefahren (5 Ketten, bytegleiche STL, je 40-60 min) und die Umgang-Ecke als „schnellen Hebel" angenommen, ohne vorher zu messen (sie war schon richtig, eck_beleg 0 = offen). Lehre: erst messen, dann Auftrag; Teilbau je Zone statt Vollkette (Skill 3d-teilbau-runde); STL-Hash gleich = Ergebnis übernehmen (B1).
-- Fünf Agenten gleichzeitig überschritt die Regel (2); drei warteten auf eigene GPU-Jobs.
-- Lehren stehen als Skill `klassen-absicherung` (10 Klassen) und MM71-73 in tools/methodenmaengel.json.
+- Zu viele Vollketten für Messfixes (bytegleiche STL, je 40-60 min) und Umgang-Ecke als Hebel angenommen ohne vorher zu messen (sie war richtig). B1-Gewinn überschätzt (versprochen 20-30 min, gemessen ~75 s netto). Fünf Agenten gleichzeitig staute GPU/RAM-Buchung (Zonen-Tor hing 75 min). Lehre: erst messen, dann beauftragen; Teilbau je Zone; Agenten früh nach Zwischenstand fragen.
+- Agent a5708c0c hat per `cp` in eine Symlink-Laufkopie geschrieben (Klasse 10, wiederhergestellt, Prüfsumme belegt).
+- Lehren stehen als Skill `klassen-absicherung`, MM70-74 in tools/methodenmaengel.json, Doku/projekt/kanten-messen*.md.
 
 ## Wichtige Pfade und Befehle
-- Läufe `/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_*` (neueste 2-3 behalten; ältere löschen ist erlaubt); Integrations-Worktree `/media/oem/rcdaten/rc-park_wt/int1210m`; Kamera-Messungen `/media/oem/rcdaten/tmp/m1c_kameras/`, Finder `/media/oem/rcdaten/tmp/m1_k2/`.
-- Jobstart: `tools/job_warten.sh` nur als EIGENER Bash-Aufruf mit run_in_background (Hook), kein &/nohup.
+- Läufe `/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_*` (neueste 2-3 behalten, ältere löschen erlaubt); Review/Trichter `/media/oem/rcdaten/tmp/s04_brunnen/`, Kamera `.../m1c_kameras/`, Finder `.../m1_k2/`, `.../m1d_finder/`, Bestenliste-Bilder `/tmp/claude-29999/s/897979246212/scratchpad/bl/`.
+- Jobstart: `tools/job_warten.sh` nur als EIGENER Bash-Aufruf mit run_in_background, kein &/nohup. Hook blockiert Commit bei „gestagten Binärdateien": vor jedem Commit `git diff --cached --stat`.
 
 ## Vorsicht
-- Haupt-Checkout ist absichtlich schmutzig (4000+ Dateien): nie `git add -A`/`stash`; nur gezielte Pfade. Der Hook blockierte einen Commit wegen angeblich 220 gestagter Großdateien: vor jedem Commit `git diff --cached --stat` prüfen.
-- Keine Kette starten, solange Agenten Finder-/GPU-Messläufe haben (verfälscht Zeiten, staut Warteschlange).
+- Haupt-Checkout absichtlich schmutzig (4000+ Dateien): nie `git add -A`/`stash`; nur gezielte Pfade.
+- Keine zweite Kette neben int1210n und Agenten-Messläufen.
 - Nichts löschen außer alten kurz_*-Läufen und sauberen gemergten Worktrees; verdeckte_abnahme nie lesen.
