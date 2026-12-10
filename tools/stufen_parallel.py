@@ -242,8 +242,11 @@ GPU_GERAET = ("/dev/nvidia", "libcuda.so")
 
 
 def gpu_stufen_aus_spur(pfad):
-    """10.12.2026 M2: Datei-Spur (tools/datei_spur.py, <daten>/stufen_spur.jsonl) -> {stufe: True, wenn IRGENDEIN Spureintrag der Stufe ein GPU-Geraet/libcuda
-    oeffnete, sonst False}. Stufen ohne Spur fehlen (= GPU-Nutzung unbelegt). Nie ein Fehler."""
+    """10.12.2026 M2: Datei-Spur (tools/datei_spur.py, <daten>/stufen_spur.jsonl) -> {stufe: True | False | None}.
+    True  = irgendein Spureintrag der Stufe oeffnete ein GPU-Geraet/libcuda; False = ALLE Eintraege tragen das Feld 'geraete' (datei_spur ab 10.12.2026) und
+    keiner zeigt die GPU; None = GPU-Nutzung UNBELEGT (Eintrag im alten Format: datei_spur.AUSSEN filtert /dev/, gesamtkette filtert /usr/ - dort ist
+    'kein /dev/nvidia' kein Beleg; echte Spur 07.12.: 0 von 134 Stufen GPU, obwohl 23 Stufen allein > 100 MiB VRAM zeigten). Stufen ohne Spur fehlen.
+    Nie ein Fehler."""
     out = {}
     try:
         for z in open(pfad, errors="replace"):
@@ -251,8 +254,10 @@ def gpu_stufen_aus_spur(pfad):
             except ValueError: continue
             n = e.get("stufe")
             if not n: continue
-            g = any(isinstance(x, str) and any(m in x for m in GPU_GERAET) for k in ("eingaben", "nur_stat", "ausgaben") for x in (e.get(k) or []))
-            out[n] = out.get(n, False) or g
+            g = any(isinstance(x, str) and any(m in x for m in GPU_GERAET) for k in ("eingaben", "nur_stat", "ausgaben", "geraete") for x in (e.get(k) or []))
+            g = True if g else (False if isinstance(e.get("geraete"), list) else None)
+            alt = out.get(n, False)
+            out[n] = True if (alt is True or g is True) else (None if (n in out and alt is None) or g is None else False)
     except OSError: pass
     return out
 
@@ -265,8 +270,9 @@ def kurz_bedarf(s, pb, gpu_spur):
     -> (ram_mb, vram_mb) oder Grund (str)."""
     r = s.get("ram_max_prozess_mb")
     if r is None: return "kein ram_max_prozess_mb im Bericht (Lauf vor 10.12.2026)"
-    g = gpu_spur.get(s["stufe"])
-    if g is None: return "keine Datei-Spur (GPU-Nutzung unbelegt)"
+    if s["stufe"] not in gpu_spur: return "keine Datei-Spur (GPU-Nutzung unbelegt)"
+    g = gpu_spur[s["stufe"]]
+    if g is None: return "Spur ohne Feld 'geraete' (altes Format, /dev gefiltert) - GPU-Nutzung unbelegt"
     if g: return "Spur zeigt GPU-Geraet - VRAM braucht Proben"
     return max([int(r)] + [int(p["ram_kette_mb"]) for p in pb]), 0
 

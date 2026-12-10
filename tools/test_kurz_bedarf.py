@@ -32,9 +32,16 @@ def lauf_bauen(d, stufen):
     return b, a
 
 
-def spur_schreiben(d, eintraege):
+def spur_schreiben(d, eintraege, geraete=True):
+    """geraete=True: Eintraege wie datei_spur ab 10.12.2026 (Feld 'geraete' = geoeffnete GPU-Geraete, /dev/nvidia* aus 'eingaben' hierher);
+    geraete=False: altes Format (datei_spur.AUSSEN filtert /dev/ -> GPU-Nutzung NICHT sichtbar)."""
     p = os.path.join(d, "stufen_spur.jsonl")
-    open(p, "w").write("".join(json.dumps(dict(stufe=n, eingaben=e, nur_stat=[], ausgaben=[])) + "\n" for n, e in eintraege))
+    def e_(n, e):
+        g = [x for x in e if x.startswith("/dev/nvidia")]
+        q = dict(stufe=n, eingaben=[x for x in e if x not in g] if geraete else [x for x in e if not x.startswith("/dev/")], nur_stat=[], ausgaben=[])
+        if geraete: q["geraete"] = g
+        return q
+    open(p, "w").write("".join(json.dumps(e_(n, e)) + "\n" for n, e in eintraege))
     return p
 
 
@@ -71,6 +78,41 @@ if True:
     try: z2, n2 = SP.bedarf_fortschreiben(b2, a2, register=os.path.join(d2, "r.json"), lauf="t2", env={}, spur=os.path.join(d2, "fehlt.jsonl"))
     except TypeError: z2, n2 = SP.bedarf_fortschreiben(b2, a2, register=os.path.join(d2, "r.json"), lauf="t2", env={})
     pruef(n2 == 1 and z2[0].startswith("BEDARF-REGISTER fortgeschrieben"), f"ohne kurze Stufen: nur die lange, Kopfzeile sichtbar ({z2[0][:60]})")
+
+    # ---- Teil 1b (10.12.2026 M2 Laufzeit, Befund: gpu_stufen_aus_spur auf der ECHTEN Spur 0 von 134 Stufen GPU, obwohl 23 Stufen allein > 100 MiB
+    # VRAM zeigten - datei_spur.AUSSEN filtert /dev/, gesamtkette filtert /usr/ - die alte Regel "kein /dev/nvidia in der Spur = VRAM 0" war BLIND):
+    # Spur im ALTEN Format (ohne Feld 'geraete') darf nie VRAM 0 belegen, auch nicht fuer eine Stufe, die wirklich die GPU nutzt.
+    d3 = os.path.join(d, "altformat"); os.makedirs(d3)
+    b3, a3 = lauf_bauen(d3, [("kurz_gpu_alt", t, 2, 400, []), ("kurz_cpu_alt", t + 10, 1, 300, []),
+                             ("lang_alt", t + 20, 40, 999, [(5, 1200, 300), (15, 1300, 310)])])      # Proben vorhanden (sonst bricht fortschreiben frueh ab)
+    sp3 = spur_schreiben(d3, [("kurz_gpu_alt", ["/dev/nvidiactl", "/dev/nvidia0", "/media/x/c.json"]), ("kurz_cpu_alt", ["/media/x/a.json"]),
+                              ("lang_alt", ["/media/x/d.json"])], geraete=False)
+    reg3 = os.path.join(d3, "reg.json")
+    try: z3, _ = SP.bedarf_fortschreiben(b3, a3, register=reg3, lauf="t3", env={}, spur=sp3)
+    except TypeError: z3, _ = SP.bedarf_fortschreiben(b3, a3, register=reg3, lauf="t3", env={})
+    R3 = (json.load(open(reg3)).get("stufen") or {}) if os.path.exists(reg3) else {}
+    pruef("kurz_gpu_alt" not in R3, f"altes Spurformat (/dev gefiltert): GPU-Stufe bekommt KEIN VRAM 0 ({R3.get('kurz_gpu_alt')})")
+    pruef("kurz_cpu_alt" not in R3 and any("kurz_cpu_alt" in x and "unbelegt" in x for x in z3),
+          f"altes Spurformat: auch die CPU-Stufe bleibt ungemessen (GPU-Nutzung unbelegt), Grund sichtbar ({[x for x in z3 if 'kurz_cpu_alt' in x][:1]})")
+    G3 = SP.gpu_stufen_aus_spur(sp3)
+    pruef(G3.get("kurz_cpu_alt") is None and G3.get("kurz_gpu_alt") is None, f"gpu_stufen_aus_spur: altes Format -> None (unbelegt), nie False: {G3}")
+    G1 = SP.gpu_stufen_aus_spur(sp)
+    pruef(G1.get("kurz_cpu") is False and G1.get("kurz_gpu") is True, f"gpu_stufen_aus_spur: neues Format mit 'geraete' -> False/True belegt: {G1}")
+    # datei_spur: GPU-Geraete aus einer rohen strace-Spur (gleiche Zeilenform wie strace -f -y -e trace=%file)
+    import datei_spur as DS
+    roh = ['101 openat(AT_FDCWD</w>, "/dev/nvidiactl", O_RDWR|O_CLOEXEC) = 3</dev/nvidiactl>\n',
+           '101 openat(AT_FDCWD</w>, "/dev/nvidia0", O_RDWR|O_CLOEXEC) = 4</dev/nvidia0>\n',
+           '101 openat(AT_FDCWD</w>, "/dev/null", O_RDONLY) = 5</dev/null>\n',
+           '101 openat(AT_FDCWD</w>, "/media/x/e.json", O_RDONLY|O_CLOEXEC) = 6</media/x/e.json>\n']
+    Zg = DS.zusammenfassen(DS.ereignisse(roh)); Zc = DS.zusammenfassen(DS.ereignisse(roh[2:]))
+    pruef(Zg.get("geraete") == ["/dev/nvidia0", "/dev/nvidiactl"] and Zc.get("geraete") == [] and "/dev/nvidiactl" not in Zg.get("eingaben", []),
+          f"datei_spur.zusammenfassen: Feld 'geraete' (GPU {Zg.get('geraete')}, CPU {Zc.get('geraete')}), /dev bleibt aus den Eingaben")
+    pruef(all(isinstance(v, list) for v in Zg.values()), "zusammenfassen: alle Felder Listen (gesamtkette filtert je Feld per Listen-Comprehension)")
+    # echte Spur des vollen Laufs (falls vorhanden): keine einzige Stufe darf dort als 'GPU-frei belegt' gelten (altes Format)
+    ECHT = "/media/oem/scan/rc-park_daten/schwabentor-1122/stufen_spur.jsonl"
+    if os.path.exists(ECHT):
+        GE = SP.gpu_stufen_aus_spur(ECHT); falsch = sorted(k for k, v in GE.items() if v is False)
+        pruef(not falsch, f"echte Spur 07.12. ({len(GE)} Stufen): 0 Stufen faelschlich GPU-frei (alt: {len(falsch)}, z. B. {falsch[:3]})")
 
     # ---- Teil 2: KG.stufen reicht das Feld durch
     St, _ = KG.stufen(b, 1)
