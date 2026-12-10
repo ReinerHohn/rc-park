@@ -32,7 +32,7 @@ Laeuft ein voller Kettenlauf: mit `nice -n 15` starten (Bau bis 2,6 GB RAM).
 - Seite mit mehr als 3 Staenden vermeiden (7-10 MB -> Vereinfachung), `--max_mb 10`.
 
 ## 2c. ANSICHTS-PFLICHT (Hook ansicht_waechter, 09.12.2026)
-`python3 tools/ansicht_pflicht.py $D/schwabentor_wolke.html --stl <stand1.stl,stand2.stl>` rendert 6 Ansichten je Stand (Sued, Nord, West, Ost, Laufgang SW/NO) und schreibt das Pruefzeichen; ohne es blockiert der Hook publish/edit der 3D-Seite. Jedes Bild mit Read ansehen, im Bericht je Ansicht einen Befund (Anlass: geschlossene Umgang-Ecken uebersehen). Aendert sich die HTML, ist das Zeichen ungueltig.
+`python3 tools/ansicht_pflicht.py $D/schwabentor_wolke.html --stl <stand1.stl,stand2.stl>` rendert 6 Ansichten je Stand UND (Pflicht `--rueckschritt <Kurzkette-neu> --vorlauf <Kurzkette-Bezug>`) je neu verschlechterter Stelle (Bestenliste +15 m, Finder rest_rueckschritt) ein Bild BEZUG | NEU (tools/rueckschritt_bilder.py) (Sued, Nord, West, Ost, Laufgang SW/NO) und schreibt das Pruefzeichen; ohne es blockiert der Hook publish/edit der 3D-Seite. Jedes Bild mit Read ansehen, im Bericht je Ansicht einen Befund (Anlass: geschlossene Umgang-Ecken uebersehen). Aendert sich die HTML, ist das Zeichen ungueltig.
 
 ## 3. Selbst ansehen (Pflicht vor dem Zeigen)
 - `$D/kontrolle/*` (Nord + Draufsicht) mit Read ansehen: Modell sichtbar, Wolke deckungsgleich, kein Teil schwebt/fehlt gegenueber dem Lauf-Bild.

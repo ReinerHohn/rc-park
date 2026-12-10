@@ -12,7 +12,13 @@ def pruefen(ti):
     for b in htmls:
         if b"Schwabentor" not in b[:200000] and b"schwabentor" not in b[:200000]: continue
         if b"three" not in b[:3000000].lower(): continue
-        if not os.path.exists(os.path.join(ABLAGE, sha(b) + ".json")):
+        z = os.path.join(ABLAGE, sha(b) + ".json")
+        if os.path.exists(z):
+            try:
+                if not json.load(open(z)).get("rueckschritt"):
+                    return "ANSICHT-WAECHTER: Pruefzeichen ohne Rueckschritt-Stellen. `tools/ansicht_pflicht.py ... --rueckschritt <Kurzkette-neu> --vorlauf <Bezug>` (Bilder BEZUG | NEU je neu verschlechterter Stelle, Finder rest_rueckschritt + Bestenliste) oder --ohne_rueckschritt \"Grund\". Anlass 10.12.2026: Nord-Konsole als Kasten veroeffentlicht, obwohl der Finder sie meldete."
+            except Exception: pass
+        if not os.path.exists(z):
             return ("ANSICHT-WAECHTER: 3D-Seite ohne Pruefzeichen. Erst `python3 tools/ansicht_pflicht.py <html> --stl <stand1.stl,stand2.stl>` "
                     "(6 Ansichten je Stand: Sued, Nord, West, Ost, Laufgang SW/NO), JEDES Bild mit Read ansehen, je Ansicht einen Befund nennen, dann veroeffentlichen. "
                     "Anlass 09.12.2026: geschlossene Umgang-Ecken auf der veroeffentlichten Seite nicht gesehen.")
