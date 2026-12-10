@@ -4741,6 +4741,30 @@
    "wert": 16,
    "beleg": "ANNAHME 10.12. (M1): Laufzeit des senkrechten Sweeps linear in der Kamerazahl; 16 wie erfindung_tor.MAX_KAM; Messung 47-154 frei sehende Kameras je Innenwand",
    "wirkung": "Kamerazahl je Innenwand"
+  },
+  "tools/abweichungsfinder.py:ORT_MAX_KAM": {
+   "klasse": "A",
+   "wert": 24,
+   "beleg": "Rechenzeit (~2 s je neu gemessenem Foto) und 8 x MIN_FOTOS; S04 10.12.: Brunnen Sued 44 unabhaengige Standpunkte, Rundlauf ueber Standpunkte nimmt je Standpunkt erst eine Ansicht",
+   "wirkung": "Kameras je Ortsprobe des Koerper-Sweeps (fehlt_koerper, Standard aus)"
+  },
+  "tools/abweichungsfinder.py:ORT_BUDGET": {
+   "klasse": "A",
+   "wert": 300,
+   "beleg": "Rechenzeit ~10 min fuer neu gemessene Fotos je Finderlauf; Orte darueber behalten das Urteil des festen Satzes (gezaehlt im Bericht 'ortsproben')",
+   "wirkung": "Ortsprobe fehlt_koerper (Standard aus)"
+  },
+  "tools/abweichungsfinder.py:ORT_MAX_ORTE": {
+   "klasse": "A",
+   "wert": 60,
+   "beleg": "Rechenzeit (Kamerawahl + Sweep ~3 s je Ort); Rest behaelt das Urteil des festen Satzes, gezaehlt",
+   "wirkung": "Ortsprobe fehlt_koerper (Standard aus)"
+  },
+  "tools/abweichungsfinder.py:ORT_STANDPUNKT_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "wie S04-Trichter 'unabhaengige Standpunkte' (/media/oem/rcdaten/tmp/s04_brunnen/s04_c.py): Serienbilder/Videoframes vom selben Ort liegen < 1,5 m auseinander",
+   "wirkung": "Rundlauf der Kamerawahl je Ort (ort_kameras)"
   }
  },
  "weitere": [

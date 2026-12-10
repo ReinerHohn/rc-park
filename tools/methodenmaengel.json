@@ -588,7 +588,7 @@
    "beleg": "TOR132 Stufe 3 b9e11e58c, Lauf kurz_20261209_213122 (Nutzer 09.12. 23:18: Ecken geschlossen, begehbarer Gang); Finder-Widerspruch je Eckausschnitt offen/zu gleich (179/184, 258/252, 185/185, 92/88 m, 30-48 Fotos je Ecke); 108 ANNAHME-Saetze in 72 Belegen des Laufs, Kettenlog zeigt 3",
    "quelle": "TOR132 Nachbesserung 09.12.2026 (Skill fehlersucher-luecke)",
    "detektor": "tools/erfindung_tor.py",
-   "id": "MM71"
+   "id": "MM74"
   },
   {
    "id": "MM70",
@@ -621,6 +621,14 @@
    "beleg": "M1 10.12.2026: bauplan_umgang_eckbeleg (seit 10.12.) in kurz_20261210_113528 umgang_eckbeleg_rc None, in keiner der 6 Kurzketten des Tages 'UMGANG-ECKBELEG' im Log",
    "quelle": "Planschritt M1",
    "detektor": "tools/test_kurzkette_ableiten.py"
+  },
+  {
+   "id": "MM75",
+   "klasse": "ortsprobe_aus_ganzmodell_fotosatz",
+   "titel": "Ortsprobe (Koerper-Sweep fehlt_koerper, kv_sicht_probe, erfindung_tor) waehlt ihre Kameras aus dem Satz einer GANZ-MODELL-Messung (fester Fotosatz --kameras_wie, Klasse nur SfM 'gut', Kasten-Test ganzes Modell >= 60 % im Bild und >= MIN_BILDANTEIL) statt nach Sicht auf den Ort aus allen zugelassenen Kameras - Nahaufnahmen und kanten_gut-Kameras fallen still raus, Ort gilt als 'nicht belegt'",
+   "beleg": "S04 10.12.2026 /media/oem/rcdaten/tmp/s04_brunnen/trichter.json: Brunnen Sued 105 taugliche Kameras (44 Standpunkte), Finder 20 (11); 65 Verlust Klasse nur 'gut', 20 Kasten-Test; Fuesse Sued/West/Nord gleich",
+   "quelle": "Planschritt S04 (Zweig s04-1210)",
+   "detektor": "tools/test_finder_ortsprobe.py"
   }
  ]
 }
