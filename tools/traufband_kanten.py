@@ -17,6 +17,9 @@ Verwandt: bauteile.umgang_riegel_aus_kanten + turm_vektor.stirn_aus_kanten (LESE
 Kantenpunkte), tools/turm_vektor.py (Traufkasten), tools/abweichungsfinder.py (Flecken).
 """
 import sys, os, json, argparse, time
+from collections import OrderedDict
+if __name__ == "__main__":
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 10.12.2026 M2: (n,3)@(3,3) mit 1 Faden 0,47 -> 0,16 s (Faeden-Start teurer als die Rechnung); Ergebnis gleich (K = 3)
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -76,9 +79,85 @@ def gradient_bild(pfad, max_px):
     return cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3), s
 
 
-def karte(k, G, W, ws, zs, nu=48, u_ber=None):
+VRAM_FREI_MIN_MIB = 1200   # wie tools/testgeraet.py: darunter CPU (Kette 2500 + Agenten, Summe <= 7000)
+ZAEHLER = {}               # welcher Weg rechnete (gpu / cpu / gpu_fehler) - Test und Messung
+_GERAET = []
+
+
+def geraet():
+    """10.12.2026 M2 WEICHE (Doku/projekt/betrieb/laufzeit-gpu.md): RCPARK_TRAUFBAND_GPU=gpu|cpu|auto (Standard auto = kante_gpu.geraet_flexibel + mind.
+    VRAM_FREI_MIN_MIB frei). -> torch.device oder None (CPU-Weg, gleiches Ergebnis). Entscheidung einmal je Prozess; jeder Rueckfall LAUT."""
+    if _GERAET: return _GERAET[0]
+    m = (os.environ.get("RCPARK_TRAUFBAND_GPU") or "auto").strip().lower(); dev = None
+    if m not in ("cpu", "aus", "0"):
+        try:
+            import kante_gpu
+            dev = kante_gpu.geraet_flexibel("traufband_karte", "RCPARK_TRAUFBAND_GPU")
+            if dev is not None and m not in ("gpu", "an", "1"):
+                import torch
+                frei = torch.cuda.mem_get_info()[0] / 2 ** 20
+                if frei < VRAM_FREI_MIN_MIB:
+                    print(f"WARNUNG traufband_kanten: nur {frei:.0f} MiB VRAM frei (< {VRAM_FREI_MIN_MIB}) - karte() auf der CPU (gleiches Ergebnis, langsamer)", flush=True); dev = None
+        except Exception as ex:
+            print(f"WARNUNG traufband_kanten: GPU-Weiche nicht nutzbar ({type(ex).__name__}: {str(ex)[:100]}) - CPU (gleiches Ergebnis)", flush=True); dev = None
+    _GERAET.append(dev); return dev
+
+
+def _proj_t(k, X, s):
+    """projizieren() auf der GPU BITGLEICH: X @ R.T (numpy/OpenBLAS, K = 3) = FMA-Kette x2*R2 + (x1*R1 + x0*R0) (addcmul = fma; belegt 51 Mio. Werte 0 Abweichung,
+    tools/test_traufband_gpu.py), Rest elementweise in derselben Reihenfolge wie projizieren (je Operation eigener Kern, keine Zusammenziehung)."""
+    import torch
+    R, t = k["_Rt"]; x0, x1, x2 = X[..., 0], X[..., 1], X[..., 2]
+    p = [torch.addcmul(torch.addcmul(x0 * R[i, 0], x1, R[i, 1]), x2, R[i, 2]) + t[i] for i in range(3)]
+    z = p[2]; zs = torch.where(torch.abs(z) < 1e-6, torch.full_like(z, 1e-6), z)
+    x = p[0] / zs; y = p[1] / zs; r = 1 + k["k1"] * (x * x + y * y)
+    return (k["f"] * x * r + k["cx"]) * s, (k["f"] * y * r + k["cy"]) * s, z
+
+
+def _karte_gpu(k, G, W, ws, zs, nu, a_, b_, dev):
+    """karte() auf der GPU (Projektion, remap, nanmedian float64), Ergebnis BITGLEICH zum CPU-Weg; np.hypot bleibt auf der CPU (CUDA-hypot bis 2 ulp daneben).
+    G = (gx, gy, s) mit gx/gy als torch-Tensoren auf dev. Zurueck zur CPU gehen lx/ly (hypot) und die kleine Karte S."""
+    import torch, kante_gpu, nanmedian_gpu
+    gx, gy, s = G; H, Wd = gx.shape
+    if "_Rt" not in k: k["_Rt"] = (torch.from_numpy(k["R"]).to(dev), torch.from_numpy(k["t"]).to(dev))
+    us = np.linspace(a_ * W["L"], b_ * W["L"], nu)
+    Wg, Zg, Ug = torch.meshgrid(torch.from_numpy(ws).to(dev), torch.from_numpy(zs).to(dev), torch.from_numpy(us).to(dev), indexing="ij")
+    o, d, nn = (torch.from_numpy(np.asarray(v, float)).to(dev) for v in (W["o"], W["d"], W["n"]))
+    xy = o + Ug[..., None] * d + Wg[..., None] * nn
+    X = torch.cat([xy, Zg[..., None]], -1); del xy
+    u0, v0, zc = _proj_t(k, X, s)
+    u1, v1, _ = _proj_t(k, X + torch.from_numpy(np.r_[W["d"] * 0.05, 0.0]).to(dev), s)
+    ud, vd, _ = _proj_t(k, X - torch.from_numpy(np.array([0, 0, 0.05])).to(dev), s); del X
+    lx, ly = u1 - u0, v1 - v0; del u1, v1
+    ln = torch.from_numpy(np.hypot(lx.cpu().numpy(), ly.cpu().numpy()) + 1e-9).to(dev)
+    mx, my = -ly / ln, lx / ln; del lx, ly, ln
+    sg = torch.sign(mx * (ud - u0) + my * (vd - v0)); mx, my = mx * sg, my * sg; del ud, vd, sg
+    ok = (zc > 0.5) & (u0 >= 1) & (u0 < Wd - 2) & (v0 >= 1) & (v0 < H - 2)
+    ui = torch.clamp(u0, 0, Wd - 2).float(); vi = torch.clamp(v0, 0, H - 2).float(); del u0, v0, zc
+    gn = kante_gpu.remap_lin(gx, ui, vi).double() * mx + kante_gpu.remap_lin(gy, ui, vi).double() * my; del ui, vi, mx, my
+    gn = torch.where(ok, gn, torch.full_like(gn, float("nan")))
+    frac = ok.sum(-1).double() / nu
+    S = nanmedian_gpu.nanmedian_letzte_t(gn)
+    S = torch.where(frac < 0.7, torch.full_like(S, float("nan")), S)
+    return S.cpu().numpy()
+
+
+def karte(k, G, W, ws, zs, nu=48, u_ber=None, dev=None):
     """Kantenkarte S[w, z] (Vorzeichen + = unten heller) einer Kamera; NaN wo < 70 % der Linie im Bild.
-    u_ber = (a, b) Anteil der Wandlaenge (Standard RAND .. 1 - RAND); Teilstuecke messen die Neigung einer Kante (06.12.2026 Paket A3, Traufecken-Schiefe)."""
+    u_ber = (a, b) Anteil der Wandlaenge (Standard RAND .. 1 - RAND); Teilstuecke messen die Neigung einer Kante (06.12.2026 Paket A3, Traufecken-Schiefe).
+    dev = torch.device -> GPU-Weg (_karte_gpu, bitgleich; G mit gx/gy als Tensoren auf dev); CUDA-Fehler -> LAUT CPU fuer diese Karte."""
+    if dev is not None:
+        a_, b_ = u_ber or (RAND, 1 - RAND)
+        try:
+            S = _karte_gpu(k, G, W, ws, zs, nu, a_, b_, dev); ZAEHLER["gpu"] = ZAEHLER.get("gpu", 0) + 1; return S
+        except RuntimeError as ex:
+            print(f"WARNUNG traufband_kanten.karte: GPU gescheitert ({type(ex).__name__}: {str(ex)[:120]}) - diese Karte auf der CPU (gleiches Ergebnis)", flush=True)
+            ZAEHLER["gpu_fehler"] = ZAEHLER.get("gpu_fehler", 0) + 1
+            try:
+                import torch; torch.cuda.empty_cache()
+            except Exception: pass
+            G = (G[0].cpu().numpy() if hasattr(G[0], "cpu") else G[0], G[1].cpu().numpy() if hasattr(G[1], "cpu") else G[1], G[2])
+    ZAEHLER["cpu"] = ZAEHLER.get("cpu", 0) + 1
     gx, gy, s = G; H, Wd = gx.shape
     a_, b_ = u_ber or (RAND, 1 - RAND)
     us = np.linspace(a_ * W["L"], b_ * W["L"], nu)
@@ -323,6 +402,27 @@ def zusammenfassen(kanten, dz_max=0.1, jacc_min=0.5):
     return out
 
 
+CACHE_MB = float(os.environ.get("RCPARK_TRAUFBAND_CACHE_MB", "1500"))   # 10.12.2026 M2: Gradienten-Cache (gx/gy float32 je Bild, ~35 MB bei 2400 px) war bis 200 Bilder = 7,1 GB RAM-Spitze
+
+
+class GradientCache:
+    """Gradientenbilder je Kamera, LRU mit fester RAM-Grenze (Bytes der Felder). Nur Laufzeit: gradient_bild ist deterministisch, ein verdraengtes Bild
+    wird neu gerechnet -> gleiches Ergebnis (Test tools/test_traufband_gpu.py). Vorher: dict bis > 200 Eintraege nach einer Wand, dann ganz geleert."""
+    def __init__(self, grenze_mb=None):
+        self.grenze_mb = CACHE_MB if grenze_mb is None else float(grenze_mb); self.d = OrderedDict(); self.bytes = 0; self.spitze = 0; self.neu = 0
+
+    @staticmethod
+    def _groesse(G): return 0 if G is None else int(getattr(G[0], "nbytes", 0) + getattr(G[1], "nbytes", 0))
+
+    def holen(self, n, rechnen):
+        if n in self.d: self.d.move_to_end(n); return self.d[n]
+        G = rechnen(); self.neu += 1; b = self._groesse(G)
+        while self.d and self.bytes + b > self.grenze_mb * 2 ** 20:
+            _, alt = self.d.popitem(last=False); self.bytes -= self._groesse(alt)
+        if b <= self.grenze_mb * 2 ** 20: self.d[n] = G; self.bytes += b; self.spitze = max(self.spitze, self.bytes)
+        return G
+
+
 def bild_pfad(bd, n):
     p = os.path.join(bd, n)
     if os.path.exists(p): return p
@@ -351,26 +451,29 @@ def main(argv=None):
     erg = dict(werkzeug="traufband_kanten.py", zeit=time.strftime("%Y-%m-%d %H:%M"), objekt=name, massliste=T.get("zeit"), wandkopf_modell=zk,
                traufecken_modell=T["dach"]["traufecken"], schwellen=dict(MIN_KAM=MIN_KAM, SPITZE_MIN=SPITZE_MIN, T_STREU_MIN=T_STREU_MIN, MPP_MAX=MPP_MAX, COS_MIN=COS_MIN, RAND=RAND),
                raster=dict(z=[float(zs[0]), float(zs[-1]), 0.025], w=[float(ws[0]), float(ws[-1]), 0.05]), u_bereich=list(ub) if ub else [RAND, 1 - RAND], phasen=PHASEN, waende=[])
-    G_cache = {}
+    G_cache = GradientCache(); dev = geraet()
+    print(f"karte(): {'GPU ' + str(dev) if dev is not None else 'CPU'}; Gradienten-Cache <= {G_cache.grenze_mb:.0f} MB", flush=True)
     for W in waende_aus_ecken(T["ecken"]):
         if a.seite and W["seite"] not in a.seite: continue
         kand = sorted(kamera_wahl(K, W, float(zs.mean())), key=lambda q: q[2])[:a.max_kam]
-        karten_ph = []                                          # TOR132: je Rasterphase eigene Karten (Phase 0 = altes Raster)
-        for ph in range(PHASEN):
-            zs_p = zs + ph * (zs[1] - zs[0]) / PHASEN; karten, info = [], []
-            for n, D, mpp, cw, hz in kand:
-                p = bild_pfad(bd, n)
-                if not p: continue
-                if n not in G_cache: G_cache[n] = gradient_bild(p, a.max_px)
-                G = G_cache[n]
-                if G is None: continue
-                S = karte(K[n], G, W, ws, zs_p, u_ber=ub)
+        # TOR132: je Rasterphase eigene Karten (Phase 0 = altes Raster). 10.12.2026 M2: Kamera aussen, Phase innen (jedes Bild einmal je Wand laden/hochladen);
+        # die Listen je Phase bleiben in Kamera-Reihenfolge -> Ergebnis gleich wie Phase aussen.
+        zs_ph = [zs + ph * (zs[1] - zs[0]) / PHASEN for ph in range(PHASEN)]; karten_ph = [(zp, [], []) for zp in zs_ph]
+        for n, D, mpp, cw, hz in kand:
+            p = bild_pfad(bd, n)
+            if not p: continue
+            G = G_cache.holen(n, lambda: gradient_bild(p, a.max_px))
+            if G is None: continue
+            if dev is not None and isinstance(G[0], np.ndarray):
+                import torch
+                G = (torch.from_numpy(G[0]).to(dev), torch.from_numpy(G[1]).to(dev), G[2])
+            for zs_p, karten, info in karten_ph:
+                S = karte(K[n], G, W, ws, zs_p, u_ber=ub, dev=dev)
                 Sn = robust_norm(S)
                 if Sn is None: continue
                 karten.append(Sn); info.append((n, D, mpp, cw, hz))
-            karten_ph.append((zs_p, karten, info))
+            del G
         zs_p, karten, info = karten_ph[0]
-        if len(G_cache) > 200: G_cache.clear()
         wd = dict(seite=W["seite"], o=W["o"].round(3).tolist(), d=W["d"].round(4).tolist(), n=W["n"].round(4).tolist(), L=round(W["L"], 2), kameras=len(karten), kanten=[])
         if len(karten) < MIN_KAM:
             wd["fotoauftrag"] = f"Wand {W['seite']}: nur {len(karten)} Kameras sehen das Traufband (< {MIN_KAM}) - Fotos von vorn, verschiedene Hoehen (Strasse + erhoeht)"
@@ -396,6 +499,7 @@ def main(argv=None):
             print("   z %.2f w %+.2f %s %s n %d %s %s%s" % (k.get("z", k["z_raster"]), k.get("w", k["w_raster"]), ("+-%.2f/%.2f boot %.2f/%.2f" % (k.get("sz", 0), k.get("sw", 0), k.get("sz_boot", -1), k.get("sw_boot", -1))) if k.get("belegt") else "",
                                                    k["art"], k["n_kam"], k.get("gruppen", ""), ("BELEGT" + (" (Tiefe mehrdeutig %+.2f..%+.2f)" % tuple(k["w_bereich"]) if k.get("tiefe_mehrdeutig") else "")) if k.get("belegt") else ("unbelegt: " + k.get("grund", "")),
                                                    (" | Modell z %.2f w %+.2f (dz %+.2f dw %+.2f)" % (k["modell"]["z"], k["modell"]["w"], k["modell"]["dz"], k["modell"]["dw"])) if k.get("modell") else ""))
+    print(f"karte(): Wege {dict(sorted(ZAEHLER.items()))}; Gradienten-Cache Spitze {G_cache.spitze / 2 ** 20:.0f} MB, {G_cache.neu} Bilder gerechnet", flush=True)
     erg["sek"] = round(time.time() - t0, 1)
     aus = a.aus or os.path.join(od, "audit", "traufband_kanten.json")
     json.dump(erg, open(aus, "w"), indent=1, ensure_ascii=False); print("->", aus, erg["sek"], "s")
