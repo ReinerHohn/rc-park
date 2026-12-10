@@ -159,5 +159,7 @@
  "int-integration-1210l": "10.12.: Integrationsstand 1210l abgeloest (Kurzkette fertig, Nachfolger 1210m/n); einziger eigener Inhalt = Merge von worktree-agent-a220f535b5dc8c4b3, dieser Zweig ist in main (merge-base --is-ancestor belegt), masstabelle.json identisch mit main; Zweig bleibt gesichert, nichts zu mergen",
  "worktree-agent-a2774fbf9819d0107": "10.12.: in main gemergt (bbcbb093e), nur Doku-Zeile Versucht: Umgang-Ecke 1 nichts zu bauen",
  "worktree-agent-a5708c0cb7bbbfb9e": "10.12.: in main gemergt (6c48f89aa), Umgang-Eckpfosten P-A; merge-base --is-ancestor belegt",
- "int-integration-1210n": "10.12.: Integrationsstand abgeloest; einziger eigener Inhalt = Merge von worktree-agent-a5708c0cb7bbbfb9e (in main, 6c48f89aa); sonst aelterer Stand als main (git diff origin/main: Branch fuegt nur Altversionen hinzu); nichts zu mergen, Zweig bleibt gesichert"
+ "int-integration-1210n": "10.12.: Integrationsstand abgeloest; einziger eigener Inhalt = Merge von worktree-agent-a5708c0cb7bbbfb9e (in main, 6c48f89aa); sonst aelterer Stand als main (git diff origin/main: Branch fuegt nur Altversionen hinzu); nichts zu mergen, Zweig bleibt gesichert",
+ "m2zone-1210": "10.12.: in main (merge-base --is-ancestor belegt)",
+ "b1-1210": "10.12.: Merge-Kandidat, NICHT gemergt - Laufzeit-Cache (Inhalts-Schluessel mit code_stand, erfindung_tor 101,6 s -> 1,0 s, Ausgaben == frisch). Abnahme (3d-agent-abnahme: Tests + Nullpaar) steht aus; ruehrt kurzkette.py wie B6-Zweig worktree-agent-a1ca6850473825df0 an, daher beide nacheinander abnehmen, nicht parallel mergen"
 }
