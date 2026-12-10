@@ -2183,6 +2183,16 @@
    "verlauf": [
     "2026-12-10T01:28+01:00 offen->gebaut Zweig ae6248b1 (a53619927) gemergt: 6 Tests auf cuda (CPU-user 155->45 s, 160->37 s), 2 reine numpy-Tests mit GERAET-CPU-Begruendung, GPU-Wache nimmt Schnelltests aus; test_geraet_cpu_begruendet gruen"
    ]
+  },
+  {
+   "id": "WER171",
+   "quelle": "werkzeug",
+   "objekt": "",
+   "text": "Root-Platz: 16 Agenten-Worktrees unter .claude/worktrees je ~690 MB (modelle/ 590 MB, v.a. kaufhaus_grob3/audit 216 MB getrackt) = 11 GB auf Root; Platz-Tor sperrte Ketten (3 von 9 Laeufen abgebrochen)",
+   "erstellt": "2026-12-10T02:07+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
