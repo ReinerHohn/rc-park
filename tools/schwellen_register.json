@@ -4532,6 +4532,27 @@
    "wert": 1200,
    "beleg": "Kette bucht 2500 MiB, Tests <= 800 MiB (gemessene Peaks 198-384 MiB je Test), Summengrenze 7000 MiB von 8188 MiB",
    "wirkung": "nur Geraetewahl der Schnelltests (cuda oder cpu), keine Gestalt"
+  },
+  "tools/rueckschritt_bilder.py:ABSTAND_M": {
+   "klasse": "B",
+   "wert": 14.0,
+   "beleg": "Kamerabstand fuer Rueckschritt-Bilder: Region (<= 3 m) muss im Bild bei 1800 px Brennweite ganz sichtbar sein; reine Bildwahl, ANNAHME 14 m aus Turmbreite 14 m",
+   "wirkung": "nur Ansicht fuer den Menschen, keine Gestalt, keine Messung"
+  },
+  "tools/rueckschritt_bilder.py:HOEHE_PLUS": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Kamerahoehe 2 m ueber der Region, damit Dachkanten/Traufe nicht streifend erscheinen; ANNAHME",
+   "wirkung": "nur Ansicht fuer den Menschen, keine Gestalt"
+  },
+  "tools/rueckschritt_bilder.py:MITTE_XY": {
+   "klasse": "B",
+   "wert": [
+    -2.0,
+    17.0
+   ],
+   "beleg": "Turmmitte im Modellrahmen aus Grundriss-Boundingbox x -8,9..5,1 / y 9..25; nur Blickrichtung der Bildkamera",
+   "wirkung": "nur Ansicht fuer den Menschen, keine Gestalt"
   }
  },
  "weitere": [
