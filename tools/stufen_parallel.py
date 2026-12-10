@@ -238,7 +238,40 @@ def _profil_lesen(pfad):
     return out
 
 
-def bedarf_fortschreiben(bericht, auslastung, ab_schritt=0, register=None, lauf="", profil=None, env=None):
+GPU_GERAET = ("/dev/nvidia", "libcuda.so")
+
+
+def gpu_stufen_aus_spur(pfad):
+    """10.12.2026 M2: Datei-Spur (tools/datei_spur.py, <daten>/stufen_spur.jsonl) -> {stufe: True, wenn IRGENDEIN Spureintrag der Stufe ein GPU-Geraet/libcuda
+    oeffnete, sonst False}. Stufen ohne Spur fehlen (= GPU-Nutzung unbelegt). Nie ein Fehler."""
+    out = {}
+    try:
+        for z in open(pfad, errors="replace"):
+            try: e = json.loads(z)
+            except ValueError: continue
+            n = e.get("stufe")
+            if not n: continue
+            g = any(isinstance(x, str) and any(m in x for m in GPU_GERAET) for k in ("eingaben", "nur_stat", "ausgaben") for x in (e.get(k) or []))
+            out[n] = out.get(n, False) or g
+    except OSError: pass
+    return out
+
+
+def kurz_bedarf(s, pb, gpu_spur):
+    """10.12.2026 M2 KURZE STUFEN (Kurzlauf kurz_20261210_004631: 9 Stufen 0-11 s 'Bedarf ungemessen' -> nie vorziehbar, und der Hauptfaden wartete vor
+    ihnen auf jede vorgezogene Stufe, 256 s): Bedarf ohne >= 2 Auslastungsproben nur, wenn BEIDES belegt ist:
+    RAM = ru_maxrss des Stufenprozesses (gesamtkette._warten_rusage, Feld ram_max_prozess_mb; groesster Einzelprozess) bzw. die hoehere Baumprobe im Fenster,
+    VRAM = 0 nur, wenn die Datei-Spur der Stufe KEIN GPU-Geraet zeigt (gpu_stufen_aus_spur); GPU in der Spur oder Stufe ohne Spur -> ungemessen.
+    -> (ram_mb, vram_mb) oder Grund (str)."""
+    r = s.get("ram_max_prozess_mb")
+    if r is None: return "kein ram_max_prozess_mb im Bericht (Lauf vor 10.12.2026)"
+    g = gpu_spur.get(s["stufe"])
+    if g is None: return "keine Datei-Spur (GPU-Nutzung unbelegt)"
+    if g: return "Spur zeigt GPU-Geraet - VRAM braucht Proben"
+    return max([int(r)] + [int(p["ram_kette_mb"]) for p in pb]), 0
+
+
+def bedarf_fortschreiben(bericht, auslastung, ab_schritt=0, register=None, lauf="", profil=None, env=None, spur=None):
     """REGISTER SELBSTAKTUALISIEREND (05.12.2026, Auftrag bedarf-real, Befund LZ1): jeder volle Lauf schreibt den Bedarf der Stufen fort, die ER ALLEIN gesehen hat. Aufruf am Kettenende
     (laufzeit_bericht, Auslastungsmessung liegt vor), laut im Log, nie still, nie ein Kettenfehler. Quelle = Baummessung der Auslastungsproben (auslastung_messen.baum: ram_kette_mb /
     vram_kette_mb / kinder_n nur der Kettenprozesse, KEINE Fremdlast - die Altmessung nahm ganze Karte/MemAvailable-Differenz: stufigkeit_tor 5108 MiB RAM bei CPU-Stufe, bestand_tor 7791 MiB VRAM).
@@ -253,6 +286,7 @@ def bedarf_fortschreiben(bericht, auslastung, ab_schritt=0, register=None, lauf=
     import kette_grenze as KG
     pfad = register or env.get("RCPARK_STUFEN_BEDARF") or BEDARF_REGISTER
     P = KG.proben_lesen(auslastung); St, _ = KG.stufen(bericht, ab_schritt=int(ab_schritt))
+    gpu_spur = gpu_stufen_aus_spur(spur if spur is not None else (env.get("RCPARK_STUFEN_SPUR_AUS") or os.path.join(os.path.dirname(os.path.abspath(bericht)), "stufen_spur.jsonl")))
     prof = _profil_lesen(profil or env.get("RCPARK_VRAM_PROFIL") or "") if (profil or env.get("RCPARK_VRAM_PROFIL")) else []
     z = []; neu = {}; abgelehnt = {}
     if not P: return [f"BEDARF-REGISTER nicht fortgeschrieben: keine Auslastungsproben ({auslastung})"], 0
@@ -261,7 +295,11 @@ def bedarf_fortschreiben(bericht, auslastung, ab_schritt=0, register=None, lauf=
         n = s["stufe"]; ps = [p for p in P if s["start"] <= (p.get("t") or 0) < s["start"] + s["sekunden"]]
         if s.get("parallel"): abgelehnt.setdefault(n, f"in Parallelgruppe '{s['parallel']}'"); continue
         pb = [p for p in ps if p.get("ram_kette_mb") is not None and p.get("vram_kette_mb") is not None]
-        if len(pb) < 2: abgelehnt.setdefault(n, f"{len(pb)} Proben ({round(s['sekunden'])} s, Messtakt ~10 s)"); continue
+        if len(pb) < 2:
+            k_ = kurz_bedarf(s, pb, gpu_spur)
+            if isinstance(k_, str): abgelehnt.setdefault(n, f"{len(pb)} Proben ({round(s['sekunden'])} s, Messtakt ~10 s); {k_}"); continue
+            e = neu.setdefault(n, dict(ram=0, vram=0, proben=0, echt=None, resv=None, kurz=True))
+            e["ram"] = max(e["ram"], k_[0]); e["vram"] = max(e["vram"], k_[1]); e["proben"] += len(pb); continue
         if any((p.get("kinder_n") or 0) >= 2 for p in ps): abgelehnt.setdefault(n, "Nebenprozess gleichzeitig (kinder_n >= 2)"); continue
         e = neu.setdefault(n, dict(ram=0, vram=0, proben=0, echt=None, resv=None))
         e["ram"] = max(e["ram"], max(p["ram_kette_mb"] for p in pb)); e["vram"] = max(e["vram"], max(p["vram_kette_mb"] for p in pb)); e["proben"] += len(pb)
@@ -283,7 +321,7 @@ def bedarf_fortschreiben(bericht, auslastung, ab_schritt=0, register=None, lauf=
             vl = (vl + [[lauf, e["ram"], e["vram"]]])[-BEDARF_FENSTER:]
             ram, vram = max(v[1] for v in vl), max(v[2] for v in vl)
             q = dict(ram_mb=ram, vram_mb=vram, laeufe=int((alt or {}).get("laeufe") or 0) + 1, messart="baum", verlauf=vl,
-                     belege=(((alt or {}).get("belege") or []) + [f"{lauf} {zeit} VRAM {e['vram']} RAM {e['ram']} ({e['proben']} Proben, Baummessung allein)"])[-6:])
+                     belege=(((alt or {}).get("belege") or []) + [f"{lauf} {zeit} VRAM {e['vram']} RAM {e['ram']} ({e['proben']} Proben, " + ("kurze Stufe: RAM ru_maxrss, VRAM 0 laut Datei-Spur" if e.get("kurz") else "Baummessung allein") + ")"])[-6:])
             if e["echt"] is not None: q["vram_echt_mb"] = e["echt"]; q["vram_reserviert_mb"] = e["resv"]
             R[n] = q
             if not alt or (int(alt["ram_mb"]), int(alt["vram_mb"])) != (ram, vram):

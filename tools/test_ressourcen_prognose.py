@@ -102,7 +102,7 @@ def _gk_lauf(an):
         with contextlib.redirect_stdout(io.StringIO()):
             rc, out = G.lauf(B, "kanten", ["bash", "-c", "echo hallo; exit 3"], os.path.join(S, f"l_{an}.log"), ok=(0, 3))
     finally: subprocess.Popen = echt; os.environ["RCPARK_PROGNOSE"] = "1"
-    sch = [{k: v for k, v in e.items() if k not in ("sekunden", "start")} for e in B["schritte"]]
+    sch = [{k: v for k, v in e.items() if k not in ("sekunden", "start", "ram_max_prozess_mb")} for e in B["schritte"]]
     return rc, out, sch, n[0]
 
 
