@@ -14,7 +14,7 @@ Kosten: nur die Dateiaufrufe werden angehalten (Python-Importe ~ tausende stat);
 Rollen je Pfad (erstes Ereignis entscheidet, ob es eine EINGABE ist): R gelesen (Inhalt), L Verzeichnis gelistet, S nur stat/exists/access, N gesucht + fehlte,
 W geschrieben/angelegt/Ziel einer Umbenennung, D geloescht/Quelle einer Umbenennung.
 API: befehl(cmd, spur) -> strace-Kommando; lesen(spur) -> {pfad: [rollen in Reihenfolge]}; zusammenfassen(ereignisse) -> dict(eingaben, ausgaben, geloescht,
-fehlend, gelistet, nur_stat, lesen_vor_schreiben). Nur Standardbibliothek.
+fehlend, gelistet, nur_stat, lesen_vor_schreiben, geraete = geoeffnete /dev/nvidia*). Nur Standardbibliothek.
 CLI: datei_spur.py lauf SPUR.json -- CMD ...   (fuehrt CMD unter strace aus, rc = rc von CMD, schreibt die Zusammenfassung)
      datei_spur.py zeigen ROH.txt              (Zusammenfassung einer rohen strace-Ausgabe)
 """
@@ -23,6 +23,7 @@ import os, re, sys, json, codecs, shutil, tempfile, subprocess
 SPUR_AKTIV = "RCPARK_SPUR_AKTIV"      # gesetzt, solange ein Befehl unter strace laeuft: verschachteltes strace kann nicht anhaengen (ptrace belegt)
 # Nie Ein-/Ausgabe: Kernel-/Geraetedateien, Python-Bytecode-Ablage (wird neu erzeugt), Sperrdateien.
 AUSSEN = ("/proc/", "/sys/", "/dev/", "/run/")
+GPU_GERAETE = ("/dev/nvidia",)        # 10.12.2026: CUDA oeffnet /dev/nvidiactl, /dev/nvidia0, /dev/nvidia-uvm -> Feld 'geraete' der Zusammenfassung
 _ZEILE = re.compile(r"^(\d+)\s+(.*)$")
 _AUFRUF = re.compile(r"^([a-z0-9_]+)\((.*)\)\s+=\s+(.*)$", re.S)
 _STR = re.compile(r'"((?:[^"\\]|\\.)*)"')
@@ -215,7 +216,10 @@ def zusammenfassen(ev, ohne=()):
             (weg if rs[max(i for i, x in enumerate(rs) if x in "WD")] == "D" else aus).append(p)
     S = lambda L: sorted(set(L))
     gel = S(gel); ein = S(x for x in ein if x not in set(lvs))
-    return dict(eingaben=ein, nur_stat=S(stat_), fehlend=S(fehl), gelistet=gel, ausgaben=S(aus), geloescht=S(weg), lesen_vor_schreiben=S(lvs))
+    # 10.12.2026 M2 Laufzeit: GPU-Geraete, die die Stufe geoeffnet hat (vor dem AUSSEN-Filter; /dev/ zaehlt nie als Ein-/Ausgabe). Feld IMMER da (leer = keine
+    # GPU geoeffnet) - nur so ist 'GPU-frei' belegbar (stufen_parallel.gpu_stufen_aus_spur; vorher 0 von 134 Stufen GPU, obwohl 23 > 100 MiB VRAM zeigten).
+    ger = S(p for p, r in ev if p and p.startswith(GPU_GERAETE) and r in ("R", "W"))
+    return dict(eingaben=ein, nur_stat=S(stat_), fehlend=S(fehl), gelistet=gel, ausgaben=S(aus), geloescht=S(weg), lesen_vor_schreiben=S(lvs), geraete=ger)
 
 
 def lauf(cmd, ohne=(), cwd=None, env=None, roh=None):
