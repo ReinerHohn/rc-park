@@ -431,6 +431,8 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None, lesend=False, cache=None
         if kurz is not None: veraltet[n] = grund; veraltet_teile[n] = dif
         elif e["gruppe"] in TEIL_GRUPPEN: nachgezogen[n] = grund; laufen.add(n)
         else: verweigert.append(f"{n} [{e['gruppe']}]: {grund}")
+    if kurz is not None:      # 10.12.2026 M1: Kurzketten-Stufe, die der Stand nicht kennt (neu seit dem Stand) - sichtbar in 'laufen' (laeuft ueber muster)
+        laufen |= {m for m in F["stufen"] if not m.endswith("*") and m in karte and m not in S["stufen"] and (karte[m].get("gruppe") in TEIL_GRUPPEN)}
     sp = spur_pfad(stand_dir, ziel); spur = spur_laden(sp) if sp else {}
     teilbar = lambda n: (not n.startswith(("bauen", "abnahme_nach")) and n not in IMMER and not n.startswith(IMMER_PRAEFIX)
                          and (karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") in TEIL_GRUPPEN)
