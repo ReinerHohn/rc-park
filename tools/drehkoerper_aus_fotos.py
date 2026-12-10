@@ -291,12 +291,13 @@ def einseitig_halb(d, xs, himmel=None, schwelle=DUNKEL):
     a = np.abs(xs) <= ACHSE_HALB_M
     if a.any() and sk_m[a].mean() >= 0.5: return np.nan, np.nan
     i0 = int(np.argmin(np.abs(xs))); lauf = max(1, int(round(HIMMEL_LAUF_M / dx))); out = []
+    # B6 10.12.2026 (bauplan_rund_huelle: 19 800 Zeilen, Pixel-Schleife 22 s): erste Stelle i ab der Achse, hinter der 'lauf' Himmelspixel folgen, per
+    # Summenreihe statt Pixel-fuer-Pixel-Suche - ganzzahlig, gleiche Stelle (test_rund_huelle_vektor.py gegen die alte Schleife).
+    c = np.concatenate([[0], np.cumsum(sk, dtype=np.int64)])                          # c[k] = Himmelspixel in sk[:k]
     for sg in (-1, 1):
-        i = i0; kante = None
-        while 0 <= i + sg * lauf < n:
-            j = i + sg * np.arange(1, lauf + 1)
-            if sk[j].all(): kante = i; break
-            i += sg
+        if sg > 0: ii = np.arange(i0, n - lauf); ok = (c[ii + lauf + 1] - c[ii + 1]) == lauf      # sk[i+1 .. i+lauf], solange i + lauf < n
+        else: ii = np.arange(i0, lauf - 1, -1); ok = (c[ii] - c[ii - lauf]) == lauf                 # sk[i-lauf .. i-1], solange i - lauf >= 0
+        k_ = np.flatnonzero(ok); kante = int(ii[k_[0]]) if len(k_) else None
         if kante is None: out.append(sg * np.inf); continue
         x_k = float(xs[kante]); hin = (sg * (xs - x_k) >= HIMMEL_DAHINTER[0]) & (sg * (xs - x_k) <= HIMMEL_DAHINTER[1])
         if hin.sum() < 2 or sk_m[hin].mean() < HIMMEL_ANTEIL: out.append(sg * np.inf); continue
