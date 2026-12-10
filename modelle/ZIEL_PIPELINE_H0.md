@@ -160,3 +160,6 @@ Stand und Laeufe siehe `.claude/UEBERGABE.md`: Modell unveraendert (Bauweise 55/
 
 ## UEBERGABE 10.12.2026 17:50
 Stand siehe `.claude/UEBERGABE.md`: Modell unveraendert (Bauweise 55/66), Kette int1210n (Eckpfosten) laeuft, Zonen-Tor und S04 (Finder-Ortsproben) in Arbeit.
+
+### UEBERGABE 10.12.2026 21:05
+Stand und naechste Schritte: siehe `.claude/UEBERGABE.md` (Zonen-Tor + Eckpfosten in main; Bauweise 55->62 ist kein Tagesgewinn, STL-sha gleich; Brunnen: Ursache Ornamenttextur, nicht Kameras/Posen; Bestenlisten-Drift bei gleicher STL offen).
