@@ -4669,6 +4669,12 @@
    "wert": 200,
    "beleg": "Rechenzeit: Stichprobe der Gruppenkanten je Sichtprobe (fester Seed)",
    "wirkung": "Genauigkeit der Sichtprobe kv_sicht_probe (Finder-Art fehlt_koerper, Standard aus)"
+  },
+  "tools/bauteile.py:PFOSTEN_T": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "10.12. P-A: bisheriges Literal -0,3 in bauteile.umgang (Pfostentiefe hinter der Wandflucht, Querschnitt ANNAHME seit 16.11.) als Name; Fotomass P-A: Eckpfosten-Silhouette je Kante 0,30-0,32 m an 5 Flaechen (13 Fotos, Abweichung zum Modell 0,37 unter 2 x Unsicherheit) - Wert unveraendert",
+   "wirkung": "Tiefe aller Umgang-Pfosten und Standard-Silhouette eines Eckpfostens auf einer ungemessenen Kante (-vor..PFOSTEN_T ab der Ecke); gemessene Kanten nehmen u aus masstabelle konstanten.umgang_eckpfosten"
   }
  },
  "weitere": [

@@ -2751,7 +2751,7 @@ def zylinder_schlitze_spaet(koerper, datei):
     return koerper, belege
 
 
-def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None, decke=None, tiefe_gemessen=None, eck_beleg=None):
+def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None, decke=None, tiefe_gemessen=None, eck_beleg=None, eckpfosten=None):
     """Offener Umgang / Laufgang unter der Traufe eines Turms (GENERISCH): rundum zurueckgesetzte Wand hinter einer Pfostenreihe.
     ecken: Wandecken (x, y) im Umlauf auf Hoehe des Umgangs; z0..z1: Schwelle unten bis Raehm oben (beide 'riegel' hoch, stehen 'vor' vor der Wand);
     dazwischen ist die Wand um 'tiefe' zurueckgesetzt und zwischen 'pfosten' Pfosten je Seite (Eckpfosten mitgezaehlt) offen; 'pfosten' als Liste = Zahl je Kante
@@ -2769,8 +2769,14 @@ def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vo
     Eckfeld war selbst eine ERFINDUNG (kein Foto zeigt sie; ungesehene Wand nie erfinden). Jetzt: ein Eckfeld wird NUR geschlossen, wenn eck_beleg[i] (Ecke
     ecken[i], zwischen Kante i-1 und i) >= GQ.MIN_FOTOS Fotos die Schliessung belegen; sonst bleibt es OFFEN (Laufgang rundum, wie vor Stufe 3). Auch belegt
     geschlossen wird NUR die Frontschicht (Eckpfeiler UMGANG_PFEILER_W tief, Fotos von aussen sehen nur sie), der Gang dahinter bleibt begehbar.
-    tiefe_gemessen schliesst nichts mehr (nur noch Meldung in umgang_aus_json: Eckfeld-Tiefe einer Nachbarwand = ANNAHME, Register)."""
-    m = np.mean(np.asarray(ecken, float), axis=0); zus = None; ab = None; pfeiler = None
+    tiefe_gemessen schliesst nichts mehr (nur noch Meldung in umgang_aus_json: Eckfeld-Tiefe einer Nachbarwand = ANNAHME, Register).
+    10.12.2026 P-A (Fotomass Eckpfosten): eckpfosten = Liste je Ecke i (None oder {kante: (u0, u1)}, u = Abstand ab der Ecke entlang der Kante in die Wand,
+    gemessen per tools/foto_mass.py, umgang_eckpfosten_lesen). Ecke mit Eintrag: die beiden Endpfosten der Nachbarkanten entfallen, an ihrer Stelle EIN Eckpfosten
+    = Schnitt zweier Streifen (Kante i: u0..u1, Kante i-1: u0..u1 ab der Ecke; ungemessene Kante = bisherige Silhouette -vor..PFOSTEN_T). Ohne Eintrag unveraendert.
+    Der Zuschlag (Pfosten, Schwelle, Raehm, Eckpfeiler) kommt nach MASSIV: aushoehlen() hoehlt ihn nicht aus (vorher Hohlkammer ~0,16 x 0,10 m in jedem Eckpfosten)."""
+    m = np.mean(np.asarray(ecken, float), axis=0); zus = None; ab = None; pfeiler = None; n_ = len(ecken)
+    ep_ = list(eckpfosten) if isinstance(eckpfosten, (list, tuple)) and len(eckpfosten) == n_ else [None] * n_
+    wand_ = {}                                                         # je Kante (Wand, Laenge, Pfosten-Unterkante, -Oberkante) fuer die Eckpfosten
     pl = list(pfosten) if isinstance(pfosten, (list, tuple)) and len(pfosten) == len(ecken) else [int(pfosten if np.isscalar(pfosten) else max(pfosten))] * len(ecken)
     je = lambda x: [float(v) for v in x] if isinstance(x, (list, tuple)) and len(x) == len(ecken) else [float(x)] * len(ecken)
     rul = je(riegel); rol = je(riegel if riegel_oben is None else riegel_oben); tl = je(tiefe)
@@ -2790,10 +2796,49 @@ def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vo
         if ro > 1e-6: t_ = t_ + W.kasten(-vor, L + vor, z1 - ro, z1, -0.3, vor)
         po = (z1 - ro + 0.02) if ro > 1e-6 else z1                    # ohne Raehm: Pfosten bis an die Untersicht (keine Stufe ueber z1)
         if zo_ > z1 - ro + 1e-6: po = zo_ + 0.02                      # Decke hoeher: Pfosten bis an die Decke (sonst haengen sie frei unter dem Ausschnitt)
-        for k_ in range(pfosten_k): u_ = k_ * (L - b) / (pfosten_k - 1); t_ = t_ + W.kasten(u_, u_ + b, z0 + ru - 0.02, po, -0.3, vor - 0.01)
+        for k_ in range(pfosten_k):
+            if (k_ == 0 and ep_[ki]) or (k_ == pfosten_k - 1 and ep_[(ki + 1) % n_]): continue   # Endpfosten an gemessener Ecke -> Eckpfosten unten
+            u_ = k_ * (L - b) / (pfosten_k - 1); t_ = t_ + W.kasten(u_, u_ + b, z0 + ru - 0.02, po, -PFOSTEN_T, vor - 0.01)
+        wand_[ki] = (W, L, z0 + ru - 0.02, po)
         zus = t_ if zus is None else zus + t_
+    for ei_ in range(n_):
+        if not ep_[ei_]: continue
+        kv, kn = (ei_ - 1) % n_, ei_                                    # Kante kv endet an der Ecke, Kante kn beginnt dort
+        (Wv, Lv, zuv, pov), (Wn, Ln, zun, pon) = wand_[kv], wand_[kn]
+        uv0, uv1 = ep_[ei_].get(kv, (-vor, PFOSTEN_T)); un0, un1 = ep_[ei_].get(kn, (-vor, PFOSTEN_T))
+        B_ = max(uv1, un1) + vor + 0.05; zu_, zo_ = min(zuv, zun), max(pov, pon)
+        ep_k = Wn.kasten(un0, un1, zu_, zo_, -B_, vor - 0.01) ^ Wv.kasten(Lv - uv1, Lv - uv0, zu_, zo_, -B_, vor - 0.01)
+        zus = zus + ep_k
     if pfeiler is not None: zus = zus + pfeiler
+    MASSIV.append(zus)                                                 # schlanke Anbauteile massiv lassen (aushoehlen zieht MASSIV vom Hohlraum ab)
     return koerper - ab + zus
+
+
+PFOSTEN_T = 0.3   # Pfostentiefe hinter der Wandflucht (bauteile.umgang, bisher Literal -0,3; ANNAHME-Querschnitt wie UMGANG_PFEILER_W)
+
+
+def umgang_eckpfosten_lesen(datei, ecken):
+    """Fotomass der Umgang-Eckpfosten (10.12.2026 P-A) aus <objekt>/masstabelle.json konstanten.umgang_eckpfosten:
+    {"<seite>|<seite>": {"<seite der Kante>": {"u": [u0, u1], "fotos": n, "protokolle": [...]}}} - Ecke ueber ihr Seitenpaar (umgang_kanten_seiten, z. B. "-x|-y"),
+    NICHT ueber den Listenindex (Reihenfolge der Ecken kann wechseln). u = Abstand ab der Ecke entlang der Kante (m), Messung tools/foto_mass.py je Foto.
+    GUARD: nur mit >= GQ.MIN_FOTOS Fotos, u0 < u1 und Breite >= Druckmass MINMM (H0); sonst ungenutzt + Meldung. -> (Liste je Ecke oder None, Meldung)."""
+    import json, os
+    mt = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(datei))), "masstabelle.json")
+    try: K_ = (json.load(open(mt)).get("konstanten") or {}).get("umgang_eckpfosten") or {}
+    except Exception as e_: return None, "masstabelle nicht lesbar (%s) - Eckpfosten ANNAHME" % type(e_).__name__
+    if not K_: return None, ""
+    s_ = umgang_kanten_seiten(ecken); n_ = len(ecken); out = [None] * n_; z_ = []
+    b_min = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
+    for i in range(n_):
+        kv, kn = (i - 1) % n_, i; e_ = K_.get("|".join(sorted((s_[kv], s_[kn])))) or {}
+        for k_ in (kv, kn):
+            m_ = e_.get(s_[k_])
+            if not isinstance(m_, dict) or "u" not in m_: continue
+            u0, u1 = (float(v) for v in m_["u"])
+            if int(m_.get("fotos", 0)) < GQ.MIN_FOTOS or not u1 - u0 >= b_min:
+                z_.append("Ecke %s Kante %s verworfen (%s Fotos, Breite %.3f m)" % ("|".join(sorted((s_[kv], s_[kn]))), s_[k_], m_.get("fotos"), u1 - u0)); continue
+            out[i] = dict(out[i] or {}); out[i][k_] = (u0, u1); z_.append("Eckpfosten %s Kante %s u %.2f..%.2f m (%d Fotos, foto_mass)" % ("|".join(sorted((s_[kv], s_[kn]))), s_[k_], u0, u1, int(m_["fotos"])))
+    return (out if any(out) else None), "; ".join(z_)
 
 
 UMGANG_PFEILER_W = 0.3     # Eckpfeiler-Tiefe = Pfosten-Tiefe (bauteile.umgang Kasten w -0,3..vor, ANNAHME-Querschnitt; Register)
@@ -3116,10 +3161,12 @@ def umgang_aus_json(koerper, datei, tiefe=0.9):
     J, z0, z1, p, pk, ri, ro, dk, tg, tiefe, ecken, wvs, t_quelle = (P_[k] for k in ("J", "z0", "z1", "p", "pk", "ri", "ro", "dk", "tg", "tiefe", "ecken", "wvs", "t_quelle"))
     eb, eb_z = eck_beleg_lesen(datei, ecken)                                                   # Fotos je Ecke, die eine Schliessung zeigen (Messstufe umgang_eckbeleg)
     if eb_z: t_quelle += "; " + eb_z
+    epf, epf_z = umgang_eckpfosten_lesen(datei, ecken)                                         # 10.12.2026 P-A: Eckpfosten-Breite/Lage aus foto_mass (masstabelle)
+    if epf_z: t_quelle += "; " + epf_z
     zu = eckfeld_geschlossen(eb, len(ecken))
     t_quelle += "; Eckfelder: " + ", ".join("Ecke %d %s" % (i, ("geschlossen (%d Fotos Beleg)" % eb[i]) if zu[i] else ("offen (Schliessung %s Fotos < %d)" % (eb[i] if eb else "ohne", GQ.MIN_FOTOS)))
                                             for i in range(len(ecken)))
-    koerper = umgang(koerper, [tuple(e) for e in ecken], z0, z1, tiefe=tiefe, pfosten=pk, riegel=ri, riegel_oben=ro, decke=dk, tiefe_gemessen=tg, eck_beleg=eb)
+    koerper = umgang(koerper, [tuple(e) for e in ecken], z0, z1, tiefe=tiefe, pfosten=pk, riegel=ri, riegel_oben=ro, decke=dk, tiefe_gemessen=tg, eck_beleg=eb, eckpfosten=epf)
     umgang_annahmen_registrieren(ecken, tiefe, z0, z1, ri, ro, dk, tg, eb)                    # TOR132 Nachbesserung: ANNAHME-Register (tools/erfindung_tor.py)
     if os.path.basename(os.path.dirname(os.path.abspath(datei))) == "audit":                     # nur im Objekt-Audit schreiben (Tests mit losen Dateien: kein Rest)
         try: GQ.schreiben(os.path.dirname(os.path.dirname(os.path.abspath(datei))), "umgang_aus_json")
@@ -3487,6 +3534,7 @@ def baldachin(W, u, w_wand, z_spitze, stufen, fialen, einbindung=0.1, kegel_h=0.
 
 HOHL = {}    # 30.11.2026: von aushoehlen() gemerkter Hohlraum (raum, schnitte, d, schaechte) fuer mindestwand() in stl_schreiben
 DURCH = []   # von Wand.fenster gesammelte Oeffnungen (Wand, u0, u1, z0, z1, w der Nischenrueckwand)
+MASSIV = []  # 10.12.2026 P-A: schlanke Anbauteile (Umgang-Pfosten/Schwelle/Eckpfosten), die aushoehlen() NICHT aushoehlt (sonst Hohlkammer im Pfosten = Harz-Einschluss)
 
 
 def hohlraum(koerper, d, decke=None, boden=None):
@@ -3514,6 +3562,10 @@ def aushoehlen(koerper, d=0.3, schnitte=(), fenster=None, min_m3=0.5, decke=None
     raum = None; vol = 0.0
     roh = hohlraum(koerper, d, decke, boden)
     if z_min is not None: roh = roh.trim_by_plane((0.0, 0.0, 1.0), z_min)      # darunter massiv (Torgeschoss eines Turms: Pfeiler neben der Durchfahrt)
+    if MASSIV:                                                            # 10.12.2026 P-A: Umgang-Pfosten/Schwelle massiv (Erosion reichte 0,16 x 0,10 m in jeden Eckpfosten)
+        mv_ = MASSIV[0]
+        for m_ in MASSIV[1:]: mv_ = mv_ + m_
+        roh = roh - mv_; MASSIV.clear()                                   # vor decompose: abgetrennte Reste ohne Durchbruch fallen wie bisher weg (keine Blase)
     for t in roh.decompose():
         if t.volume() >= min_m3 and (t ^ alle).volume() > 1e-4: raum = t if raum is None else raum + t; vol += t.volume()
     offen = sum(1 for c in cuts if raum is not None and (c ^ raum).volume() > 1e-5)
