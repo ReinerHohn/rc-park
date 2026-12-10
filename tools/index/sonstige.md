@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (208)
+# Werkzeuge: sonstige (210)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -60,6 +60,7 @@
 - `tools/insert_plate.py` [-] insert_plate.py — EBENE EINHÄNG-PLATTE für eine man-made Fläche (Einschnitt/Trog/ Portal-Deck/Stützwand), die das grobe Egg-Crate systematisch übertreppt.
 - `tools/insert_plates_auto.py` [seg] insert_plates_auto.py — schneidet die Flächen, die das grobe Egg-Crate vertreppt, als flache Einhäng-Platten auf die ECHTE Kontur (keine Rechtecke), in zwei Kategorien:
 - `tools/kachel_vereinen.py` [seg] kachel_vereinen.py <alt.ply> <neu.ply> <aus.ply> --ausrichtung SFM-AUSRICHTUNG.json [--kachel 12] [--radius 60] [--faktor 1.3]
+- `tools/karten_cache.py` [seg] karten_cache.py - Bildlese-Cache je Prozess fuer Stabilkarten und Stoermasken (10.12.2026, Planschritt M2 Laufzeit).
 - `tools/kaufhaus_bauplan.py` [-] kaufhaus_bauplan.py — bemaßter Bauplan Historisches Kaufhaus Freiburg, aus dem Frontalfoto vermessen (Referenz Traufe 9,7 / First 21,4 m = LOD2 amtlich). Front-Ansicht + Querschnit
 - `tools/kaufhaus_measured.py` [gen] kaufhaus_measured.py — Historisches Kaufhaus Freiburg, FEIN vermessen aus den hochauflösenden Frontalen/Detailfotos (kh_front2025b, kh_fenster, kh_erker) gegen Referenz Traufe 9,7 
 - `tools/kein_durchlass.py` [-] kein_durchlass.py - KEIN DURCHLASS: ein Status 'konflikt' / 'nicht geprueft' / 'uebersprungen' / 'ohne Referenz' / 'nicht gemessen' / 'kein Urteil' / 'ohne Urteil' in einer Stufe d
@@ -142,6 +143,7 @@
 - `tools/sift_paar_speicher.py` [-] sift_paar_speicher.py - SIFT-Abgleich JE PAAR wiederverwenden (Nachholen, Stufe merkmale in tools/zusatzfotos_registrieren.py), 24.11.2026.
 - `tools/sim3_robust.py` [-] sim3_robust.py - EINE gemeinsame robuste Sim3 (Aehnlichkeit X -> Y) mit fester Meter-Schwelle im Zielrahmen (22.11.2026). ANLASS: wand_dicke_tor.teile_laden legte ein Modell per Um
 - `tools/skin_smart_split.py` [gen] skin_smart_split.py — teilt die 3D-Haut KLUG in druckoptimierte Stücke.
+- `tools/skript_im_prozess.py` [seg] skript_im_prozess.py - ein Python-WERKZEUGSKRIPT im laufenden Prozess ausfuehren statt als Unterprozess (10.12.2026, Planschritt M2 Laufzeit).
 - `tools/snap_in_objekt.py` [-] snap_in_objekt.py - wege3d.json (rippen_pfad_snap.py) -> rippen_pfade.pfade_ohne_spiegel eines erker_polygon (13.11.2026). Aufruf: /media/oem/scan/venv-seg/bin/python -I tools/snap
 - `tools/sp_crown_demo.py` [gen] sp_crown_demo.py — DEMO-Kranz zum 3-mm-LED-Fit-Test: sauberer Ring (wasserdicht), groß genug, Wand dick genug, mit N senkrechten (radialen) selbst-zentrierenden Ø-Löchern. Runde 3-
 - `tools/sp_lantern_leds.py` [gen] sp_lantern_leds.py — druckfertiges LATERNENTEIL (alles oberhalb der Kuppel) mit SENKRECHTEN Löchern nach oben für 3-mm-LEDs, platziert in den LÜCKEN zwischen den Kolonnaden-Säulen.

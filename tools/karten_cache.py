@@ -9,7 +9,9 @@ WIE: lesen(pfad, flags) = cv2.imread mit LRU-Cache, Schluessel (absoluter Pfad, 
 Rueckgabe ist immer eine KOPIE (Aufrufer duerfen sie aendern, z. B. stoer_sicht.karten_maskieren setzt Kartenpixel auf 0) -> Ergebnis bitgleich zu cv2.imread.
 Standard AUS (Groesse 0 = jeder Aufruf liest direkt): nur ein Aufrufer, der viele Leser im selben Prozess hat, schaltet ihn ein (groesse_mb(n)); Unterprozesse
 bleiben aus. Zaehler: stand() -> dict(treffer, gelesen, mb).
-Test: tools/test_karten_cache.py. Nutzer: tools/kanten_tiefe_sweep_flaeche.py, tools/stoer_sicht.py roh_maske, tools/ebenen_bauplan.py (schaltet ein)."""
+Test: tools/test_karten_cache.py. Nutzer: tools/kanten_tiefe_sweep_flaeche.py, tools/stoer_sicht.py roh_maske, tools/ebenen_bauplan.py (schaltet ein).
+Verwandt: tools/skript_im_prozess.py (Sweeps im Prozess), tools/stoer_sicht.py (Rohmasken je Foto auf der Platte).
+Vorlaeufer: Stabilkarten-Cache in foto_uebereinstimmung (07.12., zurueckgenommen: allein nur Rauschen, Doku/projekt/betrieb/laufzeit-gpu.md)."""
 import os
 from collections import OrderedDict
 
