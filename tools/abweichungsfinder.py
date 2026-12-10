@@ -2161,20 +2161,19 @@ def ort_zugelassen(objp, obj, root, rv=None):
 
 
 def ort_kandidaten(gruppen):
-    """Kandidatenorte der Ortsprobe: Gruppen des ersten Koerper-Sweeps (KV_GRUPPEN) ohne anderes Urteil (ORT_GRUENDE_AUS), ueberlappende Kaesten vereint.
-    Reihenfolge: Orte mit Befund zuerst, dann nach Punktzahl (Budget ORT_BUDGET trifft die schwaechsten)."""
-    L = [dict(kasten=[np.asarray(g["kasten"][0], float), np.asarray(g["kasten"][1], float)], gruppen=[g]) for g in gruppen if g["grund"] not in ORT_GRUENDE_AUS]
-    weiter = True
-    while weiter:
-        weiter = False
-        for i in range(len(L)):
-            for j in range(i + 1, len(L)):
-                a, b = L[i]["kasten"], L[j]["kasten"]
-                if (a[0] <= b[1]).all() and (b[0] <= a[1]).all():
-                    L[i] = dict(kasten=[np.minimum(a[0], b[0]), np.maximum(a[1], b[1])], gruppen=L[i]["gruppen"] + L[j]["gruppen"]); del L[j]; weiter = True; break
-            if weiter: break
+    """Kandidatenorte der Ortsprobe: Gruppen des ersten Koerper-Sweeps (KV_GRUPPEN) ohne anderes Urteil (ORT_GRUENDE_AUS). Reihenfolge: Befund zuerst,
+    dann nach Punktzahl (Budget/ORT_MAX_ORTE treffen die schwaechsten). Eine Gruppe, deren Mitte im Kasten eines schon gewaehlten Orts liegt, wird
+    diesem zugeschlagen (dessen Quellen decken sie ab). KEIN Ketten-Vereinen ueberlappender Kaesten: echt 10.12. (kurz_20261210_113528) wuchsen
+    127 Kandidaten so zu EINEM Ort ueber den ganzen Turm (21 x 22 x 45 m) - 24 Kameras fuer alles, Brunnen nie einzeln geprobt."""
+    G = sorted([g for g in gruppen if g["grund"] not in ORT_GRUENDE_AUS], key=lambda g: (g["grund"] != "befund", -g["punkte"]))
+    L = []
+    for g in G:
+        m = np.asarray(g["mitte"], float)
+        o = next((o for o in L if (m >= o["kasten"][0]).all() and (m <= o["kasten"][1]).all()), None)
+        if o is not None: o["gruppen"].append(g); continue
+        L.append(dict(kasten=[np.asarray(g["kasten"][0], float), np.asarray(g["kasten"][1], float)], gruppen=[g]))
     for o in L: o["befund"] = any(g["grund"] == "befund" for g in o["gruppen"]); o["punkte"] = sum(g["punkte"] for g in o["gruppen"])
-    return sorted(L, key=lambda o: (not o["befund"], -o["punkte"]))
+    return L
 
 
 def ort_kameras(kand, kasten, sh, NB, n=None):
@@ -2265,6 +2264,8 @@ def ortsprobe(infos, gruppen, vorher, bounds_m, bekannt, mesh, ray, sh, hdirs, s
             b_ = kantentiefe(io, bounds_m, modus="vorn", bekannt=bekannt) if len(io) >= MIN_FOTOS else []
             pr = {k: v for k, v in KV_PROBE.items() if k != "verworfen_gruppen"}; vg = (KV_PROBE.get("verworfen_gruppen") or [])[:5]
             b_ = [b for b in b_ if in_k(b["mitte"], o["kasten"])]
+            # Kaesten benachbarter Orte ueberlappen: dieselbe Gruppe nur einmal (erster Ort zaehlt; Orte sind nach Gewicht sortiert)
+            b_ = [b for b in b_ if not any(np.linalg.norm(np.asarray(b["kanten_mitte"]) - np.asarray(q["kanten_mitte"])) <= BUENDEL_M for q in befunde)]
             for b in b_: b["ortsprobe"] = i + 1; behalten |= set(b["fotos"])
             befunde += b_
             bericht.append(dict(ort=i + 1, kasten=[lo.round(2).tolist(), hi.round(2).tolist()], gruppen=gz, trichter=Z, kameras=list(io), probe=pr, verworfen_gruppen=vg,

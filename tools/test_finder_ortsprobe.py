@@ -95,6 +95,15 @@ def main():
         nrs = {c["nr"] for c in Z[0]}
         pruef({"vorn0", "vorn1"} <= nrs and not ({"vorn2", "vorn3"} & nrs) and Z[1].get("nicht_zugelassen", 0) >= 2,
               f"O5 Zulassung: grob+kanten_gut (passende Pose) zugelassen, grob ohne/mit falschem Beleg nicht, gezaehlt: {sorted(nrs)} | {Z[1]}")
+    if nur in (None, "O6"):
+        # KETTEN-VEREINEN (echt 10.12. kurz_20261210_113528: 127 Kandidaten wuchsen per Ueberlappungs-Kette zu EINEM Ort ueber den ganzen Turm)
+        gr = [dict(grund="fotos", punkte=50 - i, fotos=1, mitte=[0.0, 1.5 * i, 2.0], kasten=[[-1.0, 1.5 * i - 1.0, 0.0], [1.0, 1.5 * i + 1.0, 4.0]]) for i in range(20)]
+        gr.append(dict(grund="sicht", punkte=5, fotos=2, mitte=[0.0, 0.3, 2.0], kasten=[[-0.5, -0.2, 1.0], [0.5, 0.8, 3.0]]))
+        gr.append(dict(grund="modellumriss", punkte=500, fotos=9, mitte=[0.0, 40.0, 2.0], kasten=[[-1.0, 39.0, 0.0], [1.0, 41.0, 4.0]]))
+        L = AF.ort_kandidaten(gr)
+        gross = max(float(np.prod(np.asarray(o["kasten"][1]) - np.asarray(o["kasten"][0]))) for o in L)
+        pruef(gross <= 2 * 2 * 4 + 1e-9 and len(L) >= 10 and sum(len(o["gruppen"]) for o in L) == 21,
+              f"O6 Kandidatenorte ohne Ketten-Vereinen: {len(L)} Orte, groesster Kasten {gross:.1f} m3 (Gruppenkasten 16 m3), 21 Gruppen zugeordnet, modellumriss ausgelassen")
     if nur in (None, "Q"):
         for name in ("ortsprobe", "ort_kameras", "ort_kandidaten", "ort_zugelassen"):
             fn = getattr(AF, name, None)
