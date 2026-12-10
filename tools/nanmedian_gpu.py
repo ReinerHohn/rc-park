@@ -53,6 +53,18 @@ def _gpu(T, A, spalten=None):
     return out.reshape(A.shape[1:])
 
 
+def nanmedian_letzte_t(X):
+    """10.12.2026 M2 (traufband_kanten.karte): np.nanmedian(x, axis=-1) fuer einen TORCH-Tensor beliebigen Gleitkomma-Typs (auch float64), bleibt auf dem Geraet.
+    Wie np.ma.median (numpy-Weg _nanmedian_small, Zeilen < 600): NaN ans Ende sortiert, ungerade Zahl -> mittlerer Wert, gerade -> (lo + hi) / 2 im Typ des
+    Tensors, alle NaN -> NaN. Bitgleich belegt in tools/test_traufband_gpu.py (Zufall + echte Karten). Grenzfall: -0.0/+0.0 als Median kann das Vorzeichen
+    der Null tauschen (Sortierung gleicher Werte), Zahlwert gleich."""
+    import torch
+    S = torch.sort(X, dim=-1).values                                   # NaN ans Ende (CUDA und CPU)
+    n = (~torch.isnan(X)).sum(-1, keepdim=True); lo = ((n - 1).clamp(min=0) // 2); hi = (n // 2).clamp(max=X.shape[-1] - 1)
+    m = ((S.gather(-1, lo) + S.gather(-1, hi)) / 2)[..., 0]
+    return torch.where(n[..., 0] > 0, m, torch.full_like(m, float("nan")))
+
+
 def nanmedian0(A):
     """np.nanmedian(A, axis=0), float32-Stapel auf der GPU (siehe Modul-Docstring)."""
     A = np.asarray(A)

@@ -145,7 +145,7 @@ if PV:
         TK.kamera_wahl = lambda K, W, zm, **kw: [(f"k{c}", D_, 0.02 + c * 1e-4, 1.0, h) for c, (D_, h) in enumerate(kams)]
         TK.bild_pfad = lambda bd, n: n; TK.gradient_bild = lambda p, m: p
 
-        def karte_mock(k, G, W, ws_, zs_, nu=48, u_ber=None):
+        def karte_mock(k, G, W, ws_, zs_, nu=48, u_ber=None, dev=None):
             aufrufe.append(round(float(zs_[0]), 4)); c = int(G[1:]); D_, hz = kams[c]; S = np.random.default_rng(c).normal(0, 1, (len(ws_), len(zs_)))
             for wt, zt, vz in KANTEN:
                 t = (zt - hz) / (D_ - wt)

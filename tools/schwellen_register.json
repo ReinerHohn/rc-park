@@ -4580,6 +4580,27 @@
    "wert": 4.0,
    "beleg": "abgeleitet 10.12.2026 (Kasten Nordkonsole kurz_20261210_004631): Kneif-Klotz ist Netzreparatur, keine Gestalt; Start r 0,25 mm (stl_schreiben) -> hoechstens 1 mm halbe Kante = 2 mm Druck (~17 cm echt), unter Bauteilgroesse. Ohne Grenze wuchs er auf 7,6 mm (0,66 m echt) und setzte einen Kasten ohne Fotobeleg. Datei-Spur: mit Grenze 4 x r verschwindet der Kasten, 4-8 Kneifkanten bleiben offen und werden gemeldet",
    "wirkung": "Gestalt-Schutz im Netzabschluss (stl_schreiben, aushoehlen, Druckteile): groessere Kloetze werden weggelassen und als 'kneifkanten Obergrenze ... weggelassen (offen)' gemeldet; RCPARK_KNEIF_R_MAX ueberschreibt"
+  },
+  "tools/rueckschritt_bilder.py:ABSTAND_M": {
+   "klasse": "B",
+   "wert": 14.0,
+   "beleg": "Kamerabstand fuer Rueckschritt-Bilder: Region (<= 3 m) muss im Bild bei 1800 px Brennweite ganz sichtbar sein; reine Bildwahl, ANNAHME 14 m aus Turmbreite 14 m",
+   "wirkung": "nur Ansicht fuer den Menschen, keine Gestalt, keine Messung"
+  },
+  "tools/rueckschritt_bilder.py:HOEHE_PLUS": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Kamerahoehe 2 m ueber der Region, damit Dachkanten/Traufe nicht streifend erscheinen; ANNAHME",
+   "wirkung": "nur Ansicht fuer den Menschen, keine Gestalt"
+  },
+  "tools/rueckschritt_bilder.py:MITTE_XY": {
+   "klasse": "B",
+   "wert": [
+    -2.0,
+    17.0
+   ],
+   "beleg": "Turmmitte im Modellrahmen aus Grundriss-Boundingbox x -8,9..5,1 / y 9..25; nur Blickrichtung der Bildkamera",
+   "wirkung": "nur Ansicht fuer den Menschen, keine Gestalt"
   }
  },
  "weitere": [
