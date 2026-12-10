@@ -151,5 +151,6 @@
  "m1b-1210": "10.12.: Kandidat = int1210j + M1 (ASH-Gitter, Vorlauf nach Abstammung, Ort-Urteil, Nullpaar-Waechter); naechste Kurzkette int1210k prueft; Merge nach main nach Abnahme",
  "worktree-agent-a97d3455cfc2207c4": "10.12.: = m1b-1210 (gleiche Commits)",
  "worktree-agent-ac2d280ba2c17b1e5": "10.12.: in main gemergt (traufband GPU)",
- "worktree-agent-a73bd357b12de875f": "10.12.: in main gemergt (verkleinern GPU)"
+ "worktree-agent-a73bd357b12de875f": "10.12.: in main gemergt (verkleinern GPU)",
+ "worktree-agent-a220f535b5dc8c4b3": "10.12.: in Integration int-integration-1210l (Kurzkette laeuft, prueft STL-Gleichheit und Stufenzeit); Merge nach main bei identischem STL"
 }
