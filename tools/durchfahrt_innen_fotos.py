@@ -18,8 +18,13 @@ Ebenen-Sweep ueber die Fotos, die von einer Stirn in den Torweg schauen:
      Flache Decke belegt, wenn die Zeilen 'ueber dem Bogen' ab einer Tiefe ueberwiegen: decke = Median z* dieser Zellen, stirn_vorn = erste solche Zeile.
      Durchgehend 'bogenhaft' = Gewoelbe gemessen (Prisma ist dann richtig, mit gestalt_quelle). Weniger als MIN_FOTOS gute Kameras oder zu wenig sichere Zellen
      -> KEINE Messung: x['innen_foto'] = {ok False, grund, fotoauftrag} - der Generator baut dann die ANNAHME und meldet sie ROT (gestalt_quelle.veto).
--> x['innen'] = {decke, u_links, u_rechts, stirn_vorn, stirn_hinten, dicke, gestalt_quelle} (u_links/u_rechts = Stirnkante, ANNAHME im Beleg; stirn_hinten aus der
-   Messung der Gegenseite, sonst = stirn_vorn als ANNAHME) und x['innen_foto'] (Beleg je Kamera/Zeile), Bild <aus>/durchfahrt_innen_<fid>.png.
+  5. INNENWAENDE (G5, 09.12.2026, Finder-Flecken Innen 'fehlt_kante' #6/#35/#36/#38/#47 Lauf kurz_20261209_213122): SENKRECHTER Ebenen-Sweep je Innenwand
+     (laibung_sweep, Ebene parallel zur Torachse, delta hinter der Stirnkante -WAND_VOR..+WAND_RUECK_MAX) -> laibung_urteil 'ruecksprung' (Wand ueberwiegend
+     hinter der Stirnkante, Pfeilertiefe als obere Schranke nur mit gemessener Wand davor) | 'buendig' | kein Urteil. waende_eintragen: Wand als Weltlinie, beide
+     Fassadenrahmen nutzen dieselbe physische Wand, je Wand die Messung mit den meisten Zellen, uneinig (> 2 x TOL_M) -> ANNAHME Stirnkante + Fotoauftrag.
+-> x['innen'] = {decke, u_links, u_rechts, stirn_vorn, stirn_hinten, dicke, gestalt_quelle, waende} (u_links/u_rechts aus der Wand-Messung, sonst Stirnkante als
+   ANNAHME; stirn_vorn/hinten = tiefste gemessene Stirn-/Pfeilertiefe dieses Endes, sonst Gegenseite als ANNAHME) und x['innen_foto'] (Beleg je Kamera/Zeile,
+   'waende' je Seite), Bild <aus>/durchfahrt_innen_<fid>.png.
 
 Aufruf: tools/py tools/durchfahrt_innen_fotos.py <objektordner> <oeffnungen_auto.json> --fotos_dir <fotos> [--aus <bildordner>] [--nur f00]
 rc: 0 = mindestens eine Durchfahrt gemessen, 3 = keine gemessen (ROT + Fotoauftrag im JSON), 1 = Absturz.
@@ -48,6 +53,15 @@ SCHRITT_PX = 16       # Raster der Referenzpixel (px bei BILD_B)
 TEX_MIN = 4.0         # Grauwert-Streuung des Referenzflecks (sonst textur-los, keine Tiefe)
 MAX_REF = 6           # Referenzkameras je Durchfahrt (gierig verschieden)
 MIN_FOTOS = GQ.MIN_FOTOS
+# Innenwaende (laibung_sweep, G5 09.12.2026): Herkunft B - Suchbereich nach aussen bis WAND_RUECK_MAX (Ruecksprung hinter einem Stirnpfeiler, Groessenordnung
+# Mauerdicke), nach innen WAND_VOR (Pfeiler vor der Stirnkante); WAND_Z0 ueber dem Boden (Pflaster/Sockelband), Zellen groeber als an der Decke (Wand meist
+# Putz mit wenig Textur), WAND_MIN_ZELLEN = halbe MIN_ZELLEN (eine Wand statt einer Decke je Seite).
+WAND_VOR = 0.4
+WAND_RUECK_MAX = 1.5
+WAND_Z0 = 0.3
+WAND_ZELLE = 0.2
+WAND_MIN_ZELLEN = MIN_ZELLEN // 2
+WAND_SPANNE_M = 1.0   # Ruecksprung ueber mindestens 1 m Torwegtiefe (5 Zellen); kuerzer = Nische/Fehlgriff, kein Wandverlauf
 
 
 def _wpunkt(o, d, n, u, w, z):
@@ -164,6 +178,195 @@ def decke_sweep(fotos, o, d, n, x, w_wand, dicke, namen=None):
     return dict(u=us, w=ws, z=zs, zstern=np.nan_to_num(zstern, nan=zs[0]), sicher=tr >= 2, treffer=tr, kam_ncc=kam_ncc, roh=np.concatenate(roh) if roh else np.zeros((0, 7)), referenzen=[namen[j] for j in ref] if namen else ref)
 
 
+def laibung_sweep(fotos, o, d, n, x, w_wand, dicke, seite, namen=None):
+    """SENKRECHTER Ebenen-Sweep einer Innenwand des Torwegs (G5, 09.12.2026, Finder-Flecken #6/#35/#36/#38/#47 Lauf kurz_20261209_213122: Innenwaende
+    'fehlt_kante' - Foto 113456 zeigt hinter dem Stirnbogen-Pfeiler eine ZURUECKGESETZTE verputzte Wand, Modell zog die Stirnkante als Wand durch
+    (ANNAHME 'Innenwaende = Stirnkante'). Gleiches Verfahren wie decke_sweep, nur die Ebene steht senkrecht parallel zur Torachse:
+    seite -1 = links (u < Mitte), +1 = rechts. Ebene u = Stirnkante + seite * delta, delta (nach aussen positiv) von -WAND_VOR bis +WAND_RUECK_MAX.
+    Zellen (w Tiefe ab o, z Hoehe) WAND_ZELLE; z von unten + WAND_Z0 bis Kaempfer (darueber Bogen/Decke). Referenzstrahl muss zur Wand dieser Seite laufen.
+    -> dict(w, z, dstern (nw x nz), sicher, treffer, kam_ncc, referenzen)."""
+    hb = x["breite"] / 2; uc = x["u"]; us_ = uc + seite * hb; unten = float(x.get("unten", 0.0) or 0.0)
+    dl = np.arange(-WAND_VOR, WAND_RUECK_MAX + 1e-9, DZ_M)
+    ws = np.arange(w_wand + WAND_ZELLE / 2, dicke, WAND_ZELLE); zc_ = np.arange(unten + WAND_Z0 + WAND_ZELLE / 2, x["kaempfer"], WAND_ZELLE)
+    z_lo, z_hi = unten + WAND_Z0, float(x["kaempfer"]); nf = len(fotos)
+    KM = [ND.kamera_matrix(K, s) for K, g, s in fotos]; Cs = np.array([k[5] for k in KM])
+    ref = [0]
+    while len(ref) < min(MAX_REF, nf):
+        dmin = np.min(np.linalg.norm(Cs[:, None, :] - Cs[None, ref, :], axis=2), axis=1); dmin[ref] = -1; ref.append(int(dmin.argmax()))
+    off = np.array([(a, b) for a in (-4, -2, 0, 2, 4) for b in (-4, -2, 0, 2, 4)], float)
+    hits = [[[] for _ in zc_] for _ in ws]; kam_n = [[] for _ in range(nf)]
+    for j in ref:
+        K, g, s = fotos[j]; R, t, f, cx, cy, C = KM[j]; H, W = g.shape; uC = float((C[:2] - o) @ d)
+        yy, xx = np.mgrid[8:H - 8:SCHRITT_PX, 8:W - 8:SCHRITT_PX]; px0 = xx.ravel().astype(float); py0 = yy.ravel().astype(float)
+        pref = cv2.remap(g, (px0[:, None] + off[None, :, 0]).astype(np.float32), (py0[:, None] + off[None, :, 1]).astype(np.float32), cv2.INTER_LINEAR)
+        tex = pref.std(axis=1) >= TEX_MIN; px0, py0, pref = px0[tex], py0[tex], pref[tex]
+        qx = px0[:, None] + off[None, :, 0]; qy = py0[:, None] + off[None, :, 1]
+        rays = np.stack([(qx - cx) / f, (qy - cy) / f, np.ones_like(qx)], axis=-1) @ R
+        mid = rays[:, 12, :]; rd = mid[:, :2] @ d
+        um = us_ + seite * 0.5 * (dl[0] + dl[-1]) - uc
+        with np.errstate(divide="ignore", invalid="ignore"): lm = (uc + um - uC) / rd
+        Pm = C[None, :] + lm[:, None] * mid; wm = -((Pm[:, :2] - o) @ n)
+        keep = (seite * rd > 0.05) & (lm > 0) & (wm > w_wand - 0.5) & (wm < dicke + 0.5) & (Pm[:, 2] > z_lo - 0.5) & (Pm[:, 2] < z_hi + 0.5)
+        if keep.sum() < 20: continue
+        rays, pref, mid = rays[keep], pref[keep], mid[keep]; npx = len(pref); rdk = rays[..., :2] @ d
+        rz = pref - pref.mean(axis=1, keepdims=True); rz /= np.sqrt((rz ** 2).sum(axis=1, keepdims=True)) + 1e-6
+        kost = np.full((len(dl), npx), np.nan, np.float32); NCj = np.full((len(dl), nf, npx), np.nan, np.float32)
+        for i_d, dd in enumerate(dl):
+            with np.errstate(divide="ignore", invalid="ignore"): lam = (us_ + seite * dd - uC) / rdk
+            P = C[None, None, :] + lam[..., None] * rays; Pc = P[:, 12, :]
+            ww = -((Pc[:, :2] - o) @ n)
+            inn = (lam[:, 12] > 0) & (ww > w_wand) & (ww < dicke) & (Pc[:, 2] > z_lo) & (Pc[:, 2] < z_hi) & _offen(C, Pc, o, d, n, x, w_wand)
+            su_ = np.zeros(npx); cn_ = np.zeros(npx)
+            for k in range(nf):
+                if k == j: continue
+                Kk, gk, sk = fotos[k]; px, py, zc = _projektion(Kk, sk, P.reshape(-1, 3)); Hk, Wk = gk.shape
+                ok = ((zc > 0.3) & (px >= 1) & (px < Wk - 2) & (py >= 1) & (py < Hk - 2)).reshape(npx, 25).all(axis=1) & inn & _offen(KM[k][5], Pc, o, d, n, x, w_wand)
+                if not ok.any(): continue
+                v = cv2.remap(gk, px.astype(np.float32).reshape(npx, 25), py.astype(np.float32).reshape(npx, 25), cv2.INTER_LINEAR)
+                vz = v - v.mean(axis=1, keepdims=True); vz /= np.sqrt((vz ** 2).sum(axis=1, keepdims=True)) + 1e-6
+                c_ = (vz * rz).sum(axis=1); su_ += np.where(ok, 1.0 - c_, 0.0); cn_ += ok; NCj[i_d, k] = np.where(ok, c_, np.nan)
+            kost[i_d] = np.where(cn_ >= MIN_FOTOS - 1, su_ / np.maximum(cn_, 1), np.nan)
+        gueltig = np.isfinite(kost).sum(axis=0) >= max(5, len(dl) // 3)
+        km = np.where(np.isfinite(kost), kost, np.inf); i_ = km.argmin(axis=0); kmin = km[i_, np.arange(npx)]
+        with np.errstate(all="ignore"): med = np.nanmedian(np.where(np.isfinite(kost), kost, np.nan), axis=0)
+        rand = (i_ == 0) | (i_ == len(dl) - 1)
+        sich = gueltig & np.isfinite(kmin) & (kmin < SICHER * med) & ~rand
+        dst = dl[i_]
+        with np.errstate(divide="ignore", invalid="ignore"): lam = (us_ + seite * dst - uC) / (mid[:, :2] @ d)
+        Pd = C[None, :] + lam[:, None] * mid
+        iw = np.round((-((Pd[:, :2] - o) @ n) - ws[0]) / WAND_ZELLE).astype(int); iz = np.round((Pd[:, 2] - zc_[0]) / WAND_ZELLE).astype(int)
+        for q in np.flatnonzero(sich & (iw >= 0) & (iw < len(ws)) & (iz >= 0) & (iz < len(zc_))): hits[iw[q]][iz[q]].append(float(dst[q]))
+        nb = NCj[i_, :, np.arange(npx)]
+        for k in range(nf):
+            v_ = nb[sich, k]; v_ = v_[np.isfinite(v_)]
+            if len(v_): kam_n[k].extend(v_.tolist())
+    dstern = np.full((len(ws), len(zc_)), np.nan); tr = np.zeros((len(ws), len(zc_)), int)
+    for a in range(len(ws)):
+        for b in range(len(zc_)):
+            tr[a, b] = len(hits[a][b])
+            if tr[a, b] >= 2: dstern[a, b] = float(np.median(hits[a][b]))
+    return dict(w=ws, z=zc_, dstern=dstern, sicher=tr >= 2, treffer=tr, seite=seite,
+                kam_ncc=[None if len(v) < 20 else round(float(np.median(v)), 3) for v in kam_n], referenzen=[namen[j] for j in ref] if namen else ref)
+
+
+def laibung_urteil(S, dicke):
+    """Je Tiefenzeile w (sichere Zellen >= 2): Median delta -> 'buendig' (|delta| <= TOL_M), 'zurueck' (delta > TOL_M), 'vor' (< -TOL_M).
+    RUECKSPRUNG belegt, wenn >= 3 Zeilen 'zurueck' sind, ihre Zellen >= WAND_MIN_ZELLEN und zwischen erster und letzter 'zurueck'-Zeile >= 60 % der
+    gemessenen Zeilen 'zurueck' sind: wand = Median delta dieser Zellen, pfeiler_vorn = erste Zeile, pfeiler_hinten = dicke - letzte Zeile.
+    BUENDIG belegt, wenn >= 60 % der Zeilen 'buendig' sind. Sonst kein Urteil (ANNAHME bleibt, Grund im Beleg)."""
+    ds, ok = S["dstern"], S["sicher"]; zeilen = []
+    for i, w in enumerate(S["w"]):
+        v = ds[i][ok[i]]
+        if len(v) >= 2:
+            m = float(np.median(v)); zeilen.append((round(float(w), 2), int(len(v)), round(m, 2), "zurueck" if m > TOL_M else ("vor" if m < -TOL_M else "buendig")))
+    n_ok = int(ok.sum())
+    if n_ok < WAND_MIN_ZELLEN or len(zeilen) < 3: return dict(ok=False, grund=f"nur {n_ok} sichere Zellen / {len(zeilen)} Zeilen (< {WAND_MIN_ZELLEN} / 3)", zeilen=zeilen)
+    zr = [z for z in zeilen if z[3] == "zurueck"]
+    # Ruecksprung = die Wand liegt UEBERWIEGEND hinter der Stirnkante: >= die Haelfte aller gemessenen Zeilen, Spanne >= WAND_SPANNE_M. Ein kurzer Fehlgriff
+    # (Nullkontrolle Synthetik: 4 von 27 Zeilen an der Ecke Pfeiler/Wand) ist kein Ruecksprung; eine kurze Nische auch nicht (eigenes Bauteil).
+    if len(zr) >= 3 and len(zr) >= 0.5 * len(zeilen) and zr[-1][0] - zr[0][0] >= WAND_SPANNE_M:
+        w0, w1 = zr[0][0], zr[-1][0]; mitte = [z for z in zeilen if w0 <= z[0] <= w1]
+        zell = ok & (S["w"][:, None] >= w0 - 1e-6) & (S["w"][:, None] <= w1 + 1e-6) & (np.nan_to_num(ds, nan=-9) > TOL_M)
+        if len(zr) >= 0.6 * len(mitte) and int(zell.sum()) >= WAND_MIN_ZELLEN:
+            dv = ds[zell]; dw = float(np.median(dv)); iz = [i for i, z in enumerate(zeilen) if z[3] == "zurueck"]
+            # Pfeilertiefe nur, wenn die Wand VOR dem Ruecksprung gemessen ist: nicht-'zurueck'-Zeilen davor (Luecke zwischen zwei Zeilen <= WAND_SPANNE_M; der
+            # Wandteil direkt hinter dem Pfeiler ist aus den meisten Standorten verdeckt) mit >= WAND_MIN_ZELLEN / 2 Zellen - sonst beginnt die Sicht nur dort
+            # (f00 rechts am Schwabentor: erste Zeilen 6 m tief, 9 Zellen) und die Tiefe ist unbekannt. Wert = erste Ruecksprung-Zeile (OBERE Schranke,
+            # konservativ: Kasten beginnt nicht zu frueh), untere Schranke = letzte buendige Zeile (pfeiler_*_min).
+            def _pf(i0, nach):
+                j = i0 + nach; n_ = 0; w_ = zeilen[i0][0]; wl = None
+                while 0 <= j < len(zeilen) and zeilen[j][3] != "zurueck" and abs(zeilen[j][0] - w_) <= WAND_SPANNE_M + 1e-6:
+                    n_ += zeilen[j][1]; w_ = zeilen[j][0]; wl = zeilen[j][0] if wl is None else wl; j += nach
+                return wl if n_ >= WAND_MIN_ZELLEN / 2 else None
+            lv, lh = _pf(iz[0], -1), _pf(iz[-1], 1)
+            pv = round(max(w0 - WAND_ZELLE / 2, 0.0), 2) if lv is not None else None
+            ph = round(max(dicke - w1 - WAND_ZELLE / 2, 0.0), 2) if lh is not None else None
+            return dict(ok=True, art="ruecksprung", wand=round(dw, 3), wand_mad=round(float(np.median(np.abs(dv - dw))), 3), zellen=int(zell.sum()),
+                        pfeiler_vorn_min=None if lv is None else round(lv + WAND_ZELLE / 2, 2), pfeiler_hinten_min=None if lh is None else round(max(dicke - lh - WAND_ZELLE / 2, 0.0), 2),
+                        pfeiler_vorn=pv, pfeiler_hinten=ph, zeilen=zeilen)
+    nb = sum(1 for z in zeilen if z[3] == "buendig")
+    if nb >= 0.6 * len(zeilen): return dict(ok=True, art="buendig", wand=0.0, zeilen=zeilen)
+    return dict(ok=False, grund="weder Ruecksprung noch buendige Wand ueberwiegt", zeilen=zeilen)
+
+
+def waende_messen(fotos, namen, o, d, n, x, w_wand, dicke):
+    """Beide Innenwaende (laibung_sweep + laibung_urteil). Gemessene Wand als WELT-Linie (punkt an der Stirnebene, richtung = -n), damit die Gegenseite sie in
+    ihren eigenen u-Rahmen umrechnen kann (dieselbe physische Wand, zwei Fassadenrahmen)."""
+    hb = x["breite"] / 2; erg = {}
+    for name, s in (("links", -1), ("rechts", 1)):
+        S = laibung_sweep(fotos, o, d, n, x, w_wand, dicke, s, namen); U = laibung_urteil(S, dicke)
+        U.update(sichere_zellen=int(S["sicher"].sum()), referenzen=S["referenzen"])
+        if U.get("ok"):
+            p = o + (x["u"] + s * (hb + float(U["wand"]))) * d
+            U.update(punkt=[round(float(v), 3) for v in p], richtung=[round(float(v), 4) for v in -n],
+                     zellen=int(U.get("zellen") or U["sichere_zellen"]),
+                     gestalt_quelle=GQ.messung("durchfahrt_innen_fotos", namen, art_innen="laibung_" + U["art"], seite=name, wand=U["wand"]))
+        erg[name] = U
+    return erg
+
+
+def _wand_kandidaten(Bs, o, d, x, dicke):
+    """Gemessene Innenwaende aller Messungen (eigene + Gegenseite) im u-Rahmen (o, d) dieser Fassade, in halber Torwegtiefe -> {links: [...], rechts: [...]}."""
+    k = {"links": [], "rechts": []}
+    for herkunft, B_ in Bs:
+        for nm, U in ((B_ or {}).get("waende") or {}).items():
+            if not (U or {}).get("ok") or "punkt" not in U: continue
+            q = np.array(U["punkt"], float) + np.array(U["richtung"], float) * dicke / 2; u = float((q - o) @ d)
+            k["links" if u < x["u"] else "rechts"].append(dict(u=u, zellen=int(U.get("zellen") or 0), art=U["art"], herkunft=f"{herkunft}:{nm}",
+                                                              pfeiler_vorn=U.get("pfeiler_vorn") if herkunft == "eigen" else U.get("pfeiler_hinten"),
+                                                              pfeiler_hinten=U.get("pfeiler_hinten") if herkunft == "eigen" else U.get("pfeiler_vorn"),
+                                                              gq=U.get("gestalt_quelle")))
+    return k
+
+
+def waende_eintragen(I, x, B, gegen_B, o, d, decke_vorn_gemessen, decke_hinten_gemessen):
+    """Innenwaende in x['innen'] (I) aus der Wand-Messung: je Seite die Messung mit den meisten Zellen; weitere Messungen derselben Wand muessen innerhalb
+    2 x TOL_M liegen, sonst Fotos uneinig -> Seite bleibt ANNAHME (Stirnkante). Quellen nicht mitteln. Ruecksprung -> Pfeiler-/Stirntiefe: groesste gemessene
+    Tiefe dieses Endes (Decke, Wand links/rechts; konservativ: Kasten beginnt erst hinter dem tiefsten Pfeiler). Nie schmaler als die Stirnkante."""
+    K = _wand_kandidaten((("eigen", B), ("gegen", gegen_B)), o, d, x, I["dicke"]); an = []; beleg = {}; sv_k, sh_k = [], []
+    for seite in ("links", "rechts"):
+        c = sorted(K[seite], key=lambda v: -v["zellen"])
+        if not c:
+            an.append(f"ANNAHME: Innenwand {seite} = Stirnkante (nicht gemessen)"); beleg[seite] = dict(ok=False, grund="keine Wand-Messung"); continue
+        best = c[0]; weit = [v for v in c[1:] if abs(v["u"] - best["u"]) > 2 * TOL_M]
+        if weit:
+            an.append(f"ANNAHME: Innenwand {seite} = Stirnkante - Fotos uneinig ({best['herkunft']} u {best['u']:+.2f} gegen "
+                      + ", ".join(f"{v['herkunft']} {v['u']:+.2f}" for v in weit) + ")")
+            beleg[seite] = dict(ok=False, grund="uneinig", kandidaten=[{k_: v[k_] for k_ in ("u", "zellen", "herkunft")} for v in c]); continue
+        alt = I["u_links"] if seite == "links" else I["u_rechts"]
+        neu = min(alt, best["u"]) if seite == "links" else max(alt, best["u"])
+        pv_ = [v["pfeiler_vorn"] for v in c if v["pfeiler_vorn"] is not None]; ph_ = [v["pfeiler_hinten"] for v in c if v["pfeiler_hinten"] is not None]
+        if abs(neu - alt) > 1e-6 and not (pv_ and ph_):
+            # Pfeiler BEIDER Enden dieser Wand muessen gemessen sein: der Kasten laeuft durch den ganzen Torweg, ein ungemessenes Ende uebernaehme die Pfeilertiefe
+            # der anderen Wand (Schwabentor 09.12.: West-Pfeiler Nord ~3 m tief, Ost-Pfeiler 0,75 -> neuer Finder-Fleck fehlt_kante S 0,82 an der Pfeilerecke).
+            fehlt_ = " und ".join(nm_ for nm_, l_ in (("vorn", pv_), ("hinten", ph_)) if not l_)
+            an.append(f"ANNAHME: Innenwand {seite} = Stirnkante - Ruecksprung {abs(best['u'] - alt):.2f} m gemessen ({best['herkunft']}, {best['zellen']} Zellen), "
+                      f"Pfeilertiefe {fehlt_} NICHT gemessen - nicht gebaut")
+            beleg[seite] = dict(ok=False, grund=f"Pfeilertiefe {fehlt_} nicht gemessen", ruecksprung_u=round(best["u"], 3), stirnkante=alt,
+                                kandidaten=[{k_: v[k_] for k_ in ("u", "zellen", "herkunft", "pfeiler_vorn", "pfeiler_hinten")} for v in c]); continue
+        I["u_" + seite] = round(neu, 3); beleg[seite] = dict(ok=True, u=round(neu, 3), stirnkante=alt, art=best["art"], kandidaten=[{k_: v[k_] for k_ in ("u", "zellen", "herkunft")} for v in c],
+                                                              gestalt_quelle=best["gq"])
+        if abs(neu - alt) > 1e-6:
+            for v in c:
+                if v["pfeiler_vorn"] is not None: sv_k.append((v["pfeiler_vorn"], f"Wand {seite} {v['herkunft']}"))
+                if v["pfeiler_hinten"] is not None: sh_k.append((v["pfeiler_hinten"], f"Wand {seite} {v['herkunft']}"))
+        an.append(f"Innenwand {seite}: u {neu:+.2f} (Stirnkante {alt:+.2f}, {best['art']}, {best['zellen']} Zellen, {best['herkunft']}) - Fotomessung laibung_sweep")
+        if abs(neu - alt) > 1e-6: an.append(f"ANNAHME: Innenwand {seite} reicht senkrecht bis zur Decke (gemessen nur bis zum Kaempfer)")
+    for k_, kand, gem, nm in (("stirn_vorn", sv_k, decke_vorn_gemessen, "vorn"), ("stirn_hinten", sh_k, decke_hinten_gemessen, "hinten")):
+        if not kand: continue
+        alle = kand + ([(I[k_], "Decke")] if gem else []); t, q = max(alle, key=lambda v: v[0])
+        I[k_] = round(float(t), 2); beleg[k_] = dict(wert=I[k_], quelle=q, kandidaten=[(round(float(a), 2), b) for a, b in alle])
+        I["annahmen"] = [a for a in I.get("annahmen", []) if not (a.startswith("ANNAHME: Stirntiefe") and nm in a) and not (nm == "vorn" and a.startswith("ANNAHME: Stirntiefe dieser Seite"))]
+        an.append(f"Stirntiefe {nm} {I[k_]:.2f} m aus {q} (Kandidaten {', '.join(f'{a:.2f} {b}' for a, b in alle)})")
+    I["annahmen"] = [a for a in I.get("annahmen", []) if not a.startswith("ANNAHME: Innenwaende = Stirnkante")] + an
+    I["waende"] = beleg
+    if any(not v.get("ok") for v in beleg.values() if isinstance(v, dict) and "ok" in v):
+        offen_ = "; ".join(f"Innenwand {s_}: {v['grund']}" for s_, v in beleg.items() if isinstance(v, dict) and v.get("ok") is False)
+        I["fotoauftrag_waende"] = GQ.fotoauftrag("Innenwand Tordurchfahrt", None, f"{offen_} - im Torweg bzw. vor der Stirn auf der GEGENUEBERLIEGENDEN Seite stehend, "
+                                                 "schraeg auf diese Innenwand und die Rueckseite ihres Stirnpfeilers (Pfeilerecke, Ruecksprung, Sockel sichtbar), je Ende 3-5 Fotos")
+    return I
+
+
 def form_urteil(S, x):
     """Zellen bogenhaft / ueber dem Bogen -> dict(ok, art 'flach'|'gewoelbe', decke, stirn_vorn, zeilen, grund)."""
     hb = x["breite"] / 2; a = S["u"] - x["u"]; zb = _bogen_z(x.get("form"), hb, x["kaempfer"], x["scheitel"], a)[:, None]
@@ -228,6 +431,7 @@ def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None, oe=None):
         for j in weg: prf[namen[j]]["ausgeschlossen"] = True
         fotos = [f for j, f in enumerate(fotos) if j not in weg]; namen = [m for j, m in enumerate(namen) if j not in weg]
     B["fotos"] = namen
+    if len(fotos) >= MIN_FOTOS: B["waende"] = waende_messen(fotos, namen, o, d, n, x, w_wand, dicke)
     if S is None or len(fotos) < MIN_FOTOS:
         B.update(ok=False, grund=f"nur {len(fotos)} passende Kameras hinein (von {len(nm_)}; < {MIN_FOTOS})", fotoauftrag=GQ.fotoauftrag("Innenform Tordurchfahrt", fid, wo)); return B
     U = form_urteil(S, x); B.update(U, sichere_zellen=int(S["sicher"].sum()), zellen=int(S["sicher"].size), referenzen=S["referenzen"])
@@ -256,6 +460,9 @@ def eintragen(x, B, gegen_B=None, oe=None, fid=None):
         an.append(f"ANNAHME: Stirntiefe dieser Seite = Gegenseite ({B.get('grund')}); Decke von der Gegenseite gemessen")
     x["innen"] = dict(decke=Q["decke"], u_links=round(x["u"] - hb, 3), u_rechts=round(x["u"] + hb, 3), stirn_vorn=sv, stirn_hinten=sh,
                       dicke=round(dicke, 3), gestalt_quelle=Q["gestalt_quelle"], annahmen=an)
+    F_ = (oe or {}).get(fid)
+    if isinstance(F_, dict) and "o" in F_ and "d" in F_ and (B.get("waende") or (gegen_B or {}).get("waende")):    # G5 09.12.: Innenwaende gemessen statt Stirnkante
+        waende_eintragen(x["innen"], x, B, gegen_B, np.array(F_["o"], float), np.array(F_["d"], float), bool(B.get("ok")), gf is not None)
     return True
 
 
@@ -270,7 +477,9 @@ def main(argv=None):
             if not (x.get("gebaut") and x.get("durchfahrt")): continue
             B = messen(a.objekt_dir, x, o, d, n, fid, a.fotos_dir, a.aus, kams, oe=OE); erg[(fid, i)] = (x, B)
             print(f"{fid}: {B['kameras_hinein']} Kameras hinein, {len(B['fotos'])} passend; {B.get('art') or 'KEINE Messung'} "
-                  + (f"Decke {B.get('decke')} ab Tiefe {B.get('stirn_vorn')}" if B.get("art") == "flach" else (B.get("grund") or "")))
+                  + (f"Decke {B.get('decke')} ab Tiefe {B.get('stirn_vorn')}" if B.get("art") == "flach" else (B.get("grund") or ""))
+                  + "; Waende " + ", ".join(f"{k_} " + (f"{U['art']} {U['wand']:+.2f} m (Pfeiler {U.get('pfeiler_vorn')}/{U.get('pfeiler_hinten')}, {U.get('zellen')} Zellen)"
+                                                         if U.get("ok") else f"KEINE ({U.get('grund')})") for k_, U in (B.get("waende") or {}).items()))
     for (fid, i), (x, B) in erg.items():
         gB = next((B2 for (f2, _), (x2, B2) in erg.items() if f2 == x.get("gegen")), None)
         n_ok += bool(eintragen(x, B, gB, oe=OE, fid=fid))

@@ -4657,6 +4657,42 @@
    "wert": 0.35,
    "beleg": "10.12. M1: erster Modelltreffer bis 0,35 m vor der Probe = frei - Eckpfeiler-Frontschicht bauteile.UMGANG_PFEILER_W 0,3 m + 5 cm Rand (die Probe liegt auf dem Rand des Prismas, das selbst gebaut sein kann)",
    "wirkung": "nur Kamerawahl des Erfindungs-Tors, keine Gestalt"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_VOR": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "ANNAHME 09.12. (G5): Pfeiler vor der Stirnkante bis 0,4 m; Synthetik Nullkontrolle buendig 0,0 gemessen, Suchrand = nicht gemessen",
+   "wirkung": "Suchbereich nach innen des senkrechten Wand-Sweeps"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_RUECK_MAX": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 09.12. (G5): Ruecksprung hinter Stirnpfeiler Groessenordnung Mauerdicke; Schwabentor gemessen 0,55-0,65, Wolke 0,4-0,5; Synthetik 0,3/0,5/0,8 gruen",
+   "wirkung": "Suchbereich nach aussen; Minimum am Rand = nicht gemessen"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_Z0": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 09.12. (G5): Pflaster/Sockelband unter 0,3 m nicht als Wand werten",
+   "wirkung": "untere Grenze der Wandzellen"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_ZELLE": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 09.12. (G5): Putzwand texturarm -> groeber als Decke (0,1); Schwabentor 200-400 sichere Zellen je Wand",
+   "wirkung": "Zellraster Tiefe x Hoehe der Wand"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_MIN_ZELLEN": {
+   "klasse": "B",
+   "wert": 20,
+   "beleg": "hergeleitet: MIN_ZELLEN // 2 (eine Wand statt Decke); Schwabentor f01 rechts 0 Zellen -> kein Urteil",
+   "wirkung": "Urteil erst ab 20 sicheren Zellen; Pfeilerbeleg ab 10"
+  },
+  "tools/durchfahrt_innen_fotos.py:WAND_SPANNE_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 09.12. (G5): Synthetik-Nullkontrolle ohne Ruecksprung zeigte 4 Fehlzeilen ueber 0,6 m an der Pfeilerecke -> Ruecksprung erst ueber >= 1 m und >= Haelfte der Zeilen",
+   "wirkung": "kuerzere Abweichung = Nische/Fehlgriff, kein Ruecksprung"
   }
  },
  "weitere": [
