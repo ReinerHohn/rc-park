@@ -3,7 +3,7 @@
 Verwandt: tools/ergebnis_wiederverwendung.py (Mechanismus), tools/vorziehen.py (Overlay-Namensraum unshare -rm, gleiche Technik).
 Je Durchgang ein eigener Namensraum: overlay ueber den Laufordner (lower = Lauf, upper = frischer Ordner unter --arbeit) -> die Stufe schreibt NIE in den
 fremden Lauf (Klasse 10 klassen-absicherung). Durchgaenge: 1 rechnen+ablegen, 2 gleiche Eingaben -> Treffer erwartet, 3 Schalter 0 -> frisch.
-Vergleich: Ausgaben 2 (uebernommen) gegen 3 (frisch) und 1 gegen 3 (Nullpaar), normalisiert (Zeitstempel JJJJ-MM-TT HH:MM:SS, Zeitfelder *_s/sekunden).
+Vergleich: Ausgaben 2 (uebernommen) gegen 3 (frisch) und 1 gegen 3 (Nullpaar), normalisiert (Zeitstempel JJJJ-MM-TT HH:MM:SS, Zeitfelder *_s/sekunden, Prozessnummer pid).
 Die Eingabe-Zaehlung der Stufe geht wie in der Kurzkette nach <aus>/eingabe_zaehlung.json (RCPARK_EINGABE_ZAEHLUNG).
 Aufruf (als Job, GPU-Stufe): tools/job_start.sh NAME LOG python3 -I tools/wiederverwendung_probe.py --lauf <kurz_...> --stufe <name> --aus <unterordner>
      --arbeit <ordner> -- <befehl der stufe wie im kurzkette.log>
@@ -13,7 +13,7 @@ import os, re, sys, json, time, shutil, hashlib, argparse, subprocess
 
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 _ZEIT = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
-_ZFELD = re.compile(r'"(sekunden|zeit|dauer\w*|\w+_s)": [0-9.]+')
+_ZFELD = re.compile(r'"(sekunden|zeit|pid|dauer\w*|\w+_s)": [0-9.]+')
 
 
 def abdruck(d):
