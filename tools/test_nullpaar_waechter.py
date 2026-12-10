@@ -175,6 +175,14 @@ def p_kette_regionen(KU):
     out.append(("gitter (Ursprung beider Laeufe verschoben)", [x["ampel"] for x in sorted(Ud, key=lambda x: x["mitte"])] == [x["ampel"] for x in sorted(U0, key=lambda x: x["mitte"])], ""))
     Ug = KU.regionen_urteil(J, copy.deepcopy(J), "vorlauf")
     out.append(("gleich (Vorlauf = Lauf)", not any(x["ampel"] in ("NEU", "BESSER") for x in Ug), str(sorted({x["ampel"] for x in Ug}))))
+    # gitter (Zerfall): dieselbe Kante zerfaellt je Gitterversatz anders in Teilregionen (gemessen 073400: 639 BESSER in 72 Nullpaaren) - gleiche Summe am Ort
+    Jz = dict(J, rot=[region(1.0, 1.0, 5.0, 30), region(2.2, 1.4, 5.3, 12), region(9, 2, 7, 30, ("main",)), region(-4, 8, 20, 12)],
+              unter_schwelle=[region(0.2, 0.3, 4.6, 8), region(3, -3, 2, 6)])
+    Jz2 = dict(J, rot=[region(-4, 8, 20, 12), region(9.3, 2.1, 7, 22, ("main",))], unter_schwelle=[region(1.4, 1.1, 5.1, 9.8), region(0.8, 0.6, 4.9, 9.6),
+              region(2.0, 1.5, 5.2, 9.9), region(0.3, 1.6, 5.4, 9.7), region(1.1, 0.2, 4.4, 9.6), region(3, -3, 2, 6), region(8.4, 1.8, 7.1, 8, ("main",))])
+    for a, b, t in ((J, Jz, "Vorlauf zerfallen"), (Jz, J, "Lauf zerfallen"), (Jz2, J, "Lauf unter Schwelle zerfallen"), (J, Jz2, "Vorlauf unter Schwelle zerfallen")):
+        Uz = KU.regionen_urteil(a, b, "vorlauf"); nb = [(x["ampel"], x["grund"][:60]) for x in Uz if x["ampel"] in ("NEU", "BESSER")]
+        out.append((f"gitter (Zerfall in Teilregionen, gleiche Ort-Summe): {t}", not nb, str(nb)))
     return out
 
 

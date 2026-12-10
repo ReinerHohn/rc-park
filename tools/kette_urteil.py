@@ -65,28 +65,51 @@ def _zeile_r(r, ampel, grund, quelle="lauf"):
                 referenzen=r.get("referenzen"), n_schlechter=r.get("n_schlechter"), n_besser=r.get("n_besser"), bild=r.get("bild"))
 
 
+def orte(G, nah=None):
+    """Regionen (Lauf und Vorlauf gemischt) -> Orte = Einzelverkettung ueber Mittelpunktabstand <= NAH_M. Reihenfolgeunabhaengig (Zusammenhangskomponenten)."""
+    nah = NAH_M if nah is None else nah; n = len(G); lab = list(range(n))
+
+    def wurzel(i):
+        while lab[i] != i: lab[i] = lab[lab[i]]; i = lab[i]
+        return i
+    for i in range(n):
+        for j in range(i + 1, n):
+            if G[i].get("mitte") and G[j].get("mitte") and _abst(G[i]["mitte"], G[j]["mitte"]) <= nah: lab[wurzel(i)] = wurzel(j)
+    O = {}
+    for i in range(n): O.setdefault(wurzel(i), []).append(G[i])
+    return list(O.values())
+
+
 def regionen_urteil(J, JV, stand_ref):
-    """J = bestenliste_tor.json des Laufs, JV = des Vorlaufs (oder None). -> Liste Zeilen (Lauf-Regionen ueber der Meldeschwelle + verschwundene Vorlauf-Regionen)."""
+    """J = bestenliste_tor.json des Laufs, JV = des Vorlaufs (oder None). -> Liste Zeilen, EINE je Ort mit roter Region (Lauf oder Vorlauf).
+    10.12.2026 M1b ORT-VEREINIGUNG: Regionen beider Laeufe (rot UND unter der Schwelle) werden gemeinsam zu Orten verkettet (Mitte <= NAH_M), je Ort Summe Lauf L
+    gegen Summe Vorlauf Lv. Vorher: Lauf = EINE Region, Vorlauf = Summe aller <= NAH_M - dieselbe Kante zerfaellt je Gitter anders in Teilregionen, das
+    Nullpaar (gleiche Masken, nur Gitterversatz, 073400, 72 Paare) bekam 639 BESSER und 12 NEU; jetzt 10/10 (Messung Doku foto-tore.md 10.12. M1b)."""
     out = []; RL = _regionen(J); RV = _regionen(JV) if JV else []
-    for r in [x for x in RL if x["_rot"]]:
-        nah = [v for v in RV if v.get("mitte") and r.get("mitte") and _abst(v["mitte"], r["mitte"]) <= NAH_M]
-        Lv = sum(float(v.get("laenge_m") or 0) for v in nah); L = float(r.get("laenge_m") or 0)
-        bez = f"Vorlauf {Lv:.1f} m -> {L:.1f} m (<= {NAH_M:g} m: {', '.join(v['kennung'] for v in nah)[:120]})" if nah else ""
-        if nah and Lv > 0 and L * WACHS_FAKTOR <= Lv:                          # Gewinn gegen den Vorlauf zuerst (TOR131: bleibt gegen main rot, schrumpft aber)
-            out.append(_zeile_r(r, "BESSER", f"geschrumpft x{L / Lv:.2f} (bleibt rot): {bez}")); continue
-        if stand_ref and stand_ref not in (r.get("referenzen") or []):
-            out.append(_zeile_r(r, "GEERBT", f"Bestand gleich schlecht (nicht schlechter als der Stand '{stand_ref}', nur gegen {', '.join(r.get('referenzen') or [])})"
-                                + (f"; {bez}" if bez else ""))); continue
-        if not nah:
-            out.append(_zeile_r(r, "NEU", "schlechter als der Stand, kein Vorlauf-Nachbar <= %g m" % NAH_M + ("" if JV else " (kein Vorlauf)"))); continue
-        if Lv > 0 and L >= WACHS_FAKTOR * Lv: out.append(_zeile_r(r, "NEU", f"gewachsen x{L / Lv:.2f}: {bez}"))
-        else: out.append(_zeile_r(r, "GEERBT", f"Vorlauf gleich ({bez})"))
-    for v in [x for x in RV if x["_rot"]]:
-        nah = [r for r in RL if r.get("mitte") and v.get("mitte") and _abst(v["mitte"], r["mitte"]) <= NAH_M]
-        if not nah: out.append(_zeile_r(v, "BESSER", f"Vorlauf-Region ({float(v.get('laenge_m') or 0):.1f} m) im Lauf verschwunden (keine Region <= {NAH_M:g} m)", "vorlauf"))
-        elif not any(r["_rot"] for r in nah):
-            out.append(_zeile_r(v, "BESSER", f"Vorlauf-Region {float(v.get('laenge_m') or 0):.1f} m -> unter der Meldeschwelle "
-                                f"({sum(float(r.get('laenge_m') or 0) for r in nah):.1f} m)", "vorlauf"))
+    lg = lambda x: float(x.get("laenge_m") or 0)
+    G = [dict(x, _seite="L") for x in RL] + [dict(x, _seite="V") for x in RV]
+    for o in sorted(orte(G), key=lambda o: -max(lg(x) for x in o)):
+        lauf = [x for x in o if x["_seite"] == "L"]; vor = [x for x in o if x["_seite"] == "V"]
+        rotL = sorted([x for x in lauf if x["_rot"]], key=lambda x: -lg(x)); rotV = sorted([x for x in vor if x["_rot"]], key=lambda x: -lg(x))
+        L = sum(lg(x) for x in lauf); Lv = sum(lg(x) for x in vor)
+        teile = f" (Ort {len(lauf)}/{len(vor)} Teilregionen Lauf/Vorlauf)" if len(lauf) > 1 or len(vor) > 1 else ""
+        bez = (f"Vorlauf {Lv:.1f} m -> {L:.1f} m (<= {NAH_M:g} m: {', '.join(v['kennung'] for v in vor)[:120]})" if vor else "") + teile
+        if rotL:
+            r = rotL[0]
+            if vor and Lv > 0 and L * WACHS_FAKTOR <= Lv:                        # Gewinn gegen den Vorlauf zuerst (TOR131: bleibt gegen main rot, schrumpft aber)
+                out.append(_zeile_r(r, "BESSER", f"geschrumpft x{L / Lv:.2f} (bleibt rot): {bez}")); continue
+            if stand_ref and all(stand_ref not in (x.get("referenzen") or []) for x in rotL):
+                out.append(_zeile_r(r, "GEERBT", f"Bestand gleich schlecht (nicht schlechter als der Stand '{stand_ref}', nur gegen {', '.join(r.get('referenzen') or [])})"
+                                    + (f"; {bez}" if bez else ""))); continue
+            if not vor:
+                out.append(_zeile_r(r, "NEU", "schlechter als der Stand, kein Vorlauf-Nachbar <= %g m" % NAH_M + ("" if JV else " (kein Vorlauf)") + teile)); continue
+            if Lv > 0 and L >= WACHS_FAKTOR * Lv: out.append(_zeile_r(r, "NEU", f"gewachsen x{L / Lv:.2f}: {bez}"))
+            else: out.append(_zeile_r(r, "GEERBT", f"Vorlauf gleich ({bez})"))
+        elif rotV:
+            v = rotV[0]
+            if not lauf: out.append(_zeile_r(v, "BESSER", f"Vorlauf-Region ({lg(v):.1f} m) im Lauf verschwunden (keine Region <= {NAH_M:g} m)", "vorlauf"))
+            elif L * WACHS_FAKTOR <= Lv:                                           # Hysterese: wirklich geschrumpft, nicht nur in Teile unter MELDE_M zerfallen
+                out.append(_zeile_r(v, "BESSER", f"Vorlauf-Region {lg(v):.1f} m -> unter der Meldeschwelle (Ort {Lv:.1f} m -> {L:.1f} m)", "vorlauf"))
     return out
 
 
