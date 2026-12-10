@@ -447,7 +447,8 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
     ZT = J.get("zonen_tor") or {}
     info["zonen_tor"] = dict(vorlauf=vg, grund=vg_grund, aktiv=ZT.get("aktiv"), zeile=ZT.get("zeile") or f"ZONEN-TOR AUS: {vg_grund} - globales Urteil",
                              rot_global=len(J.get("rot_global") or []) if ZT.get("aktiv") else None,
-                             geerbt=[e.get("text", e.get("kennung", "?"))[:300] for e in ZT.get("geerbt") or []])
+                             geerbt=[e.get("text", e.get("kennung", "?"))[:300] for e in ZT.get("geerbt") or []],
+                             warnung_ausserhalb=[e.get("text", e.get("kennung", "?"))[:300] for e in ZT.get("warnung_ausserhalb") or []])   # S03 (b): warnt, sperrt nicht
     if rc == 0: return [], info
     if rc == 5 and J.get("rot"):
         if ZT.get("aktiv"):
@@ -693,6 +694,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     if ZT_.get("aktiv") and ZT_.get("geerbt"):                                   # S03: geerbte Rote sperren nicht, werden aber nie verschwiegen
         geerbt_w.append(f"BESTENLISTE GEERBT (Zonen-Tor, sperrt nicht; {ZT_.get('zeile')}): " + "; ".join(ZT_["geerbt"])[:1200])
     elif ZT_ and not ZT_.get("aktiv"): geerbt_w.append(f"BESTENLISTE {ZT_.get('zeile')}")
+    if ZT_.get("aktiv") and ZT_.get("warnung_ausserhalb"):                       # S03 (b): ausserhalb der Zone schlechter, Geometrie gleich -> Verdeckung/Lineal
+        geerbt_w.append("BESTENLISTE WARNUNG AUSSERHALB DER ZONE (sperrt nicht, Verdeckung/Lineal pruefen): " + "; ".join(ZT_["warnung_ausserhalb"])[:1200])
     EF_rot, EF = (ctx.get("erfindung_fn") or erfindung_pruefung)(ctx)            # 09.12.2026 TOR132: ANNAHME-Geometrie braucht Fotobeleg
     rot += EF_rot
     FL = None

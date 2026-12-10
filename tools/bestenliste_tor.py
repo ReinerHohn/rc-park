@@ -290,7 +290,8 @@ def urteil(je_ref, befunde=None, melde_m=None, zeit=None):
 #  ZONE = Raumbereich, den der Diff im MODELL erreicht: Dreiecke, die nur in einem der beiden STL vorkommen (aus den Daten, keine Bauteilliste), + Randband RAND_M.
 #  (a) Region IN der Zone sperrt, wenn sie schlechter als der Vorlauf UND (am selben Ort) schlechter als eine Bestenliste-Referenz ist, und die Geometrie im
 #      Kasten gegen beide um mehr als GEO_TOL_M abweicht (S01 10.12.: 6 von 16 Regionen 'schlechter' bei 2-4 cm p90 Geometrieabstand = Lineal-Rauschen).
-#  (b) Region AUSSERHALB der Zone sperrt, wenn sie schlechter als der Vorlauf ist (Geometrie dort gleich -> Ursache Verdeckung/Lineal: laut, sperrt trotzdem).
+#  (b) Region AUSSERHALB der Zone, schlechter als der Vorlauf: WARNT nur ('warnung_ausserhalb', Log-Zeile, ERGEBNIS-Zeile, Kurzketten-Warnung), sperrt NICHT.
+#      Geometrie dort unveraendert -> Ursache Verdeckung/Lineal, nicht dieser Diff (Folgeauftrag S03 10.12.: G1/G2 sperrten mit x-7.5 y9.3 z20 bei gleicher Geometrie).
 #  GEERBT = globales Rot ohne Gegenstueck gegen den Vorlauf: sperrt NICHT, steht aber vollstaendig in 'zonen_tor.geerbt' + Kurzketten-Warnung (nie verschwiegen).
 #  Guard: kein/unlesbarer Vorlauf-STL -> 'zone nicht bestimmbar' -> bisheriges globales Urteil (rc wie vorher). Ohne --vorlauf_gepaart (voller Lauf) aendert
 #  sich nichts (Nullbeweis tools/test_bestenliste_zonen.py). Rauschband: gleiches STL = gleiche Masken = 0 Regionen (Nullpaar per Konstruktion);
@@ -448,7 +449,7 @@ def zonen_urteil(E, regionen_gepaart, zone_fn, geo_fn, melde_m=None, tol=None):
     -> dict(rot, geerbt, nur_vorlauf, unter_tol, unter_schwelle_vorlauf). rot = sperrende Eintraege (Felder wie urteil()['rot'] + zone/grund)."""
     AT = _AT(); melde_m = MELDE_M if melde_m is None else melde_m; tol = _zkonst()[0] if tol is None else tol
     G = [g for g in regionen_gepaart if g.get("urteil") == "schlechter"]
-    rot, nur_vor, unter_tol, unter_v, getroffen = [], [], [], [], set()
+    rot, nur_vor, unter_tol, unter_v, warn_b, getroffen = [], [], [], [], [], set()
     glob = list(E.get("rot") or []) + list(E.get("gedeckt") or [])
 
     def eintrag(g, zone, grund, **x):
@@ -460,7 +461,7 @@ def zonen_urteil(E, regionen_gepaart, zone_fn, geo_fn, melde_m=None, tol=None):
         if g["laenge_m"] < melde_m: unter_v.append(eintrag(g, None, f"unter Meldeschwelle {melde_m} m")); continue
         z = bool(zone_fn(g["kasten"]))
         if not z:
-            rot.append(eintrag(g, False, "(b) AUSSERHALB der Zone schlechter als der Vorlauf (Geometrie dort unveraendert: Verdeckung/Lineal pruefen)")); continue
+            warn_b.append(eintrag(g, False, "(b) AUSSERHALB der Zone schlechter als der Vorlauf (Geometrie dort unveraendert: Verdeckung/Lineal pruefen) - warnt, sperrt nicht")); continue
         gv = geo_fn(g["kasten"], "vorlauf_gepaart")
         if gv <= tol: unter_tol.append(eintrag(g, True, f"Geometrie im Kasten nur {gv:.3f} m vom Vorlauf (<= TOL_M {tol} m) - Lineal-Rauschen, sperrt nicht", geo_vorlauf_m=round(gv, 3))); continue
         ref_tr = [h for h in glob if _ueberlappt(h["kasten"], g["kasten"], AT.BUENDEL_M)]
@@ -485,7 +486,7 @@ def zonen_urteil(E, regionen_gepaart, zone_fn, geo_fn, melde_m=None, tol=None):
         x["grund_geerbt"] = ("gegen den gepaarten Vorlauf nicht schlechter (Fehler stammt nicht aus diesem Diff)" if h["kennung"] not in getroffen
                              else "am Ort schlechter als der Vorlauf, aber Geometrie <= TOL_M bzw. nur Lineal-Rauschen")
         geerbt.append(x)
-    return dict(rot=rot, geerbt=geerbt, nur_vorlauf=nur_vor, unter_tol=unter_tol, unter_schwelle_vorlauf=unter_v)
+    return dict(rot=rot, geerbt=geerbt, nur_vorlauf=nur_vor, unter_tol=unter_tol, unter_schwelle_vorlauf=unter_v, warnung_ausserhalb=warn_b)
 
 
 # ---------------------------------------------------------------- Pruefen
@@ -602,10 +603,12 @@ def pruefen(a):
     if Z is not None and Z["aktiv"] and ZG.get("rendern"):                                  # S03: Bild je sperrender Zonen-Region (FOTO | VORLAUF | NEU)
         for i, e in enumerate(Z["rot"][:a.bilder]):
             e["bild"] = bild_fuer(e["_g"], RM[-1], os.path.join(a.aus, "bilder", f"z{i + 1:02d}.jpg")); e["text"] += f" -> {e['bild']}"
+        for i, e in enumerate((Z.get("warnung_ausserhalb") or [])[:a.bilder]):           # (b) warnt nur, Bild trotzdem (Verdeckung/Lineal am Foto pruefen)
+            e["bild"] = bild_fuer(e["_g"], RM[-1], os.path.join(a.aus, "bilder", f"w{i + 1:02d}.jpg")); e["text"] += f" -> {e['bild']}"
     if Z is not None:
         bk = {e["kennung"]: e.get("bild") for e in E["rot"]}
         for e in Z.get("geerbt") or []: e["bild"] = bk.get(e["kennung"])
-        for k_ in ("rot", "nur_vorlauf", "unter_tol", "unter_schwelle_vorlauf"):
+        for k_ in ("rot", "nur_vorlauf", "unter_tol", "unter_schwelle_vorlauf", "warnung_ausserhalb"):
             for e in Z.get(k_) or []: e.pop("_g", None)
     for e in E["rot"]: e["text"] += f" -> {e.get('bild')}"
     for e in E["rot"] + E["gedeckt"] + E["unter_schwelle"]: e.pop("_kopf", None)
@@ -628,11 +631,13 @@ def pruefen(a):
     if Z is not None and Z["aktiv"]:
         for e in Z["rot"]: print(f"BESTENLISTE RUECKSCHRITT (Zonen-Tor) {e['text']}", flush=True)
         for e in Z["geerbt"]: print(f"BESTENLISTE GEERBT (sperrt nicht, Zonen-Tor) {e['text']}", flush=True)
+        for e in Z.get("warnung_ausserhalb") or []: print(f"BESTENLISTE WARNUNG AUSSERHALB (sperrt nicht, Zonen-Tor) {e['text']}", flush=True)
     else:
         for e in E["rot"]: print(f"BESTENLISTE RUECKSCHRITT {e['text']}", flush=True)
     for e in E["gedeckt"]: print(f"BESTENLISTE GEDECKT ({e['befund']}) {e['text']}", flush=True)
     if ungepaart: print(f"WARNUNG LINEAL UNGEPAART: {len(ungepaart)} Fotos mit verschiedenem kam_px Referenz/neu - dort nicht gepaart", flush=True)
-    n_rot = (f"{len(Z['rot'])} ROT (Zonen-Tor; global {len(E['rot'])}, {len(Z.get('geerbt') or [])} geerbt)"   # Zeile = sperrendes Urteil wie rc/JSON
+    n_rot = (f"{len(Z['rot'])} ROT (Zonen-Tor; global {len(E['rot'])}, {len(Z.get('geerbt') or [])} geerbt, "   # Zeile = sperrendes Urteil wie rc/JSON
+             f"{len(Z.get('warnung_ausserhalb') or [])} Warnung ausserhalb)"
              if Z is not None and Z["aktiv"] else f"{len(E['rot'])} ROT")
     print(f"ERGEBNIS bestenliste_tor: {n_rot}, {len(E['gedeckt'])} gedeckt, {len(E['unter_schwelle'])} unter Meldeschwelle {erg['melde_m']} m, "
           f"{len(E['ausgenommen'])} ausgenommen; Referenzen {[r['name'] for r in refs]}; Cache neu {N.treffer}/{N.treffer + N.neu}, Referenzen "
@@ -680,7 +685,7 @@ def zonen_auswerten(ZG, E, regionen_gepaart, neu, obj, refs, melde_m=None):
     return dict(basis, **U, aktiv=True, zone=zone,
                 zeile=(f"{len(U['rot'])} ROT (Zone {Zo.get('art')}: {Zo['geaendert_neu']}/{Zo['geaendert_vor']} "
                        f"{'Zellen' if Zo.get('art') == 'raster' else 'Dreiecke'} neu/Vorlauf geaendert),{len(U['geerbt'])} geerbt (sperren nicht), "
-                       f"{len(U['nur_vorlauf'])} nur gegen Vorlauf, {len(U['unter_tol'])} unter TOL_M, {len(U['unter_schwelle_vorlauf'])} unter Meldeschwelle; global waeren {len(E['rot'])} ROT"))
+                       f"{len(U['warnung_ausserhalb'])} Warnung ausserhalb (sperrt nicht), {len(U['nur_vorlauf'])} nur gegen Vorlauf, {len(U['unter_tol'])} unter TOL_M, {len(U['unter_schwelle_vorlauf'])} unter Meldeschwelle; global waeren {len(E['rot'])} ROT"))
 
 
 # ---------------------------------------------------------------- Pflege der Liste
