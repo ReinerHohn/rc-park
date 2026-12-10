@@ -130,5 +130,8 @@
  "int-integration-1209p": "verworfen 10.12.2026: Integrationszweig vom 09.12. (Merge von a22bbc90, dessen Inhalt in main/1210a-b aufgegangen oder durch die Integrationen 1210a/b ersetzt); Stand durch int-integration-1210b ueberholt",
  "worktree-agent-a8679334edbc0ec71": "zurueckgestellt 10.12.2026: G2 Laterne (Gleichstand Synthese-Raster, 457a2ab92), noch nicht abgenommen; kommt in die naechste Sammel-Kurzkette nach int1210d (Laterne-Bauteil, Bild neben Bestand pruefen)",
  "int-integration-1209s": "verworfen 10.12.2026: Integrationszweig vom 09.12., ersetzt durch int-integration-1210a bis 1210f (Inhalt dort oder in main)",
- "worktree-agent-a57bfa6d69c07e96a": "zurueckgestellt 10.12.2026: West-f03 Anzug-Fix (a57bfa6d), in Pruefung in Kurzkette int1210g (mit G2 Laterne); Entscheidung nach Bestenliste je Wand"
+ "worktree-agent-a57bfa6d69c07e96a": "zurueckgestellt 10.12.2026: West-f03 Anzug-Fix (a57bfa6d), in Pruefung in Kurzkette int1210g (mit G2 Laterne); Entscheidung nach Bestenliste je Wand",
+ "int-integration-1210a": "verworfen 10.12.2026: ersetzt durch int-integration-1210c bis 1210g (G3, G5, Ecken dort geprueft)",
+ "worktree-agent-a582bd9a1cafcce6c": "zurueckgestellt 10.12.2026: G5 Ortsteil-Zonen (f532c6813), in Kurzketten int1210c-g geprueft ohne eigenen Rueckschritt (neu schlechter 0); Merge nach main erst bei Abnahme der Integration (Bestenliste je Wand, ohne Messrauschen S2)",
+ "worktree-agent-af7375a187eb542eb": "zurueckgestellt 10.12.2026: G3 Uhr Mitte aus mehreren Fotos (365519ced), in Kurzketten int1210c-g geprueft ohne eigenen Rueckschritt; Merge nach main erst bei Abnahme der Integration; Zeigergroesse offen"
 }
