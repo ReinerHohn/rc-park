@@ -97,7 +97,14 @@ def bilanz(d, vor_elemente=None):
                 je_seite=je_seite, ungeprueft=sum(1 for b in d.get("befunde", []) if b.get("art") == "ungeprueft"),
                 fotos_gemessen=d.get("fotos_gemessen"), konstanten=d.get("konstanten") or {}, finder_version=finder_version(d),
                 rest_je_foto={k: v.get("rest_m") for k, v in rj.items()} or None, kam_hash={k: v.get("kam_hash") for k, v in rj.items()} or None,
-                rest_kappe_m=d.get("rest_kappe_m"), element_schwere=element_schwere(d)[0])
+                rest_kappe_m=d.get("rest_kappe_m"), element_schwere=element_schwere(d)[0], kantenbeleg=kantenbeleg(d))
+
+
+def kantenbeleg(d):
+    """M1d 10.12.2026: Kennung der per Kantenbeleg (kamera_kanten_guete, haengt am STL des Laufs) zugelassenen Finder-Kameras. Gleicher Code, anderer
+    Kantenbeleg-Satz = anderes Messgeraet fuer die UNGEPAARTE Schwere-Summe. Alte Finder-Dateien ohne Feld = keine solche Kamera (vor M1d)."""
+    k = sorted(d.get("kantenbeleg_kameras") or [])
+    return dict(n=len(k), sha=hashlib.sha1(json.dumps(k).encode()).hexdigest()[:12])
 
 
 def rauschband(pfad=None, version=None):
@@ -177,6 +184,14 @@ def urteil(b0, b1, satz=None, band=None):
     s0, s1 = b0.get("summe_bewertet", b0["summe_schwere"]), b1.get("summe_bewertet", b1["summe_schwere"])
     us = _stufe(s1 - s0, bs)
     t = f"Schwere bewertet {s0:.2f} -> {s1:.2f} ({s1 - s0:+.2f}, Band +-{bs:.2f}: {us}), Flecken {b0['n_flecken']} -> {b1['n_flecken']}"
+    k0, k1 = b0.get("kantenbeleg") or kantenbeleg({}), b1.get("kantenbeleg") or kantenbeleg({})
+    if k0["sha"] != k1["sha"]:                                                   # M1d: Kamerasatz per Kantenbeleg gewechselt -> Schwere (ungepaart) kein Urteil
+        us = None; t += (f" | KANTENBELEG-KAMERAS GEAENDERT ({k0['n']} -> {k1['n']}): Schwere-Summe ungepaart nicht vergleichbar (anderer Fotosatz), "
+                         f"nur Rest gepaart zaehlt")
+        r1_ = b1.get("rest_je_foto") or {}; s_eng = [k for k in (satz or []) if r1_.get(k) is not None]
+        if satz and len(s_eng) < len(satz):                                      # Kamerawahl (Nahsicht-Luecke) haengt an den Kantenbeleg-Kameras: Satzfotos fallen
+            t += f" | SATZ NUR AUF {len(s_eng)} GEMEINSAMEN FOTOS ({len(satz) - len(s_eng)} durch den Kantenbeleg-Wechsel nicht gewaehlt, keine Strafe)"
+            satz = s_eng                                                         # weg ohne Modellaenderung (M1d: 53 von 160) -> keine Kappen-Strafe
     g = gepaart(b0, b1, satz); ur = None
     if g:
         if g["bruch"]: return dict(urteil=None, ok=None, grund="bruch", gepaart=g,
@@ -188,6 +203,7 @@ def urteil(b0, b1, satz=None, band=None):
         if g["fehlt"]: t += f" | SATZFOTO FEHLT {len(g['fehlt'])}: {g['fehlt'][:5]} (Strafe {g['kappe']} m je Foto)"
     else: t += " | ohne gepaarten Restwert (alter Finder oder kein Satz)"
     st = [x for x in (us, ur) if x]
+    if not st: return dict(urteil=None, ok=None, grund="kantenbeleg", text="NICHT VERGLEICHBAR: " + t, schwere=us, rest=ur, gepaart=g)
     u = "schlechter" if "schlechter" in st else ("besser" if "besser" in st else "gleich")
     t = f"{u.upper()}: {t} [{hinweis}]"
     return dict(urteil=u, ok=(u != "schlechter"), text=("KONVERGENZ SCHLECHTER: " + t) if u == "schlechter" else t, grund="band", schwere=us, rest=ur, gepaart=g)

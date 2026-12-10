@@ -115,7 +115,7 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
         if not fp: ohne_foto.append(nr); continue
         R, _ = cv2.Rodrigues(np.array(k["rvec"], float)); C = -R.T @ np.array(k["t"], float)
         az = math.degrees(math.atan2(C[1], C[0])) % 360
-        L.append(dict(nr=nr, k=k, foto=fp[0], az=az, R=R, C=C))
+        L.append(dict(nr=nr, k=k, foto=fp[0], az=az, R=R, C=C, **({"beleg": "kanten"} if nr in gehoben else {})))     # M1d: Messgeraet-Kennung im Finder
     import eingabe_zaehlung as EZ
     au = os.path.join(od, "audit")
     EZ.lade(len(alle) - len(andere_klasse), len(L), "fotokanten_tor.kameras_waehlen", audit=au, was="Kameras",

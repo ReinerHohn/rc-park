@@ -4765,6 +4765,18 @@
    "wert": 1.5,
    "beleg": "wie S04-Trichter 'unabhaengige Standpunkte' (/media/oem/rcdaten/tmp/s04_brunnen/s04_c.py): Serienbilder/Videoframes vom selben Ort liegen < 1,5 m auseinander",
    "wirkung": "Rundlauf der Kamerawahl je Ort (ort_kameras)"
+  },
+  "tools/kamera_kanten_guete.py:VRAM_MB": {
+   "klasse": "A",
+   "wert": 1500,
+   "beleg": "Auftrag M1c/M1d 10.12.: max 1500 MiB VRAM neben der Kurzkette; = Eintrag tools/gpu_budget.txt (Test test_kette_kanten_guete C)",
+   "wirkung": "nur Laufzeit/GPU-Budget der Stufe kamera_kanten_guete, keine Klassifikation"
+  },
+  "tools/kamera_kanten_guete.py:PROZ_MB": {
+   "klasse": "C",
+   "wert": 500,
+   "beleg": "gemessen 10.12. WER174: Spitze 416 MiB je GPU-Prozess (3 Prozesse, nvidia-smi 0,5 s, Schwabentor 431k Dreiecke) + 20 % wie gpu_budget.txt",
+   "wirkung": "Prozesszahl = Buchung // PROZ_MB; < 1 -> CPU (geraet_args); nur Laufzeit, gleiches Ergebnis"
   }
  },
  "weitere": [
