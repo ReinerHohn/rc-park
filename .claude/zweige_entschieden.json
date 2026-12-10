@@ -161,5 +161,6 @@
  "worktree-agent-a5708c0cb7bbbfb9e": "10.12.: in main gemergt (6c48f89aa), Umgang-Eckpfosten P-A; merge-base --is-ancestor belegt",
  "int-integration-1210n": "10.12.: Integrationsstand abgeloest; einziger eigener Inhalt = Merge von worktree-agent-a5708c0cb7bbbfb9e (in main, 6c48f89aa); sonst aelterer Stand als main (git diff origin/main: Branch fuegt nur Altversionen hinzu); nichts zu mergen, Zweig bleibt gesichert",
  "m2zone-1210": "10.12.: in main (merge-base --is-ancestor belegt)",
- "b1-1210": "11.12.: in main gemergt (Konflikte kurzkette.py/Doku geloest, 9 Tests gruen: test_ergebnis_wiederverwendung, test_kurzkette_ableiten, test_kurzkette, test_kette_urteil, ...); erster echter Beleg steht mit der naechsten Kurzkette aus (STL-sha bleibt, Zeile wiederverwendung im Finder)"
+ "b1-1210": "11.12.: in main gemergt (Konflikte kurzkette.py/Doku geloest, 9 Tests gruen: test_ergebnis_wiederverwendung, test_kurzkette_ableiten, test_kurzkette, test_kette_urteil, ...); erster echter Beleg steht mit der naechsten Kurzkette aus (STL-sha bleibt, Zeile wiederverwendung im Finder)",
+ "worktree-agent-a765172fd63260ee4": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen"
 }
