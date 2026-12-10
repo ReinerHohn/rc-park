@@ -62,6 +62,11 @@ WAND_Z0 = 0.3
 WAND_ZELLE = 0.2
 WAND_MIN_ZELLEN = MIN_ZELLEN // 2
 WAND_SPANNE_M = 1.0   # Ruecksprung ueber mindestens 1 m Torwegtiefe (5 Zellen); kuerzer = Nische/Fehlgriff, kein Wandverlauf
+# Kamerawahl je Innenwand nach Sicht (M1 10.12.2026, kameras_sicht): Herkunft B wie erfindung_tor.FREI_MIN/MAX_KAM - Anteil der Wandproben im Bild und frei
+# durch die Stirnoeffnung (Trichter-Messung Pfeilerenden mit 0,5); Laufzeit des Sweeps waechst linear mit der Kamerazahl -> die MAX_KAM_WAND groessten Ansichten.
+SICHT_FREI_MIN = 0.5
+MAX_KAM_WAND = 16
+KAMERAWAHL_WAND = os.environ.get("RCPARK_DURCHFAHRT_WAHL", "sicht")   # 'hinein' = Stand vor M1 (Nullbeweis/Rueckfall)
 
 
 def _wpunkt(o, d, n, u, w, z):
@@ -76,6 +81,43 @@ def kameras_hinein(kams, o, d, n, x, dicke=12.0):
         u = float((C[:2] - o) @ d); w = float((C[:2] - o) @ n); bl = R[2]
         if abs(u - x["u"]) <= hb + RAND and -dicke < w < 12.0 and float(bl[:2] @ n) < -BLICK_MIN: out.append(nm)       # vor der Stirn oder im Torweg
     return out
+
+
+def wand_proben(o, d, n, x, w_wand, dicke, seite):
+    """Proben einer Innenwand (seite -1 links / +1 rechts): Ebenen an der Stirnkante und WAND_RUECK_MAX / 2 dahinter (Ruecksprung), Tiefe w_wand..dicke,
+    Hoehe unten + WAND_Z0 .. Kaempfer (wie laibung_sweep)."""
+    hb = x["breite"] / 2; unten = float(x.get("unten", 0.0) or 0.0); P = []
+    for dl in (0.0, WAND_RUECK_MAX / 2):
+        for w in np.linspace(w_wand + WAND_ZELLE, dicke - WAND_ZELLE, 8):
+            for z in np.linspace(unten + WAND_Z0 + WAND_ZELLE, float(x["kaempfer"]) - WAND_ZELLE, 4):
+                P.append(_wpunkt(o, d, n, np.array([x["u"] + seite * (hb + dl)]), np.array([w]), np.array([z]))[0])
+    return np.array(P)
+
+
+def kameras_sicht(kams, o, d, n, x, w_wand, dicke, seite, max_kam=None):
+    """KAMERAWAHL NACH SICHT AUF DIE INNENWAND (M1 10.12.2026, analog erfindung_tor.kameras_fuer_raum). kameras_hinein nimmt nur Kameras VOR der Oeffnung
+    (u innerhalb der lichten Breite) - eine Innenwand sieht man aber am besten SCHRAEG von der Gegenseite durch die Oeffnung (Trichter kurz_20261210_113528:
+    Pfeilerende Ost-Sued 166 frei sehende Kameras naeher als 25 m, davon 8 in kameras_hinein; West-Nord 42 -> 3). Hier: Kamera vor der Stirn (Strahl zur Probe
+    durch die Stirnoeffnung, _offen) oder im Torweg; Kameras hinter dem anderen Ende misst die Gegenseite (eigener Fassadenrahmen). Zaehlt, wenn
+    >= SICHT_FREI_MIN der Wandproben im Bild UND davon >= SICHT_FREI_MIN frei sind. Rang = Wurzel der Huellflaeche der freien Proben im
+    Bild (px; ein streifender Blick an der Wand entlang hat eine schmale Huelle - Kontaktbogen 10.12.: Rang nach Kasten nahm 6 Fernblicke der Gegenseite), die max_kam groessten.
+    -> (Namen, Zaehler dict(im_bild, frei, verdeckt, hinten))."""
+    max_kam = MAX_KAM_WAND if max_kam is None else max_kam
+    hb = x["breite"] / 2; P = wand_proben(o, d, n, x, w_wand, dicke, seite); kand = []; Z = dict(im_bild=0, frei=0, verdeckt=0, hinten=0)
+    for nm, (K, pf) in kams.items():
+        R, t, f, cx, cy, C = ND.kamera_matrix(K); W, H = ND.bildgroesse(K)
+        wc = -float((C[:2] - o) @ n); uc = float((C[:2] - o) @ d) - x["u"]
+        if wc > dicke or (wc >= w_wand and abs(uc) > hb): Z["hinten"] += 1; continue           # hinter dem Torweg / in der Mauer neben ihm
+        X = P @ R.T + t; zc = X[:, 2]; u = f * X[:, 0] / np.maximum(zc, 1e-6) + cx; v = f * X[:, 1] / np.maximum(zc, 1e-6) + cy
+        im = (zc > 0.5) & (u >= 0) & (u < W) & (v >= 0) & (v < H)
+        if im.mean() < SICHT_FREI_MIN: continue
+        Z["im_bild"] += 1
+        fr = _offen(C, P[im], o, d, n, x, w_wand)
+        if fr.mean() < SICHT_FREI_MIN: Z["verdeckt"] += 1; continue
+        Z["frei"] += 1; q = np.stack([u[im][fr], v[im][fr]], 1).astype(np.float32)
+        kand.append((float(cv2.contourArea(cv2.convexHull(q))) ** 0.5 if len(q) >= 3 else 0.0, nm))   # Huellflaeche: streifende Blicke (schmale Huelle) hinten
+    kand.sort(key=lambda q: (-q[0], q[1]))
+    return [nm for _, nm in kand[:max_kam]], Z
 
 
 def _projektion(K, s, P):
@@ -289,18 +331,28 @@ def laibung_urteil(S, dicke):
     return dict(ok=False, grund="weder Ruecksprung noch buendige Wand ueberwiegt", zeilen=zeilen)
 
 
-def waende_messen(fotos, namen, o, d, n, x, w_wand, dicke):
+def waende_messen(fotos, namen, o, d, n, x, w_wand, dicke, je_seite=None):
     """Beide Innenwaende (laibung_sweep + laibung_urteil). Gemessene Wand als WELT-Linie (punkt an der Stirnebene, richtung = -n), damit die Gegenseite sie in
-    ihren eigenen u-Rahmen umrechnen kann (dieselbe physische Wand, zwei Fassadenrahmen)."""
+    ihren eigenen u-Rahmen umrechnen kann (dieselbe physische Wand, zwei Fassadenrahmen).
+    je_seite (M1 10.12.2026) = {links|rechts: (fotos, namen)} - eigene Kamerawahl je Wand (kameras_sicht); Kameras, deren Fleck an d* nicht zu den anderen
+    passt (kam_ncc < KAMERA_NCC_MIN), fallen in einer zweiten Runde heraus (wie die Decke). Ohne je_seite: alle Seiten mit fotos/namen (bisheriges Verhalten)."""
     hb = x["breite"] / 2; erg = {}
     for name, s in (("links", -1), ("rechts", 1)):
-        S = laibung_sweep(fotos, o, d, n, x, w_wand, dicke, s, namen); U = laibung_urteil(S, dicke)
+        fs, ns = (je_seite or {}).get(name) or (fotos, namen); weg_n = []
+        S = laibung_sweep(fs, o, d, n, x, w_wand, dicke, s, ns)
+        if je_seite and name in je_seite:
+            weg = [j for j, c in enumerate(S["kam_ncc"]) if c is not None and c < KAMERA_NCC_MIN]
+            if weg and len(fs) - len(weg) >= MIN_FOTOS:
+                weg_n = [ns[j] for j in weg]; fs = [f for j, f in enumerate(fs) if j not in weg]; ns = [m for j, m in enumerate(ns) if j not in weg]
+                S = laibung_sweep(fs, o, d, n, x, w_wand, dicke, s, ns)
+        U = laibung_urteil(S, dicke)
         U.update(sichere_zellen=int(S["sicher"].sum()), referenzen=S["referenzen"])
+        if je_seite and name in je_seite: U.update(fotos=list(ns), ncc_ausgeschlossen=weg_n)
         if U.get("ok"):
             p = o + (x["u"] + s * (hb + float(U["wand"]))) * d
             U.update(punkt=[round(float(v), 3) for v in p], richtung=[round(float(v), 4) for v in -n],
                      zellen=int(U.get("zellen") or U["sichere_zellen"]),
-                     gestalt_quelle=GQ.messung("durchfahrt_innen_fotos", namen, art_innen="laibung_" + U["art"], seite=name, wand=U["wand"]))
+                     gestalt_quelle=GQ.messung("durchfahrt_innen_fotos", ns, art_innen="laibung_" + U["art"], seite=name, wand=U["wand"]))
         erg[name] = U
     return erg
 
@@ -431,7 +483,18 @@ def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None, oe=None):
         for j in weg: prf[namen[j]]["ausgeschlossen"] = True
         fotos = [f for j, f in enumerate(fotos) if j not in weg]; namen = [m for j, m in enumerate(namen) if j not in weg]
     B["fotos"] = namen
-    if len(fotos) >= MIN_FOTOS: B["waende"] = waende_messen(fotos, namen, o, d, n, x, w_wand, dicke)
+    if KAMERAWAHL_WAND == "sicht":                                               # M1 10.12.: je Innenwand die Kameras mit freier Sicht (+ passende hinein)
+        je = {}; B["kameras_sicht"] = {}
+        for nm_s, s_ in (("links", -1), ("rechts", 1)):
+            sicht, Zs = kameras_sicht(kams, o, d, n, x, w_wand, dicke, s_)
+            fs, ns = list(fotos), list(namen)
+            for nm in sicht:
+                if nm in ns: continue
+                K, pf = kams[nm]; g, sk = foto_grau(K, pf)
+                if g is not None: fs.append((K, g, sk)); ns.append(nm)
+            je[nm_s] = (fs, ns); B["kameras_sicht"][nm_s] = dict(Zs, gewaehlt=sicht, mit_hinein=len(ns))
+        if any(len(v[0]) >= MIN_FOTOS for v in je.values()): B["waende"] = waende_messen(fotos, namen, o, d, n, x, w_wand, dicke, je_seite=je)
+    elif len(fotos) >= MIN_FOTOS: B["waende"] = waende_messen(fotos, namen, o, d, n, x, w_wand, dicke)
     if S is None or len(fotos) < MIN_FOTOS:
         B.update(ok=False, grund=f"nur {len(fotos)} passende Kameras hinein (von {len(nm_)}; < {MIN_FOTOS})", fotoauftrag=GQ.fotoauftrag("Innenform Tordurchfahrt", fid, wo)); return B
     U = form_urteil(S, x); B.update(U, sichere_zellen=int(S["sicher"].sum()), zellen=int(S["sicher"].size), referenzen=S["referenzen"])

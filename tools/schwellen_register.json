@@ -4693,6 +4693,42 @@
    "wert": 1.0,
    "beleg": "ANNAHME 09.12. (G5): Synthetik-Nullkontrolle ohne Ruecksprung zeigte 4 Fehlzeilen ueber 0,6 m an der Pfeilerecke -> Ruecksprung erst ueber >= 1 m und >= Haelfte der Zeilen",
    "wirkung": "kuerzere Abweichung = Nische/Fehlgriff, kein Ruecksprung"
+  },
+  "tools/kamera_kanten_guete.py:TAU_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "ANNAHME 10.12. (M1): Kappung der Fasenentfernung 1 % der langen Bildseite (~10 px bei 960) - Kanten weiter weg zaehlen als 'fehlt'; wirkt fuer Referenz und Pruefling gleich (Schwellen aus dem Quantil der SfM-gut-Kameras)",
+   "wirkung": "nur Posenbeleg (kamera_kanten_guete) -> Kamerazulassung in fotokanten_tor.kameras_waehlen"
+  },
+  "tools/kamera_kanten_guete.py:SUCH_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 10.12. (M1): Suchfenster der Bildverschiebung +-3 % der langen Seite; Median-Versatz der SfM-gut-Kameras kurz_20261210_113528 weit darunter",
+   "wirkung": "nur Posenbeleg (kamera_kanten_guete) -> Kamerazulassung in fotokanten_tor.kameras_waehlen"
+  },
+  "tools/kamera_kanten_guete.py:Q_REF": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "ANNAHME 10.12. (M1): Pruefling mind. so gut wie 90 % der SfM-'gut'-Kameras (Gewinn und c0); die eigentlichen Schwellen werden je Lauf aus der Referenz gemessen (schwellen_herleitung im JSON); Gegenprobe Stoerung 0,3 Grad/0,3 m im Bericht M1",
+   "wirkung": "Kamerazulassung im Finder/erfindung_tor (welche Fotos urteilen), keine Gestalt direkt"
+  },
+  "tools/kamera_kanten_guete.py:MIN_KANTEN_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "ANNAHME 10.12. (M1): unter 0,2 % der Bildpixel Modellkante (~1800 px bei 960x720) ist die Fasenentfernung Zufall -> nicht_pruefbar (bleibt draussen, gezaehlt)",
+   "wirkung": "nur Posenbeleg (kamera_kanten_guete) -> Kamerazulassung in fotokanten_tor.kameras_waehlen"
+  },
+  "tools/durchfahrt_innen_fotos.py:SICHT_FREI_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 10.12. (M1): wie Trichter-Messung der Pfeilerenden (0,5) und erfindung_tor.FREI_MIN (0,3 fuer Raeume): Mehrheit der Wandproben im Bild und frei durch die Stirnoeffnung",
+   "wirkung": "Kamerawahl der Innenwand-Messung (welche Fotos den Sweep speisen)"
+  },
+  "tools/durchfahrt_innen_fotos.py:MAX_KAM_WAND": {
+   "klasse": "B",
+   "wert": 16,
+   "beleg": "ANNAHME 10.12. (M1): Laufzeit des senkrechten Sweeps linear in der Kamerazahl; 16 wie erfindung_tor.MAX_KAM; Messung 47-154 frei sehende Kameras je Innenwand",
+   "wirkung": "Kamerazahl je Innenwand"
   }
  },
  "weitere": [
