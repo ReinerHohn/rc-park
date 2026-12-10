@@ -285,6 +285,11 @@ ZEITV = []             # zeitveraenderliche Teile (elemente.json 'zeitveraenderl
 ZEITV_PX = {}          # Element -> {Foto: maskierte Modellpixel} (Ausgabe 'zeitveraenderlich', nie still)
 ZEITV_VORFILTER = os.environ.get("RCPARK_ZEITV_VORFILTER", "1") != "0"   # 07.12.2026 Laufzeit: Achsenkasten je Kapsel vor der Abstandsrechnung (bitgleich)
 RDT_VERGLEICH = os.environ.get("RCPARK_RDT_VERGLEICH", "1") != "0"       # 07.12.2026 Laufzeit: richtungs_dt Klassenmasken per Vergleich statt np.isin (bitgleich)
+# 10.12.2026 B6 (umgang_eckbeleg 263-357 s, GPU 4 %): reine FOTO-Arbeit (LSD, kabel_maske, foto_arbeit) nur einmal je Inhalt - erfindung_tor misst je Foto
+# den gebauten Stand + bis zu 8 Gegenvarianten, foto_messen lief dreimal LSD auf demselben Bild. Schluessel = Inhalt (Bild-Hash, Datei-Stat, Konstanten),
+# Rueckgabe = Kopie (bitgleich, test_finder_foto_cache.py). RCPARK_FINDER_FOTO_CACHE=0 = alter Weg.
+FOTO_CACHE = os.environ.get("RCPARK_FINDER_FOTO_CACHE", "1") != "0"
+FOTO_CACHE_ZAEHLER = dict(treffer=0, gerechnet=0)
 
 
 def zeitv_laden(eo, verschiebung):
@@ -487,8 +492,66 @@ def kameras_mit_modell(objp, obj, root, n, teil, bounds, mesh=None):
     return aus, n_alle, len(gut)
 
 
+import threading as _threading
+from collections import OrderedDict as _OD
+_FC = _OD(); _FC_LOCK = _threading.Lock()
+_FC_JE_ART = 8         # Eintraege je Art (LRU): erfindung_tor/bestenliste arbeiten Foto fuer Foto (Kamera aussen), 6 Faeden -> 8 reicht; ~3 MB je Foto
+
+
+def foto_cache_leeren():
+    with _FC_LOCK: _FC.clear(); FOTO_CACHE_ZAEHLER.update(treffer=0, gerechnet=0)
+
+
+def _hash(*arrs):
+    import hashlib
+    h = hashlib.blake2b(digest_size=16)
+    for a in arrs:
+        if a is None: h.update(b"N"); continue
+        a = np.ascontiguousarray(a); h.update(f"{a.dtype.str}{a.shape}".encode()); h.update(memoryview(a).cast("B"))
+    return h.hexdigest()
+
+
+def _kopie(v):
+    if isinstance(v, np.ndarray): return v.copy()
+    if isinstance(v, tuple): return tuple(_kopie(x) for x in v)
+    if isinstance(v, dict): return {k: _kopie(x) for k, x in v.items()}
+    return v
+
+
+def _foto_cache(art, schluessel, rechne):
+    """Ergebnis von rechne() je (art, schluessel) merken (LRU _FC_JE_ART je Art), immer eine KOPIE zurueck (Aufrufer duerfen veraendern).
+    FOTO_CACHE aus -> rechnet immer. Zaehler FOTO_CACHE_ZAEHLER (treffer/gerechnet) sichtbar."""
+    if not FOTO_CACHE: return rechne()
+    s = (art, schluessel)
+    with _FC_LOCK:
+        if s in _FC:
+            _FC.move_to_end(s); FOTO_CACHE_ZAEHLER["treffer"] += 1; v = _FC[s]
+            return _kopie(v)
+    v = rechne()
+    with _FC_LOCK:
+        _FC[s] = _kopie(v); FOTO_CACHE_ZAEHLER["gerechnet"] += 1
+        alle = [k for k in _FC if k[0] == art]
+        for k in alle[:max(0, len(alle) - _FC_JE_ART)]: del _FC[k]
+    return v
+
+
+def lsd_segmente(gray, sigma):
+    """LSD (LSD_REFINE_STD) auf GaussianBlur(gray, sigma) -> Segmente (N,1,4) float32 oder None; je Bildinhalt + Sigma einmal (FOTO_CACHE)."""
+    return _foto_cache("lsd", (float(sigma), _hash(gray)),
+                       lambda: cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD).detect(cv2.GaussianBlur(gray, (0, 0), sigma))[0])
+
+
 def foto_arbeit(cam, breite):
-    """Foto in Arbeitsgroesse, k1 entzerrt (wie fotokanten_tor.messen_kamera). Rueckgabe (Bild, Kameraparameter) oder (None, None)."""
+    """Foto in Arbeitsgroesse, k1 entzerrt (wie fotokanten_tor.messen_kamera). Rueckgabe (Bild, Kameraparameter) oder (None, None).
+    Je (Datei-Stat, Breite, Kamera-Innenparameter) einmal (FOTO_CACHE, B6 10.12.2026); Rueckgabe ist eine Kopie."""
+    if not FOTO_CACHE: return _foto_arbeit_rechnen(cam, breite)
+    try: st = os.stat(cam["foto"]); dat = (os.path.realpath(cam["foto"]), st.st_mtime_ns, st.st_size, st.st_ino)
+    except OSError: return _foto_arbeit_rechnen(cam, breite)
+    k = cam["k"]; ki = tuple(repr(k.get(n)) for n in ("bild", "f_px", "cx", "cy", "k1"))
+    return _foto_cache("foto", (dat, int(breite), ki), lambda: _foto_arbeit_rechnen(cam, breite))
+
+
+def _foto_arbeit_rechnen(cam, breite):
     k = cam["k"]; W0, H0 = int(k["bild"][0]), int(k["bild"][1]); s = breite / max(W0, H0); W, H = int(round(W0 * s)), int(round(H0 * s))
     f = float(k["f_px"]) * s; cx = float(k.get("cx", W0 / 2)) * s; cy = float(k.get("cy", H0 / 2)) * s; k1 = float(k.get("k1") or 0.0)
     im = cv2.imread(cam["foto"])
@@ -541,8 +604,7 @@ def chroma_canny(im):
 
 def linien(gray, laenge_px_karte, maske_ok):
     """Gerade Fotolinien (LSD) ab der ortsabhaengigen Mindestlaenge (MIN_LINIE_M in px am Linienmittelpunkt) -> Rastermaske + Winkel."""
-    lsd = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
-    L = lsd.detect(cv2.GaussianBlur(gray, (0, 0), 1.0))[0]
+    L = lsd_segmente(gray, 1.0)
     H, W = gray.shape; out = np.zeros((H, W), np.uint8); ang = np.zeros((H, W), np.float32)
     if L is None: return out > 0, ang
     for x0, y0, x1, y1 in L.reshape(-1, 4):
@@ -564,7 +626,7 @@ def bogenlinien(gray, mpp, ok):
     (Polygon, Knick > BOGEN_KNICK_GRAD) oder sind kuerzer. Rueckgabe Maske (bool)."""
     from scipy.spatial import cKDTree
     H, W = gray.shape; out = np.zeros((H, W), bool); o8 = np.zeros((H, W), np.uint8)
-    L = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD).detect(cv2.GaussianBlur(gray, (0, 0), BOGEN_SIGMA_PX))[0]
+    L = lsd_segmente(gray, BOGEN_SIGMA_PX)
     if L is None: return out
     S = L.reshape(-1, 4).astype(np.float64); ln = np.hypot(S[:, 2] - S[:, 0], S[:, 3] - S[:, 1])
     mx = np.clip(((S[:, 0] + S[:, 2]) / 2).astype(int), 0, W - 1); my = np.clip(((S[:, 1] + S[:, 3]) / 2).astype(int), 0, H - 1)
@@ -684,7 +746,7 @@ def kt_quelle(gray, ziel_ok, quelle_ok, P3, R, t, P0, nr, vorn_ok=None):
     Kantenpunkte in quelle_ok mit Modellpunkt P (Render-Rahmen) und Nachbarpunkt P2 4 px entlang der Kante in gleicher Kameratiefe (Richtung im Partnerfoto)).
     vorn_ok (M1 10.12.): zusaetzlich 'vorn' = bis KV_PUNKTE Kantenpunkte in vorn_ok, gleichmaessig ueber den Modellraum (kv_auswahl), fuer den Sweep
     'Koerper vor der Flaeche' (kantentiefe modus='vorn'); die Auswahl fuer kantentiefe selbst bleibt bitgleich."""
-    H, W = gray.shape; L = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD).detect(cv2.GaussianBlur(gray, (0, 0), 1.0))[0]
+    H, W = gray.shape; L = lsd_segmente(gray, 1.0)
     kb = np.zeros((H, W), np.uint8); ang = np.zeros((H, W), np.float32); n_seg = 0
     for x0, y0, x1, y1 in ([] if L is None else L.reshape(-1, 4)):
         if math.hypot(x1 - x0, y1 - y0) < KT_MIN_PX: continue
@@ -712,9 +774,15 @@ def kabel_maske(gray, sky, seg_himmel=None):
     der Laterne steht senkrecht) -> Linie plus Verlaengerung um 2 Laengen je Richtung, 5 px breit, als Stoerer (Fotokante dort zaehlt nicht).
     Himmel = Cache-Himmel ODER SegFormer-'sky' (seg_himmel), letzterer um KABEL_SEG_RAND x Bildgroesse vom Nicht-Himmel weg erodiert (weicher Rand: eine
     Traufe am Himmel bleibt Bauwerkskante). Fleck auto12050603#1/#8: der Cache-Himmel deckt den unteren, helleren Himmel nicht - genau dort haengen
-    die Leitungen, die dann quer ueber Wand und Zifferblatt als fehlt_kante zaehlten (test_abweichung_kabel.py)."""
+    die Leitungen, die dann quer ueber Wand und Zifferblatt als fehlt_kante zaehlten (test_abweichung_kabel.py).
+    B6 10.12.2026: rein fotoabhaengig -> je Inhalt (gray, sky, seg_himmel, KABEL_*-Konstanten) einmal (FOTO_CACHE)."""
+    konst = (KABEL_HIMMEL, KABEL_SEG_RAND, KABEL_STUECK, KABEL_WINKEL, KABEL_DURCHHANG, KABEL_SPRUNG, KABEL_TAL)
+    return _foto_cache("kabel", (konst, _hash(gray, sky, seg_himmel)), lambda: _kabel_maske_rechnen(gray, sky, seg_himmel))
+
+
+def _kabel_maske_rechnen(gray, sky, seg_himmel=None):
     H, W = gray.shape; out = np.zeros((H, W), np.uint8)
-    L = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD).detect(cv2.GaussianBlur(gray, (0, 0), 1.0))[0]
+    L = lsd_segmente(gray, 1.0)
     if L is None: return out > 0
     si = cv2.erode(sky.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool) if sky is not None else np.zeros((H, W), bool)
     if seg_himmel is not None and seg_himmel.any():
@@ -970,7 +1038,8 @@ def teil_nachbar(tm, mpp, hit):
     if not np.isfinite(m_) or m_ <= 0: return tm
     r = int(min(60, max(1, round(NACHBAR_M / m_))))
     t_ = np.where(np.isfinite(tm), tm, np.float32(1e6)).astype(np.float32)
-    return cv2.erode(t_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))).astype(np.float32)
+    import morph_gpu                                                                     # B6 10.12.: Minimum-Filter auf der GPU, bitgleich (test_morph_gpu.py)
+    return morph_gpu.erode(t_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)), "RCPARK_TEILNACHBAR_GPU", "teil_nachbar").astype(np.float32)
 
 
 def teilgroesse(hit, ms, mi, mpp):
@@ -1044,7 +1113,7 @@ def nachbar_maske(cam, P0, hit, depth, zvoll):
 KAM_EIGEN = "eigen"    # foto_messen(kam_px_fest=KAM_EIGEN): Kamerarauschen am eigenen Modellumriss messen (ungepaart, Standard)
 
 
-def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite, kam_px_fest=KAM_EIGEN):
+def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite, kam_px_fest=KAM_EIGEN, modellbild_an=True):
     """kam_px_fest (10.12.2026, Planschritt S2, Kurzketten 030824 -> 040357: kam_px von commons_orig2__054 3,0 -> 2,8 px nur durch die Haube, zuviel_umriss
     an der Westecke 250 -> 306 px bei gleicher Geometrie): GEPAARTE Vergleiche messen alle Staende mit DEMSELBEN Kamerarauschen (float, oder None = Rueckfall
     1,5 px wie ohne Himmelsumriss) - sonst koppelt die Toleranz je Foto entfernte Stellen an jede Umrissaenderung. Standard KAM_EIGEN = ungepaart wie bisher.
@@ -1247,7 +1316,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite, kam_px_fest=KA
                 tiefe=np.where(hit, depth, np.inf).astype(np.float16), stoer=stoer, sky=sky,
                 im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in arten()},
                 n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd, fu_roh=fu_roh, fu_fremd=fu_fremd, himmel_veto=veto_px)
-    info["modell"] = cv2.imencode(".png", modellbild(hit, depth, nrm, me))[1]
+    if modellbild_an: info["modell"] = cv2.imencode(".png", modellbild(hit, depth, nrm, me))[1]   # B6 10.12.: nur Sichtbild; Finder-Lineal (AT._finder_masken) braucht es nicht
     if KANTENTIEFE:   # 06.12. BL15: Fotokanten fuer den Tiefen-Sweep (Ziel in allen Bildteilen ohne Himmel/Stoerer, Quelle nur auf glatter Modellflaeche)
         ziel = ~rand & ~stoer & (~sky if sky is not None else np.ones((H, W), bool)); info["kt_tol"] = float(max(KT_TOL_PX, kam_px or 0.0))
         r_ = int(math.ceil(KT_RAND_PX + info["kt_tol"])); nahe_me = cv2.dilate(me.astype(np.uint8), np.ones((2 * r_ + 1, 2 * r_ + 1), np.uint8)).astype(bool)

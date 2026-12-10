@@ -69,7 +69,8 @@ def _finder_masken(cam, ray, mesh, hdirs, seg_dir, segnamen, breite, kam_px_fest
     """FINDER-LINEAL (07.12., 2. Fassung): AF.foto_messen auf EIN Modell -> (Bild, Arbeitsrahmen, Treffer, Tiefe, Widerspruchsmaske aller Finder-Arten,
     R, t) oder (None, Grund). Grund: die 1. Fassung zaehlte rohe Canny-Kanten und jede Modellkante -> Textur, dunkle Durchfahrt, Palme/Strassenbahn
     = 71 Fehlalarm-Regionen. Der Finder zaehlt nur lange richtungsgleiche Strukturlinien, Stoerer/Fremdverdecker/Himmel raus, Kamera-Tor."""
-    r, grund = AF.foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite, kam_px_fest=kam_px_fest)
+    r, grund = AF.foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite, kam_px_fest=kam_px_fest,
+                              modellbild_an=getattr(AF, "FOTO_CACHE", False) is False)   # B6 10.12.: Modellbild (Sichtbild, ~0,13 s je Messung) liest hier niemand
     if r is None: return None, grund
     _, info = r; H, W = info["H"], info["W"]
     bad = np.zeros((H, W), bool)
