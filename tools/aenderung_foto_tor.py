@@ -58,11 +58,11 @@ def modell_karten(cam, ray, mesh, P0):
 POSITIV_ARTEN = ("fehlt_kante", "fehlt_bogen", "fehlt_umriss")
 
 
-def _finder_masken(cam, ray, mesh, hdirs, seg_dir, segnamen, breite):
+def _finder_masken(cam, ray, mesh, hdirs, seg_dir, segnamen, breite, kam_px_fest=AF.KAM_EIGEN):
     """FINDER-LINEAL (07.12., 2. Fassung): AF.foto_messen auf EIN Modell -> (Bild, Arbeitsrahmen, Treffer, Tiefe, Widerspruchsmaske aller Finder-Arten,
     R, t) oder (None, Grund). Grund: die 1. Fassung zaehlte rohe Canny-Kanten und jede Modellkante -> Textur, dunkle Durchfahrt, Palme/Strassenbahn
     = 71 Fehlalarm-Regionen. Der Finder zaehlt nur lange richtungsgleiche Strukturlinien, Stoerer/Fremdverdecker/Himmel raus, Kamera-Tor."""
-    r, grund = AF.foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite)
+    r, grund = AF.foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite, kam_px_fest=kam_px_fest)
     if r is None: return None, grund
     _, info = r; H, W = info["H"], info["W"]
     bad = np.zeros((H, W), bool)
@@ -72,17 +72,35 @@ def _finder_masken(cam, ray, mesh, hdirs, seg_dir, segnamen, breite):
         if k in POSITIV_ARTEN: pos |= mk
     dep = info["tiefe"].astype(np.float32); hit = np.isfinite(dep)
     return dict(hit=hit, dep=np.where(hit, dep, np.nan), bad=bad, bad_positiv=pos, R=info["R"], t=info["t"], im=info["im"],
-                me=np.unpackbits(info["me"])[:H * W].reshape(H, W).astype(bool),
+                me=np.unpackbits(info["me"])[:H * W].reshape(H, W).astype(bool), kam_px=info.get("kam_px"), kam_px_eigen=info.get("kam_px_eigen"),
                 P0=dict(W=W, H=H, f=info["f"], cx=info["cx"], cy=info["cy"])), None
+
+
+def lineal_der_referenz(ref):
+    """GEPAARTES LINEAL (10.12.2026, Planschritt S2): Kamerarauschen, mit dem der Vergleichsstand gemessen werden muss = das der REFERENZ (alt/Bestenliste)
+    in diesem Foto. Grund: tol_px = max(TOL_M/mpp, KAM_FAKTOR x kam_px), kam_px = Median ueber den GANZEN Modellumriss am Himmel - eine Umrissaenderung
+    irgendwo (Haube) verschob es 3,0 -> 2,8 px und machte die unveraenderte Westecke 43 -> 129 m 'schlechter'. Die Referenz ist fest und unabhaengig vom
+    geprueften Stand (ein kaputter neuer Umriss kann seine eigene Toleranz nicht weiten). -> float oder None (Referenz ohne Himmelsumriss: Rueckfall)."""
+    if "kam_px" not in ref: return AF.KAM_EIGEN                                          # Referenz ohne Lineal (Attrappe): eigenes Rauschen, lineal_paar meldet {}
+    return ref.get("kam_px")
 
 
 def foto_vergleich(cam, A, N, hdirs, seg_dir, segnamen, breite, rv):
     """-> (dict je Foto, Masken fuer Bilder) oder (None, Grund). Beide Modelle mit demselben Finder-Lineal und derselben Kamera."""
     a, g = _finder_masken(cam, A[0], A[1], hdirs, seg_dir, segnamen, breite)
     if a is None: return None, f"alt: {g}"
-    n, g = _finder_masken(cam, N[0], N[1], hdirs, seg_dir, segnamen, breite)
+    n, g = _finder_masken(cam, N[0], N[1], hdirs, seg_dir, segnamen, breite, kam_px_fest=lineal_der_referenz(a))   # S2: Lineal der Referenz
     if n is None: return None, f"neu: {g}"
     return masken_vergleich(cam["nr"], a, n, rv)
+
+
+def lineal_paar(a, n):
+    """Sichtbarer Fehlerpfad (S2): {} wenn eine Seite das Lineal nicht traegt (alte Cache-Eintraege/Attrappen), sonst kam_px beider Seiten und
+    'lineal_ungepaart' = True, wenn sie verschieden sind (dann ist das Foto KEIN gepaarter Vergleich - zaehlt im Ergebnis, nie still)."""
+    if "kam_px" not in a or "kam_px" not in n: return {}
+    ka, kn = a.get("kam_px"), n.get("kam_px")
+    gleich = (ka is None and kn is None) or (ka is not None and kn is not None and abs(float(ka) - float(kn)) <= 1e-6)
+    return dict(kam_px=[ka, kn], lineal_ungepaart=not gleich)
 
 
 def masken_vergleich(nr, a, n, rv, mit_bild=True):
@@ -93,7 +111,8 @@ def masken_vergleich(nr, a, n, rv, mit_bild=True):
     beide = a["hit"] & n["hit"]
     dz = np.where(beide, np.abs(np.nan_to_num(a["dep"]) - np.nan_to_num(n["dep"])), 0)
     chg0 = (a["hit"] ^ n["hit"]) | (beide & (dz > TOL_M))
-    if chg0.sum() < MIN_AENDER_PX: return dict(nr=nr, aender_px=int(chg0.sum()), voxel={}), None
+    lin = lineal_paar(a, n)
+    if chg0.sum() < MIN_AENDER_PX: return dict(nr=nr, aender_px=int(chg0.sum()), voxel={}, **lin), None
     dv = np.where(n["hit"], n["dep"], a["dep"]); hv = n["hit"] | a["hit"]
     _, lb = cv2.distanceTransformWithLabels((~hv).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     hy, hx = np.nonzero(hv); zt = np.zeros(lb.max() + 1, np.float32); zt[lb[hy, hx]] = dv[hy, hx]
@@ -113,7 +132,7 @@ def masken_vergleich(nr, a, n, rv, mit_bild=True):
         kk = np.floor(P3[ys, xs] / BUENDEL_M).astype(np.int64); L = mpp[ys, xs]
         for key, l in zip(map(tuple, kk), L):
             e = vox.setdefault(key, [0.0, 0.0]); e[s] += float(l)
-    r = dict(nr=nr, aender_px=int(chg0.sum()), schlechter_m=round(float(mpp[schl].sum()), 3), besser_m=round(float(mpp[bess].sum()), 3), voxel=vox)
+    r = dict(nr=nr, aender_px=int(chg0.sum()), schlechter_m=round(float(mpp[schl].sum()), 3), besser_m=round(float(mpp[bess].sum()), 3), voxel=vox, **lin)
     if not mit_bild or n.get("im") is None: return r, None
     im = cv2.imdecode(n["im"], cv2.IMREAD_COLOR)
     return r, dict(im=im, schl=schl, bess=bess, fe=a["bad"] | n["bad"], me_a=a["me"], me_n=n["me"], R=R, t=t, P0=P0, rv=rv)
@@ -290,9 +309,11 @@ def main(argv=None):
     schl = [r for r in R_ if r["urteil"] == "schlechter"]
     erg = dict(werkzeug="tools/aenderung_foto_tor.py", alt=os.path.abspath(a.alt), neu=os.path.abspath(a.neu), kameras=len(kams), fotos_verglichen=len(F),
                fotos_mit_aenderung=sum(1 for x in F if x["voxel"]), nicht=gruende,
+               lineal_ungepaart=sum(1 for x in F if x.get("lineal_ungepaart")),                  # S2: muss 0 sein (gleiches kam_px je Foto)
                konstanten=dict(TOL_M=TOL_M, BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, STIMME_M=STIMME_M, QUOTE=round(QUOTE, 3), MIN_AENDER_PX=MIN_AENDER_PX),
                regionen=R_, je_foto=[{k: v for k, v in x.items() if k != "voxel"} for x in F], laufzeit_s=round(time.time() - t0, 1))
     json.dump(erg, open(os.path.join(a.aus, "aenderung_foto_tor.json"), "w"), indent=1)
+    if erg["lineal_ungepaart"]: print(f"WARNUNG LINEAL UNGEPAART: {erg['lineal_ungepaart']} Fotos mit verschiedenem kam_px alt/neu - Vergleich dort nicht gepaart", flush=True)
     for i, r in enumerate(R_[:20]):
         print(f"AENDERUNG {r['urteil'].upper()} #{i + 1}: z {r['mitte'][2]} m, Mitte {r['mitte'][:2]}, Kasten {r['kasten']}, {r['n_schlechter']} Fotos schlechter / "
               f"{r['n_besser']} besser, Laenge {r['laenge_m']} m{(' -> ' + r['bild']) if r.get('bild') else ''}", flush=True)

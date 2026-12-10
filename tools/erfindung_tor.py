@@ -189,7 +189,8 @@ def pruefen(a):
             if LINEAL == "positiv": n = dict(n, bad=n["bad_positiv"])
             for i, (e, kk, A, g) in enumerate(varis):
                 if A is None or cam["nr"] not in wahl[i]: continue
-                al, gr = AT._finder_masken(cam, A[0], A[1], U["hdirs"], U["seg_dir"], U["segnamen"], AF.BREITE)
+                al, gr = AT._finder_masken(cam, A[0], A[1], U["hdirs"], U["seg_dir"], U["segnamen"], AF.BREITE,
+                                           kam_px_fest=AT.lineal_der_referenz(n))          # S2 10.12.: Gegenvariante mit dem Lineal des gebauten Stands
                 if al is None: continue
                 if LINEAL == "positiv": al = dict(al, bad=al["bad_positiv"])
                 r, _ = AT.masken_vergleich(cam["nr"], al, n, rv, mit_bild=False)
