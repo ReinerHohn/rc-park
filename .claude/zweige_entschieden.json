@@ -145,5 +145,11 @@
  "fix-kneif-wirkung-1210": "10.12.: in Integration int-integration-1210j (Kurzkette laeuft); Merge nach main erst nach Abnahme",
  "fix-kneif-sicht-1210": "10.12.: in Integration int-integration-1210j (Kurzkette laeuft); Merge nach main erst nach Abnahme",
  "worktree-agent-a21a0fb64e5f750d1": "10.12.: in Integration int-integration-1210j (Kurzkette laeuft); Merge nach main erst nach Abnahme",
- "fix-kasten-konsole-1210": "10.12.: ersetzt durch fix-kneif-wirkung-1210 (wirkungsbasierte Grenze statt absoluter Klotz-Obergrenze, in int1210j); enthaelt zusaetzlich G6 (Netz-Basisrelief), das separat nach Abnahme geprueft wird; nicht mergen"
+ "fix-kasten-konsole-1210": "10.12.: ersetzt durch fix-kneif-wirkung-1210 (wirkungsbasierte Grenze statt absoluter Klotz-Obergrenze, in int1210j); enthaelt zusaetzlich G6 (Netz-Basisrelief), das separat nach Abnahme geprueft wird; nicht mergen",
+ "m1-messrauschen-1210": "10.12.: Commits stehen in m1b-1210 (Merge M1+int1210j); Pruefung durch Kurzkette int1210k, danach Merge nach main",
+ "worktree-agent-a5f3adb60e3656195": "10.12.: Commits stehen in m1b-1210 (Merge M1+int1210j); Pruefung durch Kurzkette int1210k, danach Merge nach main",
+ "m1b-1210": "10.12.: Kandidat = int1210j + M1 (ASH-Gitter, Vorlauf nach Abstammung, Ort-Urteil, Nullpaar-Waechter); naechste Kurzkette int1210k prueft; Merge nach main nach Abnahme",
+ "worktree-agent-a97d3455cfc2207c4": "10.12.: = m1b-1210 (gleiche Commits)",
+ "worktree-agent-ac2d280ba2c17b1e5": "10.12.: in main gemergt (traufband GPU)",
+ "worktree-agent-a73bd357b12de875f": "10.12.: in main gemergt (verkleinern GPU)"
 }
