@@ -22,7 +22,9 @@ GRENZE: misst die Pose GEGEN DAS MODELL. Wo das Modell falsch ist, steigt c0 fue
   Lagefehler Modell+Netz bleibt unsichtbar (wie kamera_sfm_guete). Bildverschiebung misst Translation/Drehung quer zur Blickachse, nicht Massstab.
 Aufruf: tools/py seg tools/kamera_kanten_guete.py modelle/<obj>/objekt.json --stl STL [--wurzel REPO] [--aus audit/kamera_kanten_guete.json]
         [--prozesse 8] [--nur nr1,nr2] [--stoer GRAD,METER]  (--stoer: Gegenprobe, Pose jeder Kamera kuenstlich gedreht/verschoben)
-Leser: fotokanten_tor.kameras_waehlen (Klasse fehlt/'grob' + kanten_gut -> zugelassen, gezaehlt). Test: tools/test_kamera_kanten_guete.py."""
+Leser: fotokanten_tor.kameras_waehlen (Klasse fehlt/'grob' + kanten_gut -> zugelassen, gezaehlt). Test: tools/test_kamera_kanten_guete.py.
+Verwandt: tools/kamera_sfm_guete.py (SfM-Reprojektion je Foto, Klasse gut/grob/schlecht), tools/pose_vertrauen.py (Zusatzfotos: Posen zweier Laeufe), abweichungsfinder.foto_messen
+  (kam_px = Kamerarauschen am Himmelsumriss), tools/strahl_gpu.py (GPU-Strahltreffer). Vorlaeufer: keiner - Zusatzkameras hatten keine Posenbewertung (Regel 08.12.)."""
 import os, sys, json, glob, math, argparse
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
