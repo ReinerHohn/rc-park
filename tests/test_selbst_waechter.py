@@ -25,7 +25,11 @@ def pruef(bed, text):
 T = tempfile.mkdtemp(prefix="test_selbst_")
 verd = os.path.join(T, "verdeckt_abnahme_x.md")
 open(verd, "w").write("# Liste\n- Wasserspeier unterhalb Dachtraufe fehlen komplett Nordseite Mittelachse\n")
-GUT = "Quelle: Abweichungsfinder Befund AB3\nBAUWEISE vorher: 19/125\nBericht: Skill geladen: v3-rezept\nBaue die Kante."
+# Seit 09.12. verlangt der Waechter 'Planschritt: <ID>' (planschritt_gruende); GUT nutzt die erlaubte AUSNAHME-Form (Datum + Zitat),
+# damit der Test nicht von der echten Plan-Datei (/media/oem/rcdaten, 24-h-Frist) abhaengt.
+GUT = ("Quelle: Abweichungsfinder Befund AB3\nBAUWEISE vorher: 19/125\nBericht: Skill geladen: v3-rezept\n"
+       "Planschritt: AUSNAHME Testauftrag, Nutzer 09.12.2026 \"Skill oder Workflow, der verhindert, dass du in Einzelfixes verzettelt\"\n"
+       "Baue die Kante.")
 pruef(aw.pruefe_auftrag({"prompt": GUT}, {}, verd) == [], "guter Auftrag geht durch")
 pruef(len(aw.pruefe_auftrag({"prompt": GUT}, {"a": {}, "b": {}, "c": {}, "d": {}}, verd)) == 1, "fuenfter lokaler Bau-Agent wird verweigert")
 drei = {"a": {}, "b": {}, "c": {}, "d": {}}
