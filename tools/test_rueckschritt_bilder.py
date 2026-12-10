@@ -8,7 +8,7 @@ def mk(d, rot, befunde):
     os.makedirs(os.path.join(d, "bestenliste")); os.makedirs(os.path.join(d, "repo", "modelle", "schwabentor-1122", "audit"))
     json.dump(dict(rot=[dict(ort=o, laenge_m=l) for o, l in rot]), open(os.path.join(d, "bestenliste", "bestenliste_tor.json"), "w"))
     json.dump(dict(befunde=befunde), open(os.path.join(d, "repo", "modelle", "schwabentor-1122", "audit", "abweichungen_liste.json"), "w"))
-t = pfade.temp_ordner("rueckschritt_bilder") if hasattr(pfade, "temp_ordner") else tempfile.mkdtemp()
+t = pfade.temp_ordner("rueckschritt_bilder")
 n, b = os.path.join(t, "neu"), os.path.join(t, "bezug")
 mk(b, [([0, 0, 5], 20.0), ([5, 5, 5], 30.0)], [])
 mk(n, [([0, 0, 5], 25.0), ([5, 5, 5], 75.0), ([9, 9, 9], 3.0)], [dict(art="rest_rueckschritt", mitte=[5.5, 5.0, 5.0], schwere=0.5), dict(art="rest_rueckschritt", mitte=[-9, -9, 2], schwere=0.2)])

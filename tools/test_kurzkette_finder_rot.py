@@ -17,7 +17,7 @@ def pruef(b, t):
 
 def main():
     import kurzkette as KK
-    d = tempfile.mkdtemp(prefix="kk_finderrot_"); ziel = "obj-x"
+    import pfade; d = pfade.temp_ordner("kk_finderrot_"); ziel = "obj-x"
     repo = os.path.join(d, "repo"); aus = os.path.join(d, "aus"); os.makedirs(aus)
     os.makedirs(os.path.join(repo, "modelle", ziel, "bestand")); os.makedirs(os.path.join(repo, "modelle", ziel, "audit"))
     stl = os.path.join(d, "x.stl"); open(stl, "wb").write(b"stl-inhalt"); sha = hashlib.sha1(b"stl-inhalt").hexdigest()[:16]

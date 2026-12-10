@@ -2,7 +2,7 @@
 Echtes Wegwerf-Repo: ein sauberer gepushter Worktree wird entfernt, ein schmutziger und ein aktiver bleiben."""
 import os, sys, subprocess, tempfile, shutil, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import worktrees_aufraeumen as W
-t = tempfile.mkdtemp(prefix="wta_"); f = []
+import pfade; t = pfade.temp_ordner("wta_"); f = []
 def sh(*a, cwd=t): return subprocess.run(a, cwd=cwd, capture_output=True, text=True)
 try:
     o = os.path.join(t, "origin.git"); sh("git", "init", "-q", "--bare", o)
