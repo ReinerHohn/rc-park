@@ -91,7 +91,7 @@ def extract(gml_path, name=None, center=None, radius=40.0):
     import os, pickle, hashlib
     cd = "/media/oem/scan/rc-park_daten/lod2_cache"
     if os.environ.get("LOD2_OHNE_CACHE") == "1" or not os.path.isdir(os.path.dirname(cd)): return _extract_roh(gml_path, name, center, radius)
-    st = os.stat(gml_path); key = hashlib.sha1(repr((os.path.realpath(gml_path), st.st_size, int(st.st_mtime), name, None if center is None else [round(float(x), 3) for x in center], float(radius), os.path.getmtime(os.path.abspath(__file__)))).encode()).hexdigest()[:20]
+    st = os.stat(gml_path); key = hashlib.sha1(repr((os.path.realpath(gml_path), st.st_size, int(st.st_mtime), name, None if center is None else [round(float(x), 3) for x in center], float(radius), hashlib.sha1(open(os.path.abspath(__file__), 'rb').read()).hexdigest())).encode()).hexdigest()[:20]   # 10.12.2026 M1: Code-INHALT statt mtime (Checkout-Zeit je Startort)
     cf = os.path.join(cd, key + ".pkl")
     if os.path.exists(cf):
         try: return pickle.load(open(cf, "rb"))
