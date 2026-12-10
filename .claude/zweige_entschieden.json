@@ -133,5 +133,6 @@
  "worktree-agent-a57bfa6d69c07e96a": "zurueckgestellt 10.12.2026: West-f03 Anzug-Fix (a57bfa6d), in Pruefung in Kurzkette int1210g (mit G2 Laterne); Entscheidung nach Bestenliste je Wand",
  "int-integration-1210a": "verworfen 10.12.2026: ersetzt durch int-integration-1210c bis 1210g (G3, G5, Ecken dort geprueft)",
  "worktree-agent-a582bd9a1cafcce6c": "zurueckgestellt 10.12.2026: G5 Ortsteil-Zonen (f532c6813), in Kurzketten int1210c-g geprueft ohne eigenen Rueckschritt (neu schlechter 0); Merge nach main erst bei Abnahme der Integration (Bestenliste je Wand, ohne Messrauschen S2)",
- "worktree-agent-af7375a187eb542eb": "zurueckgestellt 10.12.2026: G3 Uhr Mitte aus mehreren Fotos (365519ced), in Kurzketten int1210c-g geprueft ohne eigenen Rueckschritt; Merge nach main erst bei Abnahme der Integration; Zeigergroesse offen"
+ "worktree-agent-af7375a187eb542eb": "zurueckgestellt 10.12.2026: G3 Uhr Mitte aus mehreren Fotos (365519ced), in Kurzketten int1210c-g geprueft ohne eigenen Rueckschritt; Merge nach main erst bei Abnahme der Integration; Zeigergroesse offen",
+ "int-integration-1210b": "verworfen 10.12.2026: erste Integration mit Ecken/G3/G5/G6, ersetzt durch int-integration-1210c bis 1210h (G6 ist nicht der Verursacher des Kastens, bewiesen; G6 bleibt separat offen)"
 }
