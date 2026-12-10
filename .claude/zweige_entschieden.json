@@ -158,5 +158,6 @@
  "worktree-agent-aa4b666f62ab9216e": "10.12.: in main gemergt (Frische per Inhalt statt Code-mtime)",
  "int-integration-1210l": "10.12.: Integrationsstand 1210l abgeloest (Kurzkette fertig, Nachfolger 1210m/n); einziger eigener Inhalt = Merge von worktree-agent-a220f535b5dc8c4b3, dieser Zweig ist in main (merge-base --is-ancestor belegt), masstabelle.json identisch mit main; Zweig bleibt gesichert, nichts zu mergen",
  "worktree-agent-a2774fbf9819d0107": "10.12.: in main gemergt (bbcbb093e), nur Doku-Zeile Versucht: Umgang-Ecke 1 nichts zu bauen",
- "worktree-agent-a5708c0cb7bbbfb9e": "10.12.: in main gemergt (6c48f89aa), Umgang-Eckpfosten P-A; merge-base --is-ancestor belegt"
+ "worktree-agent-a5708c0cb7bbbfb9e": "10.12.: in main gemergt (6c48f89aa), Umgang-Eckpfosten P-A; merge-base --is-ancestor belegt",
+ "int-integration-1210n": "10.12.: Integrationsstand abgeloest; einziger eigener Inhalt = Merge von worktree-agent-a5708c0cb7bbbfb9e (in main, 6c48f89aa); sonst aelterer Stand als main (git diff origin/main: Branch fuegt nur Altversionen hinzu); nichts zu mergen, Zweig bleibt gesichert"
 }
