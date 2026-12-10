@@ -119,11 +119,33 @@ def masken_vergleich(nr, a, n, rv, mit_bild=True):
     return r, dict(im=im, schl=schl, bess=bess, fe=a["bad"] | n["bad"], me_a=a["me"], me_n=n["me"], R=R, t=t, P0=P0, rv=rv)
 
 
-def umgebung(objp, obj, mN, kameras=0, seg_dir=None, himmel_dir=None, root=None, wolke=None):
-    """Kameras (am NEUEN Modell gewaehlt, wie der Finder), Himmel, Segmentierung, Fremdverdecker (Fotowolke nur Verdeckung) -> dict oder None (keine Kameras).
+def kameras_vereinigen(listen):
+    """Vereinigung mehrerer Kamerawahlen nach Kamera (Schluessel nr = Messprotokoll K-<nr>.json, eindeutig; Fotonamen sind es NICHT - gleicher Dateiname in
+    mehreren SfM-Teilmodellen), ohne Doppelte, Reihenfolge nach nr - unabhaengig von der Reihenfolge der Staende."""
+    out = {}
+    for L in listen:
+        for c in L or []: out.setdefault(str(c.get("nr") if c.get("nr") is not None else c.get("foto")), c)
+    return sorted(out.values(), key=lambda c: (str(c.get("nr", "")), str(c.get("foto"))))
+
+
+def kameras_gepaart(objp, obj, root, kameras, meshes):
+    """10.12.2026 MESSGERAET GEPAART (Kurzketten 1210e -> 1210f: 718 -> 818 m rote Kante ohne Modellaenderung an den Stellen; die Nahsicht
+    eigen__video_frames_VID20261123154247__vf_001 lag mit 0,040-0,042 an ABDECK_ANTEIL und kippte je STL): Kamerawahl an JEDEM verglichenen Modell
+    (neu + alt/Referenzen), Kamerasatz = Vereinigung -> alle Staende eines Vergleichs mit denselben Fotos, Referenzen fest -> laufuebergreifend stabil.
+    -> (kams, n_alle). Test tools/test_kamerasatz_gepaart.py."""
+    L = []; n_alle = 0
+    for m in meshes:
+        if m is None: continue
+        k_, n_, _ = AF.kameras_mit_modell(objp, obj, root, kameras, None, m.bounds.T.copy(), mesh=m); L.append(k_); n_alle = max(n_alle, n_)
+    return kameras_vereinigen(L), n_alle
+
+
+def umgebung(objp, obj, mN, kameras=0, seg_dir=None, himmel_dir=None, root=None, wolke=None, weitere=None):
+    """Kameras (am NEUEN Modell gewaehlt, wie der Finder; mit weitere = Liste der Vergleichsmodelle: Vereinigung der Wahl an allen, kameras_gepaart),
+    Himmel, Segmentierung, Fremdverdecker (Fotowolke nur Verdeckung) -> dict oder None (keine Kameras).
     Gemeinsam fuer aenderung_foto_tor.main und tools/bestenliste_tor.py (eine Stelle)."""
     od = os.path.dirname(objp); root = root or os.path.dirname(os.path.dirname(od))
-    kams, n_alle, _ = AF.kameras_mit_modell(objp, obj, root, kameras, None, mN.bounds.T.copy(), mesh=mN)
+    kams, n_alle = kameras_gepaart(objp, obj, root, kameras, [mN] + list(weitere or []))
     if not kams: return None
     daten = os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(od), "abweichungen")
     seg_dir = seg_dir or os.path.join(daten, "seg"); segnamen = {}
@@ -246,7 +268,7 @@ def main(argv=None):
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp))
     mA, offA = mesh_laden(a.alt, obj); mN, offN = mesh_laden(a.neu, obj)
     if np.linalg.norm(offA - offN) > 0.01: print(f"  Hinweis: Huellen-Zentrierung alt/neu verschieden um {np.linalg.norm(offA - offN):.3f} m (je Stand eigener Rahmen wie der Finder)")
-    U = umgebung(objp, obj, mN, a.kameras, a.seg_dir, a.himmel_dir, a.root, a.wolke)
+    U = umgebung(objp, obj, mN, a.kameras, a.seg_dir, a.himmel_dir, a.root, a.wolke, weitere=[mA])   # 10.12.: alt und neu mit demselben Kamerasatz
     if U is None: print("KEIN URTEIL: keine Kameras"); return 2
     kams, n_alle, hdirs, seg_dir, segnamen, rv = (U[k] for k in ("kams", "n_alle", "hdirs", "seg_dir", "segnamen", "rv"))
     mA.apply_translation(rv); mN.apply_translation(rv); A = (RayMeshIntersector(mA), mA); N = (RayMeshIntersector(mN), mN)

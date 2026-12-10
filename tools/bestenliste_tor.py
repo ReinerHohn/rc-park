@@ -294,7 +294,9 @@ def pruefen(a):
     for n in fehlt: print(f"BESTENLISTE WARNUNG: Referenz {n} - STL fehlt (Platte?) - zaehlt nicht", flush=True)
     if not refs: print("KEIN URTEIL: keine Referenz (Bestenliste leer und kein --vorlauf)"); return 2
     mN, _ = AT.mesh_laden(a.neu, obj)
-    U = AT.umgebung(objp, obj, mN, a.kameras, a.seg_dir, a.himmel_dir, a.root, a.wolke)
+    # 10.12.2026 (1210e -> 1210f, Kamera vf_001 kippte an ABDECK_ANTEIL je STL): Kamerasatz = Vereinigung der Wahl an neu + allen Referenzen (aenderung_foto_tor.kameras_gepaart)
+    mR_ = [AT.mesh_laden(r["stl"], obj)[0] for r in refs]
+    U = AT.umgebung(objp, obj, mN, a.kameras, a.seg_dir, a.himmel_dir, a.root, a.wolke, weitere=mR_); del mR_
     if U is None:                                                                            # 07.12.2026 TOR129: Grund nennen (Worktree ohne SfM-Daten)
         print("KEIN URTEIL: keine Kameras - " + kameras_fehlen_grund(objp, obj, a.root or os.path.dirname(os.path.dirname(os.path.dirname(objp))))); return 2
     del mN
