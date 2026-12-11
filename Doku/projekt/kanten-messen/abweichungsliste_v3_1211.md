@@ -78,6 +78,8 @@ Kette falsch oder beide falsch (Bauauftraege, gerankt nach Sichtbarkeit = Flaech
 4. **Nord-Galerie-Konsolen z 9,9-10,5:** Die Kette liegt 1,2-1,3 m hinter V3 (blau, 5 m2). Die Konsolen der Kette sind lange Schraegstreben,
    am Foto sind es kurze Kragkloetze unter dem Kasten. Wer recht hat: am Foto eher keiner der beiden. Das Mass ist nicht geprueft.
    Quelle: vorhandene Fotos (Nord nah 113017, Seitensichten).
+   NACHTRAG 11.12. (P-J): am Foto Kragbalken + EINE Kopfstrebe je Konsole - Bauart der Kette richtig, V3 falsch; Kettenfehler = Doppelstrebe, Schalter
+   `GALERIE_STREBE_EINE` (Standard aus, Finder neutral) - [galerie_konsolen_1211](galerie_konsolen_1211.md).
 5. **Sued-Fenster z ~22-23 (ueber dem Georgsbild)** und **Nord-Rundbogenfenster z ~23:** Leibung/Sohlbank der Kette weichen 0,3-0,6 m
    von V3 ab (je < 1 m2). Wer recht hat: nicht entschieden, klein.
 
