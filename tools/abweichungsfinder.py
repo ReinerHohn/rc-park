@@ -33,7 +33,9 @@ Ueber alle Fotos:
      Knick/Ebenensprung/Richtungswechsel, Grenzen wie modellkanten), Stufe 2 Bauteil (Kantenzug mehrheitlich im geweiteten Kasten eines groesseren, Wald
      statt Graph), schwache Teile an den naechsten. Je Teil: Lage, Kasten, Kantenrichtung, Normale, Abweichung, Fotos, Schwere = Ganzes x Flaechenanteil
      (Summe exakt), teil_von/sammel; Bauteil aus elemente.json NUR als Beschriftung (bauteil/bauteil_vermerk). Umriss-Arten bleiben ganz.
-  6. Schwere = Quote x Wurzel(Fleckflaeche m2) x (1 + 2 x min(1, Fleckausdehnung / Teilgroesse)); Teilgroesse = Ausdehnung der von Modellkanten
+  6. Schwere = Quote x Wurzel(Fleckflaeche m2) x (1 + 2 x min(1, Fleckausdehnung / Teilgroesse)); Fleckflaeche eines KANTENflecks seit 11.12. (P-J,
+     SCHWERE_KANTENFLAECHE) = Kantenlaenge m x Toleranzband TOL_M, nicht mehr Linienpixel x 3 px (wuchs mit dem Kameraabstand);
+     Teilgroesse = Ausdehnung der von Modellkanten
      begrenzten Modellflaeche um den Fleck (ohne Zonen: kleines Teil -> kleine Flaeche -> hoeheres Gewicht, Ursache c). ANNAHME (Gewichtung), Reihenfolge-Mass.
   7. (Runde 2, Coordinator 30.11.: "Fehlen ist kein Freispruch") ABDECKUNGSKARTE je Element aus elemente.json (Zonen wie endmodell_tor.zonen_ableiten,
      nur zum Zaehlen): messende Fotos, Messflaeche, Kantenpunkte, Befunde; < MIN_FOTOS messende Fotos oder keine Modellflaeche -> Eintrag
@@ -160,6 +162,14 @@ NACHBAR_M = BUENDEL_M  # B (08.12.) Umkreis fuer die Teilgroesse der Schwere feh
 ARTEN_NACHBAR = ("fehlt_kante", "fehlt_bogen")  # A fehlende Linien (Verbindung/Anbau) - Umriss/zu-viel-Arten behalten die eigene Teilgroesse
 REL_FLECK = 0.2        # B kleines Teil: Mindestfleck = min(MIN_FLECK_M2, (REL_FLECK x Teilgroesse)^2) - Spitze/Drehkoerper fallen nicht durch das Absolutmass
 TEIL_GEWICHT = 1.0     # B Schwere-Zusatz in m: + TEIL_GEWICHT x min(1, Wurzel(Fleck) / Teilgroesse) (greift auch bei absolut kleinem Fleck)
+# SCHWERE-FLAECHE EINES KANTENFLECKS (11.12.2026, P-J Finder-Luecke Sued-Torbogen f01 'gesehen, aber Rang 66 von 123'): bisher war die Flaeche eines
+# Linienflecks Linienpixel x 3 px Breite = 3 x Laenge x (m je px) - sie wuchs mit dem KAMERAABSTAND (Fernblick 6 cm/px = viermal so gross wie
+# Nahblick 1,5 cm/px bei derselben Kante; Fuss/Tor/Durchfahrt werden nah, Dach/Umgang/Laterne nur fern fotografiert). Jetzt fuer die SCHWERE:
+# Kantenlaenge in m x Toleranzband TOL_M (jedes Fleckpixel liegt >= TOL_M neben seiner Partnerkante) - unabhaengig vom Kameraabstand.
+# VERWORFEN (gemessen 11.12.): Laenge x Abweichung (Flaeche zwischen den Kanten) - Rauschflecken ohne Partnerkante liegen an der Kappe 3 x Toleranz
+# und wuchsen staerker als echte Fehler (test_abweichung_bogen_umriss: Rauschfleck 0,12 -> 0,35 ueber Torbogen 0,15 -> 0,32).
+# Mindestfleck/Buendeln bleiben auf der alten Flaeche (gleiche Befundmenge, nur andere Reihenfolge). --schwere_streifen = altes Lineal.
+SCHWERE_KANTENFLAECHE = True
 MIN_FOTOS_DUENN = 2    # B duenn gesehene Stelle (hoechstens MIN_FOTOS messende Fotos, Durchgang/Innenraum): Beleg aus 2 Fotos bei Quote 1, Schwere halbiert
 FLACH_M = 0.15         # B Wolken-GEGENPROBE: |Modelltiefe - Wolkentiefe| darunter = flach (Malerei/Material, keine Form)
 FLACH_DAEMPFUNG = 0.5  # B Schwere-Faktor fuer flache fehlt_kante (Wandgemaelde, Farbgrenze)
@@ -1006,6 +1016,8 @@ def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, s
         fl = float((mpp[yy, xx] ** 2).sum()) * (3.0 if linie else 1.0)   # Kantenfleck: Linienpixel x ~3 px Breite
         tl = float(np.nanmedian(teil_m[yy, xx]))
         if fl < (min(MIN_FLECK_M2, (REL_FLECK * tl) ** 2) if np.isfinite(tl) and tl > 0 else MIN_FLECK_M2): continue
+        # Schwere-Flaeche (SCHWERE_KANTENFLAECHE): Kantenfleck = Kantenlaenge in m (Summe m je px) x Toleranzband TOL_M, unabhaengig vom Kameraabstand
+        fs = float(mpp[yy, xx].sum()) * TOL_M if (linie and SCHWERE_KANTENFLAECHE) else fl
         wm = None
         if wd is not None:
             w_ = wd[yy, xx]; w_ = w_[np.isfinite(w_)]
@@ -1018,7 +1030,7 @@ def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, s
         N_ = np.full((len(sel), 3), np.nan, np.float32)
         if nrm is not None:
             N_ = nrm[yy[sel], xx[sel]].astype(np.float32); N_[np.linalg.norm(N_, axis=1) < 0.5] = np.nan
-        out.append(dict(nr=nr, art=art, P=P[sel].astype(np.float32), c=np.median(P, 0), aus_m=float(np.linalg.norm(hi - lo)), fl_m2=fl,
+        out.append(dict(nr=nr, art=art, P=P[sel].astype(np.float32), c=np.median(P, 0), aus_m=float(np.linalg.norm(hi - lo)), fl_m2=fl, fs_m2=fs,
                         N=N_, E=richtung_3d(P, P[sel], 0.5 * BUENDEL_M) if linie else np.full((len(sel), 3), np.nan, np.float32),
                         A=wert_m[yy[sel], xx[sel]].astype(np.float32),
                         abw_m=float(np.median(wert_m[yy, xx])), teil_m=float(np.median((teil_m if teil_schwere is None else teil_schwere)[yy, xx])),
@@ -1677,7 +1689,7 @@ def teilflecken(b, P_gruppe, sammel="S"):
                               flaeche_m2=round(float(b["flaeche_m2"]) * an, 3), abweichung_m=round(abw, 3), schwere=sch, anteil=round(an, 3),
                               richtung=(np.round(ri, 2).tolist() if ri is not None else None), richtung_art=art_r, normale=(np.round(no, 2).tolist() if no is not None else None),
                               teil_von=sammel, teil_nr=q + 1, sammel=ganz, _flecken=[fl_[k] for k in ks], _teilpunkte=X[s][:: max(1, int(s.sum()) // 400)].astype(np.float32))
-        for k_ in ("schwere_roh",):
+        for k_ in ("schwere_roh", "flaeche_schwere_m2"):
             if k_ in b: t[k_] = round(float(b[k_]) * an, 3)
         teile.append(t)
     return teile
@@ -2413,6 +2425,7 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
     je = {}
     for x, a_ in zip(fl_, ant): je.setdefault(x["nr"], []).append((x, a_))
     fl = float(np.median([sum(x["fl_m2"] * a_ for x, a_ in v) for v in je.values()]))
+    fs = float(np.median([sum(x.get("fs_m2", x["fl_m2"]) * a_ for x, a_ in v) for v in je.values()]))   # Schwere-Flaeche (SCHWERE_KANTENFLAECHE)
     lo, hi = np.percentile(P, 5, axis=0), np.percentile(P, 95, axis=0); aus = float(np.linalg.norm(hi - lo)) + 0.5 * BUENDEL_M
     teil = float(np.median([np.median([x["teil_m"] for x, _ in v]) for v in je.values()]))
     abw = float(np.median([np.median([x["abw_m"] for x, _ in v]) for v in je.values()]))
@@ -2422,7 +2435,7 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
         for k_, c_ in (x.get("klassen") or {}).items(): kl[k_] = kl.get(k_, 0) + c_ * a_
     s_ = sum(kl.values()) or 1
     # Schwere: absolute Flaeche + RELATIV zum Teil (kleines Teil, kleiner Fleck zaehlt trotzdem); Wolken-Gegenprobe flach -> fehlt_kante gedaempft
-    sf = math.sqrt(fl); tr = min(1.0, sf / teil) if np.isfinite(teil) and teil > 0 else 0.0
+    sf = math.sqrt(fs); tr = min(1.0, sf / teil) if np.isfinite(teil) and teil > 0 else 0.0
     schwere = quote * (sf + TEIL_GEWICHT * tr) * (1 + 2 * rel) * (0.5 if duenn else 1.0)
     wl = [x["wolke_m"] for x in fl_ if x.get("wolke_m") is not None]; wm = float(np.median(wl)) if len(wl) >= 2 else None
     flach = wm is not None and abs(wm) < FLACH_M
@@ -2430,7 +2443,7 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
     b = dict(art=art, fotos=fotos, n_fotos=len(fotos), n_sichtbar=int(n_vis), quote=round(quote, 2), mitte=np.round(np.median(P, 0), 2).tolist(),
              duenn=duenn, wolke_m=None if wm is None else round(wm, 2), flach=flach,
              foto_klassen={k_: round(v_ / s_, 2) for k_, v_ in sorted(kl.items(), key=lambda kv: -kv[1])[:4]},
-             kasten=[np.round(lo, 2).tolist(), np.round(hi, 2).tolist()], flaeche_m2=round(fl, 3), ausdehnung_m=round(aus, 2),
+             kasten=[np.round(lo, 2).tolist(), np.round(hi, 2).tolist()], flaeche_m2=round(fl, 3), flaeche_schwere_m2=round(fs, 3), ausdehnung_m=round(aus, 2),
              abweichung_m=round(abw, 3), teilgroesse_m=round(teil, 2) if np.isfinite(teil) else None, rel_teil=round(rel, 2),
              schwere=round(float(schwere), 3), _flecken=[x for x, a_ in zip(fl_, ant) if a_ > 0.2] or list(fl_))
     if art == "fehlt_umriss" and grundriss is not None:
@@ -2774,8 +2787,11 @@ def main(argv=None):
                     "je Kandidatenort mit allen zugelassenen Kameras nach Sicht (abweichungsfinder.ortsprobe)")
     ap.add_argument("--bezug", help="abweichungen.json eines Bezugslaufs (Vorlauf/bester Stand, gleicher Fotosatz, mit 'restkarte'): Restkarten gepaart je Zelle "
                     "vergleichen -> Befunde 'rest_rueckschritt' (tools/restkarte_vergleich.py); Rauschband aus tools/restkarte_rauschen.json")
+    ap.add_argument("--schwere_streifen", action="store_true", help="P-J 11.12.: Schwere eines Kantenflecks wie bisher aus Linienpixel x 3 px Breite "
+                    "(waechst mit dem Kameraabstand) statt Kantenlaenge x Toleranzband TOL_M - altes Lineal, nur Vergleich")
     a = ap.parse_args(argv)
-    global FLAECHE, KANTENTIEFE, BOGEN_UMRISS, KOERPER_VORN, ORTSPROBE
+    global FLAECHE, KANTENTIEFE, BOGEN_UMRISS, KOERPER_VORN, ORTSPROBE, SCHWERE_KANTENFLAECHE
+    SCHWERE_KANTENFLAECHE = not a.schwere_streifen
     FLAECHE = bool(a.flaeche); KANTENTIEFE = not a.ohne_kantentiefe; BOGEN_UMRISS = not a.ohne_bogen_umriss; KOERPER_VORN = bool(a.koerper_vorn)
     ORTSPROBE = not a.ohne_ortsprobe
     if a.kameras < 0:
@@ -2926,7 +2942,7 @@ def main(argv=None):
                rest_je_foto=rest, rest_kappe_m=KAPPE_M, restkarte=rk, restkarte_vergleich=({k: v for k, v in rk_vergleich.items() if k != "flecken"} if rk_vergleich else None), name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], kantenbeleg_kameras=sorted(c["nr"] for c in kams if c.get("beleg") == "kanten"), kameras_nahsicht=nah_, fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
                BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M,
-               BOGEN_UMRISS=BOGEN_UMRISS, BOGEN_RES_PX=BOGEN_RES_PX, BOGEN_KNICK_GRAD=BOGEN_KNICK_GRAD, BOGEN_WINKEL_GRAD=BOGEN_WINKEL_GRAD, BOGEN_MIN_M=BOGEN_MIN_M, BOGEN_SIGMA_PX=BOGEN_SIGMA_PX, UI_SUCH_M=UI_SUCH_M, UI_GIPFEL=UI_GIPFEL, UI_KONTRAST=UI_KONTRAST),
+               BOGEN_UMRISS=BOGEN_UMRISS, BOGEN_RES_PX=BOGEN_RES_PX, BOGEN_KNICK_GRAD=BOGEN_KNICK_GRAD, BOGEN_WINKEL_GRAD=BOGEN_WINKEL_GRAD, BOGEN_MIN_M=BOGEN_MIN_M, BOGEN_SIGMA_PX=BOGEN_SIGMA_PX, UI_SUCH_M=UI_SUCH_M, UI_GIPFEL=UI_GIPFEL, UI_KONTRAST=UI_KONTRAST, SCHWERE_KANTENFLAECHE=SCHWERE_KANTENFLAECHE),
                zeitveraenderlich=[dict(element=el_, teile=sum(z_["element"] == el_ for z_ in ZEITV), fotos=len([k_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos and v_ > 0]),
                                        px=int(sum(v_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos))) for el_ in sorted({z_["element"] for z_ in ZEITV})],
                element_ids=IDS["bericht"], klassen={k_: dict(n=sum(1 for b in befunde if b.get("klasse") == k_), schwere=round(sum(b["schwere"] for b in befunde if b.get("klasse") == k_), 3))
