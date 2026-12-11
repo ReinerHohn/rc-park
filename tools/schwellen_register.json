@@ -4831,6 +4831,45 @@
    "wert": 15,
    "beleg": "wie tools/stufen_cache.py / tools/bau_cache.py MIN_FREI_GB (Mindestplatz scan, Memory feedback-interne-ssd-nur-noetiges)",
    "wirkung": "nur Ablage (darunter kein Eintrag, Stufe rechnet weiter), keine Gestalt"
+  },
+  "tools/kanten_abgleich_richtung.py:G_MIN": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Rauschschwelle Gradient (Grauwert/px, Zentraldifferenz): ueber 8-bit-Quantisierung + JPEG-Rauschen; Test R4 (flacher Fleck sigma 0,3 -> nan)",
+   "wirkung": "nur Messbaustein S04f (Trefferfunktion/Trennschaerfe in Messskripten), nicht im Finder, keine Gestalt"
+  },
+  "tools/kanten_abgleich_richtung.py:OC_MIN_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Mindestanteil Pixel mit Richtung in beiden Flecken, sonst OC nan (nicht messbar statt stiller Zahl); S04f oc_messbar 0,79-0,96 je Ort",
+   "wirkung": "nur Messbaustein S04f (Trefferfunktion/Trennschaerfe in Messskripten), nicht im Finder, keine Gestalt"
+  },
+  "tools/kanten_abgleich_richtung.py:MARGE": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Vorschlag S04b (test_finder_trennschaerfe.py MARGE): Gipfel muss Zufall um 0,25 uebertreffen; echt Ort 4 0,67/0,20 gegen Ort 8 0,42/0,30",
+   "wirkung": "nur Messbaustein S04f (Trefferfunktion/Trennschaerfe in Messskripten), nicht im Finder, keine Gestalt"
+  },
+  "tools/kanten_abgleich_richtung.py:ANTEIL_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Vorschlag S04b (test_finder_trennschaerfe.py ANTEIL_MIN): Mehrheit der Punkte trennt -> messbar; Erfolgskriterium P-J",
+   "wirkung": "nur Messbaustein S04f (Trefferfunktion/Trennschaerfe in Messskripten), nicht im Finder, keine Gestalt"
+  },
+  "tools/kanten_abgleich_richtung.py:KT_MIN_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "gleich abweichungsfinder.KT_MIN_M (zulaessige Gipfeltiefe bis +KT_MIN_M), gespiegelt um den schweren Import zu sparen",
+   "wirkung": "nur Messbaustein S04f (Trefferfunktion/Trennschaerfe in Messskripten), nicht im Finder, keine Gestalt"
+  },
+  "tools/kanten_abgleich_richtung.py:ZUFALL_M": {
+   "klasse": "B",
+   "wert": [
+    1.0,
+    2.5
+   ],
+   "beleg": "S04b: unmoegliche Tiefen 1-2,5 m hinter der Flaeche = Zufallsgipfel (gleich messen_c.ts)",
+   "wirkung": "nur Messbaustein S04f (Trefferfunktion/Trennschaerfe in Messskripten), nicht im Finder, keine Gestalt"
   }
  },
  "weitere": [

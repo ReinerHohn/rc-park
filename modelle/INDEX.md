@@ -32,7 +32,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md` (3 kB) SPEC: Gestalt nur aus Fotokanten (Nutzer 28.11.2026: "das ging unter, obwohl es in der CLAUDE.md stand")
 
 ## Versuche, Sackgassen
-- `modelle/NICHTS_GEBRACHT.md` (168 kB) Sackgassen (nicht doppelt versuchen) - Kaufhaus, Wolke -> Netz, Stand 7.11.2026 -> Inhalt `modelle/inhalt/NICHTS_GEBRACHT.md` (298 Abschnitte)
+- `modelle/NICHTS_GEBRACHT.md` (169 kB) Sackgassen (nicht doppelt versuchen) - Kaufhaus, Wolke -> Netz, Stand 7.11.2026 -> Inhalt `modelle/inhalt/NICHTS_GEBRACHT.md` (299 Abschnitte)
 - `modelle/VERSUCHSREGISTER_MARTINSTOR.md` (340 kB) Versuchsregister Martinstor – was schon probiert wurde (nicht wiederholen) -> Inhalt `modelle/inhalt/VERSUCHSREGISTER_MARTINSTOR.md` (143 Abschnitte)
 
 ## Recherchen

@@ -297,3 +297,4 @@
 - Z.369: ## 17.11.2026 nachts: Feinausrichtung der Wandbilder / Feinpunkt-Anker / Schattierungsmass (Agent Feinausrichtung)
 - Z.392: ## 18.11.2026 nachts: Rueckwand hinter Oeffnungen / Laubenrueckwand (Agent Rueckwand/Laube)
 - Z.417: ## 27.11.2026: Rundbogenfenster f00 - Fensterscheitel aus der Blickschraege (Agent rundbogen-1127)
+- Z.425: ## 11.12.2026: Kantenabgleich ueber Gradienten-RICHTUNG / lange Konturen gegen Steintextur am Brunnen (S04f, tools/kanten_abgleich_richtung.

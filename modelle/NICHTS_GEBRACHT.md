@@ -421,3 +421,10 @@ Versuch: Rippen der Frontflaeche (A,B,C,D,L2,R2) um die Erkerachse (u 15,52 / n 
   die Ladenkante (Steigung ~1,04) wird jetzt abgelehnt (Test B2). Lehre: Steigung erst messen, dann deuten (welche Kante?), nicht aus dem Modell vorgeben.
 - Sohlbank-Suche (sohlbank_aus_fotos) nach Anheben der Nischensohle um 0,14 m: "keine Auskragung" (30 statt 36 Fotos, andere Bandkanten im Suchfenster).
   Ursache: die Suche laeuft in den Einzelfoto-ORTHOS (Wandbild-Rahmen), dort liegt die Kante weiter auf der alten Hoehe -> zone_von nimmt nische.z0_ortho.
+
+## 11.12.2026: Kantenabgleich ueber Gradienten-RICHTUNG / lange Konturen gegen Steintextur am Brunnen (S04f, tools/kanten_abgleich_richtung.py)
+- Ziel: Trennschaerfe Ort 8 (Brunnenstock vor der Suedwand) >= 0,5 im Koerper-Sweep, Kontrollorte nicht schlechter. Erreicht: NEIN (beste 0,37-0,42).
+- Orientierungskorrelation (nur Richtung, nicht Betrag) 17x17/11x11: ueberall schlechter als der heutige Abgleich (Kontrolle Ort 4 0,76 -> 0,37-0,65). Ursache:
+  Pixelrichtung feiner Textur wiederholt sich zwischen Fotos nicht; Kontrast/Betrag traegt die Information. Dichte Richtung je Pixel saettigt (Zufall 0,73).
+- Lange Konturen (Canny, >= 24/48 px): Ort 8 0,32-0,37; Bossenfugen sind selbst lange Konturen, Zufall bleibt 0,40. Nicht wiederholen ohne neue DATEN
+  (Nahfotos/Streiflicht). Details Doku/projekt/kanten-messen/finder_fuss_koerper_1210.md Abschnitt S04f.

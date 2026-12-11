@@ -155,3 +155,33 @@ Test `tools/test_abweichung_fuss_koerper.py` (Schnelltest): K0 Standard blind, K
   Posen der 4 Kameras ohne SIFT-Paar (ob Pose oder nur wenig Ueberlappung), Fehler direkt AM Stock (SIFT-Inlier liegen v. a. auf der Wand), Verzeichnung.
 - Naechster Hebel: Texturursache direkt angreifen statt Posen - je Kamera Beitrag zum Zufallsniveau (leave-one-out) inkl. der 4 Kameras ohne SIFT-Paar;
   Sichtpruefung, ob der Stock in den Fotos ueberhaupt frei sichtbar ist (b113814: Stockkasten liegt auf der Turmkante, Stock kaum sichtbar - ANNAHME).
+
+## S04f 11.12.: Gradienten-RICHTUNG / strukturierte Kanten gegen die Steintextur (NUR MESSEN, Zweig `worktree-agent-adef49653cd8bec75`) -> SACKGASSE
+- Frage (P-J): hebt ein Abgleich ueber die Gradienten-Orientierung (nicht Betrag) oder nur ueber lange zusammenhaengende Konturen die Trennschaerfe an Ort 8
+  ueber 0,5, ohne Ort 2 (Ost) / Ort 4 (Kontrolle) zu verschlechtern? Erfolgskriterium vorab: Ort 8 >= 0,5 UND Ort 2, Ort 4 nicht schlechter als V0.
+- Messweg = S04c (messen_c.py per exec), gleiche Kameras (orte.json), gleiche Quellpunkte (N_MAX 3000, Seed 0), gleiche Sicht/Geometrie; nur die Trefferfunktion
+  wechselt. Skript + JSON `s04f_skripte/` (Daten `/media/oem/rcdaten/tmp/s04f_richtung/`). GPU per job_start (2800 MiB), je Ort 12-15 s.
+  Zwei STL: (a) Cache der S04e-infos = STL kurz_20261210_113528 (nur Ort 8/4; der Laufordner selbst ist geloescht) -> NULLPROBE bitgleich S04c: Ort 8 V0 0,304 /
+  V3g 0,428, Ort 4 0,762 / 0,763 (Log `cache2.log`); (b) kurz_20261210_230349 (aktueller Stand) fuer alle fuenf Orte, gepaart alt/neu auf derselben STL (`l230349.log`).
+- Bausteine `tools/kanten_abgleich_richtung.py` (generisch, Test `tools/test_kanten_abgleich_richtung.py` rot -> gruen, im Schnelltest): Orientierungskorrelation OC
+  (Mittel cos 2*dtheta ueber Pixel mit |grad| >= 2/px in beiden Flecken, Gradient auf dem in den Partner abgetasteten Fleck, < 25 % Gradientpixel = nan),
+  lange_konturen (Canny, 8-zusammenhaengend, Erstreckung >= L px), trennschaerfe() mit lautem Urteil messbar / nicht_messbar.
+- Trennschaerfe auf (b), Ort 8 | Ort 4 | Ort 2 Ost | Ort 1 West | Ort 5 Durchfahrt (Logzeilen `  ortX VNN alle {...}`):
+  V0 heute 0,30 | 0,76 | 0,46 | 0,37 | 0,58.  V3g NCC 17 (S04c) 0,41 | 0,76 | 0,38 | 0,37 | 0,73.
+  V5a OC17 >= 0,5: 0,07 | 0,37 | 0,08 | 0,04 | 0,18. V5b OC11 >= 0,5: 0,10 | 0,45 | 0,13 | 0,10 | 0,31. V5c OC17 >= 0,3: 0,21 | 0,65 | 0,25 | 0,21 | 0,52. V5d >= 0,7: 0,01 | 0,14 | 0,02 | 0,01 | 0,03.
+  V6a lange Kontur >= 24 px (Partner): 0,32 | 0,73 | 0,51 | 0,39 | 0,49. V6b >= 48 px: 0,28 | 0,55 | 0,47 | 0,36 | 0,40.
+  V6c >= 24 px Partner UND Quelle (Teilmenge 1513/2193 Punkte an Ort 8): 0,37 | 0,79 | 0,54 | 0,41 | 0,56.
+  V7 dichte Gradientenrichtung je Pixel +-11,25 Grad: 0,26 (Gipfel 0,82 / Zufall 0,73) | 0,70 | 0,35 | 0,33 | 0,48. V8 V5a UND V6a: 0,04 | 0,28 | 0,07 | 0,03 | 0,11.
+  NACHGESCHOBEN (nach dem ersten Lauf, nicht vorab): V5e/V5f OC17 auf Gauss-1,5-Bildern >= 0,5 / 0,3: 0,26 / 0,38 | 0,72 / 0,78 | 0,30 / 0,46 | 0,27 / 0,43 | 0,58 / 0,66;
+  V9 V3g nur Quellen auf langer Kontur: 0,41 | 0,79 | 0,39 | 0,38 | 0,74. Auf (a) gleiche Reihenfolge (Ort 8 V6c 0,39, V5f 0,38, V9 0,42).
+- ERGEBNIS: KEINE Variante erreicht 0,5 an Ort 8 (beste neue V6c 0,37/0,39, V9 0,41/0,42 = Niveau V3g). Erfolgskriterium verfehlt -> Sackgasse, nicht einbauen.
+- URSACHEN (benannt): (1) OC = reine Richtung ist an ALLEN Orten schlechter als V0/NCC (Kontrolle 0,76 -> 0,37): die Pixelrichtung feiner Textur ist zwischen
+  Fotos (Abtastung, Unschaerfe, Licht) nicht wiederholbar, der Gipfel faellt mit dem Zufall auf ~0; geglaettet (V5e/f) nur NCC-Niveau. Der Betrag/Kontrast traegt
+  die Information, nicht nur die Richtung. (2) Dichte Gradientenrichtung (V7) saettigt (Zufall 0,73). (3) Lange Konturen: Anteil Konturpixel Ort 8 0,052 gegen
+  Ort 4 0,045 (Median je Foto) - Bossenquader-Fugen sind selbst lange Konturen; Zufall bleibt 0,40 (Ort 4 0,20-0,22), Abstand Gipfel-Zufall 0,10-0,16 statt 0,25.
+  Die Steintextur am Brunnen ist kein Punkt-Rauschen, das sich wegfiltern laesst, sondern ein Netz langer, richtungsgleicher Fugen (ANNAHME aus Kontur-
+  und Zufallszahl, nicht per Bild je Fuge geprueft).
+- Nebenbefund (nicht Ziel): lange Konturen heben Ort 2 Ost 0,46 -> 0,51 (V6a) / 0,54 (V6c) - einziger Ort, an dem NCC schlechter war (S04c-Verdacht glatter Putz).
+  Ort 5 Durchfahrt V6a schlechter (0,58 -> 0,49). Kein Einbau ohne eigenen Auftrag.
+- Naechster Hebel (nicht dieser Auftrag): Ort 8 bleibt 'nicht_messbar' (laut, Hebel 1 aus S04b = Trennschaerfe je Ort in den Finder); Messung braucht andere
+  DATEN (Nahfotos mit Streiflicht/Mehrlicht, S04d; Fotoauftrag rundum), nicht einen weiteren Abgleich derselben Fotos.
