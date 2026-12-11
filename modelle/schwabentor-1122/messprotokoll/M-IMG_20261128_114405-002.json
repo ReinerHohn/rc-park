@@ -1,0 +1,58 @@
+{
+ "id": "M-IMG_20261128_114405-002",
+ "typ": "triangulation",
+ "foto": "IMG_20261128_114405",
+ "name": "P-A Traufecke Suedost (Spitze Traufkasten oben aussen)",
+ "beobachtungen": [
+  {
+   "kamera": "K-IMG_20261128_114405",
+   "px": [
+    263.0,
+    680.0
+   ]
+  },
+  {
+   "kamera": "K-IMG_20261128_115723",
+   "px": [
+    460.0,
+    840.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__044",
+   "px": [
+    1158.0,
+    348.0
+   ]
+  },
+  {
+   "kamera": "K-IMG_20261128_113932",
+   "px": [
+    1553.0,
+    571.0
+   ]
+  }
+ ],
+ "P": [
+  -8.269,
+  8.415,
+  37.843
+ ],
+ "strahl_abstand_m": [
+  0.039,
+  0.088,
+  0.041,
+  0.088
+ ],
+ "schnittwinkel_grad": [
+  5.4,
+  79.6,
+  68.8,
+  83.6,
+  73.7,
+  20.9
+ ],
+ "z": 37.843,
+ "unsicherheit_m": 0.133,
+ "massstab_von": "Kameras K-IMG_20261128_114405, K-IMG_20261128_115723, K-commons_orig2__044, K-IMG_20261128_113932 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}

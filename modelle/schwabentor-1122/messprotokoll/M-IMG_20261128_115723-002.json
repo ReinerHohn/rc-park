@@ -1,0 +1,72 @@
+{
+ "id": "M-IMG_20261128_115723-002",
+ "typ": "triangulation",
+ "foto": "IMG_20261128_115723",
+ "name": "P-A Ost Traufkante (Ziegelende/Untersicht) Wandmitte",
+ "beobachtungen": [
+  {
+   "kamera": "K-online_orig__od_04",
+   "px": [
+    3846.0,
+    111.0
+   ]
+  },
+  {
+   "kamera": "K-IMG_20261128_114335",
+   "px": [
+    1040.0,
+    975.0
+   ]
+  },
+  {
+   "kamera": "K-IMG_20261128_114405",
+   "px": [
+    881.0,
+    704.0
+   ]
+  },
+  {
+   "kamera": "K-IMG_20261128_115723",
+   "px": [
+    1062.0,
+    849.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153905_usb0",
+   "px": [
+    1021.0,
+    1481.0
+   ]
+  }
+ ],
+ "P": [
+  -1.952,
+  8.545,
+  37.724
+ ],
+ "strahl_abstand_m": [
+  0.012,
+  0.076,
+  0.034,
+  0.057,
+  0.025
+ ],
+ "schnittwinkel_grad": [
+  39.3,
+  36.8,
+  41.1,
+  37.4,
+  9.2,
+  6.0,
+  10.1,
+  5.5,
+  1.1,
+  5.9
+ ],
+ "z": 37.724,
+ "unsicherheit_m": 0.223,
+ "massstab_von": "Kameras K-online_orig__od_04, K-IMG_20261128_114335, K-IMG_20261128_114405, K-IMG_20261128_115723, K-eigen__eigen__IMG_20261123_153905_usb0 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme",
+ "n": -8.597,
+ "u": 1.708
+}

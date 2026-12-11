@@ -1,0 +1,86 @@
+{
+ "foto": "online_orig__od_04",
+ "seite": "unbekannt",
+ "punkte": {},
+ "linien": {},
+ "kamera": {
+  "rvec": [
+   1.5625501573467306,
+   -0.3872575097367623,
+   0.3796842210874655
+  ],
+  "t": [
+   16.425705833051904,
+   28.453638834218406,
+   81.58586530534963
+  ],
+  "f_px": 12857.769793731184,
+  "cx": 2256.0,
+  "cy": 1504.0,
+  "k1": 0.0920051004184576,
+  "bild": [
+   4512,
+   3008
+  ],
+  "standort_xyz": [
+   -52.405,
+   -63.692,
+   30.542
+  ],
+  "hoehe_ueber_gelaende": 30.54,
+  "rms_px": 0.6,
+  "brennweite_quelle": "buendel",
+  "sfm_guete": {
+   "klasse": "schlecht",
+   "n_beob": 128
+  },
+  "ankerzone_z": [
+   -0.5,
+   53.33796981027722
+  ],
+  "rahmen_verschiebung": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "quelle": "kameras_aus_buendel.py aus modelle/schwabentor-1122/messprotokoll/SFM-AUSRICHTUNG-schwabentor-1122.json (sfm_lod2_buendel: LoD2/DGM1-Flaechen im Ausgleich, ohne Handpicks); SfM-Pixel x 1.0000",
+  "rahmen": "cdf7ac3cebab"
+ },
+ "kamera_veraltet": {
+  "rahmen": "649d2340ffe4",
+  "rvec": [
+   1.57165569332029,
+   -0.3837752457361822,
+   0.3734042924085089
+  ],
+  "t": [
+   16.602679663154007,
+   28.62976415309982,
+   69.72099948063243
+  ],
+  "f_px": 11062.943855426,
+  "cx": 2256.0,
+  "cy": 1504.0,
+  "k1": 0.0,
+  "standort": [
+   -46.530389307945086,
+   -53.21214416690622,
+   30.979359581005458
+  ],
+  "standort_xyz": [
+   -46.53,
+   -53.212,
+   30.979
+  ],
+  "quelle": "kamera_verfeinern.py: 274 Inlier auf 2 Waenden gegen ['eigen__IMG_20261106_113811', 'netz_commons_geo__135_Landappbw_943819_1817_Schwabentor_Freiburg', 'video_frames_NW-Mt7ryZ8c__vf_003', 'video_frames_NW-Mt7ryZ8c__vf_011_2', 'video_frames_NW-Mt7ryZ8c__vf_012', 'video_frames_NW-Mt7ryZ8c__vf_013'], Rest 10.0 px",
+  "tiefenspanne": 0.124,
+  "vertrauen": true,
+  "rest_px_median": 9.950509987607573,
+  "inlier_je_wand": {
+   "2": 198,
+   "3": 68,
+   "4": 8
+  },
+  "ersetzt": "Buendelkamera im neuen Rahmen a60962e1166b"
+ }
+}

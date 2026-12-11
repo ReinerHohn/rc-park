@@ -73,23 +73,38 @@ def _schnitt(a, b):
 
 STIRN_W_MIN = 0.5      # Stirn-Unterkante liegt vor der Wand: w >= 0,5 m (Ueberstand Schwabentor 0,9-1,0; Umgang-/Wandkanten w <= 0,4) - Register
 STIRN_MAX = 0.6        # Suchband unter der Traufecke (Traufkasten hoechstens 0,6 m hoch, V3-Traufbrett 0,2-0,3) - Register
+STIRN_W_TOL = 0.3      # Stirn-Unterkante nur AN der Traufkante: |w - Traufring| <= 0,3 m (Phantome Schwabentor Nord/Sued w 1,50/1,56 = 0,55 m davor) - Register
 STIRN_MIN_WAENDE = 3   # Stirn erst aus >= 3 Waenden (Median; eine verrauschte Wand faellt heraus) - Formfamilie aus >= 3 Fotos/Blickrichtungen
 
 
 def stirn_aus_kanten(tbk, traufecken, druck_min):
     """06.12.2026 Paket A2: STIRNHOEHE AUS DEN TRIANGULIERTEN TRAUFKANTEN (tools/traufband_kanten.py -> audit/traufband_kanten.json) statt ANNAHME Druckmass.
-    Je Wand: Traufecken-Hoehe an der Wandmitte (Mittel der zwei naechsten Traufecken) minus Stirn-Unterkante = tiefste belegte Kante mit Vorzeichen -1 (unten
-    dunkler: Untersicht im Schatten), Tiefe w >= STIRN_W_MIN, im Band Traufecke - STIRN_MAX .. Traufecke - druck_min. Stirn = Median ueber >= STIRN_MIN_WAENDE Waende.
+    Je Wand: Traufecken-Hoehe an der Wandmitte (Mittel der zwei naechsten Traufecken) minus Stirn-Unterkante = belegte Kante mit Vorzeichen -1 (unten
+    dunkler: Untersicht im Schatten), Tiefe w >= STIRN_W_MIN, im Band Traufecke - STIRN_MAX .. Traufecke. Stirn = Median ueber >= STIRN_MIN_WAENDE Waende.
+    11.12.2026 P-A (ABW69 dicker Traufkasten; Finder Ost #10/#12/#14, Nord #15/#16): bisher die TIEFSTE Kante im Band - Schwabentor Nord nahm 37,67 bei w 1,50
+    (0,55 m VOR der Traufkante, Rueckprojektions-Stuetze 0,5) statt der Traufkante 37,89 bei w 0,94 (Stuetze 11,8), Sued 37,57 bei w 1,56 -> Median-Stirn 0,31 m,
+    am Foto ist kein Stirnbrett zu sehen (Ost: Ziegelende 37,69-37,78 direkt ueber der dunklen Untersicht, M-IMG_20261128_115723-002..004). Jetzt: nur Kanten
+    an der Traufkante (|w - Traufring an der Wandmitte| <= STIRN_W_TOL), ohne Phasen-/Tiefenzweifel (phasen_instabil, tiefe_phasen_uneinig: traufband_kanten
+    TOR132), Wahl = staerkste Rueckprojektions-Stuetze (traufband_kanten.stuetze_eintragen), sonst meiste Kameras, dann naechste Tiefe. Unterkante oberhalb
+    Traufecke - Druckmass zaehlt (Stirn auf das Druckmass begrenzt). je_wand traegt die Wandlinie (o, d, L) fuer die Unterkante je Traufecke (dach_teile).
     -> dict(wert, je_wand, quelle) oder None."""
     if not tbk or not traufecken: return None
-    te = np.asarray(traufecken, float); je = {}
+    te = np.asarray(traufecken, float); je = {}; A = te[:, :2].mean(0)
     for w in tbk.get("waende") or []:
         if not w.get("o") or not w.get("d"): continue
-        m = np.asarray(w["o"], float) + np.asarray(w["d"], float) * float(w.get("L") or 0) / 2; d_ = np.linalg.norm(te[:, :2] - m, axis=1)
+        dw = np.asarray(w["d"], float); m = np.asarray(w["o"], float) + dw * float(w.get("L") or 0) / 2; d_ = np.linalg.norm(te[:, :2] - m, axis=1)
         zt = float(te[np.argsort(d_)[:2], 2].mean())
+        n = np.asarray(w["n"], float) if w.get("n") else np.array([dw[1], -dw[0]])
+        if (m - A) @ n < 0: n = -n
+        E = _ring_an_wand(te, m, n); wt = E[0] if E else None                          # Traufkante (Traufring) an der Wandmitte, w vor der Wandebene
         c = [k for k in w.get("kanten") or [] if k.get("belegt") and "z" in k and int(k.get("vorzeichen") or 0) == -1 and float(k.get("w", -9)) >= STIRN_W_MIN
-             and zt - STIRN_MAX <= float(k["z"]) <= zt - druck_min]
-        if c: k = min(c, key=lambda q: float(q["z"])); je[w["seite"]] = dict(stirn=round(zt - float(k["z"]), 3), z_unterkante=round(float(k["z"]), 3), z_traufecke=round(zt, 3), n_kam=k.get("n_kam"))
+             and zt - STIRN_MAX <= float(k["z"]) <= zt + float(k.get("sz") or 0) and not k.get("phasen_instabil") and not k.get("tiefe_phasen_uneinig")
+             and (wt is None or abs(float(k["w"]) - wt) <= STIRN_W_TOL)]
+        if c:
+            k = max(c, key=lambda q: (float(q.get("stuetze") if q.get("stuetze") is not None else -1e9), int(q.get("n_kam") or 0), -abs(float(q["w"]) - (wt if wt is not None else float(q["w"])))))
+            je[w["seite"]] = dict(stirn=round(max(zt - float(k["z"]), druck_min), 3), z_unterkante=round(min(float(k["z"]), zt - druck_min), 3), z_traufecke=round(zt, 3),
+                                  n_kam=k.get("n_kam"), w=k.get("w"), w_traufe=None if wt is None else round(wt, 3), stuetze=k.get("stuetze"),
+                                  o=list(w["o"]), d=list(w["d"]), L=w.get("L"))
     if len(je) < STIRN_MIN_WAENDE: return dict(wert=None, je_wand=je, quelle=f"nur {len(je)} Waende mit Stirn-Unterkante (< {STIRN_MIN_WAENDE})")
     return dict(wert=round(float(np.median([v["stirn"] for v in je.values()])), 3), je_wand=je,
                 quelle=f"traufband_kanten: Traufecke minus Stirn-Unterkante, Median ueber {len(je)} Waende (" + ", ".join(f"{s_} {v['stirn']:.2f}" for s_, v in sorted(je.items())) + ")")
@@ -646,6 +661,29 @@ def grundkoerper(objekt_json, T):
     return k, belege, haupt
 
 
+def traufkasten_je_wand(T, ring0, kopf):
+    """11.12.2026 P-A: Traufkasten-Unterkante JE WAND aus der gemessenen Stirn-Unterkante dieser Wand (stirn_aus_kanten je_wand: Wandlinie o, d, L) statt EIN
+    Median fuer alle Ecken (Schwabentor: Nord-Traufkante 37,89, Ost 37,71 - der Median hing Nord 0,2 m zu tief). Je Wandstueck des Wandkopf-Umrisses (kopf[i] ->
+    kopf[i+1]) eine Huelle aus den zwei naechsten Traufecken (oben), denselben Ecken auf der Unterkante der Wand (hoechstens Traufecke - Druckmass, hoechstens
+    STIRN_MAX darunter) und den zwei Wandkopf-Ecken; benachbarte Huellen teilen die Gratdiagonale (Traufecke -> Wandecke), Stufe dort = Unterschied der Waende.
+    Wand ohne eigene Unterkante -> Median der gemessenen Waende. -> Liste Punktlisten (eine je Wand) oder None (weniger als STIRN_MIN_WAENDE gemessen: alter Weg)."""
+    JW = [v for v in ((T.get("stirn_m") or {}).get("je_wand") or {}).values() if v.get("o") and v.get("d") and v.get("L") and v.get("z_unterkante") is not None]
+    if len(JW) < STIRN_MIN_WAENDE: return None
+    R0 = np.asarray(ring0, float); K = np.asarray(kopf, float); zm = float(np.median([v["z_unterkante"] for v in JW])); dm = _druck_min(); aus = []
+    for i in range(len(K)):
+        a, b = K[i], K[(i + 1) % len(K)]; mi = 0.5 * (a[:2] + b[:2])
+        ia = int(np.argmin(np.linalg.norm(R0[:, :2] - a[:2], axis=1))); ib = int(np.argmin(np.linalg.norm(R0[:, :2] - b[:2], axis=1)))
+        if ia == ib: return None
+        best = None
+        for v in JW:
+            o = np.asarray(v["o"], float); d = np.asarray(v["d"], float); L = float(v["L"]); dist = float(np.linalg.norm(mi - (o + d * L / 2)))
+            if best is None or dist < best[0]: best = (dist, float(v["z_unterkante"]))
+        zu = best[1] if best and best[0] <= 0.25 * float(np.linalg.norm(b[:2] - a[:2])) else zm
+        P = [R0[ia].tolist(), R0[ib].tolist()] + [[R0[j, 0], R0[j, 1], float(np.clip(zu, R0[j, 2] - STIRN_MAX, R0[j, 2] - dm))] for j in (ia, ib)] + [a.tolist(), b.tolist()]
+        aus.append(P)
+    return aus
+
+
 def dach_teile(T):
     """Traufkasten + Zeltdach-Ringe (Liste Manifold), Ringe (fuer Laterne/Dachkopf), z oben, Belege. Traufkasten = Huelle aus Traufecken (oben), Traufecken - Stirn
     und Wandkopf-Umriss (Untersicht schraeg vom Wandkopf zur Stirn, wie traufe_aus_fotos ohne gemessene Untersicht)."""
@@ -655,7 +693,13 @@ def dach_teile(T):
     # (Untersicht ~waagerecht), kein Keil Wandkopf -> Stirn. Hier kein eigener Eingriff (Wandprisma und Kasten muessen denselben Wandkopf haben, sonst 2 Koerper).
     kopf = [[x, y, zw] for x, y in ecken_bei(T, zw)]
     unten = [[p[0], p[1], p[2] - s] for p in RG[0]]
-    teile = [M.hull_points(RG[0].tolist() + unten + kopf)]
+    JW_ = traufkasten_je_wand(T, RG[0], kopf)
+    if JW_:                                                           # 11.12.2026 P-A: Unterkante je Wand (Platte Traufring -> Wandkopf + je Wand ein Stirnstueck)
+        k_ = M.hull_points(RG[0].tolist() + kopf)
+        for P_ in JW_: k_ = k_ + M.hull_points(P_)
+        teile = [k_]
+    else:
+        teile = [M.hull_points(RG[0].tolist() + unten + kopf)]
     LG = T.get("laufgang") or {}; aus_lg = []
     if LG.get("tiefe") and LG.get("decke") and len(LG["tiefe"]) == len(T["ecken"]):
         import bauteile as B_

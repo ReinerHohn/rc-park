@@ -1,0 +1,49 @@
+{
+ "id": "M-IMG_20261128_115723-004",
+ "typ": "triangulation",
+ "foto": "IMG_20261128_115723",
+ "name": "P-A Ost Traufkante (Ziegelende/Untersicht) bei 90 % der Wand (Nordost)",
+ "beobachtungen": [
+  {
+   "kamera": "K-online_orig__od_04",
+   "px": [
+    4359.0,
+    137.0
+   ]
+  },
+  {
+   "kamera": "K-IMG_20261128_114405",
+   "px": [
+    1294.0,
+    715.0
+   ]
+  },
+  {
+   "kamera": "K-IMG_20261128_115723",
+   "px": [
+    1476.0,
+    842.0
+   ]
+  }
+ ],
+ "P": [
+  2.436,
+  8.714,
+  37.688
+ ],
+ "strahl_abstand_m": [
+  0.031,
+  0.017,
+  0.014
+ ],
+ "schnittwinkel_grad": [
+  34.8,
+  39.0,
+  5.5
+ ],
+ "z": 37.688,
+ "unsicherheit_m": 0.111,
+ "massstab_von": "Kameras K-online_orig__od_04, K-IMG_20261128_114405, K-IMG_20261128_115723 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme",
+ "n": -8.641,
+ "u": -2.683
+}
