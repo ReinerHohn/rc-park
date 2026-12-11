@@ -163,3 +163,6 @@ Stand siehe `.claude/UEBERGABE.md`: Modell unveraendert (Bauweise 55/66), Kette 
 
 ### UEBERGABE 10.12.2026 21:05
 Stand und naechste Schritte: siehe `.claude/UEBERGABE.md` (Zonen-Tor + Eckpfosten in main; Bauweise 55->62 ist kein Tagesgewinn, STL-sha gleich; Brunnen: Ursache Ornamenttextur, nicht Kameras/Posen; Bestenlisten-Drift bei gleicher STL offen).
+
+## UEBERGABE 11.12.2026 09:10
+Siehe `.claude/UEBERGABE.md` (Nachtlauf 10./11.12.: Messgeraet/Werkzeug-Block, Sammel-Kurzkette kurz-sammel1211a laeuft, V3-Hybrid Brunnen gestartet).
