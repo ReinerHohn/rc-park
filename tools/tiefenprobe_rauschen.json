@@ -1,0 +1,107 @@
+{
+ "datum": "2026-12-11 05:36",
+ "werkzeug": "tools/tiefenprobe_flecken.py rauschband",
+ "band": {
+  "abschnitt_m": 0.393,
+  "kasten_versatz_m": 0.128,
+  "kasten_median_betrag_max_m": 0.258,
+  "n_abschnitte": 771,
+  "n_kaesten": 9,
+  "median_aller_m": 0.126
+ },
+ "kaesten": [
+  {
+   "name": "g00_w0",
+   "n_belegt": 20,
+   "versatz_m": 0.128,
+   "median_betrag_m": 0.158,
+   "median_tiefe_m": 0.08,
+   "median_quer_m": 0.1
+  },
+  {
+   "name": "g01_w1",
+   "n_belegt": 114,
+   "versatz_m": 0.072,
+   "median_betrag_m": 0.258,
+   "median_tiefe_m": -0.06,
+   "median_quer_m": 0.04
+  },
+  {
+   "name": "g02_w2",
+   "n_belegt": 29,
+   "versatz_m": 0.036,
+   "median_betrag_m": 0.14,
+   "median_tiefe_m": -0.03,
+   "median_quer_m": -0.02
+  },
+  {
+   "name": "g03_w3",
+   "n_belegt": 2,
+   "versatz_m": 0.114,
+   "median_betrag_m": 0.15,
+   "median_tiefe_m": 0.09,
+   "median_quer_m": -0.07
+  },
+  {
+   "name": "g04_w0",
+   "n_belegt": 22,
+   "versatz_m": 0.02,
+   "median_betrag_m": 0.052,
+   "median_tiefe_m": -0.02,
+   "median_quer_m": 0.0
+  },
+  {
+   "name": "g05_w1",
+   "n_belegt": 123,
+   "versatz_m": 0.0,
+   "median_betrag_m": 0.12,
+   "median_tiefe_m": 0.0,
+   "median_quer_m": 0.0
+  },
+  {
+   "name": "g06_w2",
+   "n_belegt": 80,
+   "versatz_m": 0.0,
+   "median_betrag_m": 0.148,
+   "median_tiefe_m": 0.0,
+   "median_quer_m": 0.0
+  },
+  {
+   "name": "g08_w0",
+   "n_belegt": 27,
+   "versatz_m": 0.028,
+   "median_betrag_m": 0.108,
+   "median_tiefe_m": -0.02,
+   "median_quer_m": -0.02
+  },
+  {
+   "name": "g09_w1",
+   "n_belegt": 323,
+   "versatz_m": 0.02,
+   "median_betrag_m": 0.108,
+   "median_tiefe_m": 0.02,
+   "median_quer_m": 0.0
+  },
+  {
+   "name": "g10_w2",
+   "n_belegt": 31,
+   "versatz_m": 0.0,
+   "median_betrag_m": 0.063,
+   "median_tiefe_m": 0.0,
+   "median_quer_m": 0.0
+  }
+ ],
+ "quellen": [
+  {
+   "datei": "/media/oem/rcdaten/tmp/tiefenprobe_flecken_1211/gegenprobe/gegenprobe.json",
+   "stl": "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261210_230349/repo/modelle/stl/schwabentor-1122_1-87.stl"
+  }
+ ],
+ "konstanten": {
+  "QUANTIL_ABSCHNITT": 0.9,
+  "MIN_ABSCHNITTE": 3,
+  "ABSCHNITT_M": 0.25,
+  "PROBE_M": 0.02
+ },
+ "annahme": "Gegenproben-Kaesten ohne Finder-Fleck gelten als passend; ein verborgener Fehler dort hebt das Band (konservativ)"
+}

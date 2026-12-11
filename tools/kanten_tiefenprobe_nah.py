@@ -226,10 +226,22 @@ def _spitze(M, nah_anteil=None):
     return i if M.ndim == 2 else (i[1],)
 
 
-def auswerten(pr, mess, min_fotos=None, min_proben=3):
-    """Je Abschnitt: Versatz (Tiefe a, quer b) der Mehrbild-Spitze, LOO-Streuung, Parallaxe, Urteil. -> Liste dict."""
+def rauschband_laden(pfad=None):
+    """Rauschband der Probe (tools/tiefenprobe_flecken.py rauschband, aus Gegenproben an passenden Kanten) -> dict oder None (Datei fehlt)."""
+    p = pfad or os.path.join(HIER, "tiefenprobe_rauschen.json")
+    try:
+        return json.load(open(p))
+    except (OSError, ValueError):
+        return None
+
+
+def auswerten(pr, mess, min_fotos=None, min_proben=3, schwelle_m=None):
+    """Je Abschnitt: Versatz (Tiefe a, quer b) der Mehrbild-Spitze, LOO-Streuung, Parallaxe, Urteil. -> Liste dict.
+    schwelle_m (11.12., Rauschband): 'abweichung' erst ueber max(RP.DRUCK_MIN_M, schwelle_m) - Grundrauschen der Probe an passenden Kanten
+    (tiefenprobe_rauschen.json band.abschnitt_m); None = altes Verhalten (nur Druckmass). Gilt auch fuer 'unsicher' (LOO-Streuung ueber dem Band)."""
     import rueckprojektion as RP
     mf = RP.MIN_FOTOS if min_fotos is None else int(min_fotos)
+    thr = max(RP.DRUCK_MIN_M, float(schwelle_m)) if schwelle_m is not None else RP.DRUCK_MIN_M
     a, b, S, Z = mess["a"], mess["b"], mess["karten"], mess["zahl"]; aus = []
     for s in range(S.shape[0]):
         sel = np.nonzero(pr["abschnitt"] == s)[0]
@@ -276,9 +288,9 @@ def auswerten(pr, mess, min_fotos=None, min_proben=3):
             e["strahl_tiefe_m"] = round(abs(db) / max(tphi, 1e-9), 2) if tphi > 1e-9 else None
         if spitze < SPITZE_MIN: u = "kein Kantenbeleg"
         elif rand: u = "Spitze am Fensterrand"
-        elif mehrdeutig and betrag > RP.DRUCK_MIN_M: u = "tiefe/quer nicht trennbar"
-        elif betrag > RP.DRUCK_MIN_M and betrag > 2 * streu: u = "abweichung"
-        elif streu > RP.DRUCK_MIN_M: u = "unsicher"
+        elif mehrdeutig and betrag > thr: u = "tiefe/quer nicht trennbar"
+        elif betrag > thr and betrag > 2 * streu: u = "abweichung"
+        elif streu > thr: u = "unsicher"
         else: u = "passt"
         e.update(urteil=u, tiefe_bestimmt=tiefe_ok, betrag_m=round(betrag, 3))
         aus.append(e)
@@ -364,7 +376,13 @@ def main(argv=None):
     ap.add_argument("--kameras", help="Kommaliste: nur diese Fotos in die Fotowahl")
     ap.add_argument("--bilder", type=int, default=4, help="Ueberlagerungsbilder je STL (beste Kameras)")
     ap.add_argument("--bild_kameras", help="Kommaliste: Ueberlagerungsbilder genau fuer diese Fotos (gleiche fuer alle STL, gepaarter Bildvergleich)")
+    ap.add_argument("--rauschen", help="Rauschband-Datei (Standard tools/tiefenprobe_rauschen.json); fehlt sie, gilt nur das Druckmass")
+    ap.add_argument("--ohne_rauschband", action="store_true", help="altes Urteil je Abschnitt (nur Druckmass), z. B. fuer Gegenproben")
     a = ap.parse_args(argv); t0 = time.time()
+    band = None if a.ohne_rauschband else rauschband_laden(a.rauschen)
+    schwelle = band["band"]["abschnitt_m"] if band else None
+    if band is None: print("TIEFENPROBE Rauschband: aus (nur Druckmass je Abschnitt)", flush=True)
+    else: print(f"TIEFENPROBE Rauschband: Abschnitt {schwelle} m, Kasten-Versatz (systematisch) {band['band']['kasten_versatz_m']} m ({band.get('datum')})", flush=True)
     import fotokanten_tor as FK, rueckprojektion as RP
     obj = json.load(open(a.objekt)); os.makedirs(a.aus, exist_ok=True)
     stls = [s.split("=", 1) if "=" in s else (os.path.splitext(os.path.basename(s))[0], s) for s in a.stl]
@@ -387,7 +405,7 @@ def main(argv=None):
     dev = _geraet(); print(f"TIEFENPROBE Geraet {dev}", flush=True)
     erg = dict(objekt=a.objekt, kasten=a.kasten, normale=[round(float(x), 4) for x in N], kameras=list(kams), geraet=str(dev),
                konstanten=dict(PROBE_M=PROBE_M, ABSCHNITT_M=ABSCHNITT_M, SICHT_TOL_M=SICHT_TOL_M, SPITZE_MIN=SPITZE_MIN, PARALLAXE_MIN_GRAD=PARALLAXE_MIN_GRAD,
-                               FENSTER_TIEFE_M=a.fenster_tiefe, FENSTER_QUER_M=a.fenster_quer, DRUCK_MIN_M=RP.DRUCK_MIN_M, AUFL_MAX_M=wahl["konstanten"]["AUFLOESUNG_MAX_M"]),
+                               FENSTER_TIEFE_M=a.fenster_tiefe, FENSTER_QUER_M=a.fenster_quer, DRUCK_MIN_M=RP.DRUCK_MIN_M, RAUSCH_ABSCHNITT_M=schwelle, AUFL_MAX_M=wahl["konstanten"]["AUFLOESUNG_MAX_M"]),
                wahl_ausgeschlossen={k: v for k, v in wahl["ausgeschlossen"].items() if not v.startswith("Zone nicht im Bild")},
                je_foto={n: wahl["je_foto"][n] for n in kams}, staende={})
     rc = 0
@@ -395,7 +413,7 @@ def main(argv=None):
         mesh = meshes[name]; pr = kanten_proben(mesh, a.kasten, N)
         if pr is None: print(f"TIEFENPROBE {name}: keine Modellkante im Kasten", flush=True); rc = 2; continue
         mess = proben_messen(pr, kams, bilder, mesh, a.fenster_tiefe, a.fenster_quer, dev=dev)
-        ab = auswerten(pr, mess); zs = zusammenfassen(ab, 0.5 * a.fenster_tiefe)
+        ab = auswerten(pr, mess, schwelle_m=schwelle); zs = zusammenfassen(ab, 0.5 * a.fenster_tiefe)
         for kl, o in sorted(zs.items()):
             print(f"TIEFENPROBE {name} {kl}: Abschnitte {o['abschnitte']}, gemessen {o['gemessen']}, abweichung {o['abweichung']}, |Versatz| Median {o['median_m']} max {o['max_m']} m, Median tiefe {o['median_tiefe_m']} quer {o['median_quer_m']} m", flush=True)
         for e in sorted(ab, key=lambda e: -e.get("betrag_m", 0)):
