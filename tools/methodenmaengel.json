@@ -654,6 +654,15 @@
    "quelle": "Planschritt S04 (Zweig s04b, Nachfolge s04-1210)",
    "detektor": "nicht_automatisch",
    "grund": "rote Probe tools/test_finder_trennschaerfe.py (T1b, T3 rot; nicht im Schnelltest, Vorschlag MARGE/ANTEIL_MIN Klasse C noch ohne Schwellenregister) - wird Detektor, wenn der Finder KV_PROBE['trennschaerfe'] + urteil 'nicht_messbar' ablegt"
+  },
+  {
+   "id": "MM79",
+   "klasse": "tiefenfehler_im_bild_unsichtbar",
+   "titel": "Finder vergleicht Modell- und Fotokanten nur IM BILD: eine Modellkante in falscher Tiefe, die im Fernbild auf einer echten Fotokante anderer Tiefe liegt (Laibungs-Hinterkante, Parallaxe), bleibt unter der Toleranz - Bogenform-Fehler 0,3-0,5 m erscheint als zuviel 0,08-0,10 m",
+   "beleg": "P-J 11.12.2026: Sued-Torbogen Lauf kurz_20261210_230349, Finder-Restkarte Scheitel zuviel 0,08-0,10 m; tools/kanten_tiefenprobe_nah.py mit 27 Nahkameras: Vorderkante quer +0,34 m (12/12 abweichung), Teilbau +0,00; Nord-Gegenprobe Median 0,09 (Doku/projekt/kanten-messen/tiefenprobe_nah_1211.md)",
+   "quelle": "Planschritt P-J (Zweig worktree-agent-ae29595d06a8f04c3)",
+   "detektor": "nicht_automatisch",
+   "grund": "Die Tiefenprobe misst nur mit vorgegebenem Kasten; sie ist weder Nachprobe des Finders je Fleck noch Kettenstufe, und ein Rauschband aus Gegenproben fehlt (Nord-Bogen 95/166 Abschnitte ueber 0,07 m bei Median 0,09)."
   }
  ]
 }

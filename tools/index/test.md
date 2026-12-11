@@ -1,4 +1,4 @@
-# Werkzeuge: test (602)
+# Werkzeuge: test (605)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -65,6 +65,7 @@
 - `tools/test_bildschaerfe.py` [seg] Tests fuer tools/bildschaerfe.py und tools/zusatzfotos_registrieren.py (vorbereiten: Dubletten, Ausschlussliste, Wasserzeichenstreifen, Namen). /media/oem/scan/venv-seg/bin/python 
 - `tools/test_bildwert.py` [-] test_bildwert.py - Beweise S7 (Minimalform 2026-11-06): T1 synthetische Luecke (Kaufhaus), T4 Martinstor Bedarf (Sued groesster, ohne Handwert). T2/T3 entfallen (Budget). Ausgabe n
 - `tools/test_boden_dgm1.py` [-] test_boden_dgm1.py - fester synthetischer Test fuer tools/boden_dgm1.py (Z-NULL-TOR) und den BELEGTEN Hoehenbezug in tools/hand_vergleich.py (25.11.2026). Befund 1122zd: hand_vergl
+- `tools/test_bogen_gewaende_parallel.py` [seg] test_bogen_gewaende_parallel.py - Planschritt P-J 11.12.2026 (Abweichungsliste Rang 1): Sued-Torbogen f01 in der Kette fast RUND (Kaempfer 4,00, Scheitel 6,28), im Foto ein Spitzbo
 - `tools/test_bogen_kontur.py` [seg] test_bogen_kontur.py - synthetischer Beweis fuer tools/bogen_kontur.py (Exit 0 = ALLE BESTANDEN). Testfassade: Rotwand, Bogenoeffnung mit BEKANNTER Kontur (Goldlinie 3 cm, innen du
 - `tools/test_bogenform.py` [gen] test_bogenform.py — Regression + Methodik-Schutz: die GEBAUTE Bogenform muss der FOTO-gemessenen Form entsprechen. Soll den Fehler "Bögen zu flach" dauerhaft verhindern.
 - `tools/test_brennweite_waehlen.py` [-] Test brennweite_waehlen: Martinstor-061-Fall (Canon A650, 3601x2757 aus 4000x3000, EXIF 9,855 mm, 541,17 Pixel/mm), Seitenverhaeltnis-Regel, GPS-Abstand. Aufruf: python3 tools/test
@@ -142,6 +143,7 @@
 - `tools/test_finder_foto_cache.py` [seg] test_finder_foto_cache.py - B6 (10.12.2026, Plan plan_befunde_2026-12-10 B6, teuerste CPU-Stufe bauplan_umgang_eckbeleg 263-357 s bei GPU 4 %): FOTO-SEITE DES FINDER-LINEALS NUR EI
 - `tools/test_finder_ortsprobe.py` [gen] test_finder_ortsprobe.py - ORTSPROBE MIT ALLEN ZUGELASSENEN KAMERAS (10.12.2026, Planschritt S04, stiller Eingabeverlust, MM72).
 - `tools/test_finder_recall.py` [-] test_finder_recall.py - Attrappen-Test fuer tools/finder_recall.py + Schema 'ort' in tools/befund_status.py (08.12.2026, < 1 s). WARUM: Methoden-Review 08.12. / Doku/projekt/kanten
+- `tools/test_finder_trennschaerfe.py` [seg] test_finder_trennschaerfe.py - ROTE PROBE (Vorschlag, S04b 10.12.2026, NICHT im Schnelltest): der Koerper-Sweep (abweichungsfinder.kantentiefe modus 'vorn', Ortsprobe) meldet einen
 - `tools/test_flaeche_ortho.py` [seg] test_flaeche_ortho.py - synthetische Pruefung von flaeche_ortho.py (18.11.2026): Zylinder, Kegel und n-Eck-Erker mit BEKANNTER Textur werden von Kameras ringsum analytisch gerender
 - `tools/test_flaeche_w_lokal.py` [gen] test_flaeche_w_lokal.py - Laufzeit-Hebel 01.12.2026: bauteile.flaeche_w schneidet erst EINMAL den Stab w_innen..w_aussen aus dem Koerper und halbiert dann nur in diesem Stueck (sta
 - `tools/test_flaechen_gegen_netz.py` [seg] test_flaechen_gegen_netz.py - synthetischer BEWEIS (bekannte Wahrheit) fuer flaechen_gegen_netz.py. Gate vor dem Kaufhaus (Nutzerregel Beweis zuerst). Szene (Meter): Wand 16 x 9 m,
@@ -254,6 +256,7 @@
 - `tools/test_kante_gpu.py` [seg] test_kante_gpu.py - GPU-Kern (tools/kante_gpu.py) gegen den CPU-Weg von tools/kante_signiert.py (03.12.2026, Hausregel "alles auf die GPU"). Prueft bitgleich: remap (linear nan/rep
 - `tools/test_kanten_feld3d.py` [seg] test_kanten_feld3d.py - S10 Teil B Bewertung (1): Synth-Szene mit BEKANNTEN 3D-Kanten (analytisch gerendert: Arkadenwand mit 4 Rundboegen, Gesims-Platte mit wanderndem Schatten, ro
 - `tools/test_kanten_pipelines.py` [seg] test_kanten_pipelines.py - synthetischer Beweis der vier Kantenkarten-Pipelines (S10 Teil A) mit BEKANNTEN Kanten.
+- `tools/test_kanten_tiefenprobe_nah.py` [gen] test_kanten_tiefenprobe_nah.py - Synthetik fuer tools/kanten_tiefenprobe_nah.py (11.12.2026, Finder-Luecke Sued-Torbogen, P-J). Ohne GPU (CPU erzwungen). Szene: Wand 0,8 m dick (Vo
 - `tools/test_kantenstufe_kreis.py` [seg] test_kantenstufe_kreis.py - WAECHTER gegen den Kreis in der KERNMETHODE (CPU, ohne Daten, ~1 min; 22.11.2026).
 - `tools/test_kantenstufe_normalen.py` [gen] test_kantenstufe_normalen.py - Waechter fuer die Aussenrichtung der Normalen eines OFFENEN Messkoerpers (kantenstufe.normalen_aussen; CPU, < 10 s; 29.11.2026).
 - `tools/test_kantenstufe_rang_wand.py` [gen] test_kantenstufe_rang_wand.py - Waechter fuer den Kamerarang nach Wandabdeckung (--rang wand) in tools/kantenstufe.py (CPU, ohne Daten, < 15 s; 29.11.2026).

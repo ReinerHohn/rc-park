@@ -1,4 +1,4 @@
-# Werkzeuge: wolke_dicht (108)
+# Werkzeuge: wolke_dicht (109)
 - `tools/bauteil_element_wolke.py` [gen] bauteil_element_wolke.py - Elemente, die die AUTOMATISCHE Elementschleife (generator_elemente_schleife.py) aus dem Restfeld der Wolke ableitet.
 - `tools/bauteil_rumpf_wolke.py` [-] bauteil_rumpf_wolke.py - Rumpf + Dach AUS DER DICHTEN PUNKTWOLKE (Spec S3b, Nutzerregel 6.11.: Wolke = erste Wahrheit).
 - `tools/bogen_aus_wolke.py` [seg] bogen_aus_wolke.py - Bogenoeffnungen als LOECHER in einer duennen Platte der Wolke um die Fassadenebene messen (3D-Lage, keine Foto-Ebenenannahme). Schritte: Rahmen (Umeyama) -> Ti
@@ -33,6 +33,7 @@
 - `tools/kanten_fusion.py` [-] Median-Fusion der Kantenquellen je Wolkenpunkt (KEIN Mittelwert): Anteil_i = kan_i / vis; fusioniert = Median ueber die Quellen (bei 3 Quellen: mindestens 2 muessen den Punkt klar 
 - `tools/kanten_tiefe_sweep.py` [seg] Kanten-Tiefen-Sweep (GPU): fuer jedes starke Kantenpixel eines Referenzfotos (Stabilitaetskarte) die Tiefe entlang des Strahls durchsweepen; je Tiefe zaehlen, in wie vielen Nachbar
 - `tools/kanten_tiefe_sweep_flaeche.py` [seg] Kanten-Tiefen-Sweep (GPU): fuer jedes starke Kantenpixel eines Referenzfotos (Stabilitaetskarte) die Tiefe entlang des Strahls durchsweepen; je Tiefe zaehlen, in wie vielen Nachbar
+- `tools/kanten_tiefenprobe_nah.py` [seg] kanten_tiefenprobe_nah.py - KANTEN-TIEFENPROBE NUR MIT NAHKAMERAS (11.12.2026, Plan P-J, Finder-Luecke Sued-Torbogen). Synonyme: Tiefenprobe, Kantentiefe nah, Nahkamera-Sweep, Laib
 - `tools/kh_dicht_viewer.py` [gen] kh_dicht_viewer.py - dichte Wolke (tools/dicht_handy.py rechnen) als selbstenthaltene 3D-HTML (three.js Punkte, Fotofarben).
 - `tools/konvergenz_wolke.py` [seg] konvergenz_wolke.py <objekt.json> --aus DIR [--fotosatz F] [--wolke PFAD] [--stl P] [--n-max 3000000] [--je-seite K] [--json J] VERLUST "dichte Wolke -> Modell" je Seite (Auftrag 2
 - `tools/modell_wolke_abstand.py` [gen] modell_wolke_abstand.py - Gesamtmodell (STL mm, Massstab) gegen die Wolke: Median/P90 Abstand Wolkenpunkt -> Modellflaeche (Punkte < --rand m), plus Anteil > 0,3 m und die Rueckric
