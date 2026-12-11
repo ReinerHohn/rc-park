@@ -1,0 +1,58 @@
+{
+ "id": "M-commons_orig2__218-002",
+ "typ": "triangulation",
+ "foto": "commons_orig2__218",
+ "name": "Sued-Torbogen f01 Keilsteinring Oberkante ueber dem Scheitel (Lagerfuge ueber den Scheitelsteinen)",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__052",
+   "px": [
+    379.0,
+    2084.2
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__218",
+   "px": [
+    1064.3,
+    1836.3
+   ]
+  },
+  {
+   "kamera": "K-eigen__video_frames_VID20261123154510__vf_009",
+   "px": [
+    641.4,
+    1180.3
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__012",
+   "px": [
+    284.6,
+    1197.3
+   ]
+  }
+ ],
+ "P": [
+  -7.645,
+  15.089,
+  7.276
+ ],
+ "strahl_abstand_m": [
+  0.027,
+  0.039,
+  0.066,
+  0.089
+ ],
+ "schnittwinkel_grad": [
+  2.0,
+  31.9,
+  26.8,
+  32.1,
+  26.4,
+  10.5
+ ],
+ "z": 7.276,
+ "unsicherheit_m": 0.363,
+ "massstab_von": "Kameras K-commons_orig2__052, K-commons_orig2__218, K-eigen__video_frames_VID20261123154510__vf_009, K-commons_orig2__012 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}

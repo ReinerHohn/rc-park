@@ -1,0 +1,87 @@
+{
+ "foto": "commons_orig2__052",
+ "seite": "unbekannt",
+ "punkte": {},
+ "linien": {},
+ "kamera": {
+  "rvec": [
+   0.9724464368990573,
+   -0.9774986472925166,
+   1.3565647086343484
+  ],
+  "t": [
+   5.182734128080483,
+   20.290833316239826,
+   60.686689161824894
+  ],
+  "f_px": 3307.203987028638,
+  "cx": 960.0,
+  "cy": 1440.0,
+  "k1": -0.01786753483067198,
+  "bild": [
+   1920,
+   2880
+  ],
+  "standort_xyz": [
+   -63.915,
+   6.011,
+   0.368
+  ],
+  "hoehe_ueber_gelaende": 0.37,
+  "rms_px": 0.68,
+  "brennweite_quelle": "buendel",
+  "sfm_guete": {
+   "klasse": "gut",
+   "n_beob": 2124
+  },
+  "ankerzone_z": [
+   -0.5,
+   53.33796981027722
+  ],
+  "rahmen_verschiebung": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "quelle": "kameras_aus_buendel.py aus modelle/schwabentor-1122/messprotokoll/SFM-AUSRICHTUNG-schwabentor-1122.json (sfm_lod2_buendel: LoD2/DGM1-Flaechen im Ausgleich, ohne Handpicks); SfM-Pixel x 1.0000",
+  "rahmen": "cdf7ac3cebab"
+ },
+ "kamera_veraltet": {
+  "rahmen": "93f6870afe40",
+  "rvec": [
+   1.091908652629762,
+   0.9717281036125002,
+   -1.2603986335945052
+  ],
+  "t": [
+   -25.02983919945462,
+   17.741917155839136,
+   27.6845558291989
+  ],
+  "f_px": 1655.5450097780376,
+  "cx": 960.0,
+  "cy": 1440.0,
+  "k1": 0.0,
+  "standort": [
+   32.91625480296055,
+   22.737225885424184,
+   10.355763369110843
+  ],
+  "standort_xyz": [
+   32.916,
+   22.737,
+   10.356
+  ],
+  "quelle": "kamera_verfeinern.py: 1766 Inlier auf 2 Waenden gegen ['commons_orig2__015', 'commons_orig2__081', 'commons_orig2__125', 'commons_orig2__127', 'netz_commons_geo__132_Kopie_von_14_Schwabentor'], Rest 3.9 px",
+  "tiefenspanne": 0.214,
+  "vertrauen": true,
+  "rest_px_median": 3.8625642682289447,
+  "inlier_je_wand": {
+   "0": 1722,
+   "1": 23,
+   "3": 10,
+   "4": 11
+  },
+  "ersetzt": "Buendelkamera im neuen Rahmen 9296c7344bbf"
+ }
+}

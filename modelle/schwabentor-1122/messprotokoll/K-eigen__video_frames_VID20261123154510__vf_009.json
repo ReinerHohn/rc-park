@@ -1,0 +1,49 @@
+{
+ "foto": "eigen__video_frames_VID20261123154510__vf_009",
+ "seite": "unbekannt",
+ "punkte": {},
+ "linien": {},
+ "kamera": {
+  "rvec": [
+   0.7611274755714678,
+   -1.031226312340184,
+   1.6547072016106728
+  ],
+  "t": [
+   13.501775212416426,
+   14.984175392746817,
+   27.144616962923614
+  ],
+  "f_px": 1334.5537214911499,
+  "cx": 540.0,
+  "cy": 960.0,
+  "k1": 0.030237582042476754,
+  "bild": [
+   1080,
+   1920
+  ],
+  "standort_xyz": [
+   -25.472,
+   22.192,
+   1.53
+  ],
+  "hoehe_ueber_gelaende": 1.53,
+  "rms_px": 0.92,
+  "brennweite_quelle": "buendel",
+  "sfm_guete": {
+   "klasse": "gut",
+   "n_beob": 1270
+  },
+  "ankerzone_z": [
+   -0.5,
+   53.33796981027722
+  ],
+  "rahmen_verschiebung": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "quelle": "kameras_aus_buendel.py aus modelle/schwabentor-1122/messprotokoll/SFM-AUSRICHTUNG-schwabentor-1122.json (sfm_lod2_buendel: LoD2/DGM1-Flaechen im Ausgleich, ohne Handpicks); SfM-Pixel x 1.0000",
+  "rahmen": "cdf7ac3cebab"
+ }
+}

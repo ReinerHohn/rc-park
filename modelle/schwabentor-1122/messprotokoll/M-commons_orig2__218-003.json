@@ -1,0 +1,56 @@
+{
+ "id": "M-commons_orig2__218-003",
+ "typ": "triangulation_plan",
+ "foto": "commons_orig2__218",
+ "name": "Sued-Torbogen f01 linke Laibung Stirnkante (senkrecht, z 2,5-3,5)",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__052",
+   "px": [
+    222.4,
+    2347.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__217",
+   "px": [
+    759.7,
+    2369.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_113951",
+   "px": [
+    1236.7,
+    2439.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__video_frames_VID20261123154510__vf_009",
+   "px": [
+    476.5,
+    1485.0
+   ]
+  }
+ ],
+ "P_xy": [
+  -7.766,
+  17.432
+ ],
+ "strahl_abstand_m": [
+  0.046,
+  0.024,
+  0.014,
+  0.032
+ ],
+ "schnittwinkel_grad": [
+  5.0,
+  63.7,
+  26.4,
+  68.6,
+  31.4,
+  37.3
+ ],
+ "unsicherheit_m": 0.184,
+ "massstab_von": "Kameras K-commons_orig2__052, K-commons_orig2__217, K-eigen__IMG_20261106_113951, K-eigen__video_frames_VID20261123154510__vf_009 aus SfM-Buendel (KEINE amtlichen Anker); waagerechte Peilung einer senkrechten Kante, Pickhoehe beliebig, keine Ebenenannahme"
+}

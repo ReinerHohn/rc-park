@@ -2775,6 +2775,18 @@
    "beleg": "01.12.2026 TOR41 (Kette 1201c Tor f01 Sued lichte Weite 3,84 statt 4,77): Gewaende/Fase umlaeuft die Oeffnung, zweite Kante muss auch am Abschluss ueber dem Zufallsuntergrund liegen - Untergrund = Median, Streuung = MAD der Versatzkurve (eine robuste Streuung ueber dem Median). Echte Zahlen 1201c: f01 Durchfahrt Abschluss 0,11 < 0,108 + 0,041 (verworfen, Wandbild ohne Gewaende); f00 echte Fase (Hand 4,49) 0,16 >= 0,110 + 0,036 (bleibt); Fixture 1122c f00 0,26 >= 0,097. Test tools/test_tor_gewaende_abschluss.py",
    "wirkung": "Gestalt: lichte Weite eines Tors/Fensters (Gewaende ja/nein); Quelle bleibt Fotokante (Bildkanten des Wandbilds)"
   },
+  "tools/oeffnungen_aus_kanten.py:GEWAENDE_PARALLEL_M": {
+   "klasse": "B",
+   "wert": 0.09,
+   "beleg": "11.12.2026 P-J (Sued-Torbogen f01 rund statt spitz, Scheitel 6,28 statt 6,84): Gewaende/Fase hat rundum gleiche Breite - eigener Ausgleich der zweiten Kante am Scheitel <= 3 x EINZEL_TOL_M (Lagefehler der Einzelorthos 0,03 m) neben dem parallel versetzten Umriss. Echte Zahlen: f01 Hinterkante der Stirnlaibung 0,371 (verworfen; foto_mass M-commons_orig2__218-001 Scheitel 6,838 aus 7 Fotos bestaetigt die Bogenkante), echte Fasen f00 0,059 / 1201c 0,017 / 1122c 0,027-0,048 (bleiben). Test tools/test_bogen_gewaende_parallel.py",
+   "wirkung": "Gestalt: lichte Oeffnung (Gewaende ja/nein) eines Bogens; Quelle bleibt Fotokante (Bildkanten des Wandbilds)"
+  },
+  "tools/oeffnungen_aus_kanten.py:EINZELFOTO_TOL_M": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "11.12.2026 P-J: Umrisspunkt in EINEM Einzelfoto-Ortho belegt, wenn eine gleichgerichtete Kante <= 2 x EINZEL_TOL_M daneben liegt - dieselbe Toleranz wie der Kantenzug (zug: dq <= 2 x EINZEL_TOL_M). Sued-Tor f01: 29 von 30 sehenden Einzelfotos belegen den Spitzbogen. Test tools/test_bogen_gewaende_parallel.py Teil 4",
+   "wirkung": "Fotobeleg (gestalt_quelle n_fotos / fotos_gesehen) einer Bogenoeffnung; formt nichts"
+  },
   "tools/schlitze_wandbild.py:LOKAL_SUCHE_M": {
    "klasse": "B",
    "wert": 0.5,

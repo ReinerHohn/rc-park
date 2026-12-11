@@ -1,0 +1,49 @@
+{
+ "foto": "netz_commons_geo__120_Freiburg_Tram_2",
+ "seite": "unbekannt",
+ "punkte": {},
+ "linien": {},
+ "kamera": {
+  "rvec": [
+   1.1506372315511784,
+   -1.268261186596986,
+   1.320945682270621
+  ],
+  "t": [
+   13.936927799902248,
+   2.579721801954163,
+   46.000733473659835
+  ],
+  "f_px": 3120.579350966934,
+  "cx": 512.0,
+  "cy": 682.5,
+  "k1": -0.04543581459834961,
+  "bild": [
+   1024,
+   1365
+  ],
+  "standort_xyz": [
+   -44.099,
+   19.255,
+   1.236
+  ],
+  "hoehe_ueber_gelaende": 1.24,
+  "rms_px": 0.56,
+  "brennweite_quelle": "buendel",
+  "sfm_guete": {
+   "klasse": "gut",
+   "n_beob": 1364
+  },
+  "ankerzone_z": [
+   -0.5,
+   53.33796981027722
+  ],
+  "rahmen_verschiebung": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "quelle": "kameras_aus_buendel.py aus modelle/schwabentor-1122/messprotokoll/SFM-AUSRICHTUNG-schwabentor-1122.json (sfm_lod2_buendel: LoD2/DGM1-Flaechen im Ausgleich, ohne Handpicks); SfM-Pixel x 1.0000",
+  "rahmen": "cdf7ac3cebab"
+ }
+}
