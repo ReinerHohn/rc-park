@@ -42,4 +42,4 @@ Befund (Abweichungsliste Kette/V3/Foto 11.12., Finder Rang 65 von 123): Tordurch
 - f00 Nord bleibt 'katalog': die innere Fasenkante ist je Einzelfoto nur in 1 von 29 belegt (Parallaxe der tiefen Kante, wie Sued) - Schnitt innen/aussen
   verlangt beide; Nord braucht Beleg der Fase je Foto oder Messung der Fase in Tiefe statt im Wandbild.
 - f01 Durchfahrt innen: `durchfahrt_innen_fotos` findet weder flache Decke noch Bogenlinie (14 Kameras), rechte Innenwand ungemessen.
-- Finder-Luecke: falsche Bogenform als duenner Kantenstreifen unterbewertet (Schwere ~ Wurzel Fleckflaeche).
+- Finder-Luecke: falsche Bogenform als duenner Kantenstreifen unterbewertet (Schwere ~ Wurzel Fleckflaeche). Untersucht 11.12. (P-J): Scheitelfehler im Bild unter der Toleranz (Tiefenfehler), Schwere-Klassenfix Abstand -> [finder_schwere_bogen_1211](finder_schwere_bogen_1211.md).

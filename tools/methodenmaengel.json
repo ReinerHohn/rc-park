@@ -654,6 +654,14 @@
    "quelle": "Planschritt S04 (Zweig s04b, Nachfolge s04-1210)",
    "detektor": "nicht_automatisch",
    "grund": "rote Probe tools/test_finder_trennschaerfe.py (T1b, T3 rot; nicht im Schnelltest, Vorschlag MARGE/ANTEIL_MIN Klasse C noch ohne Schwellenregister) - wird Detektor, wenn der Finder KV_PROBE['trennschaerfe'] + urteil 'nicht_messbar' ablegt"
+  },
+  {
+   "id": "MM79",
+   "klasse": "messgeraet_skala_abhaengig",
+   "titel": "Abweichungsfinder: Schwere eines Kantenflecks = Linienpixel x 3 px Breite = 3 x Laenge x (m je px) - waechst mit dem Kameraabstand; nah fotografierte Teile (Tor, Fuss, Durchfahrt) wiegen bei gleicher Kante bis 4-mal weniger als fern fotografierte (Dach, Umgang, Laterne)",
+   "beleg": "P-J 11.12.2026 /media/oem/rcdaten/tmp/finder_bogen_1211 (alt_alt gg. neu_alt, 160 Kameras, gleiche STL): Rangaenderung z 0-12 -2,4 / z 30-60 +2,8 Plaetze; Sued-Torbogen-Fleck 66 Listenplatz 66 von 123 (Doku Doku/projekt/kanten-messen/finder_schwere_bogen_1211.md)",
+   "quelle": "Planschritt P-J (Zweig worktree-agent-a7a56399ffec3c505)",
+   "detektor": "tools/test_finder_schwere_kantenflaeche.py"
   }
  ]
 }
