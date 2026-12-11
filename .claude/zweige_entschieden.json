@@ -189,5 +189,6 @@
  "worktree-agent-a1a04948ef416c9df": "11.12.: gemergt (Tiefenprobe-Nachprobe als Kettenstufe nach dem Finder, nur additive Spalte; Stufe auf Daten bitgleich wiederholt, Nullpaar zweier Kurzketten + Gesamtkette-Lauf offen, in der Sammel-Kurzkette pruefen)",
  "worktree-agent-a95e0859b86087c96": "11.12.: bewusst NICHT gemergt (gesichert, gepusht 18cd6b359): Nord-Torbogen-Fix (gewaende_fotobeleg_ok, Zone 0,424->0, Nachprobe 39/70 unbestimmt, F1 f00 0,48->0,68, BAUWEISE 63/66->63/65) ist richtig, aber Finder-Gesamt 55,09->59,61 (+4,52) durch zwei Finder-Luecken (Restkarte-Zelle mit 1 Foto +2,72; FLACH_M ohne Band +1,34); erst Finder-Luecken beheben (Agent), dann neu urteilen/mergen",
  "worktree-agent-a2ed56555a5123fa4": "11.12.: gemergt (bogen_gewaende Einzelfoto-Speicher, bytegleich sha da17f5d8, 79->23 s; GPU-Port nicht moeglich: PNG-Decode nur CPU; GPU-Wache-Meldung war Fehlzuordnung durchfahrt_innen_fotos)",
- "worktree-agent-ab343fc53f08f76f1": "11.12.: gemergt (GPU-Wache ordnet nach CPU-Zeit je Werkzeug zu, MM80; alle 4 bogen_gewaende-Warnungen waren Fehlzuordnung, echt: durchfahrt_innen_fotos.py)"
+ "worktree-agent-ab343fc53f08f76f1": "11.12.: gemergt (GPU-Wache ordnet nach CPU-Zeit je Werkzeug zu, MM80; alle 4 bogen_gewaende-Warnungen waren Fehlzuordnung, echt: durchfahrt_innen_fotos.py)",
+ "worktree-agent-a240cb638db9e6b3c": "11.12.: gemergt (WER180 GPU-Port durchfahrt_innen_fotos, bytegleich in 18 Laeufen, Wandzeit 76-86 s -> 24-30 s, CPU 700 -> 50 s)"
 }
