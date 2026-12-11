@@ -23,6 +23,9 @@ Turm/Baukoerper mit n ebenen Aussenwaenden und Zelt-/Walmdach:
     Schalter nur fuer Vergleich: RCPARK_TURM_ALT=1 (alter LoD2-Grundkoerper + alte Dachwege).
 Dachfuss-Knick (06.12.2026 Paket A3): dachfuss_aus_kanten - Knickring zwischen Traufring und Ring 1 nur, wenn >= 3 Waende ihn in traufband_kanten belegen UND die
   Gratsilhouetten (dach_punkte.profil.faecher) zustimmen; Ergebnis/Grund in turm_massliste 'dachfuss'.
+Wandanzug (11.12.2026, audit/wandebenen_abgleich.json): je Wand w(z) = a + c_z (z - z_ref) aus wandlage_fotokanten 'anzug' statt EINER lotrechten w, mit Guard
+  (anzug_pruefen; sonst lotrecht); Koerper (wand_teil), Ecken je Hoehe (ecken_bei) und Traufkasten folgen; Anbauteile lesen die Korrektur art 'wandanzug' ueber
+  bauteile.wandversatz_fassade MIT Hoehe. RCPARK_WANDANZUG=0 = alter Stand (Messvergleich). Test: tools/test_wandanzug.py.
 Verwandt: tools/dach_punkte.py, tools/wandlage_fotokanten.py, tools/traufband_kanten.py, tools/umgang_aus_fotos.py, bauteile.zeltdach_aus_punkten (Vorlaeufer Dach), dach_bauen.gebaeude_aus_lod2 (Vorlaeufer Wand).
 Test: tools/test_turm_vektor.py. Spec: modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md (Invarianten 1, 2).
 rc massliste: 0 gueltig, 3 nicht gueltig (Fotoauftrag in der Datei), 2 Eingabe fehlt.
@@ -157,6 +160,77 @@ def dachfuss_aus_kanten(tbk, ringe, druck_min, faecher=None, min_waende=None):
     return out
 
 
+# ---------------------------------------------------------------- WANDANZUG (11.12.2026, Befunde ABW65/KET126/ABW107/ABW108/TOR102/TOR123/KET104)
+# Befund (tools/wandebenen_abgleich.py, audit/wandebenen_abgleich.json 11.12.): die Massliste setzte je Wand EINE lotrechte Ebene (Kanten-Median, unten dicht belegt);
+# wandlage_fotokanten misst aus denselben eigenen Sweep-Kanten aber einen Anzug w(z) = a + c_z (z - z_ref) (Schwabentor f00 -0,0072/m, f03 -0,0059, f01 +0,0049):
+# bei z 30-35 lag die gebaute Wand Nord/West 0,16-0,20 m VOR den Fotokanten, Sued 0,06-0,09 dahinter -> Uhr, Galerie, Umgang, Fenster oben schwebten bzw. versanken.
+# Jetzt: Wand je Seite = Ebene mit Anzug (Ecken je Hoehe = Schnitt der geneigten Ebenen, linear in z); alles, was auf der Wand sitzt, fragt die Wandlage in SEINER Hoehe
+# (bauteile.wandversatz_fassade mit z liest die Korrektur art 'wandanzug'). Gueltigkeits-Guard: Wand belastbar (Fotokanten, >= GQ.MIN_FOTOS Kameras) UND Anzug-Guards von
+# wandlage_fotokanten.anzug_aus_sweep (>= ANZUG_MIN_BAENDER Baender, Spanne >= ANZUG_MIN_SPANNE, |c_z| <= ANZUG_MAX, Restfehler <= tol) UND Hub ueber die Wandhoehe
+# >= Druckmindestmass (darunter ist der Anzug im Druck unsichtbar -> lotrecht wie bisher, z. B. Schwabentor f02). RCPARK_WANDANZUG=0 = alter Stand (nur Messvergleich).
+WANDANZUG_BAND_M = 0.035     # m: groesster Wandlagen-Sprung je Hoehenband der Anbauteile (Relief) bei geneigter Wand = halbes Druckmindestmass (0,07 m bei 1:87)
+
+
+def wandanzug_an():
+    return os.environ.get("RCPARK_WANDANZUG", "1") != "0"
+
+
+def anzug_pruefen(az, wand):
+    """Anzug einer Wand aus wandlage_fotokanten.json ('anzug': a, c_z, z_ref, baender, spanne, resid) gegen die Guards (Kopfkommentar) -> dict(gilt, grund, a, c_z, z_ref, ...)."""
+    import wandlage_fotokanten as WL
+    az = az or {}
+    if az.get("a") is None or az.get("c_z") is None: return dict(gilt=False, grund="kein Anzug gemessen" + (f" ({az.get('grund')})" if az.get("grund") else ""))
+    E = {k: az.get(k) for k in ("a", "c_z", "z_ref", "baender", "spanne", "resid", "hub_m")}
+    gr = []
+    if not wandanzug_an(): gr.append("RCPARK_WANDANZUG=0 (alter Stand, lotrecht)")
+    if not wand.get("belastbar"): gr.append("Wand nicht belastbar (" + str(wand.get("grund")) + ")")
+    if int(az.get("baender") or 0) < WL.ANZUG_MIN_BAENDER: gr.append(f"nur {az.get('baender')} Baender (< {WL.ANZUG_MIN_BAENDER})")
+    if float(az.get("spanne") or 0) < WL.ANZUG_MIN_SPANNE: gr.append(f"Spanne {az.get('spanne')} m (< {WL.ANZUG_MIN_SPANNE})")
+    if abs(float(az["c_z"])) > WL.ANZUG_MAX: gr.append(f"|c_z| {abs(float(az['c_z'])):.4f} > {WL.ANZUG_MAX}")
+    if az.get("resid") is None or float(az["resid"]) > 0.15: gr.append(f"Restfehler {az.get('resid')} (> 0,15 = wandlage_fotokanten tol)")
+    h = float(wand.get("z_oben") or 0.0); hub = abs(float(az["c_z"])) * h
+    if hub < _druck_min(): gr.append(f"Hub {hub:.3f} m ueber {h:.1f} m Wandhoehe < Druckmindestmass {_druck_min():.3f} m (lotrecht genuegt)")
+    return dict(E, gilt=not gr, grund="; ".join(gr) if gr else None, hub_wand_m=round(float(az["c_z"]) * h, 3),
+                quelle="tools/wandlage_fotokanten.py anzug_aus_sweep (Theil-Sen durch die Hoehenband-Modi der eigenen Sweep-Kanten)")
+
+
+def wand_w(w, z):
+    """Wandlage (m zur Fassadenebene, + = aussen) der Massliste-Wand w auf Hoehe z: Anzug-Gerade, wenn gueltig, sonst die lotrechte w."""
+    A = w.get("anzug") or {}
+    if A.get("gilt") and w.get("w") is not None: return float(A["a"]) + float(A["c_z"]) * (float(z) - float(A["z_ref"]))
+    return w.get("w")
+
+
+def hat_anzug(T):
+    return any((w.get("anzug") or {}).get("gilt") for w in (T or {}).get("waende") or [])
+
+
+def _versatz_bei(T, z, z_stufe=None):
+    """Verschiebung je Wand gegen ihre lotrechte Ebene (n.p = c) auf Hoehe z: Anzug (wand_w - w) + Absatz je Wand, wenn z_stufe (Standard z) ueber ihrer Bruchstelle."""
+    off = {}; zs = float(z if z_stufe is None else z_stufe)
+    for w in T.get("waende") or []:
+        if w.get("c") is None or not (w.get("anzug") or {}).get("gilt"): continue
+        off[w["fassade"]] = float(wand_w(w, z)) - float(w["w"])
+    AB = T.get("absatz") or {}
+    if AB.get("gueltig") and AB.get("je_wand"):
+        for f, v in (AB.get("waende") or {}).items():
+            if zs > float(v["z"]): off[f] = off.get(f, 0.0) + float(v["ruecksprung_m"])
+    return off
+
+
+def anzug_korrekturen(T):
+    """Korrekturen art 'wandanzug' (je Wand mit gueltigem Anzug) fuer bauteile.wandversatz_fassade MIT Hoehe: w(z) = w_a + c_z (z - z_ref) gegen die lotrechte
+    Wandlage w_lot (= Ebene von 'wandversatz' wl_ bzw. der Massliste). Der Koerper selbst ist schon geneigt (wand_teil) - nie als Kasten bauen (bauteile.NUR_MESSFLAECHE)."""
+    zk = float((T.get("wandkopf") or {}).get("z") or 0.0); aus = []
+    for w in T.get("waende") or []:
+        A = w.get("anzug") or {}
+        if not A.get("gilt") or w.get("o") is None or w.get("n") is None: continue
+        aus.append(dict(id=f"az_{w['fassade']}", art="wandanzug", fassade=w["fassade"], o=w["o"], n=w["n"], w_lot=round(float(w["w"]), 4), w_a=A["a"], c_z=A["c_z"], z_ref=A["z_ref"],
+                        z0=0.0, z1=round(zk, 3), angenommen=True, quelle="tools/turm_vektor.py", zeit=time.strftime("%Y-%m-%d %H:%M"),
+                        grund=f"Wandanzug {w['fassade']}: w(z) = {A['a']:+.3f} {A['c_z']:+.5f} (z - {A['z_ref']:.2f}) statt lotrecht {float(w['w']):+.3f} ({A['quelle']}, {A.get('baender')} Baender, Rest {A.get('resid')} m)"))
+    return aus
+
+
 def massliste(objekt_json, ebenen_json):
     """-> dict (Inhalt von audit/turm_massliste.json). Liest nur Messergebnisse der Kette; rechnet nichts an Fotos neu."""
     od = os.path.dirname(os.path.abspath(objekt_json)); A = os.path.join(od, "audit")
@@ -188,6 +262,7 @@ def massliste(objekt_json, ebenen_json):
             out["fotoauftrag"].append(GQ.fotoauftrag(f"Wand {w.get('fassade')} (Ebene: Fotokanten gegen Wolke {abs(ww - wf):.2f} m)", seite=w.get("fassade")))
         if not eintrag["belastbar"]:
             fehlt.append(f"Wand {w.get('fassade')}: {eintrag['grund']}"); out["fotoauftrag"].append(GQ.fotoauftrag(f"Wand {w.get('fassade')}", seite=w.get("fassade")))
+        eintrag["anzug"] = anzug_pruefen(w.get("anzug"), eintrag)            # 11.12.2026 WANDANZUG: w(z) aus den eigenen Sweep-Kanten (wandlage_fotokanten) statt lotrecht
         out["waende"].append(eintrag)
     W = [w for w in out["waende"] if w["c"] is not None]
     if len(W) < 3: fehlt.append(f"nur {len(W)} Wandebenen (wandlage_fotokanten.json / ebenen.json)")
@@ -285,6 +360,9 @@ def massliste(objekt_json, ebenen_json):
     if out.get("ecken") and os.environ.get("RCPARK_ABSATZ_GLOBAL") == "1" and PF.get("absatz"):
         AB, warum = absatz_ecken(out, PF["absatz"], z_kopf=(out.get("wandkopf") or {}).get("z"))
         out["absatz"] = AB if AB is not None else dict(gueltig=False, grund=warum)
+        if AB is not None:                                                      # globaler Absatz (nur Vergleich ABW107) kennt keinen Anzug: Waende dort lotrecht
+            for w in out["waende"]:
+                if (w.get("anzug") or {}).get("gilt"): w["anzug"].update(gilt=False, grund="RCPARK_ABSATZ_GLOBAL=1 (Vergleichsweg ohne Anzug)")
     elif out.get("ecken") and PF.get("wandecken_profil"):
         out["absatz"] = absatz_je_wand(out, PF, _lade(os.path.join(A, "linien_auto.json")), WLJ, z_kopf=(out.get("wandkopf") or {}).get("z"))
     out["massstab"] = massstab_probe(od, out)
@@ -559,16 +637,17 @@ def ecken_mit_absatz(T, rueck):
     return None if any(p is None for p in P) else np.asarray(P, float)
 
 
-def ecken_bei(T, z):
+def ecken_bei(T, z, z_stufe=None):
     """Wandumriss des Turms auf Hoehe z: obere Ecken ueber dem Absatz, sonst die Ebenenschnitt-Ecken. Absatz je Wand (ABW109): nur die Waende, deren eigene
-    Bruchstelle unter z liegt, sind verschoben."""
+    Bruchstelle unter z liegt (bzw. unter z_stufe: Segmentbau wand_teil), sind verschoben. 11.12.2026 WANDANZUG: geneigte Waende zusaetzlich um wand_w(z) - w
+    (Ecken = Schnitt der Ebenen auf Hoehe z). Der globale Absatz (RCPARK_ABSATZ_GLOBAL=1, nur Vergleich) bleibt ohne Anzug."""
     AB = T.get("absatz") or {}
-    if AB.get("gueltig") and AB.get("je_wand"):
-        akt = {f: v["ruecksprung_m"] for f, v in (AB.get("waende") or {}).items() if float(z) > float(v["z"])}
-        if not akt: return T["ecken"]
-        P = ecken_mit_absatz(T, akt)
-        return T["ecken"] if P is None else [[round(float(x), 4) for x in p] for p in P]
-    return AB["ecken_oben"] if AB.get("gueltig") and float(z) > float(AB["z"]) else T["ecken"]
+    if AB.get("gueltig") and not AB.get("je_wand"):
+        return AB["ecken_oben"] if float(z if z_stufe is None else z_stufe) > float(AB["z"]) else T["ecken"]
+    akt = _versatz_bei(T, z, z_stufe)
+    if not akt: return T["ecken"]
+    P = ecken_mit_absatz(T, akt)
+    return T["ecken"] if P is None else [[round(float(x), 4) for x in p] for p in P]
 
 
 def abschnitt_korrekturen(T):
@@ -599,6 +678,16 @@ def wand_teil(T):
     oberen Ecken (beide ueberlappen 1 mm, ein Koerper)."""
     from manifold3d import Manifold as M, CrossSection
     zk = float(T["wandkopf"]["z"]); AB = T.get("absatz") or {}
+    if hat_anzug(T) and not (AB.get("gueltig") and not AB.get("je_wand")):
+        # 11.12.2026 WANDANZUG: geneigte Waende -> zwischen zwei Bruchstellen (Boden, Absatz je Wand, Wandkopf) sind die Ecken linear in z: Huelle der Umrisse
+        # unten/oben je Segment (konvexer Turm), Segmente 1 mm ueberlappend vereinigt
+        zs = sorted({0.0, zk} | {float(v["z"]) for v in (AB.get("waende") or {}).values() if AB.get("gueltig") and 0.0 < float(v["z"]) < zk})
+        K = None
+        for i, (za, zb) in enumerate(zip(zs[:-1], zs[1:])):
+            zm = 0.5 * (za + zb); zb_ = zb + (0.001 if i < len(zs) - 2 else 0.0)
+            S = M.hull_points([[x, y, za] for x, y in ecken_bei(T, za, zm)] + [[x, y, zb_] for x, y in ecken_bei(T, zb_, zm)])
+            K = S if K is None else K + S
+        return K
     if not (AB.get("gueltig") and 0.0 < float(AB["z"]) < zk): return M.extrude(CrossSection([T["ecken"]]), zk)
     if AB.get("je_wand"):
         # ABW109: je gestufter Wand ein Streifen ausserhalb der verschobenen Ebene ab IHRER Bruchstelle abziehen (= Schnitt der Halbraeume; ohne Stufe bleibt die Wand lotrecht)
@@ -626,7 +715,10 @@ def grundkoerper(objekt_json, T):
         belege.append(dict(seite="wand", element=("ROT " if w.get("veto") else "") + el, gestalt_quelle=w["gestalt_quelle"],
                            quelle=f"tools/wandlage_fotokanten.py: lotrechter Median der Fotokanten-Sweep-Punkte ({w['beleg']['punkte']} Punkte, Anteil {w['beleg']['anteil']}, "
                                   f"Streuung {w['beleg']['streuung']} m, {w['beleg']['kameras']} Kameras) -> tools/turm_vektor.py",
-                           hinweis="Wand senkrecht ueber die ganze Hoehe (V3-Weg; Anzug nicht gemessen)" + ("; VETO: " + w["veto"]["text"] if w.get("veto") else "")))
+                           hinweis=(f"Wand mit Anzug aus Fotokanten: w(z) = {w['anzug']['a']:+.3f} {w['anzug']['c_z']:+.5f} (z - {w['anzug']['z_ref']:.2f}), Hub {w['anzug']['hub_wand_m']:+.2f} m "
+                                    f"({w['anzug']['baender']} Hoehenbaender, Rest {w['anzug']['resid']} m)" if (w.get("anzug") or {}).get("gilt")
+                                    else "Wand senkrecht ueber die ganze Hoehe (" + str((w.get("anzug") or {}).get("grund") or "Anzug nicht gemessen") + ")")
+                                   + ("; VETO: " + w["veto"]["text"] if w.get("veto") else "")))
     gp = T.get("gegenprobe", {}).get("silhouetten_wandecken") or []
     belege.append(dict(seite="wand", element=f"Turmkoerper als Vektor: {len(T['ecken'])} Ecken = Schnitt der Foto-Wandebenen, Grundflaeche {T.get('grundflaeche_m2')} m2, Wand bis z {T['wandkopf']['z']:.2f} m",
                        gestalt_quelle=T["waende"][0]["gestalt_quelle"], quelle="tools/turm_vektor.py (Rezept V3: Ecken = Ebenenschnitt); Wandkopf: " + T["wandkopf"]["quelle"],
@@ -698,10 +790,13 @@ def main():
         p = os.path.join(os.path.dirname(os.path.abspath(a.objekt)), "audit", DATEI); json.dump(T, open(p, "w"), indent=1, ensure_ascii=False); print("->", p)
         kp = os.path.join(os.path.dirname(os.path.abspath(a.objekt)), "audit", "schleife_korrekturen.json")     # eigene Abschnitt-Eintraege ersetzen, fremde bleiben
         KO = _lade(kp) or dict(korrekturen=[]); alt_ = len(KO.get("korrekturen", []))
-        KO["korrekturen"] = [k for k in KO.get("korrekturen", []) if not (k.get("art") == "wandversatz_abschnitt" and k.get("quelle") == "tools/turm_vektor.py")]
-        neu_ = abschnitt_korrekturen(T) if T["gueltig"] else []
-        if neu_ or len(KO["korrekturen"]) != alt_:
-            KO["korrekturen"] += neu_; json.dump(KO, open(kp, "w"), indent=1); print(f"-> {kp}: {len(neu_)} Abschnitt-Korrekturen (wandversatz_abschnitt)")
+        KO["korrekturen"] = [k for k in KO.get("korrekturen", []) if not (k.get("art") in ("wandversatz_abschnitt", "wandanzug") and k.get("quelle") == "tools/turm_vektor.py")]
+        neu_ = abschnitt_korrekturen(T) if T["gueltig"] else []; az_ = anzug_korrekturen(T) if T["gueltig"] else []
+        if neu_ or az_ or len(KO["korrekturen"]) != alt_:
+            KO["korrekturen"] += neu_ + az_; json.dump(KO, open(kp, "w"), indent=1); print(f"-> {kp}: {len(neu_)} Abschnitt-Korrekturen (wandversatz_abschnitt), {len(az_)} Wandanzug-Korrekturen")
+    for w in T["waende"]:
+        A = w.get("anzug") or {}
+        print(f"TURM ANZUG {w['fassade']}: " + (f"w(z) = {A['a']:+.3f} {A['c_z']:+.5f} (z - {A['z_ref']:.2f}), Hub {A['hub_wand_m']:+.2f} m" if A.get("gilt") else f"lotrecht ({A.get('grund')})"))
     return 0 if T["gueltig"] else 3
 
 

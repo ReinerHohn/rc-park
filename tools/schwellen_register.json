@@ -5109,6 +5109,12 @@
    "wert": 3,
    "beleg": "11.12.2026 WER177: = MIN_FOTOS des Finders (A Nutzerregel: Befund/Formfamilie aus >= 3 Fotos), hier als unabhaengige Standpunkte (ORT_STANDPUNKT_M). Daten: Rueckschritt-Flecken der Laeufe 10./11.12. (8 Finderlisten): 1-2 Fotos Schwere 1,56-2,72 (Wurzel(Delta/Fotos) teilt durch fast nichts), >= 6 Fotos hoechstens 0,73; die 1-Foto-Zelle Ostwand innen (+2,72) trug ihren Fleck nur ueber Nachbar-Deltas",
    "wirkung": "nur Befundliste/Urteil (rest_rueckschritt -> rest_unbelegt, Schwere 0), keine Gestalt"
+  },
+  "tools/turm_vektor.py:WANDANZUG_BAND_M": {
+   "klasse": "B",
+   "wert": 0.035,
+   "beleg": "11.12.2026: halbes Druckmindestmass (0,8 mm x 87 = 0,07 m): Wandlagen-Sprung je Hoehenband der Anbauteile (Relief) an einer geneigten Wand bleibt im Druck unsichtbar",
+   "wirkung": "nur Banddichte der Reliefplatten an Waenden mit Anzug (bauteile.wand_hoehenbaender), keine Lage/Gestalt"
   }
  },
  "weitere": [

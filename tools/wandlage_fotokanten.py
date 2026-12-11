@@ -28,6 +28,7 @@ eines frueheren Laufs werden ersetzt, fremde (tools/ebenen_schleife.py) bleiben.
   ANNAHME: das Dach bleibt auf dem LoD2-Grundriss (Traufe steht dann |w| ueber - Dachueberstand); die Scheibe endet an der Fassaden-Oberkante.
 06.12.2026 ABW106 ANZUG: zusaetzlich je Wand eine Gerade w(z) durch die Hoehenband-Modi der eigenen Sweep-Kanten (anzug_aus_sweep, Theil-Sen) -> Korrektur
   art 'messflaeche_anzug' (id 'ma_<fassade>'). Nur die Messflaeche der Wandbilder (fassade_ortho --messflaeche eben) liest sie; die Koerperwand bleibt lotrecht.
+  11.12.2026: der Turmkoerper (tools/turm_vektor.py anzug_pruefen, Massliste) baut die Wand mit diesem Anzug ('anzug' in audit/wandlage_fotokanten.json).
 Ausgabe: je Fassade EINE Zeile 'WANDLAGE fNN: alt w ..., neu w ..., Beleg ..., uebernommen ja/nein (Grund)' + Zeile 'ANZUG fNN: ...' (Kettenlog) + audit/wandlage_fotokanten.json.
 Aufruf: wandlage_fotokanten.py <objekt.json> <ebenen-ordner> [--wolke npy] [--fassade <fassade-ordner>] [--tol 0.15] [--trocken]     rc 0 (Bericht; auch wenn nichts uebernommen), rc 3 = keine ebenen.json.
 """

@@ -205,7 +205,7 @@ class Wand:
         a = self.a + d * self.n; return Wand(a, a + self.laenge * self.t, aussen=a + self.n)
 
 
-def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None):
+def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None, _ohne_anzug=False):
     """Gesetzte Wandlage (m, + = aussen) der Fassade mit Bezugspunkt o / Normale n aus audit/schleife_korrekturen.json (Eintraege art 'wandversatz', angenommen != false:
     tools/wandlage_fotokanten.py, tools/ebenen_schleife.py), zugeordnet ueber Normale (< winkel Grad) und Ebenenabstand (< abstand m) wie fassade_ortho.wandversatz.
     Mehrere Eintraege: der tiefste (wie korrekturen_aus_json: die Wand steht dort, wo die tiefste Korrektur sie hinsetzt). Ohne Eintrag 0.
@@ -215,6 +215,14 @@ def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None)
     try: KK = json.load(open(korrekturen_json)).get("korrekturen", [])
     except Exception: return 0.0
     n = np.asarray(n, float)[:2]; o = np.asarray(o, float)[:2]; ws = []
+    # 11.12.2026 WANDANZUG (tools/turm_vektor.anzug_korrekturen, art 'wandanzug'): geneigte Wand -> Wandlage auf der Hoehe der Abfrage (Mitte von z) = Anzug-Gerade
+    # (+ Ruecksprung eines Abschnitts darueber); ohne Hoehe unveraendert (Fenster folgen der gebauten Wand per Sonde, wand_lokal). RCPARK_WANDANZUG=0 = alter Stand.
+    if z is not None and not _ohne_anzug:
+        az = _anzug_treffer(KK, o, n, winkel, abstand)
+        if az is not None:
+            K, off = az; zm = 0.5 * (float(z[0]) + float(z[1]))
+            r = wandversatz_fassade(korrekturen_json, o, n, winkel, abstand, z=z, _ohne_anzug=True) - (float(K["w_lot"]) + off) if _abschnitt_aktiv(KK, o, n, winkel, abstand, zm) else 0.0
+            return float(K["w_a"]) + float(K["c_z"]) * (zm - float(K["z_ref"])) + off + r
     # 07.12.2026 ABW107: 'wandversatz_abschnitt' (tools/turm_vektor.py, Absatz des Turmkoerpers) gilt nur fuer Abfragen MIT Hoehe, deren Mitte in seinem Abschnitt
     # liegt, und ersetzt dort die durchgehende Wandlage (Ortsteine je Stein, Umgang oben). Ohne Hoehe (Fenster, Messflaeche) unveraendert.
     if z is not None:
@@ -233,6 +241,42 @@ def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None)
         if z is not None and K.get("z0") is not None and K.get("z1") is not None and not (float(K["z0"]) < z[1] and z[0] < float(K["z1"])): continue
         if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: ws.append(float(K["w_soll"]) + float((ok_ - o) @ n))
     return min(ws) if ws else 0.0
+
+
+def _anzug_treffer(KK, o, n, winkel=5.0, abstand=0.3):
+    """Korrektur art 'wandanzug' (tools/turm_vektor.anzug_korrekturen) dieser Wand (Normale < winkel Grad, Ebenenabstand < abstand m) -> (Eintrag, Versatz der
+    Bezugspunkte entlang n) oder None. RCPARK_WANDANZUG=0 = alter Stand (Eintraege werden ignoriert)."""
+    import os
+    if os.environ.get("RCPARK_WANDANZUG", "1") == "0": return None
+    for K in KK:
+        if K.get("art") != "wandanzug" or K.get("angenommen") is False or K.get("c_z") is None: continue
+        try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
+        except Exception: continue
+        if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: return K, float((ok_ - o) @ n)
+    return None
+
+
+def _abschnitt_aktiv(KK, o, n, winkel, abstand, zm):
+    for K in KK:
+        if K.get("art") != "wandversatz_abschnitt" or K.get("angenommen") is False or "w_soll" not in K or K.get("z0") is None or K.get("z1") is None: continue
+        if not (float(K["z0"]) <= zm <= float(K["z1"])): continue
+        try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
+        except Exception: continue
+        if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: return True
+    return False
+
+
+def wandversatz_tiefste(korrekturen_json, o, n, winkel=5.0, abstand=0.3):
+    """Tiefste gesetzte Wandlage einer Fassade ueber ihre ganze Hoehe (11.12.2026 WANDANZUG): ohne Anzug = wandversatz_fassade ohne Hoehe; mit Anzug auch die
+    Anzug-Gerade an Fuss und Kopf der Wand. Fuer Einbindungen (Vorbau/Galerie), deren Hoehe vor dem Bau nicht feststeht: hinter die Wand an jeder Stelle."""
+    import json, os
+    w = wandversatz_fassade(korrekturen_json, o, n, winkel, abstand)
+    if not korrekturen_json or not os.path.exists(korrekturen_json): return w
+    try: KK = json.load(open(korrekturen_json)).get("korrekturen", [])
+    except Exception: return w
+    az = _anzug_treffer(KK, np.asarray(o, float)[:2], np.asarray(n, float)[:2], winkel, abstand)
+    if az is None: return w
+    return min([w] + [wandversatz_fassade(korrekturen_json, o, n, winkel, abstand, z=(float(az[0][k]), float(az[0][k]))) for k in ("z0", "z1")])
 
 
 WANDBAND_MIN_M = 0.02   # m: kleinster am Koerper gemessener Wandlagen-Sprung zwischen zwei Hoehenbaendern, ab dem ein Anbauteil je Band gebaut wird (ABW108; darunter eine Lage)
@@ -257,6 +301,12 @@ def wand_hoehenbaender(korrekturen_json, o, n, z0, z1, winkel=5.0, abstand=0.3):
         if not (nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand): continue
         for zz in (K.get("z0"), K.get("z1")):
             if zz is not None and z0 < float(zz) < z1: br.add(round(float(zz), 4))
+    # 11.12.2026 WANDANZUG: geneigte Wand -> Baender so hoch, dass die Wandlage je Band um hoechstens turm_vektor.WANDANZUG_BAND_M springt
+    az = _anzug_treffer(KK, o, n, winkel, abstand)
+    if az is not None and abs(float(az[0]["c_z"])) > 1e-6:
+        from turm_vektor import WANDANZUG_BAND_M
+        h_ = WANDANZUG_BAND_M / abs(float(az[0]["c_z"])); k_ = int(np.ceil((z1 - z0) / h_))
+        for i in range(1, k_): br.add(round(z0 + i * (z1 - z0) / k_, 4))
     zs = [z0] + sorted(br) + [z1]
     return [(a_, b_) for a_, b_ in zip(zs[:-1], zs[1:])]
 
@@ -1275,7 +1325,7 @@ def oeffnungen_aus_wandbild(koerper, datei, ncc_min=0.2, ersatz=None, steg_tiefe
     return koerper, belege
 
 
-NUR_MESSFLAECHE = ("messflaeche_anzug", "wandversatz_abschnitt")   # 07.12.2026 ABW107: Abschnitt-Wandlage (turm_vektor) ist nur Bezug fuer Ortsteine/Umgang, der Koerper ist schon gestuft (wand_teil); als Kasten: KeyError d, Generator abgestuerzt
+NUR_MESSFLAECHE = ("messflaeche_anzug", "wandversatz_abschnitt", "wandanzug")   # 07.12.2026 ABW107: Abschnitt-Wandlage (turm_vektor) ist nur Bezug fuer Ortsteine/Umgang, der Koerper ist schon gestuft (wand_teil); als Kasten: KeyError d, Generator abgestuerzt
 
 
 def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
@@ -1289,8 +1339,11 @@ def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
     wv_ = {}
     for K in KL:
         if K.get("art") == "wandversatz" and K.get("angenommen") is not False: wv_[K.get("fassade")] = min(wv_.get(K.get("fassade"), 0.0), float(K["w_soll"]))
+    az_f = {K.get("fassade") for K in KL if K.get("art") == "wandanzug" and K.get("angenommen") is not False} if os.environ.get("RCPARK_WANDANZUG", "1") != "0" else set()
     for K in KL:
-        if K.get("art") in NUR_MESSFLAECHE: continue                     # 06.12.2026 ABW106: 'messflaeche_anzug' (wandlage_fotokanten) gilt nur fuer die Wandbild-Messflaeche, nie am Koerper
+        if K.get("art") in NUR_MESSFLAECHE: continue
+        if K.get("art") == "wandversatz" and K.get("fassade") in az_f:      # 11.12.2026 WANDANZUG: geneigte Wand steht schon im Turmkoerper (turm_vektor.wand_teil) - lotrechte Scheibe wuerde den Fuss abtragen
+            belege.append(dict(seite="wand", rolle="bericht", element=f"Korrektur {K.get('id', '')} {K.get('fassade', '')}: Wand mit Anzug im Turmkoerper (kein lotrechter Abtrag)", quelle="tools/turm_vektor.py anzug_korrekturen")); continue                     # 06.12.2026 ABW106: 'messflaeche_anzug' (wandlage_fotokanten) gilt nur fuer die Wandbild-Messflaeche, nie am Koerper
         if K.get("angenommen") is False or (art and K.get("art") != art) or (ohne and K.get("art") == ohne): continue      # art='wandversatz': am GRUNDKOERPER vor dem Relief (1. Fassung trug das Relief mit ab: Modellkanten 208 000 -> 38 000)
         if K.get("art") == "wandversatz" and K.get("im_grundkoerper") and os.environ.get("GRUNDKOERPER_LOD2") != "1":   # 29.11.2026 R3: Wand steht schon im Foto-Grundriss
             belege.append(dict(seite="wand", element=f"Korrektur {K.get('id', '')} {K.get('fassade', '')}: im Grundkoerper aus Fotokanten (kein zweiter Abtrag)",
@@ -2345,7 +2398,8 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
     for F in J.get("fassaden", []):
         o = np.array(F["o"], float); d = np.array(F["d"], float); n = np.array(F["n"], float); ww = float(F.get("w_wand", 0.0))
         # 24.11.2026 (Risiko b, wandlage_fotokanten): Einbindung bis hinter die GESETZTE Wand (Front bleibt gemessen ww + Ausladung) - sonst Spalt, wenn die Wand hinter w_wand liegt
-        wv_ = wandversatz_fassade(os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"), o, n); w0 = min(0.0, ww, wv_) - einbinden
+        # 11.12.2026 WANDANZUG: tiefste Wandlage ueber die Hoehe (geneigte Wand oben bis 0,2 m weiter hinten - Einbindung 0,10 m reichte dort nicht)
+        wv_ = wandversatz_tiefste(os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"), o, n); w0 = min(0.0, ww, wv_) - einbinden
         P = lambda u, z, w: [o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z]
         for gi_, g in enumerate(F["gruppen"]):
             if g.get("verworfen"): continue      # 23.11.2026: Beleg-/Fototor (tools/vorbau_fototor.py) hat die Gruppe verworfen (Phantom f03 1122t) - Index gi_ bleibt fuer vordach_profil gleich
