@@ -2394,7 +2394,17 @@
    }
   },
   "ok": true,
-  "grund": "ok"
+  "grund": "ok",
+  "tor": {
+   "f1_alt": 0.114,
+   "f1_neu": 0.103,
+   "fotos": 8,
+   "finder_alt": 0.652,
+   "finder_neu": 1.818,
+   "ok": false,
+   "toleranz": 0.01,
+   "beleg": "/media/oem/rcdaten/tmp/uhr_punkte_tor (dv/ergebnis.json uhr_f00, finder_alt/neu gepaart 160 Kameras)"
+  }
  },
  "f01": {
   "start": {
@@ -4403,6 +4413,16 @@
    }
   },
   "ok": true,
-  "grund": "ok"
+  "grund": "ok",
+  "tor": {
+   "f1_alt": 0.348,
+   "f1_neu": 0.328,
+   "fotos": 8,
+   "finder_alt": 0.565,
+   "finder_neu": 1.892,
+   "ok": false,
+   "toleranz": 0.01,
+   "beleg": "/media/oem/rcdaten/tmp/uhr_punkte_tor (dv/ergebnis.json uhr_f01 + uhr_f01_3 0.234->0.204, finder gepaart)"
+  }
  }
 }

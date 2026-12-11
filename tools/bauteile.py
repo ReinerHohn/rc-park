@@ -2097,6 +2097,9 @@ def uhr_vektor_aus_punkten(U, o, t):
     import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import uhr_punkte as UP
     ok, grund = UP.pruefen(U)
     if not ok: return None
+    # Rueckprojektions-Tor (uhr_punkte.py tor_eintragen: gepaarter dreiervergleich alt/neu, F1 >= alt - Toleranz) muss bestanden sein - sonst baut die Kette
+    # wie bisher (11.12.2026: Messung frei, Tor ROT -> nie schlechter als der Stand). UHR_PUNKTE=erzwingen nur fuer die Messbauten des Tors.
+    if not (U.get("tor") or {}).get("ok") and os.environ.get("UHR_PUNKTE") != "erzwingen": return None
     K = U["kreis"]; Ms = U["masse"]; R = K["R"]; c = np.asarray(K["c"], float); n = np.asarray(K["n"], float); ex, _ = UP.achsen(n)
     t3 = np.array([float(t[0]), float(t[1]), 0.0]); sg = 1 if ex @ t3 >= 0 else -1              # Ansichtsrahmen x = richtung * u (x = Betrachter rechts)
     m = lambda k: float(Ms[k]["wert"]); gut = lambda k: bool((Ms.get(k) or {}).get("ok"))

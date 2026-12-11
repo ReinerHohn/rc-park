@@ -3,7 +3,7 @@
 
 Der Agent waehlt Punkte in guten Fotos wie ein Mensch (Kreisraender, Ziffernenden, Zeiger), das Werkzeug trianguliert sie mit den SfM-Kameras der Kette
 (kanten/kam.json, dieselben wie messprotokoll/K-*.json und foto_mass --tri) und schreibt Masse MIT Fotozahl, Standpunkten und Restfehler in
-modelle/<objekt>/uhren_punkte.json. Der Generator (bauteile.uhren_aus_json -> bauteile.uhr_baukasten) baut daraus Ring + 12 Ziffern + Zeiger als
+modelle/<objekt>/uhren_punkte.json. Der Generator (bauteile.uhren_aus_json -> bauteile.uhr_vektor_aus_punkten) baut daraus Ring + 12 Ziffern + Zeiger als
 Vektorkoerper (Bauart-Baustein). Die Gestalt kommt nur aus diesen Fotopunkten; Wolke/LoD2 werden nicht gelesen. Keine Zahl des Handmodells V3.
 
 Ablauf je Uhr (Schluessel = Fassaden-ID aus audit/uhren_auto.json, z. B. f00):
@@ -18,7 +18,12 @@ Ablauf je Uhr (Schluessel = Fassaden-ID aus audit/uhren_auto.json, z. B. f00):
  6. masse       OBJ UHR                        Ebenen-Picks -> Masse (Median ueber Fotos, MAD, Fotozahl); Pruefung >= UHR_PUNKTE_MIN_FOTOS Fotos aus >= so vielen
                                                 Standpunkten, sonst Mass 'zu_wenig' (Generator baut die Uhr dann nicht nach Punkten).
  7. tor_eintragen OBJ UHR --f1_alt A --f1_neu N --fotos K [--finder_alt X --finder_neu Y]   Rueckprojektions-Tor (gepaart): punkte nur bei F1 >= alt - Toleranz.
+Weitere Modi (11.12.): kacheln OBJ UHR FOTO AUS.jpg [--acht] (Radial-Streifen senkrecht zur Ellipse in den Luecken zwischen den Ziffern, Versatzskala in px),
+ radial OBJ UHR FOTO winkel:kreis=versatz ... (Augenpicks aus den Streifen), ebene OBJ UHR FOTO name:art=x,y;x,y (Picks im entzerrten Bild; art radius/abstand/winkel/punkt;
+ "nabe:punkt" in >= 2 Fotos -> Zeigerebene vor der Scheibe trianguliert). Generator-Baustein: bauteile.uhr_vektor_aus_punkten -> zifferblatt_vektor_flaeche.
 Python: tools/py tools/uhr_punkte.py ... (cv2, scipy). Test: tools/test_uhr_punkte.py.
+Verwandt: tools/uhren_wandbild.py (Uhr aus Goldmaske im Wandbild, vektor_mass/punkte_mass), tools/uhr_variante.py (F1-Tor Raster/Vektor), tools/foto_mass.py --tri
+ (Triangulation einzelner Punkte), bauteile.zifferblatt_vektor_flaeche (Baukasten). Vorlaeufer: Hand-Generator schwab_v3 Wand.zifferblatt (nur Bauweise, keine Zahlen).
 """
 import os, sys, json, argparse
 import numpy as np

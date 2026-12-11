@@ -61,7 +61,7 @@ Mz = dict(masse, ziffer_r0=dict(wert=1.72, ok=True, fotos=["k0", "k1", "k2"]), z
           zeiger_minute_r=dict(wert=2.0, ok=True, fotos=["k0", "k1", "k2"]), zeiger_stunde_r=dict(wert=1.1, ok=True, fotos=["k0", "k1", "k2"]),
           winkel_stunde=dict(wert=10.0, ok=False, fotos=["k0"]), winkel_minute=dict(wert=120.0, ok=False, fotos=["k0"]))
 Kn = dict(K, R=dict(K["R"], feld=-abs(K["R"]["feld"])))                     # Fit darf ein negatives R liefern (Kreis r = Kreis -r)
-U = dict(kreis=Kn, masse=Mz)
+U = dict(kreis=Kn, masse=Mz, tor=dict(ok=True))
 r = B.uhr_vektor_aus_punkten(U, o=[0.0, -1.0], t=[0.0, 1.0])
 pruef(r is not None and abs(r["ra"] - RR["aussen"]) < 0.01 and abs(r["V"]["ri"] - RR["feld_innen"]) < 0.01 and r["V"]["band"]["rand_innen"] > 0,
       f"Baustein ra {r and r['ra']:.4f}, ri {r and r['V']['ri']:.4f}, Randwulst innen {r and r['V']['band']['rand_innen']:.4f} (vorzeichenfrei)")
@@ -69,6 +69,8 @@ pruef(r is not None and abs(r["u"] - 1.0) < 0.03 and abs(r["z"] - 30.0) < 0.02, 
 pruef(r is not None and r["V"]["richtung"] == 1 and B.uhr_vektor_aus_punkten(U, o=[0.0, 1.0], t=[0.0, -1.0])["V"]["richtung"] == -1, "Drehsinn aus der Normalen (Fassade umgedreht -> -1)")
 pruef(r is not None and GQ.gueltig(r["gestalt_quelle"])[0] and r["gestalt_quelle"]["werkzeug"] == "uhr_punkte_tri", f"gestalt_quelle gueltig: {GQ.gueltig(r['gestalt_quelle']) if r else None}")
 pruef(B.uhr_vektor_aus_punkten(dict(kreis=K2, masse=Mz), [0, 0], [0, 1]) is None, "nicht freigegeben (2 Fotos) -> kein Baustein (Aufrufer baut wie bisher)")
+pruef(B.uhr_vektor_aus_punkten(dict(U, tor=dict(ok=False)), [0, 0], [0, 1]) is None, "Rueckprojektions-Tor ROT -> kein Baustein (nie schlechter als der Stand)")
+pruef(B.uhr_vektor_aus_punkten(dict(U, tor=None), [0, 0], [0, 1]) is None, "ohne Tor-Eintrag -> kein Baustein")
 
 # 5. Flaeche
 G = B.zifferblatt_vektor_flaeche(r["V"]); pruef(G.area() > 1.0 and len(G.to_polygons()) >= 12, f"Zifferblatt-Flaeche {G.area():.2f} m2, {len(G.to_polygons())} Konturen")
@@ -79,7 +81,7 @@ if os.path.exists(pj):
     J = json.load(open(pj))
     for fid in ("f00", "f01"):
         ok, gr = UP.pruefen(J.get(fid) or {}); R_ = abs(((J.get(fid) or {}).get("kreis") or {}).get("R", {}).get("aussen", 0))
-        pruef(ok and 2.4 < R_ < 2.7, f"Stand {fid}: {gr}, Aussenradius {R_:.3f} m")
+        pruef(ok and 2.4 < R_ < 2.7 and "tor" in (J.get(fid) or {}), f"Stand {fid}: Messung {gr}, Aussenradius {R_:.3f} m, Tor eingetragen {((J.get(fid) or {}).get('tor') or {}).get('ok')}")
 else:
     pruef(False, f"{pj} fehlt")
 
