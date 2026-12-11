@@ -181,5 +181,6 @@
  "eck-1210": "11.12.: Ketten-Worktree, alle Commits bereits in origin/main (0 voraus); Zweig bleibt als Kettenstart-Ort",
  "worktree-agent-a1ca6850473825df0": "11.12.: B6 Laufzeit-Ports, bereits in origin/main (0 voraus)",
  "worktree-agent-adef49653cd8bec75": "11.12.: gemergt (S04f: Gradienten-Richtung/lange Konturen am Brunnen Ort 8 Sackgasse, max 0,42 < 0,5; Werkzeug+Test, Modell unveraendert)",
- "worktree-agent-ae29595d06a8f04c3": "11.12.: gemergt (Nahkamera-Tiefenprobe Sued-Torbogen: altes STL Bogenkante 0,34 m zu tief, Teilbau 0,00; Werkzeug+Test, noch nicht im Finder, MM79)"
+ "worktree-agent-ae29595d06a8f04c3": "11.12.: gemergt (Nahkamera-Tiefenprobe Sued-Torbogen: altes STL Bogenkante 0,34 m zu tief, Teilbau 0,00; Werkzeug+Test, noch nicht im Finder, MM79)",
+ "worktree-agent-ac9ffd5a0ebcb6b99": "11.12.: bewusst NICHT gemergt (gesichert, gepusht): neuer Raehm Nord-Vorbau aus Fotokanten (Unterkante 16,49) liegt richtig, Finder gepaart aber schlechter (Summe 54,463->55,066, Vorbau 5,79->6,58), weil unter dem Vordach eine zweite Kante bei z 15,95 (30 Kameras, Tiefe mehrdeutig) fehlt, die der alte Raehm zufaellig abbildete; Galerie-Decke/Wandrahm erst klaeren, dann Raehm+Decke gemeinsam messen. BAUWEISE 62/66 unveraendert."
 }
