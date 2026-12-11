@@ -8,6 +8,13 @@ Auftrag (Nutzer 11.12.): "Richtet es so ein, dass im Workflow ueberall, wo es ge
 - `tools/lokal_beschreibe.py`: Fotos nur BESCHREIBEN (sichtbar/Ausrichtung/verdeckt/scharf/Form), nie Masse, nie Gestalt (SPEC_GESTALT_AUS_FOTOKANTEN). Fehler je Foto statt Abbruch. Test `tools/test_lokal_beschreibe.py` (im Schnelltest, ohne Server).
 - Workflow `.claude/workflows/v3-bauteil.js` (args `{objekt, bauteile:[{name, planschritt, quelle, bauweise_vorher, hinweis}]}`): Vorab (haiku: Platz/GPU) -> Lesen (sonnet: V3-Bauweise aus schwab_v3_gen.py) -> Fotos (haiku fuehrt Werkzeuge + lokales Modell aus) -> Bauen (opus, Worktree) -> Messen (sonnet fuehrt gepaarten Finder-Job aus) -> EIN Skeptiker (nur wenn gepaart nicht schlechter). Hoechstens 2 Bauteile gleichzeitig.
 
+## Skripte statt Agenten (Tokens sparen, Qualitaet gleich) - Stand 11.12. nachmittags
+- `tools/vorab_check.py`: Root-/rcdaten-Platz, VRAM, GPU-Buchung -> eine JSON-Zeile (ok = Root >= 4 GB). Ersetzt die Platzpruefung durch Agenten.
+- `tools/gepaart_messen.py` (+ `.sh` als gebuchter Job): je STL Finder mit demselben Fotosatz/Bezug, Cache NUR bei gleichem `stl_sha1`, dann `restkarte_vergleich` -> `AUS/gepaart_<tag>.json` + eine Zeile (besser/gleich/schlechter/unvergleichbar). Ersetzt den Mess-Agenten und den Kopierfehler vom 11.12.
+- `tools/bild_klein.py`: Vergleichsbilder auf 1600 px fuer die Sicht des Skeptikers (Bildkosten wachsen mit der Pixelzahl).
+- Test `tools/test_workflow_werkzeuge.py` (im Schnelltest, ohne GPU). Workflow braucht args `daten` (Kurzketten-`daten`-Ordner fuer den Finder).
+- Agenten im Workflow nur noch dort, wo Urteil/Bau noetig: Vorab/Messen/Fotos = haiku fuehrt EINEN Befehl aus; Lesen = sonnet (low); Bauen = opus; Skeptiker = 1x, nur wenn gepaart nicht schlechter.
+
 ## Was bewusst NICHT lokal laeuft
 Punktwahl, Bau, Urteil ueber Bilder: kleine lokale Modelle verlieren bei ~300 Werkzeugaufrufen den Faden und liefern leise falsche Masse. Sortieren, Schaerfe, Zaehlen, Logpruefung: kostenlose Python-Werkzeuge (schneller/genauer als jedes Modell).
 

@@ -1,7 +1,7 @@
 export const meta = {
   name: 'v3-bauteil',
   description: 'V3-Methode je Bauteil: V3-Bauweise lesen, Fotos lokal (kostenlos) vorsortieren, Bau im Worktree, gepaarte Messung als Job, ein Skeptiker',
-  whenToUse: 'Bauteil nach dem Muster von schwab_v3 bauen (Wandebene -> Masse auf der Ebene -> Baukasten). args = {objekt, bauteile:[{name, planschritt, quelle, bauweise_vorher, hinweis}]} (hoechstens 2 laufen gleichzeitig)',
+  whenToUse: 'Bauteil nach dem Muster von schwab_v3 bauen (Wandebene -> Masse auf der Ebene -> Baukasten). args = {objekt, daten, bauteile:[{name, planschritt, quelle, bauweise_vorher, hinweis}]} (hoechstens 2 laufen gleichzeitig)',
   phases: [{ title: 'Vorab' }, { title: 'Lesen' }, { title: 'Fotos' }, { title: 'Bauen' }, { title: 'Messen' }, { title: 'Pruefen' }],
 }
 // KOSTEN (Nutzer 11.12.2026): kostenlos/lokal wo es geht. Werkzeuge (foto_stoermaske, restkarte_vergleich, df) rechnen ohne Modell; Ollama
@@ -14,13 +14,13 @@ const BAU = OBJ({ zweig: { type: 'string' }, commit: { type: 'string' }, worktre
 const MESS = OBJ({ urteil: { type: 'string', enum: ['besser', 'gleich', 'schlechter', 'unvergleichbar'] }, restwert_je_foto_m: { type: 'number' }, band_m: { type: 'number' }, fotos_schlechter: { type: 'number' }, fotos_besser: { type: 'number' }, rueckschritt_flecken: { type: 'number' }, bild: { type: 'string' }, ergebnisdatei: { type: 'string' }, bemerkung: { type: 'string' } }, ['urteil', 'bemerkung'])
 const URT = OBJ({ urteil: { type: 'string', enum: ['besser', 'gleich', 'schlechter'] }, gruende: { type: 'array', items: { type: 'string' } } }, ['urteil', 'gruende'])
 
-const { objekt, bauteile } = args || {}
-if (!objekt || !Array.isArray(bauteile) || !bauteile.length) { log('args braucht {objekt, bauteile:[{name, planschritt, quelle, bauweise_vorher}]}'); return null }
+const { objekt, bauteile, daten } = args || {}
+if (!objekt || !daten || !Array.isArray(bauteile) || !bauteile.length) { log('args braucht {objekt, daten (Kurzkette/daten fuer den Finder), bauteile:[{name, planschritt, quelle, bauweise_vorher}]}'); return null }
 
 async function eins(b) {
   const kopf = `Quelle: ${b.quelle || 'maschinell (Abweichungsfinder-Fleck)'}\nBAUWEISE vorher: ${b.bauweise_vorher || 'n/a'}\nPlanschritt: ${b.planschritt || 'P-?'}`
   // 1) Vorab: Platz + GPU (Lehre 11.12.: Root < 3 GB blockiert den Messjob erst nach dem Bau)
-  const v = await agent(`Pruefe NUR mit Befehlen (kein Modell-Urteil): df -h / (Root-Platz GB), nvidia-smi (VRAM frei MiB), cat /media/oem/scan/rc-park_daten/.gpu_buchung. ok=true nur wenn Root >= 4 GB frei. Antwort kurz.`, { label: `vorab:${b.name}`, phase: 'Vorab', model: 'haiku', effort: 'low', schema: VORAB })
+  const v = await agent(`Fuehre GENAU diesen einen Befehl aus und gib seine JSON-Zeile unveraendert zurueck, sonst nichts: python3 -I /home/oem/git/rc-park/tools/vorab_check.py`, { label: `vorab:${b.name}`, phase: 'Vorab', model: 'haiku', effort: 'low', schema: VORAB })
   if (!v || !v.ok) { log(`${b.name}: Vorab nicht ok (${v ? v.grund : 'kein Ergebnis'}) - uebersprungen`); return { bauteil: b.name, gestoppt: 'vorab', grund: v ? v.grund : null } }
   // 2) V3-Bauweise lesen (Lehre 11.12.: vor jedem V3-Auftrag den V3-Generator lesen)
   const l = await agent(`${kopf}\nLies in /home/oem/git/rc-park NUR die Stellen zu "${b.name}" in modelle/schwab_v3_gen.py (grep -n) und modelle/schwab_v3/MASSNACHWEIS.md. Berichte: wie V3 das Bauteil baut (Wandebene? foto_mass auf der Wandebene? welcher Baukasten in tools/bauteile.py?), welche Zeilen, welche Annahmen V3 selbst trifft, was NICHT uebernommen werden darf (V3-Rumpf aus LoD2 x 0,933, Relief aus OpenMVS-Wolke = verboten durch modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md). Nur lesen.`, { label: `lesen:${b.name}`, phase: 'Lesen', model: 'sonnet', effort: 'low', schema: LESEN })
@@ -38,7 +38,7 @@ BETRIEB: eigener Worktree/Zweig, auf origin pushen, NICHT mergen, KEINE fremden 
     { label: `bau:${b.name}`, phase: 'Bauen', isolation: 'worktree', schema: BAU })
   if (!bau) return { bauteil: b.name, gestoppt: 'bau' }
   // 5) Messen (sonnet fuehrt nur aus): gepaarter Finder als Job, Ergebnis aus finder_<tag>/<name>/abweichungen.json (NICHT abweichungen_liste.json)
-  const m = await agent(`Gepaarte Messung alt gegen neu fuer "${b.name}". alt=${bau.alt_stl || '?'}, neu=${bau.neu_stl || '?'}, Code-Worktree ${bau.worktree || '?'}, Zweig ${bau.zweig}. Vorlage: /media/oem/rcdaten/tmp/pa_1211/finder.sh (Finder je STL mit --kameras_wie modelle/${objekt}/bestand/finder_fotosatz.json, --bezug modelle/${objekt}/bestand/finder_bezug.json), als Job: JOB_GPU_MB=2000 JOB_RAM_MB=7500 bash tools/job_warten.sh <name> <log> <skript> (nie ohne Job, nie Platztor umgehen). Dann /media/oem/scan/venv-seg/bin/python -I tools/restkarte_vergleich.py vergleich <alt>/<name>/abweichungen.json <neu>/<name>/abweichungen.json (ECHTE Finder-Ausgabe, nicht die kopierte abweichungen_liste.json). Optional tools/teil_fotoform.py F1. Bild Foto | V3 | alt | neu mit roten Modellkanten erzeugen/benennen. Gib die Zahlen wortgetreu zurueck. Messgeraet gewechselt (Kameras != gleich) -> urteil=unvergleichbar.`, { label: `messen:${b.name}`, phase: 'Messen', model: 'sonnet', effort: 'low', schema: MESS })
+  const m = await agent(`Fuehre die gepaarte Messung mit EINEM Skript aus (kein eigener Finder-Aufbau): tools/gepaart_messen.sh ${bau.alt_stl || '?'} ${bau.neu_stl || '?'} ${b.name.replace(/\W+/g, '_')} /media/oem/rcdaten/tmp/gepaart_${b.name.replace(/\W+/g, '_')} ${daten} ${objekt} - im Code-Worktree ${bau.worktree || '?'} (Pfad dort), als EIGENER Bash-Aufruf mit run_in_background=true (Warter-Waechter), danach nur das Ergebnis lesen: /media/oem/rcdaten/tmp/gepaart_<name>/gepaart_<name>.json. Rechne nichts selbst, erfinde nichts; Skript-Fehler (rc 2/4, Platztor) wortgetreu melden. Bild Foto | V3 | alt | neu mit roten Modellkanten benennen (Pfad aus dem Bau-Bericht) und mit python3 -I tools/bild_klein.py --aus /media/oem/rcdaten/tmp/gepaart_<name>/klein <Bild> auf 1600 px verkleinern; Pfad des kleinen Bildes als bild zurueckgeben.`, { label: `messen:${b.name}`, phase: 'Messen', model: 'haiku', effort: 'low', schema: MESS })
   if (!m) return { bauteil: b.name, bau, gestoppt: 'messen' }
   if (m.urteil === 'schlechter' || m.urteil === 'unvergleichbar') { log(`${b.name}: gepaart ${m.urteil} - kein Skeptiker noetig, nicht mergen`); return { bauteil: b.name, bau, messung: m, urteil: m.urteil } }
   // 6) EIN Skeptiker (Kosten), nur wenn gepaart nicht schlechter
