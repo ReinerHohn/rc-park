@@ -68,16 +68,93 @@ def umriss_pfad(x, schritt=SCHRITT):
     return Q, N, teil
 
 
+def _belegt(bgr):
+    """Belegt-Maske (irgendein Kanal != 0) = bgr.sum(2) > 0. 11.12.2026 (WER176): fuer uint8 per cv2.bitwise_or (bitgleich, ~6x schneller als die
+    uint64-Summe, die im Profil 17 von 79 s kostete)."""
+    import cv2
+    if bgr.dtype == np.uint8 and bgr.ndim == 3 and bgr.shape[2] == 3:
+        return cv2.bitwise_or(cv2.bitwise_or(bgr[..., 0], bgr[..., 1]), bgr[..., 2]) > 0
+    return bgr.sum(2) > 0
+
+
+# ---- EINZELFOTO-SPEICHER (11.12.2026, Befund WER176 'bogen_gewaende rechnet auf 5-6 CPU-Kernen ohne GPU', Profil Schwabentor kurz_20261211_022704:
+# 79 s, davon 52 s cv2.imread (234 PNG-Dekodierungen fuer 70 Einzelfotos: fugen_messen, band_einzeln_messen, steinring_messen und die Steinring-Fugen laden
+# jedes Foto neu) und 17 s Belegt-Maske des VOLLEN Bilds je Abrollung). PNG-Dekodierung hat in dieser Umgebung keinen GPU-Weg (torchvision decode_png nur CPU,
+# kein nvImageCodec) -> nicht portiert, sondern einmal je Oeffnung dekodiert; gehalten wird nur der Ausschnitt um die Oeffnung (+ Maske), ~3 statt 15 MB je Foto.
+# Ergebnis bitgleich (gleiche Pixel, Karten um ganze Pixel verschoben = exakt in float32); verlaesst eine Karte den Ausschnitt, gilt das volle Bild (voll_geladen).
+AUSSCHNITT_RAND = 2.1  # m um die Oeffnung: Steinring-Abrollung 1,4 m + Ausrichtungsring 0,3 m + Versatzsuche 0,25 m + 0,15 Reserve
+
+
+class Ausschnitt:
+    """Einzelfoto-Ortho, einmal dekodiert, nur Fenster [i0:i1, j0:j1] (volles Raster-Pixelmass) im Speicher. shape = Groesse des VOLLEN Bilds."""
+
+    def __init__(self, pfad, fenster):
+        self.pfad, self.fenster, self.geladen, self.im, self.bel, self.shape = pfad, fenster, False, None, None, None
+        self.i0 = self.j0 = 0; self.voll_geladen = 0
+
+    def laden(self):
+        import cv2
+        if not self.geladen:
+            self.geladen = True
+            im = cv2.imread(self.pfad, cv2.IMREAD_COLOR)
+            if im is not None:
+                H, W = im.shape[:2]; i0, i1, j0, j1 = self.fenster
+                self.i0, self.j0 = max(0, min(H, int(i0))), max(0, min(W, int(j0))); self.i1, self.j1 = max(self.i0, min(H, int(i1))), max(self.j0, min(W, int(j1)))
+                self.shape = im.shape; self.im = np.ascontiguousarray(im[self.i0:self.i1, self.j0:self.j1]); self.bel = _belegt(self.im).astype(np.uint8)
+        return self if self.im is not None else None
+
+    def voll(self):
+        import cv2
+        self.voll_geladen += 1; return cv2.imread(self.pfad, cv2.IMREAD_COLOR)
+
+    def teil(self, i0, i1, j0, j1):
+        """= vollbild[i0:i1, j0:j1] (Grenzen liegen im Bild)."""
+        if self.i0 <= i0 and i1 <= self.i1 and self.j0 <= j0 and j1 <= self.j1: return self.im[i0 - self.i0:i1 - self.i0, j0 - self.j0:j1 - self.j0]
+        return self.voll()[i0:i1, j0:j1]
+
+    def fuer_karte(self, mx, my):
+        """(bild, maske, di, dj) fuer cv2.remap mit Karten mx - dj, my - di: Ausschnitt, wenn jede Abtastung (bilinear: Pixel floor und floor+1) im Ausschnitt
+        liegt oder der Ausschnitt dort am Bildrand endet (Rand = 0 wie im vollen Bild); sonst das volle Bild."""
+        H, W = self.shape[:2]
+        ok = ((self.j0 == 0 or float(mx.min()) >= self.j0 + 1) and (self.j1 == W or float(mx.max()) <= self.j1 - 3)
+              and (self.i0 == 0 or float(my.min()) >= self.i0 + 1) and (self.i1 == H or float(my.max()) <= self.i1 - 3))
+        if ok: return self.im, self.bel, self.i0, self.j0
+        v = self.voll(); return v, _belegt(v).astype(np.uint8), 0, 0
+
+
+def ausschnitt_fenster(x, raster, rand=AUSSCHNITT_RAND):
+    """Pixelfenster (i0, i1, j0, j1) im Raster des Wandbilds um die Oeffnung x (lichter Umriss + rand m)."""
+    c = float(raster["zelle"]); u0, z1 = float(raster["u0"]), float(raster["z1"])
+    ul, ur = float(x["u"]) - float(x["breite"]) / 2 - rand, float(x["u"]) + float(x["breite"]) / 2 + rand
+    zo, zu = float(x["scheitel"]) + rand, float(x.get("unten", 0.0)) - rand
+    return int(np.floor((z1 - zo) / c)), int(np.ceil((z1 - zu) / c)) + 1, int(np.floor((ul - u0) / c)), int(np.ceil((ur - u0) / c)) + 1
+
+
+def _bild(im):
+    """Einzelfoto-Eintrag -> Bild: Pfad (str) wird voll gelesen, Ausschnitt einmal geladen, Array bleibt. None = nicht lesbar."""
+    import cv2
+    if isinstance(im, str): return cv2.imread(im, cv2.IMREAD_COLOR)
+    if isinstance(im, Ausschnitt): return im.laden()
+    return im
+
+
 def abrollen(bgr, raster, x, dmax=1.0, schritt=SCHRITT):
-    """Wandbild entlang der Aussennormalen des lichten Umrisses abtasten. raster = {u0, z1, zelle} des Wandbilds. Liefert (S [D, n, 3] BGR, bel [D, n] bool, Q, N, teil, D)."""
+    """Wandbild entlang der Aussennormalen des lichten Umrisses abtasten. raster = {u0, z1, zelle} des Wandbilds. Liefert (S [D, n, 3] BGR, bel [D, n] bool, Q, N, teil, D).
+    bgr = Array oder Ausschnitt (Einzelfoto-Speicher, bitgleiches Ergebnis)."""
     import cv2
     Q, N, teil = umriss_pfad(x, schritt)
     D = np.arange(0.0, dmax, schritt)
     UU = float(x["u"]) + Q[None, :, 0] + D[:, None] * N[None, :, 0]; ZZ = Q[None, :, 1] + D[:, None] * N[None, :, 1]
     c = float(raster["zelle"])
     mx = ((UU - float(raster["u0"])) / c).astype(np.float32); my = ((float(raster["z1"]) - ZZ) / c).astype(np.float32)
-    S = cv2.remap(np.ascontiguousarray(bgr), mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-    bel = cv2.remap((bgr.sum(2) > 0).astype(np.uint8), mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0).astype(bool)
+    if isinstance(bgr, Ausschnitt):
+        quelle, maske, di, dj = bgr.fuer_karte(mx, my)
+        if dj: mx = mx - np.float32(dj)      # ganze Pixel: exakt in float32 (|mx| < 2^24, Ergebnis >= 0)
+        if di: my = my - np.float32(di)
+    else:
+        quelle, maske = bgr, _belegt(bgr).astype(np.uint8)
+    S = cv2.remap(np.ascontiguousarray(quelle), mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    bel = cv2.remap(maske, mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0).astype(bool)
     return S, bel, Q, N, teil, D
 
 
@@ -201,9 +278,10 @@ def ausrichten(ref, im, raster, x, aussen, max_m=0.25, schritt=SCHRITT):
     ring = (loch == 0) & (cv2.distanceTransform((1 - loch).astype(np.uint8), cv2.DIST_L2, 5) * c <= a_)
     g = lambda b: cv2.cvtColor(b, cv2.COLOR_BGR2GRAY).astype(np.float32)
     dog = lambda a: cv2.GaussianBlur(a, (0, 0), 1.5) - cv2.GaussianBlur(a, (0, 0), 8.0)
-    ok_i = (im[i0:i1, j0:j1].sum(2) > 0) & ring
+    imt = im.teil(i0, i1, j0, j1) if isinstance(im, Ausschnitt) else im[i0:i1, j0:j1]
+    ok_i = _belegt(imt) & ring
     if ok_i.sum() < 0.5 * ring.sum(): return None
-    T = dog(g(im[i0:i1, j0:j1])) * cv2.erode(ok_i.astype(np.uint8), np.ones((9, 9), np.uint8))
+    T = dog(g(imt)) *cv2.erode(ok_i.astype(np.uint8), np.ones((9, 9), np.uint8))
     Rr = ref[i0 - r:i1 + r, j0 - r:j1 + r]; Rg = dog(g(Rr)) * cv2.erode((Rr.sum(2) > 0).astype(np.uint8), np.ones((9, 9), np.uint8))
     M = cv2.matchTemplate(Rg, T, cv2.TM_CCORR_NORMED); _, v, _, p = cv2.minMaxLoc(M)
     return p[1] - r, p[0] - r, float(v)
@@ -318,7 +396,7 @@ def fugen_messen(ref, einzeln, raster, x, G, dmax=1.0, schritt=SCHRITT, ncc_min=
     S0, bel0, _, _, _, _ = abrollen(ref, raster, x, dmax, schritt)
     hp_ref = _hochpass(cv2.cvtColor(S0, cv2.COLOR_BGR2GRAY)[:, oben][a_:b_], 3.0); ok_ref = bel0[:, oben][a_:b_].mean(0) >= 0.8
     for name, im in einzeln:
-        if isinstance(im, str): im = cv2.imread(im, cv2.IMREAD_COLOR)
+        im = _bild(im)
         if im is None or im.shape[:2] != ref.shape[:2]: continue
         v = ausrichten(ref, im, raster, x, G["aussen"])
         if v is None or v[2] < ncc_min: continue
@@ -404,7 +482,7 @@ def steinring_messen(ref, einzeln, raster, x, G, npz=None, schritt=SCHRITT, ncc_
     if "fehler" in v0: return None, ber
     je = []; n_sehen = 0     # 11.12.2026 (P-J Sued-Tor f01: Ring 0,81-0,97 aus '5 von 5' - 24 weitere Einzelfotos sahen die Stelle OHNE Ring): Nenner = sehende Fotos
     for name, im in einzeln:
-        if isinstance(im, str): im = cv2.imread(im, cv2.IMREAD_COLOR)
+        im = _bild(im)
         if im is None or im.shape[:2] != ref.shape[:2]: continue
         v = ausrichten(ref, im, raster, x, G["aussen"])
         if v is None or v[2] < ncc_min: continue
@@ -442,7 +520,7 @@ def band_einzeln_messen(ref, einzeln, raster, x, G, dmax=1.0, schwelle=0.45, kon
     _, _, Q, _, teil, _ = abrollen(ref, raster, x, dmax, schritt)
     je = []
     for name, im in einzeln:
-        if isinstance(im, str): im = cv2.imread(im, cv2.IMREAD_COLOR)
+        im = _bild(im)
         if im is None or im.shape[:2] != ref.shape[:2]: continue
         v = ausrichten(ref, im, raster, x, G["aussen"])
         if v is None or v[2] < ncc_min: continue
@@ -519,7 +597,10 @@ def main(argv=None):
             if G: x["gewaende_band"] = G; n_ok += 1
             if G and not a.ohne_fugen:                                      # 24.11.2026: Fugen nur GEMESSEN (Mehrfoto-Beleg), sonst bleibt das Band glatt
                 if einz is None: einz = einzelbilder(a.fein, fid)
-                fu, fb = fugen_messen(bgr, einz, rs, x, G, a.dmax)
+                # 11.12.2026 (WER176): je Oeffnung EIN Speicher fuer alle vier Messungen (Fugen, Rahmenband, Steinring, Steinring-Fugen) - jedes Foto einmal dekodiert,
+                # nur der Ausschnitt um die Oeffnung gehalten; RCPARK_BOGEN_SPEICHER=0 = altes Verhalten (je Messung neu lesen, Pfad-Liste), fuer die Messung alt/neu
+                ex = [(n_, Ausschnitt(p_, ausschnitt_fenster(x, rs))) for n_, p_ in einz] if os.environ.get("RCPARK_BOGEN_SPEICHER", "1") != "0" else einz
+                fu, fb = fugen_messen(bgr, ex, rs, x, G, a.dmax)
                 ber["fugen"] = {k: v for k, v in fb.items() if k != "fotos_benutzt"} | {"fotos_benutzt": len(fb.get("fotos_benutzt", []))}
                 if fu:
                     x["gewaende_fugen"] = dict(fugen=fu, quelle="bogen_gewaende.fugen_messen: radiale Fugenlinie (hell oder dunkel, keine Stufenkante) ueber die Bandbreite je "
@@ -528,20 +609,23 @@ def main(argv=None):
                                                fotos_benutzt=fb.get("fotos_benutzt", []), doppel=fb.get("doppel", []))
                 print(f"   Fugen: {len(fu)} gemessen aus {len(fb.get('fotos_benutzt', []))} Einzelfotos" + (f" ({fb['fehler']})" if fb.get("fehler") else ""))
                 doppel = {d_["foto"] for d_ in fb.get("doppel", [])}            # Kopien desselben Bilds zaehlen nicht doppelt fuer die Mehrheit
-                BE, bb = band_einzeln_messen(bgr, [(n_, p_) for n_, p_ in einz if n_ not in doppel], rs, x, G, a.dmax, a.schwelle, a.kontrast)
+                BE, bb = band_einzeln_messen(bgr, [(n_, p_) for n_, p_ in ex if n_ not in doppel], rs, x, G, a.dmax, a.schwelle, a.kontrast)
                 ber["band_einzeln"] = {k: v for k, v in bb.items() if k != "je_foto"}
                 if BE:                                                       # 04.12.2026: Bandbreite = Mehrheit der Einzelfotos, Foto-Messung als Feld (BAUWEISE #151)
                     G.update(innen=BE["innen"], aussen=BE["aussen"], aussen_wandbild=G["aussen"], innen_wandbild=G["innen"], fotos=BE["fotos"], fotos_gesehen=BE["fotos_gesehen"],
                              mad_aussen=BE["mad_aussen"], gestalt_quelle=BE["gestalt_quelle"],
                              quelle=G["quelle"] + f"; Bandbreite = Median von {BE['fotos']} einigen Einzelfoto-Orthos (von {BE['fotos_gesehen']} mit Band, +- {STEIN_TOL} m)")
                 print(f"   Rahmenband je Einzelfoto: " + (f"{BE['innen']:.2f}..{BE['aussen']:.2f} m ({BE['fotos']}/{BE['fotos_gesehen']} Fotos einig) - gestalt_quelle" if BE else bb.get("fehler", "")))
-                SR, sb = steinring_messen(bgr, [(n_, p_) for n_, p_ in einz if n_ not in doppel], rs, x, G, npz)
+                SR, sb = steinring_messen(bgr, [(n_, p_) for n_, p_ in ex if n_ not in doppel], rs, x, G, npz)
                 ber["bogensteine"] = {k: v for k, v in sb.items() if k != "je_foto"}
                 if SR:
-                    fs, fsb = fugen_messen(bgr, einz, rs, x, dict(innen=SR["innen"], aussen=SR["aussen"]), STEIN_DMAX)
+                    fs, fsb = fugen_messen(bgr, ex, rs, x, dict(innen=SR["innen"], aussen=SR["aussen"]), STEIN_DMAX)
                     SR["fugen"] = fs; SR["fugen_fotos"] = len(fsb.get("fotos_benutzt", [])); x["bogensteine"] = SR
                 print(f"   Bogensteine: " + (f"Ring {SR['innen']:.2f}..{SR['aussen']:.2f} m ({SR['fotos']}/{SR['fotos_gesehen']} Fotos einig), {len(SR['fugen'])} Fugen, Rahmenstufe {SR['stufe']:.3f} m"
                                          if SR else sb.get("fehler", "")))
+                sp_ = [b_ for _, b_ in ex if isinstance(b_, Ausschnitt)]
+                if sp_: print(f"   Einzelfoto-Speicher: {sum(b_.geladen for b_ in sp_)}/{len(sp_)} Fotos je einmal dekodiert, {sum(b_.voll_geladen for b_ in sp_)} x volles Bild noetig "
+                              f"(Karte ausserhalb des Ausschnitts {AUSSCHNITT_RAND} m)")
             br.append(ber); bild.append((x, dict(G, fugen=(x.get("gewaende_fugen") or {}).get("fugen", [])) if G else G))
             print(f"{fid} Oeffnung u {x['u']:.2f} ({x['form']}, {x['breite']:.2f} m): " + (f"Band {G['aussen']:.2f} m (innen {G['innen']:.2f}, Kontrast {G['kontrast']:.2f}), "
                   f"Vorsprung {G['vorsprung']:.3f} m" + (" ANNAHME" if "ANNAHME" in G["vorsprung_quelle"] else " gemessen") if G else "kein Band: " + ber["fehler"]))

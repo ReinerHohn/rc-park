@@ -5078,6 +5078,12 @@
    "wert": 8,
    "beleg": "Rechenaufwand: Zahl automatisch gewaehlter Gegenproben-Kaesten (je 30-60 s GPU); Lauf 11.12. mit --n 10",
    "wirkung": "nur Pruefung/Messbericht (Nachprobe je Finder-Fleck mit der Tiefenprobe, Spalte 'tiefenprobe'), kein Tor, keine Gestalt"
+  },
+  "tools/bogen_gewaende.py:AUSSCHNITT_RAND": {
+   "klasse": "A",
+   "wert": 2.1,
+   "beleg": "Rechenaufwand/Speicher (11.12.2026 WER176): Rand des Einzelfoto-Ausschnitts um die Oeffnung = Steinring-Abrollung STEIN_DMAX 1,4 + Ausrichtungsring 0,3 + Versatzsuche max_m 0,25 + 0,15 Reserve; Schwabentor kurz_20261211_022704: 0 x volles Bild noetig",
+   "wirkung": "keine auf das Ergebnis: verlaesst eine Abtastkarte den Ausschnitt, wird das volle Bild gelesen (bitgleich, tools/test_bogen_gewaende_speicher.py Teil 3); nur Laufzeit/RAM"
   }
  },
  "weitere": [
