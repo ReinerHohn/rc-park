@@ -17,6 +17,7 @@ Modelle (je ein Fehler):
   L  LUECKE REPRODUZIERT: im jeweiligen Lauf melden die alten Arten (fehlt_kante/zuviel_kante/versetzt/Umriss gegen Himmel) dort nichts Deutliches (S < 0,5).
   G  Gegenprobe Modell = Wahrheit: kein fehlt_bogen/umriss_innen mit Schwere > 0,3.
   J  Nullkontrolle Kamera-Rauschen: Modell = Wahrheit, Kameras 0,1 m / 0,1 Grad verrauscht (unter der Toleranz): kein neuer Befund > 0,3.
+  (P-J 11.12.: L und A laufen mit --schwere_streifen = Schwere-Lineal vor dem 11.12.; sie pruefen die Arten, nicht das Lineal. B/K/Z/N/G/J mit neuem.)
   A  Gegenprobe alt/neu (Modell = Wahrheit, --ohne_bogen_umriss = altes Messgeraet): Schwere-Summe aendert sich hoechstens um 0,3; jeder geaenderte
      alte Befund hat in 3 x BUENDEL_M einen neuen (neue Art oder umgebuendelt) - nichts verschwindet still. fehlt_kante-Pixel auf einem Bogen und zuviel_kante-Pixel auf einem Verdeckungsumriss WANDERN in die neue Art (ein Beleg je Kante).
   Q  Quelltext der neuen Funktionen ohne Einzelfall-Literale.
@@ -191,8 +192,11 @@ def main():
     text = dict(B="Torbogen als Rechteck", K="Kreisring abgeflacht", Z="Rundturm vor Wand abgeflacht", N="Pultdach mit Spalt zur Wand")
     for key, m in modelle.items():
         rc, e = lauf(sz, m, key); c = ORTE[key]; B = e["befunde"]
-        alt = [b for b in B if b["art"] in ALT and im_kasten(b, c) and b["schwere"] >= 0.5]
-        pruef(rc == 0 and not alt, f"L{key} Luecke reproduziert ({text[key]}): alte Arten dort ohne deutlichen Befund {kurz(alt)}")
+        # L misst die Luecke des ALTEN Messgeraets: Schwere-Lineal von damals (--schwere_streifen, P-J 11.12.: Schwere-Flaeche eines Kantenflecks seit
+        # 11.12. Kantenlaenge x TOL_M; die Schwelle 0,5 ist in Einheiten des alten Lineals gesetzt)
+        rc_s, e_s = lauf(sz, m, key + "_streifen", ["--schwere_streifen"])
+        alt = [b for b in e_s["befunde"] if b["art"] in ALT and im_kasten(b, c) and b["schwere"] >= 0.5]
+        pruef(rc == 0 and rc_s == 0 and not alt, f"L{key} Luecke reproduziert ({text[key]}): alte Arten dort ohne deutlichen Befund {kurz(alt)}")
         neu = [b for b in B if art_soll[key] in arten_von(b) and im_kasten(b, c) and b["n_fotos"] >= 3 and b["schwere"] > 0]
         pruef(rc == 0 and bool(neu), f"{key} {text[key]} -> {art_soll[key]} im Kasten {c}: {kurz(neu)} | alle neuen {kurz([b for b in B if ist_neu(b)])}")
         fremd = [b for b in B if ist_neu(b) and b["schwere"] > 0.3 and not any(im_kasten(b, ORTE[k2]) for k2 in ORTE)]
@@ -200,7 +204,9 @@ def main():
     rc, e = lauf(sz, wahr, "wahr")
     g = [b for b in e["befunde"] if ist_neu(b) and b["schwere"] > 0.3]
     pruef(rc == 0 and not g, f"G Gegenprobe Modell = Wahrheit -> kein fehlt_bogen/umriss_innen > 0,3: {kurz(g)}")
-    rc0, e0 = lauf(sz, wahr, "wahr_alt", ["--ohne_bogen_umriss"])
+    # A vergleicht die Arten (mit/ohne fehlt_bogen + umriss_innen) bei GLEICHEM Schwere-Lineal; Toleranz 0,3 in Einheiten des alten Lineals (P-J 11.12.)
+    rc_w, e = lauf(sz, wahr, "wahr_streifen", ["--schwere_streifen"])
+    rc0, e0 = lauf(sz, wahr, "wahr_alt", ["--ohne_bogen_umriss", "--schwere_streifen"])
     summe = lambda L: round(sum(b["schwere"] for b in L if b["art"] != "ungeprueft"), 3)
     sig = lambda b: (b["art"], tuple(b["mitte"]), b["schwere"])
     neu_sig = {sig(b) for b in e["befunde"]}
