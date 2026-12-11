@@ -22,7 +22,7 @@ F = []
 LAENGE_TOL = 0.35          # B beliebiger Gitterversatz, Laenge je roter Region gegen ihr Mittel ueber 8 Versaetze. Gemessen 10.12. (klare Szene, 16 Versaetze):
                            #   ASH (27 Gitter) -16..+14 %, altes Ein-Gitter-Messgeraet -26..+72 % -> 0,35 trennt beide (Rueckfall auf ein Gitter = ROT)
 URTEIL_RE = re.compile(r"^(urteil|urteilen|[a-z0-9_]+_urteil|regionen[a-z0-9_]*|bilanz)$")
-UMFANG = ("aenderung_foto_tor", "bestenliste_tor", "kette_urteil", "bauweise_bilanz", "bestand_tor")
+UMFANG = ("aenderung_foto_tor", "bestenliste_tor", "kette_urteil", "bauweise_bilanz", "bestand_tor", "tiefenprobe_flecken")
 AUSNAHMEN = {   # modul.funktion -> Grund (kein eigenes Vergleichsurteil oder ueber eine angemeldete Funktion abgedeckt)
     "kette_urteil.finder_urteil": "liest nur die Finder-Arbeitsliste und prueft stl_sha1 (kein Vergleich alt/neu); Stale-Pruefung in test_kette_urteil",
     "bestand_tor.eingang_urteil": "Eingangsmasse gegen Bestand: Messwerte je Schluessel (dict) - OFFEN: noch keine Null-Transformationen angemeldet",
@@ -309,7 +309,25 @@ REGISTER = {   # modul.funktion -> (Pruefung, Module)
     "kette_urteil.urteil": ("p_kette_urteil", ("kette_urteil",)),
     "bauweise_bilanz.bilanz": ("p_bauweise", ("bauweise_bilanz",)),
     "bestand_tor.urteil": ("p_bestand", ("bestand_tor",)),
+    "tiefenprobe_flecken.fleck_urteil": ("p_tiefenprobe", ("tiefenprobe_flecken",)),      # 11.12.2026 MM79: Kurzkettenstufe tiefenprobe_kurz
 }
+
+
+def p_tiefenprobe(TF):
+    """fleck_urteil (Urteil je Kantenfleck der Tiefenprobe): Reihenfolge der Abschnitte, gleiche Eingabe zweimal, unbelegte Abschnitte dazu = gleiches Urteil;
+    arbeitsliste_ordnen: Reihenfolge der Eingabe egal (gleiche Schwere -> stabile Ordnung nur ueber die Schwere/Urteil, nicht ueber den Eingabeplatz) - Nullpaar."""
+    rng = random.Random(11); band = dict(abschnitt_m=0.25, kasten_versatz_m=0.12)
+    ab = [dict(urteil=("passt", "abweichung", "unsicher")[i % 3], betrag_m=0.05 + 0.04 * i, versatz_tiefe_m=(-1) ** i * 0.03 * i, versatz_quer_m=0.3 - 0.02 * i,
+               tiefe_bestimmt=bool(i % 2)) for i in range(9)]
+    u0 = TF.fleck_urteil(ab, band); g = list(ab); rng.shuffle(g)
+    leer = ab + [dict(urteil="kein Kantenbeleg", betrag_m=5.0, versatz_tiefe_m=5.0, versatz_quer_m=5.0)]
+    F_ = [dict(id=i, schwere=round(rng.random(), 3), tiefenprobe=dict(urteil=rng.choice(["passt", "abweichung", "unbestimmt"]))) for i in range(12)]
+    F2 = list(F_); rng.shuffle(F2)
+    k = lambda L: [b["id"] for b in TF.arbeitsliste_ordnen(L)]
+    return [("reihenfolge Abschnitte", TF.fleck_urteil(g, band) == u0, u0.get("urteil")),
+            ("gleiche Eingabe zweimal", TF.fleck_urteil(copy.deepcopy(ab), band) == u0, ""),
+            ("unbelegter Abschnitt dazu", TF.fleck_urteil(leer, band)["versatz_m"] == u0["versatz_m"] and TF.fleck_urteil(leer, band)["urteil"] == u0["urteil"], ""),
+            ("arbeitsliste_ordnen reihenfolge Eingabe", k(F_) == k(F2), f"{k(F_)[:4]}")]
 
 
 def urteilsfunktionen(pfad):

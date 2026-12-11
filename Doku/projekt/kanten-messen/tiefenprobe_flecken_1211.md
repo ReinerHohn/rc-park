@@ -54,12 +54,39 @@ Daten/Logs: `/media/oem/rcdaten/tmp/tiefenprobe_flecken_1211/` (`gegenprobe.log`
 - Fleck 70 mit nur 5 belegten Abschnitten; hoch liegende Flecken (19, 32, 68, 69 bei z 32-38) mit 6-9 Kameras - nicht per Bild geprueft.
 - Wandnormale im duennen Kasten des Nord-Bogens schraeg ([0,84 -0,54]): die Stirnflaeche x 3,4 liegt ausserhalb des Kastens. Der Suchraum ist
   2D senkrecht zur Kante, der Betrag haengt davon kaum ab, die Aufteilung tiefe/quer schon.
-- Nicht in Kette (Klassen-Absicherung: keine Kurzkettenstufe, kein Nullpaar zweier Kurzketten). Einbau-Empfehlung unten.
+- ~~Nicht in Kette~~ -> 11.12. abends eingebaut (Abschnitt 'Kettenstufe' unten); Nullpaar zweier Kurzketten weiter offen.
 - `kanten_tiefenprobe_nah.py` ohne Kameras (Handaufruf ohne --normale) waehlt in Bogen-Kaesten oft die Laibung als Normale (Fleck 39 Kasten: -x
   statt +x, Sued-Fotos gewaehlt) - bei Handaufrufen --normale angeben.
 
-## Einbau-Empfehlung (nicht umgesetzt)
+## Einbau-Empfehlung (11.12. abends umgesetzt, siehe 'Kettenstufe')
 Stufe nach dem Abweichungsfinder in `tools/kurzkette.py`: `tiefenprobe_flecken.py nachprobe <obj> --liste audit/abweichungen_liste.json --stl <stl>
 --aus audit/tiefenprobe --aus_liste audit/abweichungen_liste.json` (~5 min GPU, Budget 700 MiB). Vorher: kurzkette ableiten (MM73), Nullpaar zweier
 Kurzketten (Startort), Finder-Bezug unveraendert (Spalte additiv, kein Linealwechsel). auto_schleife/lauf-auswerten sollten 'tiefenprobe.urteil ==
 abweichung' vor der Schwere sortieren.
+
+## Kettenstufe (11.12.2026 abends, MM79 'automatisch'; Zweig worktree-agent-a1a04948ef416c9df)
+- Kurzkette: `kurzkette.tiefenprobe_kurz` direkt nach `finder_liste` in `auswerten` (Liste `PRUEFSTUFEN`, Zeile `KURZKETTE PRUEFSTUFEN NACH DEM BAU` in
+  `kurzkette.py ableiten`). Befehl `tiefenprobe_flecken.py nachprobe <R>/modelle/<ziel>/objekt.json --liste <R>/.../audit/abweichungen_liste.json --stl <STL>
+  --aus <kurzlauf>/tiefenprobe --aus_liste <kurzlauf>/tiefenprobe/abweichungen_liste_tiefenprobe.json --rauschen <R>/tools/tiefenprobe_rauschen.json`
+  ueber `stufe_laufen` (ergebnis_wiederverwendung: KEINE Freigabe in wiederverwendung_freigabe.json -> rechnet immer, Zeile 'RECHNEN'), danach Kopie nach
+  `<kurzlauf>/repo/modelle/<ziel>/audit/tiefenprobe/abweichungen_liste_tiefenprobe.json` (`abweichung_bilanz.tiefenprobe_pfad`). Feld `tiefenprobe` in
+  kurzkette_ergebnis.json (Zeile 'KURZKETTE TIEFENPROBE: ... abweichung zuerst: #nr ...').
+- Gesamtkette: Stufe `tiefenprobe_flecken` im Finder-Block nach `abweichungsfinder` (nur wenn Finder rc 0 und Liste frisch), Ausgabe `<daten>/tiefenprobe`, Kopie
+  `audit/tiefenprobe/abweichungen_tiefenprobe.json`, Notiz `tiefenprobe_flecken_ergebnis`; Schalter `RCPARK_TIEFENPROBE_FLECKEN=aus`.
+- ROT nur: Stufe lief nicht / Kopie veraltet (stl_sha1 oder liste_sha1 != Eingabe, Frische per INHALT, nie Code-mtime) / Finder-Liste waehrend der Stufe
+  veraendert / Kopie nicht additiv (Kopf finder_version/stl_sha1/anzahl oder ein Befund ausser 'tiefenprobe' geaendert) / ALLE Kantenflecken nicht messbar.
+  Teilverlust = laute Zeile 'NICHT MESSBAR n von m (Gruende)' + `eingabe_zaehlung` Stelle `tiefenprobe_flecken.nachprobe`. Finder nicht gelaufen = kein
+  zweites Rot (Folge). Schalter `RCPARK_KURZKETTE_TIEFENPROBE=0` (laut 'TIEFENPROBE AUS'), Fliessband/Sammel aus wie der Finder.
+- GPU: Budget 700 MiB aus `tools/gpu_budget.txt` (Eintrag `tiefenprobe_flecken.py`, ANNAHME = Kern von kanten_tiefenprobe_nah, Nachprobe selbst nicht
+  gemessen); Kurzketten-Buchung kleiner -> `RCPARK_TIEFENPROBE_GPU=cpu` mit Zeile. Laeuft nach dem Finder (1800 MiB gebucht) nacheinander, Summe <= 1800.
+- Arbeitsliste: `abweichung_bilanz.tiefenprobe_anlegen` uebernimmt die Spalte (nur wenn liste_sha1 == gelesene Liste), `pakete` sortiert
+  (erschoepft, rest_rueckschritt, **tiefe_abweichung**, Schwere, Fotos) - Schwere unveraendert; `auto_schleife` druckt 'KONVERGENZ TIEFENPROBE ...' und nennt
+  das Urteil je Fleck im Agentenauftrag. `tiefenprobe_flecken.arbeitsliste_ordnen` = gleiche Regel fuer Hand-Auswertung (lauf-auswerten).
+- Tests: `tools/test_kurzkette_tiefenprobe.py` (A Quelltext/Ableitung, B laeuft genau einmal - Mutation 'Aufruf ausgehaengt' -> 3 FEHLER, C Grenzfaelle,
+  D Bilanz-Reihenfolge), `tools/test_tiefenprobe_flecken.py` S2 Kopf/Zaehlung, S3 Nullpaar Startort (synthetisch), O1; `test_nullpaar_waechter`
+  meldet `tiefenprobe_flecken.fleck_urteil` an (Reihenfolge Abschnitte, gleiche Eingabe, unbelegte Abschnitte, arbeitsliste_ordnen Eingabereihenfolge).
+- Nullpaar der STUFE auf echten Daten (CPU, GPU war durch einen fremden Finder-Job belegt; Skript/Log `/tmp/.../scratchpad/np/lauf.{sh,log}`, nicht
+  aufgehoben): kurz_20261210_230349, `--nur 61,65,39`, Lauf 1 Startort Worktree, Lauf 2 Startort Scratch -> `nachprobe.json` md5 8f354b92 bitgleich,
+  Liste bitgleich bis auf `datum`. Urteile = GPU-Lauf vom Nachmittag: 39 abweichung 0,405, 61 passt 0,072, 65 abweichung 0,197 (CPU = GPU, 15-23 s je Fleck).
+- OFFEN: Nullpaar zweier KURZKETTEN (Startort Haupt-Checkout/Worktree, STL-md5 + Listen-Kopie) - kostet 2 x 40-60 min mit GPU; erst wenn die GPU frei ist.
+  Danach ggf. Freigabe in `tools/wiederverwendung_freigabe.json` (spart ~5 min je Kurzkette). Kanten OHNE Finder-Fleck (Sued-Scheitel) bleiben ungeprobt.

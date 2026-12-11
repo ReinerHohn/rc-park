@@ -16,6 +16,9 @@ Anrede "mein grosser Meister", Fehlerliste vor Lob, Bild vor Zahl, Realitaets-%.
 - `bauweise_bilanz.json` -> "BAUWEISE x/N vorher -> nachher" (vorher = letzter voller Lauf bzw. Bestand-Bezug). Klassen ungemessen/katalog benennen.
 - `grep -E "RUECKSCHRITT|STUFIGKEIT ROT|ERGEBNIS DES LAUFS" <log>`.
 - `RUECKSCHRITT-KANDIDAT AENDERUNG #1..5` (Aenderungs-Tor, 07.12. TOR124): Bilder `<daten>/aenderung_tor/kette/bilder/r01..r05.jpg` ANSEHEN (rot = nur im neuen Modell falsch); echter Rueckschritt -> Befund (quelle tor), Fehlalarm -> Klasse notieren (Skill fehlersucher-luecke).
+- Flecken-Arbeitsliste (11.12. MM79): `python3 -I tools/abweichung_bilanz.py fortschreiben --lauf <lauf>` druckt `TIEFENPROBE: ...` und ordnet Pakete mit
+  `tiefenprobe.urteil == abweichung` (Kante in falscher Tiefe, Kopie `audit/tiefenprobe/*_tiefenprobe.json`) VOR der Schwere - diese zuerst nennen/vergeben;
+  Schwere nicht aendern. `TIEFENPROBE FEHLT/VERALTET/NICHT MESSBAR` = Befund (quelle kette), nie still uebergehen.
 - Laufzeit: `python3 -I tools/laufzeit_vergleich.py <vorletzter voller Lauf>.log <log>` -> LAUFZEIT-RUECKSCHRITT = Befund (quelle kette).
 
 ## 3. Rueckschritte sortieren (vor dem Melden!)
