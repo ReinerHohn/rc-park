@@ -60,3 +60,40 @@ Test `tools/test_abweichung_fuss_koerper.py` (Schnelltest): K0 Standard blind, K
   Neu: fehlt_koerper West z 11,5 (Treppenturm/Westwand-Kehle, Bild b015: Turmumriss versetzt, kein Koerper - Fehlalarm-Verdacht), ebenenversatz z 19,6.
   -> Kamerazahl war NICHT der Engpass des Brunnen-Urteils; Schalter bleibt aus. Naechster Hebel: je Brunnenfoto pruefen, warum der Sweep die Stockkanten nicht
   verortet (Silhouetten-Kanten eines runden/profilierten Stocks wandern mit der Blickrichtung, KT_HIT 0,5 aller sehenden Partner bei 140 Grad Azimutspanne).
+
+## S04b 10.12. abends: warum der Sweep die Stockkanten nicht verortet (NUR MESSEN, Zweig `s04b-1210`)
+- Messung: `/media/oem/rcdaten/tmp/s04b_brunnen/messen.py` faengt `abweichungsfinder.main` nach foto_messen ab und rechnet den Sweep der Ortsprobe nach
+  (Reproduktion bitgleich: Ort 8 23 Fotos / 3568 Punkte / 1067 verortet, Ort 4 3322 / 2136 wie neu2). Ergebnisse `messung.json` (Kasten eng),
+  `messung2/3.json` (Kasten weit, Sicht am Sweep-Ort, Gipfel je Winkel, Pixel-Trichter), `lauf3/*.npz` (Gipfelkurven je Punkt). Koerper-Kasten = ANNAHME
+  nur LAGE (Finder-Gruppen + Wolke-Lage), eng (-9,0..-8,15; 17,9..19,3; 0,2..3,4), weit (-9,4..-8,0; 17,6..20,8; 0,1..3,8) - Bild zeigt den Stock teils
+  ausserhalb des engen Kastens. Kontrolle = Ort 4 (einzige echte fehlt_koerper-Gruppe, 6 Fotos; Verdacht Treppenturm-Umriss versetzt).
+- (a) Kantenpunkte: 'ohne Kantenpunkte am Ort 0' zaehlt den ganzen Ort-Kasten (6 x 7 x 7 m). Auf dem Stock (Strahl durch den Kasten vor der Wand): 613 (eng)
+  / 1285 (weit) Quellen aus nur 13 von 23 Fotos. 8 Fotos liefern 0, weil 96-100 % ihrer Stockpixel KEIN Modell dahinter haben (streifender Blick: Stock vor
+  Fremdhintergrund -> kein Modellpunkt -> keine Quelle; gerade diese Blicke haetten die groesste Tiefen-Parallaxe), 4 Fotos 17-23 Quellen wegen Stoerern
+  28-60 %. Modellumriss-Sperre nur 2-3 %.
+- (b) Partner je Punkt: im Bild Median 19-20, sehend 5 (p25 1); Verlust Median 7 'verdeckt' (Wandpunkt P im Partner hinter Modell) + 6 Trennschaerfe;
+  31 % der Stockpunkte < 2 sehende (Kontrolle 12 %). Klassen (eng, 613): sehende<2 187, KT_HIT 240, Treffer<2 63, mehrdeutig 41, verortet im Kasten 17
+  (2,8 %), anderswo 49, Wand 13. Kontrolle (551): im Kasten 265 (48 %), KT_HIT 29.
+- (c) Tiefe/Silhouette: Gipfel-Anteil am Kasten nach Partnerwinkel 0,50 (<= 20 Grad), 0,50 (<= 35), 0,43 (<= 60), 0,32 (alle); Kontrolle 1,0 / 1,0 /
+  0,75 / 0,75. Der Abfall mit dem Winkel ist da, aber schon bei kleinem Winkel trifft nur die Haelfte -> wandernde Silhouette ist NICHT die Hauptursache.
+  ENTSCHEIDEND: bester Gipfel VOR der Wand 0,33 gegen den Zufalls-Gipfel an unmoeglichen Tiefen 1-2,5 m HINTER der Wand 0,30-0,31 (nur 9 % der Punkte
+  >= +0,25); selbst die Wandpunkte am Brunnen: 0,36 gegen 0,33 (28 %). Kontrolle: Koerper 0,60 gegen 0,17, Wand 0,60 gegen 0,20 (65-68 %). Zufallsquote je
+  Tiefenschritt 0,09 (Brunnen) gegen 0,05 (Kontrolle).
+- URSACHE (Klasse MM77 `messung_ohne_trennschaerfe_still`): am Brunnen liegt der Sweep-Gipfel nicht ueber dem Zufall - dichte, zwischen Fotos nicht
+  wiederholbare Kanten (Bossenquader, Ornament des Stocks; LSD +-1 Richtungsklasse, 2-px-Toleranz) saettigen die Partnerkarte, die wiederholbaren Kanten
+  treffen kaum oefter als Zufall. Der Ort ist mit diesem Abgleich NICHT MESSBAR, der Finder sagt aber still 'fotos' (0 Beleg-Fotos). KT_HIT senken hilft
+  nicht: bei 0,3 haetten 161 statt 32 Stockpunkte einen Kasten-Gipfel, das liegt aber unter der Zufallsquote 0,31 (= Rauschen). Nebenklasse: Koerper vor
+  Fremdhintergrund hat ohne Modell dahinter keine Quelle (8/23 Fotos).
+- Bilder (Modellkanten rot, Kasten tuerkis, Quellpunkte nach Klasse): Brunnen `lauf2/bilder/ort8_plus_brunnenfotos__commons_orig2__032.jpg` (frontal,
+  Stock rechteckig mit Ornament, fast alles gelb = KT_HIT), `lauf1/bilder/ort8_plus_brunnenfotos__eigen__IMG_20261106_113951.jpg`, `lauf1/bilder/ort8__eigen__IMG_20261106_113830.jpg`
+  (Stock ragt links ueber den Modellumriss); Kontrolle `lauf1/bilder/ort4_kontrolle__IMG_20261126_163450.jpg` (gruen verortete Turmumrisslinie) - alle unter
+  `/media/oem/rcdaten/tmp/s04b_brunnen/`.
+- Gegenvorschlag (NICHT im Finder, nur rote Probe `tools/test_finder_trennschaerfe.py`, nicht im Schnelltest): je Ort TRENNSCHAERFE = Anteil der Punkte
+  (>= 3 sehende), deren bester Gipfel an zulaessiger Tiefe (<= +KT_MIN_M) den Zufallsgipfel (+1..+2,5 m) um >= 0,25 uebertrifft; < 0,5 -> Urteil
+  'nicht_messbar' (laut, Fotoauftrag/anderer Abgleich) statt 'fotos'. Echt: Ort 8 0,31 (Gipfel 0,42 / Zufall 0,30), mit Brunnenfotos 0,27, Ort 4 0,76.
+  Synthetisch: T1 Saettigung 0,21 (Gipfel 0,43 / Zufall 0,33 - wie echt), T2 Koerper vor ruhiger Wand 0,98 und verortet. ROT: T1b - Saettigung OHNE
+  Koerper erzeugt heute eine 'ebenenversatz'-Meldung aus Zufallsgipfeln (passt zum Verdacht neu2 West z 11,5 / z 19,6); T3 - Finder legt keine
+  Trennschaerfe/kein 'nicht_messbar' ab. Schwellen 0,25/0,5 = Vorschlag Klasse C, erst mit Eintrag `tools/schwellen_register.json` in den Finder.
+- Naechster Hebel: (1) Trennschaerfe je Ort in den Finder (T3/T1b gruen, Schwellenregister, gepaart alt/neu auf derselben STL); (2) fuer den Brunnen ein
+  Abgleich mit mehr Trennschaerfe auf Textur (enger Richtungsbin/kleinere Toleranz an nahen Fotos, oder Flaechen-Abgleich je Kante) - erst messen, ob die
+  Zufallsquote dann unter den Gipfel faellt; (3) Quellen auch vor Fremdhintergrund (Pixel ohne Modell dahinter, Sweep ab der Modell-Huelle).
