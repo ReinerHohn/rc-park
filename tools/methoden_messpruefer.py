@@ -521,6 +521,7 @@ def d_gpu_warnung_ohne_folge(log=None, befunde_datei=None, tage=5, min_warn=3, m
     for z in zeilen:
         m = GPU_WARN_RE.match(z)
         if not m or m.group(2) in GPU_WARN_ORCHESTER or int(m.group(3)) < min_kerne: continue
+        if " stufe=- " in z and "zuordnung=cpu-zeit" not in z: continue     # 11.12. WER179: Altformat = Momentaufnahme, Werkzeug unbelegt (gpu_wache_befund.momentaufnahme)
         try: t = time.mktime(time.strptime(m.group(1)[:19], "%Y-%m-%dT%H:%M:%S"))
         except ValueError: continue
         if t >= grenze: e = je.setdefault(m.group(2), dict(n=0, kerne=0)); e["n"] += 1; e["kerne"] = max(e["kerne"], int(m.group(3)))
