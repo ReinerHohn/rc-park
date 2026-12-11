@@ -32,6 +32,8 @@ Befund (Abweichungsliste Kette/V3/Foto 11.12., Finder Rang 65 von 123): Tordurch
 ## Ergebnis Teilbau (Kopie kurz_20261210_230349, `/media/oem/rcdaten/tmp/sued_bogen_1211`)
 - f01: 4,367 / 3,997 / 6,284 -> 4,748 / 3,80 / 6,841, gestalt_quelle 29 von 30 sehenden Einzelfotos; f00 unveraendert 4,398 / 3,813 / 6,652.
 - BAUWEISE dieser Kopie 62/66 -> 63/66 (Tordurchfahrt f01 jetzt vektor_fotomass).
+- Finder gepaart (`--kameras_wie` Lauf-Liste, 160 gleiche Kameras, je 142 gemessen): Summe Schwere 53,64 -> 52,36; Kasten Sued-Torbogen
+  (u +-3,5, z 3-8) 0,42 (2 Befunde) -> 0,30 (3 Befunde; Rest zuviel_kante Scheitel z 6,85 S 0,16 abw 0,44, fehlt_kante z 4,17 S 0,12 - offen).
 - Kantenueberlagerung vorher | nachher: [218](sued_torbogen_1211/ueberlagerung_f01_wand_commons_orig2__218.jpg),
   [217](sued_torbogen_1211/ueberlagerung_f01_wand_commons_orig2__217.jpg), [052](sued_torbogen_1211/ueberlagerung_f01_wand_commons_orig2__052.jpg),
   Nord-Gegenprobe [113142](sued_torbogen_1211/ueberlagerung_f00_wand_eigen__IMG_20261106_113142.jpg).
