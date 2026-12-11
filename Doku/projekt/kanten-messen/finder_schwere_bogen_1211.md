@@ -43,6 +43,9 @@ Zweig `worktree-agent-a7a56399ffec3c505`. Daten: `/media/oem/rcdaten/tmp/finder_
 - Alte Top 20: alle in den neuen Top 22 (groesste Faller versetzt Ost z 37 von 14 -> 22, 13 -> 20). Kein grosser Fleck verloren.
 - Sued-Torbogen: umriss_innen Gewaende 64 -> 60 (S 0,217 -> 0,288, obere Haelfte), zuviel_kante Kaempfer 68 -> 75 (S 0,208 -> 0,203, Fotos fern),
   fehlt_kante Laibung innen 38 -> 28, 47 -> 39.
+- Alter Stand gegen Bogen-Fix (STL `sued_bogen_1211/stl_nachher.stl`, Teilbau-Kopie, nicht ein main-Lauf), Kasten Stirn-Bogen (x -8,5..-7,3,
+  y 11,5..18,5, z 2,5..8): altes Lineal 0,425 (2 Befunde, Rang 64/68) -> 0,296 (3 Befunde, Rang 77/86/101); neues Lineal 0,491 (Rang 60/75) -> 0,340
+  (Rang 82/86/101). In beiden Linealen kleiner, die Kaempfer-Flecken verschwinden.
 - ZIEL NICHT ERREICHT: der Bogen kommt nicht in die Top 20. Die Gewichtung kann nur verstaerken, was gesehen wird - und der Scheitelfehler ist im
   Bild unter der Toleranz (Ursache 1).
 
