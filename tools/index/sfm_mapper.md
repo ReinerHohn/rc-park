@@ -1,4 +1,4 @@
-# Werkzeuge: sfm_mapper (68)
+# Werkzeuge: sfm_mapper (69)
 - `tools/ansichten_foto_paare.py` [seg] ansichten_foto_paare.py - FUER JEDES MODELL: Kantenbild des Modells aus den kalibrierten Kameras NEBEN dem Foto, ueber alle Blickrichtungen UND Hoehenwinkel (von oben, eben, von un
 - `tools/bedarf_kamerawahl.py` [-] bedarf_kamerawahl.py - KAMERAWAHL NACH BEDARF JE WAND/ZONE (29.11.2026, Befund Kette 1129b schwabentor-1122). Synonyme: Fotoauswahl, Bildwahl, Kamerawahl, Bedarfsdeckung, Deckel, m
 - `tools/bildsuche_paare.py` [seg] bildsuche_paare.py <bilder-ordner> --aus <paare.txt> [--k 40] [--liste namen.txt] [--pruefen-db <db>]
@@ -22,6 +22,7 @@
 - `tools/kamera_guete_lot2.py` [seg] kamera_guete_lot2.py - modellUNABHAENGIGE Kameraguete je Foto aus der gemeinsamen SfM (sparse/0 + kam_lot2.json).
 - `tools/kamera_gueterating.py` [-] kamera_gueterating.py - AUTOMATISCH bewerten, ob die Kamera eines Fotos (messprotokoll/K-<foto>.json, 'kamera') fuer Messungen/Textur taugt (Plan M5).
 - `tools/kamera_invarianz_z3.py` [gen] kamera_invarianz_z3.py - Z3: Beweis, dass eine Kameraaenderung einen Modellfehler nicht verschluckt. Kopie eines Bauteil-STL (Scratch, Generator unberuehrt) um DX verschoben (synth
+- `tools/kamera_kanten_guete.py` [seg] kamera_kanten_guete.py - POSENBEWERTUNG je Kamera aus der RUECKPROJEKTION des Modells gegen die Fotokanten (10.12.2026, Planschritt M1).
 - `tools/kamera_linienfein.py` [seg] kamera_linienfein.py - VERSUCH Linien-Feinlage: Pose je Foto (6 DoF, f/k1 fest) gegen die Kantengitter-v12-Segmente (3D) ausgleichen. Kosten: Tukey-robuster Abstand der projizierte
 - `tools/kamera_lod2_nachfuehren.py` [seg] kamera_lod2_nachfuehren.py - GENERISCH fuer jedes Objekt mit LoD2 (2026-11-04): Kamera (K-<foto>.json 'kamera') an den AMTLICHEN LoD2-Kanten nachfuehren und pruefen. Ersetzt Handpi
 - `tools/kamera_plausibel.py` [seg] kamera_plausibel.py [modelle/<objekt> ...] [--beiseite] [--tief=3] - EINE Regel fuer "kann diese Kamera stimmen?", von allen Werkzeugen benutzt, die K-Dateien schreiben.

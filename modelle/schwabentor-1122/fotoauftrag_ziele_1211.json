@@ -1,0 +1,912 @@
+{
+ "zweck": "Eingabe fuer tools/foto_auftrag_ziele.py (Fotoauftrag rundum 11.12.2026). Koordinaten im objekt.json-Rahmen (+x Nord, +y West, z ueber rahmen.gelaende). Jede Lage mit Quelle; nichts davon steht im Code.",
+ "quellen": {
+  "turm_ecken": "elemente.json#4 (turm_vektor): SO (-7.46, 9.39), NO (3.50, 9.70), NW (3.15, 21.39), SW (-7.96, 20.94); Wand bis z 37.62",
+  "flecken": "Lauf kurz_20261210_230349 finder/liste/abweichungen.json (123 Befunde)",
+  "ortsproben": "/media/oem/rcdaten/tmp/s04_1210/finder/neu2/abweichungen.json koerper_vorn.ortsproben (Ort 2, 4, 8, 11)",
+  "seiten_luecken": "Lauf kurz_20261210_230349 repo/modelle/schwabentor-1122/audit/seiten_luecken.json (f02 abdeckung 0.404, zone_ohne_daten z 17.72-23.87, 53.3 m2)",
+  "durchfahrt": "elemente.json#112/#113: lichte Breite 4.40/4.37 m, Kaempfer 3.8/4.0 m, Scheitel 6.65/6.28 m; Innen-Flecken #6/#36/#46/#92 an y 12.9, #34/#38/#65/#88 an y 17.3-17.6",
+  "umgang": "elemente.json#114 umgang z 36.0-37.62, Traufecken z 37.9-38.0 (#131)"
+ },
+ "start": "Brunnen und Fuss Suedwand",
+ "ziele": [
+  {
+   "name": "Brunnen und Fuss Suedwand",
+   "seite": "Sued",
+   "art": "koerper",
+   "prioritaet": "A",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -9.4,
+       17.6
+      ],
+      [
+       -8.0,
+       17.6
+      ],
+      [
+       -8.0,
+       20.8
+      ],
+      [
+       -9.4,
+       20.8
+      ]
+     ],
+     "z": [
+      0.1,
+      3.8
+     ]
+    }
+   ],
+   "normale": [
+    -1.0,
+    -0.04
+   ],
+   "winkel_grad": [
+    -75,
+    -50,
+    -25,
+    0
+   ],
+   "abstand_m": 4.0,
+   "bilder": 6,
+   "prio_grund": "Koerper fehlt im Modell (Nutzerfund 10.12., Wandbrunnen vor der Suedwand); Finder findet ihn mit vorhandenen Fotos nicht",
+   "warum": "Wandbrunnen/Stock vor der Suedwand fehlt im Modell. Gebraucht: Stock frei (ohne Baum/Personen davor) aus 5 Richtungen nah, Turmwand und Pflaster mit im Bild.",
+   "befund_extern": [
+    "S04 Ortsprobe Ort 8: 23 Kameras/24 Standpunkte, 0 Beleg-Fotos bei 11-13 sehenden (finder_fuss_koerper_1210.md)",
+    "S04b/S04c: Trennschaerfe Ort 8 0,30 (Kante) / 0,43 (NCC 17x17) < 0,5 - dichte, nicht wiederholbare Ornament-/Bossenkanten",
+    "M1 an2: Baeume/Mast decken die Stelle in 10-13 weiteren Fotos (Stoerer 0,43)"
+   ],
+   "verkehr": "Gehweg; die Fahrbahn mit Strassenbahngleis liegt oestlich (Richtung Durchfahrt) - Standpunkte mit Blick nach Nordost NICHT auf den Gleisen, sondern vom Gehwegrand",
+   "winkel_grund": "Faecher nur nach Westen (negativ = +y): ab +20 Grad lagen Standpunkte am Rand der Fahrbahn/Gleisachse suedlich der Durchfahrt (y 13-17.5)"
+  },
+  {
+   "name": "Fuss Suedost-Pfeiler",
+   "seite": "Suedost",
+   "art": "koerper",
+   "prioritaet": "A",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -9.0,
+       7.9
+      ],
+      [
+       -6.9,
+       7.9
+      ],
+      [
+       -6.9,
+       10.0
+      ],
+      [
+       -9.0,
+       10.0
+      ]
+     ],
+     "z": [
+      0.1,
+      3.5
+     ]
+    }
+   ],
+   "normale": [
+    -0.71,
+    -0.71
+   ],
+   "winkel_grad": [
+    -45,
+    0,
+    45
+   ],
+   "abstand_m": 4.0,
+   "bilder": 5,
+   "prio_grund": "ausladender Fuss: Ortsprobe hatte keinen Kandidatenort; Fleck #15 versetzt Sued (-7.5; 11.0; 2.1) S 1.07, 19/30 Fotos",
+   "warum": "Ausladender Sockel/Fuss am Suedost-Eckpfeiler: Form und Vorsprung vor der Wand von beiden Seiten der Ecke.",
+   "verkehr": "Strassenecke Richtung Schwabentorring: nur vom Gehweg, Ampel abwarten"
+  },
+  {
+   "name": "Fuss Nordost-Pfeiler",
+   "seite": "Nordost",
+   "art": "koerper",
+   "prioritaet": "A",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       2.9,
+       8.2
+      ],
+      [
+       5.0,
+       8.2
+      ],
+      [
+       5.0,
+       10.3
+      ],
+      [
+       2.9,
+       10.3
+      ]
+     ],
+     "z": [
+      0.1,
+      3.5
+     ]
+    }
+   ],
+   "normale": [
+    0.71,
+    -0.71
+   ],
+   "winkel_grad": [
+    -45,
+    0,
+    45
+   ],
+   "abstand_m": 4.0,
+   "bilder": 5,
+   "prio_grund": "ausladender Fuss: Ortsprobe Ort 2 nur 0-2 Belege von 7-19 sehenden; Flecken #60 (3.5; 11.3; 3.4) und #95 am Nordfuss",
+   "warum": "Ausladender Sockel/Fuss am Nordost-Eckpfeiler: Form und Vorsprung vor der Wand von beiden Seiten der Ecke.",
+   "verkehr": "Nordseite Richtung Oberlinden: Strassenbahn faehrt hier auf die Durchfahrt zu - nur vom Gehweg",
+   "befund_extern": [
+    "S04c (finder_fuss_koerper_1210.md): Ort 2 (Nordwand Ostteil mit Nordost-Fuss) Trennschaerfe 0,48 (Kante) / 0,41 (NCC 17x17) < 0,5"
+   ]
+  },
+  {
+   "name": "Fuss Treppenturm",
+   "seite": "West/Nordwest",
+   "art": "koerper",
+   "prioritaet": "A",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -0.5,
+       21.5
+      ],
+      [
+       4.0,
+       21.5
+      ],
+      [
+       4.0,
+       25.5
+      ],
+      [
+       -0.5,
+       25.5
+      ]
+     ],
+     "z": [
+      0.2,
+      4.4
+     ]
+    }
+   ],
+   "normale": [
+    0.3,
+    0.95
+   ],
+   "winkel_grad": [
+    -60,
+    -20,
+    20,
+    60
+   ],
+   "abstand_m": 5.0,
+   "bilder": 5,
+   "prio_grund": "Fleck #10 fehlt_umriss West (1.7; 25.3; 3.8) S 1.27 nur 11/18 Fotos; Ortsprobe Ort 11 Sichtanteil 0,36 (5/13)",
+   "warum": "Fuss des runden Treppenturms (Sockel, Tuer, Anschluss ans Pflaster) - der Umriss stimmt nicht.",
+   "verkehr": "Platz Oberlinden: Fussgaenger, Cafe-Moebel; Strassenbahnhaltestelle in der Naehe"
+  },
+  {
+   "seite": "Innen",
+   "art": "innen",
+   "prioritaet": "A",
+   "standort_normalen": [
+    [
+     1.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0
+    ]
+   ],
+   "abstand_m": 2.5,
+   "bilder": 5,
+   "prio_grund": "11 Innen-Flecken (Schwere 5,8), #6 fehlt_kante (-5.1; 12.9; 5.8) S 1.68 nur 5/11 Fotos; Innenwaende sehen 3-13 Fotos",
+   "verkehr": "STRASSENBAHN FAEHRT DURCH DIE DURCHFAHRT. Nur von den Gehwegen/Hausecken neben dem Bogen fotografieren, nie auf Gleis oder Fahrbahn stehen, nie in der Durchfahrt anhalten",
+   "name": "Durchfahrt Innenwand Ost Nordteil",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -0.20000000000000018,
+       12.9
+      ],
+      [
+       3.5,
+       12.9
+      ],
+      [
+       3.5,
+       13.1
+      ],
+      [
+       -0.20000000000000018,
+       13.1
+      ]
+     ],
+     "z": [
+      0.3,
+      5.5
+     ]
+    }
+   ],
+   "normale": [
+    0.0,
+    1.0
+   ],
+   "seitlich_m": [
+    5.6
+   ],
+   "warum": "Oestliche Innenwand der Durchfahrt (Flecken #6 S 1.68 nur 5/11 Fotos, #36, #46, #92): von der WESTLICHEN Hausecke neben dem Bogen schraeg hinein."
+  },
+  {
+   "seite": "Innen",
+   "art": "innen",
+   "prioritaet": "A",
+   "standort_normalen": [
+    [
+     1.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0
+    ]
+   ],
+   "abstand_m": 2.5,
+   "bilder": 5,
+   "prio_grund": "11 Innen-Flecken (Schwere 5,8), #6 fehlt_kante (-5.1; 12.9; 5.8) S 1.68 nur 5/11 Fotos; Innenwaende sehen 3-13 Fotos",
+   "verkehr": "STRASSENBAHN FAEHRT DURCH DIE DURCHFAHRT. Nur von den Gehwegen/Hausecken neben dem Bogen fotografieren, nie auf Gleis oder Fahrbahn stehen, nie in der Durchfahrt anhalten",
+   "name": "Durchfahrt Innenwand Ost Mitte",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -3.9,
+       12.9
+      ],
+      [
+       -0.20000000000000018,
+       12.9
+      ],
+      [
+       -0.20000000000000018,
+       13.1
+      ],
+      [
+       -3.9,
+       13.1
+      ]
+     ],
+     "z": [
+      0.3,
+      5.5
+     ]
+    }
+   ],
+   "normale": [
+    0.0,
+    1.0
+   ],
+   "seitlich_m": [
+    5.6
+   ],
+   "warum": "Oestliche Innenwand der Durchfahrt (Flecken #6 S 1.68 nur 5/11 Fotos, #36, #46, #92): von der WESTLICHEN Hausecke neben dem Bogen schraeg hinein."
+  },
+  {
+   "seite": "Innen",
+   "art": "innen",
+   "prioritaet": "A",
+   "standort_normalen": [
+    [
+     1.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0
+    ]
+   ],
+   "abstand_m": 2.5,
+   "bilder": 5,
+   "prio_grund": "11 Innen-Flecken (Schwere 5,8), #6 fehlt_kante (-5.1; 12.9; 5.8) S 1.68 nur 5/11 Fotos; Innenwaende sehen 3-13 Fotos",
+   "verkehr": "STRASSENBAHN FAEHRT DURCH DIE DURCHFAHRT. Nur von den Gehwegen/Hausecken neben dem Bogen fotografieren, nie auf Gleis oder Fahrbahn stehen, nie in der Durchfahrt anhalten",
+   "name": "Durchfahrt Innenwand Ost Suedteil",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -7.6,
+       12.9
+      ],
+      [
+       -3.9,
+       12.9
+      ],
+      [
+       -3.9,
+       13.1
+      ],
+      [
+       -7.6,
+       13.1
+      ]
+     ],
+     "z": [
+      0.3,
+      5.5
+     ]
+    }
+   ],
+   "normale": [
+    0.0,
+    1.0
+   ],
+   "seitlich_m": [
+    5.6
+   ],
+   "warum": "Oestliche Innenwand der Durchfahrt (Flecken #6 S 1.68 nur 5/11 Fotos, #36, #46, #92): von der WESTLICHEN Hausecke neben dem Bogen schraeg hinein."
+  },
+  {
+   "seite": "Innen",
+   "art": "innen",
+   "prioritaet": "A",
+   "standort_normalen": [
+    [
+     1.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0
+    ]
+   ],
+   "abstand_m": 2.5,
+   "bilder": 5,
+   "prio_grund": "11 Innen-Flecken (Schwere 5,8), #6 fehlt_kante (-5.1; 12.9; 5.8) S 1.68 nur 5/11 Fotos; Innenwaende sehen 3-13 Fotos",
+   "verkehr": "STRASSENBAHN FAEHRT DURCH DIE DURCHFAHRT. Nur von den Gehwegen/Hausecken neben dem Bogen fotografieren, nie auf Gleis oder Fahrbahn stehen, nie in der Durchfahrt anhalten",
+   "name": "Durchfahrt Innenwand West Nordteil",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -0.20000000000000018,
+       17.4
+      ],
+      [
+       3.5,
+       17.4
+      ],
+      [
+       3.5,
+       17.6
+      ],
+      [
+       -0.20000000000000018,
+       17.6
+      ]
+     ],
+     "z": [
+      0.3,
+      5.5
+     ]
+    }
+   ],
+   "normale": [
+    0.0,
+    -1.0
+   ],
+   "seitlich_m": [
+    -5.5
+   ],
+   "warum": "Westliche Innenwand der Durchfahrt (Flecken #34, #38, #65, #88): von der OESTLICHEN Hausecke neben dem Bogen schraeg hinein."
+  },
+  {
+   "seite": "Innen",
+   "art": "innen",
+   "prioritaet": "A",
+   "standort_normalen": [
+    [
+     1.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0
+    ]
+   ],
+   "abstand_m": 2.5,
+   "bilder": 5,
+   "prio_grund": "11 Innen-Flecken (Schwere 5,8), #6 fehlt_kante (-5.1; 12.9; 5.8) S 1.68 nur 5/11 Fotos; Innenwaende sehen 3-13 Fotos",
+   "verkehr": "STRASSENBAHN FAEHRT DURCH DIE DURCHFAHRT. Nur von den Gehwegen/Hausecken neben dem Bogen fotografieren, nie auf Gleis oder Fahrbahn stehen, nie in der Durchfahrt anhalten",
+   "name": "Durchfahrt Innenwand West Mitte",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -3.9,
+       17.4
+      ],
+      [
+       -0.20000000000000018,
+       17.4
+      ],
+      [
+       -0.20000000000000018,
+       17.6
+      ],
+      [
+       -3.9,
+       17.6
+      ]
+     ],
+     "z": [
+      0.3,
+      5.5
+     ]
+    }
+   ],
+   "normale": [
+    0.0,
+    -1.0
+   ],
+   "seitlich_m": [
+    -5.5
+   ],
+   "warum": "Westliche Innenwand der Durchfahrt (Flecken #34, #38, #65, #88): von der OESTLICHEN Hausecke neben dem Bogen schraeg hinein."
+  },
+  {
+   "seite": "Innen",
+   "art": "innen",
+   "prioritaet": "A",
+   "standort_normalen": [
+    [
+     1.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0
+    ]
+   ],
+   "abstand_m": 2.5,
+   "bilder": 5,
+   "prio_grund": "11 Innen-Flecken (Schwere 5,8), #6 fehlt_kante (-5.1; 12.9; 5.8) S 1.68 nur 5/11 Fotos; Innenwaende sehen 3-13 Fotos",
+   "verkehr": "STRASSENBAHN FAEHRT DURCH DIE DURCHFAHRT. Nur von den Gehwegen/Hausecken neben dem Bogen fotografieren, nie auf Gleis oder Fahrbahn stehen, nie in der Durchfahrt anhalten",
+   "name": "Durchfahrt Innenwand West Suedteil",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -7.6,
+       17.4
+      ],
+      [
+       -3.9,
+       17.4
+      ],
+      [
+       -3.9,
+       17.6
+      ],
+      [
+       -7.6,
+       17.6
+      ]
+     ],
+     "z": [
+      0.3,
+      5.5
+     ]
+    }
+   ],
+   "normale": [
+    0.0,
+    -1.0
+   ],
+   "seitlich_m": [
+    -5.5
+   ],
+   "warum": "Westliche Innenwand der Durchfahrt (Flecken #34, #38, #65, #88): von der OESTLICHEN Hausecke neben dem Bogen schraeg hinein."
+  },
+  {
+   "name": "Ostwand Band z 18-24",
+   "seite": "Ost",
+   "art": "wand",
+   "prioritaet": "A",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -7.4,
+       8.6
+      ],
+      [
+       3.4,
+       8.6
+      ],
+      [
+       3.4,
+       9.3
+      ],
+      [
+       -7.4,
+       9.3
+      ]
+     ],
+     "z": [
+      17.7,
+      23.9
+     ]
+    }
+   ],
+   "normale": [
+    0.03,
+    -1.0
+   ],
+   "winkel_grad": [
+    -40,
+    -15,
+    15,
+    40
+   ],
+   "bilder": 5,
+   "prio_grund": "seiten_luecken f02: Abdeckung 0,404, 53 m2 ohne Fotodaten frei sichtbar (z 17.7-23.9); Ost-Flecken #11/#18/#21 S 0.9-1.25",
+   "warum": "Ostwand zwischen Nachbardach und Umgang: im Wandbild fehlt ein 53-m2-Band.",
+   "verkehr": "Schwabentorring/Steg: Strassen mit Autoverkehr, nur Gehwege"
+  },
+  {
+   "name": "Ostwand oben z 29-37",
+   "seite": "Ost",
+   "art": "wand",
+   "prioritaet": "B",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -7.4,
+       8.6
+      ],
+      [
+       3.4,
+       8.6
+      ],
+      [
+       3.4,
+       9.3
+      ],
+      [
+       -7.4,
+       9.3
+      ]
+     ],
+     "z": [
+      29.0,
+      37.5
+     ]
+    }
+   ],
+   "normale": [
+    0.03,
+    -1.0
+   ],
+   "winkel_grad": [
+    -35,
+    0,
+    35
+   ],
+   "bilder": 4,
+   "prio_grund": "Wolke oberhalb Nachbardach nur 3,3 % der bestbelegten Wand (audit/foto_auftrag.md 07.12.); Ortsteine f02 Flecken #11 S 1.25, #18 S 0.93",
+   "warum": "Oberer Teil der Ostwand und Eckquader."
+  },
+  {
+   "name": "Traufe und Umgang Ost von unten",
+   "seite": "Ost",
+   "art": "unten",
+   "prioritaet": "A",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -7.5,
+       8.2
+      ],
+      [
+       3.5,
+       8.2
+      ],
+      [
+       3.5,
+       9.6
+      ],
+      [
+       -7.5,
+       9.6
+      ]
+     ],
+     "z": [
+      36.0,
+      38.2
+     ]
+    }
+   ],
+   "normale": [
+    0.0,
+    -1.0
+   ],
+   "bilder": 4,
+   "prio_grund": "Flecken #12/#13/#14 umgang versetzt Ost S 1.08-1.20 (Dachfuss Ost = grosser Fleck seit 06.12.); ANNAHME: steiler Blick von unten zeigt Ruecksprung und Traufkasten-Untersicht (Bauart wie foto_auftrag_bauart)",
+   "warum": "Dachfuss Ost: Umgang, Pfosten und Traufkasten von unten (steil), damit Ruecksprung und Untersicht trianguliert werden."
+  },
+  {
+   "name": "Traufe und Umgang Nord von unten",
+   "seite": "Nord",
+   "art": "unten",
+   "prioritaet": "B",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       3.2,
+       9.7
+      ],
+      [
+       4.6,
+       9.7
+      ],
+      [
+       4.6,
+       21.4
+      ],
+      [
+       3.2,
+       21.4
+      ]
+     ],
+     "z": [
+      36.0,
+      38.2
+     ]
+    }
+   ],
+   "normale": [
+    1.0,
+    0.03
+   ],
+   "bilder": 4,
+   "prio_grund": "Flecken #16/#17 umgang versetzt Nord S 1.05-1.07",
+   "warum": "Dachfuss Nord: Umgang und Traufkasten von unten."
+  },
+  {
+   "name": "Traufe und Umgang Sued von unten",
+   "seite": "Sued",
+   "art": "unten",
+   "prioritaet": "B",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -8.7,
+       9.4
+      ],
+      [
+       -7.3,
+       9.4
+      ],
+      [
+       -7.3,
+       21.0
+      ],
+      [
+       -8.7,
+       21.0
+      ]
+     ],
+     "z": [
+      36.0,
+      38.2
+     ]
+    }
+   ],
+   "normale": [
+    -1.0,
+    -0.04
+   ],
+   "bilder": 4,
+   "prio_grund": "Kontrolle Untersicht Sued (Bauart Traufkasten offen/geschlossen)",
+   "warum": "Dachfuss Sued: Umgang und Traufkasten von unten."
+  },
+  {
+   "name": "Traufe und Umgang West von unten",
+   "seite": "West",
+   "art": "unten",
+   "prioritaet": "B",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -7.9,
+       20.9
+      ],
+      [
+       3.2,
+       20.9
+      ],
+      [
+       3.2,
+       22.3
+      ],
+      [
+       -7.9,
+       22.3
+      ]
+     ],
+     "z": [
+      36.0,
+      38.2
+     ]
+    }
+   ],
+   "normale": [
+    -0.04,
+    1.0
+   ],
+   "bilder": 4,
+   "prio_grund": "Kontrolle Untersicht West",
+   "warum": "Dachfuss West: Umgang und Traufkasten von unten."
+  },
+  {
+   "name": "Kehle Treppenturm-Westwand",
+   "seite": "West",
+   "art": "wand",
+   "prioritaet": "B",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -2.0,
+       21.2
+      ],
+      [
+       1.5,
+       21.2
+      ],
+      [
+       1.5,
+       23.5
+      ],
+      [
+       -2.0,
+       23.5
+      ]
+     ],
+     "z": [
+      10.5,
+      15.8
+     ]
+    }
+   ],
+   "normale": [
+    -0.04,
+    1.0
+   ],
+   "winkel_grad": [
+    -50,
+    -20,
+    20,
+    50
+   ],
+   "bilder": 4,
+   "prio_grund": "Innen-Flecken #9 (0.5; 21.3; 13.0) S 1.30, #44, #85 am Anschluss Treppenturmdach/Westwand; Ortsprobe Ort 4 verdeckt 311 von 600",
+   "warum": "Anschluss des Treppenturm-Dachs an die Westwand (Kehle) - von schraeg links und rechts."
+  },
+  {
+   "name": "Ecke Suedwest",
+   "seite": "Suedwest",
+   "art": "wand",
+   "prioritaet": "B",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -8.6,
+       20.3
+      ],
+      [
+       -7.3,
+       20.3
+      ],
+      [
+       -7.3,
+       21.6
+      ],
+      [
+       -8.6,
+       21.6
+      ]
+     ],
+     "z": [
+      2.0,
+      37.0
+     ]
+    }
+   ],
+   "normale": [
+    -0.71,
+    0.71
+   ],
+   "winkel_grad": [
+    -40,
+    0,
+    40
+   ],
+   "bilder": 4,
+   "prio_grund": "Flecken #22 zuviel_umriss (-7.9; 20.9; 31.0) S 0.85 und #26 S 0.78 an der Suedwestecke",
+   "warum": "Suedwest-Ecke (Eckquader, Ortsteine) ganz, ueber Eck: beide Waende im Bild."
+  },
+  {
+   "name": "Ecke Nordwest",
+   "seite": "Nordwest",
+   "art": "wand",
+   "prioritaet": "B",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       2.6,
+       20.8
+      ],
+      [
+       3.8,
+       20.8
+      ],
+      [
+       3.8,
+       22.0
+      ],
+      [
+       2.6,
+       22.0
+      ]
+     ],
+     "z": [
+      15.0,
+      37.0
+     ]
+    }
+   ],
+   "normale": [
+    0.71,
+    0.71
+   ],
+   "winkel_grad": [
+    -40,
+    0,
+    40
+   ],
+   "bilder": 4,
+   "prio_grund": "Flecken #20 versetzt (3.1; 21.2; 32.1) S 0.88 und #29 S 0.63 an der Nordwestecke",
+   "warum": "Nordwest-Ecke oberhalb des Treppenturms (Eckquader, Ortsteine) ueber Eck."
+  }
+ ]
+}
