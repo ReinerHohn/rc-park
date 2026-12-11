@@ -171,5 +171,6 @@
  "int-integration-1210o": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen",
  "s04c-1210": "11.12.: gemergt (nur Doku, Messung Abgleich-Varianten am Brunnen: Sackgasse enges Richtungsfenster/1 px)",
  "merge-1210o": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen",
- "w5b-1210": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen"
+ "w5b-1210": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen",
+ "worktree-agent-ab8045bd2486cb30a": "11.12.: gemergt (Sued-Torbogen f01 spitz, Teilbau 62->63/66; Kaempfer 3,997->3,80, Scheitel 6,284->6,841 laut Agent; Tests gruen; Beleg in echter Kurzkette steht aus)"
 }
