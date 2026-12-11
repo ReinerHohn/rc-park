@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (210)
+# Werkzeuge: sonstige (212)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -33,6 +33,7 @@
 - `tools/drahtmasken.py` [seg] drahtmasken.py - Draht-Masken je Foto (Detektor tools/drahtmaske.py) mit Zwischenspeicher, fuer alle Verbraucher der Kette.
 - `tools/ebene_sicht.py` [seg] ebene_sicht.py - SICHT JE BILDSTELLE: welche Kamera sieht an welcher Stelle einer Ebene wirklich die Ebene (25.11.2026, Befund Galerie 1122ze f00_vb0). Synonyme: Sichtbarkeit je Ze
 - `tools/edge_diag.py` [seg] edge_diag.py — DIAGNOSE (Draufsicht): der EINSCHNITT als EINE Platte mit GERADEN Kanten. Signal ist NICHT Canny/Hough (Rauschen auf Natur), sondern die Grenze flach<->steil: - flac
+- `tools/ergebnis_wiederverwendung.py` [-] ergebnis_wiederverwendung.py - STUFENERGEBNIS EINES VORLAUFS UEBERNEHMEN, WENN STL + EINGABEN + CODE GLEICH SIND (10.12.2026, Plan B1 Laufzeit). Synonyme: Ergebnis wiederverwenden,
 - `tools/exif_brennweite.py` [-] exif_brennweite.py - GENERISCH: Brennweite eines Fotos in Pixeln aus EXIF (Prior fuer den Buendelausgleich, Kaufhaus 2026-11-04).
 - `tools/fehlerkarte.py` [seg] fehlerkarte.py - Fehlerkarte je Flaeche (Wand, Vorbau, Dach) fuer die Konvergenzschleife (SPEC_S3_KONVERGENZ Abschnitt 1, nur MESSUNG, 2026-11-05).
 - `tools/fehlstellen_3d.py` [seg] fehlstellen_3d.py - FEHLENDE Elemente eines Modells aus dem Foto-Diff als 3D-Kandidatenregionen (2026-11-08).
@@ -199,6 +200,7 @@
 - `tools/warteschlange.py` [-] warteschlange.py - WARTESCHLANGE fuer tools/job_start.sh: hoechstens 1 Kette + 2 andere schwere Jobs gleichzeitig (30.11.2026, Irrfahrt-Bericht 2 G, Nutzerentscheidung 30.11. "Dem 
 - `tools/werkzeug_aehnlich.py` [-] werkzeug_aehnlich.py - Doppelgaenger-Warnung: welche tools/*.py tun schon (fast) dasselbe wie ein neuer Auftrag / ein neues Werkzeug?
 - `tools/wiederholstreuung.py` [-] wiederholstreuung.py - WIEDERHOLSTREUUNG je Mass und Urteil "besser / GLEICH (im Rauschen) / schlechter" nur ueber dem Rauschen (25.11.2026). Synonyme: Messrauschen, Wiederholbarke
+- `tools/wiederverwendung_probe.py` [-] wiederverwendung_probe.py - NULLPAAR + TREFFER einer Stufe an einem VORHANDENEN Kurzlauf-Ordner, ohne ihn zu veraendern (10.12.2026, Plan B1). Verwandt: tools/ergebnis_wiederverwen
 - `tools/wissen_bedeutung.py` [seg] wissen_bedeutung.py - Bedeutungssuche (Satz-Embedding) fuer tools/wissen_suchen.py: findet Zeilen auch OHNE gemeinsames Wort.
 - `tools/wissen_suchen.py` [-] Wissen suchen: EIN Aufruf durchsucht Wissensbaum, Register, Archiv, Logbuecher, Memory, Werkzeug-Kopfkommentare und git log.
 - `tools/wissen_wiederfinden.py` [-] wissen_wiederfinden.py - NACHWEIS: findet die Baumsuche verlorenes Wissen wieder? Recall@5 auf echten Verlustfaellen.
