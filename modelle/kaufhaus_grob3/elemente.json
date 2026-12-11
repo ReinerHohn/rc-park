@@ -108,11 +108,11 @@
  {
   "seite": "alle",
   "element": "Erker-Polygon: 3 Eckfiguren (Konsolfigur/Drachen-Speier) unter dem Traufgesims, Ecken [2, 3, 4]",
-  "quelle": "Anzahl 3 (Ecken 2,3,4; Ecke 1 zur Hausmitte ohne Figur): Z-6145-eckfig (Fotos 6145, h13, i08, 6225; Modell-Eckpunkte in die kalibrierten Fotos projiziert, Figuren liegen an Ecke 2/3/4). Spitze (tiefster Punkt Figur Ecke 3) TRIANGULIERT M-6145-003 (6145+h13): P (-3,94 / 16,35 / z 12,67) -> z_ende 12,67; Breite 0,28, Rumpfhoehe 0,33, Vorsprung 0,35, Kopf 0,22x0,2, z_oben 13,0 (Figurkopf ~0,25 m ueber der Gesimsunterkante in 6145) = ANNAHME Sichtschaetzung (Pixelmass h13: Figur ~55x85 px bei 0,0052 m/px); Form Keil/Drache vereinfacht, keine Einzelheiten der Schnitzerei",
+  "quelle": "Anzahl 3 (Ecken 2,3,4; Ecke 1 zur Hausmitte ohne Figur): Z-6145-eckfig (Fotos 6145, h13, i08, 6225; Modell-Eckpunkte in die kalibrierten Fotos projiziert, Figuren liegen an Ecke 2/3/4). Spitze (tiefster Punkt Figur Ecke 3) TRIANGULIERT M-6145-003 (6145+h13): P (-3,94 / 16,35 / z 12,67) -> z_ende 12,67; Breite 0,28, Rumpfhoehe 0,33, Vorsprung 0,35, Kopf 0,22x0,2, z_oben 13,0 (Figurkopf ~0,25 m ueber der Gesimsunterkante in 6145) = ANNAHME Sichtschaetzung (Pixelmass h13: Figur ~55x85 px bei 0,0052 m/px); Form Keil/Drache vereinfacht, keine Einzelheiten der Schnitzerei | 13.11. Nutzerbefund (Foto-Modell-Paar K-d11): Wasserspeier im Foto etwa doppelt so weit vorstehend wie im Modell (Laenge ~ 0,5 Erkerfront 1,28 m); vorsprung 0,35 -> 0,60, kopf_laenge 0,22 -> 0,30 = ANNAHME aus Bildverhaeltnis, nicht triangulierbar",
   "n_figuren": 3,
   "z_oben": 13.0,
   "z_ende": 12.67,
-  "vorsprung": 0.35,
+  "vorsprung": 0.48,
   "seite_name": "alle"
  },
  {
@@ -135,26 +135,34 @@
   "z_oben": 8.26,
   "profil": [
    [
-    6.4,
-    0.2
+    6.5,
+    0.02
    ],
    [
-    6.8,
-    0.31
+    6.9,
+    0.02
    ],
    [
     7.2,
-    0.57
+    0.24000000000000002
    ],
    [
     7.6,
-    0.91
+    0.6199999999999999
    ],
    [
     8.0,
-    1.17
+    0.92
    ]
   ],
+  "seite_name": "alle"
+ },
+ {
+  "seite": "alle",
+  "element": "Erker-Polygon: Unterbau-Trichter skaliert um die Achse n=11.90 (nicht um die Wandebene 12.66): Ring-Faktor f=(Front-Reichweite p + wand_n - achse_n)/(n_front - achse_n), Flanken-Breite u = f x Halbbreite",
+  "quelle": "Wolke lot2 j_voll_lot2_crop.npy Front-Mitte |du|<0,45, p98 der n je 0,2 m z: 6,4 12,85 / 6,8 12,97 / 7,2 13,23 / 7,6 13,57 / 8,0 13,83 (E0; E1 gleich +-0,05); Form (umgekehrte Pyramide mit Rippen, Spitze in der Wand) am Foto e04/6145/6225 gesehen; Spitze z 6,3 + Rippenzahl 7 = ANNAHME | Achse: 3-Kamera-Konsens der Silhouetten-Ecke u(z) (6259/6161/6164) und Wolke-Front n(z) (f 0,31/0,47/0,79 bei z 6,5/7,1/7,7), Messprotokolle M-6259-029..031, M-6164-004..006 (u(z) +-0,15 m, Tiefe +-0,3 m); Achsenlage n ist ein FLACHES Optimum der Foto-F1 (Achse 10,8-11,9: F1 0,632-0,638; 12,27: 0,615; Wand 12,66: 0,596)",
+  "kegel_achse_n": 11.9,
+  "z_unterbau_spitze": 6.3,
   "seite_name": "alle"
  },
  {
@@ -199,11 +207,11 @@
  {
   "seite": "alle",
   "element": "Erker-Polygon: 3 Eckfiguren (Konsolfigur/Drachen-Speier) unter dem Traufgesims, Ecken [1, 2, 3]",
-  "quelle": "ANNAHME Spiegelbild zu Erker 1 (Ecken 1,2,3; Ecke 4 zur Hausmitte ohne Figur): am Foto 6164 + Uebersicht 6162 (Modell-Eckpunkte projiziert, Figuren an Ecke 1/2/3 gesehen); Masse = Erker 1 (M-6145-003, Sichtschaetzung), nicht eigens trianguliert",
+  "quelle": "ANNAHME Spiegelbild zu Erker 1 (Ecken 1,2,3; Ecke 4 zur Hausmitte ohne Figur): am Foto 6164 + Uebersicht 6162 (Modell-Eckpunkte projiziert, Figuren an Ecke 1/2/3 gesehen); Masse = Erker 1 (M-6145-003, Sichtschaetzung), nicht eigens trianguliert | 13.11. Nutzerbefund (Foto-Modell-Paar K-d11): Wasserspeier im Foto etwa doppelt so weit vorstehend wie im Modell (Laenge ~ 0,5 Erkerfront 1,28 m); vorsprung 0,35 -> 0,60, kopf_laenge 0,22 -> 0,30 = ANNAHME aus Bildverhaeltnis, nicht triangulierbar",
   "n_figuren": 3,
   "z_oben": 13.0,
   "z_ende": 12.67,
-  "vorsprung": 0.35,
+  "vorsprung": 0.48,
   "seite_name": "alle"
  },
  {
@@ -227,23 +235,23 @@
   "profil": [
    [
     6.5,
-    0.1
+    0.02
    ],
    [
     6.9,
-    0.14
+    0.02
    ],
    [
     7.2,
-    0.46
+    0.24000000000000002
    ],
    [
     7.6,
-    0.82
+    0.6199999999999999
    ],
    [
     8.0,
-    1.06
+    0.92
    ]
   ],
   "seite_name": "alle"
@@ -491,6 +499,14 @@
  },
  {
   "seite": "alle",
+  "element": "Bruestung: Stirn-Gelaender an beiden Enden (3 Baluster je Ende, Handlauf bis Wand n 12.66)",
+  "quelle": "Nutzer 12.11. (Sichtbefund Viewer + Foto 6259: Seitengelaender am Balkonende laeuft als Rueckfront zur Wand, am West-Ende x 1050-1100 im Ausschnitt sichtbar); Anzahl 3 Baluster je Ende = ANNAHME (Foto fast streifend, nicht zaehlbar)",
+  "stirn_n_baluster": 3,
+  "n_wand": 12.66,
+  "seite_name": "alle"
+ },
+ {
+  "seite": "alle",
   "element": "Bruestung: 7 Pfosten (je 11 Baluster je Feld)",
   "quelle": "Feldteilung Z-6120-001 (Regel 9); Lage: M-6120-006: Pfostenmitte along 6,96 = Rasterplatz 45 ab u0 (-6,808 + 45 x 0,3062 = 6,97) -> erster Platz 45 mod 12 = 9 | Breite: M-6120-006 (foto_mass, K-6120, Ebene 13,84): Vorderflaeche 0,26 m | Tiefe: ANNAHME 0,20 (Seitenflaeche im Foto schmal)",
   "n_pfosten": 7,
@@ -614,6 +630,50 @@
   "z0": 5.03,
   "z1": 5.6,
   "radius": 0.12,
+  "seite_name": "alle"
+ },
+ {
+  "seite": "alle",
+  "element": "Zylinder (anbau)",
+  "quelle": "Nutzerbefund 13.11. (Foto-Modell-Paar K-h11_112126: Rosette/Schlussstein am Rippenkreuz sichtbar, im Modell fehlend); Unterseite z 7,844 = M-6120-063 (Kappenhoehe in Jochmitte); Lage Jochmitte u0+(k+0,5)*pitch, n Mitte n_wand..n_front = ANNAHME; Radius 0,20 = ANNAHME (Rippenbreite 0,30)",
+  "u": -5.509,
+  "n": 9.57,
+  "z0": 7.72,
+  "z1": 7.9,
+  "radius": 0.2,
+  "seite_name": "alle"
+ },
+ {
+  "seite": "alle",
+  "element": "Zylinder (anbau)",
+  "quelle": "Nutzerbefund 13.11. (Foto-Modell-Paar K-h11_112126: Rosette/Schlussstein am Rippenkreuz sichtbar, im Modell fehlend); Unterseite z 7,844 = M-6120-063 (Kappenhoehe in Jochmitte); Lage Jochmitte u0+(k+0,5)*pitch, n Mitte n_wand..n_front = ANNAHME; Radius 0,20 = ANNAHME (Rippenbreite 0,30)",
+  "u": 0.513,
+  "n": 9.57,
+  "z0": 7.72,
+  "z1": 7.9,
+  "radius": 0.2,
+  "seite_name": "alle"
+ },
+ {
+  "seite": "alle",
+  "element": "Zylinder (anbau)",
+  "quelle": "Nutzerbefund 13.11. (Foto-Modell-Paar K-h11_112126: Rosette/Schlussstein am Rippenkreuz sichtbar, im Modell fehlend); Unterseite z 7,844 = M-6120-063 (Kappenhoehe in Jochmitte); Lage Jochmitte u0+(k+0,5)*pitch, n Mitte n_wand..n_front = ANNAHME; Radius 0,20 = ANNAHME (Rippenbreite 0,30)",
+  "u": 6.535,
+  "n": 9.57,
+  "z0": 7.72,
+  "z1": 7.9,
+  "radius": 0.2,
+  "seite_name": "alle"
+ },
+ {
+  "seite": "alle",
+  "element": "Zylinder (anbau)",
+  "quelle": "Nutzerbefund 13.11. (Foto-Modell-Paar K-h11_112126: Rosette/Schlussstein am Rippenkreuz sichtbar, im Modell fehlend); Unterseite z 7,844 = M-6120-063 (Kappenhoehe in Jochmitte); Lage Jochmitte u0+(k+0,5)*pitch, n Mitte n_wand..n_front = ANNAHME; Radius 0,20 = ANNAHME (Rippenbreite 0,30)",
+  "u": 12.557,
+  "n": 9.57,
+  "z0": 7.72,
+  "z1": 7.9,
+  "radius": 0.2,
   "seite_name": "alle"
  },
  {
@@ -1524,14 +1584,8 @@
  },
  {
   "seite": "alle",
-  "element": "Anbauteile ohne Kontakt: 3 Konsolen, 1 Splitter verworfen",
+  "element": "Anbauteile ohne Kontakt: 3 Konsolen, 2 Splitter verworfen",
   "quelle": "baukasten_gen Druckregel (tools/anbau_verbinden.py-Prototyp 5.11.): Konsole = Huelle der unteren 20 % des Teils + 0,1 m in die naechste Modellflaeche; Form des Teils unveraendert",
-  "seite_name": "alle"
- },
- {
-  "seite": "alle",
-  "element": "Druckreparatur Splitter",
-  "quelle": "baukasten_gen: Punkte < 1 um verschweisst, entartete Dreiecke entfernt, Loecher geschlossen (trimesh MIT), Volumen +-0,1 %, Vereinfachung 5.0 mm",
   "seite_name": "alle"
  }
 ]

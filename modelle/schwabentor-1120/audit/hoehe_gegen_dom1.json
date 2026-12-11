@@ -1,22 +1,23 @@
 {
  "werkzeug": "hoehe_gegen_dom1.py",
- "pixel": 50,
- "median_modell_minus_laser_m": 1.62,
- "streuung_mad_m": 0.13,
+ "pixel": 64,
+ "median_modell_minus_laser_m": 2.11,
+ "streuung_mad_m": 0.14,
  "p10_p90": [
-  1.19,
-  2.24
+  1.86,
+  2.3
  ],
- "massstab_k": 0.9605,
+ "massstab_k": 0.9489,
  "versatz_modell_xy_m": [
-  0.25,
-  -0.25
+  0.0,
+  0.0
  ],
- "median_ohne_versatz_m": 1.69,
+ "median_ohne_versatz_m": 2.11,
  "hoehen_laser": [
-  38.3,
-  39.4,
+  38.2,
+  39.2,
   41.1
  ],
- "tol_m": 0.5
+ "tol_m": 0.5,
+ "k_hinweis": "k ist nur dann ein Massstab, wenn auch Traufe und Grundriss abweichen; auf steilen Daechern zuerst Dachbreite pruefen (dach_profil_wolke DOM1-Veto)"
 }

@@ -2,91 +2,77 @@
  "foto": "p03",
  "stl": "/home/oem/git/rc-park/modelle/stl/kaufhaus_grob3_1-87.stl",
  "kamera": "K-p03 (amtliche Anker)",
- "zelle_px": 157,
+ "zelle_px": 156,
  "schwelle": 0.35,
  "treffer": [
   {
    "zelle": [
-    1099,
-    1413,
-    157
+    1092,
+    1560,
+    156
    ],
-   "score": -0.872,
-   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
-   "xyz": [
-    14.78,
-    -4.4,
-    22.53
-   ]
-  },
-  {
-   "zelle": [
-    1099,
-    1570,
-    157
-   ],
-   "score": -0.859,
+   "score": -0.92,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
     14.69,
-    -5.02,
-    21.13
+    -4.84,
+    21.0
    ]
   },
   {
    "zelle": [
-    1099,
-    2198,
-    157
+    936,
+    1560,
+    156
    ],
-   "score": -0.845,
+   "score": -0.908,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
-    13.94,
-    -6.93,
-    15.24
+    15.0,
+    -2.4,
+    19.07
    ]
   },
   {
    "zelle": [
-    1099,
-    1727,
-    157
+    1092,
+    1716,
+    156
    ],
-   "score": -0.839,
+   "score": -0.843,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
-    14.57,
-    -5.75,
-    19.69
+    14.58,
+    -5.74,
+    19.81
    ]
   },
   {
    "zelle": [
-    1099,
-    1884,
-    157
+    1092,
+    1872,
+    156
    ],
-   "score": -0.778,
+   "score": -0.749,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
     14.48,
-    -6.84,
-    18.55
+    -6.75,
+    18.66
    ]
   },
   {
    "zelle": [
-    1099,
-    2041,
-    157
+    1092,
+    2028,
+    156
    ],
-   "score": -0.695,
+   "score": -0.714,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
-    14.26,
-    -7.34,
-    17.08
+    14.32,
+    -7.26,
+    17.19
    ]
   }
  ],

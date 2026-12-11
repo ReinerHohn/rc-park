@@ -16,128 +16,259 @@
    {
     "art": "bogen",
     "kasten": [
-     -2.54,
+     -2.48,
      2.22,
-     -0.09,
-     6.67
+     -0.03,
+     6.76
     ],
-    "stimmen": 8,
+    "stimmen": 9,
     "gesehen": 8,
     "unten": -0.028,
-    "wand_tiefe_m": -0.15,
+    "wand_tiefe_m": -0.1,
     "gebaut": true,
     "lage_sweep": {
      "form": "spitz",
      "p": [
-      -0.007,
-      4.864,
-      3.238,
-      3.027
+      0.031,
+      4.736,
+      2.997,
+      3.2
      ]
     },
     "kanten": {
-     "punkte": 27024,
+     "punkte": 27498,
      "fotos": 12,
-     "ebene_w": -0.15,
+     "ebene_w": -0.1,
      "familien": {
       "rund": {
        "p": [
-        -0.298,
-        5.016,
-        3.812
+        -0.138,
+        4.702,
+        3.658
        ],
-       "stuetze_vor": 0.209,
-       "stuetze_nach": 0.44,
-       "stuetze_verschoben": 0.481,
+       "stuetze_vor": 0.21,
+       "stuetze_nach": 0.317,
+       "stuetze_verschoben": 0.259,
        "uebernommen": false
       },
       "stich": {
        "p": [
-        -0.154,
-        4.644,
-        3.975,
-        2.321
+        -0.138,
+        4.692,
+        3.814,
+        2.19
        ],
-       "stuetze_vor": 0.198,
-       "stuetze_nach": 0.41,
-       "stuetze_verschoben": 0.418,
+       "stuetze_vor": 0.214,
+       "stuetze_nach": 0.317,
+       "stuetze_verschoben": 0.257,
        "uebernommen": false
       },
       "spitz": {
        "p": [
-        -0.012,
-        4.564,
-        3.529,
-        3.327
+        -0.03,
+        4.752,
+        3.272,
+        3.5
        ],
-       "stuetze_vor": 0.286,
-       "stuetze_nach": 0.753,
-       "stuetze_verschoben": 0.614,
+       "stuetze_vor": 0.25,
+       "stuetze_nach": 0.721,
+       "stuetze_verschoben": 0.542,
        "uebernommen": false
       }
      }
     },
     "form": "spitz",
-    "u": -0.007,
-    "breite": 4.864,
-    "kaempfer": 3.238,
-    "scheitel": 6.265,
+    "u": 0.181,
+    "breite": 4.352,
+    "kaempfer": 3.419,
+    "scheitel": 6.094,
     "rest": {
-     "wand_innen": 0.009,
-     "rand_wand": 0.429
+     "wand_innen": 0.02,
+     "rand_wand": 0.486
     },
     "familien": {
      "rund": {
       "p": [
-       0.0024,
-       4.8277,
-       3.5899
+       0.003,
+       4.7443,
+       3.5277
       ],
-      "wertung": 7041.2,
-      "wand_innen": 0.011,
-      "rand_wand": 0.365
+      "wertung": 6095.6,
+      "wand_innen": 0.029,
+      "rand_wand": 0.478
      },
      "stich": {
       "p": [
-       0.0024,
-       4.8075,
-       3.8135,
-       2.1901
+       -0.0027,
+       4.7205,
+       3.8315,
+       2.058
       ],
-      "wertung": 7041.2,
-      "wand_innen": 0.011,
-      "rand_wand": 0.365
+      "wertung": 6095.2,
+      "wand_innen": 0.028,
+      "rand_wand": 0.468
      },
      "spitz": {
       "p": [
-       -0.0072,
-       4.8635,
-       3.2382,
-       3.027
+       0.0309,
+       4.7362,
+       2.9967,
+       3.2002
       ],
-      "wertung": 7163.7,
-      "wand_innen": 0.009,
-      "rand_wand": 0.429
+      "wertung": 6258.6,
+      "wand_innen": 0.02,
+      "rand_wand": 0.486
      }
     },
     "durchblick": {
-     "offen_innen": 0.989,
-     "offen_flaeche_innen": 0.769,
-     "bekannt_innen": 0.777,
-     "offen_wand": 0.003,
+     "offen_innen": 0.973,
+     "offen_flaeche_innen": 0.744,
+     "bekannt_innen": 0.765,
+     "offen_wand": 0.02,
      "offen_wand_seiten": [
-      0.003,
-      0.322
+      0.02,
+      0.296
      ],
-     "zellen_innen": 13820
+     "zellen_innen": 13154
     },
     "grund": "",
-    "durchfahrt": false,
-    "tiefe_m": 0.6,
+    "durchfahrt": true,
+    "tiefe_m": 12.284,
     "annahmen": [
-     "ANNAHME: Tiefe 0.6 m (kein Gegenstueck auf der Gegenseite gefunden/gesehen)",
-     "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil"
-    ]
+     "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil",
+     "ANNAHME: Durchfahrt mit DIESEM Querschnitt gerade durch das ganze Gebaeude (11.68 m) - Gegenseite f01 ohne eigenen Bogenkandidaten, Torweg in der Wolke durchgehend ohne Rueckwand"
+    ],
+    "beleg_durchfahrt": {
+     "ok": true,
+     "laibung": {
+      "links": [
+       [
+        49956,
+        30
+       ],
+       [
+        18310,
+        43
+       ],
+       [
+        2442,
+        31
+       ],
+       [
+        295,
+        7
+       ],
+       [
+        119,
+        11
+       ],
+       [
+        18,
+        1
+       ],
+       [
+        11,
+        2
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        2
+       ],
+       [
+        0,
+        1
+       ]
+      ],
+      "rechts": [
+       [
+        640,
+        19
+       ],
+       [
+        876,
+        16
+       ],
+       [
+        278,
+        38
+       ],
+       [
+        97,
+        28
+       ],
+       [
+        94,
+        16
+       ],
+       [
+        87,
+        16
+       ],
+       [
+        197,
+        4
+       ],
+       [
+        113,
+        27
+       ],
+       [
+        300,
+        29
+       ],
+       [
+        555,
+        16
+       ]
+      ]
+     },
+     "gesehen_anteil": {
+      "links": 0.7,
+      "rechts": 1.0
+     },
+     "max_deckung": 0.36,
+     "grund": null,
+     "gegen": "f01",
+     "dicke": 11.68,
+     "quelle": "tools/durchfahrt_pruefen.py (dichte Wolke: Lage)"
+    },
+    "gegen": "f01",
+    "vor_wandbild": {
+     "form": "spitz",
+     "u": 0.031,
+     "breite": 4.736,
+     "kaempfer": 2.997,
+     "scheitel": 6.197
+    },
+    "mass_quelle": "wandbild (tools/oeffnungen_aus_kanten.py f00_wand_o0): lichte Weite (Innenkante); zweite parallele Kante, eigener Ausgleich (Abstand -0.46 m)",
+    "aussenmass": {
+     "breite": 5.271,
+     "scheitel": 6.613,
+     "kaempfer": 3.382,
+     "quelle": "Umrissausgleich an Bildkanten (Kantenzug)",
+     "rest": {
+      "punktrest": 0.026,
+      "chamfer_laibungen": 0.083,
+      "chamfer_abschluss": 0.045,
+      "belegt": 0.67,
+      "belegt_abschluss": 0.78
+     },
+     "hinweis": "Aussenkante in der Wandebene inkl. Fase/Gewaende"
+    },
+    "gewaende": {
+     "breite": 0.459,
+     "links": 0.458,
+     "rechts": 0.461,
+     "scheitel": 0.519,
+     "quelle": "Abstand Aussen-/Innenkante",
+     "tiefe_innenkante_links": null,
+     "tiefe_innenkante_rechts": null,
+     "hinweis": "Tiefe = Parallaxe der Einzelfotos (m hinter der Fassadenebene), nur wenn eine Laibungskante den Umriss traegt"
+    }
    }
   ],
   "fotos": [
@@ -184,9 +315,9 @@
   "oeffnungen": [],
   "fotos": [
    "eigen__od_02",
-   "netz_commons_geo__020_Freiburg_im_Breisgau_Schwabentor_1",
-   "eigen__vf_037",
-   "eigen__vf_047"
+   "eigen__vf_047",
+   "eigen__vf_041",
+   "eigen__vf_037"
   ]
  },
  "f03": {
@@ -206,129 +337,129 @@
    {
     "art": "bogen",
     "kasten": [
-     -5.08,
-     -1.09,
-     0.88,
-     17.24
+     -4.79,
+     -1.11,
+     1.16,
+     17.25
     ],
-    "stimmen": 3,
-    "gesehen": 3,
+    "stimmen": 4,
+    "gesehen": 0,
     "unten": -0.028,
     "wand_tiefe_m": 0.05,
     "gebaut": false,
     "lage_sweep": {
      "form": "stich",
      "p": [
-      -3.193,
-      4.159,
-      17.235,
-      0.302
+      -3.053,
+      3.878,
+      17.251,
+      0.3
      ]
     },
     "kanten": {
-     "punkte": 19243,
+     "punkte": 17867,
      "fotos": 12,
      "ebene_w": 0.05,
      "familien": {
       "rund": {
        "p": [
-        -3.336,
-        3.902,
-        15.632
+        -3.348,
+        3.881,
+        15.804
        ],
-       "stuetze_vor": 0.548,
-       "stuetze_nach": 0.562,
-       "stuetze_verschoben": 0.513,
+       "stuetze_vor": 0.55,
+       "stuetze_nach": 0.59,
+       "stuetze_verschoben": 0.548,
        "uebernommen": false
       },
       "stich": {
        "p": [
-        -3.348,
-        3.89,
-        17.238,
-        0.315
+        -3.352,
+        3.886,
+        17.352,
+        0.407
        ],
-       "stuetze_vor": 0.514,
-       "stuetze_nach": 0.583,
-       "stuetze_verschoben": 0.498,
+       "stuetze_vor": 0.572,
+       "stuetze_nach": 0.536,
+       "stuetze_verschoben": 0.535,
        "uebernommen": false
       },
       "spitz": {
        "p": [
-        -3.352,
-        3.9,
-        15.592,
-        2.385
+        -3.348,
+        3.886,
+        15.632,
+        2.143
        ],
-       "stuetze_vor": 0.548,
-       "stuetze_nach": 0.569,
-       "stuetze_verschoben": 0.536,
+       "stuetze_vor": 0.547,
+       "stuetze_nach": 0.609,
+       "stuetze_verschoben": 0.556,
        "uebernommen": false
       }
      }
     },
     "form": "stich",
-    "u": -3.193,
-    "breite": 4.159,
-    "kaempfer": 17.235,
-    "scheitel": 17.537,
+    "u": -3.053,
+    "breite": 3.878,
+    "kaempfer": 17.251,
+    "scheitel": 17.551,
     "rest": {
-     "wand_innen": 0.019,
-     "rand_wand": 0.177
+     "wand_innen": 0.013,
+     "rand_wand": 0.117
     },
     "familien": {
      "rund": {
       "p": [
-       -3.1754,
-       4.1999,
-       15.4362
+       -3.0483,
+       3.8881,
+       15.6069
       ],
-      "wertung": 19871.1,
-      "wand_innen": 0.018,
-      "rand_wand": 0.182
+      "wertung": 3567.2,
+      "wand_innen": 0.012,
+      "rand_wand": 0.113
      },
      "stich": {
       "p": [
-       -3.1931,
-       4.1588,
-       17.235,
-       0.3017
+       -3.0532,
+       3.8785,
+       17.251,
+       0.3003
       ],
-      "wertung": 20272.6,
-      "wand_innen": 0.019,
-      "rand_wand": 0.177
+      "wertung": 3885.5,
+      "wand_innen": 0.013,
+      "rand_wand": 0.117
      },
      "spitz": {
       "p": [
-       -3.1755,
-       4.2,
-       15.4345,
-       2.1019
+       -3.0481,
+       3.8889,
+       15.6057,
+       1.9455
       ],
-      "wertung": 19871.1,
-      "wand_innen": 0.018,
-      "rand_wand": 0.182
+      "wertung": 3567.2,
+      "wand_innen": 0.012,
+      "rand_wand": 0.113
      }
     },
     "durchblick": {
-     "offen_innen": 0.978,
-     "offen_flaeche_innen": 0.513,
-     "bekannt_innen": 0.525,
-     "offen_wand": 0.568,
+     "offen_innen": 0.979,
+     "offen_flaeche_innen": 0.34,
+     "bekannt_innen": 0.347,
+     "offen_wand": 0.606,
      "offen_wand_seiten": [
       1.0,
-      0.568
+      0.606
      ],
-     "zellen_innen": 39471
+     "zellen_innen": 36565
     },
-    "grund": "Bogenrand nur zu 18 % von Wand begrenzt - Form nicht belegt; Wand daneben nicht deckungsgleich (offen 0.568) - Sweep hier nicht belastbar"
+    "grund": "Bogenrand nur zu 12 % von Wand begrenzt - Form nicht belegt; Wand daneben nicht deckungsgleich (offen 0.606) - Sweep hier nicht belastbar"
    }
   ],
   "fotos": [
    "eigen__IMG_20261106_114049",
    "eigen__IMG_20261106_114046",
-   "eigen__IMG_20261106_114050",
-   "eigen__IMG_20261106_114034"
+   "eigen__IMG_20261106_114020",
+   "eigen__IMG_20261106_114050"
   ]
  },
  "f04": {
@@ -348,10 +479,10 @@
    {
     "art": "bogen",
     "kasten": [
-     -0.51,
-     1.22,
-     0.01,
-     2.28
+     -0.73,
+     0.78,
+     0.0,
+     2.3
     ],
     "stimmen": 5,
     "gesehen": 6,
@@ -365,7 +496,7 @@
    "eigen__IMG_20261106_113536",
    "eigen__IMG_20261106_113538",
    "eigen__IMG_20261106_114122",
-   "eigen__IMG_20261106_113608"
+   "eigen__IMG_20261106_113141"
   ]
  },
  "f05": {
@@ -428,7 +559,7 @@
    "eigen__IMG_20261106_114049",
    "eigen__IMG_20261106_114034",
    "eigen__IMG_20261106_114035",
-   "eigen__IMG_20261106_114050"
+   "eigen__IMG_20261106_114046"
   ]
  }
 }

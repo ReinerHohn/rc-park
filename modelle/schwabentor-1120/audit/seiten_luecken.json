@@ -11,10 +11,10 @@
     15.285188595694338
    ],
    "flaeche_m2": 445.5,
-   "abdeckung": 0.998,
+   "abdeckung": 0.999,
    "fotos": 40,
    "ungesehen": false,
-   "ohne_daten_m2": 0.7
+   "ohne_daten_m2": 0.4
   },
   {
    "nr": 1,
@@ -59,10 +59,10 @@
     21.216985409295155
    ],
    "flaeche_m2": 390.7,
-   "abdeckung": 0.978,
-   "fotos": 28,
+   "abdeckung": 0.984,
+   "fotos": 29,
    "ungesehen": false,
-   "ohne_daten_m2": 8.7
+   "ohne_daten_m2": 6.2
   }
  ],
  "ungesehen": [

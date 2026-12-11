@@ -2,7 +2,7 @@
  "seite": "nord",
  "koerper": "tuermchen",
  "achse": {
-  "tief": 4.0,
+  "tief": 4.15,
   "quer": 4.42
  },
  "zone": 1.6,
@@ -16,8 +16,8 @@
     27.125,
     27.375
    ],
-   "r": 0.84,
-   "r_max": 0.86,
+   "r": 0.79,
+   "r_max": 0.82,
    "n": 580,
    "breite_quer": null,
    "anteile": {
@@ -36,14 +36,14 @@
     27.875,
     28.125
    ],
-   "r": 1.17,
-   "r_max": 1.23,
-   "n": 1432,
-   "breite_quer": 5.8,
+   "r": 1.13,
+   "r_max": 1.2,
+   "n": 1427,
+   "breite_quer": 0.27,
    "anteile": {
     "stein": 25.7,
-    "weiss": 7.5,
-    "dunkel": 62.7,
+    "weiss": 7.4,
+    "dunkel": 63.0,
     "kupfer": 0.3
    }
   },
@@ -67,19 +67,19 @@
     31.375,
     31.625
    ],
-   "r": 1.22,
-   "r_max": 1.3,
-   "n": 4567,
-   "breite_quer": 0.18,
+   "r": 1.2,
+   "r_max": 1.29,
+   "n": 4565,
+   "breite_quer": null,
    "anteile": {
-    "stein": 53.7,
-    "weiss": 5.1,
+    "stein": 53.8,
+    "weiss": 5.0,
     "dunkel": 47.6,
     "kupfer": 0.0
    },
    "farbperiode": {
     "periode_m": 0.5,
-    "staerke": 0.34,
+    "staerke": 0.35,
     "zellen": 70,
     "hinweis": "Autokorrelation des Steinanteils entlang z (5-cm-Zellen) an der Aussenkante; Periode = Schichthoehe der Quader/Baender"
    }
@@ -93,14 +93,14 @@
     32.125,
     32.375
    ],
-   "r": 1.5,
+   "r": 1.49,
    "r_max": 1.53,
-   "n": 1089,
+   "n": 1088,
    "breite_quer": null,
    "anteile": {
     "stein": 6.1,
-    "weiss": 0.6,
-    "dunkel": 78.3,
+    "weiss": 0.5,
+    "dunkel": 78.4,
     "kupfer": 4.4
    }
   },
@@ -137,14 +137,14 @@
     34.625,
     34.875
    ],
-   "r": 1.55,
-   "r_max": 1.62,
-   "n": 1265,
+   "r": 1.56,
+   "r_max": 1.63,
+   "n": 1267,
    "breite_quer": null,
    "anteile": {
     "stein": 27.5,
     "weiss": 1.4,
-    "dunkel": 60.9,
+    "dunkel": 61.0,
     "kupfer": 0.2
    },
    "oeffnungen": {
@@ -161,19 +161,19 @@
      33.62,
      34.92
     ],
-    "flaechenbreite": 1.28,
+    "flaechenbreite": 1.29,
     "details": [
      {
       "koerper_quer": 4.42,
-      "n": 307,
+      "n": 308,
       "dunkel_anteil": 0.7,
       "laeufe": [
        [
-        -0.7,
+        -0.71,
         0.48
        ],
        [
-        0.02,
+        0.01,
         0.72
        ]
       ],
@@ -184,19 +184,19 @@
      },
      {
       "koerper_quer": -4.42,
-      "n": 224,
-      "dunkel_anteil": 0.67,
+      "n": 226,
+      "dunkel_anteil": 0.66,
       "laeufe": [
        [
-        -0.7,
+        -0.71,
         0.48
        ],
        [
-        0.02,
+        0.01,
         0.4
        ],
        [
-        0.58,
+        0.57,
         0.16
        ]
       ],
@@ -217,12 +217,12 @@
     35.125,
     35.375
    ],
-   "r": 1.85,
-   "r_max": 1.91,
-   "n": 637,
-   "breite_quer": 0.38,
+   "r": 1.86,
+   "r_max": 1.93,
+   "n": 638,
+   "breite_quer": 0.3,
    "anteile": {
-    "stein": 60.1,
+    "stein": 60.2,
     "weiss": 0.5,
     "dunkel": 53.8,
     "kupfer": 1.6
@@ -266,29 +266,29 @@
     43.125,
     43.375
    ],
-   "r": 1.07,
-   "r_max": 1.86,
-   "n": 2405,
+   "r": 1.12,
+   "r_max": 1.88,
+   "n": 2443,
    "breite_quer": null,
    "anteile": {
     "stein": 0.1,
-    "weiss": 12.8,
-    "dunkel": 5.1,
-    "kupfer": 27.6
+    "weiss": 12.9,
+    "dunkel": 5.6,
+    "kupfer": 27.5
    }
   }
  ],
  "kegel": {
-  "r_je_m": 0.2085,
+  "r_je_m": 0.2154,
   "z0": 35.5,
-  "r0": 1.85,
-  "r0_aus_steigung": 1.88,
+  "r0": 1.86,
+  "r0_aus_steigung": 1.94,
   "spitze": 44.5,
   "schichten": 32,
   "gerade_frei": {
-   "r_je_m": -0.1408,
-   "r_bei_z0": 1.68,
-   "r_oben": 0.55,
+   "r_je_m": -0.1339,
+   "r_bei_z0": 1.7,
+   "r_oben": 0.63,
    "z_oben": 43.5
   }
  },
@@ -296,23 +296,23 @@
   {
    "z0": 27.0,
    "z1": 31.0,
-   "periode_m": 0.6,
-   "staerke": 0.05,
-   "zellen": 68
+   "periode_m": 0.8,
+   "staerke": 0.07,
+   "zellen": 67
   },
   {
    "z0": 31.0,
    "z1": 35.0,
-   "periode_m": 1.4,
-   "staerke": 0.25,
-   "zellen": 68
+   "periode_m": 0.2,
+   "staerke": 0.45,
+   "zellen": 67
   },
   {
    "z0": 33.0,
    "z1": 37.0,
    "periode_m": 0.55,
-   "staerke": 0.12,
-   "zellen": 76
+   "staerke": 0.16,
+   "zellen": 80
   }
  ],
  "farbperioden_quer": [
@@ -353,7 +353,7 @@
    "z1": 35.0,
    "seite_quer": 1,
    "periode_m": 0.9,
-   "staerke": 0.31,
+   "staerke": 0.3,
    "zellen": 36
   },
   {
@@ -361,7 +361,7 @@
    "z1": 35.0,
    "seite_quer": -1,
    "periode_m": 0.85,
-   "staerke": 0.22,
+   "staerke": 0.21,
    "zellen": 41
   },
   {
@@ -377,7 +377,7 @@
    "z1": 37.0,
    "seite_quer": -1,
    "periode_m": 0.95,
-   "staerke": 0.2,
+   "staerke": 0.19,
    "zellen": 42
   },
   {
@@ -401,7 +401,7 @@
   {
    "z": 27.125,
    "n": 305,
-   "r": 0.821,
+   "r": 0.774,
    "breite_quer": null,
    "p_stein": 42.0,
    "p_weiss": 17.0,
@@ -412,7 +412,7 @@
   {
    "z": 27.375,
    "n": 275,
-   "r": 0.861,
+   "r": 0.816,
    "breite_quer": null,
    "p_stein": 49.5,
    "p_weiss": 23.3,
@@ -422,41 +422,41 @@
   },
   {
    "z": 27.625,
-   "n": 398,
-   "r": 1.043,
+   "n": 397,
+   "r": 1.001,
    "breite_quer": null,
    "p_stein": 31.7,
-   "p_weiss": 15.3,
-   "p_dunkel": 44.7,
+   "p_weiss": 15.1,
+   "p_dunkel": 44.8,
    "p_kupfer": 0.3,
    "klasse": "traufe"
   },
   {
    "z": 27.875,
-   "n": 565,
-   "r": 1.168,
-   "breite_quer": 0.23,
-   "p_stein": 37.9,
-   "p_weiss": 2.3,
-   "p_dunkel": 63.5,
+   "n": 563,
+   "r": 1.128,
+   "breite_quer": null,
+   "p_stein": 37.8,
+   "p_weiss": 2.1,
+   "p_dunkel": 63.8,
    "p_kupfer": 0.0,
    "klasse": "traufe"
   },
   {
    "z": 28.125,
-   "n": 469,
-   "r": 1.233,
-   "breite_quer": 11.37,
+   "n": 467,
+   "r": 1.195,
+   "breite_quer": 0.27,
    "p_stein": 7.5,
    "p_weiss": 4.9,
-   "p_dunkel": 80.0,
+   "p_dunkel": 80.3,
    "p_kupfer": 0.6,
    "klasse": "traufe"
   },
   {
    "z": 28.375,
    "n": 351,
-   "r": 1.195,
+   "r": 1.158,
    "breite_quer": null,
    "p_stein": 53.6,
    "p_weiss": 3.1,
@@ -467,7 +467,7 @@
   {
    "z": 28.625,
    "n": 357,
-   "r": 1.192,
+   "r": 1.158,
    "breite_quer": null,
    "p_stein": 62.2,
    "p_weiss": 3.4,
@@ -478,7 +478,7 @@
   {
    "z": 28.875,
    "n": 351,
-   "r": 1.197,
+   "r": 1.164,
    "breite_quer": null,
    "p_stein": 44.2,
    "p_weiss": 11.7,
@@ -489,7 +489,7 @@
   {
    "z": 29.125,
    "n": 346,
-   "r": 1.201,
+   "r": 1.17,
    "breite_quer": null,
    "p_stein": 46.0,
    "p_weiss": 8.1,
@@ -500,7 +500,7 @@
   {
    "z": 29.375,
    "n": 334,
-   "r": 1.212,
+   "r": 1.183,
    "breite_quer": null,
    "p_stein": 42.2,
    "p_weiss": 11.1,
@@ -511,7 +511,7 @@
   {
    "z": 29.625,
    "n": 320,
-   "r": 1.217,
+   "r": 1.19,
    "breite_quer": null,
    "p_stein": 43.4,
    "p_weiss": 10.3,
@@ -522,7 +522,7 @@
   {
    "z": 29.875,
    "n": 326,
-   "r": 1.224,
+   "r": 1.199,
    "breite_quer": null,
    "p_stein": 49.1,
    "p_weiss": 4.3,
@@ -533,7 +533,7 @@
   {
    "z": 30.125,
    "n": 317,
-   "r": 1.221,
+   "r": 1.199,
    "breite_quer": null,
    "p_stein": 55.2,
    "p_weiss": 3.2,
@@ -544,7 +544,7 @@
   {
    "z": 30.375,
    "n": 280,
-   "r": 1.244,
+   "r": 1.224,
    "breite_quer": null,
    "p_stein": 46.8,
    "p_weiss": 3.9,
@@ -554,19 +554,19 @@
   },
   {
    "z": 30.625,
-   "n": 282,
-   "r": 1.254,
+   "n": 280,
+   "r": 1.235,
    "breite_quer": null,
-   "p_stein": 60.3,
-   "p_weiss": 3.5,
-   "p_dunkel": 56.4,
+   "p_stein": 60.7,
+   "p_weiss": 3.2,
+   "p_dunkel": 56.8,
    "p_kupfer": 0.0,
    "klasse": "stein"
   },
   {
    "z": 30.875,
    "n": 277,
-   "r": 1.259,
+   "r": 1.242,
    "breite_quer": null,
    "p_stein": 62.1,
    "p_weiss": 3.2,
@@ -577,7 +577,7 @@
   {
    "z": 31.125,
    "n": 282,
-   "r": 1.269,
+   "r": 1.254,
    "breite_quer": null,
    "p_stein": 65.6,
    "p_weiss": 3.5,
@@ -588,7 +588,7 @@
   {
    "z": 31.375,
    "n": 338,
-   "r": 1.264,
+   "r": 1.251,
    "breite_quer": null,
    "p_stein": 58.0,
    "p_weiss": 1.2,
@@ -599,8 +599,8 @@
   {
    "z": 31.625,
    "n": 406,
-   "r": 1.303,
-   "breite_quer": 0.18,
+   "r": 1.292,
+   "breite_quer": null,
    "p_stein": 63.5,
    "p_weiss": 0.5,
    "p_dunkel": 46.1,
@@ -610,7 +610,7 @@
   {
    "z": 31.875,
    "n": 374,
-   "r": 1.419,
+   "r": 1.411,
    "breite_quer": null,
    "p_stein": 17.6,
    "p_weiss": 0.3,
@@ -621,7 +621,7 @@
   {
    "z": 32.125,
    "n": 392,
-   "r": 1.498,
+   "r": 1.492,
    "breite_quer": null,
    "p_stein": 0.3,
    "p_weiss": 0.0,
@@ -631,19 +631,19 @@
   },
   {
    "z": 32.375,
-   "n": 323,
-   "r": 1.531,
+   "n": 322,
+   "r": 1.526,
    "breite_quer": null,
    "p_stein": 0.3,
-   "p_weiss": 1.5,
-   "p_dunkel": 78.6,
+   "p_weiss": 1.2,
+   "p_dunkel": 78.9,
    "p_kupfer": 5.3,
    "klasse": "traufe"
   },
   {
    "z": 32.625,
    "n": 270,
-   "r": 1.524,
+   "r": 1.521,
    "breite_quer": null,
    "p_stein": 12.6,
    "p_weiss": 8.5,
@@ -665,7 +665,7 @@
   {
    "z": 33.125,
    "n": 304,
-   "r": 1.55,
+   "r": 1.552,
    "breite_quer": null,
    "p_stein": 24.7,
    "p_weiss": 7.2,
@@ -676,7 +676,7 @@
   {
    "z": 33.375,
    "n": 316,
-   "r": 1.552,
+   "r": 1.555,
    "breite_quer": null,
    "p_stein": 26.6,
    "p_weiss": 6.3,
@@ -687,7 +687,7 @@
   {
    "z": 33.625,
    "n": 309,
-   "r": 1.594,
+   "r": 1.6,
    "breite_quer": null,
    "p_stein": 12.3,
    "p_weiss": 3.6,
@@ -697,19 +697,19 @@
   },
   {
    "z": 33.875,
-   "n": 230,
-   "r": 1.622,
+   "n": 231,
+   "r": 1.629,
    "breite_quer": null,
    "p_stein": 10.0,
    "p_weiss": 1.7,
-   "p_dunkel": 77.4,
+   "p_dunkel": 77.5,
    "p_kupfer": 1.3,
    "klasse": "offen"
   },
   {
    "z": 34.125,
    "n": 162,
-   "r": 1.568,
+   "r": 1.578,
    "breite_quer": null,
    "p_stein": 29.0,
    "p_weiss": 3.1,
@@ -719,19 +719,19 @@
   },
   {
    "z": 34.375,
-   "n": 154,
-   "r": 1.502,
+   "n": 155,
+   "r": 1.514,
    "breite_quer": null,
-   "p_stein": 36.4,
+   "p_stein": 36.1,
    "p_weiss": 0.0,
-   "p_dunkel": 60.4,
+   "p_dunkel": 60.6,
    "p_kupfer": 0.0,
    "klasse": "stein"
   },
   {
    "z": 34.625,
    "n": 177,
-   "r": 1.502,
+   "r": 1.516,
    "breite_quer": null,
    "p_stein": 35.0,
    "p_weiss": 0.0,
@@ -742,7 +742,7 @@
   {
    "z": 34.875,
    "n": 233,
-   "r": 1.532,
+   "r": 1.549,
    "breite_quer": null,
    "p_stein": 42.5,
    "p_weiss": 0.0,
@@ -752,19 +752,19 @@
   },
   {
    "z": 35.125,
-   "n": 304,
-   "r": 1.779,
-   "breite_quer": 0.38,
-   "p_stein": 69.1,
+   "n": 305,
+   "r": 1.797,
+   "breite_quer": 0.3,
+   "p_stein": 69.2,
    "p_weiss": 0.0,
-   "p_dunkel": 45.7,
+   "p_dunkel": 45.6,
    "p_kupfer": 0.0,
    "klasse": "traufe"
   },
   {
    "z": 35.375,
    "n": 333,
-   "r": 1.912,
+   "r": 1.932,
    "breite_quer": null,
    "p_stein": 51.1,
    "p_weiss": 0.9,
@@ -775,7 +775,7 @@
   {
    "z": 35.625,
    "n": 170,
-   "r": 1.862,
+   "r": 1.884,
    "breite_quer": null,
    "p_stein": 4.1,
    "p_weiss": 12.4,
@@ -787,7 +787,7 @@
   {
    "z": 35.875,
    "n": 28,
-   "r": 1.786,
+   "r": 1.809,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 0.0,
@@ -799,7 +799,7 @@
   {
    "z": 36.125,
    "n": 63,
-   "r": 1.664,
+   "r": 1.689,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 1.6,
@@ -811,7 +811,7 @@
   {
    "z": 36.375,
    "n": 93,
-   "r": 1.584,
+   "r": 1.611,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 1.1,
@@ -823,7 +823,7 @@
   {
    "z": 36.625,
    "n": 96,
-   "r": 1.426,
+   "r": 1.456,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 0.0,
@@ -835,7 +835,7 @@
   {
    "z": 36.875,
    "n": 129,
-   "r": 1.374,
+   "r": 1.406,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 0.8,
@@ -847,7 +847,7 @@
   {
    "z": 37.125,
    "n": 139,
-   "r": 1.356,
+   "r": 1.39,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 5.0,
@@ -859,7 +859,7 @@
   {
    "z": 37.375,
    "n": 154,
-   "r": 1.348,
+   "r": 1.384,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 4.5,
@@ -870,44 +870,44 @@
   },
   {
    "z": 37.625,
-   "n": 129,
-   "r": 1.34,
+   "n": 130,
+   "r": 1.377,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 0.0,
-   "p_dunkel": 6.2,
-   "p_kupfer": 41.1,
+   "p_dunkel": 6.9,
+   "p_kupfer": 40.8,
    "klasse": "kupfer",
    "dach_geometrisch": false
   },
   {
    "z": 37.875,
-   "n": 122,
-   "r": 1.418,
+   "n": 123,
+   "r": 1.458,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 3.3,
-   "p_dunkel": 5.7,
-   "p_kupfer": 36.1,
+   "p_dunkel": 6.5,
+   "p_kupfer": 35.8,
    "klasse": "kupfer",
    "dach_geometrisch": false
   },
   {
    "z": 38.125,
-   "n": 103,
-   "r": 1.262,
+   "n": 105,
+   "r": 1.304,
    "breite_quer": null,
    "p_stein": 0.0,
-   "p_weiss": 3.9,
-   "p_dunkel": 2.9,
-   "p_kupfer": 35.0,
+   "p_weiss": 3.8,
+   "p_dunkel": 4.8,
+   "p_kupfer": 34.3,
    "klasse": "kupfer",
    "dach_geometrisch": false
   },
   {
    "z": 38.375,
    "n": 98,
-   "r": 1.232,
+   "r": 1.276,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 5.1,
@@ -919,7 +919,7 @@
   {
    "z": 38.625,
    "n": 87,
-   "r": 1.19,
+   "r": 1.235,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 3.4,
@@ -931,7 +931,7 @@
   {
    "z": 38.875,
    "n": 97,
-   "r": 1.176,
+   "r": 1.223,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 4.1,
@@ -943,7 +943,7 @@
   {
    "z": 39.125,
    "n": 64,
-   "r": 1.15,
+   "r": 1.2,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 0.0,
@@ -955,7 +955,7 @@
   {
    "z": 39.375,
    "n": 55,
-   "r": 1.085,
+   "r": 1.138,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 0.0,
@@ -967,7 +967,7 @@
   {
    "z": 39.625,
    "n": 60,
-   "r": 1.048,
+   "r": 1.102,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 1.7,
@@ -979,7 +979,7 @@
   {
    "z": 39.875,
    "n": 56,
-   "r": 1.025,
+   "r": 1.081,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 0.0,
@@ -991,7 +991,7 @@
   {
    "z": 40.125,
    "n": 58,
-   "r": 0.997,
+   "r": 1.055,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 1.7,
@@ -1002,44 +1002,44 @@
   },
   {
    "z": 40.375,
-   "n": 60,
-   "r": 0.945,
+   "n": 63,
+   "r": 1.004,
    "breite_quer": null,
    "p_stein": 0.0,
-   "p_weiss": 3.3,
-   "p_dunkel": 15.0,
-   "p_kupfer": 25.0,
+   "p_weiss": 3.2,
+   "p_dunkel": 19.0,
+   "p_kupfer": 23.8,
    "klasse": "kupfer",
    "dach_geometrisch": false
   },
   {
    "z": 40.625,
-   "n": 67,
-   "r": 0.968,
+   "n": 89,
+   "r": 1.005,
    "breite_quer": null,
    "p_stein": 0.0,
-   "p_weiss": 10.4,
-   "p_dunkel": 6.0,
-   "p_kupfer": 20.9,
+   "p_weiss": 7.9,
+   "p_dunkel": 16.9,
+   "p_kupfer": 21.3,
    "klasse": "kupfer",
    "dach_geometrisch": false
   },
   {
    "z": 40.875,
-   "n": 63,
-   "r": 0.922,
+   "n": 68,
+   "r": 0.931,
    "breite_quer": null,
    "p_stein": 0.0,
-   "p_weiss": 22.2,
+   "p_weiss": 20.6,
    "p_dunkel": 0.0,
-   "p_kupfer": 25.4,
+   "p_kupfer": 26.5,
    "klasse": "kupfer",
    "dach_geometrisch": false
   },
   {
    "z": 41.125,
    "n": 52,
-   "r": 0.815,
+   "r": 0.881,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 23.1,
@@ -1050,20 +1050,20 @@
   },
   {
    "z": 41.375,
-   "n": 55,
-   "r": 0.982,
+   "n": 56,
+   "r": 1.035,
    "breite_quer": null,
    "p_stein": 0.0,
-   "p_weiss": 34.5,
+   "p_weiss": 35.7,
    "p_dunkel": 0.0,
-   "p_kupfer": 21.8,
+   "p_kupfer": 21.4,
    "klasse": "kupfer",
    "dach_geometrisch": false
   },
   {
    "z": 41.625,
    "n": 41,
-   "r": 0.765,
+   "r": 0.835,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 29.3,
@@ -1075,7 +1075,7 @@
   {
    "z": 41.875,
    "n": 45,
-   "r": 0.714,
+   "r": 0.787,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 26.7,
@@ -1086,32 +1086,32 @@
   },
   {
    "z": 42.125,
-   "n": 37,
-   "r": 0.73,
+   "n": 38,
+   "r": 0.803,
    "breite_quer": null,
    "p_stein": 0.0,
-   "p_weiss": 24.3,
+   "p_weiss": 26.3,
    "p_dunkel": 0.0,
-   "p_kupfer": 10.8,
+   "p_kupfer": 10.5,
    "klasse": "kupfer",
    "dach_geometrisch": false
   },
   {
    "z": 42.375,
-   "n": 37,
-   "r": 1.023,
+   "n": 39,
+   "r": 1.077,
    "breite_quer": null,
    "p_stein": 0.0,
-   "p_weiss": 21.6,
-   "p_dunkel": 2.7,
-   "p_kupfer": 13.5,
+   "p_weiss": 25.6,
+   "p_dunkel": 2.6,
+   "p_kupfer": 12.8,
    "klasse": "kupfer",
    "dach_geometrisch": false
   },
   {
    "z": 42.625,
    "n": 45,
-   "r": 0.678,
+   "r": 0.756,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 26.7,
@@ -1123,7 +1123,7 @@
   {
    "z": 42.875,
    "n": 42,
-   "r": 0.623,
+   "r": 0.703,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 40.5,
@@ -1135,7 +1135,7 @@
   {
    "z": 43.125,
    "n": 28,
-   "r": 0.639,
+   "r": 0.721,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 60.7,
@@ -1147,7 +1147,7 @@
   {
    "z": 43.375,
    "n": 32,
-   "r": 0.545,
+   "r": 0.63,
    "breite_quer": null,
    "p_stein": 0.0,
    "p_weiss": 37.5,

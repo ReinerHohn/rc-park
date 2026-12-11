@@ -7828,55 +7828,27 @@
    "naechster_schritt": "rippen_bogen mit Standardwerten (b 0,10 / vor 0,06 / kappa 1) ist der am 10.11. verworfene Ansatz (Foto-F1 0,617->0,575, Soll erker_o_unterbau70 gerissen; Kreis 225455 r1) und wurde 12.11. nur kurz getestet und zurueckgenommen. Richtig: Rippenbahnen aus Pixelpicks je Rippe (tools/foto_mass.py --tri, Fotos 6171/6164/6161, je Rippe >= 2 Kameras), daraus Raute/Netz bauen, dreistraengig, Buendel an der Saeule; dann bauen_abnehmen + Teil neben 6171."
   },
   {
-   "datum": "auto",
-   "wer": "fehlteile_finden (Foto 6261, Treffer 1)",
-   "auto_id": "fehlteile-6261-546-1170",
-   "art": "fehlteil",
-   "foto": "6261",
-   "z_von": 25.86,
-   "z_bis": 25.86,
-   "xyz": [
-    16.23,
-    -1.55,
-    25.86
-   ],
-   "abweichung": 1.0,
-   "text": "Foto zeigt Struktur ohne Modellgegenstueck bei z=25.86 m, y=-1.55 m (Zelle [546, 1170, 78], Score +1.00)",
-   "naechster_schritt": "audit/fehlteile_6261.jpg Treffer 1 ansehen, Element benennen, Zeile + beleg()"
+   "datum": "2026-11-13",
+   "wer": "Claude (Foto-Paar K-6261/K-6162 + Pfadplot) nach Nutzerziel Bogenrippen",
+   "text": "Rippen unter Erker 1 im schattierten Render deutlich schwaecher als am Foto (Foto: dichter Faecher, grob >=8 Rippen je Flaeche, spitze Kreuzungen, Spitze am Pfeiler; Modell: ~3-4 lesbare Rippen). Pfadplot: von 24 rippen_pfade sind ~5 lange Boegen, der Rest kurze Fragmente (Grundriss n streut 12,2-13,9), keine geschlossenen Bahnen bis zur Pfeilerspitze.",
+   "naechster_schritt": "Rippen am Foto zaehlen (foto_zaehlung.py, K-6261 Front, K-6162 Seite); Fragmente per Sweep (kanten_tiefe_sweep_flaeche -> kanten_features --sweep) zu durchgehenden Bahnen messen oder Faecher aus den 4-5 gemessenen Langboegen je Flaeche spiegeln/drehen (drehungen); danach Abnahme + Foto-Paar. | 13.11. Zwischenstand: Triangulation K-6261/K-6162 (Handpixel, Strahlabstand 3-9 cm): Fussbuendel u15,81 n12,48 z6,47; Knaeufe vorn u16,20/14,87 n13,8 z8,12 = Modell-Rippenenden auf ~0,1 m (Geruest stimmt, es fehlt Rippenzahl/Kreuzungen). Strahl x Modellflaeche unbrauchbar (Strahlen verfehlen Kegel, n~9,8). kante_3d Bogen b (Via nur in Foto A) folgte in Foto B der Randkante statt der Rippe, Abstand Startwegpunkt 0,63 m -> verworfen; naechstes: Via-Punkte auch fuer Foto B oder Rippenzug in beiden Fotos von Hand setzen. Sichtzaehlung K-6162 ~7 Rippen (3 Knaeufe, 2 aeussere, 2 Kreuzbogen, 3 vom Mittelknauf), nicht im Zaehlprotokoll. | 13.11. spaet: Handbogen aus K-6162 (6 Boegen) + Gold-DP-Tiefe gegen K-6261 (Huelle u13,7-17,4 n11,6-14,0 z6,2-8,4) -> Projektion landet am rechten Erkerrand, nicht auf den Rippen (Gold-Median bei allen Boegen identisch 0,28 = Signal ohne Trennschaerfe); verworfen. Gleiche Sackgasse wie 12.11. (0 von 21 Ketten). Folgerung: mit den vorhandenen Fotos ohne manuelle Punktzuordnung in beiden Fotos nicht messbar; Aufnahmeplan (Fotos steil von unten, Nahaufnahmen) oder Punkt-fuer-Punkt-Zuordnung am Bildschirm noetig."
   },
   {
    "datum": "auto",
-   "wer": "fehlteile_finden (Foto 6261, Treffer 5)",
-   "auto_id": "fehlteile-6261-234-1794",
+   "wer": "fehlteile_finden (Foto 6261, Treffer 4)",
+   "auto_id": "fehlteile-6261-234-1872",
    "art": "fehlteil",
    "foto": "6261",
-   "z_von": 18.55,
-   "z_bis": 18.55,
+   "z_von": 17.43,
+   "z_bis": 17.43,
    "xyz": [
-    14.33,
-    -8.88,
-    18.55
+    14.28,
+    -8.92,
+    17.43
    ],
    "abweichung": 1.0,
-   "text": "Foto zeigt Struktur ohne Modellgegenstueck bei z=18.55 m, y=-8.88 m (Zelle [234, 1794, 78], Score +1.00)",
-   "naechster_schritt": "audit/fehlteile_6261.jpg Treffer 5 ansehen, Element benennen, Zeile + beleg()"
-  },
-  {
-   "datum": "auto",
-   "wer": "fehlteile_finden (Foto 6261, Treffer 6)",
-   "auto_id": "fehlteile-6261-312-1794",
-   "art": "fehlteil",
-   "foto": "6261",
-   "z_von": 18.23,
-   "z_bis": 18.23,
-   "xyz": [
-    14.61,
-    -7.14,
-    18.23
-   ],
-   "abweichung": 1.0,
-   "text": "Foto zeigt Struktur ohne Modellgegenstueck bei z=18.23 m, y=-7.14 m (Zelle [312, 1794, 78], Score +1.00)",
-   "naechster_schritt": "audit/fehlteile_6261.jpg Treffer 6 ansehen, Element benennen, Zeile + beleg()"
+   "text": "Foto zeigt Struktur ohne Modellgegenstueck bei z=17.43 m, y=-8.92 m (Zelle [234, 1872, 78], Score +1.00)",
+   "naechster_schritt": "audit/fehlteile_6261.jpg Treffer 4 ansehen, Element benennen, Zeile + beleg()"
   },
   {
    "datum": "auto",
@@ -7884,22 +7856,16 @@
    "auto_id": "fehlteile-h11_111722-2664-1332",
    "art": "fehlteil",
    "foto": "h11_111722",
-   "z_von": 17.25,
-   "z_bis": 17.25,
+   "z_von": 17.22,
+   "z_bis": 17.22,
    "xyz": [
-    -8.33,
-    2.43,
-    17.25
+    -8.32,
+    2.49,
+    17.22
    ],
    "abweichung": 1.0,
-   "text": "Foto zeigt Struktur ohne Modellgegenstueck bei z=17.25 m, y=2.43 m (Zelle [2664, 1332, 111], Score +1.00)",
+   "text": "Foto zeigt Struktur ohne Modellgegenstueck bei z=17.22 m, y=2.49 m (Zelle [2664, 1332, 111], Score +1.00)",
    "naechster_schritt": "audit/fehlteile_h11_111722.jpg Treffer 3 ansehen, Element benennen, Zeile + beleg()"
-  },
-  {
-   "datum": "2026-11-13",
-   "wer": "Claude (Foto-Paar K-6261/K-6162 + Pfadplot) nach Nutzerziel Bogenrippen",
-   "text": "Rippen unter Erker 1 im schattierten Render deutlich schwaecher als am Foto (Foto: dichter Faecher, grob >=8 Rippen je Flaeche, spitze Kreuzungen, Spitze am Pfeiler; Modell: ~3-4 lesbare Rippen). Pfadplot: von 24 rippen_pfade sind ~5 lange Boegen, der Rest kurze Fragmente (Grundriss n streut 12,2-13,9), keine geschlossenen Bahnen bis zur Pfeilerspitze.",
-   "naechster_schritt": "Rippen am Foto zaehlen (foto_zaehlung.py, K-6261 Front, K-6162 Seite); Fragmente per Sweep (kanten_tiefe_sweep_flaeche -> kanten_features --sweep) zu durchgehenden Bahnen messen oder Faecher aus den 4-5 gemessenen Langboegen je Flaeche spiegeln/drehen (drehungen); danach Abnahme + Foto-Paar. | 13.11. Zwischenstand: Triangulation K-6261/K-6162 (Handpixel, Strahlabstand 3-9 cm): Fussbuendel u15,81 n12,48 z6,47; Knaeufe vorn u16,20/14,87 n13,8 z8,12 = Modell-Rippenenden auf ~0,1 m (Geruest stimmt, es fehlt Rippenzahl/Kreuzungen). Strahl x Modellflaeche unbrauchbar (Strahlen verfehlen Kegel, n~9,8). kante_3d Bogen b (Via nur in Foto A) folgte in Foto B der Randkante statt der Rippe, Abstand Startwegpunkt 0,63 m -> verworfen; naechstes: Via-Punkte auch fuer Foto B oder Rippenzug in beiden Fotos von Hand setzen. Sichtzaehlung K-6162 ~7 Rippen (3 Knaeufe, 2 aeussere, 2 Kreuzbogen, 3 vom Mittelknauf), nicht im Zaehlprotokoll. | 13.11. spaet: Handbogen aus K-6162 (6 Boegen) + Gold-DP-Tiefe gegen K-6261 (Huelle u13,7-17,4 n11,6-14,0 z6,2-8,4) -> Projektion landet am rechten Erkerrand, nicht auf den Rippen (Gold-Median bei allen Boegen identisch 0,28 = Signal ohne Trennschaerfe); verworfen. Gleiche Sackgasse wie 12.11. (0 von 21 Ketten). Folgerung: mit den vorhandenen Fotos ohne manuelle Punktzuordnung in beiden Fotos nicht messbar; Aufnahmeplan (Fotos steil von unten, Nahaufnahmen) oder Punkt-fuer-Punkt-Zuordnung am Bildschirm noetig."
   }
  ],
  "_rahmen_hinweis": "tools/pruefstand.py lade_modell setzt z=0 auf die Modellunterkante (hier alte Fassaden-STL g_fassade/g_waende bei lot2 z 1,34). Gitter-Hoehen (lot2) werden daher ueber die Konstante z_unterkante_lot2 umgerechnet; aendert sich das tiefste Bauteil, MUSS die Konstante nachgezogen werden (Gegenprobe: Fenstergruppe-2-Sohlbank ist direkt gesetzter Parameter 10,31). | 2026-11-09 Runde 3: tiefstes Bauteil jetzt bogenreihe boden_z 1,453 (Alt-Fassaden-STL bei 1,34 inaktiv) -> Konstante 1,34 -> 1,453 (STL-Unterkante nachgemessen)"

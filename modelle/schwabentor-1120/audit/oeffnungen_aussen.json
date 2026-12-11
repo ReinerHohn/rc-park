@@ -17,589 +17,745 @@
    {
     "klasse": "fenster",
     "zone": [
-     -3.821,
-     1.609,
-     8.299,
-     10.191
+     -3.641,
+     1.164,
+     8.353,
+     10.299
     ],
-    "tiefe": -0.06,
-    "tiefe_innen": -0.04,
-    "tiefe_ring": 0.02,
-    "ncc_innen": 0.856,
-    "ncc_ring": 0.596,
-    "fotos": 35,
+    "tiefe": -0.18,
+    "tiefe_innen": -0.2,
+    "tiefe_ring": -0.02,
+    "ncc_innen": 0.82,
+    "ncc_ring": 0.578,
+    "fotos": 36,
     "flach": true,
-    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 35 Einzelfoto-Orthos (innen -0.04 minus Ring +0.02); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
+    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 36 Einzelfoto-Orthos (innen -0.20 minus Ring -0.02); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
    },
    {
     "klasse": "fenster",
     "zone": [
-     -3.105,
-     -0.884,
-     22.969,
-     25.444
+     1.928,
+     2.532,
+     23.19,
+     24.835
     ],
-    "tiefe": -0.06,
-    "tiefe_innen": 0.38,
-    "tiefe_ring": 0.44,
-    "ncc_innen": 0.759,
-    "ncc_ring": 0.716,
-    "fotos": 21,
+    "tiefe": -0.02,
+    "tiefe_innen": 0.72,
+    "tiefe_ring": 0.74,
+    "ncc_innen": 0.56,
+    "ncc_ring": 0.672,
+    "fotos": 18,
     "flach": true,
-    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 21 Einzelfoto-Orthos (innen +0.38 minus Ring +0.44); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
+    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 18 Einzelfoto-Orthos (innen +0.72 minus Ring +0.74); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
    },
    {
     "klasse": "fenster",
     "zone": [
-     -2.464,
-     -0.055,
-     -0.022,
-     4.942
+     2.65,
+     4.17,
+     8.353,
+     10.299
     ],
-    "tiefe": -0.38,
-    "tiefe_innen": -0.18,
-    "tiefe_ring": 0.2,
-    "ncc_innen": 0.175,
-    "ncc_ring": 0.414,
-    "fotos": 21,
+    "tiefe": -0.14,
+    "tiefe_innen": -0.2,
+    "tiefe_ring": -0.06,
+    "ncc_innen": 0.799,
+    "ncc_ring": 0.812,
+    "fotos": 23,
     "flach": true,
-    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 21 Einzelfoto-Orthos (innen -0.18 minus Ring +0.20); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
-   },
-   {
-    "klasse": "fenster",
-    "zone": [
-     -2.312,
-     -1.684,
-     23.121,
-     24.813
-    ],
-    "tiefe": -0.2,
-    "tiefe_innen": 0.7,
-    "tiefe_ring": 0.9,
-    "ncc_innen": 0.587,
-    "ncc_ring": 0.695,
-    "fotos": 21,
-    "flach": true,
-    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 21 Einzelfoto-Orthos (innen +0.70 minus Ring +0.90); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
-   },
-   {
-    "klasse": "fenster",
-    "zone": [
-     1.188,
-     3.158,
-     22.969,
-     25.444
-    ],
-    "tiefe": 0.14,
-    "tiefe_innen": 0.5,
-    "tiefe_ring": 0.36,
-    "ncc_innen": 0.648,
-    "ncc_ring": 0.406,
-    "fotos": 16,
-    "flach": false,
-    "umriss": [
-     [
-      1.994,
-      24.815
-     ],
-     [
-      1.894,
-      24.705
-     ],
-     [
-      1.824,
-      24.515
-     ],
-     [
-      1.824,
-      23.125
-     ],
-     [
-      1.774,
-      23.085
-     ],
-     [
-      1.184,
-      23.085
-     ],
-     [
-      1.184,
-      22.995
-     ],
-     [
-      3.154,
-      23.015
-     ],
-     [
-      3.154,
-      23.105
-     ],
-     [
-      2.984,
-      23.115
-     ],
-     [
-      2.984,
-      23.365
-     ],
-     [
-      3.154,
-      23.605
-     ],
-     [
-      3.154,
-      24.165
-     ],
-     [
-      3.124,
-      24.195
-     ],
-     [
-      3.084,
-      24.525
-     ],
-     [
-      2.954,
-      24.525
-     ],
-     [
-      2.964,
-      24.105
-     ],
-     [
-      2.914,
-      23.515
-     ],
-     [
-      2.914,
-      23.105
-     ],
-     [
-      2.384,
-      23.095
-     ],
-     [
-      2.354,
-      23.265
-     ],
-     [
-      2.374,
-      24.275
-     ],
-     [
-      2.424,
-      24.655
-     ],
-     [
-      2.364,
-      24.765
-     ],
-     [
-      2.234,
-      24.845
-     ]
-    ],
-    "stege": [
-     [
-      [
-       2.914,
-       23.335
-      ],
-      [
-       2.914,
-       23.105
-      ],
-      [
-       2.984,
-       23.115
-      ],
-      [
-       2.984,
-       23.335
-      ]
-     ],
-     [
-      [
-       3.014,
-       23.785
-      ],
-      [
-       2.934,
-       23.785
-      ],
-      [
-       2.924,
-       23.575
-      ],
-      [
-       2.984,
-       23.605
-      ],
-      [
-       3.004,
-       23.655
-      ]
-     ]
-    ],
-    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 16 Einzelfoto-Orthos (innen +0.50 minus Ring +0.36); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
+    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 23 Einzelfoto-Orthos (innen -0.20 minus Ring -0.06); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
    },
    {
     "klasse": "bogen",
     "zone": [
-     0.125,
-     2.513,
-     -0.109,
-     5.492
+     0.057,
+     2.534,
+     -0.101,
+     5.549
     ],
     "tiefe": 1.6,
     "anteil_tief": 0.63,
-    "zellen": 1602,
+    "zellen": 1707,
     "flach": false,
     "umriss": [
      [
-      0.37,
-      -0.109
+      -0.166,
+      -0.101
      ],
      [
-      0.37,
-      5.004
+      -0.166,
+      5.469
      ],
      [
-      0.41,
-      5.19
+      -0.102,
+      5.782
      ],
      [
-      0.449,
-      5.275
+      -0.038,
+      5.921
      ],
      [
-      0.488,
-      5.337
+      0.025,
+      6.021
      ],
      [
-      0.528,
-      5.386
+      0.089,
+      6.101
      ],
      [
-      0.567,
-      5.427
+      0.153,
+      6.168
      ],
      [
-      0.606,
-      5.461
+      0.217,
+      6.223
      ],
      [
-      0.646,
-      5.49
+      0.281,
+      6.27
      ],
      [
-      0.685,
-      5.515
+      0.345,
+      6.31
      ],
      [
-      0.724,
-      5.535
+      0.409,
+      6.344
      ],
      [
-      0.764,
-      5.553
+      0.473,
+      6.373
      ],
      [
-      0.803,
-      5.567
+      0.537,
+      6.396
      ],
      [
-      0.842,
-      5.579
+      0.601,
+      6.415
      ],
      [
-      0.882,
-      5.588
+      0.665,
+      6.429
      ],
      [
-      0.921,
-      5.594
+      0.728,
+      6.439
      ],
      [
-      0.96,
-      5.597
+      0.792,
+      6.445
      ],
      [
-      1.0,
-      5.599
+      0.856,
+      6.447
      ],
      [
-      1.039,
-      5.597
+      0.92,
+      6.445
      ],
      [
-      1.078,
-      5.594
+      0.984,
+      6.439
      ],
      [
-      1.118,
-      5.588
+      1.048,
+      6.429
      ],
      [
-      1.157,
-      5.579
+      1.112,
+      6.415
      ],
      [
-      1.196,
-      5.567
+      1.176,
+      6.396
      ],
      [
-      1.236,
-      5.553
+      1.24,
+      6.373
      ],
      [
-      1.275,
-      5.535
+      1.304,
+      6.344
      ],
      [
-      1.314,
-      5.515
+      1.368,
+      6.31
      ],
      [
-      1.354,
-      5.49
+      1.431,
+      6.27
      ],
      [
-      1.393,
-      5.461
+      1.495,
+      6.223
      ],
      [
-      1.433,
-      5.427
+      1.559,
+      6.168
+     ],
+     [
+      1.623,
+      6.101
+     ],
+     [
+      1.687,
+      6.021
+     ],
+     [
+      1.751,
+      5.921
+     ],
+     [
+      1.815,
+      5.782
+     ],
+     [
+      1.879,
+      5.469
+     ],
+     [
+      1.879,
+      -0.101
+     ]
+    ],
+    "stege": [],
+    "bogen": {
+     "flanke_links": -0.166,
+     "flanke_rechts": 1.879,
+     "kreis_mitte": [
+      0.856,
+      5.424
+     ],
+     "radius": 1.024,
+     "scheitel": 6.447,
+     "kaempfer": [
+      5.469,
+      5.469
+     ],
+     "bogenpunkte": 780,
+     "auf_kreis": 0.14
+    },
+    "quelle": "Zone OWLv2 (tuer); offen/Tiefe aus Ebenen-Sweep-Karte tiefe_f00.npz (Median 1.60 m hinter der Wand, 63 % der Zellen > 1.0 m); Umriss aus Bildkanten (Pfeilerflanken + Kreis-RANSAC durch 780 Bogenkantenpunkte, 14 % auf dem Kreis)"
+   },
+   {
+    "klasse": "bogen",
+    "zone": [
+     -2.481,
+     2.218,
+     -0.029,
+     6.758
+    ],
+    "tiefe": 1.2,
+    "anteil_tief": 0.55,
+    "zellen": 2436,
+    "flach": false,
+    "umriss": [
+     [
+      -1.282,
+      -0.029
+     ],
+     [
+      -1.282,
+      5.225
+     ],
+     [
+      -1.195,
+      5.658
+     ],
+     [
+      -1.109,
+      5.846
+     ],
+     [
+      -1.022,
+      5.983
+     ],
+     [
+      -0.935,
+      6.092
+     ],
+     [
+      -0.848,
+      6.182
+     ],
+     [
+      -0.761,
+      6.257
+     ],
+     [
+      -0.675,
+      6.321
+     ],
+     [
+      -0.588,
+      6.376
+     ],
+     [
+      -0.501,
+      6.422
+     ],
+     [
+      -0.414,
+      6.461
+     ],
+     [
+      -0.327,
+      6.492
+     ],
+     [
+      -0.241,
+      6.518
+     ],
+     [
+      -0.154,
+      6.537
+     ],
+     [
+      -0.067,
+      6.551
+     ],
+     [
+      0.02,
+      6.559
+     ],
+     [
+      0.107,
+      6.562
+     ],
+     [
+      0.194,
+      6.559
+     ],
+     [
+      0.28,
+      6.551
+     ],
+     [
+      0.367,
+      6.537
+     ],
+     [
+      0.454,
+      6.518
+     ],
+     [
+      0.541,
+      6.492
+     ],
+     [
+      0.628,
+      6.461
+     ],
+     [
+      0.714,
+      6.422
+     ],
+     [
+      0.801,
+      6.376
+     ],
+     [
+      0.888,
+      6.321
+     ],
+     [
+      0.975,
+      6.257
+     ],
+     [
+      1.062,
+      6.182
+     ],
+     [
+      1.148,
+      6.092
+     ],
+     [
+      1.235,
+      5.983
+     ],
+     [
+      1.322,
+      5.846
+     ],
+     [
+      1.409,
+      5.658
+     ],
+     [
+      1.496,
+      5.225
+     ],
+     [
+      1.496,
+      -0.029
+     ]
+    ],
+    "stege": [],
+    "bogen": {
+     "flanke_links": -1.282,
+     "flanke_rechts": 1.496,
+     "kreis_mitte": [
+      0.107,
+      5.172
+     ],
+     "radius": 1.39,
+     "scheitel": 6.562,
+     "kaempfer": [
+      5.225,
+      5.225
+     ],
+     "bogenpunkte": 669,
+     "auf_kreis": 0.15
+    },
+    "quelle": "Zone OWLv2 (bogen); offen/Tiefe aus Ebenen-Sweep-Karte tiefe_f00.npz (Median 1.20 m hinter der Wand, 55 % der Zellen > 1.0 m); Umriss aus Bildkanten (Pfeilerflanken + Kreis-RANSAC durch 669 Bogenkantenpunkte, 15 % auf dem Kreis)"
+   },
+   {
+    "klasse": "bogen",
+    "zone": [
+     1.186,
+     3.047,
+     23.115,
+     25.571
+    ],
+    "tiefe": 3.1,
+    "anteil_tief": 0.86,
+    "zellen": 758,
+    "flach": false,
+    "umriss": [
+     [
+      1.241,
+      23.115
+     ],
+     [
+      1.241,
+      24.727
+     ],
+     [
+      1.299,
+      25.008
+     ],
+     [
+      1.357,
+      25.133
+     ],
+     [
+      1.414,
+      25.224
      ],
      [
       1.472,
-      5.386
+      25.296
      ],
      [
-      1.511,
-      5.337
+      1.53,
+      25.356
      ],
      [
-      1.551,
-      5.275
+      1.588,
+      25.406
      ],
      [
-      1.59,
-      5.19
+      1.645,
+      25.449
      ],
      [
-      1.629,
-      5.004
+      1.703,
+      25.485
      ],
      [
-      1.629,
-      -0.109
+      1.761,
+      25.515
+     ],
+     [
+      1.818,
+      25.541
+     ],
+     [
+      1.876,
+      25.562
+     ],
+     [
+      1.934,
+      25.579
+     ],
+     [
+      1.992,
+      25.592
+     ],
+     [
+      2.049,
+      25.601
+     ],
+     [
+      2.107,
+      25.606
+     ],
+     [
+      2.165,
+      25.608
+     ],
+     [
+      2.223,
+      25.606
+     ],
+     [
+      2.28,
+      25.601
+     ],
+     [
+      2.338,
+      25.592
+     ],
+     [
+      2.396,
+      25.579
+     ],
+     [
+      2.453,
+      25.562
+     ],
+     [
+      2.511,
+      25.541
+     ],
+     [
+      2.569,
+      25.515
+     ],
+     [
+      2.627,
+      25.485
+     ],
+     [
+      2.684,
+      25.449
+     ],
+     [
+      2.742,
+      25.406
+     ],
+     [
+      2.8,
+      25.356
+     ],
+     [
+      2.857,
+      25.296
+     ],
+     [
+      2.915,
+      25.224
+     ],
+     [
+      2.973,
+      25.133
+     ],
+     [
+      3.031,
+      25.008
+     ],
+     [
+      3.088,
+      24.727
+     ],
+     [
+      3.088,
+      23.115
      ]
     ],
     "stege": [],
     "bogen": {
-     "flanke_links": 0.37,
-     "flanke_rechts": 1.629,
+     "flanke_links": 1.241,
+     "flanke_rechts": 3.088,
      "kreis_mitte": [
-      1.0,
-      4.968
+      2.165,
+      24.684
      ],
-     "radius": 0.63,
-     "scheitel": 5.599,
+     "radius": 0.925,
+     "scheitel": 25.608,
      "kaempfer": [
-      5.004,
-      5.004
+      24.727,
+      24.727
      ],
-     "bogenpunkte": 756,
-     "auf_kreis": 0.16
+     "bogenpunkte": 624,
+     "auf_kreis": 0.22
     },
-    "quelle": "Zone OWLv2 (tuer); offen/Tiefe aus Ebenen-Sweep-Karte tiefe_f00.npz (Median 1.60 m hinter der Wand, 63 % der Zellen > 1.0 m); Umriss aus Bildkanten (Pfeilerflanken + Kreis-RANSAC durch 756 Bogenkantenpunkte, 16 % auf dem Kreis)"
+    "quelle": "Zone OWLv2 (bogen); offen/Tiefe aus Ebenen-Sweep-Karte tiefe_f00.npz (Median 3.10 m hinter der Wand, 86 % der Zellen > 1.0 m); Umriss aus Bildkanten (Pfeilerflanken + Kreis-RANSAC durch 624 Bogenkantenpunkte, 22 % auf dem Kreis)"
    },
    {
     "klasse": "bogen",
     "zone": [
-     -2.541,
-     2.225,
-     -0.086,
-     25.53
+     -3.079,
+     -0.861,
+     23.115,
+     25.571
     ],
-    "tiefe": -0.1,
-    "flach": true,
-    "hinweis": "Bogen nicht offen (Tiefenkarte) oder keine Karte - Blendbogen/Nische, nicht gebaut"
-   },
-   {
-    "klasse": "bogen",
-    "zone": [
-     1.176,
-     3.034,
-     23.048,
-     25.53
-    ],
-    "tiefe": 3.0,
-    "anteil_tief": 0.86,
-    "zellen": 745,
+    "tiefe": 1.8,
+    "anteil_tief": 0.62,
+    "zellen": 899,
     "flach": false,
     "umriss": [
      [
-      1.852,
-      23.048
+      -3.045,
+      23.115
      ],
      [
-      1.852,
-      24.507
+      -3.045,
+      24.78
      ],
      [
-      1.882,
-      24.647
+      -2.981,
+      25.093
      ],
      [
-      1.912,
-      24.711
+      -2.917,
+      25.231
      ],
      [
-      1.942,
-      24.759
+      -2.853,
+      25.332
      ],
      [
-      1.972,
-      24.796
+      -2.79,
+      25.411
      ],
      [
-      2.002,
-      24.827
+      -2.726,
+      25.477
      ],
      [
-      2.032,
-      24.853
+      -2.662,
+      25.533
      ],
      [
-      2.062,
-      24.875
+      -2.598,
+      25.58
      ],
      [
-      2.093,
-      24.894
+      -2.535,
+      25.62
      ],
      [
-      2.123,
-      24.91
+      -2.471,
+      25.654
      ],
      [
-      2.153,
-      24.923
+      -2.407,
+      25.682
      ],
      [
-      2.183,
-      24.934
+      -2.343,
+      25.705
      ],
      [
-      2.213,
-      24.943
+      -2.28,
+      25.724
      ],
      [
-      2.243,
-      24.95
+      -2.216,
+      25.738
      ],
      [
-      2.273,
-      24.955
+      -2.152,
+      25.748
      ],
      [
-      2.303,
-      24.958
+      -2.088,
+      25.754
      ],
      [
-      2.333,
-      24.959
+      -2.024,
+      25.756
      ],
      [
-      2.363,
-      24.958
+      -1.961,
+      25.754
      ],
      [
-      2.393,
-      24.955
+      -1.897,
+      25.748
      ],
      [
-      2.423,
-      24.95
+      -1.833,
+      25.738
      ],
      [
-      2.454,
-      24.943
+      -1.769,
+      25.724
      ],
      [
-      2.484,
-      24.934
+      -1.706,
+      25.705
      ],
      [
-      2.514,
-      24.923
+      -1.642,
+      25.682
      ],
      [
-      2.544,
-      24.91
+      -1.578,
+      25.654
      ],
      [
-      2.574,
-      24.894
+      -1.514,
+      25.62
      ],
      [
-      2.604,
-      24.875
+      -1.45,
+      25.58
      ],
      [
-      2.634,
-      24.853
+      -1.387,
+      25.533
      ],
      [
-      2.664,
-      24.827
+      -1.323,
+      25.477
      ],
      [
-      2.694,
-      24.796
+      -1.259,
+      25.411
      ],
      [
-      2.724,
-      24.759
+      -1.195,
+      25.332
      ],
      [
-      2.754,
-      24.711
+      -1.132,
+      25.231
      ],
      [
-      2.784,
-      24.647
+      -1.068,
+      25.093
      ],
      [
-      2.815,
-      24.507
+      -1.004,
+      24.78
      ],
      [
-      2.815,
-      23.048
+      -1.004,
+      23.115
      ]
     ],
     "stege": [],
     "bogen": {
-     "flanke_links": 1.852,
-     "flanke_rechts": 2.815,
+     "flanke_links": -3.045,
+     "flanke_rechts": -1.004,
      "kreis_mitte": [
-      2.333,
-      24.476
+      -2.024,
+      24.735
      ],
-     "radius": 0.482,
-     "scheitel": 24.959,
+     "radius": 1.021,
+     "scheitel": 25.756,
      "kaempfer": [
-      24.507,
-      24.507
+      24.78,
+      24.78
      ],
-     "bogenpunkte": 624,
-     "auf_kreis": 0.16
+     "bogenpunkte": 714,
+     "auf_kreis": 0.17
     },
-    "quelle": "Zone OWLv2 (bogen); offen/Tiefe aus Ebenen-Sweep-Karte tiefe_f00.npz (Median 3.00 m hinter der Wand, 86 % der Zellen > 1.0 m); Umriss aus Bildkanten (Pfeilerflanken + Kreis-RANSAC durch 624 Bogenkantenpunkte, 16 % auf dem Kreis)"
+    "quelle": "Zone OWLv2 (bogen); offen/Tiefe aus Ebenen-Sweep-Karte tiefe_f00.npz (Median 1.80 m hinter der Wand, 62 % der Zellen > 1.0 m); Umriss aus Bildkanten (Pfeilerflanken + Kreis-RANSAC durch 714 Bogenkantenpunkte, 17 % auf dem Kreis)"
    }
   ]
  },
@@ -633,7 +789,19 @@
    -0.9995949044227164
   ],
   "innen": false,
-  "oeffnungen": []
+  "oeffnungen": [
+   {
+    "klasse": "fenster",
+    "zone": [
+     -4.147,
+     -3.37,
+     27.471,
+     28.287
+    ],
+    "tiefe": null,
+    "hinweis": "Tiefe nicht messbar (zu wenige/zu aehnliche Fotos)"
+   }
+  ]
  },
  "f03": {
   "o": [
@@ -653,10 +821,10 @@
    {
     "klasse": "fenster",
     "zone": [
-     -0.551,
-     2.345,
-     21.816,
-     25.015
+     -0.543,
+     2.278,
+     21.826,
+     24.968
     ],
     "tiefe": null,
     "hinweis": "Tiefe nicht messbar (zu wenige/zu aehnliche Fotos)"
@@ -664,58 +832,42 @@
    {
     "klasse": "fenster",
     "zone": [
-     -0.034,
-     1.436,
-     17.161,
-     18.9
+     -0.014,
+     1.409,
+     17.15,
+     18.847
     ],
-    "tiefe": -0.46,
+    "tiefe": -0.7,
     "tiefe_innen": -0.2,
-    "tiefe_ring": 0.26,
-    "ncc_innen": 0.849,
-    "ncc_ring": 0.79,
+    "tiefe_ring": 0.5,
+    "ncc_innen": 0.847,
+    "ncc_ring": 0.777,
     "fotos": 7,
     "flach": true,
-    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 7 Einzelfoto-Orthos (innen -0.20 minus Ring +0.26); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
+    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 7 Einzelfoto-Orthos (innen -0.20 minus Ring +0.50); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
    },
    {
     "klasse": "fenster",
     "zone": [
-     0.08,
-     1.368,
-     10.307,
-     11.824
+     0.258,
+     1.311,
+     22.419,
+     24.347
     ],
-    "tiefe": 0.0,
-    "tiefe_innen": -0.02,
-    "tiefe_ring": -0.02,
-    "ncc_innen": 0.78,
-    "ncc_ring": 0.61,
-    "fotos": 21,
+    "tiefe": null,
+    "hinweis": "Tiefe nicht messbar (zu wenige/zu aehnliche Fotos)"
+   },
+   {
+    "klasse": "bogen",
+    "zone": [
+     -4.793,
+     -1.111,
+     1.156,
+     17.251
+    ],
+    "tiefe": -6.1,
     "flach": true,
-    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 21 Einzelfoto-Orthos (innen -0.02 minus Ring -0.02); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
-   },
-   {
-    "klasse": "fenster",
-    "zone": [
-     0.304,
-     1.399,
-     22.708,
-     24.648
-    ],
-    "tiefe": null,
-    "hinweis": "Tiefe nicht messbar (zu wenige/zu aehnliche Fotos)"
-   },
-   {
-    "klasse": "tuer",
-    "zone": [
-     -5.077,
-     -0.915,
-     13.047,
-     17.717
-    ],
-    "tiefe": null,
-    "hinweis": "Tiefe nicht messbar (zu wenige/zu aehnliche Fotos)"
+    "hinweis": "Bogen nicht offen (Tiefenkarte) oder keine Karte - Blendbogen/Nische, nicht gebaut"
    }
   ]
  },
@@ -737,19 +889,19 @@
    {
     "klasse": "tuer",
     "zone": [
-     -0.509,
-     1.224,
+     -0.727,
+     0.778,
      0.003,
-     12.549
+     2.296
     ],
-    "tiefe": -0.12,
+    "tiefe": 0.0,
     "tiefe_innen": -0.2,
-    "tiefe_ring": -0.08,
-    "ncc_innen": 0.612,
-    "ncc_ring": 0.67,
-    "fotos": 11,
+    "tiefe_ring": -0.2,
+    "ncc_innen": 0.36,
+    "ncc_ring": 0.5,
+    "fotos": 9,
     "flach": true,
-    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 11 Einzelfoto-Orthos (innen -0.20 minus Ring -0.08); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
+    "quelle": "Zone OWLv2 (fassade_parsing); Tiefe Parallaxen-Sweep ueber 9 Einzelfoto-Orthos (innen -0.20 minus Ring -0.20); Umriss Lab-Abstand zur Wandfarbe (Otsu) im feinen Wandbild"
    }
   ]
  },
@@ -783,7 +935,20 @@
    0.9836086601541539
   ],
   "innen": false,
-  "oeffnungen": []
+  "oeffnungen": [
+   {
+    "klasse": "bogen",
+    "zone": [
+     -0.471,
+     0.469,
+     11.684,
+     12.782
+    ],
+    "tiefe": null,
+    "flach": true,
+    "hinweis": "Bogen nicht offen (Tiefenkarte) oder keine Karte - Blendbogen/Nische, nicht gebaut"
+   }
+  ]
  },
  "f07": {
   "o": [

@@ -1,5 +1,5 @@
 {
- "zeit": "2026-11-21 15:15",
+ "zeit": "2026-11-22 07:07",
  "objekt": "modelle/schwabentor-1120/objekt.json",
  "kriterium": {
   "min_tiefe": 1.0,
@@ -26,22 +26,22 @@
     {
      "klasse": "bogen",
      "zone": [
-      -2.54,
-      2.51,
-      -0.11,
-      25.53
+      -2.48,
+      2.53,
+      -0.1,
+      6.76
      ],
      "gebaeudetiefe": 11.68,
-     "anteil_spitze": 0.016,
-     "sichere_zellen": 7217,
+     "anteil_spitze": 0.272,
+     "sichere_zellen": 1270,
      "durchblick": false
     }
    ],
-   "befund": "keine Innenwand (Spitze 1.35 m, Signifikanz 18.0, 0.0 m2, Zonen dabei 0)",
-   "spitze_rel": -1.35,
-   "signifikanz": 18.0,
-   "zellen_tief": 220,
-   "flaeche_spitze_m2": 0.0
+   "befund": "keine Innenwand (Spitze 1.25 m, Signifikanz 61.0, 1.2 m2, Zonen dabei 1)",
+   "spitze_rel": -1.25,
+   "signifikanz": 61.0,
+   "zellen_tief": 416,
+   "flaeche_spitze_m2": 1.24
   },
   "f01": {
    "geprueft": false,
@@ -53,7 +53,7 @@
   },
   "f03": {
    "geprueft": true,
-   "fotos": 9,
+   "fotos": 10,
    "wand_versatz": 0.05999999999995076,
    "sweep": [
     -13.64,
@@ -63,15 +63,15 @@
     {
      "klasse": "bogen",
      "zone": [
-      -5.08,
-      -1.09,
-      0.88,
-      17.24
+      -4.79,
+      -1.11,
+      1.16,
+      17.25
      ],
      "gebaeudetiefe": 12.14
     }
    ],
-   "befund": "keine Innenwand (92 sichere tiefe Kernzellen < 150)"
+   "befund": "keine Innenwand (90 sichere tiefe Kernzellen < 150)"
   },
   "f04": {
    "geprueft": true,
@@ -85,15 +85,15 @@
     {
      "klasse": "bogen",
      "zone": [
-      -0.51,
-      1.22,
-      0.01,
-      12.55
+      -0.73,
+      0.78,
+      0.0,
+      2.3
      ],
      "gebaeudetiefe": 2.95
     }
    ],
-   "befund": "keine Innenwand (0 sichere tiefe Kernzellen < 150)"
+   "befund": "keine Innenwand (11 sichere tiefe Kernzellen < 150)"
   },
   "f05": {
    "geprueft": false,

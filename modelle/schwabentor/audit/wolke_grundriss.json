@@ -1,16 +1,71 @@
 {
  "werkzeug": "wolke_grundriss_pruefen.py",
- "wolke": "modelle/schwabentor/sfm/punkte_modell_schwabentor_variante_j.npy",
+ "wolke": "modelle/schwabentor/sfm/punkte_modell_glob_v2t.npy",
  "lod2_gebaeude": 36,
- "wandpunkte": 1721402,
+ "wandpunkte": 1934392,
  "strasse": {
-  "anteil": 0.0008,
+  "anteil": 0.0222,
   "haufen": [
    {
-    "punkte": 381,
+    "punkte": 27852,
     "mitte": [
-     8.3,
-     5.6
+     -12.9,
+     5.5
+    ],
+    "ausdehnung_m": [
+     12,
+     14
+    ]
+   },
+   {
+    "punkte": 8467,
+    "mitte": [
+     9.3,
+     21.0
+    ],
+    "ausdehnung_m": [
+     10,
+     18
+    ]
+   },
+   {
+    "punkte": 1490,
+    "mitte": [
+     41.5,
+     14.0
+    ],
+    "ausdehnung_m": [
+     1,
+     2
+    ]
+   },
+   {
+    "punkte": 1120,
+    "mitte": [
+     -4.8,
+     -8.8
+    ],
+    "ausdehnung_m": [
+     7,
+     6
+    ]
+   },
+   {
+    "punkte": 918,
+    "mitte": [
+     32.2,
+     12.2
+    ],
+    "ausdehnung_m": [
+     2,
+     3
+    ]
+   },
+   {
+    "punkte": 627,
+    "mitte": [
+     8.1,
+     5.5
     ],
     "ausdehnung_m": [
      8,
@@ -18,10 +73,10 @@
     ]
    },
    {
-    "punkte": 331,
+    "punkte": 621,
     "mitte": [
-     17.1,
-     5.5
+     17.4,
+     5.2
     ],
     "ausdehnung_m": [
      5,
@@ -29,85 +84,149 @@
     ]
    },
    {
-    "punkte": 302,
+    "punkte": 523,
     "mitte": [
-     6.9,
-     11.6
+     27.8,
+     1.0
     ],
     "ausdehnung_m": [
      5,
-     7
-    ]
-   }
-  ],
-  "warnung": false
- },
- "eindeutigkeit": {
-  "identitaet_anteil": 0.5288,
-  "beste_nahe_identitaet": {
-   "anteil": 0.5335567593574524,
-   "spiegel": 0,
-   "drehung": 359,
-   "verschiebung": [
-    0.25,
-    0.0
-   ]
-  },
-  "beste_alternative": {
-   "anteil": 0.35258084535598755,
-   "spiegel": 1,
-   "drehung": 358,
-   "verschiebung": [
-    3.5,
-    -1.75
-   ]
-  },
-  "abstand_relativ": 0.339,
-  "warnung": false,
-  "top5": [
-   {
-    "anteil": 0.5335567593574524,
-    "spiegel": 0,
-    "drehung": 359,
-    "verschiebung": [
-     0.25,
-     0.0
+     4
     ]
    },
    {
-    "anteil": 0.5288093686103821,
+    "punkte": 294,
+    "mitte": [
+     13.7,
+     14.2
+    ],
+    "ausdehnung_m": [
+     6,
+     4
+    ]
+   },
+   {
+    "punkte": 203,
+    "mitte": [
+     44.1,
+     13.2
+    ],
+    "ausdehnung_m": [
+     5,
+     4
+    ]
+   }
+  ],
+  "warnung": true
+ },
+ "teile": {
+  "ziel": "DEBW_001000hPLcp",
+  "teile": [
+   {
+    "teil": 0,
+    "flaeche_m2": 141.4,
+    "randproben": 306,
+    "deckung": 0.837,
+    "gedreht": {
+     "f1": 0.396,
+     "drehung_grad": 92,
+     "versatz_m": [
+      -0.75,
+      -0.75
+     ],
+     "randdeckung": 0.255,
+     "auf_rand": 0.892
+    },
+    "hinweis": false,
+    "warnung": false
+   },
+   {
+    "teil": 1,
+    "flaeche_m2": 6.9,
+    "randproben": 84,
+    "deckung": 0.512,
+    "gedreht": {
+     "f1": 0.908,
+     "drehung_grad": 130,
+     "versatz_m": [
+      0.5,
+      -0.75
+     ],
+     "randdeckung": 0.929,
+     "auf_rand": 0.889
+    },
+    "hinweis": false,
+    "warnung": true
+   }
+  ],
+  "warnung": true
+ },
+ "eindeutigkeit": {
+  "identitaet_anteil": 0.4438,
+  "beste_nahe_identitaet": {
+   "anteil": 0.5242677330970764,
+   "spiegel": 0,
+   "drehung": 2,
+   "verschiebung": [
+    0.0,
+    -0.25
+   ]
+  },
+  "beste_alternative": {
+   "anteil": 0.32705312967300415,
+   "spiegel": 1,
+   "drehung": 189,
+   "verschiebung": [
+    0.0,
+    -1.75
+   ]
+  },
+  "abstand_relativ": 0.376,
+  "warnung": false,
+  "top5": [
+   {
+    "anteil": 0.5242677330970764,
     "spiegel": 0,
-    "drehung": 0,
+    "drehung": 2,
+    "verschiebung": [
+     0.0,
+     -0.25
+    ]
+   },
+   {
+    "anteil": 0.5201573967933655,
+    "spiegel": 0,
+    "drehung": 1,
     "verschiebung": [
      0.0,
      0.0
     ]
    },
    {
-    "anteil": 0.5209143161773682,
+    "anteil": 0.48956817388534546,
     "spiegel": 0,
-    "drehung": 1,
+    "drehung": 0,
     "verschiebung": [
-     -0.25,
-     0.0
+     0.0,
+     0.5
     ]
    },
    {
-    "anteil": 0.49587443470954895,
+    "anteil": 0.4840618073940277,
     "spiegel": 0,
-    "drehung": 358,
+    "drehung": 3,
     "verschiebung": [
-     0.5,
-     0.25
+     -0.25,
+     -0.5
     ]
    },
    {
-    "anteil": 0.4953017830848694,
+    "anteil": 0.4629741609096527,
     "spiegel": 0,
-    "drehung": 2,
+    "drehung": 359,
     "verschiebung": [
-     -0.25,
-     -0.25
+     0.0,
+     1.0
     ]
    }
   ]

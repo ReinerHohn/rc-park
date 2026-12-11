@@ -77,14 +77,14 @@
   "eigen__IMG_20261106_113231"
  ],
  "rueckwand": {
-  "tiefe": 0.1,
-  "quelle": "tools/rueckwand_tiefe.py: Median der Parallaxentiefe (oeffnungen_wandbild.py, Einzelfoto-Orthos, innen minus Wandring) an 3 Fenstern (f00, f03), p25..p75 0.1..0.12 m; Datei oeffnungen_aussen.json",
+  "tiefe": 0.22,
+  "quelle": "tools/rueckwand_tiefe.py: Median der Parallaxentiefe (oeffnungen_wandbild.py, Einzelfoto-Orthos, innen minus Wandring) an 5 Fenstern (f00, f03), p25..p75 0.14..0.28 m; Datei oeffnungen_aussen.json",
   "hinweis": "gemessen = Glas-/Rahmenebene hinter der Wandflaeche; ANNAHME: gleiche Tiefe fuer alle Oeffnungen des Hauses",
-  "auto": "bauplan 2026-11-29",
-  "n": 3,
+  "auto": "bauplan 2026-12-07",
+  "n": 5,
   "streuung": [
-   0.1,
-   0.12
+   0.14,
+   0.28
   ]
  },
  "zusatzfotos": [

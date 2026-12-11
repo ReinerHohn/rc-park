@@ -2,17 +2,17 @@
  {
   "z": 20.0,
   "foto": null,
-  "modell": 5.66
+  "modell": 5.6
  },
  {
   "z": 20.5,
   "foto": null,
-  "modell": null
+  "modell": 11.559999999999999
  },
  {
   "z": 21.0,
   "foto": null,
-  "modell": null
+  "modell": 9.760000000000002
  },
  {
   "z": 21.5,
@@ -22,22 +22,22 @@
  {
   "z": 22.0,
   "foto": null,
-  "modell": 5.84
+  "modell": 11.2
  },
  {
   "z": 22.5,
   "foto": null,
-  "modell": 12.0
+  "modell": null
  },
  {
   "z": 23.0,
   "foto": null,
-  "modell": null
+  "modell": 7.9
  },
  {
   "z": 23.5,
   "foto": null,
-  "modell": null
+  "modell": 6.5
  },
  {
   "z": 24.0,
@@ -67,7 +67,7 @@
  {
   "z": 26.5,
   "foto": null,
-  "modell": 11.26
+  "modell": null
  },
  {
   "z": 27.0,

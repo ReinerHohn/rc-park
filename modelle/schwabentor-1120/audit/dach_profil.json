@@ -49,27 +49,27 @@
   [
    37.94,
    -7.021,
-   7.413,
-   -7.556,
+   6.5,
+   -6.4,
    4.961,
    8299,
    []
   ],
   [
    38.44,
-   -6.98,
-   7.456,
-   -7.556,
-   5.217,
+   -5.3,
+   4.8,
+   -4.7,
+   4.7,
    1666,
    []
   ],
   [
    38.94,
-   -6.955,
-   7.797,
-   -6.33,
-   5.471,
+   -4.8,
+   4.4,
+   -4.3,
+   4.3,
    841,
    [
     "-n"
@@ -77,10 +77,10 @@
   ],
   [
    39.44,
-   -6.922,
-   7.797,
-   -5.912,
-   5.471,
+   -4.5,
+   4.0,
+   -4.0,
+   4.0,
    675,
    [
     "-n"
@@ -88,10 +88,10 @@
   ],
   [
    39.94,
-   -4.771,
-   4.991,
-   -5.639,
-   5.198,
+   -4.2,
+   3.6,
+   -3.7,
+   3.6,
    701,
    [
     "-n"
@@ -99,10 +99,10 @@
   ],
   [
    40.44,
-   -4.67,
-   4.456,
-   -5.224,
-   4.784,
+   -3.8,
+   3.3,
+   -3.4,
+   3.3,
    939,
    [
     "-n"
@@ -110,10 +110,10 @@
   ],
   [
    40.94,
-   -4.195,
-   4.154,
-   -4.207,
-   3.766,
+   -3.5,
+   3.0,
+   -3.1,
+   3.0,
    1306,
    [
     "-n"
@@ -121,10 +121,10 @@
   ],
   [
    41.44,
-   -3.998,
-   3.965,
-   -3.888,
-   3.447,
+   -3.2,
+   2.7,
+   -2.8,
+   2.7,
    1311,
    [
     "-n"
@@ -132,10 +132,10 @@
   ],
   [
    41.94,
-   -3.603,
-   3.882,
-   -3.575,
-   3.135,
+   -2.9,
+   2.5,
+   -2.8,
+   2.4,
    1301,
    [
     "-n"
@@ -143,10 +143,10 @@
   ],
   [
    42.44,
-   -3.396,
-   3.467,
-   -3.276,
-   2.835,
+   -2.8,
+   2.5,
+   -2.8,
+   2.2,
    1157,
    [
     "-n"
@@ -155,9 +155,9 @@
   [
    42.94,
    -2.998,
-   2.971,
+   2.5,
    -2.97,
-   2.53,
+   2.0,
    1094,
    [
     "-n"
@@ -168,7 +168,7 @@
    -2.759,
    2.639,
    -2.63,
-   2.19,
+   1.8,
    779,
    [
     "-n"
@@ -298,5 +298,3776 @@
     "-n"
    ]
   ]
- ]
+ ],
+ "spitze_foto": {
+  "fotos": 17,
+  "sektoren": [
+   0,
+   6,
+   7
+  ],
+  "spitze_z": 53.44,
+  "spitze_streuung": 0.3,
+  "hals_z": 47.59,
+  "hals_halb": 0.819,
+  "krempe_z": 48.79,
+  "krempe_roh_z": 48.69,
+  "krempe_halb": 1.37,
+  "profil": [
+   [
+    44.59,
+    2.499,
+    8,
+    0.112,
+    "rund",
+    0.0,
+    2.499
+   ],
+   [
+    44.69,
+    2.451,
+    9,
+    0.111,
+    "rund",
+    0.0,
+    2.451
+   ],
+   [
+    44.79,
+    2.365,
+    9,
+    0.12,
+    "rund",
+    0.0,
+    2.365
+   ],
+   [
+    44.89,
+    2.297,
+    9,
+    0.091,
+    "rund",
+    0.0,
+    2.297
+   ],
+   [
+    44.99,
+    2.209,
+    9,
+    0.092,
+    "rund",
+    0.0,
+    2.209
+   ],
+   [
+    45.09,
+    2.108,
+    9,
+    0.087,
+    "rund",
+    0.0,
+    2.108
+   ],
+   [
+    45.19,
+    1.995,
+    9,
+    0.076,
+    "rund",
+    0.0,
+    1.995
+   ],
+   [
+    45.29,
+    1.941,
+    10,
+    0.124,
+    "rund",
+    0.0,
+    1.941
+   ],
+   [
+    45.39,
+    1.857,
+    11,
+    0.133,
+    "rund",
+    0.0,
+    1.857
+   ],
+   [
+    45.49,
+    1.765,
+    11,
+    0.159,
+    "rund",
+    0.0,
+    1.765
+   ],
+   [
+    45.59,
+    1.724,
+    11,
+    0.197,
+    "rund",
+    0.0,
+    1.724
+   ],
+   [
+    45.69,
+    1.634,
+    11,
+    0.185,
+    "rund",
+    0.0,
+    1.634
+   ],
+   [
+    45.79,
+    1.519,
+    11,
+    0.148,
+    "rund",
+    0.0,
+    1.519
+   ],
+   [
+    45.89,
+    1.421,
+    11,
+    0.089,
+    "rund",
+    0.0,
+    1.421
+   ],
+   [
+    45.99,
+    1.354,
+    12,
+    0.147,
+    "rund",
+    0.0,
+    1.354
+   ],
+   [
+    46.09,
+    1.272,
+    12,
+    0.125,
+    "rund",
+    0.0,
+    1.272
+   ],
+   [
+    46.19,
+    1.206,
+    13,
+    0.197,
+    "rund",
+    0.0,
+    1.206
+   ],
+   [
+    46.29,
+    1.13,
+    13,
+    0.15,
+    "rund",
+    0.0,
+    1.13
+   ],
+   [
+    46.39,
+    1.018,
+    13,
+    0.156,
+    "rund",
+    0.0,
+    1.018
+   ],
+   [
+    46.49,
+    0.936,
+    13,
+    0.093,
+    "rund",
+    0.0,
+    0.936
+   ],
+   [
+    46.59,
+    0.885,
+    13,
+    0.062,
+    "rund",
+    0.0,
+    0.885
+   ],
+   [
+    46.69,
+    0.841,
+    13,
+    0.023,
+    "rund",
+    0.0,
+    0.841
+   ],
+   [
+    46.79,
+    0.823,
+    13,
+    0.013,
+    "rund",
+    0.0,
+    0.823
+   ],
+   [
+    46.89,
+    0.82,
+    13,
+    0.016,
+    "rund",
+    0.0,
+    0.82
+   ],
+   [
+    46.99,
+    0.82,
+    13,
+    0.008,
+    "rund",
+    0.0,
+    0.82
+   ],
+   [
+    47.09,
+    0.82,
+    13,
+    0.008,
+    "rund",
+    0.0,
+    0.82
+   ],
+   [
+    47.19,
+    0.82,
+    13,
+    0.008,
+    "rund",
+    0.0,
+    0.82
+   ],
+   [
+    47.29,
+    0.82,
+    13,
+    0.012,
+    "rund",
+    0.0,
+    0.82
+   ],
+   [
+    47.39,
+    0.82,
+    14,
+    0.01,
+    "rund",
+    0.0,
+    0.82
+   ],
+   [
+    47.49,
+    0.82,
+    14,
+    0.009,
+    "rund",
+    0.0,
+    0.82
+   ],
+   [
+    47.59,
+    0.819,
+    14,
+    0.01,
+    "rund",
+    0.0,
+    0.819
+   ],
+   [
+    47.69,
+    0.819,
+    14,
+    0.016,
+    "rund",
+    0.0,
+    0.819
+   ],
+   [
+    47.79,
+    0.82,
+    14,
+    0.009,
+    "rund",
+    0.0,
+    0.82
+   ],
+   [
+    47.89,
+    0.827,
+    14,
+    0.014,
+    "rund",
+    0.0,
+    0.827
+   ],
+   [
+    47.99,
+    0.834,
+    14,
+    0.031,
+    "rund",
+    0.0,
+    0.834
+   ],
+   [
+    48.09,
+    0.857,
+    14,
+    0.038,
+    "rund",
+    0.0,
+    0.857
+   ],
+   [
+    48.19,
+    0.873,
+    14,
+    0.053,
+    "rund",
+    0.0,
+    0.873
+   ],
+   [
+    48.29,
+    0.874,
+    14,
+    0.046,
+    "rund",
+    0.0,
+    0.874
+   ],
+   [
+    48.39,
+    0.899,
+    14,
+    0.075,
+    "rund",
+    0.0,
+    0.899
+   ],
+   [
+    48.49,
+    0.935,
+    14,
+    0.123,
+    "rund",
+    0.0,
+    0.935
+   ],
+   [
+    48.59,
+    0.943,
+    14,
+    0.104,
+    "rund",
+    0.0,
+    0.943
+   ],
+   [
+    48.69,
+    1.162,
+    14,
+    0.11,
+    "rund",
+    0.0,
+    1.162
+   ],
+   [
+    48.79,
+    1.301,
+    14,
+    0.043,
+    "rund",
+    0.0,
+    1.301
+   ],
+   [
+    48.89,
+    1.339,
+    14,
+    0.072,
+    "rund",
+    0.0,
+    1.339
+   ],
+   [
+    48.99,
+    1.339,
+    14,
+    0.059,
+    "rund",
+    0.0,
+    1.339
+   ],
+   [
+    49.09,
+    1.303,
+    14,
+    0.067,
+    "rund",
+    0.0,
+    1.303
+   ],
+   [
+    49.19,
+    1.215,
+    14,
+    0.11,
+    "rund",
+    0.0,
+    1.215
+   ],
+   [
+    49.29,
+    1.196,
+    14,
+    0.116,
+    "rund",
+    0.0,
+    1.196
+   ],
+   [
+    49.39,
+    1.196,
+    14,
+    0.101,
+    "rund",
+    0.0,
+    1.196
+   ],
+   [
+    49.49,
+    1.246,
+    14,
+    0.053,
+    "rund",
+    0.0,
+    1.246
+   ],
+   [
+    49.59,
+    1.297,
+    14,
+    0.02,
+    "rund",
+    0.0,
+    1.297
+   ],
+   [
+    49.69,
+    1.307,
+    14,
+    0.022,
+    "rund",
+    0.0,
+    1.307
+   ],
+   [
+    49.79,
+    1.323,
+    14,
+    0.026,
+    "rund",
+    0.0,
+    1.323
+   ],
+   [
+    49.89,
+    1.36,
+    14,
+    0.051,
+    "rund",
+    0.0,
+    1.36
+   ],
+   [
+    49.99,
+    1.37,
+    14,
+    0.038,
+    "rund",
+    0.0,
+    1.37
+   ],
+   [
+    50.09,
+    1.364,
+    14,
+    0.043,
+    "rund",
+    0.0,
+    1.364
+   ],
+   [
+    50.19,
+    1.364,
+    14,
+    0.054,
+    "rund",
+    0.0,
+    1.364
+   ],
+   [
+    50.29,
+    1.334,
+    14,
+    0.041,
+    "rund",
+    0.0,
+    1.334
+   ],
+   [
+    50.39,
+    1.306,
+    14,
+    0.05,
+    "rund",
+    0.0,
+    1.306
+   ],
+   [
+    50.49,
+    1.295,
+    14,
+    0.055,
+    "rund",
+    0.0,
+    1.295
+   ],
+   [
+    50.59,
+    1.261,
+    14,
+    0.071,
+    "rund",
+    0.0,
+    1.261
+   ],
+   [
+    50.69,
+    1.234,
+    14,
+    0.069,
+    "rund",
+    0.0,
+    1.234
+   ],
+   [
+    50.79,
+    1.209,
+    16,
+    0.101,
+    "rund",
+    0.0,
+    1.209
+   ],
+   [
+    50.89,
+    1.143,
+    16,
+    0.113,
+    "rund",
+    0.0,
+    1.143
+   ],
+   [
+    50.99,
+    1.079,
+    16,
+    0.088,
+    "rund",
+    0.0,
+    1.079
+   ],
+   [
+    51.09,
+    1.008,
+    16,
+    0.095,
+    "rund",
+    0.0,
+    1.008
+   ],
+   [
+    51.19,
+    0.938,
+    16,
+    0.16,
+    "rund",
+    0.0,
+    0.938
+   ],
+   [
+    51.29,
+    0.851,
+    16,
+    0.167,
+    "rund",
+    0.0,
+    0.851
+   ],
+   [
+    51.39,
+    0.738,
+    16,
+    0.305,
+    "rund",
+    0.0,
+    0.738
+   ],
+   [
+    51.49,
+    0.622,
+    14,
+    0.317,
+    "rund",
+    0.0,
+    0.622
+   ],
+   [
+    51.59,
+    0.453,
+    15,
+    0.28,
+    "rund",
+    0.0,
+    0.453
+   ],
+   [
+    51.69,
+    0.397,
+    16,
+    0.169,
+    "rund",
+    0.0,
+    0.397
+   ],
+   [
+    51.79,
+    0.392,
+    16,
+    0.22,
+    "rund",
+    0.0,
+    0.392
+   ],
+   [
+    51.89,
+    0.31,
+    16,
+    0.151,
+    "rund",
+    0.0,
+    0.31
+   ],
+   [
+    51.99,
+    0.266,
+    16,
+    0.092,
+    "rund",
+    0.0,
+    0.266
+   ],
+   [
+    52.09,
+    0.222,
+    16,
+    0.056,
+    "rund",
+    0.0,
+    0.222
+   ],
+   [
+    52.19,
+    0.222,
+    16,
+    0.067,
+    "rund",
+    0.0,
+    0.222
+   ],
+   [
+    52.29,
+    0.226,
+    16,
+    0.086,
+    "rund",
+    0.0,
+    0.226
+   ],
+   [
+    52.39,
+    0.226,
+    15,
+    0.107,
+    "rund",
+    0.0,
+    0.226
+   ],
+   [
+    52.49,
+    0.239,
+    13,
+    0.066,
+    "rund",
+    0.0,
+    0.239
+   ],
+   [
+    52.59,
+    0.241,
+    13,
+    0.024,
+    "rund",
+    0.0,
+    0.241
+   ],
+   [
+    52.69,
+    0.297,
+    13,
+    0.029,
+    "rund",
+    0.0,
+    0.297
+   ],
+   [
+    52.79,
+    0.297,
+    14,
+    0.022,
+    "rund",
+    0.0,
+    0.297
+   ],
+   [
+    52.89,
+    0.258,
+    14,
+    0.046,
+    "rund",
+    0.0,
+    0.258
+   ],
+   [
+    52.99,
+    0.218,
+    14,
+    0.051,
+    "rund",
+    0.0,
+    0.218
+   ],
+   [
+    53.09,
+    0.141,
+    10,
+    0.05,
+    "rund",
+    0.0,
+    0.141
+   ],
+   [
+    53.19,
+    0.116,
+    10,
+    0.038,
+    "rund",
+    0.0,
+    0.116
+   ]
+  ],
+  "gueltig": true,
+  "grund": null,
+  "quelle": "tools/spitze_aus_umriss.py: Himmelskante der kalibrierten Fotos an der Dachachse (Lage aus dach_profil.json)",
+  "achse": [
+   -2.374,
+   15.166
+  ],
+  "wolke_ende_z": 49.94,
+  "verworfen": {
+   "kein Himmel ueber der Spitze": 42,
+   "Achse unten schon Himmel": 6,
+   "obere Bildkante unter der Suchhoehe": 136,
+   "Silhouettengipfel -2.5 m": 4,
+   "keine Himmelsmaske": 173,
+   "Silhouettengipfel -0.9 m": 1,
+   "Silhouettengipfel -0.6 m": 1,
+   "Silhouettengipfel +2.2 m": 1,
+   "Achse ausserhalb des Bilds": 7,
+   "Silhouettengipfel +1.0 m": 1,
+   "Silhouettengipfel +2.5 m": 1,
+   "Silhouettengipfel -1.3 m": 1,
+   "Silhouettengipfel -1.7 m": 1,
+   "Silhouettengipfel -2.1 m": 1,
+   "Silhouettengipfel -1.2 m": 2,
+   "Silhouettengipfel -1.0 m": 1,
+   "Silhouettengipfel +1.7 m": 1,
+   "Silhouettengipfel +2.4 m": 2,
+   "Silhouettengipfel +2.1 m": 1
+  },
+  "einzel": [
+   [
+    "eigen__009",
+    -12.2,
+    54.24
+   ],
+   [
+    "eigen__019",
+    -2.1,
+    53.44
+   ],
+   [
+    "eigen__033",
+    1.4,
+    54.04
+   ],
+   [
+    "eigen__049",
+    -9.2,
+    54.44
+   ],
+   [
+    "eigen__084",
+    -2.4,
+    53.14
+   ],
+   [
+    "eigen__085",
+    -2.4,
+    54.04
+   ],
+   [
+    "eigen__087",
+    -4.3,
+    53.34
+   ],
+   [
+    "eigen__104",
+    -70.5,
+    51.94
+   ],
+   [
+    "eigen__IMG_20261106_113056",
+    -6.0,
+    53.04
+   ],
+   [
+    "eigen__IMG_20261106_113148",
+    -11.6,
+    53.34
+   ],
+   [
+    "eigen__IMG_20261106_113149",
+    -11.6,
+    53.04
+   ],
+   [
+    "eigen__IMG_20261106_113201",
+    -14.5,
+    53.44
+   ],
+   [
+    "eigen__IMG_20261106_113231",
+    -23.0,
+    53.84
+   ],
+   [
+    "eigen__IMG_20261106_113233",
+    -22.8,
+    53.44
+   ],
+   [
+    "eigen__vf_189",
+    -3.9,
+    53.64
+   ],
+   [
+    "eigen__vf_191",
+    -4.1,
+    53.24
+   ],
+   [
+    "eigen__vf_192",
+    -4.3,
+    53.54
+   ]
+  ],
+  "annahmen": [
+   "ANNAHME: Spitze liegt auf der Dachachse (Zelt-/Pyramidenspitze)",
+   "Querschnitt je Hoehe aus der Blickrichtungs-Abhaengigkeit der Halbbreite (Quadrat a(|cos|+|sin|) gegen Kreis); eckig: Halbseite = Median / (4/pi) (ANNAHME: Mittel ueber die Blickrichtungen)",
+   "Knauf/Kreuz/Nadel ueber der Spitze nur so weit, wie die 1600-px-Himmelsmaske sie aufloest"
+  ]
+ },
+ "dom1_veto": {
+  "version": 2,
+  "tol_m": 0.3,
+  "klippe_m": 3.0,
+  "eingriffe": [
+   {
+    "z": 37.94,
+    "seite": "+d",
+    "wolke_m": 7.41,
+    "laser_m": 6.5
+   },
+   {
+    "z": 37.94,
+    "seite": "-n",
+    "wolke_m": 7.56,
+    "laser_m": 6.4
+   },
+   {
+    "z": 38.44,
+    "seite": "-d",
+    "wolke_m": 6.98,
+    "laser_m": 5.3
+   },
+   {
+    "z": 38.44,
+    "seite": "+d",
+    "wolke_m": 7.46,
+    "laser_m": 4.8
+   },
+   {
+    "z": 38.44,
+    "seite": "-n",
+    "wolke_m": 7.56,
+    "laser_m": 4.7
+   },
+   {
+    "z": 38.44,
+    "seite": "+n",
+    "wolke_m": 5.22,
+    "laser_m": 4.7
+   },
+   {
+    "z": 38.94,
+    "seite": "-d",
+    "wolke_m": 6.96,
+    "laser_m": 4.8
+   },
+   {
+    "z": 38.94,
+    "seite": "+d",
+    "wolke_m": 7.8,
+    "laser_m": 4.4
+   },
+   {
+    "z": 38.94,
+    "seite": "-n",
+    "wolke_m": 6.33,
+    "laser_m": 4.3
+   },
+   {
+    "z": 38.94,
+    "seite": "+n",
+    "wolke_m": 5.47,
+    "laser_m": 4.3
+   },
+   {
+    "z": 39.44,
+    "seite": "-d",
+    "wolke_m": 6.92,
+    "laser_m": 4.5
+   },
+   {
+    "z": 39.44,
+    "seite": "+d",
+    "wolke_m": 7.8,
+    "laser_m": 4.0
+   },
+   {
+    "z": 39.44,
+    "seite": "-n",
+    "wolke_m": 5.91,
+    "laser_m": 4.0
+   },
+   {
+    "z": 39.44,
+    "seite": "+n",
+    "wolke_m": 5.47,
+    "laser_m": 4.0
+   },
+   {
+    "z": 39.94,
+    "seite": "-d",
+    "wolke_m": 4.77,
+    "laser_m": 4.2
+   },
+   {
+    "z": 39.94,
+    "seite": "+d",
+    "wolke_m": 4.99,
+    "laser_m": 3.6
+   },
+   {
+    "z": 39.94,
+    "seite": "-n",
+    "wolke_m": 5.64,
+    "laser_m": 3.7
+   },
+   {
+    "z": 39.94,
+    "seite": "+n",
+    "wolke_m": 5.2,
+    "laser_m": 3.6
+   },
+   {
+    "z": 40.44,
+    "seite": "-d",
+    "wolke_m": 4.67,
+    "laser_m": 3.8
+   },
+   {
+    "z": 40.44,
+    "seite": "+d",
+    "wolke_m": 4.46,
+    "laser_m": 3.3
+   },
+   {
+    "z": 40.44,
+    "seite": "-n",
+    "wolke_m": 5.22,
+    "laser_m": 3.4
+   },
+   {
+    "z": 40.44,
+    "seite": "+n",
+    "wolke_m": 4.78,
+    "laser_m": 3.3
+   },
+   {
+    "z": 40.94,
+    "seite": "-d",
+    "wolke_m": 4.2,
+    "laser_m": 3.5
+   },
+   {
+    "z": 40.94,
+    "seite": "+d",
+    "wolke_m": 4.15,
+    "laser_m": 3.0
+   },
+   {
+    "z": 40.94,
+    "seite": "-n",
+    "wolke_m": 4.21,
+    "laser_m": 3.1
+   },
+   {
+    "z": 40.94,
+    "seite": "+n",
+    "wolke_m": 3.77,
+    "laser_m": 3.0
+   },
+   {
+    "z": 41.44,
+    "seite": "-d",
+    "wolke_m": 4.0,
+    "laser_m": 3.2
+   },
+   {
+    "z": 41.44,
+    "seite": "+d",
+    "wolke_m": 3.96,
+    "laser_m": 2.7
+   },
+   {
+    "z": 41.44,
+    "seite": "-n",
+    "wolke_m": 3.89,
+    "laser_m": 2.8
+   },
+   {
+    "z": 41.44,
+    "seite": "+n",
+    "wolke_m": 3.45,
+    "laser_m": 2.7
+   },
+   {
+    "z": 41.94,
+    "seite": "-d",
+    "wolke_m": 3.6,
+    "laser_m": 2.9
+   },
+   {
+    "z": 41.94,
+    "seite": "+d",
+    "wolke_m": 3.88,
+    "laser_m": 2.5
+   },
+   {
+    "z": 41.94,
+    "seite": "-n",
+    "wolke_m": 3.58,
+    "laser_m": 2.8
+   },
+   {
+    "z": 41.94,
+    "seite": "+n",
+    "wolke_m": 3.13,
+    "laser_m": 2.4
+   },
+   {
+    "z": 42.44,
+    "seite": "-d",
+    "wolke_m": 3.4,
+    "laser_m": 2.8
+   },
+   {
+    "z": 42.44,
+    "seite": "+d",
+    "wolke_m": 3.47,
+    "laser_m": 2.5
+   },
+   {
+    "z": 42.44,
+    "seite": "-n",
+    "wolke_m": 3.28,
+    "laser_m": 2.8
+   },
+   {
+    "z": 42.44,
+    "seite": "+n",
+    "wolke_m": 2.83,
+    "laser_m": 2.2
+   },
+   {
+    "z": 42.94,
+    "seite": "+d",
+    "wolke_m": 2.97,
+    "laser_m": 2.5
+   },
+   {
+    "z": 42.94,
+    "seite": "+n",
+    "wolke_m": 2.53,
+    "laser_m": 2.0
+   },
+   {
+    "z": 43.44,
+    "seite": "+n",
+    "wolke_m": 2.19,
+    "laser_m": 1.8
+   }
+  ],
+  "aktiv": true,
+  "nachgezogen": true,
+  "scheiben_vorher": [
+   [
+    36.94,
+    -6.985,
+    6.113,
+    -6.447,
+    5.336,
+    4472,
+    []
+   ],
+   [
+    37.44,
+    -7.021,
+    6.781,
+    -6.939,
+    4.961,
+    10888,
+    []
+   ],
+   [
+    37.94,
+    -7.021,
+    7.413,
+    -7.556,
+    4.961,
+    8299,
+    []
+   ],
+   [
+    38.44,
+    -6.98,
+    7.456,
+    -7.556,
+    5.217,
+    1666,
+    []
+   ],
+   [
+    38.94,
+    -6.955,
+    7.797,
+    -6.33,
+    5.471,
+    841,
+    [
+     "-n"
+    ]
+   ],
+   [
+    39.44,
+    -6.922,
+    7.797,
+    -5.912,
+    5.471,
+    675,
+    [
+     "-n"
+    ]
+   ],
+   [
+    39.94,
+    -4.771,
+    4.991,
+    -5.639,
+    5.198,
+    701,
+    [
+     "-n"
+    ]
+   ],
+   [
+    40.44,
+    -4.67,
+    4.456,
+    -5.224,
+    4.784,
+    939,
+    [
+     "-n"
+    ]
+   ],
+   [
+    40.94,
+    -4.195,
+    4.154,
+    -4.207,
+    3.766,
+    1306,
+    [
+     "-n"
+    ]
+   ],
+   [
+    41.44,
+    -3.998,
+    3.965,
+    -3.888,
+    3.447,
+    1311,
+    [
+     "-n"
+    ]
+   ],
+   [
+    41.94,
+    -3.603,
+    3.882,
+    -3.575,
+    3.135,
+    1301,
+    [
+     "-n"
+    ]
+   ],
+   [
+    42.44,
+    -3.396,
+    3.467,
+    -3.276,
+    2.835,
+    1157,
+    [
+     "-n"
+    ]
+   ],
+   [
+    42.94,
+    -2.998,
+    2.971,
+    -2.97,
+    2.53,
+    1094,
+    [
+     "-n"
+    ]
+   ],
+   [
+    43.44,
+    -2.759,
+    2.639,
+    -2.63,
+    2.19,
+    779,
+    [
+     "-n"
+    ]
+   ],
+   [
+    43.94,
+    -2.562,
+    2.451,
+    -2.394,
+    1.954,
+    751,
+    [
+     "-n"
+    ]
+   ],
+   [
+    44.44,
+    -2.143,
+    1.995,
+    -2.117,
+    1.677,
+    695,
+    [
+     "-n"
+    ]
+   ],
+   [
+    44.94,
+    -1.88,
+    1.74,
+    -1.774,
+    1.334,
+    633,
+    [
+     "-n"
+    ]
+   ],
+   [
+    45.44,
+    -1.355,
+    1.419,
+    -1.395,
+    0.955,
+    656,
+    [
+     "-n"
+    ]
+   ],
+   [
+    45.94,
+    -1.163,
+    1.114,
+    -1.319,
+    0.879,
+    440,
+    [
+     "-n"
+    ]
+   ],
+   [
+    46.44,
+    -0.953,
+    1.026,
+    -1.319,
+    0.879,
+    256,
+    [
+     "-n"
+    ]
+   ],
+   [
+    46.94,
+    -0.927,
+    0.964,
+    -0.861,
+    0.902,
+    301,
+    [
+     "-n"
+    ]
+   ],
+   [
+    47.44,
+    -0.927,
+    0.964,
+    -0.717,
+    0.947,
+    354,
+    []
+   ],
+   [
+    47.94,
+    -0.927,
+    1.121,
+    -0.717,
+    1.247,
+    361,
+    []
+   ],
+   [
+    48.44,
+    -1.265,
+    1.493,
+    -0.882,
+    1.268,
+    612,
+    []
+   ],
+   [
+    48.94,
+    -1.334,
+    1.493,
+    -1.345,
+    1.268,
+    436,
+    []
+   ],
+   [
+    49.44,
+    -1.511,
+    1.424,
+    -1.691,
+    1.251,
+    635,
+    [
+     "-n"
+    ]
+   ]
+  ]
+ },
+ "traufe_foto": {
+  "quelle": "tools/traufe_aus_fotos.py: Kanten-Tiefen-Sweep waagrechter Traufkanten in den kalibrierten Fotos (Rahmen/Wandebene aus dach_profil.json)",
+  "seiten": {
+   "-d": {
+    "fotos": 97,
+    "gueltig": false,
+    "a_wand": -0.64,
+    "z_wand": 38.34,
+    "el_bereich": [
+     16,
+     85
+    ],
+    "kandidaten": [],
+    "grund": "keine in beiden Fotohaelften bestaetigte Aussenkante vor dem Wandanschluss (0 Kandidaten >= 2.0 x Median)",
+    "einzel": [
+     "eigen__156",
+     "eigen__188",
+     "eigen__vf_017_3",
+     "eigen__vf_018_3",
+     "eigen__vf_016_2",
+     "eigen__od_02",
+     "eigen__vf_019_3",
+     "eigen__vf_014_3",
+     "eigen__vf_013_3",
+     "eigen__vf_015_2",
+     "eigen__vf_012_3",
+     "eigen__vf_020_3",
+     "eigen__vf_026_2",
+     "eigen__vf_021_3",
+     "eigen__vf_025_2",
+     "eigen__vf_022_3",
+     "eigen__vf_023_3",
+     "eigen__vf_024_3",
+     "netz_commons_geo__020_Freiburg_im_Breisgau_Schwabentor_1",
+     "eigen__190",
+     "eigen__191",
+     "eigen__104",
+     "eigen__vf_242",
+     "eigen__vf_243",
+     "eigen__vf_244",
+     "eigen__vf_241",
+     "eigen__vf_245",
+     "video_frames_LY0SA6ALdi0__vf_204",
+     "netz_commons_geo__094_Schwabentor_-_panoramio_1",
+     "video_frames_LY0SA6ALdi0__vf_205",
+     "video_frames_LY0SA6ALdi0__vf_206",
+     "video_frames_LY0SA6ALdi0__vf_207",
+     "eigen__vf_237",
+     "eigen__vf_238",
+     "eigen__vf_236",
+     "video_frames_LY0SA6ALdi0__vf_208",
+     "eigen__vf_178",
+     "eigen__vf_179",
+     "eigen__vf_180",
+     "eigen__vf_181",
+     "eigen__vf_182",
+     "eigen__087",
+     "eigen__vf_183",
+     "eigen__od_05",
+     "eigen__IMG_20261106_113646",
+     "eigen__vf_184",
+     "video_frames_LMS3Va6psfY__vf_000",
+     "video_frames_LY0SA6ALdi0__vf_005",
+     "eigen__vf_111",
+     "eigen__vf_112",
+     "eigen__vf_113",
+     "video_frames_LY0SA6ALdi0__vf_215",
+     "eigen__vf_114",
+     "video_frames_LY0SA6ALdi0__vf_004",
+     "eigen__vf_185",
+     "video_frames_LY0SA6ALdi0__vf_214",
+     "eigen__050",
+     "netz_commons_geo__163_Freiburg-_Ganter_Brauerei_pferdegespann_in_den_Stra\u00dfen_Herrenstra\u00dfe_mit_Sch",
+     "eigen__051",
+     "eigen__IMG_20261106_113231",
+     "eigen__IMG_20261106_113233",
+     "video_frames_LMS3Va6psfY__vf_117",
+     "video_frames_LMS3Va6psfY__vf_118",
+     "eigen__183",
+     "eigen__IMG_20261106_113300",
+     "eigen__IMG_20261106_113312",
+     "netz_commons_geo__169_Freiburg-_Oberlinden_im_Fahnenschmuck_B\u00e4ren_Schwabentor_-_LABW_-_Staatsarch",
+     "eigen__IMG_20261106_113205",
+     "eigen__IMG_20261106_113201",
+     "video_frames_0P_MuzeClHM__vf_009",
+     "eigen__od_09",
+     "eigen__vf_001_4",
+     "video_frames_Shrm2wCRJxg__vf_002",
+     "eigen__IMG_20261106_113149",
+     "eigen__048",
+     "eigen__IMG_20261106_113148",
+     "eigen__vf_192",
+     "eigen__vf_193",
+     "eigen__IMG_20261106_113128",
+     "eigen__vf_190",
+     "netz_commons_geo__159_Freiburg-_Abriss_beim_Schwabentor_-_LABW_-_Staatsarchiv_Freiburg_W_134_Nr._",
+     "eigen__vf_194",
+     "eigen__vf_188",
+     "eigen__vf_191",
+     "netz_commons_geo__012_Freiburg_Schwabentor_mit_Baechle",
+     "eigen__vf_189",
+     "netz_commons_geo__074_Freiburg_Schwabentor_mit_Baechle_cropped",
+     "eigen__150",
+     "eigen__160",
+     "eigen__083",
+     "netz_commons_geo__112_Freiburg_812503966",
+     "eigen__vf_197",
+     "eigen__vf_198",
+     "eigen__vf_199",
+     "netz_commons_geo__093_Schwabentor_-_panoramio",
+     "eigen__085",
+     "eigen__vf_200"
+    ]
+   },
+   "+d": {
+    "fotos": 14,
+    "gueltig": false,
+    "grund": "nur 14 Fotos mit Deckung (verlangt 30)",
+    "einzel": [
+     "eigen__IMG_20261106_114052",
+     "eigen__IMG_20261106_114037",
+     "eigen__IMG_20261106_114039",
+     "eigen__IMG_20261106_114110",
+     "eigen__IMG_20261106_114125",
+     "eigen__IMG_20261106_114117",
+     "eigen__IMG_20261106_113545_1",
+     "eigen__IMG_20261106_113547",
+     "eigen__IMG_20261106_114013",
+     "eigen__IMG_20261106_114003",
+     "eigen__IMG_20261106_114023",
+     "eigen__IMG_20261106_114133",
+     "eigen__015",
+     "eigen__IMG_20261106_113532"
+    ]
+   },
+   "-n": {
+    "fotos": 25,
+    "gueltig": false,
+    "grund": "nur 25 Fotos mit Deckung (verlangt 30)",
+    "einzel": [
+     "eigen__IMG_20261106_113930",
+     "eigen__188",
+     "eigen__012",
+     "eigen__vf_016_2",
+     "video_frames_LY0SA6ALdi0__vf_208",
+     "eigen__vf_015_2",
+     "eigen__vf_017_3",
+     "eigen__vf_018_3",
+     "video_frames_LY0SA6ALdi0__vf_209",
+     "eigen__vf_020_3",
+     "eigen__vf_019_3",
+     "eigen__vf_014_3",
+     "eigen__vf_010_3",
+     "eigen__vf_013_3",
+     "eigen__vf_025_2",
+     "eigen__053",
+     "eigen__vf_021_3",
+     "eigen__vf_011_3",
+     "eigen__vf_026_2",
+     "eigen__vf_023_3",
+     "eigen__vf_022_3",
+     "eigen__vf_012_3",
+     "eigen__vf_024_3",
+     "eigen__od_02",
+     "netz_commons_geo__024_Freiburg_im_Breisgau_TodorBozhinov_13"
+    ]
+   },
+   "+n": {
+    "fotos": 118,
+    "gueltig": true,
+    "a_wand": -0.4,
+    "z_wand": 36.18,
+    "el_bereich": [
+     8,
+     85
+    ],
+    "kandidaten": [
+     [
+      0.6,
+      37.9,
+      3.03
+     ]
+    ],
+    "a_aussen": 0.6,
+    "z_oben": 37.9,
+    "staerke": {
+     "wand": 5.46,
+     "aussen": 3.03
+    },
+    "haelften": {
+     "wand": [
+      [
+       -0.32,
+       36.14,
+       5.35,
+       1.0
+      ],
+      [
+       -0.44,
+       36.22,
+       6.32,
+       1.0
+      ]
+     ],
+     "aussen": [
+      [
+       0.56,
+       37.9,
+       2.49,
+       1.0
+      ],
+      [
+       0.56,
+       37.98,
+       4.28,
+       1.0
+      ]
+     ]
+    },
+    "zeichen": {
+     "wand": -3.17,
+     "aussen": 1.77
+    },
+    "stirn_suche": {
+     "z": 37.78,
+     "aus": "Spalte flache Fotos",
+     "staerke": 1.82
+    },
+    "grund": null,
+    "z_unten": null,
+    "z_unten_bau": 36.97,
+    "ueberstand": 1.0,
+    "stirn_m": null,
+    "untersicht_grad": 0.0,
+    "stirn_gemessen": false,
+    "einzel": [
+     "netz_commons_geo__013_Freiburg_im_Breisgau-_Blick_vom_M\u00fcnster_auf_Schwabentor_und_Martinstor_-_LA",
+     "eigen__087",
+     "netz_commons_geo__163_Freiburg-_Ganter_Brauerei_pferdegespann_in_den_Stra\u00dfen_Herrenstra\u00dfe_mit_Sch",
+     "eigen__085",
+     "eigen__vf_178",
+     "eigen__vf_179",
+     "netz_commons_geo__155_Freiburg-_Fronleichnam_geschm\u00fcckte_Herrenstra\u00dfe_mit_Schwabentor_-_LABW_-_Sta",
+     "eigen__084",
+     "netz_commons_geo__108_Freiburg-_Fronleichnam_geschm\u00fcckte_Herrenstra\u00dfe_mit_Schwabentor_-_LABW_-_Sta",
+     "eigen__vf_180",
+     "eigen__vf_181",
+     "eigen__vf_182",
+     "netz_commons_geo__019_Freiburg_im_Breisgau-_Schwabentor_-_LABW_-_Staatsarchiv_Freiburg_W_140_Nr._",
+     "eigen__013",
+     "eigen__vf_183",
+     "eigen__vf_184",
+     "eigen__vf_185",
+     "eigen__vf_188",
+     "eigen__213",
+     "eigen__vf_189",
+     "netz_commons_geo__018_Freiburg_im_Breisgau-_Oberlinden_mit_Schwabentor_-_LABW_-_Staatsarchiv_Frei",
+     "eigen__160",
+     "eigen__vf_190",
+     "eigen__015",
+     "eigen__214",
+     "netz_commons_geo__169_Freiburg-_Oberlinden_im_Fahnenschmuck_B\u00e4ren_Schwabentor_-_LABW_-_Staatsarch",
+     "eigen__vf_191",
+     "eigen__vf_192",
+     "eigen__vf_193",
+     "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+     "eigen__vf_194",
+     "eigen__vf_197",
+     "eigen__033",
+     "netz_commons_geo__125_Freiburg_tram_1998_6",
+     "eigen__vf_198",
+     "eigen__vf_199",
+     "eigen__vf_200",
+     "eigen__vf_201",
+     "eigen__019",
+     "eigen__016",
+     "eigen__083",
+     "eigen__IMG_20261106_113015",
+     "eigen__IMG_20261106_113019",
+     "eigen__IMG_20261106_113029",
+     "eigen__IMG_20261106_113025",
+     "eigen__149",
+     "netz_commons_geo__112_Freiburg_812503966",
+     "netz_commons_geo__159_Freiburg-_Abriss_beim_Schwabentor_-_LABW_-_Staatsarchiv_Freiburg_W_134_Nr._",
+     "netz_commons_geo__132_Kopie_von_14_Schwabentor",
+     "netz_commons_geo__012_Freiburg_Schwabentor_mit_Baechle",
+     "netz_commons_geo__074_Freiburg_Schwabentor_mit_Baechle_cropped",
+     "eigen__vf_207",
+     "eigen__150",
+     "eigen__048",
+     "eigen__vf_209",
+     "eigen__045",
+     "eigen__vf_210",
+     "eigen__od_09",
+     "eigen__IMG_20261106_113106",
+     "eigen__IMG_20261106_113056",
+     "eigen__vf_242",
+     "eigen__vf_245",
+     "eigen__vf_243",
+     "eigen__vf_244",
+     "eigen__vf_241",
+     "video_frames_LY0SA6ALdi0__vf_214",
+     "video_frames_LY0SA6ALdi0__vf_004",
+     "video_frames_LY0SA6ALdi0__vf_215",
+     "video_frames_LY0SA6ALdi0__vf_005",
+     "netz_commons_geo__094_Schwabentor_-_panoramio_1",
+     "netz_commons_geo__022_Freiburg_im_Breisgau_TodorBozhinov_11",
+     "eigen__IMG_20261106_113128",
+     "eigen__IMG_20261106_113148",
+     "eigen__IMG_20261106_113149",
+     "video_frames_Shrm2wCRJxg__vf_002",
+     "eigen__vf_001_4",
+     "video_frames_LMS3Va6psfY__vf_117",
+     "video_frames_LMS3Va6psfY__vf_118",
+     "eigen__049",
+     "eigen__IMG_20261106_113205",
+     "eigen__IMG_20261106_113201",
+     "eigen__od_05",
+     "netz_commons_geo__093_Schwabentor_-_panoramio",
+     "eigen__009",
+     "eigen__183",
+     "eigen__050",
+     "eigen__051",
+     "netz_commons_geo__023_Freiburg_im_Breisgau_TodorBozhinov_12",
+     "eigen__IMG_20261106_113233",
+     "eigen__IMG_20261106_113231",
+     "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg",
+     "eigen__vf_112",
+     "eigen__vf_113",
+     "eigen__vf_114",
+     "video_frames_LY0SA6ALdi0__vf_204",
+     "video_frames_LY0SA6ALdi0__vf_205",
+     "eigen__104",
+     "netz_commons_geo__020_Freiburg_im_Breisgau_Schwabentor_1",
+     "video_frames_LY0SA6ALdi0__vf_206",
+     "video_frames_LY0SA6ALdi0__vf_207",
+     "eigen__190",
+     "eigen__191",
+     "eigen__156",
+     "eigen__IMG_20261106_113312",
+     "eigen__IMG_20261106_113605",
+     "eigen__IMG_20261106_113300",
+     "eigen__IMG_20261106_113340",
+     "eigen__IMG_20261106_113338_1",
+     "eigen__IMG_20261106_114125",
+     "eigen__IMG_20261106_113532",
+     "eigen__IMG_20261106_114110",
+     "eigen__IMG_20261106_114117",
+     "eigen__IMG_20261106_113646",
+     "eigen__IMG_20261106_113429",
+     "eigen__IMG_20261106_113441",
+     "eigen__IMG_20261106_113547",
+     "eigen__IMG_20261106_113545_1",
+     "eigen__IMG_20261106_113416"
+    ],
+    "z_wand_bau": 36.97,
+    "umgang_z1": 36.97,
+    "unterkante_quelle": "ANNAHME: Stirn-Unterkante nicht aus Kanten aufgeloest - Untersicht waagrecht in Raehmhoehe des Umgangs (z1 36.97, audit/umgang_auto.json)"
+   }
+  },
+  "gueltige_seiten": [
+   "+n"
+  ],
+  "gueltig": true,
+  "a_bezug": "a = Abstand vor der Wandebene wand_halb des Dachprofils (m); ueberstand = Aussenkante - Wandanschluss (beide aus Fotos)",
+  "annahmen": [
+   "Traufkanten waagrecht und parallel zur Seite (Zeltdach)",
+   "Stirn senkrecht unter der Aussenkante",
+   "ohne gemessene Stirn-Unterkante: Untersicht = Ebene Wandanschluss -> Aussenkante, Stirn nur Druckmindestmass 0.08 m",
+   "mit offenem Umgang darunter (audit/umgang_auto.json): Kasten erst ueber dem Raehm (z1), ohne gemessene Stirn-Unterkante Untersicht waagrecht in Raehmhoehe",
+   "Seiten ohne gueltige Fotomessung: Traufe weiter aus Wolke/DOM1 (nicht gespiegelt, nicht erfunden)"
+  ]
+ },
+ "flaeche_foto": {
+  "z_traufe": 37.9,
+  "fotos_gemessen": 85,
+  "achse": [
+   -2.374,
+   15.166
+  ],
+  "quelle": "tools/dachflaeche_aus_umriss.py: Himmelskante der kalibrierten Fotos an der Dachachse gegen gerenderte Profil-Hypothesen (Analyse durch Synthese)",
+  "fotos_mit_fuss": 50,
+  "z_fuss_knick": 46.9,
+  "z_fuss_knick_streuung": 0.2,
+  "fuss": {
+   "halb": 0.82,
+   "theta": null,
+   "quelle": "spitze_foto-Profil z 46.89 (rund, ANNAHME Quadrat parallel zur Traufe)"
+  },
+  "traufring": [
+   37.9,
+   -7.021,
+   6.522,
+   -6.443,
+   6.502
+  ],
+  "gueltig": true,
+  "fotos": 83,
+  "stimmen_gut": {
+   "gerade": 44,
+   "geschweift": 8,
+   "gewoelbt": 4
+  },
+  "fotos_gut": 56,
+  "z_fuss": 46.4,
+  "z_fuss_streuung": 0.25,
+  "c": 0.5,
+  "familie": "gerade",
+  "konsens": 0.88,
+  "fehler_median": 0.146,
+  "fehler_gerade_median": 0.227,
+  "grund": null,
+  "je_foto": [
+   {
+    "foto": "eigen__009",
+    "c": 0.0,
+    "z_fuss": 45.9,
+    "fehler": 0.158,
+    "fehler_gerade": 0.158,
+    "hoehen": 92,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__013",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.108,
+    "fehler_gerade": 0.232,
+    "hoehen": 82,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__015",
+    "c": 1.0,
+    "z_fuss": 47.15,
+    "fehler": 0.104,
+    "fehler_gerade": 0.235,
+    "hoehen": 59,
+    "familie": "geschweift",
+    "gut": true
+   },
+   {
+    "foto": "eigen__019",
+    "c": 0.5,
+    "z_fuss": 46.9,
+    "fehler": 0.239,
+    "fehler_gerade": 0.262,
+    "hoehen": 84,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__033",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.121,
+    "fehler_gerade": 0.229,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__045",
+    "c": 0.5,
+    "z_fuss": 47.15,
+    "fehler": 0.221,
+    "fehler_gerade": 0.283,
+    "hoehen": 69,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__048",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.114,
+    "fehler_gerade": 0.215,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__049",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.253,
+    "fehler_gerade": 0.329,
+    "hoehen": 49,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__083",
+    "c": 0.0,
+    "z_fuss": 47.15,
+    "fehler": 0.044,
+    "fehler_gerade": 0.044,
+    "hoehen": 51,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__084",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.106,
+    "fehler_gerade": 0.212,
+    "hoehen": 98,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__085",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.077,
+    "fehler_gerade": 0.086,
+    "hoehen": 48,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__087",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.128,
+    "fehler_gerade": 0.224,
+    "hoehen": 88,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__149",
+    "c": 0.5,
+    "z_fuss": 46.65,
+    "fehler": 0.17,
+    "fehler_gerade": 0.209,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__150",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.173,
+    "fehler_gerade": 0.24,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__183",
+    "c": 0.0,
+    "z_fuss": 46.15,
+    "fehler": 0.078,
+    "fehler_gerade": 0.078,
+    "hoehen": 52,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__188",
+    "c": -1.0,
+    "z_fuss": 46.65,
+    "fehler": 0.793,
+    "fehler_gerade": 0.999,
+    "hoehen": 20,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__192",
+    "c": -2.0,
+    "z_fuss": 45.4,
+    "fehler": 1.5,
+    "fehler_gerade": 1.5,
+    "hoehen": 50,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__IMG_20261106_110756",
+    "c": 1.0,
+    "z_fuss": 47.15,
+    "fehler": 0.698,
+    "fehler_gerade": 0.747,
+    "hoehen": 100,
+    "familie": "geschweift",
+    "gut": false
+   },
+   {
+    "foto": "eigen__IMG_20261106_113015",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.128,
+    "fehler_gerade": 0.234,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113017",
+    "c": -2.0,
+    "z_fuss": 46.15,
+    "fehler": 0.093,
+    "fehler_gerade": 0.094,
+    "hoehen": 29,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__IMG_20261106_113025",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.131,
+    "fehler_gerade": 0.22,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113029",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.13,
+    "fehler_gerade": 0.236,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113056",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.099,
+    "fehler_gerade": 0.236,
+    "hoehen": 39,
+    "familie": "gerade",
+    "gut": false
+   },
+   {
+    "foto": "eigen__IMG_20261106_113106",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.122,
+    "fehler_gerade": 0.293,
+    "hoehen": 44,
+    "familie": "gerade",
+    "gut": false
+   },
+   {
+    "foto": "eigen__IMG_20261106_113128",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.174,
+    "fehler_gerade": 0.216,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113148",
+    "c": 1.0,
+    "z_fuss": 46.65,
+    "fehler": 0.159,
+    "fehler_gerade": 0.272,
+    "hoehen": 100,
+    "familie": "geschweift",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113149",
+    "c": 1.0,
+    "z_fuss": 46.4,
+    "fehler": 0.165,
+    "fehler_gerade": 0.299,
+    "hoehen": 100,
+    "familie": "geschweift",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113201",
+    "c": 1.0,
+    "z_fuss": 46.65,
+    "fehler": 0.156,
+    "fehler_gerade": 0.228,
+    "hoehen": 99,
+    "familie": "geschweift",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113205",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.192,
+    "fehler_gerade": 0.217,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113231",
+    "c": -1.0,
+    "z_fuss": 45.4,
+    "fehler": 0.087,
+    "fehler_gerade": 0.097,
+    "hoehen": 89,
+    "familie": "gewoelbt",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113233",
+    "c": -0.5,
+    "z_fuss": 45.4,
+    "fehler": 0.099,
+    "fehler_gerade": 0.099,
+    "hoehen": 79,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113300",
+    "c": -2.0,
+    "z_fuss": 45.4,
+    "fehler": 0.15,
+    "fehler_gerade": 0.15,
+    "hoehen": 47,
+    "familie": "gewoelbt",
+    "gut": true
+   },
+   {
+    "foto": "eigen__IMG_20261106_113312",
+    "c": -2.0,
+    "z_fuss": 45.4,
+    "fehler": 0.207,
+    "fehler_gerade": 0.207,
+    "hoehen": 57,
+    "familie": "gewoelbt",
+    "gut": true
+   },
+   {
+    "foto": "eigen__od_00",
+    "c": -2.0,
+    "z_fuss": 46.9,
+    "fehler": 0.718,
+    "fehler_gerade": 0.858,
+    "hoehen": 49,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__od_09",
+    "c": -2.0,
+    "z_fuss": 47.4,
+    "fehler": 1.485,
+    "fehler_gerade": 1.5,
+    "hoehen": 24,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_001_4",
+    "c": 0.5,
+    "z_fuss": 46.65,
+    "fehler": 0.2,
+    "fehler_gerade": 0.225,
+    "hoehen": 66,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_108",
+    "c": -2.0,
+    "z_fuss": 45.4,
+    "fehler": 0.089,
+    "fehler_gerade": 0.089,
+    "hoehen": 24,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_109",
+    "c": -1.5,
+    "z_fuss": 45.4,
+    "fehler": 0.623,
+    "fehler_gerade": 0.623,
+    "hoehen": 33,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_110",
+    "c": -1.0,
+    "z_fuss": 45.4,
+    "fehler": 0.593,
+    "fehler_gerade": 0.593,
+    "hoehen": 53,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_111",
+    "c": -1.0,
+    "z_fuss": 45.4,
+    "fehler": 0.641,
+    "fehler_gerade": 0.641,
+    "hoehen": 67,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_112",
+    "c": -1.0,
+    "z_fuss": 45.4,
+    "fehler": 0.576,
+    "fehler_gerade": 0.576,
+    "hoehen": 57,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_113",
+    "c": -1.5,
+    "z_fuss": 45.4,
+    "fehler": 0.566,
+    "fehler_gerade": 0.566,
+    "hoehen": 52,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_114",
+    "c": -1.0,
+    "z_fuss": 45.4,
+    "fehler": 0.531,
+    "fehler_gerade": 0.531,
+    "hoehen": 39,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_179",
+    "c": 0.0,
+    "z_fuss": 47.4,
+    "fehler": 0.871,
+    "fehler_gerade": 0.871,
+    "hoehen": 50,
+    "familie": "gerade",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_183",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.182,
+    "fehler_gerade": 0.225,
+    "hoehen": 63,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_184",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.143,
+    "fehler_gerade": 0.295,
+    "hoehen": 70,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_185",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.121,
+    "fehler_gerade": 0.277,
+    "hoehen": 75,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_189",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.097,
+    "fehler_gerade": 0.205,
+    "hoehen": 59,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_190",
+    "c": -0.5,
+    "z_fuss": 45.65,
+    "fehler": 0.38,
+    "fehler_gerade": 0.385,
+    "hoehen": 57,
+    "familie": "gerade",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_191",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.075,
+    "fehler_gerade": 0.208,
+    "hoehen": 59,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_192",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.122,
+    "fehler_gerade": 0.245,
+    "hoehen": 68,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_193",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.091,
+    "fehler_gerade": 0.234,
+    "hoehen": 66,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_194",
+    "c": 0.0,
+    "z_fuss": 45.9,
+    "fehler": 0.208,
+    "fehler_gerade": 0.208,
+    "hoehen": 46,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_197",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.079,
+    "fehler_gerade": 0.158,
+    "hoehen": 48,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_198",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.182,
+    "fehler_gerade": 0.294,
+    "hoehen": 62,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_199",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.091,
+    "fehler_gerade": 0.23,
+    "hoehen": 58,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_200",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.351,
+    "fehler_gerade": 0.472,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_201",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.245,
+    "fehler_gerade": 0.366,
+    "hoehen": 90,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_207",
+    "c": -0.5,
+    "z_fuss": 45.4,
+    "fehler": 0.362,
+    "fehler_gerade": 0.4,
+    "hoehen": 74,
+    "familie": "gerade",
+    "gut": false
+   },
+   {
+    "foto": "eigen__vf_209",
+    "c": -0.5,
+    "z_fuss": 45.4,
+    "fehler": 0.164,
+    "fehler_gerade": 0.164,
+    "hoehen": 49,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "eigen__vf_210",
+    "c": -1.0,
+    "z_fuss": 47.4,
+    "fehler": 0.552,
+    "fehler_gerade": 0.637,
+    "hoehen": 70,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "netz_commons_geo__012_Freiburg_Schwabentor_mit_Baechle",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.112,
+    "fehler_gerade": 0.221,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "netz_commons_geo__019_Freiburg_im_Breisgau-_Schwabentor_-_LABW_-_Staatsarchiv_Freiburg_W_140_Nr._",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.174,
+    "fehler_gerade": 0.264,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "netz_commons_geo__023_Freiburg_im_Breisgau_TodorBozhinov_12",
+    "c": -0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.174,
+    "fehler_gerade": 0.189,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+    "c": -2.0,
+    "z_fuss": 45.4,
+    "fehler": 0.314,
+    "fehler_gerade": 0.314,
+    "hoehen": 22,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "netz_commons_geo__074_Freiburg_Schwabentor_mit_Baechle_cropped",
+    "c": 0.5,
+    "z_fuss": 46.65,
+    "fehler": 0.138,
+    "fehler_gerade": 0.218,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "netz_commons_geo__093_Schwabentor_-_panoramio",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.113,
+    "fehler_gerade": 0.12,
+    "hoehen": 95,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "netz_commons_geo__125_Freiburg_tram_1998_6",
+    "c": 0.5,
+    "z_fuss": 46.4,
+    "fehler": 0.166,
+    "fehler_gerade": 0.266,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "netz_commons_geo__132_Kopie_von_14_Schwabentor",
+    "c": 0.5,
+    "z_fuss": 46.65,
+    "fehler": 0.137,
+    "fehler_gerade": 0.216,
+    "hoehen": 96,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg",
+    "c": -2.0,
+    "z_fuss": 45.4,
+    "fehler": 0.252,
+    "fehler_gerade": 0.252,
+    "hoehen": 100,
+    "familie": "gewoelbt",
+    "gut": true
+   },
+   {
+    "foto": "netz_commons_geo__163_Freiburg-_Ganter_Brauerei_pferdegespann_in_den_Stra\u00dfen_Herrenstra\u00dfe_mit_Sch",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.105,
+    "fehler_gerade": 0.152,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "netz_commons_geo__169_Freiburg-_Oberlinden_im_Fahnenschmuck_B\u00e4ren_Schwabentor_-_LABW_-_Staatsarch",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.129,
+    "fehler_gerade": 0.244,
+    "hoehen": 100,
+    "familie": "gerade",
+    "gut": true
+   },
+   {
+    "foto": "video_frames_LMS3Va6psfY__vf_106",
+    "c": -2.0,
+    "z_fuss": 45.4,
+    "fehler": 0.141,
+    "fehler_gerade": 0.141,
+    "hoehen": 23,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "video_frames_LMS3Va6psfY__vf_117",
+    "c": 1.0,
+    "z_fuss": 45.65,
+    "fehler": 0.749,
+    "fehler_gerade": 0.994,
+    "hoehen": 66,
+    "familie": "geschweift",
+    "gut": false
+   },
+   {
+    "foto": "video_frames_LY0SA6ALdi0__vf_004",
+    "c": 1.0,
+    "z_fuss": 46.4,
+    "fehler": 0.19,
+    "fehler_gerade": 0.333,
+    "hoehen": 91,
+    "familie": "geschweift",
+    "gut": true
+   },
+   {
+    "foto": "video_frames_LY0SA6ALdi0__vf_005",
+    "c": 1.0,
+    "z_fuss": 46.4,
+    "fehler": 0.192,
+    "fehler_gerade": 0.352,
+    "hoehen": 89,
+    "familie": "geschweift",
+    "gut": true
+   },
+   {
+    "foto": "video_frames_LY0SA6ALdi0__vf_204",
+    "c": 4.0,
+    "z_fuss": 45.65,
+    "fehler": 1.015,
+    "fehler_gerade": 1.5,
+    "hoehen": 52,
+    "familie": "geschweift",
+    "gut": false
+   },
+   {
+    "foto": "video_frames_LY0SA6ALdi0__vf_205",
+    "c": 4.0,
+    "z_fuss": 45.4,
+    "fehler": 1.291,
+    "fehler_gerade": 1.311,
+    "hoehen": 48,
+    "familie": "geschweift",
+    "gut": false
+   },
+   {
+    "foto": "video_frames_LY0SA6ALdi0__vf_206",
+    "c": -2.0,
+    "z_fuss": 45.4,
+    "fehler": 1.5,
+    "fehler_gerade": 1.5,
+    "hoehen": 53,
+    "familie": "gewoelbt",
+    "gut": false
+   },
+   {
+    "foto": "video_frames_LY0SA6ALdi0__vf_207",
+    "c": 4.0,
+    "z_fuss": 45.4,
+    "fehler": 1.497,
+    "fehler_gerade": 1.5,
+    "hoehen": 58,
+    "familie": "geschweift",
+    "gut": false
+   },
+   {
+    "foto": "video_frames_LY0SA6ALdi0__vf_214",
+    "c": 1.0,
+    "z_fuss": 46.15,
+    "fehler": 0.223,
+    "fehler_gerade": 0.426,
+    "hoehen": 92,
+    "familie": "geschweift",
+    "gut": true
+   },
+   {
+    "foto": "video_frames_LY0SA6ALdi0__vf_215",
+    "c": 1.0,
+    "z_fuss": 46.4,
+    "fehler": 0.201,
+    "fehler_gerade": 0.379,
+    "hoehen": 91,
+    "familie": "geschweift",
+    "gut": true
+   },
+   {
+    "foto": "video_frames_Shrm2wCRJxg__vf_002",
+    "c": 0.5,
+    "z_fuss": 46.15,
+    "fehler": 0.206,
+    "fehler_gerade": 0.325,
+    "hoehen": 57,
+    "familie": "gerade",
+    "gut": true
+   }
+  ]
+ },
+ "laterne_foto": {
+  "quelle": "tools/laterne_aus_fotos.py: Kanten im Inneren der Silhouette in voller Fotoaufloesung (Pfosten gegen Himmel, Facettenstufen der Haube) mit den SfM-Kameras",
+  "achse": [
+   -2.374,
+   15.166
+  ],
+  "z_fuss": 46.59,
+  "fotos": [
+   "eigen__033",
+   "eigen__049",
+   "eigen__084",
+   "eigen__085",
+   "eigen__IMG_20261106_113056",
+   "eigen__IMG_20261106_113148",
+   "eigen__IMG_20261106_113149",
+   "eigen__IMG_20261106_113201"
+  ],
+  "az_bereich": [
+   -14.5,
+   1.4
+  ],
+  "ausreisser": [
+   "eigen__104",
+   "eigen__IMG_20261106_113231",
+   "eigen__IMG_20261106_113233"
+  ],
+  "pfosten_verdeckt": [
+   "eigen__049"
+  ],
+  "profil": [
+   [
+    46.59,
+    0.892,
+    8
+   ],
+   [
+    46.64,
+    0.824,
+    8
+   ],
+   [
+    46.69,
+    0.809,
+    8
+   ],
+   [
+    46.74,
+    0.783,
+    8
+   ],
+   [
+    46.79,
+    0.783,
+    8
+   ],
+   [
+    46.84,
+    0.768,
+    8
+   ],
+   [
+    46.89,
+    0.765,
+    8
+   ],
+   [
+    46.94,
+    0.761,
+    8
+   ],
+   [
+    46.99,
+    0.761,
+    8
+   ],
+   [
+    47.04,
+    0.765,
+    8
+   ],
+   [
+    47.09,
+    0.765,
+    8
+   ],
+   [
+    47.14,
+    0.753,
+    8
+   ],
+   [
+    47.19,
+    0.753,
+    8
+   ],
+   [
+    47.24,
+    0.756,
+    8
+   ],
+   [
+    47.29,
+    0.753,
+    8
+   ],
+   [
+    47.34,
+    0.753,
+    8
+   ],
+   [
+    47.39,
+    0.753,
+    8
+   ],
+   [
+    47.44,
+    0.753,
+    8
+   ],
+   [
+    47.49,
+    0.753,
+    8
+   ],
+   [
+    47.54,
+    0.751,
+    8
+   ],
+   [
+    47.59,
+    0.751,
+    8
+   ],
+   [
+    47.64,
+    0.751,
+    8
+   ],
+   [
+    47.69,
+    0.751,
+    8
+   ],
+   [
+    47.74,
+    0.753,
+    8
+   ],
+   [
+    47.79,
+    0.757,
+    8
+   ],
+   [
+    47.84,
+    0.756,
+    8
+   ],
+   [
+    47.89,
+    0.757,
+    8
+   ],
+   [
+    47.94,
+    0.768,
+    8
+   ],
+   [
+    47.99,
+    0.768,
+    8
+   ],
+   [
+    48.04,
+    0.777,
+    8
+   ],
+   [
+    48.09,
+    0.783,
+    8
+   ],
+   [
+    48.14,
+    0.787,
+    8
+   ],
+   [
+    48.19,
+    0.787,
+    8
+   ],
+   [
+    48.24,
+    0.817,
+    8
+   ],
+   [
+    48.29,
+    0.861,
+    8
+   ],
+   [
+    48.34,
+    0.899,
+    8
+   ],
+   [
+    48.39,
+    0.967,
+    8
+   ],
+   [
+    48.44,
+    1.021,
+    8
+   ],
+   [
+    48.49,
+    1.078,
+    8
+   ],
+   [
+    48.54,
+    1.103,
+    8
+   ],
+   [
+    48.59,
+    1.129,
+    8
+   ],
+   [
+    48.64,
+    1.154,
+    8
+   ],
+   [
+    48.69,
+    1.179,
+    8
+   ],
+   [
+    48.74,
+    1.216,
+    8
+   ],
+   [
+    48.79,
+    1.219,
+    8
+   ],
+   [
+    48.84,
+    1.303,
+    8
+   ],
+   [
+    48.89,
+    1.288,
+    8
+   ],
+   [
+    48.94,
+    1.285,
+    8
+   ],
+   [
+    48.99,
+    1.232,
+    8
+   ],
+   [
+    49.04,
+    1.214,
+    8
+   ],
+   [
+    49.09,
+    1.188,
+    8
+   ],
+   [
+    49.14,
+    1.186,
+    8
+   ],
+   [
+    49.19,
+    1.166,
+    8
+   ],
+   [
+    49.24,
+    1.153,
+    8
+   ],
+   [
+    49.29,
+    1.164,
+    8
+   ],
+   [
+    49.34,
+    1.181,
+    8
+   ],
+   [
+    49.39,
+    1.199,
+    8
+   ],
+   [
+    49.44,
+    1.213,
+    8
+   ],
+   [
+    49.49,
+    1.222,
+    8
+   ],
+   [
+    49.54,
+    1.225,
+    8
+   ],
+   [
+    49.59,
+    1.241,
+    8
+   ],
+   [
+    49.64,
+    1.241,
+    8
+   ],
+   [
+    49.69,
+    1.254,
+    8
+   ],
+   [
+    49.74,
+    1.253,
+    8
+   ],
+   [
+    49.79,
+    1.253,
+    8
+   ],
+   [
+    49.84,
+    1.258,
+    8
+   ],
+   [
+    49.89,
+    1.256,
+    8
+   ],
+   [
+    49.94,
+    1.262,
+    8
+   ],
+   [
+    49.99,
+    1.253,
+    8
+   ],
+   [
+    50.04,
+    1.253,
+    8
+   ],
+   [
+    50.09,
+    1.253,
+    8
+   ],
+   [
+    50.14,
+    1.251,
+    8
+   ],
+   [
+    50.19,
+    1.243,
+    8
+   ],
+   [
+    50.24,
+    1.24,
+    8
+   ],
+   [
+    50.29,
+    1.235,
+    8
+   ],
+   [
+    50.34,
+    1.231,
+    8
+   ],
+   [
+    50.39,
+    1.216,
+    8
+   ],
+   [
+    50.44,
+    1.201,
+    8
+   ],
+   [
+    50.49,
+    1.198,
+    8
+   ],
+   [
+    50.54,
+    1.168,
+    8
+   ],
+   [
+    50.59,
+    1.156,
+    8
+   ],
+   [
+    50.64,
+    1.14,
+    8
+   ],
+   [
+    50.69,
+    1.118,
+    8
+   ],
+   [
+    50.74,
+    1.103,
+    8
+   ],
+   [
+    50.79,
+    1.082,
+    8
+   ],
+   [
+    50.84,
+    1.069,
+    8
+   ],
+   [
+    50.89,
+    1.039,
+    8
+   ],
+   [
+    50.94,
+    1.012,
+    8
+   ],
+   [
+    50.99,
+    0.965,
+    8
+   ],
+   [
+    51.04,
+    0.936,
+    8
+   ],
+   [
+    51.09,
+    0.906,
+    8
+   ],
+   [
+    51.14,
+    0.86,
+    8
+   ],
+   [
+    51.19,
+    0.812,
+    8
+   ],
+   [
+    51.24,
+    0.759,
+    8
+   ],
+   [
+    51.29,
+    0.717,
+    8
+   ],
+   [
+    51.34,
+    0.658,
+    8
+   ],
+   [
+    51.39,
+    0.597,
+    8
+   ],
+   [
+    51.44,
+    0.517,
+    8
+   ],
+   [
+    51.49,
+    0.461,
+    8
+   ],
+   [
+    51.54,
+    0.415,
+    8
+   ],
+   [
+    51.59,
+    0.347,
+    8
+   ],
+   [
+    51.64,
+    0.316,
+    8
+   ],
+   [
+    51.69,
+    0.289,
+    8
+   ],
+   [
+    51.74,
+    0.268,
+    8
+   ],
+   [
+    51.79,
+    0.247,
+    8
+   ],
+   [
+    51.84,
+    0.236,
+    8
+   ],
+   [
+    51.89,
+    0.226,
+    8
+   ],
+   [
+    51.94,
+    0.198,
+    8
+   ],
+   [
+    51.99,
+    0.186,
+    8
+   ],
+   [
+    52.04,
+    0.156,
+    8
+   ],
+   [
+    52.09,
+    0.144,
+    8
+   ],
+   [
+    52.14,
+    0.149,
+    8
+   ],
+   [
+    52.19,
+    0.158,
+    8
+   ],
+   [
+    52.24,
+    0.158,
+    8
+   ],
+   [
+    52.29,
+    0.18,
+    8
+   ],
+   [
+    52.34,
+    0.198,
+    8
+   ],
+   [
+    52.39,
+    0.195,
+    8
+   ],
+   [
+    52.44,
+    0.19,
+    8
+   ],
+   [
+    52.49,
+    0.152,
+    8
+   ],
+   [
+    52.54,
+    0.166,
+    8
+   ],
+   [
+    52.59,
+    0.184,
+    8
+   ],
+   [
+    52.64,
+    0.174,
+    8
+   ],
+   [
+    52.69,
+    0.158,
+    8
+   ],
+   [
+    52.74,
+    0.14,
+    8
+   ],
+   [
+    52.79,
+    0.151,
+    8
+   ],
+   [
+    52.84,
+    0.18,
+    8
+   ],
+   [
+    52.89,
+    0.159,
+    8
+   ],
+   [
+    52.94,
+    0.12,
+    8
+   ],
+   [
+    52.99,
+    0.091,
+    7
+   ],
+   [
+    53.04,
+    0.016,
+    7
+   ],
+   [
+    53.09,
+    0.029,
+    6
+   ],
+   [
+    53.14,
+    0.038,
+    5
+   ],
+   [
+    53.19,
+    0.038,
+    5
+   ],
+   [
+    53.24,
+    0.037,
+    5
+   ],
+   [
+    53.29,
+    0.034,
+    4
+   ],
+   [
+    53.34,
+    0.031,
+    3
+   ],
+   [
+    53.39,
+    0.031,
+    3
+   ],
+   [
+    53.44,
+    0.031,
+    3
+   ],
+   [
+    53.49,
+    0.031,
+    3
+   ],
+   [
+    53.54,
+    0.03,
+    3
+   ],
+   [
+    53.59,
+    0.03,
+    3
+   ],
+   [
+    53.64,
+    0.023,
+    3
+   ],
+   [
+    53.69,
+    0.023,
+    3
+   ],
+   [
+    53.74,
+    0.018,
+    3
+   ],
+   [
+    53.79,
+    0.015,
+    3
+   ],
+   [
+    53.84,
+    0.012,
+    3
+   ],
+   [
+    53.89,
+    0.012,
+    3
+   ]
+  ],
+  "zonen": {
+   "z_pfosten_unten": 46.64,
+   "z_pfosten_oben": 48.44,
+   "r_pfosten_silh": 0.753,
+   "z_krempe": 48.84,
+   "r_krempe": 1.303,
+   "z_taille": 49.24,
+   "r_taille": 1.153,
+   "z_bauch": 49.94,
+   "r_bauch": 1.262,
+   "z_hals": 52.09,
+   "r_hals": 0.144,
+   "z_knauf": 52.34,
+   "r_knauf": 0.198
+  },
+  "pfosten": {
+   "n": 4,
+   "phase": 2.0,
+   "R": 0.67,
+   "silh_faktor": 0.99,
+   "breite": 0.152,
+   "abstand": 0.07,
+   "fotos": 7,
+   "band": [
+    47.18,
+    47.45
+   ],
+   "kandidaten": {
+    "3": {
+     "kontrast": 0.675,
+     "phase": 59.0,
+     "R_anteil": 1.0,
+     "einzel": [
+      0.822,
+      0.76,
+      0.849,
+      0.677,
+      0.61,
+      0.571,
+      0.439
+     ]
+    },
+    "4": {
+     "kontrast": 0.874,
+     "phase": 2.0,
+     "R_anteil": 0.9,
+     "einzel": [
+      0.889,
+      0.953,
+      0.936,
+      0.925,
+      0.884,
+      0.826,
+      0.705
+     ],
+     "t": 2.74
+    },
+    "5": {
+     "kontrast": 0.613,
+     "phase": 36.0,
+     "R_anteil": 0.94,
+     "einzel": [
+      0.628,
+      0.589,
+      0.599,
+      0.55,
+      0.623,
+      0.697,
+      0.606
+     ]
+    },
+    "6": {
+     "kontrast": 0.804,
+     "phase": 59.0,
+     "R_anteil": 1.0,
+     "einzel": [
+      0.948,
+      0.825,
+      0.922,
+      0.816,
+      0.795,
+      0.728,
+      0.593
+     ]
+    },
+    "8": {
+     "kontrast": 0.69,
+     "phase": 3.0,
+     "R_anteil": 0.94,
+     "einzel": [
+      0.693,
+      0.662,
+      0.749,
+      0.624,
+      0.67,
+      0.702,
+      0.729
+     ]
+    },
+    "10": {
+     "kontrast": 0.67,
+     "phase": 0.0,
+     "R_anteil": 0.94,
+     "einzel": [
+      0.657,
+      0.633,
+      0.64,
+      0.624,
+      0.708,
+      0.74,
+      0.691
+     ]
+    },
+    "12": {
+     "kontrast": 0.651,
+     "phase": 1.0,
+     "R_anteil": 0.94,
+     "einzel": [
+      0.722,
+      0.599,
+      0.635,
+      0.577,
+      0.722,
+      0.689,
+      0.614
+     ]
+    },
+    "16": {
+     "kontrast": 0.638,
+     "phase": 3.0,
+     "R_anteil": 0.92,
+     "einzel": [
+      0.612,
+      0.536,
+      0.599,
+      0.566,
+      0.658,
+      0.687,
+      0.807
+     ]
+    }
+   },
+   "t": 2.74,
+   "t_grenze": 2.45,
+   "eindeutig": true
+  },
+  "haube": {
+   "n": 5,
+   "phase": 14.0,
+   "silh_faktor": 0.996,
+   "abstand": 0.003,
+   "fotos": 8,
+   "drehsinn": "kameras",
+   "kandidaten": {
+    "3": {
+     "kontrast": 0.244,
+     "phase": 83.0,
+     "R_anteil": 1.0,
+     "einzel": [
+      0.0,
+      0.631,
+      0.0,
+      0.0,
+      0.0,
+      0.754,
+      0.571,
+      -0.004
+     ]
+    },
+    "4": {
+     "kontrast": 0.277,
+     "phase": 39.0,
+     "R_anteil": 1.0,
+     "einzel": [
+      0.58,
+      0.556,
+      -0.284,
+      -0.069,
+      0.0,
+      0.749,
+      0.575,
+      0.105
+     ]
+    },
+    "5": {
+     "kontrast": 0.28,
+     "phase": 14.0,
+     "R_anteil": 1.0,
+     "einzel": [
+      -0.107,
+      0.273,
+      0.192,
+      0.097,
+      0.18,
+      0.51,
+      0.764,
+      0.33
+     ],
+     "t": 0.03
+    },
+    "6": {
+     "kontrast": 0.184,
+     "phase": 57.0,
+     "R_anteil": 1.0,
+     "einzel": [
+      -0.038,
+      0.324,
+      -0.132,
+      -0.123,
+      0.17,
+      0.623,
+      0.302,
+      0.348
+     ]
+    },
+    "8": {
+     "kontrast": 0.185,
+     "phase": 23.0,
+     "R_anteil": 1.0,
+     "einzel": [
+      -0.09,
+      0.063,
+      0.191,
+      0.237,
+      0.093,
+      0.595,
+      0.215,
+      0.176
+     ]
+    },
+    "10": {
+     "kontrast": 0.127,
+     "phase": 9.0,
+     "R_anteil": 1.0,
+     "einzel": [
+      0.003,
+      0.156,
+      0.085,
+      -0.099,
+      0.168,
+      0.167,
+      0.493,
+      0.045
+     ]
+    },
+    "12": {
+     "kontrast": 0.099,
+     "phase": 21.0,
+     "R_anteil": 1.0,
+     "einzel": [
+      0.157,
+      0.146,
+      -0.158,
+      0.141,
+      -0.139,
+      0.397,
+      0.007,
+      0.244
+     ]
+    },
+    "16": {
+     "kontrast": 0.148,
+     "phase": 20.0,
+     "R_anteil": 1.0,
+     "einzel": [
+      0.057,
+      0.331,
+      0.066,
+      -0.066,
+      0.08,
+      0.422,
+      -0.044,
+      0.338
+     ]
+    }
+   },
+   "band": [
+    50.16,
+    50.8
+   ],
+   "t": 0.03,
+   "t_grenze": 2.36,
+   "eindeutig": false
+  },
+  "familie": "zwiebel",
+  "familie_stimmen": {
+   "zwiebel": 6,
+   "geschweift": 2
+  },
+  "nadel_einzel": {
+   "eigen__033": 53.99,
+   "eigen__049": 54.34,
+   "eigen__084": 54.89,
+   "eigen__085": 54.89,
+   "eigen__IMG_20261106_113056": 52.89,
+   "eigen__IMG_20261106_113148": 53.24,
+   "eigen__IMG_20261106_113149": 52.89,
+   "eigen__IMG_20261106_113201": 53.19
+  },
+  "nadel_z": null,
+  "nadel_streuung": 0.33,
+  "nadel_grund": "Nadelende streut 0.33 m (> 0.3) - Bauteil nimmt spitze_foto.spitze_z",
+  "nadel_z_roh": 53.22,
+  "gueltig": true,
+  "grund": null,
+  "annahmen": [
+   "ANNAHME: regelmaessiges n-Eck um die Dachachse (Lage aus dach_profil.json)",
+   "ANNAHME: Krempe hat die Eckenzahl und Lage der Pfosten (Dach ueber dem Pfostenviereck), Haube eigene Eckenzahl aus den Facettenstufen",
+   "Pfostenbreite = Breite der Dunkelheit um die aeusseren Pfosten (Unschaerfe macht sie etwas breiter)",
+   "Glocke/Zifferblaetter im Inneren nicht gebaut"
+  ]
+ }
 }

@@ -14,16 +14,178 @@
   ],
   "fenster": [
    {
-    "u0": 1.926,
-    "u1": 2.521,
-    "z0": 23.121,
-    "z1": 24.813,
+    "u0": 1.839,
+    "u1": 2.399,
+    "z0": 23.14,
+    "z1": 24.67,
     "teiler": [],
     "kaempfer": null,
     "scheiben": 1,
-    "stimmen_min": 3,
+    "stimmen_min": 5,
     "sprossen": [],
-    "quelle": "fenster_tiefe_tor: Erkennerkasten unter der Stimmenschwelle, Nische im Ebenen-Sweep belegt"
+    "bogen": {
+     "form": "rund",
+     "kaempfer": 24.39,
+     "scheitel": 24.67
+    },
+    "tiefe": 0.702,
+    "tiefe_quelle": "Fotos: Laibung in Schraegsicht (14 Fotos, Tiefe ab Wand 0.80 +- 0.02 m, tools/laibung_aus_fotos.py)",
+    "form_quelle": "14 von 17 Einzelfotos",
+    "quelle": "nischen_fenster: Erkennerzone -> Umriss aus Kanten des 1-cm-Wandbilds -> Tiefe aus dem Ebenen-Sweep",
+    "nische": {
+     "u0": 1.169,
+     "u1": 3.319,
+     "z0": 23.05,
+     "z1": 25.59,
+     "bogen": {
+      "form": "korb",
+      "kaempfer": 24.537,
+      "scheitel": 25.59
+     },
+     "tiefe": 0.1,
+     "tiefe_quelle": "Ebenen-Sweep (Nischenring gegen Wandring)",
+     "form_quelle": "11 von 14 Einzelfotos"
+    },
+    "laibung": {
+     "seite": "rechts",
+     "tiefe_ab_wand": 0.802,
+     "fotos": 14,
+     "k_spanne": [
+      0.136,
+      0.487
+     ],
+     "streuung": 0.024,
+     "rest_m": 0.008
+    },
+    "sohlbank": {
+     "u0": 1.194,
+     "u1": 3.315,
+     "z0": 23.009,
+     "z1": 23.061,
+     "auskragung": 0.053,
+     "auskragung_streuung": 0.017,
+     "fotos": 36,
+     "geschwister": 2,
+     "auskragung_aus": [
+      "bandhoehe"
+     ],
+     "auskragung_bandhoehe": {
+      "d": 0.053,
+      "streuung": 0.017,
+      "fotos": 36,
+      "spanne": 0.837,
+      "achsabschnitt": [
+       0.062,
+       0.063
+      ]
+     },
+     "auskragung_laenge": {
+      "d": -0.243,
+      "streuung": 0.106,
+      "fotos": 22,
+      "spanne": 0.639,
+      "achsabschnitt": [
+       2.187,
+       2.151
+      ]
+     },
+     "u_streuung": [
+      0.024,
+      0.123
+     ],
+     "laenge_fotos": [
+      18,
+      7
+     ],
+     "quelle": "Fotos: dunkles Band unter der Unterkante (Einzelfoto-Orthos + SfM-Kameras), Auskragung aus bandhoehe gegen die Blickschraege, 36 Fotos, 2 Geschwister gemeinsam (tools/sohlbank_aus_fotos.py)"
+    }
+   },
+   {
+    "u0": -2.381,
+    "u1": -1.691,
+    "z0": 23.05,
+    "z1": 24.89,
+    "teiler": [],
+    "kaempfer": null,
+    "scheiben": 1,
+    "stimmen_min": 4,
+    "sprossen": [],
+    "bogen": {
+     "form": "rund",
+     "kaempfer": 24.545,
+     "scheitel": 24.89
+    },
+    "tiefe": 0.791,
+    "tiefe_quelle": "Fotos: Laibung in Schraegsicht (17 Fotos, Tiefe ab Wand 0.89 +- 0.02 m, tools/laibung_aus_fotos.py)",
+    "form_quelle": "15 von 21 Einzelfotos",
+    "quelle": "nischen_fenster (Nischenzone, Fenster-Suchzone vom Geschwister): Erkennerzone -> Umriss aus Kanten des 1-cm-Wandbilds -> Tiefe aus dem Ebenen-Sweep",
+    "nische": {
+     "u0": -3.091,
+     "u1": -0.921,
+     "z0": 23.12,
+     "z1": 25.55,
+     "bogen": {
+      "form": "rund",
+      "kaempfer": 24.465,
+      "scheitel": 25.55
+     },
+     "tiefe": 0.1,
+     "tiefe_quelle": "Ebenen-Sweep (Nischenring gegen Wandring)",
+     "form_quelle": "13 von 20 Einzelfotos"
+    },
+    "laibung": {
+     "seite": "rechts",
+     "tiefe_ab_wand": 0.891,
+     "fotos": 17,
+     "k_spanne": [
+      0.078,
+      0.494
+     ],
+     "streuung": 0.018,
+     "rest_m": 0.008
+    },
+    "sohlbank": {
+     "u0": -2.998,
+     "u1": -0.894,
+     "z0": 23.001,
+     "z1": 23.065,
+     "auskragung": 0.053,
+     "auskragung_streuung": 0.017,
+     "fotos": 36,
+     "geschwister": 2,
+     "auskragung_aus": [
+      "bandhoehe"
+     ],
+     "auskragung_bandhoehe": {
+      "d": 0.053,
+      "streuung": 0.017,
+      "fotos": 36,
+      "spanne": 0.837,
+      "achsabschnitt": [
+       0.062,
+       0.063
+      ]
+     },
+     "auskragung_laenge": {
+      "d": -0.243,
+      "streuung": 0.106,
+      "fotos": 22,
+      "spanne": 0.639,
+      "achsabschnitt": [
+       2.187,
+       2.151
+      ]
+     },
+     "u_streuung": [
+      0.022,
+      0.028
+     ],
+     "laenge_fotos": [
+      17,
+      15
+     ],
+     "quelle": "Fotos: dunkles Band unter der Unterkante (Einzelfoto-Orthos + SfM-Kameras), Auskragung aus bandhoehe gegen die Blickschraege, 36 Fotos, 2 Geschwister gemeinsam (tools/sohlbank_aus_fotos.py)"
+    }
    }
   ],
   "fotos": [
@@ -67,12 +229,24 @@
    0.02846097419521499,
    -0.9995949044227164
   ],
-  "fenster": [],
+  "fenster": [
+   {
+    "u0": -4.147,
+    "u1": -3.37,
+    "z0": 27.471,
+    "z1": 28.287,
+    "teiler": [],
+    "kaempfer": null,
+    "scheiben": 1,
+    "stimmen_min": 2,
+    "sprossen": []
+   }
+  ],
   "fotos": [
    "eigen__od_02",
-   "netz_commons_geo__020_Freiburg_im_Breisgau_Schwabentor_1",
-   "eigen__vf_037",
-   "eigen__vf_047"
+   "eigen__vf_047",
+   "eigen__vf_041",
+   "eigen__vf_037"
   ]
  },
  "f03": {
@@ -90,33 +264,42 @@
   ],
   "fenster": [
    {
-    "u0": -0.034,
-    "u1": 1.436,
-    "z0": 17.161,
-    "z1": 18.9,
+    "u0": -0.543,
+    "u1": 2.278,
+    "z0": 21.826,
+    "z1": 24.968,
     "teiler": [],
     "kaempfer": null,
-    "scheiben": 1,
-    "stimmen_min": 5,
+    "scheiben": 2,
+    "stimmen_min": 3,
     "sprossen": []
    },
    {
-    "u0": -0.551,
-    "u1": 2.345,
-    "z0": 21.816,
-    "z1": 25.015,
+    "u0": -0.035,
+    "u1": 1.315,
+    "z0": 17.151,
+    "z1": 18.831,
     "teiler": [],
     "kaempfer": null,
     "scheiben": 1,
     "stimmen_min": 4,
-    "sprossen": []
+    "sprossen": [],
+    "bogen": {
+     "form": "rund",
+     "kaempfer": 18.156,
+     "scheitel": 18.831
+    },
+    "tiefe": 0.12,
+    "tiefe_quelle": "ANNAHME 0.12 m (Sweep im Fenster ohne Textur: None); Bau mindestens Druckmindestmass (bauteile.fenster_aus_json)",
+    "form_quelle": "5 von 7 Einzelfotos",
+    "quelle": "nischen_fenster (einzeln): Listenfenster -> Umriss aus Kanten des 1-cm-Wandbilds -> Tiefe aus dem Ebenen-Sweep"
    }
   ],
   "fotos": [
    "eigen__IMG_20261106_114049",
    "eigen__IMG_20261106_114046",
-   "eigen__IMG_20261106_114050",
-   "eigen__IMG_20261106_114034"
+   "eigen__IMG_20261106_114020",
+   "eigen__IMG_20261106_114050"
   ]
  },
  "f04": {
@@ -137,7 +320,7 @@
    "eigen__IMG_20261106_113536",
    "eigen__IMG_20261106_113538",
    "eigen__IMG_20261106_114122",
-   "eigen__IMG_20261106_113608"
+   "eigen__IMG_20261106_113141"
   ]
  },
  "f05": {
@@ -200,7 +383,7 @@
    "eigen__IMG_20261106_114049",
    "eigen__IMG_20261106_114034",
    "eigen__IMG_20261106_114035",
-   "eigen__IMG_20261106_114050"
+   "eigen__IMG_20261106_114046"
   ]
  }
 }

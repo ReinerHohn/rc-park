@@ -2219,6 +2219,118 @@
     "bestenliste@x-7.5y9.3z20.3",
     "bestenliste@x-7.5y9.3z20.8"
    ]
+  },
+  {
+   "id": "GPU-ebenen_abweichung.py",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'ebenen_abweichung.py' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-10T05:53:21 WARNUNG GPU-WACHE: rcpark-kurz-int1210g stufe=- werkzeug=ebenen_abweichung.py rechnet auf 5 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-10T11:03+01:00",
+   "status": "geduldet",
+   "beleg": "Kein GPU-Port-Agent jetzt (Guthaben knapp, 2 Agenten laufen: Uhr + Wandebene); Port danach als eigener Auftrag, spaetestens 13.12.",
+   "verlauf": [
+    "2026-12-11T11:06+01:00 offen->geduldet bis 2026-12-13 Nutzer: 11.12.2026 Nutzer: \"das Guthaben ist bald leer. Scheisse, koennen wir mal ein bisschen sparen vielleicht?\""
+   ],
+   "bis": "2026-12-13",
+   "zitat": "11.12.2026 Nutzer: \"das Guthaben ist bald leer. Scheisse, koennen wir mal ein bisschen sparen vielleicht?\""
+  },
+  {
+   "id": "GPU-schwabentor-1122_gen.py",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'schwabentor-1122_gen.py' rechnet laut GPU-Wache 4x auf der CPU ohne GPU (zuletzt: 2026-12-10T10:19:07 WARNUNG GPU-WACHE: rcpark-kurz-int1210k stufe=- werkzeug=schwabentor-1122_gen.py rechnet auf 5 CPU-Kernen ohne GPU - Werkzeug auf GPU umstel) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-10T11:03+01:00",
+   "status": "geduldet",
+   "beleg": "Kein GPU-Port-Agent jetzt (Guthaben knapp, 2 Agenten laufen: Uhr + Wandebene); Port danach als eigener Auftrag, spaetestens 13.12.",
+   "verlauf": [
+    "2026-12-11T11:06+01:00 offen->geduldet bis 2026-12-13 Nutzer: 11.12.2026 Nutzer: \"das Guthaben ist bald leer. Scheisse, koennen wir mal ein bisschen sparen vielleicht?\""
+   ],
+   "bis": "2026-12-13",
+   "zitat": "11.12.2026 Nutzer: \"das Guthaben ist bald leer. Scheisse, koennen wir mal ein bisschen sparen vielleicht?\""
+  },
+  {
+   "id": "WER174",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "GPU kamera_kanten_guete.py: 3 GPU-Wache-Warnungen in 5 Tagen (bis 20 CPU-Kerne ohne GPU); Agent ac0ea5b882ad9a2dc (m1c-1210) portiert auf GPU mit Messung alt/neu",
+   "erstellt": "2026-12-10T15:06+01:00",
+   "status": "gebaut",
+   "beleg": "m1c-1210 e65849a79 (GPU alt 235 s / neu 147 s)",
+   "verlauf": [
+    "2026-12-10T15:06+01:00 offen->in_arbeit Agent ac0ea5b882ad9a2dc (m1c-1210) portiert kamera_kanten_guete auf GPU",
+    "2026-12-10T15:23+01:00 in_arbeit->gebaut m1c-1210 e65849a79 (GPU alt 235 s / neu 147 s)"
+   ]
+  },
+  {
+   "id": "GPU-kamera_kanten_guete.py",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'kamera_kanten_guete.py' rechnet laut GPU-Wache 4x auf der CPU ohne GPU (zuletzt: 2026-12-10T15:15:13 WARNUNG GPU-WACHE: rcpark-m1c-kantenguete-gpu stufe=- werkzeug=kamera_kanten_guete.py rechnet auf 17 CPU-Kernen ohne GPU - Werkzeug auf GPU ) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-10T22:03+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "WER176",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "GPU bogen_gewaende.py: 3 GPU-Wache-Warnungen in 5 Tagen (bis 6 CPU-Kerne ohne GPU); GPU-Port mit Messung alt/neu offen, wartet auf freien Agentenplatz (max 2 Agenten)",
+   "erstellt": "2026-12-11T06:32+01:00",
+   "status": "gebaut",
+   "beleg": "Zweig worktree-agent-a2ed56555a5123fa4 (gemergt): Profil 79 s = 52 s PNG-imread + 17 s Vollbild-Maske; Einzelfoto-Speicher 23 s, CPU 50->21 s, bytegleich sha da17f5d8; GPU-Port nicht moeglich (PNG-Decode nur CPU); Wache-Meldung Fehlzuordnung (durchfahrt_innen_fotos)",
+   "verlauf": [
+    "2026-12-11T06:32+01:00 offen->in_arbeit eingeplant: GPU-Port-Agent (Skill tools-pruefen, Messung alt/neu) sobald einer der 2 laufenden Agenten (Nord-Torbogen a95e0859b86087c96, Kettenstufe a1a04948ef416c9df) fertig ist; Wecker 07:23",
+    "2026-12-11T07:16+01:00 in_arbeit->gebaut Zweig worktree-agent-a2ed56555a5123fa4 (gemergt): Profil 79 s = 52 s PNG-imread + 17 s Vollbild-Maske; Einzelfoto-Speicher 23 s, CPU 50->21 s, bytegleich sha da17f5d8; GPU-Port nicht moeglich (PNG-Decode nur CPU); Wache-Meldung Fehlzuordnung (durchfahrt_innen_fotos)"
+   ]
+  },
+  {
+   "id": "WER177",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "FINDER-LUECKE restkarte: Zelle mit nur 1 Foto zaehlt als rest_rueckschritt-Befund (Nord-Torbogen-Fix: +2,72 an Ostwand innen Durchfahrt x -4,39 y 12,4 z 2,15, 1 Foto, abw 0,758)",
+   "erstellt": "2026-12-11T07:03+01:00",
+   "status": "gebaut",
+   "beleg": "Zweig worktree-agent-a05e80361746d9855 gemergt: Restkarte >=3 Standpunkte, rest_unbelegt laut",
+   "verlauf": [
+    "2026-12-11T08:31+01:00 offen->gebaut Zweig worktree-agent-a05e80361746d9855 gemergt: Restkarte >=3 Standpunkte, rest_unbelegt laut"
+   ]
+  },
+  {
+   "id": "WER178",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "FINDER-LUECKE FLACH_M 0,15 ohne Band: fehlt_kante Nord z 25,6 kippt +1,34 bei wolke_m -0,14 -> -0,15 (1 cm entscheidet)",
+   "erstellt": "2026-12-11T07:03+01:00",
+   "status": "gebaut",
+   "beleg": "Zweig worktree-agent-a05e80361746d9855 gemergt: FLACH_M weiches Band w=max(0,02, Standardfehler)",
+   "verlauf": [
+    "2026-12-11T08:31+01:00 offen->gebaut Zweig worktree-agent-a05e80361746d9855 gemergt: FLACH_M weiches Band w=max(0,02, Standardfehler)"
+   ]
+  },
+  {
+   "id": "WER179",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "GPU-Wache gpu_wache.sh: bei stufe=- wird das zum Meldezeitpunkt laufende Skript genannt statt nach CPU-Zeit im Messfenster zuzuordnen (Fehlzuordnung bogen_gewaende statt durchfahrt_innen_fotos, 02:44)",
+   "erstellt": "2026-12-11T07:16+01:00",
+   "status": "gebaut",
+   "beleg": "Zweig worktree-agent-ab343fc53f08f76f1 gemergt: gpu_wache_stufe.py CPU-Zeit-Zuordnung, MM80, Test rot->gruen",
+   "verlauf": [
+    "2026-12-11T07:45+01:00 offen->gebaut Zweig worktree-agent-ab343fc53f08f76f1 gemergt: gpu_wache_stufe.py CPU-Zeit-Zuordnung, MM80, Test rot->gruen"
+   ]
+  },
+  {
+   "id": "WER180",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "GPU durchfahrt_innen_fotos.py (Stufe bauplan_durchfahrt_innen): 5-7 CPU-Kerne ohne GPU, 71-98 s je Kurzkette, kein GPU-Code (553 Zeilen); 4 Warnungen fälschlich bogen_gewaende zugeordnet",
+   "erstellt": "2026-12-11T07:45+01:00",
+   "status": "gebaut",
+   "beleg": "Zweig worktree-agent-a240cb638db9e6b3c gemergt: GPU-Port _SweepGPU, 18 Laeufe bytegleich, 76-86 s -> 24-30 s, CPU 700 -> 50 s",
+   "verlauf": [
+    "2026-12-11T08:29+01:00 offen->gebaut Zweig worktree-agent-a240cb638db9e6b3c gemergt: GPU-Port _SweepGPU, 18 Laeufe bytegleich, 76-86 s -> 24-30 s, CPU 700 -> 50 s"
+   ]
   }
  ]
 }

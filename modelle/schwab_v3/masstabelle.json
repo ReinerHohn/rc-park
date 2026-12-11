@@ -1943,19 +1943,53 @@
   {
    "datum": "auto",
    "wer": "fehlteile_finden (Foto eigen__IMG_20261106_113231, Treffer 1)",
-   "auto_id": "fehlteile-eigen__IMG_20261106_113231-963-1605",
+   "auto_id": "fehlteile-eigen__IMG_20261106_113231-972-1620",
    "art": "fehlteil",
    "foto": "eigen__IMG_20261106_113231",
-   "z_von": 27.87,
-   "z_bis": 27.87,
+   "z_von": 27.39,
+   "z_bis": 27.39,
    "xyz": [
-    -3.05,
-    9.72,
-    27.87
+    -2.82,
+    9.76,
+    27.39
    ],
    "abweichung": 1.0,
-   "text": "Foto zeigt Struktur ohne Modellgegenstueck bei z=27.87 m, y=9.72 m (Zelle [963, 1605, 107], Score +1.00)",
+   "text": "Foto zeigt Struktur ohne Modellgegenstueck bei z=27.39 m, y=9.76 m (Zelle [972, 1620, 108], Score +1.00)",
    "naechster_schritt": "audit/fehlteile_eigen__IMG_20261106_113231.jpg Treffer 1 ansehen, Element benennen, Zeile + beleg()"
+  },
+  {
+   "datum": "auto",
+   "wer": "fehlteile_finden (Foto eigen__IMG_20261106_113231, Treffer 2)",
+   "auto_id": "fehlteile-eigen__IMG_20261106_113231-972-2052",
+   "art": "fehlteil",
+   "foto": "eigen__IMG_20261106_113231",
+   "z_von": 20.4,
+   "z_bis": 20.4,
+   "xyz": [
+    -2.89,
+    9.93,
+    20.4
+   ],
+   "abweichung": 1.0,
+   "text": "Foto zeigt Struktur ohne Modellgegenstueck bei z=20.4 m, y=9.93 m (Zelle [972, 2052, 108], Score +1.00)",
+   "naechster_schritt": "audit/fehlteile_eigen__IMG_20261106_113231.jpg Treffer 2 ansehen, Element benennen, Zeile + beleg()"
+  },
+  {
+   "datum": "auto",
+   "wer": "fehlteile_finden (Foto eigen__IMG_20261106_113231, Treffer 3)",
+   "auto_id": "fehlteile-eigen__IMG_20261106_113231-972-2160",
+   "art": "fehlteil",
+   "foto": "eigen__IMG_20261106_113231",
+   "z_von": 18.85,
+   "z_bis": 18.85,
+   "xyz": [
+    -2.83,
+    9.95,
+    18.85
+   ],
+   "abweichung": 1.0,
+   "text": "Foto zeigt Struktur ohne Modellgegenstueck bei z=18.85 m, y=9.95 m (Zelle [972, 2160, 108], Score +1.00)",
+   "naechster_schritt": "audit/fehlteile_eigen__IMG_20261106_113231.jpg Treffer 3 ansehen, Element benennen, Zeile + beleg()"
   }
  ]
 }

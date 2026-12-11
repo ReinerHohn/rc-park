@@ -14,16 +14,29 @@
   ],
   "fenster": [
    {
-    "u0": 1.926,
-    "u1": 2.521,
-    "z0": 23.121,
-    "z1": 24.813,
+    "u0": -3.641,
+    "u1": 1.164,
+    "z0": 8.353,
+    "z1": 10.299,
+    "teiler": [
+     -2.008,
+     -0.524
+    ],
+    "kaempfer": null,
+    "scheiben": 3,
+    "stimmen_min": 4,
+    "sprossen": []
+   },
+   {
+    "u0": 2.65,
+    "u1": 4.17,
+    "z0": 8.353,
+    "z1": 10.299,
     "teiler": [],
     "kaempfer": null,
     "scheiben": 1,
-    "stimmen_min": 3,
-    "sprossen": [],
-    "quelle": "fenster_tiefe_tor: Erkennerkasten unter der Stimmenschwelle, Nische im Ebenen-Sweep belegt"
+    "stimmen_min": 4,
+    "sprossen": []
    }
   ],
   "fotos": [
@@ -67,12 +80,24 @@
    0.02846097419521499,
    -0.9995949044227164
   ],
-  "fenster": [],
+  "fenster": [
+   {
+    "u0": -4.147,
+    "u1": -3.37,
+    "z0": 27.471,
+    "z1": 28.287,
+    "teiler": [],
+    "kaempfer": null,
+    "scheiben": 1,
+    "stimmen_min": 2,
+    "sprossen": []
+   }
+  ],
   "fotos": [
    "eigen__od_02",
-   "netz_commons_geo__020_Freiburg_im_Breisgau_Schwabentor_1",
-   "eigen__vf_037",
-   "eigen__vf_047"
+   "eigen__vf_047",
+   "eigen__vf_041",
+   "eigen__vf_037"
   ]
  },
  "f03": {
@@ -90,33 +115,33 @@
   ],
   "fenster": [
    {
-    "u0": -0.034,
-    "u1": 1.436,
-    "z0": 17.161,
-    "z1": 18.9,
-    "teiler": [],
-    "kaempfer": null,
-    "scheiben": 1,
-    "stimmen_min": 5,
-    "sprossen": []
-   },
-   {
-    "u0": -0.551,
-    "u1": 2.345,
-    "z0": 21.816,
-    "z1": 25.015,
+    "u0": -0.014,
+    "u1": 1.409,
+    "z0": 17.15,
+    "z1": 18.847,
     "teiler": [],
     "kaempfer": null,
     "scheiben": 1,
     "stimmen_min": 4,
+    "sprossen": []
+   },
+   {
+    "u0": -0.543,
+    "u1": 2.278,
+    "z0": 21.826,
+    "z1": 24.968,
+    "teiler": [],
+    "kaempfer": null,
+    "scheiben": 2,
+    "stimmen_min": 3,
     "sprossen": []
    }
   ],
   "fotos": [
    "eigen__IMG_20261106_114049",
    "eigen__IMG_20261106_114046",
-   "eigen__IMG_20261106_114050",
-   "eigen__IMG_20261106_114034"
+   "eigen__IMG_20261106_114020",
+   "eigen__IMG_20261106_114050"
   ]
  },
  "f04": {
@@ -137,7 +162,7 @@
    "eigen__IMG_20261106_113536",
    "eigen__IMG_20261106_113538",
    "eigen__IMG_20261106_114122",
-   "eigen__IMG_20261106_113608"
+   "eigen__IMG_20261106_113141"
   ]
  },
  "f05": {
@@ -200,7 +225,7 @@
    "eigen__IMG_20261106_114049",
    "eigen__IMG_20261106_114034",
    "eigen__IMG_20261106_114035",
-   "eigen__IMG_20261106_114050"
+   "eigen__IMG_20261106_114046"
   ]
  }
 }

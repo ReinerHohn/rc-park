@@ -5,10 +5,10 @@
   "dach_dz": 18.4,
   "hoehe": 65.29999951171875,
   "tuermchen_spitze": 44.500000854492185,
-  "tuermchen_2m": 0.7338031656964397,
-  "tuermchen_4m": 1.5788734611438748,
-  "nadel_50": 0.1303130517909813,
-  "nadel_52": 0.09145229980378232,
+  "tuermchen_2m": 0.737325057123106,
+  "tuermchen_4m": 1.58708976084242,
+  "nadel_50": 0.13031304846432626,
+  "nadel_52": 0.09145233327422142,
   "knauf_breite": 0.6664397489878039,
   "knauf_z": 57.90000000000003,
   "wasserdicht": 1.0,
@@ -22,69 +22,69 @@
   "sockel_y": 11.725818740844726,
   "zinnen_S": 4.0,
   "zinnen_N": 4.0,
-  "dach_u_flaeche": 131.56227725952817,
-  "dach_u_x": 11.057746716493108,
-  "dach_u_y": 11.897747401222109,
-  "dach_o_flaeche": 25.46516955416278,
-  "dach_o_x": 5.240576367452643,
-  "dach_o_y": 4.859230696897749,
+  "dach_u_flaeche": 135.51400323662918,
+  "dach_u_x": 11.374178951703293,
+  "dach_u_y": 11.914178932127303,
+  "dach_o_flaeche": 26.017984580660176,
+  "dach_o_x": 5.3653839582294385,
+  "dach_o_y": 4.849230694991312,
   "eckturm_h": 13.069092094421386,
-  "eckturm": 2.2218366430405543,
+  "eckturm": 2.218397276744541,
   "tafel_N": 3.4000000000000004,
   "tafel_S": 0.0,
   "adler_S": 1.7000000000000002,
-  "dachansatz": 40.9000000000001,
+  "dachansatz": 40.8000000000001,
   "kranz_oben": 31.500000000000036,
-  "hyp32": 152.0,
-  "hyp30": 156.0,
-  "hyp40": 92.0,
+  "hyp32": 159.0,
+  "hyp30": 163.0,
+  "hyp40": 96.0,
   "sil30": 13.74,
-  "sil38": 13.84,
-  "sil45": 8.34,
-  "sil31_031": 13.8,
-  "sil_zone_031": 12.812000000000001,
-  "sil_zone_041": 12.46,
-  "sil_zone_u031": 12.020000000000001,
-  "erker_34": 3.118499125297652,
+  "sil38": 13.94,
+  "sil45": 8.4,
+  "sil31_031": 13.84,
+  "sil_zone_031": 12.872,
+  "sil_zone_041": 12.480000000000002,
+  "sil_zone_u031": 12.060000000000002,
+  "erker_34": 3.6141899268309103,
   "helm_37_anzahl": 0.0,
   "helm_37_durchmesser": null,
-  "uhr_z": 2.0500000000000003,
+  "uhr_z": 4.45,
   "fenster_W_oben": 0.0,
   "fenster_W_mitte": 1.0,
   "wand_n_x20": -4.889747543334961,
   "eckturm_xmin": -6.100000167846679,
   "eckturm_ymitte": -3.70000004196167,
-  "tuerm_ne_x40": -3.9999999512055493,
+  "tuerm_ne_x40": -4.003696228361212,
   "breite_y_295": 11.720000244140625,
   "breite_y_315": 11.439999526977537,
-  "breite_y_335": 11.939999954223632,
-  "profil_dach_452": 4.838461580716232,
+  "breite_y_335": 11.96000028991699,
+  "profil_dach_452": 4.82884608254054,
   "profil_dach_492": 4.550000168433786,
-  "profil_tuerm_3425": 3.099999927520752,
-  "profil_tuerm_3775": 2.7408454784370795,
-  "profil_tuerm_4025": 1.684507609127786,
-  "dachx42": 6.4911532140879595,
-  "dachx50": 2.8511530160172556,
-  "profil_tuerm_4250": 0.7338035267494218,
+  "profil_tuerm_3425": 3.614368766016717,
+  "profil_tuerm_3775": 2.7555166998985703,
+  "profil_tuerm_4025": 1.693310655072684,
+  "dachx42": 6.680768748357289,
+  "dachx50": 2.8607681623616776,
+  "profil_tuerm_4250": 0.7373254201816049,
   "tuermchen_2m_zahl_anzahl": 4.0,
-  "tuermchen_2m_zahl_durchmesser": 0.7536351886822573,
-  "profil_dach_532": 4.250000009096473,
-  "silhouette_061_47": 4.330577115718877,
-  "silhouette_061_50": 2.970575807424936,
-  "silhouette_061_53": 1.6057692505762566,
+  "tuermchen_2m_zahl_durchmesser": 0.7572527884890585,
+  "profil_dach_532": 4.2600001699005405,
+  "silhouette_061_47": 4.41538489767204,
+  "silhouette_061_50": 2.985383523208673,
+  "silhouette_061_53": 1.5553846825085864,
   "farb_uhr_nord__mitte_z__m_z": 25.68922980588608,
   "farb_uhr_nord__mitte_z__m_quer": 0.09016906700062892,
   "farb_uhr_nord__mitte_z__m_z_kreis": 25.707581552418603,
   "farb_uhr_nord__mitte_z__m_radius": 1.6799258273603372,
   "farb_uhr_nord__mitte_z__m_anzahl": 1597.0,
   "breite_y_285": 11.679999572753905,
-  "band_tuermchen_gesims_2788": 1.1700001564025868,
-  "band_tuermchen_gesims_3212": 1.5000000534057634,
-  "band_tuermchen_traufe_3525": 1.8499999542236338,
-  "band_tuermchen_kupfer_3950": 1.0007041057803363,
-  "band_tuermchen_kegel_4000": 0.8950702797965491,
-  "helm_gerade_tief": 0.0045457500249821425,
-  "helm_gerade_quer": 0.0026080655330713576,
+  "band_tuermchen_gesims_2788": 1.1300000114440873,
+  "band_tuermchen_gesims_3212": 1.489999748229982,
+  "band_tuermchen_traufe_3525": 1.8599999847412132,
+  "band_tuermchen_kupfer_3950": 1.0059862118251246,
+  "band_tuermchen_kegel_4000": 0.8997656184758691,
+  "helm_gerade_tief": 0.004160011664768426,
+  "helm_gerade_quer": 0.0026065590069390687,
   "band_tuermchen_oeffn_3427_anzahl": 1.0,
   "band_tuermchen_oeffn_3427_breite_median": 1.0,
   "band_tuermchen_oeffn_3427_breite_max": 1.0,
@@ -100,18 +100,18 @@
   "band_zentral_periode_20": 0.625,
   "band_zentral_periode_22": 0.65,
   "band_tuermchen_periode_28": 0.5,
-  "silhouette_061_55": 1.0477617920661169,
+  "silhouette_061_55": 1.000001387355924,
   "band_tuermchen_oeffn_3388_anzahl": 1.0,
   "band_tuermchen_oeffn_3388_breite_median": 1.04,
   "band_tuermchen_oeffn_3388_breite_max": 1.04,
-  "band_tuermchen_hell_3300": 1.5499998970031754,
-  "band_tuermchen_offen_3425": 1.5499998970031754,
+  "band_tuermchen_hell_3300": 1.5500000915527306,
+  "band_tuermchen_offen_3425": 1.5600002593994144,
   "fenster_S_links_breite": 0.75,
-  "tuermchen_arkade_durchblick_tiefe": 2.0499998931884775,
+  "tuermchen_arkade_durchblick_tiefe": 2.060000392913821,
   "tuermchen_arkade_durchblick_durchgehend": 1.0,
   "glockenstock_schall_sued_anzahl": 2.0,
-  "glockenstock_schall_sued_breite_median": 1.3599999999999999,
-  "glockenstock_schall_sued_breite_max": 1.52,
+  "glockenstock_schall_sued_breite_median": 1.44,
+  "glockenstock_schall_sued_breite_max": 1.6,
   "tuermchen_arkade_form_verhaeltnis": 1.0,
   "tuermchen_arkade_form_hoehe": 1.28,
   "tuermchen_arkade_form_breite": 1.0,
@@ -120,6 +120,7 @@
   "tuermchen_arkade_hoehe_breite": 1.0,
   "eckquader_schaft_periode_10": 0.55,
   "eckquader_schaft_periode_24": 0.65,
+  "band_tuermchen_periode_31": null,
   "uhr_S": 4.15
  },
  "pruefungen": [
@@ -135,7 +136,7 @@
   },
   {
    "name": "Tuermchen-Kegel Durchmesser 2 m unter Spitze (m)",
-   "wert": 0.7338031656964397,
+   "wert": 0.737325057123106,
    "soll": [
     0.4,
     1.2
@@ -145,7 +146,7 @@
   },
   {
    "name": "Tuermchen-Kegel Durchmesser 4 m unter Spitze (m)",
-   "wert": 1.5788734611438748,
+   "wert": 1.58708976084242,
    "soll": [
     1.35,
     1.95
@@ -165,7 +166,7 @@
   },
   {
    "name": "Dachreiter Dicke 3,5 m unter der Spitze (m)",
-   "wert": 0.1303130517909813,
+   "wert": 0.13031304846432626,
    "soll": [
     0.08,
     0.4
@@ -175,7 +176,7 @@
   },
   {
    "name": "Dachreiter Dicke 1 m unter der Spitze (m)",
-   "wert": 0.09145229980378232,
+   "wert": 0.09145233327422142,
    "soll": [
     0.08,
     0.3
@@ -215,7 +216,7 @@
   },
   {
    "name": "Dachansatz / Glockenstock-Oberkante (m)",
-   "wert": 40.9000000000001,
+   "wert": 40.8000000000001,
    "soll": [
     40.0,
     41.5
@@ -325,7 +326,7 @@
   },
   {
    "name": "Helmflanke N-S: Halbtiefen-Abnahme je m (Modelltiefe auf der Achse, 42-50 m)",
-   "wert": 0.227500012379419,
+   "wert": 0.2387500366247257,
    "soll": [
     0.17,
     0.3
@@ -365,7 +366,7 @@
   },
   {
    "name": "Eckturm NW Durchmesser (m, Sehne der Schnittkontur bei 8 m, 0,45 m vor der Wandebene)",
-   "wert": 2.2218366430405543,
+   "wert": 2.218397276744541,
    "soll": [
     2.0,
     2.7
@@ -425,7 +426,7 @@
   },
   {
    "name": "Gesamtbreite y bei 29,5-33,5 m (Modell, mit Tuermchen)",
-   "wert": 11.699999908447266,
+   "wert": 11.706666687011719,
    "soll": [
     11.2,
     11.95
@@ -435,7 +436,7 @@
   },
   {
    "name": "Silhouettenbreite Zone 23,5-28 m (Kamera 031)",
-   "wert": 12.020000000000001,
+   "wert": 12.060000000000002,
    "soll": [
     11.3,
     12.7
@@ -445,13 +446,13 @@
   },
   {
    "name": "Ecktuermchen: Erkerkoerper Durchmesser bei 34 m (m)",
-   "wert": 3.118499125297652,
+   "wert": 3.6141899268309103,
    "soll": [
     2.5,
     3.2
    ],
-   "ok": true,
-   "status": "ok"
+   "ok": false,
+   "status": "fehler"
   },
   {
    "name": "Oeffnungen Westwand obere Reihe (Anzahl, z 26,5 m)",
@@ -515,7 +516,7 @@
   },
   {
    "name": "Ecktuermchen NE: Achse Abstand zur Nordwand bei 39-42 m (m, positiv = innen)",
-   "wert": 0.8897475921294116,
+   "wert": 0.8860513149737486,
    "soll": [
     0.4,
     1.1
@@ -525,7 +526,7 @@
   },
   {
    "name": "Profil Dach: Breite y bei 45.2 m (m)",
-   "wert": 4.838461580716232,
+   "wert": 4.82884608254054,
    "soll": [
     4.11,
     5.11
@@ -545,47 +546,47 @@
   },
   {
    "name": "Profil Ecktuermchen: Durchmesser bei 34.25 m (m)",
-   "wert": 3.099999927520752,
+   "wert": 3.614368766016717,
    "soll": [
-    2.71,
-    3.51
+    2.77,
+    3.57
    ],
-   "ok": true,
-   "status": "ok"
+   "ok": false,
+   "status": "fehler"
   },
   {
    "name": "Profil Ecktuermchen: Durchmesser bei 37.75 m (m)",
-   "wert": 2.7408454784370795,
+   "wert": 2.7555166998985703,
    "soll": [
-    2.58,
-    3.38
+    2.71,
+    3.5
    ],
    "ok": true,
    "status": "ok"
   },
   {
    "name": "Profil Ecktuermchen: Durchmesser bei 40.25 m (m)",
-   "wert": 1.684507609127786,
+   "wert": 1.693310655072684,
    "soll": [
-    1.47,
-    2.27
+    1.56,
+    2.35
    ],
    "ok": true,
    "status": "ok"
   },
   {
    "name": "Profil Ecktuermchen: Durchmesser bei 42.50 m (m)",
-   "wert": 0.7338035267494218,
+   "wert": 0.7373254201816049,
    "soll": [
-    0.48,
-    1.28
+    0.52,
+    1.32
    ],
    "ok": true,
    "status": "ok"
   },
   {
    "name": "Profil Dach: Breite y bei 53.2 m (m)",
-   "wert": 4.250000009096473,
+   "wert": 4.2600001699005405,
    "soll": [
     3.71,
     4.71
@@ -595,7 +596,7 @@
   },
   {
    "name": "Profil Dach (Foto 061): Tiefe x bei 47 m (m)",
-   "wert": 4.330577115718877,
+   "wert": 4.41538489767204,
    "soll": [
     3.87,
     5.27
@@ -605,7 +606,7 @@
   },
   {
    "name": "Profil Dach (Foto 061): Tiefe x bei 50 m (m)",
-   "wert": 2.970575807424936,
+   "wert": 2.985383523208673,
    "soll": [
     2.47,
     3.87
@@ -615,7 +616,7 @@
   },
   {
    "name": "Profil Dach (Foto 061): Tiefe x bei 53 m (m)",
-   "wert": 1.6057692505762566,
+   "wert": 1.5553846825085864,
    "soll": [
     0.98,
     2.38
@@ -645,47 +646,47 @@
   },
   {
    "name": "Band tuermchen gesims (27.50-28.25 m): Aussenradius bei 27.88 m (m)",
-   "wert": 1.1700001564025868,
+   "wert": 1.1300000114440873,
    "soll": [
-    1.02,
-    1.32
+    0.98,
+    1.28
    ],
    "ok": true,
    "status": "ok"
   },
   {
    "name": "Band tuermchen gesims (31.75-32.50 m): Aussenradius bei 32.12 m (m)",
-   "wert": 1.5000000534057634,
+   "wert": 1.489999748229982,
    "soll": [
-    1.35,
-    1.65
+    1.34,
+    1.64
    ],
    "ok": true,
    "status": "ok"
   },
   {
    "name": "Band tuermchen traufe (35.00-35.50 m): Aussenradius bei 35.25 m (m)",
-   "wert": 1.8499999542236338,
+   "wert": 1.8599999847412132,
    "soll": [
-    1.7,
-    2.0
+    1.71,
+    2.01
    ],
    "ok": true,
    "status": "ok"
   },
   {
    "name": "Band tuermchen kupfer (35.50-43.50 m): Aussenradius bei 39.50 m (m)",
-   "wert": 1.0007041057803363,
+   "wert": 1.0059862118251246,
    "soll": [
-    0.92,
-    1.22
+    0.97,
+    1.27
    ],
    "ok": true,
    "status": "ok"
   },
   {
    "name": "Band tuermchen kegel (35.50-44.50 m): Aussenradius bei 40.00 m (m)",
-   "wert": 0.8950702797965491,
+   "wert": 0.8997656184758691,
    "soll": [
     0.78,
     1.08
@@ -695,20 +696,20 @@
   },
   {
    "name": "Helm geradlinig (tief, 41.8-53.8 m): max. Abweichung der Modellfront von der Geraden (m)",
-   "wert": 0.0045457500249821425,
+   "wert": 0.004160011664768426,
    "soll": [
     0.0,
-    0.25
+    0.16
    ],
    "ok": true,
    "status": "ok"
   },
   {
    "name": "Helm geradlinig (quer, 41.8-53.8 m): max. Abweichung der Modellfront von der Geraden (m)",
-   "wert": 0.0026080655330713576,
+   "wert": 0.0026065590069390687,
    "soll": [
     0.0,
-    0.32
+    0.31
    ],
    "ok": true,
    "status": "ok"
@@ -745,7 +746,7 @@
   },
   {
    "name": "Profil Dach (Foto 061): Tiefe x bei 55 m (m)",
-   "wert": 1.0477617920661169,
+   "wert": 1.000001387355924,
    "soll": [
     0.33,
     1.73
@@ -755,7 +756,7 @@
   },
   {
    "name": "Band tuermchen hell (32.50-33.50 m): Aussenradius bei 33.00 m (m)",
-   "wert": 1.5499998970031754,
+   "wert": 1.5500000915527306,
    "soll": [
     1.4,
     1.7
@@ -765,17 +766,17 @@
   },
   {
    "name": "Band tuermchen offen (33.50-35.00 m): Aussenradius bei 34.25 m (m)",
-   "wert": 1.5499998970031754,
+   "wert": 1.5600002593994144,
    "soll": [
-    1.4,
-    1.7
+    1.41,
+    1.71
    ],
    "ok": true,
    "status": "ok"
   },
   {
    "name": "Helm geradlinig (tief, 41.8-54.8 m): max. Abweichung der Modellfront von der Geraden (m)",
-   "wert": 0.0045457500249821425,
+   "wert": 0.004160011664768426,
    "soll": [
     0.0,
     0.25
@@ -785,7 +786,7 @@
   },
   {
    "name": "Helm geradlinig (quer, 41.8-54.8 m): max. Abweichung der Modellfront von der Geraden (m)",
-   "wert": 0.0026080655330713576,
+   "wert": 0.0026065590069390687,
    "soll": [
     0.0,
     0.41
@@ -825,7 +826,7 @@
   },
   {
    "name": "Glockenstock Schallarkaden Sued: Breite je Oeffnung (Foto 030 kalibriert)",
-   "wert": 1.3599999999999999,
+   "wert": 1.44,
    "soll": [
     1.3,
     1.6
@@ -882,7 +883,17 @@
    ],
    "ok": true,
    "status": "ok"
+  },
+  {
+   "name": "Band tuermchen Quaderperiode 31-35 m: Reliefperiode an der Kante (m)",
+   "wert": null,
+   "soll": [
+    0.08,
+    0.32
+   ],
+   "ok": false,
+   "status": "fehler"
   }
  ],
- "bestanden": true
+ "bestanden": false
 }

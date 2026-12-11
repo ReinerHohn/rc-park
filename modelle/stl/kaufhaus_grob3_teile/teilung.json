@@ -1,6 +1,6 @@
 {
  "stl": "modelle/stl/kaufhaus_grob3_1-87.stl",
- "modell_volumen_m3": 8973.115,
+ "modell_volumen_m3": 8979.443,
  "massstab": 87.0,
  "winkel_grad": 60.0,
  "ziel_anteil": 0.01,
@@ -9,172 +9,167 @@
   "d_mm": 2.0,
   "laenge_mm": 6.0,
   "toleranz_mm": 0.2,
-  "anzahl": 29
+  "anzahl": 28
  },
  "schnitte": [
   {
    "achse": "z",
    "wert": 8.26,
-   "grund": "Unterseite 17.8 m2 waagerecht nach unten -> Bettflaeche",
-   "gewinn_m2": 43.88,
+   "grund": "Unterseite 19.4 m2 waagerecht nach unten -> Bettflaeche",
+   "gewinn_m2": 41.52,
    "stifte": [
     [
-     -4.528,
-     -0.395,
+     -4.547,
+     -0.399,
      8.26
     ],
     [
-     -3.946,
-     15.778,
+     2.87,
+     7.424,
      8.26
     ],
     [
-     2.901,
-     7.434,
+     -6.293,
+     7.762,
      8.26
     ],
     [
-     -6.274,
-     7.766,
+     -1.877,
+     -5.98,
      8.26
     ],
     [
-     -1.852,
-     -5.989,
+     -10.125,
+     -3.06,
      8.26
     ],
     [
-     -10.119,
-     -3.062,
+     0.901,
+     1.862,
      8.26
     ],
     [
-     0.929,
-     1.863,
+     0.917,
+     12.783,
      8.26
     ],
     [
-     0.914,
-     12.785,
+     8.911,
+     -1.304,
      8.26
     ],
     [
-     8.925,
-     -1.319,
+     4.903,
+     11.372,
      8.26
     ],
     [
-     4.929,
-     11.362,
+     -1.313,
+     -6.18,
      8.26
     ],
     [
-     -1.286,
-     -6.19,
+     13.788,
+     -11.528,
      8.26
     ],
     [
-     13.796,
-     -11.531,
+     17.547,
+     -0.914,
      8.26
     ],
     [
-     17.554,
-     -0.917,
+     2.122,
+     3.52,
      8.26
     ],
     [
-     2.148,
-     3.51,
-     8.26
-    ],
-    [
-     11.524,
-     6.47,
+     11.514,
+     6.495,
      8.26
     ]
    ]
   },
   {
    "achse": "u",
-   "wert": 0.5535,
-   "grund": "Bett 244 mm: Teil [314.0, 236.0, 78.0] mm, Mitte der laengsten Achse",
+   "wert": 0.5253,
+   "grund": "Bett 244 mm: Teil [315.0, 236.0, 78.0] mm, Mitte der laengsten Achse",
    "stifte": [
     [
-     -0.541,
-     -3.186,
+     -0.568,
+     -3.177,
      4.88
     ],
     [
-     2.36,
-     5.005,
+     2.333,
+     5.015,
      1.8
     ],
     [
-     1.455,
-     2.451,
+     1.429,
+     2.46,
      7.96
     ],
     [
-     0.727,
-     0.396,
+     0.701,
+     0.405,
      1.8
     ],
     [
-     -1.569,
-     -6.089,
+     -1.596,
+     -6.08,
      1.8
     ],
     [
-     2.85,
-     6.391,
-     6.87
+     2.824,
+     6.4,
+     6.86
     ]
    ]
   },
   {
    "achse": "u",
-   "wert": 4.3876,
-   "grund": "Bett 244 mm: Teil [326.0, 244.0, 240.0] mm, Mitte der laengsten Achse",
+   "wert": -0.1798,
+   "grund": "Bett 244 mm: Teil [329.0, 244.0, 240.0] mm, Mitte der laengsten Achse",
    "stifte": [
     [
-     5.153,
-     1.407,
+     0.847,
+     2.931,
      15.46
     ],
     [
-     2.045,
-     -7.369,
+     -2.26,
+     -5.845,
      8.56
     ],
     [
-     8.261,
-     10.183,
+     3.955,
+     11.707,
      8.56
     ],
     [
-     5.156,
-     1.416,
-     26.99
+     0.847,
+     2.931,
+     27.0
     ],
     [
-     7.797,
-     8.873,
-     16.43
+     3.495,
+     10.407,
+     16.42
     ],
     [
-     2.509,
-     -6.059,
-     16.41
+     -1.796,
+     -4.534,
+     16.42
     ],
     [
-     4.452,
-     -0.573,
+     0.146,
+     0.952,
      8.56
     ],
     [
-     4.041,
-     -1.732,
+     1.956,
+     6.061,
      21.23
     ]
    ]
@@ -185,50 +180,19 @@
    "teil": "teil_01",
    "lage": "aufrecht",
    "bett_mm": [
-    172.7,
-    243.4,
-    239.8
-   ],
-   "passt": true,
-   "ueberhang_m2": 11.601,
-   "flaeche_m2": 1759.19,
-   "ueberhang_anteil": 0.00659,
-   "wasserdicht": true,
-   "volumen_m3": 3313.28,
-   "rahmen_u": [
-    -10.64,
-    4.39
-   ],
-   "rahmen_n": [
-    -6.56,
-    14.61
-   ],
-   "rahmen_z": [
-    8.26,
-    29.12
-   ],
-   "schnitte": [
-    0,
-    2
-   ]
-  },
-  {
-   "teil": "teil_02",
-   "lage": "aufrecht",
-   "bett_mm": [
-    153.2,
+    207.0,
     244.0,
     235.6
    ],
    "passt": true,
-   "ueberhang_m2": 8.074,
-   "flaeche_m2": 1709.41,
-   "ueberhang_anteil": 0.00472,
+   "ueberhang_m2": 10.417,
+   "flaeche_m2": 2115.61,
+   "ueberhang_anteil": 0.00492,
    "wasserdicht": true,
-   "volumen_m3": 3091.72,
+   "volumen_m3": 4223.99,
    "rahmen_u": [
-    4.39,
-    17.71
+    -0.18,
+    17.83
    ],
    "rahmen_n": [
     -6.56,
@@ -244,21 +208,52 @@
    ]
   },
   {
+   "teil": "teil_02",
+   "lage": "aufrecht",
+   "bett_mm": [
+    121.6,
+    243.4,
+    239.8
+   ],
+   "passt": true,
+   "ueberhang_m2": 8.426,
+   "flaeche_m2": 1361.05,
+   "ueberhang_anteil": 0.00619,
+   "wasserdicht": true,
+   "volumen_m3": 2188.26,
+   "rahmen_u": [
+    -10.76,
+    -0.18
+   ],
+   "rahmen_n": [
+    -6.56,
+    14.61
+   ],
+   "rahmen_z": [
+    8.26,
+    29.12
+   ],
+   "schnitte": [
+    0,
+    2
+   ]
+  },
+  {
    "teil": "teil_03",
    "lage": "kopfueber",
    "bett_mm": [
-    191.6,
+    192.0,
     236.1,
     78.2
    ],
    "passt": true,
-   "ueberhang_m2": 8.669,
-   "flaeche_m2": 1209.89,
-   "ueberhang_anteil": 0.00717,
+   "ueberhang_m2": 8.67,
+   "flaeche_m2": 1214.12,
+   "ueberhang_anteil": 0.00714,
    "wasserdicht": true,
-   "volumen_m3": 1636.24,
+   "volumen_m3": 1638.48,
    "rahmen_u": [
-    0.55,
+    0.53,
     17.23
    ],
    "rahmen_n": [
@@ -278,23 +273,23 @@
    "teil": "teil_04",
    "lage": "kopfueber",
    "bett_mm": [
-    122.5,
-    235.8,
+    122.7,
+    236.3,
     78.2
    ],
    "passt": true,
-   "ueberhang_m2": 5.085,
-   "flaeche_m2": 792.42,
-   "ueberhang_anteil": 0.00642,
+   "ueberhang_m2": 5.066,
+   "flaeche_m2": 794.24,
+   "ueberhang_anteil": 0.00638,
    "wasserdicht": true,
-   "volumen_m3": 931.41,
+   "volumen_m3": 928.27,
    "rahmen_u": [
-    -10.11,
-    0.55
+    -10.15,
+    0.53
    ],
    "rahmen_n": [
     -6.56,
-    13.95
+    13.99
    ],
    "rahmen_z": [
     1.45,
@@ -306,12 +301,12 @@
    ]
   }
  ],
- "max_ueberhang_anteil": 0.00717,
+ "max_ueberhang_anteil": 0.00714,
  "alle_passen": true,
  "log": [
-  "Schnitt z 8.260: Ueberhang -43.88 m2",
-  "Bettschnitt u 0.553",
-  "Bettschnitt u 4.388"
+  "Schnitt z 8.260: Ueberhang -41.52 m2",
+  "Bettschnitt u 0.525",
+  "Bettschnitt u -0.180"
  ],
  "hinweis": "Ueberhang = Flaechen mit Normale steiler als winkel nach unten, ohne Bettflaeche (bett_tol_m); Lage = beste von 6 Achslagen. ANNAHME Stift 2 x 6 mm, Spiel 0,2 mm"
 }

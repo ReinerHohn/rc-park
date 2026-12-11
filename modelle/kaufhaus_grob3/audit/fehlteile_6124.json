@@ -2,51 +2,8 @@
  "foto": "6124",
  "stl": "/home/oem/git/rc-park/modelle/stl/kaufhaus_grob3_1-87.stl",
  "kamera": "K-6124 (amtliche Anker)",
- "zelle_px": 169,
+ "zelle_px": 172,
  "schwelle": 0.35,
- "treffer": [
-  {
-   "zelle": [
-    1352,
-    1859,
-    169
-   ],
-   "score": -0.986,
-   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
-   "xyz": [
-    -7.42,
-    4.99,
-    11.31
-   ]
-  },
-  {
-   "zelle": [
-    1352,
-    1690,
-    169
-   ],
-   "score": -0.982,
-   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
-   "xyz": [
-    -7.89,
-    4.06,
-    13.04
-   ]
-  },
-  {
-   "zelle": [
-    1352,
-    2028,
-    169
-   ],
-   "score": -0.855,
-   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
-   "xyz": [
-    -7.39,
-    5.11,
-    10.2
-   ]
-  }
- ],
+ "treffer": [],
  "versatz_test": null
 }

@@ -1,5 +1,5 @@
 {
- "quelle": "tools/wolke_rest.py --uebernehmen",
+ "quelle": "tools/wolke_rest.py + tools/koerper_schleife.py",
  "haufen": [
   {
    "profil": [
@@ -105,27 +105,27 @@
     ],
     [
      11.25,
-     1.865,
-     104
+     1.93,
+     26
     ],
     [
      11.75,
-     1.865,
-     104
+     1.93,
+     20
     ],
     [
      12.25,
-     1.795,
-     103
+     1.805,
+     20
     ],
     [
      12.75,
-     1.545,
-     99
+     1.265,
+     88
     ],
     [
      13.25,
-     1.265,
+     0.87,
      87
     ],
     [
@@ -170,7 +170,7 @@
     "y": 22.91,
     "r": 1.585,
     "rest_beob": 0.3,
-    "beobachtungen": 3404,
+    "beobachtungen": 3148,
     "profil": [
      [
       1.25,
@@ -294,31 +294,31 @@
      ],
      [
       11.25,
-      1.865,
-      104,
-      0.34
+      1.93,
+      26,
+      0.43
      ],
      [
       11.75,
-      1.865,
-      104,
-      0.29
+      1.93,
+      20,
+      0.578
      ],
      [
       12.25,
-      1.795,
-      103,
-      0.327
+      1.805,
+      20,
+      0.546
      ],
      [
       12.75,
-      1.545,
-      99,
-      0.277
+      1.265,
+      88,
+      0.271
      ],
      [
       13.25,
-      1.265,
+      0.87,
       87,
       0.217
      ],
@@ -467,27 +467,27 @@
      ],
      [
       11.25,
-      1.875,
-      104,
-      0.34
+      1.945,
+      26,
+      0.43
      ],
      [
       11.75,
-      1.865,
-      104,
-      0.29
+      1.93,
+      20,
+      0.578
      ],
      [
       12.25,
-      1.795,
-      103,
-      0.327
+      1.805,
+      20,
+      0.546
      ],
      [
       12.75,
-      1.545,
-      99,
-      0.277
+      0.87,
+      88,
+      0.271
      ],
      [
       13.25,
@@ -761,7 +761,233 @@
     ]
    ],
    "traufe": 11.25,
-   "mass_quelle": "foto_umriss"
+   "mass_quelle": "foto_umriss",
+   "angenommen": true,
+   "urteil": "Altbestand ohne Messung (vor tools/koerper_schleife.py uebernommen) - mit --neu neu pruefen"
+  },
+  {
+   "klasse": "aussen",
+   "punkte": 1331,
+   "kasten": [
+    2.98,
+    8.24,
+    37.02,
+    5.56,
+    22.77,
+    38.98
+   ],
+   "abstand_max": 1.54,
+   "abstand_median": 1.13,
+   "staerke": [
+    0.27,
+    0.38,
+    4.16
+   ],
+   "profil": null,
+   "kreis": null,
+   "mass": {
+    "c": [
+     -3.254,
+     15.441
+    ],
+    "z0": 37.52,
+    "z1": 38.77,
+    "ausladung": 1.298,
+    "abdeckung": 0.33,
+    "sektoren": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "grenzen": [
+     3.16,
+     8.35,
+     5.0,
+     22.36
+    ],
+    "umlaufend": false,
+    "rest": 0.163
+   },
+   "pruef": {
+    "rund": {
+     "ok": false,
+     "r": 5.74,
+     "rest": 1.287,
+     "bogen_grad": 140.0,
+     "hoehe": 1.96
+    },
+    "stab": {
+     "ok": false,
+     "hoehe": 1.34,
+     "dicke": 14.04,
+     "steil": 0.001,
+     "rest": 1.88
+    },
+    "ring": {
+     "ok": false,
+     "band": true,
+     "abdeckung": 0.33,
+     "flach": 0.48,
+     "laenge": 14.54,
+     "ausladung": 1.3,
+     "rest": 0.163,
+     "umschliesst": false
+    },
+    "kasten": {
+     "ok": false,
+     "kanten": [
+      13.78,
+      1.51,
+      1.07
+     ],
+     "rest": 0.198,
+     "rest_rel": 0.185,
+     "front": 0.059,
+     "winkel": 13.4
+    }
+   },
+   "am_modell": 1001,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 0.06,
+   "form": "band",
+   "kandidat": true,
+   "id": "band0",
+   "haufen_id": "r06",
+   "angenommen": false,
+   "am_modell_vorher": 1001,
+   "gewinn_soll": 400,
+   "am_modell_nachher": 1000,
+   "gewinn": -1,
+   "urteil": "verworfen: nur -1 Wolkenpunkte mehr am Modell (Soll >= 400 = 30 % von 1331) - gebauter Koerper trifft die Wolke nicht"
+  },
+  {
+   "klasse": "aussen",
+   "punkte": 2017,
+   "kasten": [
+    -3.04,
+    12.63,
+    2.26,
+    6.86,
+    17.54,
+    5.71
+   ],
+   "abstand_max": 2.16,
+   "abstand_median": 1.19,
+   "staerke": [
+    0.6,
+    0.8,
+    1.66
+   ],
+   "profil": null,
+   "kreis": null,
+   "mass": {
+    "c": [
+     -2.165,
+     16.659
+    ],
+    "z0": 2.74,
+    "z1": 5.04,
+    "ausladung": 0.494,
+    "abdeckung": 0.54,
+    "sektoren": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     0
+    ],
+    "grenzen": [
+     -2.33,
+     13.24,
+     5.31,
+     17.5
+    ],
+    "umlaufend": true,
+    "rest": 0.088
+   },
+   "pruef": {
+    "rund": {
+     "ok": false,
+     "r": 1.97,
+     "rest": 0.714,
+     "bogen_grad": 340.0,
+     "hoehe": 3.45
+    },
+    "stab": {
+     "ok": false,
+     "hoehe": 2.51,
+     "dicke": 7.68,
+     "steil": 0.215,
+     "rest": 0.528
+    },
+    "ring": {
+     "ok": true,
+     "band": false,
+     "abdeckung": 0.54,
+     "flach": 0.47,
+     "laenge": 9.9,
+     "ausladung": 0.49,
+     "rest": 0.088,
+     "umschliesst": true
+    },
+    "kasten": {
+     "ok": false,
+     "grund": "keine einheitliche Wandrichtung (Ecke)"
+    }
+   },
+   "am_modell": 55932,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 0.91,
+   "form": "ring",
+   "kandidat": true,
+   "id": "ring0",
+   "haufen_id": "r05",
+   "angenommen": false,
+   "am_modell_vorher": 55932,
+   "gewinn_soll": 606,
+   "am_modell_nachher": 32899,
+   "gewinn": -23033,
+   "urteil": "verworfen: nur -23033 Wolkenpunkte mehr am Modell (Soll >= 606 = 30 % von 2017) - gebauter Koerper trifft die Wolke nicht"
   }
  ]
 }

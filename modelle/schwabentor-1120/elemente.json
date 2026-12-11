@@ -61,32 +61,350 @@
  },
  {
   "seite": "wand",
-  "element": "Feinrelief Fassade w00 aus Einzelfotos (Feld u 0.1..7.6, z 0.0..10.0)",
-  "quelle": "Kettenstufe mono: tools/relief_aus_fotos_mono.py (Tiefpass Scan/Feinrechnung + Hochpass Depth Anything V2 Small, Apache-2.0), Tor Korrelation >= 0,2",
-  "korrelation": [
-   0.201,
-   0.212,
-   0.227,
-   0.237,
-   0.213
+  "element": "Putz Fassade w00 glatt aus dem Wandbild (24 % der Wand, 0 Uhrfeld(er) frei)",
+  "quelle": "tools/putz_wandbild.py: entzerrte Einzelfotos (fassade_fein/ortho_<fid>_einzeln), Putz = >= 3 Fotos sehen die Zelle und >= 60 % davon ohne Feinstruktur",
+  "putz_anteil": 0.238,
+  "rausch_vorher_cm": 3.5,
+  "hinweis": "Netzrauschen auf dem Putz vorher 3.5 cm (Streuung); relief/w00_glatt.jpg ansehen",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Relief Fassade w00 auf der gemessenen Koerperflaeche (-0.01 m zur Wandebene)",
+  "quelle": "fassaden_kette.koerper_flaeche (Stab-Sonde gegen den Grundkoerper nach Wandversatz)",
+  "relief_auf_flaeche_m": -0.006,
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Quaderraster Wand Fassade w00: 169 Steine eben, Rillen [0.8, 0.4] mm (Breite, Tiefe H0)",
+  "quelle": "tools/quader_raster.py: Lagen/Fugen aus 36 entzerrten Einzelfotos (Mehrfoto-Mittel, Fassade f03), Stirnflaeche = Median der Tiefe je Stein",
+  "lagen_m": [
+   0.35,
+   0.59,
+   0.26,
+   0.56,
+   0.59,
+   0.54,
+   0.43,
+   0.65,
+   0.46,
+   0.37,
+   0.29,
+   0.3,
+   0.56,
+   0.38,
+   0.38,
+   0.4,
+   0.47,
+   0.3,
+   0.25,
+   0.27,
+   0.32,
+   0.27,
+   0.36,
+   0.5,
+   0.5,
+   0.3,
+   0.35,
+   0.27,
+   0.38,
+   0.49,
+   0.62,
+   0.67,
+   0.54,
+   0.35,
+   0.32,
+   0.41,
+   0.5,
+   0.34,
+   0.25,
+   0.25
   ],
-  "hinweis": "relief/<wand>_mono.jpg ansehen",
+  "keilsteine": [
+   {
+    "grund": "keine radialen Fugen um den Bogen (Kohaerenz 0.00 < 0.5)",
+    "kohaerenz": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bogen": [
+     "stich",
+     -3.05,
+     17.55
+    ]
+   }
+  ],
+  "eckquader": {},
+  "front_p5_p95_m": [
+   0.091,
+   0.146
+  ],
+  "verworfen": {
+   "klein": 7,
+   "form": 23,
+   "stuetze": 38
+  },
+  "hinweis": "ANNAHME: Rillenbreite/-tiefe = Druckmass (MINMM x SCALE), echte Fugen 1-3 cm; Stirnflaeche eben (Bossen nicht gemessen); Bild relief/<datei>_q.jpg ansehen",
   "seite_name": "wand"
  },
  {
   "seite": "wand",
   "element": "Relief Fassade w00 (Fassaden-Kette)",
-  "quelle": "Netz der dichten Wolke (Hoehenbild 5 cm); Putz ueber Fotofarbe (eigen__IMG_20261106_114133, eigen__IMG_20261106_114023, eigen__IMG_20261106_114050); Loecher generiert",
-  "generiert_anteil": 0.032,
-  "hinweis": "Scan-Relief, kein Mass; generierte Steine = ANNAHME",
+  "quelle": "Netz der dichten Wolke (Hoehenbild 5 cm), roh: das Foto zeigt kein Quaderwerk (Quader-Tor), kleine Loecher glatt gefuellt",
+  "generiert_anteil": 0.0,
+  "hinweis": "Scan-Relief, kein Mass; ANNAHME: Relief 11 cm vor die LoD2-Wandebene gesetzt (Ruecksprunge sichtbar), Oeffnungen nur als Ruecksprung; ANNAHME: 84 % der Wand naeher als 5 cm am Wandniveau = glatter Putz (Netzrauschen weg)",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Relief w01_voll.npz hinter Vorbau: 3.2 m2 ohne Kantenbeleg auf Wandniveau, 2.36 m2 Tiefensprung belegt",
+  "quelle": "putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)",
+  "hinweis": "Bild relief/w01_voll_vorbau.jpg; Zone 16.46 m2",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Relief w01_foto.npz hinter Vorbau: 7.24 m2 ohne Kantenbeleg auf Wandniveau, 0.25 m2 Tiefensprung belegt",
+  "quelle": "putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)",
+  "hinweis": "Bild relief/w01_foto_vorbau.jpg; Zone 14.76 m2",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Quaderraster Fotorelief Fassade w01: 85 Steine eben, Rillen [0.8, 0.4] mm (Breite, Tiefe H0)",
+  "quelle": "tools/quader_raster.py: Lagen/Fugen aus 40 entzerrten Einzelfotos (Mehrfoto-Mittel, Fassade f00), Stirnflaeche = Median der Tiefe je Stein",
+  "lagen_m": [
+   0.3,
+   0.38,
+   0.33,
+   0.3,
+   0.42,
+   0.35,
+   0.31,
+   0.33,
+   0.31,
+   0.48,
+   0.31,
+   0.44,
+   0.39,
+   0.32,
+   0.41,
+   0.44,
+   0.33,
+   0.48,
+   0.3,
+   0.41,
+   0.36,
+   0.47,
+   0.37,
+   0.32,
+   0.28,
+   0.32,
+   0.27,
+   0.53,
+   0.42,
+   0.34,
+   0.33,
+   0.43,
+   0.36,
+   0.3,
+   0.3,
+   0.28,
+   0.57,
+   0.56,
+   0.44,
+   0.29
+  ],
+  "keilsteine": [
+   {
+    "grund": "Bogen ausserhalb des Ausschnitts",
+    "bogen": [
+     "spitz",
+     0.18,
+     6.09
+    ]
+   }
+  ],
+  "eckquader": {
+   "anfang": {
+    "lang_m": 0.45,
+    "kurz_m": 0.15,
+    "zahnung": 0.54,
+    "hoehe_median_m": 0.3,
+    "n": 14
+   }
+  },
+  "front_p5_p95_m": [
+   0.058,
+   0.077
+  ],
+  "verworfen": {
+   "klein": 28,
+   "form": 17,
+   "stuetze": 28
+  },
+  "hinweis": "ANNAHME: Rillenbreite/-tiefe = Druckmass (MINMM x SCALE), echte Fugen 1-3 cm; Stirnflaeche eben (Bossen nicht gemessen); Bild relief/<datei>_q.jpg ansehen",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Quaderraster Feinrelief mono Fassade w01: 141 Steine eben, Rillen [0.8, 0.4] mm (Breite, Tiefe H0)",
+  "quelle": "tools/quader_raster.py: Lagen/Fugen aus 40 entzerrten Einzelfotos (Mehrfoto-Mittel, Fassade f00), Stirnflaeche = Median der Tiefe je Stein",
+  "lagen_m": [
+   0.32,
+   0.46,
+   0.48,
+   0.62,
+   0.68,
+   0.39,
+   0.48,
+   0.28,
+   0.33,
+   0.25,
+   0.41,
+   0.4,
+   0.4,
+   0.41,
+   0.48,
+   0.6,
+   0.34,
+   0.34,
+   0.32
+  ],
+  "keilsteine": [
+   {
+    "keilsteine": 6,
+    "fugen": 6,
+    "fugen_nicht_radial": 0,
+    "alte_steine_in_oeffnung": 0,
+    "kaempferabschnitte_beim_raster": 1,
+    "r_in": 0.55,
+    "ruecken": 0.95,
+    "steinhoehe_m": 0.4,
+    "kohaerenz": [
+     0.0,
+     0.0,
+     0.0,
+     0.61,
+     0.0,
+     0.0,
+     0.6,
+     0.53,
+     0.65,
+     0.51,
+     0.45,
+     0.71,
+     0.85,
+     0.89,
+     0.91,
+     0.83,
+     0.74,
+     0.62,
+     0.38,
+     0.3,
+     0.34,
+     0.4,
+     0.53,
+     0.57,
+     0.51,
+     0.41,
+     0.54,
+     0.64,
+     0.57,
+     0.45,
+     0.43,
+     0.48,
+     0.45,
+     0.0,
+     0.0
+    ],
+    "form": "spitz",
+    "bogen": [
+     "spitz",
+     0.03,
+     6.2
+    ]
+   }
+  ],
+  "eckquader": {},
+  "front_p5_p95_m": [
+   -0.031,
+   0.143
+  ],
+  "verworfen": {
+   "klein": 3,
+   "form": 9,
+   "stuetze": 10
+  },
+  "hinweis": "ANNAHME: Rillenbreite/-tiefe = Druckmass (MINMM x SCALE), echte Fugen 1-3 cm; Stirnflaeche eben (Bossen nicht gemessen); Bild relief/<datei>_q.jpg ansehen",
   "seite_name": "wand"
  },
  {
   "seite": "wand",
   "element": "Quader mit Fugen aus dem Foto, Fassade w01 ab z 10 m",
   "quelle": "tools/steine_aus_foto.py --foto auto (bestes Foto, Verdeckung, Gegenfoto)",
-  "steine": 198,
+  "steine": 176,
   "hinweis": "Fugenlage aus dem Foto, Fugentiefe/Bosse ANNAHME; relief/<wand>_foto.jpg ansehen",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Eckquader Fassade w01 am Wandanfang (z 30.9..35.5, 3 Lagen verzahnt)",
+  "quelle": "bauteile.eckquader_aus_relief auf dem gebauten Fotorelief relief/w01_foto_vorbau_q.npz (tools/steine_aus_foto.py): Randstreifen Stein, Wandinneres Putz",
+  "eck_z0": 30.85,
+  "eck_z1": 35.47,
+  "eck_lagen": 3,
+  "breite_lang": 1.26,
+  "breite_kurz": 0.0,
+  "relief_auf_flaeche_m": -0.152,
+  "hinweis": "Quader = Fotorelief (Fugenlage aus dem Foto, Bosse ANNAHME); Ecke = Wandende ohne gleichgerichtete Nachbarwand; Relief auf der gemessenen Koerperflaeche (fassaden_kette.koerper_flaeche)",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Eckquader Fassade w01 am Wandanfang (z 24.5..29.8, 4 Lagen verzahnt)",
+  "quelle": "bauteile.eckquader_aus_relief auf dem gebauten Fotorelief relief/w01_foto_vorbau_q.npz (tools/steine_aus_foto.py): Randstreifen Stein, Wandinneres Putz",
+  "eck_z0": 24.52,
+  "eck_z1": 29.77,
+  "eck_lagen": 4,
+  "breite_lang": 1.65,
+  "breite_kurz": 0.0,
+  "relief_auf_flaeche_m": -0.152,
+  "hinweis": "Quader = Fotorelief (Fugenlage aus dem Foto, Bosse ANNAHME); Ecke = Wandende ohne gleichgerichtete Nachbarwand; Relief auf der gemessenen Koerperflaeche (fassaden_kette.koerper_flaeche)",
   "seite_name": "wand"
  },
  {
@@ -94,8 +412,11 @@
   "element": "Feinrelief Fassade w01 aus Einzelfotos (Feld u 0.1..3.6, z 0.0..10.0)",
   "quelle": "Kettenstufe mono: tools/relief_aus_fotos_mono.py (Tiefpass Scan/Feinrechnung + Hochpass Depth Anything V2 Small, Apache-2.0), Tor Korrelation >= 0,2",
   "korrelation": [
-   0.274,
-   0.241
+   0.387,
+   0.215,
+   0.234,
+   0.247,
+   0.221
   ],
   "hinweis": "relief/<wand>_mono.jpg ansehen",
   "seite_name": "wand"
@@ -104,37 +425,357 @@
   "seite": "wand",
   "element": "Relief Fassade w01 (Fassaden-Kette)",
   "quelle": "Netz der dichten Wolke (Hoehenbild 5 cm); Putz ueber Fotofarbe (eigen__IMG_20261106_113429, eigen__IMG_20261106_113441, eigen__IMG_20261106_113532); Loecher generiert",
-  "generiert_anteil": 0.141,
+  "generiert_anteil": 0.14,
   "hinweis": "Scan-Relief, kein Mass; generierte Steine = ANNAHME",
   "seite_name": "wand"
  },
  {
   "seite": "wand",
-  "element": "Feinrelief Fassade w02 aus Einzelfotos (Feld u 0.1..4.9, z 0.0..10.0)",
-  "quelle": "Kettenstufe mono: tools/relief_aus_fotos_mono.py (Tiefpass Scan/Feinrechnung + Hochpass Depth Anything V2 Small, Apache-2.0), Tor Korrelation >= 0,2",
-  "korrelation": [
-   0.377,
-   0.526,
-   0.241,
-   0.222
+  "element": "Putz Fassade w02 glatt aus dem Wandbild (33 % der Wand, 1 Uhrfeld(er) frei)",
+  "quelle": "tools/putz_wandbild.py: entzerrte Einzelfotos (fassade_fein/ortho_<fid>_einzeln), Putz = >= 3 Fotos sehen die Zelle und >= 60 % davon ohne Feinstruktur",
+  "putz_anteil": 0.33,
+  "rausch_vorher_cm": 3.2,
+  "hinweis": "Netzrauschen auf dem Putz vorher 3.2 cm (Streuung); relief/w02_glatt.jpg ansehen",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Relief Fassade w02 auf der gemessenen Koerperflaeche (-0.15 m zur Wandebene)",
+  "quelle": "fassaden_kette.koerper_flaeche (Stab-Sonde gegen den Grundkoerper nach Wandversatz)",
+  "relief_auf_flaeche_m": -0.152,
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Relief w02_glatt.npz hinter Vorbau: 10.82 m2 ohne Kantenbeleg auf Wandniveau, 1.69 m2 Tiefensprung belegt",
+  "quelle": "putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)",
+  "hinweis": "Bild relief/w02_glatt_vorbau.jpg; Zone 51.59 m2",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Quaderraster Wand Fassade w02: 52 Steine eben, Rillen [0.8, 0.4] mm (Breite, Tiefe H0)",
+  "quelle": "tools/quader_raster.py: Lagen/Fugen aus 40 entzerrten Einzelfotos (Mehrfoto-Mittel, Fassade f00), Stirnflaeche = Median der Tiefe je Stein",
+  "lagen_m": [
+   0.27,
+   0.31,
+   0.46,
+   0.59,
+   0.49,
+   0.29,
+   0.31,
+   0.52,
+   0.3,
+   0.31,
+   0.29,
+   0.39,
+   0.49,
+   0.39,
+   0.29,
+   0.61,
+   0.48,
+   0.31,
+   0.42,
+   0.32,
+   0.53,
+   0.39,
+   0.3,
+   0.27,
+   0.29,
+   0.27,
+   0.25,
+   0.65,
+   0.4,
+   0.51,
+   0.51,
+   0.39,
+   0.4,
+   0.34,
+   0.32,
+   0.29,
+   0.4,
+   0.44,
+   0.29
   ],
-  "hinweis": "relief/<wand>_mono.jpg ansehen",
+  "keilsteine": [
+   {
+    "keilsteine": 14,
+    "fugen": 15,
+    "fugen_nicht_radial": 3,
+    "alte_steine_in_oeffnung": 17,
+    "kaempferabschnitte_beim_raster": 2,
+    "r_in": 0.45,
+    "ruecken": 0.85,
+    "steinhoehe_m": 0.4,
+    "kohaerenz": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.23,
+     0.65,
+     0.79,
+     0.84,
+     0.79,
+     0.75,
+     0.73,
+     0.64,
+     0.32,
+     0.04,
+     -0.08,
+     -0.06,
+     0.08,
+     0.11,
+     0.14,
+     0.1,
+     0.23,
+     0.02,
+     0.13,
+     0.16,
+     0.12,
+     -0.02,
+     0.23,
+     0.27,
+     0.17,
+     0.0,
+     0.0
+    ],
+    "form": "spitz",
+    "bogen": [
+     "spitz",
+     0.18,
+     6.09
+    ]
+   }
+  ],
+  "eckquader": {},
+  "front_p5_p95_m": [
+   0.092,
+   0.112
+  ],
+  "verworfen": {
+   "klein": 17,
+   "form": 38,
+   "stuetze": 81
+  },
+  "hinweis": "ANNAHME: Rillenbreite/-tiefe = Druckmass (MINMM x SCALE), echte Fugen 1-3 cm; Stirnflaeche eben (Bossen nicht gemessen); Bild relief/<datei>_q.jpg ansehen",
   "seite_name": "wand"
  },
  {
   "seite": "wand",
   "element": "Relief Fassade w02 (Fassaden-Kette)",
-  "quelle": "Netz der dichten Wolke (Hoehenbild 5 cm); Putz ueber Fotofarbe (eigen__IMG_20261106_113429, eigen__IMG_20261106_113605, eigen__IMG_20261106_113441); Loecher generiert",
-  "generiert_anteil": 0.129,
-  "hinweis": "Scan-Relief, kein Mass; generierte Steine = ANNAHME",
+  "quelle": "Netz der dichten Wolke (Hoehenbild 5 cm), roh: das Foto zeigt kein Quaderwerk (Quader-Tor), kleine Loecher glatt gefuellt",
+  "generiert_anteil": 0.0,
+  "hinweis": "Scan-Relief, kein Mass; ANNAHME: Relief 11 cm vor die LoD2-Wandebene gesetzt (Ruecksprunge sichtbar), Oeffnungen nur als Ruecksprung; ANNAHME: 78 % der Wand naeher als 5 cm am Wandniveau = glatter Putz (Netzrauschen weg)",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Relief w03_voll.npz hinter Vorbau: 3.03 m2 ohne Kantenbeleg auf Wandniveau, 0.14 m2 Tiefensprung belegt",
+  "quelle": "putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)",
+  "hinweis": "Bild relief/w03_voll_vorbau.jpg; Zone 8.47 m2",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Relief w03_foto.npz hinter Vorbau: 4.31 m2 ohne Kantenbeleg auf Wandniveau, 0.0 m2 Tiefensprung belegt",
+  "quelle": "putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)",
+  "hinweis": "Bild relief/w03_foto_vorbau.jpg; Zone 8.49 m2",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Quaderraster Fotorelief Fassade w03: 161 Steine eben, Rillen [0.8, 0.4] mm (Breite, Tiefe H0)",
+  "quelle": "tools/quader_raster.py: Lagen/Fugen aus 40 entzerrten Einzelfotos (Mehrfoto-Mittel, Fassade f00), Stirnflaeche = Median der Tiefe je Stein",
+  "lagen_m": [
+   0.44,
+   0.47,
+   0.52,
+   0.38,
+   0.29,
+   0.41,
+   0.29,
+   0.33,
+   0.38,
+   0.25,
+   0.41,
+   0.26,
+   0.35,
+   0.36,
+   0.29,
+   0.32,
+   0.38,
+   0.32,
+   0.44,
+   0.28,
+   0.3,
+   0.43,
+   0.28,
+   0.36,
+   0.42,
+   0.28,
+   0.52,
+   0.3,
+   0.25,
+   0.26,
+   0.3,
+   0.47,
+   0.45,
+   0.29,
+   0.27,
+   0.37,
+   0.39,
+   0.45,
+   0.4,
+   0.3
+  ],
+  "keilsteine": [
+   {
+    "grund": "Bogen ausserhalb des Ausschnitts",
+    "bogen": [
+     "spitz",
+     0.18,
+     6.09
+    ]
+   }
+  ],
+  "eckquader": {
+   "ende": {
+    "lang_m": 0.42,
+    "kurz_m": 0.27,
+    "zahnung": 0.55,
+    "hoehe_median_m": 0.3,
+    "n": 30
+   }
+  },
+  "front_p5_p95_m": [
+   0.03,
+   0.15
+  ],
+  "verworfen": {
+   "klein": 33,
+   "form": 23,
+   "stuetze": 30
+  },
+  "hinweis": "ANNAHME: Rillenbreite/-tiefe = Druckmass (MINMM x SCALE), echte Fugen 1-3 cm; Stirnflaeche eben (Bossen nicht gemessen); Bild relief/<datei>_q.jpg ansehen",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Quaderraster Feinrelief mono Fassade w03: 127 Steine eben, Rillen [0.8, 0.4] mm (Breite, Tiefe H0)",
+  "quelle": "tools/quader_raster.py: Lagen/Fugen aus 40 entzerrten Einzelfotos (Mehrfoto-Mittel, Fassade f00), Stirnflaeche = Median der Tiefe je Stein",
+  "lagen_m": [
+   0.37,
+   0.37,
+   0.48,
+   0.38,
+   0.51,
+   0.63,
+   0.39,
+   0.32,
+   0.34,
+   0.51,
+   0.34,
+   0.42,
+   0.44,
+   0.37,
+   0.45,
+   0.47,
+   0.4,
+   0.61,
+   0.28
+  ],
+  "keilsteine": [
+   {
+    "keilsteine": 3,
+    "fugen": 3,
+    "fugen_nicht_radial": 1,
+    "alte_steine_in_oeffnung": 0,
+    "kaempferabschnitte_beim_raster": 1,
+    "r_in": 0.2,
+    "ruecken": 0.7,
+    "steinhoehe_m": 0.5,
+    "kohaerenz": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.54,
+     0.53,
+     0.55,
+     0.81,
+     0.82,
+     0.77,
+     0.73,
+     0.61,
+     0.57,
+     0.2,
+     -0.16,
+     -0.13,
+     0.09,
+     0.4,
+     0.39,
+     0.51,
+     0.48,
+     0.39,
+     0.47,
+     0.34,
+     0.35,
+     0.15,
+     0.16,
+     0.37,
+     0.36,
+     0.37,
+     0.18,
+     0.13,
+     -0.01,
+     0.0,
+     0.0
+    ],
+    "form": "spitz",
+    "bogen": [
+     "spitz",
+     0.03,
+     6.2
+    ]
+   }
+  ],
+  "eckquader": {},
+  "front_p5_p95_m": [
+   -0.036,
+   0.289
+  ],
+  "verworfen": {
+   "klein": 10,
+   "form": 6,
+   "stuetze": 14
+  },
+  "hinweis": "ANNAHME: Rillenbreite/-tiefe = Druckmass (MINMM x SCALE), echte Fugen 1-3 cm; Stirnflaeche eben (Bossen nicht gemessen); Bild relief/<datei>_q.jpg ansehen",
   "seite_name": "wand"
  },
  {
   "seite": "wand",
   "element": "Quader mit Fugen aus dem Foto, Fassade w03 ab z 10 m",
   "quelle": "tools/steine_aus_foto.py --foto auto (bestes Foto, Verdeckung, Gegenfoto)",
-  "steine": 231,
+  "steine": 235,
   "hinweis": "Fugenlage aus dem Foto, Fugentiefe/Bosse ANNAHME; relief/<wand>_foto.jpg ansehen",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Eckquader Fassade w03 am Wandende (z 19.9..29.1, 6 Lagen verzahnt)",
+  "quelle": "bauteile.eckquader_aus_relief auf dem gebauten Fotorelief relief/w03_foto_vorbau_q.npz (tools/steine_aus_foto.py): Randstreifen Stein, Wandinneres Putz",
+  "eck_z0": 19.87,
+  "eck_z1": 29.08,
+  "eck_lagen": 6,
+  "breite_lang": 1.98,
+  "breite_kurz": 1.47,
+  "relief_auf_flaeche_m": -0.152,
+  "hinweis": "Quader = Fotorelief (Fugenlage aus dem Foto, Bosse ANNAHME); Ecke = Wandende ohne gleichgerichtete Nachbarwand; Relief auf der gemessenen Koerperflaeche (fassaden_kette.koerper_flaeche)",
   "seite_name": "wand"
  },
  {
@@ -142,10 +783,10 @@
   "element": "Feinrelief Fassade w03 aus Einzelfotos (Feld u 0.1..3.4, z 0.0..10.0)",
   "quelle": "Kettenstufe mono: tools/relief_aus_fotos_mono.py (Tiefpass Scan/Feinrechnung + Hochpass Depth Anything V2 Small, Apache-2.0), Tor Korrelation >= 0,2",
   "korrelation": [
-   0.363,
-   0.429,
-   0.355,
-   0.222
+   0.417,
+   0.522,
+   0.631,
+   0.474
   ],
   "hinweis": "relief/<wand>_mono.jpg ansehen",
   "seite_name": "wand"
@@ -160,27 +801,83 @@
  },
  {
   "seite": "wand",
-  "element": "1 Fenster Fassade f00 (automatisch erkannt)",
+  "element": "2 Sohlbank/Sohlbaenke Fassade f00 (aus Fotos gemessen)",
+  "quelle": "tools/sohlbank_aus_fotos.py: Fotos: dunkles Band unter der Unterkante (Einzelfoto-Orthos + SfM-Kameras), Auskragung aus bandhoehe gegen die Blickschraege, 36 Fotos, 2 Geschwister gemeinsam (tools/sohlbank_aus_fotos.py); Fotos: dunkles Band unter der Unterkante (Einzelfoto-Orthos + SfM-Kameras), Auskragung aus bandhoehe gegen die Blickschraege, 36 Fotos, 2 Geschwister gemeinsam (tools/sohlbank_aus_fotos.py)",
+  "masse": [
+   {
+    "u0": 1.194,
+    "u1": 3.315,
+    "z0": 23.009,
+    "z1": 23.061,
+    "auskragung": 0.053,
+    "auskragung_streuung": 0.017,
+    "fotos": 36
+   },
+   {
+    "u0": -2.998,
+    "u1": -0.894,
+    "z0": 23.001,
+    "z1": 23.065,
+    "auskragung": 0.053,
+    "auskragung_streuung": 0.017,
+    "fotos": 36
+   }
+  ],
+  "hinweis": "Rueckseite in der gemessenen Koerperflaeche (bauteile.sohlbank)",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "2 Fenster Fassade f00 (automatisch erkannt)",
   "quelle": "OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos eigen__IMG_20261106_113130, eigen__IMG_20261106_113142, eigen__IMG_20261106_113141",
+  "formen": {
+   "rund in Nische": 2
+  },
+  "annahmen": "ANNAHME: Sohlbank u 1.19: Auskragung 0.053 -> 0.070 m (Druckmindestmass); Sohlbank u 1.19: Hoehe 0.052 -> 0.070 m (Druckmindestmass, nach unten); Sohlbank u -3.00: Auskragung 0.053 -> 0.070 m (Druckmindestmass); Sohlbank u -3.00: Hoehe 0.064 -> 0.070 m (Druckmindestmass, nach unten)",
+  "hinweis": "ERKENNUNG, am Bild fenster_<id>.jpg pruefen; Nischentiefe und Rahmenbreiten ANNAHME",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "1 Fenster Fassade f02 (automatisch erkannt)",
+  "quelle": "OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos eigen__od_02, eigen__vf_047, eigen__vf_041",
+  "formen": {
+   "rechteck (Form nicht gemessen)": 1
+  },
   "hinweis": "ERKENNUNG, am Bild fenster_<id>.jpg pruefen; Nischentiefe und Rahmenbreiten ANNAHME",
   "seite_name": "wand"
  },
  {
   "seite": "wand",
   "element": "2 Fenster Fassade f03 (automatisch erkannt)",
-  "quelle": "OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos eigen__IMG_20261106_114049, eigen__IMG_20261106_114046, eigen__IMG_20261106_114050",
+  "quelle": "OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos eigen__IMG_20261106_114049, eigen__IMG_20261106_114046, eigen__IMG_20261106_114020",
+  "formen": {
+   "rechteck (Form nicht gemessen)": 1,
+   "rund": 1
+  },
+  "annahmen": "ANNAHME: Laibung f03 u -0.04: 0.12 m nicht gemessen",
   "hinweis": "ERKENNUNG, am Bild fenster_<id>.jpg pruefen; Nischentiefe und Rahmenbreiten ANNAHME",
   "seite_name": "wand"
  },
  {
   "seite": "wand",
-  "element": "Bogenoeffnung Fassade f00 (spitz, automatisch erkannt)",
+  "element": "Tordurchfahrt Fassade f00 (spitz, automatisch erkannt)",
   "quelle": "OWLv2-Bogenkasten als Suchfenster (fassade_parsing.py) -> Ebenen-Sweep ueber die Fotos (fassade_tiefe.py: Durchblick = Fotos in der Wandtiefe nicht deckungsgleich) -> Formfamilie eingepasst (tools/oeffnungen_bogen.py), Fotos eigen__IMG_20261106_113130, eigen__IMG_20261106_113142, eigen__IMG_20261106_113141",
-  "lichte_breite": 4.864,
-  "kaempfer": 3.238,
-  "scheitel": 6.265,
-  "tiefe": 0.6,
-  "hinweis": "ERKENNUNG, am Bild oeffnungen_<id>.jpg pruefen; ANNAHME: Tiefe 0.6 m (kein Gegenstueck auf der Gegenseite gefunden/gesehen); ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil",
+  "lichte_breite": 4.352,
+  "kaempfer": 3.419,
+  "scheitel": 6.094,
+  "tiefe": 12.284,
+  "hinweis": "ERKENNUNG, am Bild oeffnungen_<id>.jpg pruefen; ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil; ANNAHME: Durchfahrt mit DIESEM Querschnitt gerade durch das ganze Gebaeude (11.68 m) - Gegenseite f01 ohne eigenen Bogenkandidaten, Torweg in der Wolke durchgehend ohne Rueckwand",
+  "seite_name": "wand"
+ },
+ {
+  "seite": "wand",
+  "element": "Umgang unter der Traufe (offener Laufgang, 4 Pfosten je Seite)",
+  "quelle": "Kettenstufe bauplan: tools/umgang_aus_fotos.py (6 Fotos, Zone aus Bildkanten, Pfosten gezaehlt) -> bauteile.umgang",
+  "umgang_z0": 35.92,
+  "umgang_z1": 36.97,
+  "pfosten_je_seite": 4,
+  "hinweis": "ANNAHME: Ruecksprung 0.90 m, Schwelle/Raehm 0.21 m, Pfosten 0,24 m; f00: 4 Pfosten, innen u [-1.9, 1.92] (6 Fotos); Ruecksprungtiefe 0,9 m (kein Foto misst sie; bauteile.umgang Standard); Querschnitte Pfosten 0,24 m, Schwelle/Raehm 0,25 m; Wand ohne Konsens-Zaehlung baut dieselbe Pfostenzahl (Mehrheit der Waende)",
   "seite_name": "wand"
  },
  {
@@ -281,59 +978,89 @@
  },
  {
   "seite": "wand",
-  "element": "Gebaeude hohl, 3 Fenster durchgebrochen",
+  "element": "Gebaeude hohl, 5 Fenster durchgebrochen",
   "quelle": "bauteile.aushoehlen auf den automatisch erkannten Fenstern",
   "hinweis": "Wandstaerke 1,2 mm im Druck (WAND_MM, duennste druckstabile Wand), Innenraum ohne Decken und Zwischenwaende",
   "seite_name": "wand"
  },
  {
   "seite": "wand",
-  "element": "Rueckwand hinter 3 Oeffnungen in Leibungstiefe 0.15 m (Kragen zum Hohlraum geschlossen)",
-  "quelle": "ANNAHME: 0.15 m (nur 1 belastbare Fenstertiefen < 3; Anhalt Kaufhaus-Fotomass 0,14 / 0,19 m an einem anderen Haus, modelle/kaufhaus_gk/objekt.json rueckwand)",
+  "element": "Rueckwand hinter 5 Oeffnungen in Leibungstiefe 0.15 m (Kragen zum Hohlraum geschlossen)",
+  "quelle": "ANNAHME: 0.15 m (nur 0 belastbare Fenstertiefen < 3; Anhalt Kaufhaus-Fotomass 0,14 / 0,19 m an einem anderen Haus, modelle/kaufhaus_gk/objekt.json rueckwand)",
   "hinweis": "nicht gemessen - mit Fotomass (foto_mass --kamera, zwei Gegenrichtungen) ersetzen",
   "umrisse": [
    {
-    "u0": 1.926,
-    "u1": 2.521,
-    "z0": 23.121,
-    "z1": 24.813,
-    "vorn": -0.145,
+    "u0": 1.839,
+    "u1": 2.399,
+    "z0": 23.14,
+    "z1": 24.39,
+    "vorn": -0.155,
     "schale": [
-     -0.23,
+     -0.25,
      -0.15
     ],
-    "tiefe_ist": 0.15,
-    "flaeche_m2": 1.007,
+    "tiefe_ist": 0.647,
+    "flaeche_m2": 0.823,
     "erkannt": 1,
     "nur_feld": false
    },
    {
-    "u0": -0.034,
-    "u1": 1.436,
-    "z0": 17.161,
-    "z1": 18.9,
+    "u0": -2.381,
+    "u1": -1.691,
+    "z0": 23.12,
+    "z1": 24.545,
+    "vorn": -0.155,
+    "schale": [
+     -0.25,
+     -0.15
+    ],
+    "tiefe_ist": 0.736,
+    "flaeche_m2": 1.169,
+    "erkannt": 1,
+    "nur_feld": false
+   },
+   {
+    "u0": -4.147,
+    "u1": -3.37,
+    "z0": 27.471,
+    "z1": 28.287,
     "vorn": -0.005,
     "schale": [
      -0.1,
      -0.0
     ],
     "tiefe_ist": 0.15,
-    "flaeche_m2": 2.556,
+    "flaeche_m2": 0.634,
     "erkannt": 1,
     "nur_feld": false
    },
    {
-    "u0": -0.551,
-    "u1": 2.345,
-    "z0": 21.816,
-    "z1": 25.015,
+    "u0": -0.543,
+    "u1": 2.278,
+    "z0": 21.826,
+    "z1": 24.968,
     "vorn": -0.005,
     "schale": [
      -0.1,
      -0.0
     ],
     "tiefe_ist": 0.15,
-    "flaeche_m2": 9.264,
+    "flaeche_m2": 8.864,
+    "erkannt": 1,
+    "nur_feld": false
+   },
+   {
+    "u0": -0.035,
+    "u1": 1.315,
+    "z0": 17.151,
+    "z1": 18.156,
+    "vorn": -0.005,
+    "schale": [
+     -0.1,
+     -0.0
+    ],
+    "tiefe_ist": 0.225,
+    "flaeche_m2": 2.039,
     "erkannt": 1,
     "nur_feld": false
    }
@@ -342,56 +1069,93 @@
  },
  {
   "seite": "wand",
-  "element": "Vorbau f00 aus Fotokanten: Kasten z 10.23-11.47, Breite 8.30, Ausladung 1.29 m, 6 Konsolen, 3 Pfosten, Vordach",
-  "quelle": "dichte triangulierte Fotokanten f00_vb0 (71293 Punkte)",
+  "element": "Vorbau f00 aus Fotokanten: Kasten z 10.23-11.49, Breite 8.30, Ausladung 1.29 m, 6 Konsolen, 3 Pfosten, Vordach",
+  "quelle": "dichte triangulierte Fotokanten f00_vb0 (71453 Punkte)",
   "kasten": {
    "z_unten": 10.23,
-   "z_oben": 11.47,
+   "z_oben": 11.49,
    "u0": -3.9,
    "u1": 4.4,
    "breite": 8.3
   },
   "konsolen": 6,
   "konsolen_abstand": 1.55,
-  "strebenfuss": 8.38,
+  "strebenfuss": 8.37,
   "pfosten_u": [
    -3.51,
-   0.32,
-   4.19
+   0.37,
+   4.2
   ],
-  "traufe": 16.02,
-  "anschluss": 19.39,
-  "hinweis": "ANNAHME: Konsolen als Balken von der Wand bis zur Front; Streben gerade vom Wandfuss zur Konsole; Pfostenquerschnitt 0,22 m Standard, 0,22 m Standard, 0,22 m Standard; Raehm 0,25 m stark (Hoehe aus dem Sweep-Band); Vordach = ebene Platte (allgemeines Bauteil): Traufe und Wandanschluss gemessen, Ueberstand 0,25 m und Dachhaut 0,15 m Standard",
+  "traufe": 15.82,
+  "anschluss": 19.8,
+  "hinweis": "ANNAHME: Konsolen als Balken von der Wand bis zur Front; Streben gerade vom Wandfuss zur Konsole; Pfostenquerschnitt 0,22 m Standard, 0,22 m Standard, 0,22 m Standard; Raehm 0,25 m stark (Hoehe aus dem Sweep-Band); Vordach geschweift (c +2.0, Walm-Ruecksprung 1.70 m, Traufe w 1.49 z 16.22, Anschluss z 19.85) aus 15 Foto-Silhouetten (14 Fotos einzeln gleiche Familie); Seitenflaechen mit demselben Profil wie die Front (auf As skaliert); Ziegel glatt (Reihen < 0,8 mm im Druck); Eckzier (Spitzen) nicht gebaut",
   "seite_name": "wand"
  },
  {
   "seite": "wand",
-  "element": "Rundkoerper rund0 bei x 1.80 y 22.80: Schaft r 1.73 m, z 0..12.01 m, groesster Radius 1.88 m",
-  "quelle": "dichte Wolke: Rest am Modell (26209 Punkte), Kreisausgleich Rest 0.044 m, Drehprofil in 44 Scheiben (tools/wolke_rest.py)",
+  "element": "Rundkoerper rund0 bei x 1.93 y 22.91: Schaft r 1.59 m, z 0..14.50 m, groesster Radius 1.93 m",
+  "quelle": "FOTO-UMRISS (tools/rund_aus_umriss.py): 115 Fotos, 3148 Umrissbeobachtungen, Drehprofil in 27 Hoehen, Traufe 11.25; Lage aus der dichten Wolke (Wolkenradius 1.73 m nur Startwert)",
   "hinweis": "ANNAHME: voll (nicht hohl), oben flach abgeschlossen, wo die Wolke endet - Haube/Dach FEHLT; Oeffnungen fehlen (Abwicklung noch nicht in der Kette)",
   "seite_name": "wand"
  },
  {
   "seite": "dach",
-  "element": "Dach als Schichtprofil ab z 37.0 m: Traufe halb 6.55 x 5.89 m (Wand 6.07 x 5.90), Neigung ~52.1 Grad, bis z 50.0 m",
-  "quelle": "dichte Wolke, 26 Scheiben je 0.5 m (tools/dach_profil_wolke.py); ersetzt das LoD2/Laser-Dach (bis 50.7 m)",
-  "hinweis": "ANNAHME: 18 von 104 Scheibenseiten ohne Wolke an der gemessenen Achse gespiegelt (Dachflaeche von keinem Foto gesehen); Stufen von 0.5 m statt glatter Flaeche; Spitze/Knauf ueber dem Wolkenende FEHLT; Dach voll",
+  "element": "Dach als Schichtprofil ab z 36.9 m: Traufe halb 6.55 x 5.89 m (Wand 6.07 x 5.90), Neigung ~52.1 Grad, bis z 38.4 m",
+  "quelle": "dichte Wolke, 3 Scheiben je 0.5 m (tools/dach_profil_wolke.py); ersetzt das LoD2/Laser-Dach (bis 50.7 m)",
+  "hinweis": "ANNAHME: 0 von 12 Scheibenseiten ohne Wolke an der gemessenen Achse gespiegelt (Dachflaeche von keinem Foto gesehen); Stufen von 0.5 m statt glatter Flaeche; Laterne/Spitze darueber aus Fotos; Dach voll; ueber der Traufe Dachflaeche aus Fotos (siehe Beleg)",
+  "seite_name": "dach"
+ },
+ {
+  "seite": "dach",
+  "element": "Laterne aus Fotokanten: 4 Pfosten (b 0.15 m, Umkreis 0.67 m) z 46.64..48.44, Krempe z 48.84 (r 1.32), Haube zwiebel 4-Eck bis Hals z 52.09, Knauf (52.34, 0.198), Nadel bis z 53.44",
+  "quelle": "tools/laterne_aus_fotos.py: 5 Fotos (az [-14.5, 1.4]), Pfosten-Kontrastabstand 0.07; bauteile.laterne",
+  "hinweis": "ANNAHME: Haube 4-Eck wie die Pfosten (Facettenprobe unentschieden: bestes 5-Eck, Abstand 0.003); 4 Pfosten 0.15 m (1.7 mm bei 1:87) offen; ANNAHME: Nadel r 0.030 m auf 0.035 m verdickt (druckbar); ANNAHME: regelmaessiges n-Eck um die Dachachse (Lage aus dach_profil.json); ANNAHME: Krempe hat die Eckenzahl und Lage der Pfosten (Dach ueber dem Pfostenviereck), Haube eigene Eckenzahl aus den Facettenstufen; Pfostenbreite = Breite der Dunkelheit um die aeusseren Pfosten (Unschaerfe macht sie etwas breiter); Glocke/Zifferblaetter im Inneren nicht gebaut; Nadelende streut 0.33 m (> 0.3) - Bauteil nimmt spitze_foto.spitze_z; ANNAHME: Nadelradius 0,03 m (nicht gemessen)",
+  "seite_name": "dach"
+ },
+ {
+  "seite": "dach",
+  "element": "Traufkasten +n aus Fotos: Ueberstand 1.00 m vor dem Wandanschluss, Aussenkante z 37.90 m, Wandanschluss z 36.18 m",
+  "quelle": "tools/traufe_aus_fotos.py: Kanten-Sweep waagrechter Traufkanten in 118 kalibrierten Fotos (Hoehenwinkel [8, 85]), in beiden Fotohaelften bestaetigt; bauteile.traufkasten",
+  "ueberstand": 1.0,
+  "a_wand": -0.4,
+  "a_aussen": 0.6,
+  "z_wand": 36.18,
+  "z_oben": 37.9,
+  "z_unten": null,
+  "hinweis": "ANNAHME: Stirn-Unterkante nicht aus Kanten aufgeloest - Untersicht waagrecht in Raehmhoehe des Umgangs (z1 36.97, audit/umgang_auto.json) (Untersicht 0.0 Grad, Stirn 0.93 m); offener Umgang darunter (Raehm z 36.97): Kasten erst ab z 36.97, Laufgang bleibt offen; Wandanschluss -0.40 m gegen die Profilwand (wand_halb) - die Modellwand darunter wird hier nicht verschoben",
+  "seite_name": "dach"
+ },
+ {
+  "seite": "dach",
+  "element": "Traufe -d, +d, -n NICHT aus Fotos: weiter aus Wolke/DOM1-Scheiben (vorlaeufig)",
+  "quelle": "tools/traufe_aus_fotos.py",
+  "hinweis": "-d: keine in beiden Fotohaelften bestaetigte Aussenkante vor dem Wandanschluss (0 Kandidaten >= 2.0 x Median); +d: nur 14 Fotos mit Deckung (verlangt 30); -n: nur 25 Fotos mit Deckung (verlangt 30)",
+  "seite_name": "dach"
+ },
+ {
+  "seite": "dach",
+  "element": "Dachflaeche aus Foto-Silhouetten: gerade (gemessen c 0.5, gebaut c 0.0) von der Traufe z 37.90 bis zum Fuss des Aufsatzes z 46.40 (halb 0.82 m)",
+  "quelle": "tools/dachflaeche_aus_umriss.py: Himmelskante in 56 guten Fotos gegen gerenderte Profil-Hypothesen, Konsens 0.88, Restfehler 0.146 m (gerade 0.227 m)",
+  "hinweis": "ersetzt die Wolkenscheiben ueber der Traufe (Wolke/DOM1 dort glockig gestuft); ANNAHME: Fussquerschnitt spitze_foto-Profil z 46.89 (rund, ANNAHME Quadrat parallel zur Traufe), Ecken der Traufe laufen gerade zu den Fussecken (Grate)",
   "seite_name": "dach"
  },
  {
   "seite": "wand",
-  "element": "Uhr f00 (Durchmesser 5.13 m)",
-  "quelle": "Zone OWLv2 'uhr' (fassade_parsing) -> Kreis-Hough + Kantenstuetze im feinen Wandbild (1 cm)",
-  "mitte_u": 0.036,
-  "mitte_z": 31.955,
-  "d_aussen": 5.127,
-  "d_innen": 3.435,
-  "hinweis": "ANNAHME: Ringtiefe 10 cm, Feld 6 cm",
+  "element": "Uhr f00 (Durchmesser 5.18 m): Zifferblatt-Relief aus dem Wandbild",
+  "quelle": "tools/uhren_wandbild.py (Kreis im 1-cm-Wandbild) + zifferblatt_aus_fotos (Goldteile aus 10 Einzelfotos, Mehrheit)",
+  "mitte_u": 0.066,
+  "mitte_z": 32.047,
+  "d_aussen": 5.184,
+  "d_innen": 3.422,
+  "gold_anteil": 0.2516532449076267,
+  "wand_w": -0.15,
+  "zeiger_foto": "eigen__IMG_20261106_113205",
+  "hinweis": "Gestalt (Ziffernfelder, Randwulst, Zeiger) aus dem Wandbild; Zeiger aus dem schaerfsten Einzelfoto (Uhrzeit dieses Fotos); ANNAHME Hoehen: Feld 6 cm, Ring 10 cm, Gold +7 cm (0,8 mm); Striche auf 0,8 mm verbreitert; audit/uhr_f00_0.jpg ansehen",
   "seite_name": "wand"
  },
  {
   "seite": "wand",
-  "element": "25 Null-Volumen-Splitter entfernt",
+  "element": "4 Null-Volumen-Splitter entfernt",
   "quelle": "Generator (decompose, Volumen < 1e-5 m3)",
   "seite_name": "wand"
  }

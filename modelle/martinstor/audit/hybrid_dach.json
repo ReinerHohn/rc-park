@@ -15,10 +15,10 @@
    "quellen": {
     "strasse": {
      "status": "ok",
-     "n": 5175,
-     "neigung_grad": 77.99,
+     "n": 5182,
+     "neigung_grad": 78.44,
      "neigung_sigma": 0.01,
-     "tiefe_bei_zref_m": 2.043,
+     "tiefe_bei_zref_m": 2.316,
      "tiefe_sigma": 0.0,
      "quer_neigung": 0.01,
      "inlier_anteil": 0.92
@@ -35,33 +35,33 @@
     },
     "generator": {
      "status": "ok",
-     "n": 12555,
-     "neigung_grad": 77.19,
+     "n": 12473,
+     "neigung_grad": 76.59,
      "neigung_sigma": 0.0,
-     "tiefe_bei_zref_m": 1.938,
+     "tiefe_bei_zref_m": 1.968,
      "tiefe_sigma": 0.0,
-     "quer_neigung": 0.0,
+     "quer_neigung": -0.0,
      "inlier_anteil": 0.69
     }
    },
    "vergleiche": {
     "strasse-drohne": {
-     "d_neigung_grad": 0.37,
-     "d_tiefe_m": 0.072,
+     "d_neigung_grad": 0.82,
+     "d_tiefe_m": 0.345,
      "widerspruch_neigung": false,
-     "widerspruch_tiefe": false
+     "widerspruch_tiefe": true
     },
     "drohne-generator": {
-     "d_neigung_grad": 0.43,
-     "d_tiefe_m": 0.033,
-     "widerspruch_neigung": false,
+     "d_neigung_grad": 1.03,
+     "d_tiefe_m": 0.003,
+     "widerspruch_neigung": true,
      "widerspruch_tiefe": false
     },
     "strasse-generator": {
-     "d_neigung_grad": 0.8,
-     "d_tiefe_m": 0.105,
-     "widerspruch_neigung": false,
-     "widerspruch_tiefe": false
+     "d_neigung_grad": 1.85,
+     "d_tiefe_m": 0.348,
+     "widerspruch_neigung": true,
+     "widerspruch_tiefe": true
     }
    }
   },
@@ -83,19 +83,19 @@
     },
     "generator": {
      "status": "ok",
-     "n": 12515,
-     "neigung_grad": 77.19,
+     "n": 12369,
+     "neigung_grad": 76.58,
      "neigung_sigma": 0.0,
-     "tiefe_bei_zref_m": 1.938,
+     "tiefe_bei_zref_m": 1.968,
      "tiefe_sigma": 0.0,
      "quer_neigung": -0.0,
-     "inlier_anteil": 0.7
+     "inlier_anteil": 0.69
     }
    },
    "vergleiche": {
     "drohne-generator": {
-     "d_neigung_grad": -3.75,
-     "d_tiefe_m": 0.276,
+     "d_neigung_grad": -3.14,
+     "d_tiefe_m": 0.246,
      "widerspruch_neigung": true,
      "widerspruch_tiefe": true
     }
@@ -105,13 +105,13 @@
    "quellen": {
     "strasse": {
      "status": "ok",
-     "n": 1380,
-     "neigung_grad": 66.64,
-     "neigung_sigma": 0.26,
-     "tiefe_bei_zref_m": 5.397,
-     "tiefe_sigma": 0.057,
-     "quer_neigung": -2.12,
-     "inlier_anteil": 0.4
+     "n": 1137,
+     "neigung_grad": 67.77,
+     "neigung_sigma": 0.34,
+     "tiefe_bei_zref_m": 6.008,
+     "tiefe_sigma": 0.087,
+     "quer_neigung": -2.149,
+     "inlier_anteil": 0.41
     },
     "drohne": {
      "status": "ok",
@@ -125,31 +125,31 @@
     },
     "generator": {
      "status": "ok",
-     "n": 10781,
-     "neigung_grad": 87.87,
-     "neigung_sigma": 0.62,
+     "n": 10436,
+     "neigung_grad": 87.91,
+     "neigung_sigma": 0.0,
      "tiefe_bei_zref_m": 2.316,
-     "tiefe_sigma": 0.061,
-     "quer_neigung": 0.0,
-     "inlier_anteil": 0.61
+     "tiefe_sigma": 0.0,
+     "quer_neigung": -0.0,
+     "inlier_anteil": 0.62
     }
    },
    "vergleiche": {
     "strasse-drohne": {
-     "d_neigung_grad": -13.56,
-     "d_tiefe_m": 3.099,
+     "d_neigung_grad": -12.43,
+     "d_tiefe_m": 3.71,
      "widerspruch_neigung": true,
      "widerspruch_tiefe": true
     },
     "drohne-generator": {
-     "d_neigung_grad": -7.67,
+     "d_neigung_grad": -7.71,
      "d_tiefe_m": -0.018,
      "widerspruch_neigung": true,
      "widerspruch_tiefe": false
     },
     "strasse-generator": {
-     "d_neigung_grad": -21.23,
-     "d_tiefe_m": 3.081,
+     "d_neigung_grad": -20.14,
+     "d_tiefe_m": 3.692,
      "widerspruch_neigung": true,
      "widerspruch_tiefe": true
     }
@@ -159,13 +159,13 @@
    "quellen": {
     "strasse": {
      "status": "ok",
-     "n": 1485,
-     "neigung_grad": 71.52,
-     "neigung_sigma": 0.5,
-     "tiefe_bei_zref_m": 4.345,
-     "tiefe_sigma": 0.054,
-     "quer_neigung": 1.522,
-     "inlier_anteil": 0.34
+     "n": 1238,
+     "neigung_grad": 72.79,
+     "neigung_sigma": 0.33,
+     "tiefe_bei_zref_m": 4.664,
+     "tiefe_sigma": 0.042,
+     "quer_neigung": 1.476,
+     "inlier_anteil": 0.38
     },
     "drohne": {
      "status": "ok",
@@ -179,31 +179,31 @@
     },
     "generator": {
      "status": "ok",
-     "n": 10801,
-     "neigung_grad": 87.87,
+     "n": 10352,
+     "neigung_grad": 87.91,
      "neigung_sigma": 0.0,
-     "tiefe_bei_zref_m": 2.317,
+     "tiefe_bei_zref_m": 2.315,
      "tiefe_sigma": 0.0,
-     "quer_neigung": 0.0,
-     "inlier_anteil": 0.62
+     "quer_neigung": -0.0,
+     "inlier_anteil": 0.63
     }
    },
    "vergleiche": {
     "strasse-drohne": {
-     "d_neigung_grad": -4.65,
-     "d_tiefe_m": 1.863,
+     "d_neigung_grad": -3.38,
+     "d_tiefe_m": 2.182,
      "widerspruch_neigung": true,
      "widerspruch_tiefe": true
     },
     "drohne-generator": {
-     "d_neigung_grad": -11.7,
-     "d_tiefe_m": 0.165,
+     "d_neigung_grad": -11.74,
+     "d_tiefe_m": 0.167,
      "widerspruch_neigung": true,
      "widerspruch_tiefe": true
     },
     "strasse-generator": {
-     "d_neigung_grad": -16.35,
-     "d_tiefe_m": 2.028,
+     "d_neigung_grad": -15.12,
+     "d_tiefe_m": 2.349,
      "widerspruch_neigung": true,
      "widerspruch_tiefe": true
     }

@@ -18,5 +18,17 @@
   39.4,
   41.0
  ],
- "tol_m": 0.5
+ "tol_m": 0.5,
+ "k_hinweis": "k ist nur dann ein Massstab, wenn auch Traufe und Grundriss abweichen; auf steilen Daechern zuerst Dachbreite pruefen (dach_profil_wolke DOM1-Veto)",
+ "bestanden": true,
+ "grenze": {
+  "urteil_ueber_tol": "NEIN",
+  "unsicherheit_median_m": 0.024,
+  "abstand_in_u": -9.4,
+  "hinweis": "JA = sicher ueber tol, NEIN = sicher darunter, UNENTSCHIEDEN = GRENZFALL (Urteil per Rauschen) - nur Bericht, rc unveraendert"
+ },
+ "trennung": {
+  "art": "bestanden",
+  "text": "Modelldach am Laser"
+ }
 }

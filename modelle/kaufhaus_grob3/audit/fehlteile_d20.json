@@ -4,6 +4,21 @@
  "kamera": "K-d20 (amtliche Anker)",
  "zelle_px": 140,
  "schwelle": 0.35,
- "treffer": [],
+ "treffer": [
+  {
+   "zelle": [
+    1260,
+    700,
+    140
+   ],
+   "score": -0.701,
+   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
+   "xyz": [
+    13.99,
+    -6.08,
+    18.12
+   ]
+  }
+ ],
  "versatz_test": null
 }

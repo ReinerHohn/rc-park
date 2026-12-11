@@ -3,514 +3,691 @@
  "stl": "modelle/stl/schwabentor-1120_1-87.stl",
  "wolke": "/home/oem/git/rc-park/modelle/schwabentor-1120/sfm/punkte_modell_schwabentor-1120.npy",
  "fern": 0.35,
- "an_flaeche": 0.679,
- "an_flaeche_punkte": 653932,
+ "grundflaechen": "LoD2 LoD2_32_414_5316_1_BW.gml (2 eigene, 20 fremde Grundflaechen)",
+ "schwellen": {
+  "rund_rest": 0.08,
+  "rund_bogen": 90.0,
+  "stab_hoehe": 1.0,
+  "stab_dicke": 0.8,
+  "stab_schlank": 4.0,
+  "stab_steil": 0.94,
+  "stab_rest": 0.08,
+  "ring_abdeckung": 0.5,
+  "ring_flach": 0.5,
+  "ring_rest": 0.25,
+  "ring_sektoren": 24,
+  "band_laenge": 2.0,
+  "band_schlank": 3.0,
+  "kasten_min": 0.4,
+  "kasten_rest": 0.1,
+  "kasten_rel": 0.06,
+  "kasten_winkel": 15.0,
+  "kasten_front": 0.1,
+  "nachbar_hoehe": 3.0,
+  "nachbar_schnitt": 0.03,
+  "dach_tol": 1.0,
+  "eigen_anteil": 0.2,
+  "rand": 0.5
+ },
+ "an_flaeche": 0.674,
+ "an_flaeche_punkte": 648629,
+ "rest": 276289,
+ "rest_innen": 84048,
+ "rest_fremd": 23982,
+ "kandidaten": {
+  "rund0": 36828,
+  "band0": 1683,
+  "ring0": 25050
+ },
  "haufen": [
   {
-   "profil": null,
-   "punkte": 186084,
+   "klasse": "aussen",
+   "punkte": 161607,
    "kasten": [
-    -2.32,
-    5.13,
-    1.46,
+    3.43,
+    5.25,
+    1.41,
     9.09,
     20.56,
-    23.64
+    21.0
    ],
-   "abstand_max": 3.69,
-   "abstand_median": 1.64,
-   "form": "koerper",
-   "kreis": null,
+   "abstand_max": 3.7,
+   "abstand_median": 1.68,
    "staerke": [
-    1.11,
-    3.7,
-    4.08
+    0.54,
+    3.49,
+    4.23
    ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 369962,
+   "abgeschnitten": 0.066,
+   "ueber_eigen": 0.0,
+   "form": "nachbar",
+   "nachbar": {
+    "quelle": "ANNAHME geometrisch"
+   },
+   "kandidat": false,
+   "grund": "ANNAHME (kein Grundflaechenbeleg): reicht bis zum Boden, 19.6 m hoch, 7 % an der Suchgrenze 4.0 m abgeschnitten = eigenes Gebaeude/Umgebung",
    "id": "r00"
   },
   {
-   "profil": null,
-   "punkte": 40243,
+   "klasse": "innen",
+   "punkte": 27481,
    "kasten": [
-    -4.3,
-    12.11,
+    -2.62,
+    12.1,
     1.0,
-    3.22,
-    18.75,
-    6.97
+    3.31,
+    14.6,
+    6.25
    ],
-   "abstand_max": 2.69,
-   "abstand_median": 1.03,
-   "form": "koerper",
-   "kreis": null,
+   "abstand_max": 0.66,
+   "abstand_median": 0.46,
    "staerke": [
-    0.88,
-    1.34,
-    2.49
+    0.22,
+    0.78,
+    1.44
    ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 34334,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 1.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
    "id": "r01"
   },
   {
-   "profil": null,
-   "punkte": 27565,
+   "klasse": "innen",
+   "punkte": 27299,
    "kasten": [
-    -0.23,
+    -0.43,
     9.63,
     8.56,
-    3.3,
+    3.32,
     19.35,
-    16.3
+    15.79
    ],
    "abstand_max": 2.03,
-   "abstand_median": 1.03,
-   "form": "koerper",
-   "kreis": null,
+   "abstand_median": 1.04,
    "staerke": [
-    0.34,
-    1.05,
-    1.73
+    0.32,
+    1.03,
+    1.68
    ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 98539,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 1.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
    "id": "r02"
   },
   {
-   "profil": null,
-   "punkte": 1495,
+   "klasse": "innen",
+   "punkte": 19061,
    "kasten": [
-    -7.58,
-    15.08,
+    -4.3,
+    16.18,
     1.0,
-    -3.13,
-    18.32,
-    7.74
+    3.42,
+    18.71,
+    6.25
    ],
-   "abstand_max": 3.24,
-   "abstand_median": 1.95,
-   "form": "koerper",
-   "kreis": null,
+   "abstand_max": 0.69,
+   "abstand_median": 0.48,
    "staerke": [
-    0.6,
-    0.88,
-    1.83
+    0.21,
+    1.04,
+    1.25
    ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 27852,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 1.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
    "id": "r03"
   },
   {
-   "profil": null,
-   "punkte": 1339,
+   "klasse": "fremd",
+   "punkte": 17256,
    "kasten": [
-    3.0,
-    8.18,
-    37.07,
-    5.56,
-    22.77,
-    38.98
+    -2.32,
+    5.13,
+    10.72,
+    3.47,
+    8.9,
+    23.64
    ],
-   "abstand_max": 1.55,
-   "abstand_median": 1.13,
-   "form": "koerper",
-   "kreis": null,
+   "abstand_max": 3.35,
+   "abstand_median": 1.32,
    "staerke": [
-    0.27,
-    0.4,
-    4.17
+    0.91,
+    1.4,
+    2.97
    ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 4520,
+   "abgeschnitten": 0.027,
+   "ueber_eigen": 0.0,
+   "form": "nachbar",
+   "nachbar": {
+    "quelle": "Grundflaeche",
+    "name": "DEBW_0010007Tvdv"
+   },
+   "kandidat": false,
+   "grund": "liegt ueber fremder Grundflaeche DEBW_0010007Tvdv",
    "id": "r04"
   },
   {
-   "profil": null,
-   "punkte": 731,
+   "klasse": "fremd",
+   "punkte": 4731,
    "kasten": [
-    -7.51,
-    4.96,
-    4.07,
-    0.25,
-    8.63,
-    6.19
+    -0.71,
+    5.23,
+    2.88,
+    3.47,
+    8.89,
+    10.29
    ],
    "abstand_max": 3.84,
-   "abstand_median": 2.53,
-   "form": "koerper",
-   "kreis": null,
+   "abstand_median": 2.71,
    "staerke": [
-    0.26,
-    0.87,
-    1.54
+    0.44,
+    0.83,
+    1.94
    ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 6471,
+   "abgeschnitten": 0.174,
+   "ueber_eigen": 0.0,
+   "form": "nachbar",
+   "nachbar": {
+    "quelle": "Grundflaeche",
+    "name": "DEBW_0010007Tvdv"
+   },
+   "kandidat": false,
+   "grund": "liegt ueber fremder Grundflaeche DEBW_0010007Tvdv",
    "id": "r05"
   },
   {
-   "profil": null,
-   "punkte": 542,
+   "klasse": "aussen",
+   "punkte": 1421,
    "kasten": [
-    2.52,
-    12.34,
-    23.03,
-    3.21,
-    14.41,
-    25.75
+    -0.91,
+    12.63,
+    2.26,
+    6.86,
+    17.11,
+    5.63
    ],
-   "abstand_max": 0.73,
-   "abstand_median": 0.56,
-   "form": "koerper",
-   "kreis": null,
+   "abstand_max": 1.82,
+   "abstand_median": 1.09,
    "staerke": [
-    0.12,
-    0.31,
-    0.64
+    0.48,
+    0.76,
+    1.47
    ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {
+    "rund": {
+     "ok": false,
+     "r": 1.67,
+     "rest": 0.513,
+     "bogen_grad": 340.0,
+     "hoehe": 3.37
+    },
+    "stab": {
+     "ok": false,
+     "hoehe": 2.45,
+     "dicke": 6.53,
+     "steil": 0.311,
+     "rest": 0.492
+    },
+    "ring": {
+     "ok": false,
+     "band": false,
+     "abdeckung": 0.17,
+     "flach": 0.51,
+     "laenge": 7.78,
+     "ausladung": 0.98,
+     "rest": 0.349,
+     "umschliesst": false
+    },
+    "kasten": {
+     "ok": false,
+     "grund": "keine einheitliche Wandrichtung (Ecke)"
+    }
+   },
+   "am_modell": 20943,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 0.88,
+   "form": "koerper",
+   "kandidat": false,
    "id": "r06"
   },
   {
-   "profil": null,
-   "punkte": 418,
+   "klasse": "innen",
+   "punkte": 1302,
    "kasten": [
-    3.95,
+    4.71,
+    12.27,
+    11.84,
+    4.91,
+    15.09,
+    14.92
+   ],
+   "abstand_max": 1.25,
+   "abstand_median": 1.07,
+   "staerke": [
+    0.05,
+    0.16,
+    0.97
+   ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 4911,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 0.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
+   "id": "r07"
+  },
+  {
+   "klasse": "innen",
+   "punkte": 986,
+   "kasten": [
+    3.78,
+    12.02,
+    8.95,
+    4.66,
+    19.3,
+    11.14
+   ],
+   "abstand_max": 0.58,
+   "abstand_median": 0.44,
+   "staerke": [
+    0.19,
+    0.55,
+    1.41
+   ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 53100,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 0.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
+   "id": "r08"
+  },
+  {
+   "klasse": "innen",
+   "punkte": 891,
+   "kasten": [
+    1.88,
+    9.98,
+    37.34,
+    4.11,
+    20.23,
+    38.55
+   ],
+   "abstand_max": 1.05,
+   "abstand_median": 0.71,
+   "staerke": [
+    0.21,
+    0.34,
+    3.06
+   ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 1073,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 0.99,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
+   "id": "r09"
+  },
+  {
+   "klasse": "innen",
+   "punkte": 643,
+   "kasten": [
+    -0.06,
+    10.55,
+    39.83,
+    2.46,
+    19.75,
+    43.65
+   ],
+   "abstand_max": 0.56,
+   "abstand_median": 0.43,
+   "staerke": [
+    0.04,
+    0.97,
+    2.46
+   ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 186,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 1.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
+   "id": "r10"
+  },
+  {
+   "klasse": "fremd",
+   "punkte": 628,
+   "kasten": [
+    -7.09,
+    4.96,
+    3.99,
+    -3.18,
+    8.64,
+    6.17
+   ],
+   "abstand_max": 3.82,
+   "abstand_median": 2.38,
+   "staerke": [
+    0.27,
+    0.74,
+    0.95
+   ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 43,
+   "abgeschnitten": 0.105,
+   "ueber_eigen": 0.0,
+   "form": "nachbar",
+   "nachbar": {
+    "quelle": "Grundflaeche",
+    "name": "DEBW_0010007Tvdv"
+   },
+   "kandidat": false,
+   "grund": "liegt ueber fremder Grundflaeche DEBW_0010007Tvdv",
+   "id": "r11"
+  },
+  {
+   "klasse": "innen",
+   "punkte": 571,
+   "kasten": [
+    -7.58,
+    17.59,
+    1.0,
+    -3.77,
+    18.33,
+    6.18
+   ],
+   "abstand_max": 0.89,
+   "abstand_median": 0.52,
+   "staerke": [
+    0.09,
+    0.67,
+    1.29
+   ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 187,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 1.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
+   "id": "r12"
+  },
+  {
+   "klasse": "innen",
+   "punkte": 546,
+   "kasten": [
+    -2.0,
+    9.49,
+    1.04,
+    1.63,
+    9.99,
+    5.59
+   ],
+   "abstand_max": 0.77,
+   "abstand_median": 0.55,
+   "staerke": [
+    0.1,
+    0.67,
+    1.21
+   ],
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 72,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 1.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
+   "id": "r13"
+  },
+  {
+   "klasse": "aussen",
+   "punkte": 421,
+   "kasten": [
+    3.93,
     19.56,
     5.02,
     5.17,
     21.15,
     5.38
    ],
-   "abstand_max": 1.39,
-   "abstand_median": 0.8,
-   "form": "koerper",
-   "kreis": null,
+   "abstand_max": 1.42,
+   "abstand_median": 0.83,
    "staerke": [
     0.03,
     0.13,
     0.37
    ],
-   "id": "r07"
-  },
-  {
    "profil": null,
-   "punkte": 379,
-   "kasten": [
-    3.02,
-    21.59,
-    1.0,
-    3.86,
-    23.13,
-    2.14
-   ],
-   "abstand_max": 0.41,
-   "abstand_median": 0.38,
+   "kreis": null,
+   "mass": null,
+   "pruef": {
+    "rund": {
+     "ok": false,
+     "r": 0.6,
+     "rest": 0.091,
+     "bogen_grad": 140.0,
+     "hoehe": 0.36
+    },
+    "stab": {
+     "ok": false,
+     "hoehe": 0.32,
+     "dicke": 1.24,
+     "steil": 0.074,
+     "rest": 0.133
+    },
+    "ring": {
+     "ok": false,
+     "band": false,
+     "abdeckung": 0.08,
+     "flach": 0.23,
+     "laenge": 1.59,
+     "ausladung": 1.01,
+     "rest": 0.339,
+     "umschliesst": false
+    },
+    "kasten": {
+     "ok": false,
+     "kanten": [
+      1.08,
+      1.45,
+      0.11
+     ],
+     "rest": 0.017,
+     "rest_rel": 0.165,
+     "front": 0.031,
+     "winkel": 90.0
+    }
+   },
+   "am_modell": 8844,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 0.0,
    "form": "koerper",
-   "kreis": null,
-   "staerke": [
-    0.07,
-    0.16,
-    0.57
-   ],
-   "id": "r08"
+   "kandidat": false,
+   "id": "r14"
   },
   {
-   "profil": null,
-   "punkte": 344,
+   "klasse": "innen",
+   "punkte": 369,
    "kasten": [
-    -1.75,
-    9.58,
-    1.17,
-    1.26,
-    10.02,
-    5.39
+    -7.3,
+    9.32,
+    1.83,
+    -2.4,
+    9.55,
+    4.8
    ],
-   "abstand_max": 0.71,
-   "abstand_median": 0.51,
-   "form": "platte",
-   "kreis": null,
+   "abstand_max": 0.5,
+   "abstand_median": 0.46,
    "staerke": [
-    0.08,
-    0.63,
-    1.11
+    0.03,
+    0.64,
+    1.26
    ],
-   "id": "r09"
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 213,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 1.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
+   "id": "r15"
   },
   {
-   "profil": null,
-   "punkte": 321,
+   "klasse": "innen",
+   "punkte": 262,
    "kasten": [
-    2.08,
-    10.25,
-    37.4,
-    2.62,
-    13.35,
-    38.42
+    1.72,
+    22.05,
+    11.03,
+    3.48,
+    23.9,
+    14.13
    ],
-   "abstand_max": 0.74,
-   "abstand_median": 0.57,
-   "form": "koerper",
+   "abstand_max": 0.76,
+   "abstand_median": 0.53,
+   "staerke": [
+    0.11,
+    0.37,
+    0.99
+   ],
+   "profil": null,
    "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 1352,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 0.69,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
+   "id": "r16"
+  },
+  {
+   "klasse": "innen",
+   "punkte": 246,
+   "kasten": [
+    0.29,
+    20.85,
+    4.35,
+    0.98,
+    22.73,
+    8.89
+   ],
+   "abstand_max": 0.57,
+   "abstand_median": 0.41,
    "staerke": [
     0.09,
-    0.19,
-    0.77
+    0.3,
+    1.23
    ],
-   "id": "r10"
+   "profil": null,
+   "kreis": null,
+   "mass": null,
+   "pruef": {},
+   "am_modell": 615,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 1.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
+   "id": "r17"
   },
   {
-   "profil": [
-    [
-     28.42,
-     0.41,
-     157
-    ],
-    [
-     28.67,
-     0.41,
-     230
-    ],
-    [
-     28.92,
-     0.393,
-     158
-    ],
-    [
-     29.17,
-     0.406,
-     162
-    ],
-    [
-     29.42,
-     0.414,
-     147
-    ],
-    [
-     29.67,
-     0.393,
-     163
-    ],
-    [
-     29.92,
-     0.428,
-     152
-    ],
-    [
-     30.17,
-     0.469,
-     119
-    ],
-    [
-     30.42,
-     0.421,
-     138
-    ],
-    [
-     30.67,
-     0.415,
-     128
-    ],
-    [
-     30.92,
-     0.387,
-     129
-    ],
-    [
-     31.17,
-     0.385,
-     133
-    ],
-    [
-     31.42,
-     0.387,
-     109
-    ],
-    [
-     31.67,
-     0.41,
-     103
-    ],
-    [
-     31.92,
-     0.418,
-     97
-    ],
-    [
-     32.17,
-     0.421,
-     98
-    ],
-    [
-     32.42,
-     0.413,
-     122
-    ],
-    [
-     32.67,
-     0.418,
-     118
-    ],
-    [
-     32.92,
-     0.386,
-     104
-    ],
-    [
-     33.17,
-     0.43,
-     86
-    ],
-    [
-     33.42,
-     0.377,
-     108
-    ],
-    [
-     33.67,
-     0.414,
-     129
-    ],
-    [
-     33.92,
-     0.376,
-     113
-    ],
-    [
-     34.17,
-     0.371,
-     98
-    ],
-    [
-     34.42,
-     0.383,
-     93
-    ],
-    [
-     34.67,
-     0.558,
-     110
-    ],
-    [
-     34.92,
-     0.612,
-     99
-    ],
-    [
-     35.17,
-     0.536,
-     95
-    ],
-    [
-     35.42,
-     0.372,
-     87
-    ],
-    [
-     35.67,
-     0.564,
-     89
-    ],
-    [
-     35.92,
-     0.346,
-     70
-    ],
-    [
-     36.17,
-     0.428,
-     96
-    ],
-    [
-     36.42,
-     0.613,
-     44
-    ],
-    [
-     36.67,
-     0.617,
-     50
-    ]
-   ],
-   "punkte": 215,
+   "klasse": "innen",
+   "punkte": 240,
    "kasten": [
-    2.9,
+    3.1,
     9.69,
-    28.29,
-    3.3,
-    10.85,
+    28.22,
+    3.31,
+    11.07,
     34.86
    ],
-   "abstand_max": 0.45,
+   "abstand_max": 0.44,
    "abstand_median": 0.38,
-   "form": "rund",
-   "kreis": {
-    "x": 3.05,
-    "y": 10.14,
-    "r": 0.42,
-    "rest": 0.031
-   },
    "staerke": [
-    0.07,
-    0.16,
-    1.9
+    0.04,
+    0.2,
+    2.0
    ],
-   "id": "r11"
-  },
-  {
    "profil": null,
-   "punkte": 193,
-   "kasten": [
-    3.5,
-    12.63,
-    2.26,
-    6.86,
-    15.73,
-    5.19
-   ],
-   "abstand_max": 2.23,
-   "abstand_median": 1.0,
-   "form": "koerper",
    "kreis": null,
-   "staerke": [
-    0.36,
-    0.65,
-    0.94
-   ],
-   "id": "r12"
-  },
-  {
-   "profil": null,
-   "punkte": 182,
-   "kasten": [
-    2.12,
-    17.44,
-    23.56,
-    2.94,
-    18.16,
-    25.39
-   ],
-   "abstand_max": 0.65,
-   "abstand_median": 0.44,
-   "form": "koerper",
-   "kreis": null,
-   "staerke": [
-    0.09,
-    0.13,
-    0.4
-   ],
-   "id": "r13"
-  },
-  {
-   "profil": null,
-   "punkte": 166,
-   "kasten": [
-    1.82,
-    13.83,
-    37.42,
-    2.48,
-    17.14,
-    38.39
-   ],
-   "abstand_max": 0.74,
-   "abstand_median": 0.56,
-   "form": "koerper",
-   "kreis": null,
-   "staerke": [
-    0.1,
-    0.24,
-    0.9
-   ],
-   "id": "r14"
+   "mass": null,
+   "pruef": {},
+   "am_modell": 369,
+   "abgeschnitten": 0.0,
+   "ueber_eigen": 1.0,
+   "form": "hohl",
+   "kandidat": false,
+   "grund": "Wolke im Vollkoerper des Modells: Durchfahrt/Nische/Innenraum fehlt im Modell oder Lagefehler",
+   "id": "r18"
   }
  ]
 }

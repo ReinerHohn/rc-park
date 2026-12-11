@@ -188,10 +188,10 @@
    ]
   },
   "GX": {
-   "wert": 7.1,
+   "wert": 7.44,
    "einheit": "m",
    "was": "Glockenstock Tiefe",
-   "quelle": "masse_aus_profilen.py (baender_r2_median): 2 x Median r von 5 Baendern 34.8-40.5 m (3.53, 3.55, 3.56, 3.46, 3.62)",
+   "quelle": "masse_aus_profilen.py (baender_r2_median): 2 x Median r von 5 Baendern 34.8-40.5 m (3.7, 3.72, 3.75, 3.66, 3.85)",
    "quelltyp": "sfm_bodenanker",
    "historie": [
     {
@@ -235,6 +235,12 @@
      "alt": 7.08,
      "neu": 7.1,
      "grund": "masse_aus_profilen.py (baender_r2_median): 2 x Median r von 5 Baendern 34.8-40.5 m (3.53, 3.55, 3.56, 3.46, 3.62)"
+    },
+    {
+     "datum": "auto",
+     "alt": 7.1,
+     "neu": 7.44,
+     "grund": "masse_aus_profilen.py (baender_r2_median): 2 x Median r von 5 Baendern 34.8-40.5 m (3.7, 3.72, 3.75, 3.66, 3.85)"
     }
    ]
   },
@@ -631,10 +637,10 @@
    ]
   },
   "KRAG_UEBER": {
-   "wert": 1.34,
+   "wert": 1.62,
    "einheit": "m",
    "was": "Kragdach-Ueberstand (Gesamtmass ueber D bzw. W)",
-   "quelle": "masse_aus_profilen.py (band_r2): Band zentral gesims 31.5-32.0 m, Aussenradius 5.17 minus D 9.00",
+   "quelle": "masse_aus_profilen.py (band_r2): Band zentral gesims 31.5-32.0 m, Aussenradius 5.31 minus D 9.00",
    "quelltyp": "sfm_bodenanker",
    "historie": [
     {
@@ -642,14 +648,20 @@
      "alt": 1.3,
      "neu": 1.34,
      "grund": "masse_aus_profilen.py (band_r2): Band zentral gesims 31.5-32.0 m, Aussenradius 5.17 minus D 9.00"
+    },
+    {
+     "datum": "auto",
+     "alt": 1.34,
+     "neu": 1.62,
+     "grund": "masse_aus_profilen.py (band_r2): Band zentral gesims 31.5-32.0 m, Aussenradius 5.31 minus D 9.00"
     }
    ]
   },
   "HELM_UEBER": {
-   "wert": 1.04,
+   "wert": 1.12,
    "einheit": "m",
    "was": "Helm-Traufueberstand (Gesamtmass ueber GX bzw. GY)",
-   "quelle": "masse_aus_profilen.py (band_r2): Band zentral traufe 40.25-40.5 m, Aussenradius 4.07 minus GX 7.10",
+   "quelle": "masse_aus_profilen.py (band_r2): Band zentral traufe 40.25-40.5 m, Aussenradius 4.28 minus GX 7.44",
    "quelltyp": "sfm_bodenanker",
    "historie": [
     {
@@ -681,6 +693,12 @@
      "alt": 0.76,
      "neu": 1.04,
      "grund": "masse_aus_profilen.py (band_r2): Band zentral traufe 40.25-40.5 m, Aussenradius 4.07 minus GX 7.10"
+    },
+    {
+     "datum": "auto",
+     "alt": 1.04,
+     "neu": 1.12,
+     "grund": "masse_aus_profilen.py (band_r2): Band zentral traufe 40.25-40.5 m, Aussenradius 4.28 minus GX 7.44"
     }
    ]
   },
@@ -775,7 +793,7 @@
    "wert": 0.5,
    "einheit": "m",
    "was": "Eckquader-Schichthoehe Tuermchenschaft",
-   "quelle": "masse_aus_profilen.py (band_periode): Farbperiode Band tuermchen stein 28.25-31.75 m (Staerke 0.34)",
+   "quelle": "masse_aus_profilen.py (band_periode): Farbperiode Band tuermchen stein 28.25-31.75 m (Staerke 0.35)",
    "quelltyp": "sfm_bodenanker"
   },
   "LATERNE_D": {

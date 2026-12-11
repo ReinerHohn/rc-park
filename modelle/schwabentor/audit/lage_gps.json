@@ -1,27 +1,27 @@
 {
  "werkzeug": "lage_gps_pruefen.py",
- "ausrichtung": "modelle/schwabentor/messprotokoll/SFM-AUSRICHTUNG-schwabentor.json",
- "lage": "modelle/schwabentor/sfm/variante_i.py:lage_i",
- "n_kameras": 178,
- "n_gps": 174,
- "median_abstand_m": 3.7819182465576593,
+ "ausrichtung": "modelle/schwabentor/messprotokoll/SFM-AUSRICHTUNG-glob_v2t.json",
+ "lage": null,
+ "n_kameras": 494,
+ "n_gps": 195,
+ "median_abstand_m": 1.1302698733821872,
  "gps_fit": {
-  "drehung_grad": -0.004174212089671903,
+  "drehung_grad": 5.1238776222450975,
   "drehung_90": [
-   -0.3114290748855438,
-   0.4325592272438928
+   3.5315266805433656,
+   6.951704134051828
   ],
-  "massstab": 1.0206652754841339,
+  "massstab": 0.857222683617822,
   "massstab_90": [
-   1.0109502893354552,
-   1.0252892726370912
+   0.8357148910399607,
+   0.8782748689995341
   ],
-  "rest_median_m": 6.127686830174539
+  "rest_median_m": 4.546424725746679
  },
  "fernfotos": {
   "n": 15,
-  "entfernung_gps_durch_modell": 1.0338256566221,
-  "richtungsfehler_grad": 0.3709569769046084
+  "entfernung_gps_durch_modell": 0.96801788089475,
+  "richtungsfehler_grad": -0.2445451763711617
  },
  "warnungen": []
 }

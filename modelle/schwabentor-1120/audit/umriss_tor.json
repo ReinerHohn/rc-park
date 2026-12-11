@@ -4,8 +4,19 @@
   {
    "foto": "eigen__IMG_20261106_113231",
    "art": "Foto hoeher (Modell fehlt etwas / Verdecker)",
+   "abweichung_m": 0.87,
+   "breite_m": 0.64,
+   "xyz": [
+    -1.99,
+    16.01,
+    50.29
+   ]
+  },
+  {
+   "foto": "eigen__IMG_20261106_113231",
+   "art": "Foto hoeher (Modell fehlt etwas / Verdecker)",
    "abweichung_m": 1.67,
-   "breite_m": 0.67,
+   "breite_m": 0.64,
    "xyz": [
     3.4,
     21.42,
@@ -15,19 +26,19 @@
   {
    "foto": "eigen__IMG_20261106_113231",
    "art": "Modell hoeher (zu hoch / erfunden)",
-   "abweichung_m": -0.99,
-   "breite_m": 2.84,
+   "abweichung_m": -0.67,
+   "breite_m": 1.83,
    "xyz": [
-    -1.24,
-    8.26,
-    39.34
+    -2.58,
+    8.13,
+    37.84
    ]
   },
   {
    "foto": "eigen__IMG_20261106_113231",
    "art": "Modell hoeher (zu hoch / erfunden)",
    "abweichung_m": -0.57,
-   "breite_m": 1.3,
+   "breite_m": 1.23,
    "xyz": [
     3.4,
     21.42,

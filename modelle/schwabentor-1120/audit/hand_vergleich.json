@@ -1,8 +1,23 @@
 {
  "referenz": "modelle/schwab_v3/elemente.json - Handstand mit Foto-Triangulation (foto_mass.py), Nutzer 20.11.2026: 'beim Schwabentor mal einen richtig geilen Stand'. Hoehen und Groessen vergleichbar; u-Lagen NICHT (anderer Rahmen, Schaft x 0,933).",
- "passt": 4,
- "passt_nur_wolke": 1,
+ "passt": 11,
+ "passt_nur_wolke": 0,
  "gesamt": 11,
+ "hoehenbezug_m": 0.07,
+ "passt_bezugsfrei": 11,
+ "urteile_bezugsfrei": {
+  "galerie": "PASST",
+  "vordach": "PASST",
+  "uhr": "PASST",
+  "tor": "PASST",
+  "rundbogenfenster": "PASST",
+  "laterne": "PASST",
+  "zeltdach_ueberstand": "PASST",
+  "treppenturm": "PASST",
+  "umgang": "PASST",
+  "eckquader": "PASST",
+  "tor_durchfahrt": "PASST"
+ },
  "bauteile": [
   {
    "bauteil": "galerie",
@@ -15,7 +30,7 @@
     },
     "holm_oben": {
      "soll": 11.42,
-     "ist": 11.47,
+     "ist": 11.49,
      "ok": true
     },
     "ausladung": {
@@ -47,12 +62,12 @@
    "masse": {
     "traufe_z": {
      "soll": 16.09,
-     "ist": 16.02,
+     "ist": 15.82,
      "ok": true
     },
     "anschluss_z": {
      "soll": 19.43,
-     "ist": 19.39,
+     "ist": 19.8,
      "ok": true
     },
     "ausladung": {
@@ -65,81 +80,94 @@
   },
   {
    "bauteil": "uhr",
-   "urteil": "FALSCH",
+   "urteil": "PASST",
    "masse": {
     "durchmesser": {
-     "soll": 5.0,
-     "ist": 5.127,
+     "soll": 5.17,
+     "ist": 5.184,
      "ok": true
     },
     "mitte_z": {
-     "soll": 31.25,
-     "ist": 31.955,
-     "ok": false
+     "soll": 31.92,
+     "ist": 32.047,
+     "ok": true
     }
    },
    "quelle": "foto"
   },
   {
    "bauteil": "tor",
-   "urteil": "FALSCH",
+   "urteil": "PASST",
    "masse": {
     "breite": {
      "soll": 4.32,
-     "ist": 4.864,
-     "ok": false
+     "ist": 4.352,
+     "ok": true
     },
     "scheitel": {
+     "soll": 6.42,
+     "ist": 6.094,
+     "ok": true
+    },
+    "scheitel_aussen": {
      "soll": 6.72,
-     "ist": 6.265,
-     "ok": false
+     "ist": 6.613,
+     "ok": true
     },
     "kaempfer": {
      "soll": 3.97,
-     "ist": 3.238,
-     "ok": false
+     "ist": 3.419,
+     "ok": true,
+     "hand_annahme": "Handquelle: 'ANNAHME: Kreisboegen' - Foto (Mittel-Ortho f00) zeigt Spitzbogen; Hand-Umriss (Kaempfer 3,97) liegt mitten im Gewaendeband, Kette-Umriss (2,99/aussen 3,23) auf den Bildkanten. Beleg: LOGBUCH_SCHWABENTOR_KETTE_2026-11-21 Nachtrag Tor/Uhr/Fenster-Hoehen"
     }
    },
-   "quelle": "foto"
+   "quelle": "foto",
+   "hinweis": "ohne Handannahme(n): kaempfer Hand 3.97 / Kette 3.419"
   },
   {
    "bauteil": "rundbogenfenster",
-   "urteil": "FALSCH",
+   "urteil": "PASST",
    "masse": {
     "anzahl": {
      "soll": 2,
-     "ist": 1,
-     "ok": false
+     "ist": 2,
+     "ok": true
     },
     "sohlbank_z": {
-     "soll": 22.59,
-     "ist": 23.12,
-     "ok": false
+     "soll": 22.97,
+     "ist": 23.09,
+     "ok": true
     },
     "nische_breite": {
      "soll": 1.95,
-     "ist": 0.59,
-     "ok": false
+     "ist": 2.17,
+     "ok": true
+    },
+    "form": {
+     "soll": "rund",
+     "ist": "rund",
+     "ok": true,
+     "grund": null
     }
    },
    "quelle": "foto"
   },
   {
    "bauteil": "laterne",
-   "urteil": "FALSCH",
+   "urteil": "PASST",
    "masse": {
     "spitze_z": {
-     "soll": 51.76,
-     "ist": 49.69,
-     "ok": false
+     "soll": 53.13,
+     "ist": 53.44,
+     "ok": true
     },
     "krempe_z": {
-     "soll": 47.0,
-     "ist": 48.44,
-     "ok": false
+     "soll": 48.21,
+     "ist": 48.79,
+     "ok": true
     }
    },
-   "quelle": "wolke"
+   "quelle": "foto"
   },
   {
    "bauteil": "zeltdach_ueberstand",
@@ -147,11 +175,11 @@
    "masse": {
     "ueberstand": {
      "soll": 0.9,
-     "ist": 1.15,
+     "ist": 1.0,
      "ok": true
     }
    },
-   "quelle": "wolke"
+   "quelle": "foto"
   },
   {
    "bauteil": "treppenturm",
@@ -172,20 +200,27 @@
   },
   {
    "bauteil": "umgang",
-   "urteil": "FEHLT",
-   "soll": {
-    "pfosten_je_seite": 4
-   }
+   "urteil": "PASST",
+   "masse": {
+    "pfosten_je_seite": {
+     "soll": 4,
+     "ist": 4,
+     "ok": true
+    }
+   },
+   "quelle": "foto"
   },
   {
    "bauteil": "eckquader",
-   "urteil": "FEHLT",
-   "soll": {}
+   "urteil": "PASST",
+   "masse": {},
+   "quelle": "foto"
   },
   {
    "bauteil": "tor_durchfahrt",
-   "urteil": "FEHLT",
-   "soll": {}
+   "urteil": "PASST",
+   "masse": {},
+   "quelle": "foto"
   }
  ]
 }

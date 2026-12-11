@@ -15,7 +15,7 @@
   "modelle/martinstor_gk/masstabelle.json",
   "modelle/martinstor_gk/elemente.json"
  ],
- "fotos_dir": "/media/oem/scan/rc-park_daten/martinstor_gk/commons",
+ "fotos_dir": "daten/martinstor_gk/fotos",
  "seiten_konvention": {
   "+x": "Sued = Feldseite (Doppeladler ueber dem Bogen, 2+1 Fenster; Fotos 030/041/042/000)",
   "-x": "Nord = Stadtseite (Gedenktafel 1796, 3+1 Fenster, runder Eckturm an der NW-Ecke; Fotos 001/031)",
@@ -93,5 +93,9 @@
   ],
   "gelaende": 277.96,
   "quelle": "tools/rahmen_aus_lod2.py: LoD2 DEBW_001000hPLcn 'Martinstor', xhat = lange Rechteckseite, gelaende DGM1"
- }
+ },
+ "fotos_dir_quelle": "daten/martinstor/fotos",
+ "neben_fotos": [
+  "eigen__069_View_Freiburg_im_Breisgau_jm10120"
+ ]
 }

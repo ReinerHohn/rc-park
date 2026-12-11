@@ -14,9 +14,9 @@
    "score": -1.0,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
-    16.4,
-    -1.51,
-    27.15
+    16.39,
+    -1.5,
+    27.12
    ]
   },
   {
@@ -28,65 +28,65 @@
    "score": -1.0,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
-    16.08,
-    -0.18,
-    25.23
+    15.94,
+    -0.33,
+    25.35
    ]
   },
   {
    "zelle": [
     1270,
-    762,
-    127
-   ],
-   "score": -1.0,
-   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
-   "xyz": [
-    15.23,
-    -0.67,
-    23.33
-   ]
-  },
-  {
-   "zelle": [
-    889,
     889,
     127
    ],
    "score": -1.0,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
-    15.38,
-    -5.02,
-    23.43
+    14.69,
+    -0.84,
+    22.34
    ]
   },
   {
    "zelle": [
-    1524,
-    889,
-    127
-   ],
-   "score": -1.0,
-   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
-   "xyz": [
-    15.59,
-    2.87,
-    20.66
-   ]
-  },
-  {
-   "zelle": [
-    1524,
+    1143,
     1016,
     127
    ],
    "score": -1.0,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
-    12.89,
-    1.2,
-    21.16
+    14.98,
+    -2.27,
+    21.3
+   ]
+  },
+  {
+   "zelle": [
+    1397,
+    1016,
+    127
+   ],
+   "score": -1.0,
+   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
+   "xyz": [
+    13.24,
+    -0.53,
+    21.62
+   ]
+  },
+  {
+   "zelle": [
+    1651,
+    1143,
+    127
+   ],
+   "score": -1.0,
+   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
+   "xyz": [
+    9.59,
+    0.57,
+    21.91
    ]
   }
  ],

@@ -2,12 +2,12 @@
  {
   "z": 20.0,
   "foto": null,
-  "modell": 4.9399999999999995
+  "modell": null
  },
  {
   "z": 20.5,
   "foto": null,
-  "modell": null
+  "modell": 6.9
  },
  {
   "z": 21.0,
@@ -22,7 +22,7 @@
  {
   "z": 22.0,
   "foto": null,
-  "modell": 11.36
+  "modell": null
  },
  {
   "z": 22.5,
@@ -47,7 +47,7 @@
  {
   "z": 24.5,
   "foto": null,
-  "modell": 8.24
+  "modell": null
  },
  {
   "z": 25.0,
@@ -62,7 +62,7 @@
  {
   "z": 26.0,
   "foto": null,
-  "modell": null
+  "modell": 4.86
  },
  {
   "z": 26.5,

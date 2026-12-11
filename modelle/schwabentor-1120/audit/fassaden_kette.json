@@ -28,50 +28,24 @@
    "loch_wand": 0.473,
    "loch": 0.48,
    "oeffnung": 0.011,
-   "quader": true,
-   "putz": 0.63,
-   "generiert": 0.032,
+   "quader": false,
+   "gefuellt": 0.027,
+   "generiert": 0.0,
+   "vorstand": 0.11,
+   "ohne_trend": true,
+   "putz_eben": 0.842,
+   "putz_band": 0.05,
    "mono": {
-    "rc": 0,
+    "rc": 4,
     "feld": [
      0.1,
      7.58,
      0.0,
      10.0
     ],
-    "korrelation": [
-     0.201,
-     0.212,
-     0.227,
-     0.237,
-     0.213
-    ],
-    "fugen_f1": {
-     "zellen": 444445,
-     "scan": {
-      "praezision": 0.2846776915288559,
-      "trefferquote": 0.3625267184160198,
-      "f1": 0.3189201672003261,
-      "f1_zufall": 0.29402771191950244
-     },
-     "neu": {
-      "praezision": 0.5514868564142948,
-      "trefferquote": 0.5141748228147148,
-      "f1": 0.5321776361267228,
-      "f1_zufall": 0.1964950216654721
-     },
-     "scan_bester_versatz": [
-      0.33461269665285,
-      0,
-      -8
-     ],
-     "neu_bester_versatz": [
-      0.5439405779979741,
-      0,
-      -2
-     ]
-    },
-    "datei": "w00_mono.npz"
+    "korrelation": [],
+    "fugen_f1": null,
+    "datei": null
    }
   },
   {
@@ -102,15 +76,22 @@
    "loch": 0.171,
    "oeffnung": 0.019,
    "quader": true,
-   "putz": 0.45,
-   "generiert": 0.141,
+   "putz": 0.273,
+   "generiert": 0.14,
    "foto_feld": [
     0.0,
     3.69,
     10.0,
     36.47
    ],
-   "foto_steine": 198,
+   "foto_steine": 176,
+   "fein_feld": [
+    0.0,
+    3.69,
+    0.0,
+    11.9
+   ],
+   "fein_anteil": 0.355,
    "mono": {
     "rc": 0,
     "feld": [
@@ -120,8 +101,11 @@
      10.0
     ],
     "korrelation": [
-     0.274,
-     0.241
+     0.387,
+     0.215,
+     0.234,
+     0.247,
+     0.221
     ],
     "fugen_f1": null,
     "datei": "w01_mono.npz"
@@ -154,49 +138,24 @@
    "loch_wand": 0.391,
    "loch": 0.417,
    "oeffnung": 0.042,
-   "quader": true,
-   "putz": 0.376,
-   "generiert": 0.129,
+   "quader": false,
+   "gefuellt": 0.036,
+   "generiert": 0.0,
+   "vorstand": 0.11,
+   "ohne_trend": true,
+   "putz_eben": 0.775,
+   "putz_band": 0.05,
    "mono": {
-    "rc": 0,
+    "rc": 4,
     "feld": [
      0.1,
      4.88,
      0.0,
      10.0
     ],
-    "korrelation": [
-     0.377,
-     0.526,
-     0.241,
-     0.222
-    ],
-    "fugen_f1": {
-     "zellen": 20456,
-     "scan": {
-      "praezision": 0.259877800407332,
-      "trefferquote": 0.2835030549898167,
-      "f1": 0.2711768352076508,
-      "f1_zufall": 0.12692488168496696
-     },
-     "neu": {
-      "praezision": 0.314867617107943,
-      "trefferquote": 0.32912423625254583,
-      "f1": 0.3218381209654876,
-      "f1_zufall": 0.17650958627886915
-     },
-     "scan_bester_versatz": [
-      0.3254865143840681,
-      8,
-      -8
-     ],
-     "neu_bester_versatz": [
-      0.3736935114048536,
-      4,
-      -4
-     ]
-    },
-    "datei": "w02_mono.npz"
+    "korrelation": [],
+    "fugen_f1": null,
+    "datei": null
    }
   },
   {
@@ -227,7 +186,7 @@
    "loch": 0.215,
    "oeffnung": 0.109,
    "quader": true,
-   "putz": 0.442,
+   "putz": 0.321,
    "generiert": 0.164,
    "foto_feld": [
     0.0,
@@ -235,7 +194,14 @@
     10.0,
     36.86
    ],
-   "foto_steine": 231,
+   "foto_steine": 235,
+   "fein_feld": [
+    0.0,
+    3.5,
+    0.0,
+    11.9
+   ],
+   "fein_anteil": 0.826,
    "mono": {
     "rc": 0,
     "feld": [
@@ -245,34 +211,34 @@
      10.0
     ],
     "korrelation": [
-     0.363,
-     0.429,
-     0.355,
-     0.222
+     0.417,
+     0.522,
+     0.631,
+     0.474
     ],
     "fugen_f1": {
-     "zellen": 76403,
+     "zellen": 84896,
      "scan": {
-      "praezision": 0.34104046242774566,
-      "trefferquote": 0.362744028792671,
-      "f1": 0.35155759430797523,
-      "f1_zufall": 0.29225082854713413
+      "praezision": 0.3167451904201021,
+      "trefferquote": 0.3446211228896741,
+      "f1": 0.33009568523745275,
+      "f1_zufall": 0.3313183527298221
      },
      "neu": {
-      "praezision": 0.4082233613262079,
-      "trefferquote": 0.3721234594830407,
-      "f1": 0.3893383952047579,
-      "f1_zufall": 0.22306803702125355
+      "praezision": 0.3965449548488418,
+      "trefferquote": 0.36150372987828816,
+      "f1": 0.3782144422396178,
+      "f1_zufall": 0.26596982154933385
      },
      "scan_bester_versatz": [
-      0.35842390160316195,
+      0.39817114031240247,
       -4,
-      0
+      6
      ],
      "neu_bester_versatz": [
-      0.43897157122047675,
-      -2,
-      -4
+      0.48737535870729115,
+      -6,
+      0
      ]
     },
     "datei": "w03_mono.npz"
@@ -307,7 +273,7 @@
    "loch": 1.0,
    "oeffnung": 0.0,
    "quader": null,
-   "putz": 0.4,
+   "putz": 0.377,
    "generiert": 0.0,
    "aus": "kein Netz und kein brauchbares Foto fuer Steine"
   },

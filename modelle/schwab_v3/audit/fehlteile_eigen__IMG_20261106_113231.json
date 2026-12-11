@@ -2,91 +2,91 @@
  "foto": "eigen__IMG_20261106_113231",
  "stl": "/home/oem/git/rc-park/modelle/stl/schwab_v3_1-87.stl",
  "kamera": "K-eigen__IMG_20261106_113231 (amtliche Anker)",
- "zelle_px": 107,
+ "zelle_px": 108,
  "schwelle": 0.35,
  "treffer": [
   {
    "zelle": [
-    963,
-    1605,
-    107
+    972,
+    1620,
+    108
    ],
    "score": 1.0,
    "art": "FEHLT im Modell",
    "xyz": [
-    -3.05,
-    9.72,
-    27.87
+    -2.82,
+    9.76,
+    27.39
    ]
   },
   {
    "zelle": [
-    2033,
-    2140,
-    107
+    972,
+    2052,
+    108
    ],
-   "score": -1.0,
-   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
+   "score": 1.0,
+   "art": "FEHLT im Modell",
    "xyz": [
-    3.02,
-    20.25,
-    17.08
+    -2.89,
+    9.93,
+    20.4
    ]
   },
   {
    "zelle": [
-    2354,
-    2675,
-    107
+    972,
+    2160,
+    108
    ],
-   "score": -1.0,
-   "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
+   "score": 1.0,
+   "art": "FEHLT im Modell",
    "xyz": [
-    2.48,
-    23.06,
-    11.23
+    -2.83,
+    9.95,
+    18.85
    ]
   },
   {
    "zelle": [
-    2354,
-    2782,
-    107
+    2052,
+    2160,
+    108
    ],
    "score": -1.0,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
-    2.11,
-    23.09,
-    10.48
+    2.84,
+    20.47,
+    16.91
    ]
   },
   {
    "zelle": [
-    1284,
-    2889,
-    107
+    2052,
+    2268,
+    108
    ],
    "score": -1.0,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
-    -3.32,
-    13.7,
-    10.75
+    2.71,
+    20.44,
+    15.64
    ]
   },
   {
    "zelle": [
-    2354,
-    2996,
-    107
+    2268,
+    2592,
+    108
    ],
    "score": -1.0,
    "art": "ERFUNDEN? (Modell ohne Fotobeleg)",
    "xyz": [
-    2.04,
-    22.49,
-    8.33
+    2.39,
+    22.27,
+    12.01
    ]
   }
  ],

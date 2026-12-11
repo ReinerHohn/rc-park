@@ -11,9 +11,9 @@
   {
    "masse": "KRAG_UEBER",
    "status": "abgeleitet",
-   "alt": 1.34,
-   "neu": 1.34,
-   "herkunft": "Band zentral gesims 31.5-32.0 m, Aussenradius 5.17 minus D 9.00",
+   "alt": 1.62,
+   "neu": 1.62,
+   "herkunft": "Band zentral gesims 31.5-32.0 m, Aussenradius 5.31 minus D 9.00",
    "regel": "band_r2"
   },
   {
@@ -35,9 +35,9 @@
   {
    "masse": "GX",
    "status": "abgeleitet",
-   "alt": 7.1,
-   "neu": 7.1,
-   "herkunft": "2 x Median r von 5 Baendern 34.8-40.5 m (3.53, 3.55, 3.56, 3.46, 3.62)",
+   "alt": 7.44,
+   "neu": 7.44,
+   "herkunft": "2 x Median r von 5 Baendern 34.8-40.5 m (3.7, 3.72, 3.75, 3.66, 3.85)",
    "regel": "baender_r2_median"
   },
   {
@@ -49,9 +49,9 @@
   {
    "masse": "HELM_UEBER",
    "status": "abgeleitet",
-   "alt": 1.04,
-   "neu": 1.04,
-   "herkunft": "Band zentral traufe 40.25-40.5 m, Aussenradius 4.07 minus GX 7.10",
+   "alt": 1.12,
+   "neu": 1.12,
+   "herkunft": "Band zentral traufe 40.25-40.5 m, Aussenradius 4.28 minus GX 7.44",
    "regel": "band_r2"
   },
   {
@@ -115,7 +115,7 @@
    "status": "abgeleitet",
    "alt": 0.5,
    "neu": 0.5,
-   "herkunft": "Farbperiode Band tuermchen stein 28.25-31.75 m (Staerke 0.34)",
+   "herkunft": "Farbperiode Band tuermchen stein 28.25-31.75 m (Staerke 0.35)",
    "regel": "band_periode"
   },
   {

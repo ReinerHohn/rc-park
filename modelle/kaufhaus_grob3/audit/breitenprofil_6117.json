@@ -7,17 +7,17 @@
  {
   "z": 20.5,
   "foto": null,
-  "modell": null
+  "modell": 3.2
  },
  {
   "z": 21.0,
   "foto": null,
-  "modell": null
+  "modell": 1.7999999999999998
  },
  {
   "z": 21.5,
   "foto": null,
-  "modell": 7.5600000000000005
+  "modell": 1.9
  },
  {
   "z": 22.0,
@@ -32,7 +32,7 @@
  {
   "z": 23.0,
   "foto": null,
-  "modell": 2.3600000000000003
+  "modell": null
  },
  {
   "z": 23.5,
@@ -52,47 +52,47 @@
  {
   "z": 25.0,
   "foto": null,
-  "modell": 14.58
+  "modell": 11.580000000000002
  },
  {
   "z": 25.5,
   "foto": null,
-  "modell": 11.440000000000001
+  "modell": 10.26
  },
  {
   "z": 26.0,
   "foto": null,
-  "modell": 10.5
+  "modell": 10.74
  },
  {
   "z": 26.5,
   "foto": null,
-  "modell": 12.82
+  "modell": 11.68
  },
  {
   "z": 27.0,
   "foto": null,
-  "modell": 7.5600000000000005
+  "modell": 7.48
  },
  {
   "z": 27.5,
   "foto": null,
-  "modell": 5.88
+  "modell": 5.84
  },
  {
   "z": 28.0,
   "foto": null,
-  "modell": 4.24
+  "modell": 4.28
  },
  {
   "z": 28.5,
   "foto": null,
-  "modell": 2.56
+  "modell": 2.64
  },
  {
   "z": 29.0,
   "foto": null,
-  "modell": 0.92
+  "modell": 0.96
  },
  {
   "z": 29.5,

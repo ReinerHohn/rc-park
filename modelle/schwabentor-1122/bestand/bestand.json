@@ -635,14 +635,22 @@
  "zeit": "2026-11-25_0227",
  "quelle": "angelegt aus /media/oem/rcdaten/tmp/bau_parallel_agent/modelle/stl/schwabentor-1122_1-87.stl",
  "eingang": {
-  "f00_wand:kantenpunkte": 30207,
-  "f01_wand:kantenpunkte": 108902,
-  "f02_wand:kantenpunkte": 1707,
-  "f03_wand:kantenpunkte": 136626,
-  "f00_vb0:kantenpunkte": 3354,
-  "f00_vb0_li:kantenpunkte": 141,
-  "f00_vb0_re:kantenpunkte": 3,
-  "f00_vb0:punkte_front": 2430
+  "f00_wand:kantenpunkte": 175916,
+  "f01_wand:kantenpunkte": 208883,
+  "f02_wand:kantenpunkte": 50153,
+  "f03_wand:kantenpunkte": 331940,
+  "f00_vb0:kantenpunkte": 92123,
+  "f00_vb0_li:kantenpunkte": 6866,
+  "f00_vb0_re:kantenpunkte": 55050,
+  "f00_vb0:punkte_front": 54574,
+  "f00_wand:refs_mit_punkten": 100,
+  "f01_wand:refs_mit_punkten": 98,
+  "f02_wand:refs_mit_punkten": 96,
+  "f03_wand:refs_mit_punkten": 100,
+  "f00_vb0:refs_mit_punkten": 98,
+  "f00_vb0_li:refs_mit_punkten": 30,
+  "f00_vb0_re:refs_mit_punkten": 80,
+  "f00_vb0:punkte_zwischen": 49370
  },
  "historie": [
   {
@@ -847,5 +855,71 @@
     }
    }
   }
- ]
+ ],
+ "eingang_min": {
+  "f00_wand:kameras_hinter": 0.0,
+  "f00_wand:hinter_anteil": 0.0,
+  "f01_wand:kameras_hinter": 0.0,
+  "f01_wand:hinter_anteil": 0.0,
+  "f02_wand:kameras_hinter": 0.0,
+  "f02_wand:hinter_anteil": 0.0,
+  "f03_wand:kameras_hinter": 0.0,
+  "f03_wand:hinter_anteil": 0.0,
+  "f00_vb0:kameras_hinter": 0.0,
+  "f00_vb0:hinter_anteil": 0.0,
+  "f00_vb0_li:kameras_hinter": 0.0,
+  "f00_vb0_li:hinter_anteil": 0.0,
+  "f00_vb0_re:kameras_hinter": 0.0,
+  "f00_vb0_re:hinter_anteil": 0.0
+ },
+ "eingang_herkunft": {
+  "f00_vb0:kantenpunkte": {
+   "wert": 92123,
+   "zeit": "2026-12-01 16:20",
+   "wurzel": "/home/oem/git/rc-park",
+   "commit": "f5b123e3d832bf9e3bac5d51f4a6f5ba6ce2dd6e"
+  },
+  "f00_wand:refs_mit_punkten": {
+   "wert": 100,
+   "zeit": "2026-12-01 16:20",
+   "wurzel": "/home/oem/git/rc-park",
+   "commit": "f5b123e3d832bf9e3bac5d51f4a6f5ba6ce2dd6e"
+  },
+  "f03_wand:refs_mit_punkten": {
+   "wert": 100,
+   "zeit": "2026-12-01 16:20",
+   "wurzel": "/home/oem/git/rc-park",
+   "commit": "f5b123e3d832bf9e3bac5d51f4a6f5ba6ce2dd6e"
+  },
+  "f00_vb0:refs_mit_punkten": {
+   "wert": 98,
+   "zeit": "2026-12-01 16:20",
+   "wurzel": "/home/oem/git/rc-park",
+   "commit": "f5b123e3d832bf9e3bac5d51f4a6f5ba6ce2dd6e"
+  },
+  "f00_vb0:punkte_zwischen": {
+   "wert": 49370,
+   "zeit": "2026-12-01 16:20",
+   "wurzel": "/home/oem/git/rc-park",
+   "commit": "f5b123e3d832bf9e3bac5d51f4a6f5ba6ce2dd6e"
+  },
+  "f00_wand:kantenpunkte": {
+   "wert": 175916,
+   "zeit": "2026-12-06 14:58",
+   "wurzel": "/home/oem/git/rc-park",
+   "commit": "0d8769fa3e92d69b1b91d57652fa5b501336c62c"
+  },
+  "f00_vb0:punkte_front": {
+   "wert": 54574,
+   "zeit": "2026-12-07 09:27",
+   "wurzel": "/home/oem/git/rc-park",
+   "commit": "84b8605332b8c06dadeec27c755dff631b6557c9"
+  },
+  "f00_vb0_re:refs_mit_punkten": {
+   "wert": 80,
+   "zeit": "2026-12-07 09:27",
+   "wurzel": "/home/oem/git/rc-park",
+   "commit": "84b8605332b8c06dadeec27c755dff631b6557c9"
+  }
+ }
 }

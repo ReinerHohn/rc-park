@@ -2,45 +2,72 @@
  "f00": [
   {
    "kasten": [
-    1.926,
-    2.521,
-    23.121,
-    24.813
+    -3.641,
+    1.164,
+    8.353,
+    10.299
    ],
-   "sicher": 0.69,
-   "ring": 0.71,
-   "hinten": 0.53,
-   "vorn": 0.14,
-   "urteil": "bleibt"
+   "sicher": 0.48,
+   "ring": 0.93,
+   "hinten": 0.0,
+   "vorn": 0.25,
+   "urteil": "VERWORFEN: etwas steht davor, keine Nische"
+  },
+  {
+   "kasten": [
+    2.65,
+    4.17,
+    8.353,
+    10.299
+   ],
+   "sicher": 0.93,
+   "ring": 0.85,
+   "hinten": 0.01,
+   "vorn": 0.42,
+   "urteil": "VERWORFEN: etwas steht davor, keine Nische"
   }
  ],
  "f01": [],
- "f02": [],
+ "f02": [
+  {
+   "kasten": [
+    -4.147,
+    -3.37,
+    27.471,
+    28.287
+   ],
+   "sicher": 0.34,
+   "ring": 0.34,
+   "hinten": 0.34,
+   "vorn": 0.0,
+   "urteil": "bleibt (Sweep ringsum unsicher - kein Urteil)"
+  }
+ ],
  "f03": [
   {
    "kasten": [
-    -0.034,
-    1.436,
-    17.161,
-    18.9
+    -0.014,
+    1.409,
+    17.15,
+    18.847
    ],
-   "sicher": 0.85,
-   "ring": 0.57,
-   "hinten": 0.03,
-   "vorn": 0.67,
+   "sicher": 0.8,
+   "ring": 0.59,
+   "hinten": 0.06,
+   "vorn": 0.63,
    "urteil": "bleibt (Sweep ringsum unsicher - kein Urteil)"
   },
   {
    "kasten": [
-    -0.551,
-    2.345,
-    21.816,
-    25.015
+    -0.543,
+    2.278,
+    21.826,
+    24.968
    ],
-   "sicher": 0.63,
-   "ring": 0.3,
-   "hinten": 0.08,
-   "vorn": 0.51,
+   "sicher": 0.66,
+   "ring": 0.36,
+   "hinten": 0.11,
+   "vorn": 0.5,
    "urteil": "bleibt (Sweep ringsum unsicher - kein Urteil)"
   }
  ],
