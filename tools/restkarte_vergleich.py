@@ -28,10 +28,16 @@ NACHBAR = 1            # B Kastenradius in Zellen (3x3x3): Lotwechsel 0,385 Grad
 BAND_FAKTOR = 1.5      # B Sicherheitsfaktor auf das gemessene Rauschband (nur EIN Nullpaar gemessen, 09.12.: 121041/142513) - ANNAHME bis mehr Nullpaare
 P_VORZEICHEN = 0.01    # B einseitiger Vorzeichentest ueber die gepaarten Fotos (mehr Fotos schlechter als besser); Nullpaare 09.12.: 39:48, 60:70 (p > 0,5)
 FOTOSATZ_MAX = 0.05    # B mehr als 5 % ungepaarte Fotos -> kein Urteil (Weglassen eines Fotos senkt die Restkarte = Scheinfortschritt)
+# 11.12.2026 WER177 (Nord-Torbogen-Fix, Gesamtsumme +2,72 durch EINE Zelle mit 1 Foto, Ostwand innen Durchfahrt): Fleck-Schwere = Wurzel(Delta / Fotos)
+# waechst ohne Grenze, je weniger Fotos die Stelle messen (8 Laeufe 10./11.12.: Flecken mit 1-2 Fotos S 1,56-2,72, mit >= 6 Fotos hoechstens 0,73).
+# Eine Zelle zaehlt fuer einen Befund nur mit >= REST_MIN_BELEG unabhaengigen STANDPUNKTEN (Spalte n_standpunkte, Kamerazentren < ORT_STANDPUNKT_M = einer;
+# alte Restkarten ohne die Spalte: n_fotos). Darunter: Fleck 'rest_unbelegt' (Schwere 0, schwere_roh bleibt, Fotoauftrag-Kandidat), nie still verworfen.
+REST_MIN_BELEG = 3     # B = MIN_FOTOS des Finders (A Nutzerregel: Befund aus >= 3 Fotos); Beleg oben: 1-2 Fotos teilen durch fast nichts
 
 
 def lade(e):
-    """abweichungen.json (Pfad oder dict) -> (vox_m, {(i,j,k): np.array([gesamt, fehlt_m2, fehlt_len, zuviel_m2, zuviel_len, umriss_m2, n_fotos])}, rest_je_foto)."""
+    """abweichungen.json (Pfad oder dict) -> (vox_m, {(i,j,k): np.array([gesamt, fehlt_m2, fehlt_len, zuviel_m2, zuviel_len, umriss_m2, n_fotos, beleg])}, rest_je_foto).
+    beleg = n_standpunkte (unabhaengige Standpunkte), bei Restkarten ohne diese Spalte n_fotos."""
     if isinstance(e, str): e = json.load(open(e))
     rk = e.get("restkarte")
     if not rk or not rk.get("zellen"): return None, None, e.get("rest_je_foto") or {}
@@ -40,7 +46,8 @@ def lade(e):
     Z = {}
     for z in rk["zellen"]:
         w = [float(z[ix[c]]) for c in ("fehlt_m2", "fehlt_len_m", "zuviel_m2", "zuviel_len_m", "umriss_m2", "n_fotos")]
-        Z[(int(z[0]), int(z[1]), int(z[2]))] = np.array([w[0] + w[2] + w[4]] + w, float)
+        bel = float(z[ix["n_standpunkte"]]) if "n_standpunkte" in ix else w[5]
+        Z[(int(z[0]), int(z[1]), int(z[2]))] = np.array([w[0] + w[2] + w[4]] + w + [bel], float)
     return float(rk["vox_m"]), Z, e.get("rest_je_foto") or {}
 
 
@@ -65,15 +72,24 @@ def delta_karte(alt, neu):
     """Gepaarte Zell-Deltas (zell_delta) + Kastensumme; Rueckgabe dict mit Gitter."""
     from scipy import ndimage as ndi
     keys = set(alt) | set(neu); K, lo, shape = _gitter(keys)
-    D = np.zeros(shape); NF = np.zeros(shape); L = np.zeros(shape); E = np.zeros(shape, bool)
+    D = np.zeros(shape); NF = np.zeros(shape); NB = np.zeros(shape); L = np.zeros(shape); E = np.zeros(shape, bool)
     for k in keys:
         a = alt.get(k); n = neu.get(k); p = tuple((np.array(k) - lo).tolist())
         D[p] = zell_delta(a, n)
         E[p] = True; NF[p] = max(n[6] if n is not None else 0, a[6] if a is not None else 0)
+        NB[p] = (n if n is not None else a)[7]                                         # Beleg der NEUEN Messung (die wird beurteilt); weggefallene Zelle: alter
         L[p] = max((n[2] + n[4]) if n is not None else 0, (a[2] + a[4]) if a is not None else 0)
     w = 2 * NACHBAR + 1
     S = ndi.uniform_filter(D, size=w, mode="constant") * w ** 3
-    return dict(D=D, S=S, NF=NF, L=L, E=E, lo=lo)
+    return dict(D=D, S=S, NF=NF, NB=NB, L=L, E=E, lo=lo)
+
+
+def teil_karte(dk, maske):
+    """Delta-Karte nur ueber den Zellen 'maske' (Rest auf 0, Kastensumme neu) - belegt/unbelegt getrennt, sonst traegt eine Zelle ohne Beleg ueber die
+    Kastensumme einen Nachbarfleck (WER177: Saatzelle 1 Foto, Delta aus den Nachbarn)."""
+    from scipy import ndimage as ndi
+    D = np.where(maske, dk["D"], 0.0); w = 2 * NACHBAR + 1
+    return dict(dk, D=D, S=ndi.uniform_filter(D, size=w, mode="constant") * w ** 3, E=dk["E"] & maske)
 
 
 def flecken(dk, vox, zelle_m2, fleck_m2, vorzeichen=1, art="rest_rueckschritt"):
@@ -93,9 +109,10 @@ def flecken(dk, vox, zelle_m2, fleck_m2, vorzeichen=1, art="rest_rueckschritt"):
         P = (idx + lo + 0.5) * vox
         mitte = (P * w[:, None]).sum(0) / max(w.sum(), 1e-9)
         nf = int(np.median(NF[lab == c])) if (lab == c).any() else 0
+        nb = int(np.median(dk["NB"][lab == c])) if ("NB" in dk and (lab == c).any()) else nf
         laenge = float(L[m].sum())
         aus.append(dict(art=art, mitte=[round(float(x), 2) for x in mitte], kasten=[[round(float(x), 2) for x in P.min(0) - vox / 2], [round(float(x), 2) for x in P.max(0) + vox / 2]],
-                        delta_m2=round(d, 3), zellen=int((lab == c).sum()), n_fotos=nf, n_sichtbar=nf, quote=1.0, kantenlaenge_m=round(laenge, 1),
+                        delta_m2=round(d, 3), zellen=int((lab == c).sum()), n_fotos=nf, n_standpunkte=nb, n_sichtbar=nf, quote=1.0, kantenlaenge_m=round(laenge, 1),
                         abweichung_m=round(d / laenge, 3) if laenge > 0 else None, flaeche_m2=round(d, 3), teilgroesse_m=None,
                         schwere=round(math.sqrt(d / max(nf, 1)), 3) if vorzeichen > 0 else 0.0))
     return sorted(aus, key=lambda b: -b["delta_m2"])
@@ -153,16 +170,23 @@ def vergleich(alt_e, neu_e, band=None):
     if fa and fn and fa != fn: hinweis.append(f"FINDER-CODE GEWECHSELT (Bezug {fa}, neu {fn}): Aenderung kann vom Messgeraet stammen - Bezug neu einfrieren")
     if fs["kamera_gewechselt"]: hinweis.append(f"KAMERAS GEWECHSELT in {fs['kamera_gewechselt']} Fotos (neuer Rahmen/Lot/SfM): jeder Lauf gegen SEINE Kameras gemessen - "
                                                f"Vergleich gilt dem Modell im eigenen Rahmen")
-    dk = delta_karte(A, N)
+    dk_alle = delta_karte(A, N); bel = dk_alle["NB"] >= REST_MIN_BELEG
+    dk = teil_karte(dk_alle, bel); dku = teil_karte(dk_alle, ~bel)
     fl = flecken(dk, va, band["zelle_m2"], band["fleck_m2"], 1)
     bs = flecken(dk, va, band["zelle_m2"], band["fleck_m2"], -1, art="rest_besser")
-    sa = float(sum(v[0] for v in A.values())); sn = float(sum(v[0] for v in N.values())); ds = float(dk["D"][dk["E"]].sum())   # gepaarte Summe
+    ub = flecken(dku, va, band["zelle_m2"], band["fleck_m2"], 1, art="rest_unbelegt")   # laut gefuehrt, Schwere 0 (Fotoauftrag-Kandidat)
+    for f_ in ub: f_.update(schwere_roh=f_["schwere"], schwere=0.0, grund=f"unbelegt ({f_['n_standpunkte']} Standpunkte, {f_['n_fotos']} Fotos < {REST_MIN_BELEG})")
+    sa = float(sum(v[0] for v in A.values())); sn = float(sum(v[0] for v in N.values())); ds = float(dk["D"][dk["E"]].sum())   # gepaarte Summe (belegte Zellen)
+    du = float(dku["D"][dku["E"]].sum()); n_u = int((dk_alle["E"] & ~bel).sum()); n_z = int(dk_alle["E"].sum())
+    unbelegt = dict(min_beleg=REST_MIN_BELEG, zellen=n_u, zellen_gesamt=n_z, delta_m2=round(du, 3), flecken=len(ub),
+                    text=f"{n_u} von {n_z} Zellen unbelegt (< {REST_MIN_BELEG} Standpunkte, Delta {du:+.1f} m2, {len(ub)} Flecken 'rest_unbelegt' ohne Schwere)")
     urteil = "schlechter" if (fl or ds > band["summe_m2"] or FV["urteil"] == "schlechter") else \
         ("besser" if ((bs and ds < -band["summe_m2"]) or FV["urteil"] == "besser") else "gleich")
     text = (f"{FV['text']}; Restkarte {sa:.1f} -> {sn:.1f} m2, gepaart Delta {ds:+.1f} m2 (Band {band['summe_m2']:.1f}); {len(fl)} Rueckschritt-Flecken "
-            f"({sum(f['delta_m2'] for f in fl):.1f} m2, Schwere {sum(f['schwere'] for f in fl):.2f}), {len(bs)} besser-Flecken; Urteil {urteil}" + ("; " + "; ".join(hinweis) if hinweis else ""))
+            f"({sum(f['delta_m2'] for f in fl):.1f} m2, Schwere {sum(f['schwere'] for f in fl):.2f}), {len(bs)} besser-Flecken; {unbelegt['text']}; Urteil {urteil}"
+            + ("; " + "; ".join(hinweis) if hinweis else ""))
     return dict(urteil=urteil, text=text, foto=FV, summe_alt_m2=round(sa, 3), summe_neu_m2=round(sn, 3), delta_summe_m2=round(ds, 3), band=band, fotosatz=dict(fs, nur_alt=fs["nur_alt"][:20], nur_neu=fs["nur_neu"][:20]),
-                flecken=fl, besser=bs, schwere_summe=round(sum(f["schwere"] for f in fl), 3), hinweis=hinweis)
+                flecken=fl, besser=bs, unbelegt_flecken=ub, unbelegt=unbelegt, schwere_summe=round(sum(f["schwere"] for f in fl), 3), hinweis=hinweis)
 
 
 def vergleich_dateien(alt, neu, band=None):
@@ -271,6 +295,8 @@ def main(argv=None):
     for f in r["flecken"]:
         print(f"RESTKARTE RUECKSCHRITT x{f['mitte'][0]:.1f}y{f['mitte'][1]:.1f}z{f['mitte'][2]:.1f}: +{f['delta_m2']} m2, {f['zellen']} Zellen, {f['n_fotos']} Fotos, "
               f"Schwere {f['schwere']}, Kasten {f['kasten']}")
+    for f in r.get("unbelegt_flecken") or []:
+        print(f"RESTKARTE UNBELEGT x{f['mitte'][0]:.1f}y{f['mitte'][1]:.1f}z{f['mitte'][2]:.1f}: +{f['delta_m2']} m2, {f['grund']}, Schwere 0 (roh {f['schwere_roh']}) - Fotoauftrag-Kandidat")
     for f in r["besser"][:5]:
         print(f"  besser x{f['mitte'][0]:.1f}y{f['mitte'][1]:.1f}z{f['mitte'][2]:.1f}: {f['delta_m2']} m2 weniger")
     if a.json: json.dump(r, open(a.json, "w"), ensure_ascii=False, indent=1)

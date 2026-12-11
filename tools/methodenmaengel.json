@@ -663,6 +663,24 @@
    "quelle": "Planschritt P-J (Zweig worktree-agent-ae29595d06a8f04c3)",
    "detektor": "tools/test_kurzkette_tiefenprobe.py",
    "grund": "11.12. abends AUTOMATISCH: tools/tiefenprobe_flecken.py nachprobe laeuft als Kurzkettenstufe tiefenprobe_flecken (kurzkette.tiefenprobe_kurz, nach abweichungsfinder_liste) und in der Gesamtkette nach dem abweichungsfinder; Kopie der Liste mit Spalte tiefenprobe im eigenen Audit (audit/tiefenprobe/), abweichung_bilanz/auto_schleife ordnen 'abweichung' vor der Schwere (nur Reihenfolge). Detektor-Test rot, wenn die Stufe nie laeuft. Rest-Luecke (bleibt): Kanten ohne Finder-Fleck (Sued-Scheitel) werden nicht geprobt; Nullpaar zweier Kurzketten offen (GPU belegt), Stufe selbst CPU-Nullpaar."
+  },
+  {
+   "id": "MM80",
+   "klasse": "befund_ohne_unabhaengige_fotos",
+   "titel": "Restkarten-Rueckschritt aus einer Zelle mit 1 Foto zaehlt als Befund: Fleck-Schwere = Wurzel(Delta / Fotos) waechst ohne Grenze bei wenigen Fotos, Saatzelle mit 1 Foto traegt einen Fleck ueber die Deltas der Nachbarzellen; Serienbilder vom selben Standpunkt zaehlen als unabhaengig",
+   "beleg": "WER177 11.12.2026: Nord-Torbogen-Fix (Teilbau /media/oem/rcdaten/tmp/nord_bogen_1211) Finder-Summe 55,09 -> 59,61, davon +2,72 rest_rueckschritt x -4,39 y 12,4 z 2,15 (Ostwand innen Durchfahrt) mit n_fotos 1; Laeufe 10./11.12.: Flecken mit 1-2 Fotos S 1,56-2,72, mit >= 6 Fotos hoechstens 0,73",
+   "quelle": "Planschritt P-J (Zweig worktree-agent-a05e80361746d9855)",
+   "detektor": "tools/test_restkarte_vergleich.py",
+   "grund": "Teil 11: Zelle mit 1 Foto / 1 Standpunkt -> rest_unbelegt (Schwere 0, laut, eingabe_zaehlung abweichungsfinder.restkarte_beleg), Saatzelle ohne Beleg traegt keinen Fleck; REST_MIN_BELEG 3 Standpunkte (Spalte n_standpunkte der Restkarte)"
+  },
+  {
+   "id": "MM81",
+   "klasse": "harte_schwelle_auf_rauschgroesse",
+   "titel": "Harte Schwelle auf einer verrauschten Messgroesse ohne Band: Wolken-Gegenprobe FLACH_M 0,15 m schaltet die Daempfung fehlt_kante (x 0,5) und die Malerei-Probe (Schwere 0 / voll) - 1 cm Messrauschen der wolke_m verdoppelt die Schwere einer unveraenderten Stelle",
+   "beleg": "WER178 11.12.2026: fehlt_kante Nord z 25,6 (Eckquader) wolke_m -0,14 -> -0,15 bei gleicher Quote/Flaeche/Fotos, Schwere 1,34 -> 2,68 (+1,34 der Summe); |Aenderung wolke_m| gepaarter Laeufe an lokal unveraenderter Stelle Median 0,01, p90 0,02",
+   "quelle": "Planschritt P-J (Zweig worktree-agent-a05e80361746d9855)",
+   "detektor": "tools/test_abweichung_flach_band.py",
+   "grund": "weiches Band w = max(FLACH_BAND_M 0,02, Standardfehler des Medians der wolke_m je Foto), Faktor linear; Test: +-1 cm aendert die Schwere <= 25 %, ausserhalb des Bands wie bisher. Rest-Luecke: andere harte Schwellen auf Messgroessen (TOL_M, MIN_QUOTE) sind nicht systematisch auf Band geprueft"
   }
  ]
 }
