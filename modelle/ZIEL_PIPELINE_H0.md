@@ -166,3 +166,6 @@ Stand und naechste Schritte: siehe `.claude/UEBERGABE.md` (Zonen-Tor + Eckpfoste
 
 ## UEBERGABE 11.12.2026 09:10
 Siehe `.claude/UEBERGABE.md` (Nachtlauf 10./11.12.: Messgeraet/Werkzeug-Block, Sammel-Kurzkette kurz-sammel1211a laeuft, V3-Hybrid Brunnen gestartet).
+
+## UEBERGABE 11.12.2026 14:00
+Siehe `.claude/UEBERGABE.md` (V3-Hybrid-Runde: Galerie gleich, Dachfuss verworfen, Uhr rot; Hebel Wandanzug gefunden, Agent laeuft; lokales Modell + Workflow v3-bauteil + Sparskripte eingerichtet, Workflow noch nie gelaufen). Analyse: `Doku/projekt/pipeline/analyse_nacht_1210_1211.md`.
