@@ -89,12 +89,15 @@ def konsens_punkt(O, D, pxm, fotos, P0, gate=GATE_M, tol_px=TOL_PX, min_fotos=MI
     if len(nf) < min_fotos: return dict(P=P.tolist(), fotos=nf, inlier=len(inl), gueltig=False, grund=f"nur {len(nf)} Fotos einig (< {min_fotos})")
     d2, _ = strahl_abstand(P, O[inl], D[inl])
     # Streuung des Punkts: Leave-one-foto-out (wie weit wandert der Punkt ohne je ein Foto)
-    lo = []
+    lo = []; je_foto = []
     for f in nf:
         m = fotos[inl] != f
-        if m.sum() >= 2 and len(set(fotos[inl][m])) >= 2: lo.append(np.linalg.norm(tri(O[inl][m], D[inl][m]) - P))
+        if m.sum() >= 2 and len(set(fotos[inl][m])) >= 2:
+            P_lo = tri(O[inl][m], D[inl][m]); lo.append(np.linalg.norm(P_lo - P))
+            je_foto.append(dict(foto=str(f), P=[round(float(x), 6) for x in P_lo]))
     return dict(P=[round(float(x), 3) for x in P], fotos=nf, inlier=int(len(inl)), kandidaten=int(len(kand)), rest_m=round(float(np.median(d2)), 3),
-                rest_px=round(float(np.median(d2 * pxm[inl])), 2), streuung_m=round(float(np.max(lo)) if lo else 0.0, 3), gueltig=True)
+                rest_px=round(float(np.median(d2 * pxm[inl])), 2), streuung_m=round(float(np.max(lo)) if lo else 0.0, 3),
+                punkte_je_foto=je_foto, gueltig=True)
 
 
 def blick_abhaengigkeit(P, O, D, pxm, fotos_inl, tol_px=TOL_PX):

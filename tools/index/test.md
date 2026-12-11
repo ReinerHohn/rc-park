@@ -1,4 +1,4 @@
-# Werkzeuge: test (611)
+# Werkzeuge: test (615)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -10,6 +10,7 @@
 - `tools/test_abweichung_bilanz.py` [-] test_abweichung_bilanz.py - Konvergenz-Messgroesse, Fleck-Abgleich ueber Laeufe, Paketbildung, erschoepfte Pakete von tools/abweichung_bilanz.py (05.12.2026, Methode "Abweichungsfi
 - `tools/test_abweichung_bogen_umriss.py` [seg] test_abweichung_bogen_umriss.py - BEWEIS fuer die Finder-Arten 'fehlt_bogen' und 'umriss_innen' (06.12.2026, Auftrag AF2, Methoden-Review 05.12. Abschnitt 1 Punkt 4: "Finder blind 
 - `tools/test_abweichung_farbprobe.py` [seg] test_abweichung_farbprobe.py - Rot-Probe fuer abweichungsfinder.farb_probe (MALEREI-PROBE) unter echten Fotobedingungen (07.12.2026, AF-SUEDECKE).
+- `tools/test_abweichung_flach_band.py` [-] test_abweichung_flach_band.py - Finder-Luecke WER178 (11.12.2026, Nord-Torbogen-Fix): die Wolken-Gegenprobe FLACH_M (0,15 m) war eine harte Kante - fehlt_kante Nord z 25,6 (Eckquad
 - `tools/test_abweichung_flaeche.py` [seg] test_abweichung_flaeche.py - BEWEIS (bekannte Wahrheit) fuer die FLAECHENPRUEFUNG des Abweichungsfinders (05.12.2026, Coordinator: Abweichungen OHNE scharfe Fotokante - Vertiefung,
 - `tools/test_abweichung_fuss_koerper.py` [seg] test_abweichung_fuss_koerper.py - BEWEIS fuer die Finder-Luecke M1 (10.12.2026, Kette main 0b42fccb8, Lauf kurz_20261210_113528): ein KOERPER VOR DER WAND am Fuss (Wandbrunnen: Bru
 - `tools/test_abweichung_innen.py` [seg] test_abweichung_innen.py - BEWEIS: der Abweichungsfinder sieht Formfehler an INNENFLAECHEN eines Durchgangs (06.12.2026, Befund BL15 Durchfahrt-Decke Schwabentor: Modell Gewoelbe, 
@@ -344,11 +345,13 @@
 - `tools/test_loch_gewaende.py` [seg] test_loch_gewaende.py - fester synthetischer Test fuer den Befund 'Oeffnungen und Fenster' aus Kettenlauf 1122o (23.11.2026), < 20 s, nur CPU.
 - `tools/test_loch_gewaende_tuer.py` [seg] test_loch_gewaende_tuer.py - Tuer/Loch am Wandbildrand: Gewaende-Streifen, Fransen unter der Schwelle/neben dem Gewaende, angeschnittene Seite aus Mehrfotokanten (25.11.2026), < 20
 - `tools/test_lod2_nebenteil_rund.py` [gen] test_lod2_nebenteil_rund.py - LoD2-Nebenteil nie ZUSAETZLICH zu einem Foto-Rundkoerper (Audit Schwabentor 28.11.2026: LoD2-Teil 1, Prisma 2,99 x 2,65 m mit ANNAHME-Flachdach 13,69 
+- `tools/test_lokal_beschreibe.py` [-] Test lokal_beschreibe.py ohne Server (Attrappen): parse nimmt JSON auch im Codeblock, fuellt fehlende Felder mit 'unklar', lehnt Unsinn ab; prompt nennt Bauteil + Verbot Masse.
 - `tools/test_lokales_fototor.py` [gen] Synthetischer Beweis des lokalen Foto-Tors (modelle/archiv/SPEC_LOKALES_FOTOTOR.md, Punkte 1-3), am echten Modell (Teile-Ordner eines Kreislaufs): 1. erfundenes Detail (Kasten 0,4 
 - `tools/test_lose_teile.py` [gen] test_lose_teile.py - feste synthetische Tests (Sekunden, ohne Dateien) fuer den Kontakt-Guard in bauteile.kastenkoerper_aus_wolkenrest und tools/lose_teile.py.
 - `tools/test_lot_wandneigung.py` [-] Test Lot-Runde 22.11.2026: lot_wandneigung (Kippung vs. Anzug, Urteile), kipp_rotvec (echte Kippung im Kasten), lage_bestanden mit Lot, Pruefstand-Vergleich mit Mondkamera.
 - `tools/test_luefter_sofort.sh` [sh] Test der Entscheidung von luefter_sofort.sh (rein, ohne Root/Hardware): Last oder Hitze -> voll, sonst nicht.
 - `tools/test_mass_ziel_vollstaendig.py` [-] test_mass_ziel_vollstaendig.py - Waechter: MASS_ZIEL (tools/bauart_kanten.py) ist VOLLSTAENDIG (04.12.2026).
+- `tools/test_massliste_tor.py` [-] Generisches Masslisten-Tor: echter Uhr-Befund rot->gruen plus Dachprobe.
 - `tools/test_massstab_hoehe_tor.py` [-] test_massstab_hoehe_tor.py - fester synthetischer Test fuer tools/massstab_hoehe_tor.py (MASSSTAB-TOR HOEHE + TRENNREGEL, 25.11.2026). Synthetischer Turm 12 x 12 m, Traufe 36,9 m, 
 - `tools/test_massstab_schild_tor.py` [-] Test tools/massstab_schild_tor.py (30.11.2026, < 1 s, synthetisch): Schild k 0,97, Laser 39 m. A Modell traegt k (Dach 39/0,97 im Rahmen, Bericht mit massstab_quelle Normteil-Schil
 - `tools/test_merge_blocker.py` [-] test_merge_blocker.py (~2 s) - MERGE-BLOCKER der Auto-Schleife (tools/merge_blocker.py, tools/kurzkette.py codestand_vergleich/sperre) an einem Attrappen-Repo. Anlass: Nacht 04./05
@@ -600,6 +603,7 @@
 - `tools/test_wolken_vereinen_kette.py` [-] test_wolken_vereinen_kette.py - Dummy-Test des Kettenschritts wolken_vereinen (tools/wolken_vereinen_kette.py, tools/gesamtkette.py) ohne Rechenjob (27.11.2026). Prueft: Register d
 - `tools/test_wolken_vereinen_stufe.sh` [sh] test_wolken_vereinen_stufe.sh - Dummy-Test der Nachtketten-Schlussstufe tools/wolken_vereinen_stufe.sh (27.11.2026): zwei kleine Wolken, direkt (WV_DIREKT=1, kein systemd-Job). Erw
 - `tools/test_wolkenrest_fototor.py` [gen] test_wolkenrest_fototor.py - Foto-Annahmeregel fuer Wolkenrest-Koerper (tools/wolkenrest_fotobeleg.py, bauteile.wolkenrest_koerper/fotokoerper_aus_wolkenlage, tools/objekt_anlegen.
+- `tools/test_workflow_werkzeuge.py` [-] Test gepaart_messen.py / vorab_check.py / bild_klein.py ohne GPU und ohne Finder-Lauf (Attrappen). Lehre 11.12.: Cache nur bei gleichem stl_sha1; kein Urteil -> 'unvergleichbar'; P
 - `tools/test_worktrees_aufraeumen.py` [-] test_worktrees_aufraeumen.py - Aufraeumregeln (10.12.2026). Verwandt: tools/worktrees_aufraeumen.py. Vorlaeufer: keiner. Echtes Wegwerf-Repo: ein sauberer gepushter Worktree wird e
 - `tools/test_zone_koerper_lage.py` [-] test_zone_koerper_lage.py - Element beschreibt einen gezonten Koerper (06.12.2026, Auftrag AF-KEGELDACH, Lauf main1206d Fleck #3). Befund: der Abweichungsfinder beschriftete Fleck 
 - `tools/test_zonen_kameras.py` [seg] test_zonen_kameras.py [--alt] - synthetischer Test KAMERAWAHL JE ZONE (25.11.2026, Befund Galerie 1122zd: Pfosten kurz, Vordach schief, Vorbau-Ebene mit der Haelfte der Kantenpunkt

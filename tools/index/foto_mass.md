@@ -1,8 +1,9 @@
-# Werkzeuge: foto_mass (142)
+# Werkzeuge: foto_mass (144)
 - `tools/_test_fotodach.py` [-] _test_fotodach.py - Testhilfe (29.11.2026, Quelle als Feld): synthetische FOTO-Bloecke fuer dach_profil.json-Fixtures.
 - `tools/aenderung_foto_tor.py` [seg] aenderung_foto_tor.py - AENDERUNGS-TOR GEGEN FOTOS: jede Gestaltaenderung zwischen zwei Modellstaenden muss von den Fotos bestaetigt werden (07.12.2026, Befund TOR124, Nutzer: "War
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
 - `tools/bild_cache.py` [seg] bild_cache.py - cv2.imread mit Prozess-Cache fuer grosse Bilder (05.12.2026, Laufzeit LZ1, Hausregel "doppelte Arbeit eliminieren"). Verwandt: tools/bau_cache.py, tools/stufen_cach
+- `tools/bild_klein.py` [-] bild_klein.py - Bilder fuer die Sicht eines Agenten verkleinern (11.12.2026, Tokens sparen: Bildkosten wachsen mit der Pixelzahl; fuer Foto|V3|alt|neu-Vergleiche reichen 1600 px Br
 - `tools/bilder_einsortieren.py` [-] bilder_einsortieren.py - PIPELINE-SCHRITT nach bilder_holen.py: geerntete Fotos (fotos_eingang) in den Fotoordner des Objekts einsortieren.
 - `tools/bilder_holen.py` [seg] bilder_holen.py - PIPELINE-SCHRITT: Fotos einer Attraktion aus freien Quellen holen - nur die mit MEHRWERT fuer die Fotowolke.
 - `tools/bilder_schleife.py` [-] bilder_schleife.py - Bilder in STUFEN holen, nur wenn sie eine GEMESSENE Luecke schliessen (Plan M9/M10, Nutzerbeschluss 3.11.).
@@ -88,6 +89,7 @@
 - `tools/luftbild_messen.py` [seg] luftbild_messen.py - Dachgeometrie aus dem Orthofoto (DOP20) messen: die einzige Quelle, die die Ost- und Westseite zeigt.
 - `tools/masse_aus_profilen.py` [-] masse_aus_profilen.py - STUFE C: Masse, die bisher von Hand aus Werkzeugausgaben in masse.json uebertragen wurden, schreibt das Werkzeug selbst - nach REGELN, die als Daten in obje
 - `tools/masse_bootstrap.py` [-] masse_bootstrap.py - Streuung der AUTOMATISCH abgeleiteten Masse (Baender -> masse_aus_profilen) innerhalb EINES Laufs messen (Register BO).
+- `tools/massliste_tor.py` [-] Ein generisches Foto-Maßlisten-Tor fuer V3-Punktmasse.
 - `tools/masspruefung.py` [gen] masspruefung.py - Massstabs-Beweis fuer Martinstor: Hoehenkarte des Modells gegen amtliches LiDAR-DOM (LGL BW, 1 m, Genauigkeit 0,15 m). Nutzung: python3 tools/masspruefung.py mode
 - `tools/masspruefung_dach.py` [gen] Punktweiser Dachvergleich: nur Zellen im 6-m-Umkreis der Spitze (Dach+Spitze), Lage frei gesucht. Nutzung: python masspruefung_dach.py a.stl b.stl ...
 - `tools/masspruefung_daten.py` [-] masspruefung_daten.py - holt die amtlichen LiDAR-Daten (LGL BW, DOM1 + DGM1, 1 m, Genauigkeit 0,15 m) fuer das Martinstor und legt das 60x60-m-Fenster als /media/oem/scan/tmp/mt_do

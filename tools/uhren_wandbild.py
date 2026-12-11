@@ -541,6 +541,25 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
     # 06.12.2026 (Fleck auto12051636#2): Zeigerstellung je gutem Foto als BELEG der Klasse 'zeitveraenderlich' (Stellung aus EINEM Foto, andere Fotos andere
     # Uhrzeit) - nur Beleg, die Winkel bleiben aus dem Gestaltfoto (bauteile.uhr_zeiger_kapseln -> elemente.json 'zeitveraenderlich' -> abweichungsfinder)
     stellung = {k_: [round(float(Vi["zeiger"][k_]), 1) for Vi in M if Vi["zeiger"].get(k_) is not None] for k_ in ("stunde_w", "minute_w")}
+    # 11.12.2026 Masslisten-Tor: Rohwerte bekommen Foto-IDs und Semantik, damit ein
+    # generisches Tor nicht aus verkürzten Wertlisten oder Eigennamen raten muss.
+    def foto_wert(Vi, name):
+        if name == "ziffer.hoehe": return Vi["ziffer"].get("r1", 0.0) - Vi["ziffer"].get("r0", 0.0)
+        p_, k_ = name.split(".", 1)
+        v_ = Vi.get(p_, {})
+        for t_ in k_.split("."): v_ = v_.get(t_) if isinstance(v_, dict) else None
+        return v_
+    for name, dat in werte.items():
+        samples = []
+        for g_, Vi in zip(gut, M):
+            x_ = foto_wert(Vi, name)
+            if x_ is not None and np.isfinite(x_):
+                s_ = dict(foto=int(g_["foto"]), wert=float(x_))
+                if name == "zeiger.minute_r": s_["glaubwuerdig"] = bool(x_ <= float(V0["ra"]) - d_min)
+                samples.append(s_)
+        dat["je_foto_daten"] = samples
+        dat["art"] = "untergrenze" if name == "zeiger.minute_r" else "exakt"
+        if name == "zeiger.minute_r": dat["obergrenze"] = round(float(V0["ra"]) - d_min, 4)
     return dict(fotos_gut=gut, fotos_verworfen=verw, werte=werte, stellung_je_foto=stellung, quelle="uhren_wandbild.punkte_mass (Zeichenmaske je Foto, Median nach MAD-Schnitt)")
 
 

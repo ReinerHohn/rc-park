@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Generisches Masslisten-Tor: echter Uhr-Befund rot->gruen plus Dachprobe."""
+import json
+import os
+import sys
+import tempfile
+import copy
+
+H = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, H)
+import massliste_tor as T
+import uhren_wandbild as U
+import kurzkette as K
+
+FEHLER = []
+
+
+def pruef(ok, text):
+    if not ok: FEHLER.append(text); print("FEHLER", text)
+
+
+def main():
+    f = os.path.join(H, "testdaten", "uhr_kette1211_f01.npz")
+    neu = U.vektor_mass(f)
+    M = neu["punkte"]["werte"]["zeiger.minute_r"]
+    samples = M["je_foto_daten"]
+    alt = T.pruefe_messung("zeiger.minute_r", "uhr:sued:0", 1.56, samples, "untergrenze", 0.0696, "fixture")
+    frisch = T.pruefe_messung("zeiger.minute_r", "uhr:sued:0", neu["zeiger"]["minute_r"], samples, "untergrenze", 0.0696, "fixture")
+    print("1 Uhr Minutenzeiger: altes Modell 1,56 m gegen Kettenfotos, neues Modell aus vektor_mass")
+    pruef(alt["status"] == "rot" and alt["max"] >= 2.02, f"alt muss rot sein: {alt}")
+    pruef(fresh := (frisch["status"] == "gruen" and abs(frisch["wert_modell"] - 2.04) < 0.02), f"neu muss gruen und ~2,04 m sein: {frisch}")
+    pruef(M.get("art") == "untergrenze" and all("foto" in x for x in samples), "Uhr-Massart/Fotozuordnung fehlt")
+    with tempfile.TemporaryDirectory(prefix="massliste_uhr_") as d:
+        p = os.path.join(d, "uhren.json")
+        old_v = copy.deepcopy(neu); old_v["zeiger"]["minute_r"] = 1.56
+        json.dump({"f01": {"uhren": [{"vektor": old_v}]}}, open(p, "w"))
+        old_list, _ = T.aus_uhr(p, 0.0696)
+        minute_alt = next((x for x in old_list if x["mass"] == "zeiger.minute_r"), None)
+        pruef(minute_alt and minute_alt["status"] == "rot", f"Uhr-Auditadapter muss alten Stand rot melden: {minute_alt}")
+        json.dump({"f01": {"uhren": [{"vektor": neu}]}}, open(p, "w"))
+        new_list, _ = T.aus_uhr(p, 0.0696)
+        minute_neu = next((x for x in new_list if x["mass"] == "zeiger.minute_r"), None)
+        pruef(minute_neu and minute_neu["status"] == "gruen", f"Uhr-Auditadapter muss c420-Fix gruen melden: {minute_neu}")
+
+    print("2 Dach-Ecken: identischer generischer Pruefer fuer exakte Punktkoordinaten")
+    roof = {"ecken": [{"gueltig": True, "P": [1.0, 2.0, 3.0], "punkte_je_foto": [
+        {"foto": "a", "P": [1.0, 2.0, 3.0]}, {"foto": "b", "P": [1.0, 2.0, 3.0]}, {"foto": "c", "P": [1.0, 2.0, 3.0]}]}]}
+    with tempfile.TemporaryDirectory(prefix="massliste_tor_") as d:
+        p = os.path.join(d, "dach.json"); json.dump(roof, open(p, "w"))
+        ms, fehl = T.aus_dach(p, 0.0696)
+        pruef(not fehl and len(ms) == 3 and all(m["status"] == "gruen" for m in ms), f"Dachprobe soll gruen sein: {ms}, {fehl}")
+        roof["ecken"][0]["P"][0] = 1.1; json.dump(roof, open(p, "w"))
+        ms, _ = T.aus_dach(p, 0.0696)
+        pruef(ms[0]["status"] == "rot", f"Dachabweichung muss nach derselben Exaktregel rot sein: {ms[0]}")
+
+    print("3 Semantik: Längen-Untergrenze, Exaktmass, Fotozahl")
+    pruef(T.pruefe_messung("laenge", "teil", 1.56, samples, "untergrenze", 0.0696, "probe")["status"] == "rot", "Untergrenze hat die gedeckte laengste Länge nicht gesperrt")
+    pruef(T.pruefe_messung("zeitveraenderlicher_zeiger.laenge", "teil", 1.56, samples, "untergrenze", 0.0696, "probe")["status"] == "rot", "Zeitvariabilitaet darf Zeigerlaenge nicht ausnehmen")
+    pruef(T.pruefe_messung("kurz", "teil", 1.0, samples[:2], "exakt", 0.0696, "probe")["status"] == "rot", "<3 Fotos muss rot sein")
+
+    print("4 Kurzkette: Stufe wird ausgefuehrt und rote Massliste sperrt")
+    with tempfile.TemporaryDirectory(prefix="massliste_kurz_") as d:
+        obj = os.path.join(d, "modelle", "x"); au = os.path.join(obj, "audit"); os.makedirs(au)
+        for n in ("uhren_auto.json", "dach_punkte.json"): json.dump({}, open(os.path.join(au, n), "w"))
+        def fake(cmd, cwd):
+            json.dump({"status": "rot", "geprueft": 1, "rot": 1}, open(cmd[cmd.index("--aus") + 1], "w")); return 3
+        rot, info = K.massliste_tor_kurz({"R": d, "ziel": "x"}, lauf_fn=fake)
+        pruef(bool(rot) and info["status"] == "rot", "Kurzkette muss rote Fotomassliste als rot melden")
+    pruef(any(x[0] == "massliste_tor" for x in K.PRUEFSTUFEN), "Massliste-Tor fehlt in Kurzkette.PRUEFSTUFEN")
+    print(f"test_massliste_tor: {len(FEHLER)} Fehler")
+    return 1 if FEHLER else 0
+
+
+if __name__ == "__main__": sys.exit(main())

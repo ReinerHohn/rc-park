@@ -294,6 +294,7 @@ PRUEFSTUFEN = (("kamera_kanten_guete", "kanten_guete_kurz", "immer (RCPARK_KANTE
                ("erfindung_tor", "erfindung_pruefung", "wenn ANNAHME-Register da"),
                ("abweichungsfinder_liste", "finder_liste", "lauf ohne Fliessband (RCPARK_KURZKETTE_FINDER=0 aus)"),
                ("tiefenprobe_flecken", "tiefenprobe_kurz", "nach abweichungsfinder_liste (RCPARK_KURZKETTE_TIEFENPROBE=0 aus)"),
+               ("massliste_tor", "massliste_tor_kurz", "nach Bau, wenn Uhr-/Dach-Punktmasse vorliegen"),
                ("methoden_messpruefer", "messpruefer_kurz", "immer, reine Ausgabe"))
 
 
@@ -619,6 +620,29 @@ def finder_cmd(ctx, fotosatz):
         + (["--bezug", bz] if os.path.exists(bz := os.path.join(ctx.get("repo") or R, "modelle", ziel, FINDER_BEZUG)) else [])
 
 
+def massliste_tor_kurz(ctx, lauf_fn=None):
+    """Generisches Punktmass-Tor auf den Messquellen des Kurzlauf-Repo-Abbilds.
+    Ohne Uhr-/Dach-Punktquelle nicht anwendbar; vorhandene Quelle mit fehlenden/roten Massen sperrt."""
+    R, ziel = ctx["R"], ctx["ziel"]
+    O = os.path.join(R, "modelle", ziel, "objekt.json"); A = os.path.join(R, "modelle", ziel, "audit")
+    u = os.path.join(A, "uhren_auto.json"); d = os.path.join(A, "dach_punkte.json"); out = os.path.join(A, "massliste.json")
+    if not os.path.isfile(u) and not os.path.isfile(d):
+        return [], dict(zeile="MASSLISTE TOR NICHT ANWENDBAR: keine Punktmassquelle Uhr/Dach im ersten Umfang", nicht_anwendbar=True)
+    w = os.path.join(R, "tools", "massliste_tor.py")
+    cmd = [PY, "-W", "ignore", "-I", w if os.path.isfile(w) else os.path.join(T, "massliste_tor.py"), O,
+           "--uhr-json", u, "--dach-json", d, "--aus", out]
+    t = time.time()
+    if lauf_fn: rc = lauf_fn(cmd, A)
+    else: rc, _ = stufe_laufen(ctx, "massliste_tor", cmd, A)
+    J = _lade(out) or {}
+    info = dict(rc=rc, sekunden=round(time.time() - t, 1), json=out, status=J.get("status"), geprueft=J.get("geprueft"), rot=J.get("rot"))
+    if rc != 0 or J.get("status") != "gruen":
+        info["zeile"] = f"MASSLISTE TOR ROT/NICHT GELAUFEN: rc {rc}, Status {J.get('status')}, {J.get('rot')} rot / {J.get('geprueft')} geprueft ({out})"
+        return [info["zeile"]], info
+    info["zeile"] = f"MASSLISTE TOR GRUEN: {J.get('geprueft')} Foto-Masse geprueft ({out})"
+    return [], info
+
+
 def finder_liste(ctx, lauf_fn=None, trocken=False):
     """STUFE abweichungsfinder_liste (nach der Bauphase, reine Arbeitsliste): Finder auf das STL DIESES Kurzlaufs mit FESTEM Fotosatz -> <R>/modelle/<ziel>/audit/
     abweichungen_liste.json (+ fotosatz, fotosatz_sha1). Die alte Kopie audit/abweichungen.json (stl_sha1 eines Repo-Stands) wird NICHT benutzt.
@@ -890,6 +914,7 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     TP = None
     if ctx.get("finder_liste"):                                                  # 11.12.2026 MM79: Tiefenprobe je Kantenfleck, NACH dem Finder (liest seine Liste)
         TP_rot, TP = tiefenprobe_kurz(ctx, FL, lauf_fn=ctx.get("tiefenprobe_lauf_fn")); rot += TP_rot; print(f"KURZKETTE {TP['zeile']}", flush=True)
+    ML_rot, ML = massliste_tor_kurz(ctx, lauf_fn=ctx.get("massliste_tor_lauf_fn")); rot += ML_rot; print(f"KURZKETTE {ML['zeile']}", flush=True)
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
     RI_, ri_fehler = rot_inventar_kurz(ziel, A, P.get("daten") or aus, aus, t0)          # 04.12.2026 M2: Fehler = ROT, nie still
@@ -907,6 +932,7 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
              rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF, kanten_guete=KG)
     if FL is not None: E["finder_liste"] = FL
     if TP is not None: E["tiefenprobe"] = {k_: v_ for k_, v_ in TP.items() if k_ != "cmd"}
+    E["massliste_tor"] = ML
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:
         os.makedirs(os.path.join(wurzel, "ergebnisse"), exist_ok=True); json.dump(E, open(ergebnis_pfad(C0["head"], wurzel), "w"), indent=1, ensure_ascii=False)
