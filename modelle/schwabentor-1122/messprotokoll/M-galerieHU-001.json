@@ -1,0 +1,47 @@
+{
+ "id": "M-galerieHU-001",
+ "typ": "triangulation",
+ "foto": "galerieHU",
+ "name": "Galerie Holm-Unterkante am Mittelpfosten (Knaggenkopf)",
+ "beobachtungen": [
+  {
+   "kamera": "K-eigen__IMG_20261106_113130",
+   "px": [
+    1682.0,
+    2641.0
+   ]
+  },
+  {
+   "kamera": "K-video_frames_LMS3Va6psfY__vf_107",
+   "px": [
+    1172.0,
+    829.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153341_usb0",
+   "px": [
+    1258.0,
+    2232.0
+   ]
+  }
+ ],
+ "P": [
+  4.422,
+  15.673,
+  11.785
+ ],
+ "strahl_abstand_m": [
+  0.057,
+  0.042,
+  0.027
+ ],
+ "schnittwinkel_grad": [
+  27.4,
+  74.3,
+  90.2
+ ],
+ "z": 11.785,
+ "unsicherheit_m": 0.146,
+ "massstab_von": "Kameras K-eigen__IMG_20261106_113130, K-video_frames_LMS3Va6psfY__vf_107, K-eigen__eigen__IMG_20261123_153341_usb0 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}

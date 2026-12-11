@@ -1,0 +1,58 @@
+{
+ "id": "M-galerieDach-004",
+ "typ": "triangulation",
+ "foto": "galerieDach",
+ "name": "Galeriedach Oberkante Ecke rechts (Anschluss Wand), 4 Fotos",
+ "beobachtungen": [
+  {
+   "kamera": "K-eigen__IMG_20261106_113130",
+   "px": [
+    2010.0,
+    1243.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_113029",
+   "px": [
+    2248.0,
+    2660.0
+   ]
+  },
+  {
+   "kamera": "K-video_frames_Bbzk0Qpb5l0__vf_225",
+   "px": [
+    1066.0,
+    306.0
+   ]
+  },
+  {
+   "kamera": "K-video_frames_LMS3Va6psfY__vf_107",
+   "px": [
+    1145.0,
+    420.0
+   ]
+  }
+ ],
+ "P": [
+  3.754,
+  18.158,
+  19.945
+ ],
+ "strahl_abstand_m": [
+  0.176,
+  0.369,
+  0.085,
+  0.182
+ ],
+ "schnittwinkel_grad": [
+  14.3,
+  1.5,
+  28.6,
+  15.8,
+  42.9,
+  27.1
+ ],
+ "z": 19.945,
+ "unsicherheit_m": 0.605,
+ "massstab_von": "Kameras K-eigen__IMG_20261106_113130, K-eigen__IMG_20261106_113029, K-video_frames_Bbzk0Qpb5l0__vf_225, K-video_frames_LMS3Va6psfY__vf_107 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}

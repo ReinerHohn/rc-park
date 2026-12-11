@@ -97,7 +97,7 @@ class Wand:
         p = np.array(p, float); q = np.array(q, float); d = q - p; d = d / np.linalg.norm(d); s = np.array([-d[1], d[0]]) * b / 2
         return self.huelle([(c[0], c[1], w_) for c in (p + s, p - s, q + s, q - s) for w_ in (w0, w1)])
     def galerie(self, u0, u1, z_boden, z_holm, z_dach, w, pfosten=3, streben=6, z_fuss=None, boden=0.35, b=0.22, tafeln=True, knaggen=True, w_wand=-0.05,
-                bruestung=True, b_strebe=0.2, knagge_dicke=0.06, konsolen=None, nur_koepfe=False):
+                bruestung=True, b_strebe=0.2, knagge_dicke=0.06, konsolen=None, nur_koepfe=False, knagge_fuss=None):
         """Auskragende Holzgalerie / Holzerker vor einer Wand (GENERISCH, Nutzer 16.11.2026: "lerne daraus und baue generische Tools").
         u0..u1 Breite, z_boden Unterkante Schwelle, z_holm Oberkante Bruestung, z_dach Oberkante der Pfosten (Anschluss Vordach), w Ausladung.
         Teile: Bodenplatte, Schwelle und Holm als vorstehende Riegel, geschlossene Bruestung, 'pfosten' Pfosten (Zahl oder Liste von u-Lagen),
@@ -108,7 +108,9 @@ class Wand:
         (nur Holm + Schwelle + Knaggen, Feld dazwischen offen; Foto 113130: Wandbild hinter dem Holm sichtbar), b_strebe = Strebenbreite, knagge_dicke = Knaggenstaerke
         (Druck: >= 0,8 mm bei 1:87 = 0,07 m). Standardwerte = bisheriges Verhalten (schwab_v3 unveraendert).
         30.11.2026: konsolen = dict(h, b) -> BALKENKOPF/Konsole je Strebe: Balken unter dem Boden von der Wand bis zur Schwellenflucht, Hoehe h, Breite b
-        (gemessen: tools/galerie_punkte.konsole_mass); die Strebe laeuft in ihn hinein. None = keine (bisher)."""
+        (gemessen: tools/galerie_punkte.konsole_mass); die Strebe laeuft in ihn hinein. None = keine (bisher).
+        11.12.2026 (P-C, Foto 113130/153341/vf_107): knagge_fuss = gemessene Fussbreite (Abstand Fuss <-> Pfostenachse, knagge_fuss_aus_kanten) -> STEHENDE Knagge:
+        senkrechte Seite an der Pfostenflanke von der Schwelle bis unter den Holm, Fuss auf der Schwelle bis Pfostenachse +- knagge_fuss. None = haengend wie bisher."""
         K = self.kasten; ups = list(np.linspace(u0 + b / 2, u1 - b / 2, pfosten)) if np.isscalar(pfosten) else list(pfosten)
         g = K(u0, u1, z_boden, z_boden + boden, w_wand, w) + K(u0, u0 + 0.15, z_boden, z_holm, w_wand, w) + K(u1 - 0.15, u1, z_boden, z_holm, w_wand, w)
         if bruestung: g = g + K(u0, u1, z_boden, z_holm, w - 0.15, w)
@@ -118,7 +120,12 @@ class Wand:
             if knaggen:
                 for sg in (-1.0, 1.0):
                     kw_ = (w - 0.02, w - 0.02 + knagge_dicke)
-                    if u0 + 0.3 < up + sg * 0.5 < u1 - 0.3: g = g + self.huelle([(up + sg * b / 2, z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * b / 2, z_holm - 0.62, w_) for w_ in kw_])
+                    if knagge_fuss is not None and knagge_fuss > b / 2:
+                        # stehend: Fuss auf der Schwelle (Oberkante z_boden + 0,22, 2 cm eingebunden), Kopf an der Pfostenflanke unter dem Holm (2 cm eingebunden)
+                        if u0 + 0.05 < up + sg * knagge_fuss < u1 - 0.05:
+                            zs_, zk_ = z_boden + 0.22 - 0.02, z_holm - 0.20 + 0.02
+                            g = g + self.huelle([(up + sg * b / 2, zs_, w_) for w_ in kw_] + [(up + sg * knagge_fuss, zs_, w_) for w_ in kw_] + [(up + sg * b / 2, zk_, w_) for w_ in kw_])
+                    elif u0 + 0.3 < up + sg * 0.5 < u1 - 0.3: g = g + self.huelle([(up + sg * b / 2, z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * b / 2, z_holm - 0.62, w_) for w_ in kw_])
         if tafeln:
             for ua, ub in zip(ups[:-1], ups[1:]): g = g + K(ua + b / 2 - 0.01, ub - b / 2 + 0.01, z_holm, z_dach, w - 0.17, w - 0.07)
             g = g + K(u0, u0 + 0.1, z_holm, z_dach, w_wand, w - 0.05) + K(u1 - 0.1, u1, z_holm, z_dach, w_wand, w - 0.05)                                      # Seiten geschlossen
@@ -2323,6 +2330,28 @@ def streben_ohne_phantome(st, konsolen_lage, mehrheit=None, tol=None):
     return s2, verw
 
 
+def knagge_fuss_aus_kanten(knaggen, pfosten_u):
+    """Fussbreite STEHENDER Bruestungsknaggen aus der Kantenmessung (ebenen_masse.bruestung.knaggen, triangulierte Fotokanten) oder None (11.12.2026, P-C Galerie Nord).
+    Befund: Fotos 113130/153341/vf_107 zeigen die Knaggen als "A" auf der Schwelle (Fuss breit, Kopf am Pfosten unter dem Holm); Baustein Wand.galerie baute haengende
+    Dreiecke (Baukasten 0,38 x 0,42 m), obwohl die Kantenmessung ein Kopfband mit Fuss UNTER dem Kopf kannte. Richtung: nur wenn mindestens ein Kopfband stehend gemessen
+    ist (z_fuss < z_kopf) und keins haengend. Fussbreite je Knagge = Abstand ihres pfostenfernen Endes (Kopfband: u_fuss; Kantenhaufen: u0/u1) zur naechsten Pfostenachse;
+    Ergebnis = Median (Kantenhaufen koennen Nachbarkanten mitzaehlen - Median statt Maximum). Nur Werte zwischen 0 und dem halben kleinsten Pfostenabstand (Knagge
+    gehoert zu einem Pfosten). -> dict(fuss, n, werte, quelle). OHNE_KNAGGE_STEHEND=1 = alter Weg (rote Probe)."""
+    if os.environ.get("OHNE_KNAGGE_STEHEND") == "1" or not knaggen or not pfosten_u: return None
+    kb = [k_ for k_ in knaggen if k_.get("art") == "kopfband" and k_.get("z_fuss") is not None and k_.get("z_kopf") is not None]
+    if not kb or any(float(k_["z_fuss"]) >= float(k_["z_kopf"]) for k_ in kb): return None
+    ps = sorted(float(p_) for p_ in pfosten_u); halb = 0.5 * min((b_ - a_ for a_, b_ in zip(ps[:-1], ps[1:])), default=float("inf"))
+    werte = []
+    for k_ in knaggen:
+        if k_.get("art") == "kopfband": um_ = float(k_["u_kopf"]); enden = [float(k_["u_fuss"])]
+        elif k_.get("u0") is not None and k_.get("u1") is not None: um_ = 0.5 * (float(k_["u0"]) + float(k_["u1"])); enden = [float(k_["u0"]), float(k_["u1"])]
+        else: continue
+        p_ = min(ps, key=lambda q_: abs(q_ - um_)); d_ = max(abs(e_ - p_) for e_ in enden)
+        if 0.0 < d_ < halb: werte.append(round(d_, 3))
+    if not werte: return None
+    return dict(fuss=float(np.median(werte)), n=len(werte), werte=werte, quelle="ebenen_masse.bruestung.knaggen (triangulierte Fotokanten), Median Fuss <-> Pfostenachse; Richtung aus Kopfband (Fuss unter Kopf)")
+
+
 def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
     """Vorbauten (Erker, Galerie, Vordach, Balkon) aus dem Ebenen-Sweep an die Wand bauen (20.11.2026, GENERISCH; Liste: tools/vorbauten_bauplan.py
     -> audit/vorbauten_auto.json, Kettenstufe 'bauplan'). Je Gruppe ein Hoehenfeld w[zeile][spalte] (m vor der gemessenen Wand, Raster 'raster', Zeile 0 = oben):
@@ -2449,9 +2478,13 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     ups_ = [min(max(float(p_["u"]), Kb["u0"] + bp_ / 2), Kb["u1"] - bp_ / 2) for p_ in Pf] if z_top > Kb["z_oben"] else []
                     KN_ = St_.get("konsole") if (St_.get("konsole") or {}).get("gemessen") and os.environ.get("OHNE_KONSOLE_BAUKASTEN") != "1" else None
                     offen_ = os.environ.get("GALERIE_BRUESTUNG", GALERIE_BRUESTUNG_STANDARD) == "offen"
+                    # 11.12.2026 (P-C, Finder-Fleck #2 Bruestungsband): Knaggenrichtung + Fussbreite aus der Kantenmessung der Bruestung (stehend "A" am Foto), sonst Baukasten
+                    KF_ = knagge_fuss_aus_kanten(Br_.get("knaggen"), ups_) if ups_ else None
                     teile.append(WG.galerie(Kb["u0"], Kb["u1"], Kb["z_unten"], Kb["z_oben"], z_top, wf, pfosten=ups_, streben=[float(u_) for u_ in St_["u"]] if zf_ is not None else 0,
                                             z_fuss=float(zf_) if zf_ is not None else None, b=bp_, tafeln=False, knaggen=bool(ups_), w_wand=wi, bruestung=not offen_,
-                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M), konsolen=KN_, nur_koepfe=nur_koepfe_))
+                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M), konsolen=KN_, nur_koepfe=nur_koepfe_, knagge_fuss=KF_["fuss"] if KF_ else None))
+                    ann.append(("Knaggen STEHEND (Fuss auf der Schwelle, Kopf am Pfosten): Fussbreite %.2f m = Median aus %d Knaggen %s der Kantenmessung (Bruestung, triangulierte Fotokanten)"
+                                % (KF_["fuss"], KF_["n"], KF_["werte"])) if KF_ else "Knaggen haengend 0,38 x 0,42 m = ANNAHME (Baukasten; Kantenmessung ohne stehendes Kopfband)")
                     if KN_: ann.append("Balkenkoepfe je Strebe: Hoehe %.2f (MAD %.2f), Breite %.2f (MAD %.2f) aus %d guten Fotos; Tiefe Wand bis Schwelle = ANNAHME"
                                        % (KN_["h"], KN_["h_mad"], KN_["b"], KN_["b_mad"], KN_["fotos"]))
                     ann.append("Baustein Wand.galerie (V3-Bauart): %d Streben bei u %s aus %d/%d guten Fotos (MAD max %.2f m), Fuss z %s; Bruestung %s; %d Pfosten; Bodenplatte 0,35 m, "

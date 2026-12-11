@@ -1,0 +1,37 @@
+{
+ "id": "M-galerieT-001",
+ "typ": "triangulation",
+ "foto": "galerieT",
+ "name": "Galerie Holm oben vorn rechts (Test)",
+ "beobachtungen": [
+  {
+   "kamera": "K-eigen__IMG_20261106_113130",
+   "px": [
+    2450.0,
+    2577.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153341_usb0",
+   "px": [
+    1587.0,
+    1879.0
+   ]
+  }
+ ],
+ "P": [
+  4.515,
+  19.735,
+  11.924
+ ],
+ "strahl_abstand_m": [
+  0.057,
+  0.057
+ ],
+ "schnittwinkel_grad": [
+  72.1
+ ],
+ "z": 11.924,
+ "unsicherheit_m": 0.106,
+ "massstab_von": "Kameras K-eigen__IMG_20261106_113130, K-eigen__eigen__IMG_20261123_153341_usb0 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme"
+}
