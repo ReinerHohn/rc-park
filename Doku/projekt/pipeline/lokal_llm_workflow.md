@@ -19,5 +19,5 @@ Auftrag (Nutzer 11.12.): "Richtet es so ein, dass im Workflow ueberall, wo es ge
 Punktwahl, Bau, Urteil ueber Bilder: kleine lokale Modelle verlieren bei ~300 Werkzeugaufrufen den Faden und liefern leise falsche Masse. Sortieren, Schaerfe, Zaehlen, Logpruefung: kostenlose Python-Werkzeuge (schneller/genauer als jedes Modell).
 
 ## Offen / ANNAHME
-- Qualitaet des lokalen Modells an 20 Uhrenfotos gegen `foto_stoermaske` noch NICHT gemessen (Test steht aus).
+- **Test 11.12. (4 Fotos, 61 s inkl. Modellladen, ~6,7 GB VRAM):** `sichtbar` richtig (Kontrollfoto ohne Uhr: 'nein'; 3 Uhrfotos: 'ja'). `ausrichtung` FALSCH ('frontal' fuer eine von unten schraeg gesehene Uhr), `verdeckt/notiz` uebersah Oberleitungen vor der Uhr, `form` ('rund') ungenau. Folge: lokal NUR als sichtbar-ja/nein-Filter; Ausrichtung/Verdeckung/Schaerfe aus Werkzeugen oder eigener Sicht. Groesserer Test (20 Fotos gegen foto_stoermaske) steht aus.
 - Workflow-Skript noch nie gelaufen (kein node zum Syntaxtest; Fehler zeigt der erste Lauf).
