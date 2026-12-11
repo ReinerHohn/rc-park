@@ -168,5 +168,8 @@
  "s04b-1210": "11.12.: gemergt (Doku + rote Probe test_finder_trennschaerfe nicht im Schnelltest + MM78; MM77-Kollision mit S01 geloest, Abdeckungstest gruen)",
  "worktree-agent-afab775d79e823e44": "11.12.: gemergt (Doku abweichungsliste_v3_1211 + 5 Bilder < 1 MB); Befund: V3 selbst oft falsch, Rang 1 Sued-Torbogen spitz -> Bau-Agent ab8045bd2486cb30a",
  "worktree-agent-a77657e7680655cf9": "11.12.: Rundturm-Diagnose P-J (Doku + Messprotokolle M-rundturm-001..010); Turm fehlt nicht (Verdeckung+Kappung), 20 cm Anschluss offen; Merge der Doku bei naechster Sammelrunde",
- "int-integration-1210o": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen"
+ "int-integration-1210o": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen",
+ "s04c-1210": "11.12.: gemergt (nur Doku, Messung Abgleich-Varianten am Brunnen: Sackgasse enges Richtungsfenster/1 px)",
+ "merge-1210o": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen",
+ "w5b-1210": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen"
 }
