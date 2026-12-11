@@ -4907,6 +4907,186 @@
    "wert": 0.6,
    "beleg": "Tiefenraster bis Ausladung + 0,6 m: Vordach-Ueberstand 0,25 (vordach_profil ueberstand_front) + Rand; Raster, keine Entscheidung",
    "wirkung": "Tiefenraster der Kantenmessung"
+  },
+  "tools/kanten_tiefenprobe_nah.py:PROBE_M": {
+   "klasse": "A",
+   "wert": 0.02,
+   "beleg": "Rechenraster: Probenabstand entlang der Kante und Gitterschritt der Suche (2 cm ~ 1-2 px der Nahfotos bei <= 1,7 cm/px)",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/kanten_tiefenprobe_nah.py:ABSCHNITT_M": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "Rechengroesse: Abschnittwuerfel je Kantenzug; Versatz je Abschnitt als konstant angenommen",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/kanten_tiefenprobe_nah.py:SICHT_TOL_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 11.12.: Probe liegt auf der Modellflaeche; Strahl darf hoechstens 5 cm frueher treffen (numerische Treffer an Flaechenkanten)",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/kanten_tiefenprobe_nah.py:SPITZE_MIN": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 11.12.: Spitze/Median der Abschnittskarte darunter = flache Karte ohne Kantenbeleg; Synthetik test_kanten_tiefenprobe_nah Spitzen 20-80",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/kanten_tiefenprobe_nah.py:PARALLAXE_MIN_GRAD": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "ANNAHME 11.12.: Blickrichtungen senkrecht zur Kante muessen >= 10 Grad streuen, sonst Tiefe unbestimmt (Synthetik T5 2,5 Grad = eine Richtung; T1 Hinterkante 4,2 Grad Grat)",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/kanten_tiefenprobe_nah.py:TIEFEN_RAHMEN_MIN": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Geometrie: Anteil der Wandnormale senkrecht zur Kante < 0,5 (Kante < 60 Grad zur Normale) = Tiefenkante, kein Tiefen-Rahmen",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/kanten_tiefenprobe_nah.py:GRAD_SIGMA_PX": {
+   "klasse": "A",
+   "wert": 1.0,
+   "beleg": "Rechengroesse: Glaettung 1 Fotopixel vor dem Sobel-Gradienten",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/kanten_tiefenprobe_nah.py:FENSTER_TIEFE_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "11.12.: kleiner als der halbe Abstand Vorder-/Hinterkante der Laibung am Sued-Torbogen (0,6-0,75 m, Schnitt stl_lauf_original y 14,6); --fenster_tiefe",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/kanten_tiefenprobe_nah.py:NAH_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 11.12.: lokale Spitze naeher am Modell zaehlt, wenn >= 0,8 x hoechste; Synthetik T6 (Band +0,4 m) Anteil 0,99; Sued-Torbogen Steinring 0,44 m ueber dem Scheitel",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/kanten_tiefenprobe_nah.py:KACHELN": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Rechengroesse: Fotowahl je Kachel 3 x 3 der Kastenansicht (Nahfotos zeigen nur Teile des Kastens; Lauf 1 ohne Kacheln nur Fotos 13-56 m)",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/kanten_tiefenprobe_nah.py:FENSTER_QUER_M": {
+   "klasse": "B",
+   "wert": 0.7,
+   "beleg": "11.12.: groesser als der groesste bekannte Bogenformfehler (Scheitel 0,56 m, sued_torbogen_1211); --fenster_quer",
+   "wirkung": "nur Pruefung/Messbericht (Tiefenprobe an Modellkanten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:MIN_STANDPUNKTE": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): Formfamilie aus >= 3 Fotos (KERNMETHODE); Standpunkte statt Fotos, sonst zaehlen Serienbilder mehrfach",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:STANDPUNKT_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): wie abweichungsfinder.ORT_STANDPUNKT_M: Kamerazentren naeher als 1,5 m = ein Standpunkt",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:MIN_FAECHER_GRAD": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): wie abdeckung_meldung (Blickwinkelfaecher < 30 Grad = duenn)",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:MAX_ZUR_NORMALE_GRAD": {
+   "klasse": "B",
+   "wert": 75.0,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): wie S04-Trichter 'frontal_bis_75_grad' (10.12.): streifender Blick zeigt Koerper/Wand nur als Linie, traegt keine Tiefe",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:UNTEN_GRAD": {
+   "klasse": "B",
+   "wert": 55.0,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): wie foto_auftrag_bauart.UNTEN_GRAD (Untersicht sichtbar)",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:PROFIL_GRAD": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): wie foto_auftrag_bauart.PROFIL_GRAD (Umriss gegen den Himmel)",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:SOLL_MPP": {
+   "klasse": "B",
+   "wert": 0.013919999999999998,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): wie foto_auftrag_bauart.SOLL_MPP: Druckmass 0,8 mm H0 mit >= 5 px",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:AUGE_M": {
+   "klasse": "B",
+   "wert": 1.6,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): Planungswert fuer Standpunkte/Zeiten, siehe Kopf von tools/foto_auftrag_ziele.py",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:BILD_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): ANNAHME: Ziel fuellt hoechstens 80 % der kurzen Bildseite (Rand fuer Zuordnung)",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:D_MIN_M": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): ANNAHME: naeher als 2,5 m kaum Umgebung im Bild (Registrierung ins Netz braucht Turmwand/Pflaster)",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:ABSTAND_STUFEN": {
+   "klasse": "B",
+   "wert": [
+    1.0,
+    1.5,
+    2.0,
+    3.0,
+    4.5
+   ],
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): Sichtsuche: Vielfache des Grundabstands",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:UEBERLAPP": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): Nutzerauftrag 11.12.: >= 60 % Ueberlappung zwischen Nachbarbildern",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:MAX_SCHRITT_GRAD": {
+   "klasse": "B",
+   "wert": 15.0,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): wie foto_auftrag_skizze.MAX_SCHRITT_GRAD (Blickwinkelaenderung je Schritt, die Merkmalszuordnung noch traegt)",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:GEHEN_MS": {
+   "klasse": "B",
+   "wert": 1.1,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): ANNAHME: Gehtempo in der Altstadt mit Ampeln/Passanten",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:UMWEG": {
+   "klasse": "B",
+   "wert": 1.4,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): ANNAHME: Gehweg = Luftlinie x 1,4 (Strassen, Ampeln)",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:SETUP_S": {
+   "klasse": "B",
+   "wert": 45.0,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): ANNAHME: Standpunkt finden, Handy einrichten, GPS/Blick pruefen",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:BILD_S": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): ANNAHME: je Bild inkl. Seitenschritt",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/foto_auftrag_ziele.py:VOXEL_M": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 11.12. (Fotoauftrag S04): Belegungsgitter fuer den Sichttest (Turm-Waende >= 0,5 m dick; Schritt halbe Zelle, kein Durchschlupf)",
+   "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
   }
  },
  "weitere": [
