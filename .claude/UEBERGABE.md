@@ -1,40 +1,33 @@
-# Übergabe 11.12.2026 09:10
-Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, BAUWEISE-Zahl + Bild vor Fortschrittssatz (BERICHT-WÄCHTER), Schätzungen = ANNAHME. Nutzer beschimpft gelegentlich: einmal knapp zur Kenntnis nehmen, weiterarbeiten. Nachts nicht fragen.
+# Übergabe 11.12.2026 ~12:00
+Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, BAUWEISE-Zahl + Bild vor Fortschrittssatz (BERICHT-WÄCHTER), Schätzungen = ANNAHME. Nutzer beschimpft gelegentlich: einmal knapp zur Kenntnis nehmen, weiterarbeiten. Nachts nicht fragen. **Guthaben knapp (11.12.): höchstens 1-2 Agenten, Sonnet für reines Messen, kurze Berichte, keine Wiederholungsmessungen.**
+Volle Analyse (Versuche, Zahlen, Fehler): `Doku/projekt/pipeline/analyse_nacht_1210_1211.md` — ZUERST lesen.
 
-## Auftrag
-- „Ich will Durchbruch" / Methode verbessern, aus Fotos druckbares Schwabentor (H0 1:87). Zuletzt: „Gibt es denn kein 3D-HTML über die Nacht?" und „V3, … V3" = V3-Hybrid-Rezept (Agent sieht Fotos wie ein Mensch, wählt Punkte in ≥3 Fotos, foto_mass --tri, Baukasten-Vektor, Rückprojektion).
-- Entscheidungen ✓: Agentenarbeit erlaubt, Gestalt NUR aus Fotokanten/triangulierten Fotopunkten, k aus JSON, Objekt SCHWABENTOR, Modell RUNDUM, neue Fotos vor Ort ja (Nutzer meldet sich mit „weiter"), Qualität vor Sparsamkeit, bis 2 Agenten.
+## Auftrag (Nutzerworte 11.12.)
+- „Von 0 auf ein Hybridmodell nach V3-Art … oder das aktuelle Modell nach der Methode verbessern, wie wir V3 erstellt haben." „Schau dir an, wie V3 gemacht wurde, diese Methode will ich haben." „Auf alles anwenden." Brunnen weglassen. „Nutzen wir nicht, was wir in 3 Wochen gelernt haben (Wolke, Wandbild, Sweep)?" Ziel unverändert: druckbares Schwabentor H0, rundum, Gestalt NUR aus Fotokanten (Wolke/LoD2/DOM1 nur Veto).
+- V3-Bauweise (selbst nachgelesen): `modelle/schwab_v3_gen.py` + `modelle/schwab_v3/MASSNACHWEIS.md`: (1) Wandebene je Seite aus Foto-Peilung (foto_mass --tri2d der Wandecken), (2) Bauteilmasse mit foto_mass AUF der Wandebene aus 2-5 Fotos, (3) Baukasten (z. B. `bauteile.Wand.zifferblatt`). Nicht übernehmen: V3-Rumpf aus LoD2 x 0,933 und Relief aus OpenMVS-Wolke.
+- Regel (Memory `feedback-v3-erst-generator-lesen`): vor JEDEM V3-Agentenauftrag den V3-Generator des Bauteils lesen und die Bauweise in den Auftrag schreiben. Auftrag braucht für den Agenten-Wächter: `Quelle: maschinell (...)`, `BAUWEISE vorher: ...`, `Planschritt: P-x`.
 
-## Erledigt und geprüft (alles in origin/main, Tests selbst gelaufen)
-- Süd-Torbogen spitz; Tiefenprobe `tools/kanten_tiefenprobe_nah.py` + `tools/tiefenprobe_flecken.py` (Süd-Fleck 65 alt „abweichung 0,197", Teilbau „passt") und als Kettenstufe (MM79); Finder WER177/178 (Restkarte ≥3 Standpunkte, FLACH_M weiches Band, finder_version 4c541f2ce05c; gepaart 55,09→54,89, Nord-Bogen 59,61→57,04); GPU-Wache nach CPU-Zeit (WER179, MM80); bogen_gewaende Einzelfoto-Speicher (WER176, 79→23 s, bytegleich); durchfahrt_innen_fotos GPU-Port (WER180, 76–86→24–30 s, bytegleich); Galerie-Schalter `GALERIE_STREBE_EINE` (Standard aus); Brunnen-Sackgasse S04b–f (Trennschärfe max 0,42 < 0,5); Fotoauftrag rundum + Nord-Vorbau von unten (beide beim Nutzer).
-- Kurzkette kurz_20261211_065609 (main): STL 9271c6e9ebfa = Vorlauf (kein Modell geändert), BAUWEISE 62/66, „neu schlechter 0", ROT nur bekannte Erfindung Tordurchfahrt f00. 3D-HTML (Artifact X1aPyZYN71M9qrPjYZkejf) zeigt weiter main1206d + Süd-Bogen-Stand, NICHT neuer (kein Modellsprung).
-- Nacht war überwiegend Messgerät/Werkzeug, kein sichtbarer Modellfortschritt.
+## Gemessen (gepaart, restkarte_vergleich.py; Ergebnis aus finder_<tag>/<name>/abweichungen.json, NICHT aus kopierter abweichungen_liste.json)
+- Galerie Nord (Zweig worktree-agent-a15d2cc42f9d554bb): GLEICH, kein Rückschritt (Knaggen stehen „A" statt „Y"). Mergebar in eine Sammlung, nicht gemergt.
+- Dachfuß (Zweig worktree-agent-aad362c025fe75935, Commit ba82fd9ce): alle 3 Fixvarianten SCHLECHTER, verworfen; Zweig nur Doku/Messprotokolle. Nicht mergen.
+- Uhren (Zweig worktree-agent-aefda46ef15489390): erste Fassung Tor ROT. Ursachen: Scheibe nicht auf gemessener Wandebene (Nord ~0,12 m dahinter, z 29-35, Hypothese), Zeiger 0,20 m vor der Scheibe, zeitabhängige Teile im Tor.
+- Sammel-Kurzkette kurz_20261211_081808 (`int-integration-1211a`, Nord-Torbogen): ROT, 3 Rückschritt-Regionen am Süd-Torbogen, 11 unvergleichbar (Kamera-Pool 961->963). NICHT gemergt; Nullpaar-Prüfung offen. BAUWEISE 62/66 (Werkzeug im Worktree zählt 63/66).
 
-## Läuft gerade
-- Sammel-Kurzkette `kurz-sammel1211a` (Worktree `/media/oem/rcdaten/rc-park_wt/sammel-1211`, Zweig `int-integration-1211a` = main + Nord-Torbogen a95e0859 `gewaende_fotobeleg_ok`, gepusht f3cdd0b54; Ordner `kurz_20261211_081808`, STL-sha 9aad8385ad8d = Modell geändert; Job-Log `/media/oem/scan/rc-park_daten/job_logs/kurz-sammel1211a.log`). Ende = `kurzkette_ergebnis.json`. Nutzt noch ALTEN Finder (vor WER177/178) und alten Port-Code.
-- Agent ada79487c6d79f2e2 (opus): Brunnen + Fuß Südwand nach V3-Rezept (P-J). Bericht per Benachrichtigung.
-- Wecker 9b92ef77 (09:47) wertet die Kette aus.
+## Läuft gerade (beide „wartet auf eigene Jobs", melden per SubagentHandback)
+- Uhren-Agent `aefda46ef15489390` (opus): V3-Baukasten `zifferblatt` auf gemessene Wandebene, Mitte/Ring aus Wandbild (`fassade_fein`) + Tiefe per Sweep, Zeiger/Sonne/Mond/Nabe im Tor maskieren, dann gepaart messen, Bild Foto|V3|alt|neu. Erwartet: Bericht per SendMessage an main.
+- Wandebenen-Abgleich `aec302c47b5aa58ea` (sonnet): Wandebene je Seite (Nord/Süd/West/Ost) bei z 10/20/30/35, eigene Peilung (>= 3 Fotos) gegen Ebenen der Kette (`wandlage_fotokanten`, `daten/ebenen/ebenen.json`) -> `audit/wandebenen_abgleich.json` in seinem Zweig; nur Messen.
+- Brunnen-Agent ada79487 abgebrochen; Worktree `.claude/worktrees/agent-ada79487c6d79f2e2` hat 14 ungesicherte Dateien — nicht löschen ohne Nutzer „Ja".
 
 ## Nächste Schritte
-1. Kette auswerten (Skill lauf-auswerten): urteil.md, STL-sha, BAUWEISE vorher 62/66 → nachher (`bauweise_stand.json`), Bild neben Bestand (`audit/neben_*.jpg` + `modelle/schwabentor-1122/bestand/`) dem Nutzer schicken, Fehlerliste vor Lob. Rückschritt → nicht mergen. Sonst `int-integration-1211a` nach main (Merge in `merge-1210o`, `git push origin HEAD:main`), dann Skill handy-3d (Artifact aktualisieren, 3 Ansichten selbst ansehen, Startstand nur grün).
-2. Danach Kurzkette mit NEUEM Finder auf main+Nord-Torbogen: `finder_bezug.json` neu einfrieren (`tools/restkarte_vergleich.py bezug modelle/schwabentor-1122 <Lauf>`), Rauschband per Nullpaar (`restkarte_vergleich.py band`), Nullpaar Tiefenprobe-Stufe, Galerie-Variante F (`GALERIE_STREBE_EINE=fotos`) einzeln prüfen.
-3. Agent ada79487… abnehmen (3d-agent-abnahme; Finder gepaart, Bild neben Bestand); Nord-Torbogen-Zweig `worktree-agent-a95e0859b86087c96` neu urteilen (+2,15 Rest durch neu sichtbare Durchfahrt-Innenflächen).
-4. Nach „weiter" des Nutzers mit neuen Fotos: Skill 3d-foto-eingang, Brunnen/NO-Fuß messen (Erfolg ≥0,5 Trennschärfe).
+1. Berichte der zwei Agenten prüfen (3d-agent-abnahme): Bild selbst ansehen, dann Zahlen. Uhr gruen -> Zweig sammeln.
+2. Wandebenen-Befund auswerten: weicht eine Seite > ~0,05 m ab, ist das der Hebel für ALLE Bauteile (erst Ebene korrigieren, dann Bauteile).
+3. Danach Bauteile nach V3-Muster (Reihenfolge Fleckengröße): Durchfahrt (P-G), Galerie-Anschluss (P-C Rest), Fenster, Laterne (P-D). Workflow (Punktwahl-Agent opus -> Bau -> gepaarter Messjob -> Skeptiker; Messen/Sortieren mit günstigerem Modell) erst, wenn die Uhr das Muster belegt; Nutzer fragte danach, noch nicht gebaut.
+4. Gemergte Galerie + gutes Uhrenergebnis -> EINE Kurzkette (Rechenzeit!), dann 3D-HTML (Artifact X1aPyZYN71M9qrPjYZkejf zeigt noch main1206d + Süd-Bogen-Stand) und Bild neben Bestand.
+5. GPU-Befunde `GPU-schwabentor-1122_gen.py`, `GPU-ebenen_abweichung.py`: „geduldet bis 2026-12-13" (Nutzerzitat Sparen) -> GPU-Port-Agent (sonnet) bis dahin ansetzen oder Frist begründet verlängern.
+6. Neue Fotos vom Nutzer (Brunnen/NO-Fuß, Nord-Vorbau von unten) kommen nach „weiter": Skill 3d-foto-eingang.
 
-## Entscheidungen des Nutzers
-- offen ?: welche weiteren Bauteile nach V3 (Füße, Rundturm); Fotos vor Ort (Brunnen + NO-Fuß ~10 min, Nord-Vorbau von unten 3 Standpunkte, nur bedeckt).
+## Fehler und Lehren (Details in der Analyse)
+- V3 nie gelesen vor den Aufträgen; Bild ist kein Beweis (Dachfuß); falsche Finder-Datei; Root-Platz < 3 GB blockiert Messjobs (vor Agentenstart `df /`); Worktree-Sperre PID 37011 = eigene Sitzung -> `git worktree unlock` + remove erlaubt für eigene gemergte; Agent überschrieb 4 Dateien in `rc-park_wt/eck-1210/tools` (Symlink im Lauf-Repo) — Aufträge: „nur eigene Kopie".
 
-## Fehler und Lehren
-- Fotoauftrag-Bericht: kaum echte Fotolücken, Brunnen = Textursättigung; Schattenkanten sind keine Bauteile (Nord-Vorbau-Rähm z 15,95). V3 wurde nachts nur als Vergleich/Skill, nicht als Hybrid-Bau genutzt (Nutzer erlaubte es) — jetzt gestartet. Mein Satz „GPU belegt, deshalb Nullpaar fehlt" war falsch (nicht warten, job_warten). Hooks lesen den Haupt-Checkout: Zweigentscheidungen dort nachziehen (`git checkout origin/main -- .claude/zweige_entschieden.json`).
-
-## Wichtige Pfade
-- Ketten `/media/oem/rcdaten/rc-park_wt/eck-1210` (Kettenstart absoluter Pfad, run_in_background, `job_warten.sh`), Sammel `…/sammel-1211`, Merges `…/merge-1210o`; Ergebnisse `/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/`; Viewer `/media/oem/rcdaten/tmp/viewer_1211`. Root-Platz 3,8 GB (schwankt, bei <3 GB nur saubere gemergte Worktrees räumen).
-
-## Vorsicht
-- Haupt-Checkout hinter origin/main (109) und schmutzig: nicht mergen. Sammel-Worktree nicht anfassen, solange die Kette läuft. Befunde: `tools/befunde_status.json` im Haupt-Checkout geändert (nicht committen).
-
-## NACHTRAG 11.12.2026 11:30 (V3-Hybrid-Runde) - Details: Doku/projekt/pipeline/analyse_nacht_1210_1211.md
-- Nutzer will V3-BAU (Methode wie schwab_v3 gebaut wurde) auf ALLE Bauteile, Brunnen nicht, Guthaben knapp (1-2 Agenten, Sonnet fuer reines Messen). Vor jedem V3-Auftrag `schwab_v3_gen.py` + MASSNACHWEIS lesen (Memory feedback-v3-erst-generator-lesen).
-- Gemessen gepaart: Galerie Nord GLEICH (Zweig worktree-agent-a15d2cc42f9d554bb, kein Rueckschritt, nicht gemergt); Dachfuss SCHLECHTER x3 verworfen (nur Doku/Protokolle, Zweig ...aad362c025fe75935); Uhr Tor ROT (Zweig ...aefda46ef15489390, Ursache Wandebene 0,12 m + Zeigerzeit); Sammel-Kurzkette 081808 ROT (nicht gemergt, Nullpaar offen).
-- Laufend: Uhren-Agent aefda46ef15489390 (V3-Baukasten zifferblatt auf gemessene Wandebene, Zeitteile im Tor maskiert), Wandebenen-Abgleich aec302c47b5aa58ea (sonnet, -> audit/wandebenen_abgleich.json).
-- Danach: Bauteile nach V3-Muster (Durchfahrt, Galerie-Anschluss, Fenster, Laterne); Workflow erst nach Beleg durch die Uhr.
+## Pfade
+Ketten `/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/`; Messordner der Agenten `/media/oem/rcdaten/tmp/{galerie_pc_1211,pa_1211,uhr_punkte_tor,wandebenen_1211}`; Jobs `tools/job_warten.sh` (JOB_GPU_MB/JOB_RAM_MB); Doku-Worktree `/media/oem/rcdaten/rc-park_wt/doku-1211`. Haupt-Checkout hinter origin/main und schmutzig: nicht mergen, nicht `git add -A`.
