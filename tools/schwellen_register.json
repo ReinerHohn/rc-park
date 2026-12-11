@@ -5109,6 +5109,26 @@
    "wert": 3,
    "beleg": "11.12.2026 WER177: = MIN_FOTOS des Finders (A Nutzerregel: Befund/Formfamilie aus >= 3 Fotos), hier als unabhaengige Standpunkte (ORT_STANDPUNKT_M). Daten: Rueckschritt-Flecken der Laeufe 10./11.12. (8 Finderlisten): 1-2 Fotos Schwere 1,56-2,72 (Wurzel(Delta/Fotos) teilt durch fast nichts), >= 6 Fotos hoechstens 0,73; die 1-Foto-Zelle Ostwand innen (+2,72) trug ihren Fleck nur ueber Nachbar-Deltas",
    "wirkung": "nur Befundliste/Urteil (rest_rueckschritt -> rest_unbelegt, Schwere 0), keine Gestalt"
+  },
+  "tools/wandebenen_abgleich.py:TOL_M": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "11.12.2026 P-B: Urteilsgrenze gruen/rot fuer den Abstand Eckpeilung/Anzug zur gebauten Wand = wandlage_fotokanten.tol (0,15 m, dort aus Messrauschen der Wandlage hergeleitet; keine zweite Schwelle, gleicher Wert). Wirkung nur Audit-Urteil.",
+   "wirkung": "nur audit/wandebenen_abgleich.json (kein Tor, keine Gestalt)",
+   "herleitung": "tools/wandlage_fotokanten.py:entscheiden"
+  },
+  "tools/wandebenen_abgleich.py:DROP_M": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "11.12.2026 P-B: Strahl-Ausreisser der Eckpeilung (Pixelpick auf Gesims/Regenrohr statt Eckkante): Restabstand des Strahls zur Eckgeraden > 0,2 m. Gemessen an Schwabentor (58 Picks, 4 Ecken): gute Strahlen 0,01-0,16 m, verworfene 0,2-0,9 m; synthetischer Test B (160-px-Fehlpick) wird verworfen. Wirkung nur Audit.",
+   "wirkung": "nur audit/wandebenen_abgleich.json",
+   "herleitung": "tools/wandebenen_abgleich.py:lean_fit"
+  },
+  "tools/wandebenen_abgleich.py:Z_REF": {
+   "klasse": "A",
+   "wert": 22.0,
+   "beleg": "11.12.2026 P-B: Bezugshoehe der Eckgeraden X(z) = X0 + S*(z - z_ref) (Wertebereich der Pickhoehen 10-35 m, Mitte). Reine Parametrisierung: aendert die Lage der Geraden nicht, nur die Konditionierung von X0/S. Keine Wirkung auf Gestalt.",
+   "wirkung": "nur audit/wandebenen_abgleich.json"
   }
  },
  "weitere": [

@@ -1,0 +1,479 @@
+{
+ "werkzeug": "tools/wandebenen_abgleich.py",
+ "z_ref": 22.0,
+ "tol_m": 0.15,
+ "drop_m": 0.2,
+ "kameras_ohne_eintrag": [],
+ "ecken": {
+  "0": {
+   "zwischen": [
+    "f01",
+    "f02"
+   ],
+   "kette_xy": [
+    -7.4568,
+    9.385
+   ],
+   "z_beobachtet": [
+    20.0,
+    35.0
+   ],
+   "X0": [
+    -7.817,
+    10.067
+   ],
+   "lean_m_pro_m": [
+    0.035,
+    -0.035
+   ],
+   "fotos": 3,
+   "beobachtungen": 6,
+   "res_max_m": 0.195,
+   "verworfen": 4
+  },
+  "1": {
+   "zwischen": [
+    "f02",
+    "f00"
+   ],
+   "kette_xy": [
+    3.497,
+    9.6969
+   ],
+   "z_beobachtet": [
+    10.0,
+    35.0
+   ],
+   "X0": [
+    2.387,
+    8.988
+   ],
+   "lean_m_pro_m": [
+    -0.028,
+    -0.035
+   ],
+   "fotos": 5,
+   "beobachtungen": 8,
+   "res_max_m": 0.109,
+   "verworfen": 6
+  },
+  "2": {
+   "zwischen": [
+    "f00",
+    "f03"
+   ],
+   "kette_xy": [
+    3.1499,
+    21.3945
+   ],
+   "z_beobachtet": [
+    20.0,
+    35.0
+   ],
+   "X0": [
+    3.008,
+    21.27
+   ],
+   "lean_m_pro_m": [
+    -0.035,
+    -0.0
+   ],
+   "fotos": 5,
+   "beobachtungen": 9,
+   "res_max_m": 0.164,
+   "verworfen": 5
+  },
+  "3": {
+   "zwischen": [
+    "f03",
+    "f01"
+   ],
+   "kette_xy": [
+    -7.9622,
+    20.9436
+   ],
+   "z_beobachtet": [
+    10.0,
+    35.0
+   ],
+   "X0": [
+    -8.468,
+    20.286
+   ],
+   "lean_m_pro_m": [
+    -0.0322,
+    -0.0344
+   ],
+   "fotos": 6,
+   "beobachtungen": 14,
+   "res_max_m": 0.155,
+   "verworfen": 6
+  }
+ },
+ "seiten": {
+  "f01": {
+   "seite": "Sued",
+   "normale": [
+    -0.999045362266701,
+    -0.04368482726755523
+   ],
+   "hoehen": {
+    "10": {
+     "w_eigen": 0.188,
+     "w_eigen_ecken": [
+      0.489,
+      -0.113
+     ],
+     "unsicherheit_jackknife": 0.974,
+     "fotos": 9,
+     "res_max_m": 0.195,
+     "kette_gebaut": -0.243,
+     "kette_anzug": -0.278,
+     "kette_baender_median": -0.3,
+     "kette_baender_n": 11,
+     "abstand_eigen_minus_gebaut": 0.431,
+     "abstand_eigen_minus_anzug": 0.466,
+     "abstand_anzug_minus_gebaut": -0.035,
+     "beobachtet": false,
+     "urteil": "extrapoliert"
+    },
+    "20": {
+     "w_eigen": 0.189,
+     "w_eigen_ecken": [
+      0.154,
+      0.224
+     ],
+     "unsicherheit_jackknife": 0.982,
+     "fotos": 9,
+     "res_max_m": 0.195,
+     "kette_gebaut": -0.243,
+     "kette_anzug": -0.23,
+     "kette_baender_median": -0.22,
+     "kette_baender_n": 11,
+     "abstand_eigen_minus_gebaut": 0.432,
+     "abstand_eigen_minus_anzug": 0.419,
+     "abstand_anzug_minus_gebaut": 0.013,
+     "beobachtet": true,
+     "urteil": "gelb"
+    },
+    "30": {
+     "w_eigen": 0.19,
+     "w_eigen_ecken": [
+      -0.18,
+      0.561
+     ],
+     "unsicherheit_jackknife": 1.083,
+     "fotos": 9,
+     "res_max_m": 0.195,
+     "kette_gebaut": -0.243,
+     "kette_anzug": -0.181,
+     "kette_baender_median": -0.14,
+     "kette_baender_n": 10,
+     "abstand_eigen_minus_gebaut": 0.433,
+     "abstand_eigen_minus_anzug": 0.371,
+     "abstand_anzug_minus_gebaut": 0.062,
+     "beobachtet": true,
+     "urteil": "gelb"
+    },
+    "35": {
+     "w_eigen": 0.191,
+     "w_eigen_ecken": [
+      -0.347,
+      0.729
+     ],
+     "unsicherheit_jackknife": 1.162,
+     "fotos": 9,
+     "res_max_m": 0.195,
+     "kette_gebaut": -0.243,
+     "kette_anzug": -0.157,
+     "kette_baender_median": -0.14,
+     "kette_baender_n": 9,
+     "abstand_eigen_minus_gebaut": 0.434,
+     "abstand_eigen_minus_anzug": 0.348,
+     "abstand_anzug_minus_gebaut": 0.086,
+     "beobachtet": true,
+     "urteil": "gelb"
+    }
+   },
+   "lean_eigen_m_pro_m": 0.0001,
+   "lean_anzug_m_pro_m": 0.00487
+  },
+  "f02": {
+   "seite": "Ost",
+   "normale": [
+    0.02846097419521499,
+    -0.9995949044227164
+   ],
+   "hoehen": {
+    "10": {
+     "w_eigen": -0.875,
+     "w_eigen_ecken": [
+      -1.57,
+      -0.18
+     ],
+     "unsicherheit_jackknife": 1.417,
+     "fotos": 8,
+     "res_max_m": 0.195,
+     "kette_gebaut": -0.447,
+     "kette_anzug": -0.442,
+     "kette_baender_median": -0.42,
+     "kette_baender_n": 6,
+     "abstand_eigen_minus_gebaut": -0.428,
+     "abstand_eigen_minus_anzug": -0.433,
+     "abstand_anzug_minus_gebaut": 0.005,
+     "beobachtet": false,
+     "urteil": "extrapoliert"
+    },
+    "20": {
+     "w_eigen": -0.524,
+     "w_eigen_ecken": [
+      -1.21,
+      0.162
+     ],
+     "unsicherheit_jackknife": 1.234,
+     "fotos": 8,
+     "res_max_m": 0.195,
+     "kette_gebaut": -0.447,
+     "kette_anzug": -0.448,
+     "kette_baender_median": -0.48,
+     "kette_baender_n": 3,
+     "abstand_eigen_minus_gebaut": -0.077,
+     "abstand_eigen_minus_anzug": -0.076,
+     "abstand_anzug_minus_gebaut": -0.001,
+     "beobachtet": true,
+     "urteil": "gruen"
+    },
+    "30": {
+     "w_eigen": -0.173,
+     "w_eigen_ecken": [
+      -0.851,
+      0.504
+     ],
+     "unsicherheit_jackknife": 1.185,
+     "fotos": 8,
+     "res_max_m": 0.195,
+     "kette_gebaut": -0.447,
+     "kette_anzug": -0.454,
+     "kette_baender_median": -0.6,
+     "kette_baender_n": 2,
+     "abstand_eigen_minus_gebaut": 0.274,
+     "abstand_eigen_minus_anzug": 0.281,
+     "abstand_anzug_minus_gebaut": -0.007,
+     "beobachtet": true,
+     "urteil": "gelb"
+    },
+    "35": {
+     "w_eigen": 0.002,
+     "w_eigen_ecken": [
+      -0.671,
+      0.675
+     ],
+     "unsicherheit_jackknife": 1.217,
+     "fotos": 8,
+     "res_max_m": 0.195,
+     "kette_gebaut": -0.447,
+     "kette_anzug": -0.457,
+     "kette_baender_median": -0.76,
+     "kette_baender_n": 5,
+     "abstand_eigen_minus_gebaut": 0.449,
+     "abstand_eigen_minus_anzug": 0.459,
+     "abstand_anzug_minus_gebaut": -0.01,
+     "beobachtet": true,
+     "urteil": "gelb"
+    }
+   },
+   "lean_eigen_m_pro_m": 0.0351,
+   "lean_anzug_m_pro_m": -0.0006
+  },
+  "f00": {
+   "seite": "Nord",
+   "normale": [
+    0.999560172604249,
+    0.029655713502864632
+   ],
+   "hoehen": {
+    "10": {
+     "w_eigen": -0.659,
+     "w_eigen_ecken": [
+      -1.186,
+      -0.131
+     ],
+     "unsicherheit_jackknife": 0.352,
+     "fotos": 9,
+     "res_max_m": 0.164,
+     "kette_gebaut": -0.405,
+     "kette_anzug": -0.421,
+     "kette_baender_median": -0.431,
+     "kette_baender_n": 7,
+     "abstand_eigen_minus_gebaut": -0.254,
+     "abstand_eigen_minus_anzug": -0.237,
+     "abstand_anzug_minus_gebaut": -0.016,
+     "beobachtet": false,
+     "urteil": "extrapoliert"
+    },
+    "20": {
+     "w_eigen": -0.979,
+     "w_eigen_ecken": [
+      -1.477,
+      -0.481
+     ],
+     "unsicherheit_jackknife": 0.354,
+     "fotos": 9,
+     "res_max_m": 0.164,
+     "kette_gebaut": -0.405,
+     "kette_anzug": -0.493,
+     "kette_baender_median": -0.471,
+     "kette_baender_n": 10,
+     "abstand_eigen_minus_gebaut": -0.574,
+     "abstand_eigen_minus_anzug": -0.486,
+     "abstand_anzug_minus_gebaut": -0.088,
+     "beobachtet": true,
+     "urteil": "gelb"
+    },
+    "30": {
+     "w_eigen": -1.299,
+     "w_eigen_ecken": [
+      -1.768,
+      -0.831
+     ],
+     "unsicherheit_jackknife": 0.419,
+     "fotos": 9,
+     "res_max_m": 0.164,
+     "kette_gebaut": -0.405,
+     "kette_anzug": -0.565,
+     "kette_baender_median": -0.671,
+     "kette_baender_n": 6,
+     "abstand_eigen_minus_gebaut": -0.894,
+     "abstand_eigen_minus_anzug": -0.735,
+     "abstand_anzug_minus_gebaut": -0.16,
+     "beobachtet": true,
+     "urteil": "rot"
+    },
+    "35": {
+     "w_eigen": -1.459,
+     "w_eigen_ecken": [
+      -1.913,
+      -1.006
+     ],
+     "unsicherheit_jackknife": 0.468,
+     "fotos": 9,
+     "res_max_m": 0.164,
+     "kette_gebaut": -0.405,
+     "kette_anzug": -0.601,
+     "kette_baender_median": -0.531,
+     "kette_baender_n": 6,
+     "abstand_eigen_minus_gebaut": -1.054,
+     "abstand_eigen_minus_anzug": -0.859,
+     "abstand_anzug_minus_gebaut": -0.196,
+     "beobachtet": true,
+     "urteil": "rot"
+    }
+   },
+   "lean_eigen_m_pro_m": -0.032,
+   "lean_anzug_m_pro_m": -0.00717
+  },
+  "f03": {
+   "seite": "West",
+   "normale": [
+    -0.04054927084916809,
+    0.9991775400966542
+   ],
+   "hoehen": {
+    "10": {
+     "w_eigen": -0.2,
+     "w_eigen_ecken": [
+      -0.148,
+      -0.252
+     ],
+     "unsicherheit_jackknife": 0.257,
+     "fotos": 11,
+     "res_max_m": 0.164,
+     "kette_gebaut": -0.013,
+     "kette_anzug": -0.051,
+     "kette_baender_median": -0.068,
+     "kette_baender_n": 13,
+     "abstand_eigen_minus_gebaut": -0.187,
+     "abstand_eigen_minus_anzug": -0.15,
+     "abstand_anzug_minus_gebaut": -0.038,
+     "beobachtet": false,
+     "urteil": "extrapoliert"
+    },
+    "20": {
+     "w_eigen": -0.359,
+     "w_eigen_ecken": [
+      -0.134,
+      -0.583
+     ],
+     "unsicherheit_jackknife": 0.214,
+     "fotos": 11,
+     "res_max_m": 0.164,
+     "kette_gebaut": -0.013,
+     "kette_anzug": -0.11,
+     "kette_baender_median": -0.108,
+     "kette_baender_n": 13,
+     "abstand_eigen_minus_gebaut": -0.346,
+     "abstand_eigen_minus_anzug": -0.249,
+     "abstand_anzug_minus_gebaut": -0.097,
+     "beobachtet": true,
+     "urteil": "gelb"
+    },
+    "30": {
+     "w_eigen": -0.517,
+     "w_eigen_ecken": [
+      -0.12,
+      -0.914
+     ],
+     "unsicherheit_jackknife": 0.304,
+     "fotos": 11,
+     "res_max_m": 0.164,
+     "kette_gebaut": -0.013,
+     "kette_anzug": -0.169,
+     "kette_baender_median": -0.208,
+     "kette_baender_n": 10,
+     "abstand_eigen_minus_gebaut": -0.504,
+     "abstand_eigen_minus_anzug": -0.348,
+     "abstand_anzug_minus_gebaut": -0.156,
+     "beobachtet": true,
+     "urteil": "gelb"
+    },
+    "35": {
+     "w_eigen": -0.597,
+     "w_eigen_ecken": [
+      -0.113,
+      -1.08
+     ],
+     "unsicherheit_jackknife": 0.376,
+     "fotos": 11,
+     "res_max_m": 0.164,
+     "kette_gebaut": -0.013,
+     "kette_anzug": -0.199,
+     "kette_baender_median": -0.148,
+     "kette_baender_n": 9,
+     "abstand_eigen_minus_gebaut": -0.584,
+     "abstand_eigen_minus_anzug": -0.398,
+     "abstand_anzug_minus_gebaut": -0.186,
+     "beobachtet": true,
+     "urteil": "gelb"
+    }
+   },
+   "lean_eigen_m_pro_m": -0.0159,
+   "lean_anzug_m_pro_m": -0.00592
+  }
+ },
+ "lauf": "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261211_065609 (daten/ebenen/ebenen.json, audit/turm_massliste.json, audit/wandlage_fotokanten.json)",
+ "zeit": "2026-12-11",
+ "rahmen": "Kettenrahmen (SfM-Kameras der Kette, k = 0,9697 noch NICHT angewandt; Meterwerte x k fuer echte Meter, Aenderung <= 3 %)",
+ "seiten_konvention": "Kettenrahmen: f00 Nord (+x), f01 Sued, f02 Ost, f03 West; w = Offset entlang der Aussennormale gegenueber o (positiv = weiter aussen)",
+ "peilung": {
+  "art": "Eckkanten-Peilung: Pick am Quergradienten der Eckkante in der vorhergesagten Hoehe, NUR Silhouette gegen Himmel (sonst Eckquader/Regenrohr/Wandflaeche -> verworfen), Strahlen in Grundrissebene = foto_mass --tri2d-Mathematik (Gegenprobe M-XCHECK-001: identisch auf 1 mm)",
+  "beobachtungen": 58,
+  "sichtkontrolle": "10 von 26 Montagen (Foto + Vorhersage gruen + Pick rot) angesehen: z10 meist Eckquader/Regenrohr/glatte Wand -> kein Eckpick; z30/z35 Silhouette gegen Himmel brauchbar, ABER Traufe/Dachvorsprung kann die Silhouette bei z35 mitbestimmen",
+  "montagen": "/media/oem/rcdaten/tmp/wandebenen_1211/*.jpg",
+  "picks": "modelle/schwabentor-1122/audit/wandebenen_picks.json"
+ },
+ "urteil_gesamt": {
+  "belastbar": "Abstand anzug_minus_gebaut (Kette gegen Kette): die gebaute Wand ist LOTRECHT (eine w je Seite), der Sweep der Kette misst Anzug. Nord f00 -0,02/-0,09/-0,16/-0,20 m (z10/20/30/35), West f03 -0,04/-0,10/-0,16/-0,19, Sued f01 -0,04/+0,01/+0,06/+0,09, Ost f02 ~0. Obergeschoss-Bauteile auf Nord/West sitzen also 0,16-0,20 m VOR der gemessenen Wand (schweben), auf Sued 0,06-0,09 dahinter.",
+  "eigene_peilung": "Gegenprobe nur grob: Jackknife-Unsicherheit 0,2-1,2 m (3-6 Fotos je Ecke, kurze Basislinien, nur Silhouetten). Vorzeichen Nord/West (Wand nach innen mit der Hoehe) stimmt mit dem Anzug ueberein, Betrag ist 3-5x groesser und NICHT belastbar (Traufe/Eckquader-Bias). Sued/Ost nicht entscheidbar. Kein Seitenurteil gruen/rot aus der eigenen Peilung allein.",
+  "luecke": "Fuer eine 0,1-m-Gegenprobe fehlen gute Fotos: Eckkante im Obergeschoss aus >= 3 weit auseinanderliegenden Standpunkten bei >= 25 m Abstand (Tele), frei vom Dach; Sued-Ost-Ecke (Index 0) nur 3 Fotos, Ost/Sued Silhouetten selten (Strassenfluchten verbauen)."
+ }
+}
