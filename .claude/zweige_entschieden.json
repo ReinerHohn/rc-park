@@ -186,5 +186,6 @@
  "worktree-agent-ada8efb94b2f4adca": "11.12.: bereits in origin/main (Merge B6, 0 voraus)",
  "worktree-agent-a7fa3c5734bd96eb0": "11.12.: gemergt (tools/tiefenprobe_flecken.py Nachprobe + Rauschband, nur Pruefung; Sued-Bogen-Fleck alt abweichung 0,197, Teilbau passt; Nord-Ring gleicher Fehler als neuer Befund; noch keine Kettenstufe, MM79 offen)",
  "worktree-agent-a46df0ffd8eeb9173": "11.12.: gemergt mit Schalter GALERIE_STREBE_EINE (Standard aus, Bau bitgleich); Variante fotos (Zone -0,160, gesamt +0,037, im Rauschband 0,83, Bild besser) laeuft in der naechsten Sammel-Kurzkette mit, erst dann Standard",
- "worktree-agent-a1a04948ef416c9df": "11.12.: gemergt (Tiefenprobe-Nachprobe als Kettenstufe nach dem Finder, nur additive Spalte; Stufe auf Daten bitgleich wiederholt, Nullpaar zweier Kurzketten + Gesamtkette-Lauf offen, in der Sammel-Kurzkette pruefen)"
+ "worktree-agent-a1a04948ef416c9df": "11.12.: gemergt (Tiefenprobe-Nachprobe als Kettenstufe nach dem Finder, nur additive Spalte; Stufe auf Daten bitgleich wiederholt, Nullpaar zweier Kurzketten + Gesamtkette-Lauf offen, in der Sammel-Kurzkette pruefen)",
+ "worktree-agent-a95e0859b86087c96": "11.12.: bewusst NICHT gemergt (gesichert, gepusht 18cd6b359): Nord-Torbogen-Fix (gewaende_fotobeleg_ok, Zone 0,424->0, Nachprobe 39/70 unbestimmt, F1 f00 0,48->0,68, BAUWEISE 63/66->63/65) ist richtig, aber Finder-Gesamt 55,09->59,61 (+4,52) durch zwei Finder-Luecken (Restkarte-Zelle mit 1 Foto +2,72; FLACH_M ohne Band +1,34); erst Finder-Luecken beheben (Agent), dann neu urteilen/mergen"
 }
