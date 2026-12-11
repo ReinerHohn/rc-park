@@ -1,0 +1,233 @@
+{
+ "objekt": "Schwabentor",
+ "werkzeug": "tools/foto_auftrag_ziele.py",
+ "stl": "/media/oem/rcdaten/tmp/vorbau_raehm_1211/ergebnis_B/schwabentor-1122_1-87.stl",
+ "ziele_datei": "/media/oem/rcdaten/tmp/vorbau_raehm_1211/ziele_vorbau_unten.json",
+ "sicht": "DOM1 (Daecher + Baeume) + DGM1 (Gelaende)",
+ "kamera_bestand": {
+  "posen": 1265,
+  "zugelassen": 953
+ },
+ "kamera": {
+  "f_px": 2793.1,
+  "hfov_grad": 56.5,
+  "vfov_grad": 71.2
+ },
+ "ziele": [
+  {
+   "name": "Nord-Vorbau Untersicht Galerie-Decke",
+   "posen": 1265,
+   "im_bild": 811,
+   "frei_alle": 367,
+   "verdeckt_alle": 444,
+   "frei_zugelassen": 283,
+   "frei_streifend": 68,
+   "frei_nicht_zugelassen": 16,
+   "standpunkte": 105,
+   "faecher_grad": 147.7,
+   "mpp_best": 0.0048,
+   "mpp_median": 0.0144,
+   "abstand_median_m": 25.0,
+   "hoehenwinkel_max": 75.7,
+   "hoehenwinkel_min": -8.0,
+   "zur_normale_median_grad": 27.5,
+   "bestes_foto": "eigen__IMG_20261106_113206",
+   "quellen": {
+    "commons_orig2": 23,
+    "eigen": 106,
+    "netz_commons_geo": 20,
+    "netz_openverse": 1,
+    "online_orig": 4,
+    "video_frames_Bbzk0Qpb5l0": 20,
+    "video_frames_LMS3Va6psfY": 45,
+    "video_frames_Laxl3ULfqEI": 5,
+    "video_frames_MmtSdI6hBgA": 1,
+    "video_frames_Shrm2wCRJxg": 4,
+    "zusatz": 54
+   },
+   "gruende": [
+    "extern: kanten_tiefenprobe_nah 11.12. (probe2/log.txt): Kante bei 15,94 in 5 von 16 Abschnitten gemessen, Tiefe streut -1,54 .. +1,04 m bei 27-29 Nahkameras (Parallaxe 18-79 Grad) = keine gemeinsame Tiefe -> Bauteil oder Schatten-/Malkante nicht trennbar",
+    "extern: vorbau_raehm_kanten 11.12.: Kante 15,95 tiefe_mehrdeutig, nicht waagrecht gesehen; nahe Kanten an der Wand 16,13/16,36 ebenfalls nicht waagrecht gesehen"
+   ],
+   "prioritaet": "A",
+   "prio_grund": "Finder-Fleck B#1 (versetzt Nord z 15,5, S 3,09, Lauf vorbau_raehm_1211 finder_B): Kante z 15,95 unter dem Vordach; Raehm-Unterkante vorn trianguliert 16,49 (41 Kameras)",
+   "art": "unten"
+  }
+ ],
+ "auftraege": [
+  {
+   "nr": 1,
+   "seite": "Nord",
+   "titel": "Nord-Vorbau Untersicht Galerie-Decke (A)",
+   "warum": "Unter das Vordach der Nord-Galerie schraeg von unten: was liegt zwischen Wand und Raehm (Decke, Unterzug, Wandrahm) - oder ist die Kante bei 15,95 nur Schatten/Oberkante Wandbild. Bei bedecktem Himmel fotografieren (kein Schlagschatten).",
+   "wand": null,
+   "u": null,
+   "z": [
+    15.8,
+    16.6
+   ],
+   "soll_mpp": 0.013919999999999998,
+   "fotos_bisher": 283,
+   "auto": false,
+   "ist_mpp": 0.0048,
+   "bestes_foto": "eigen__IMG_20261106_113206",
+   "standort": [
+    15.1,
+    18.04,
+    1.6
+   ],
+   "abstand_m": 9.9,
+   "zoom": null,
+   "rat": "Hauptkamera 1x (kein Zoom). 5 Fotos im Seitgang: nach jedem Foto 2.7 m seitlich gehen (parallel zum Ziel), Ziel in der Bildmitte halten; Handy ~53 Grad nach oben, 10 m Abstand.",
+   "peilung": 164,
+   "richtung": "Süden",
+   "ziel_geo": [
+    47.992964,
+    7.85407
+   ],
+   "lat": 47.993058,
+   "lon": 7.854028,
+   "ziel_xy": [
+    4.19,
+    17.71
+   ],
+   "prioritaet": "A",
+   "ziel": "Nord-Vorbau Untersicht Galerie-Decke",
+   "art": "unten",
+   "hoehenwinkel_grad": 53,
+   "bilder": 5,
+   "schritt_m": 2.7,
+   "ueberlappung": 0.6,
+   "mpp_neu": 0.0036,
+   "verkehr": "Nordseite Richtung Oberlinden: Strassenbahn - nur vom Gehweg",
+   "baum": 0.0,
+   "gruende": [
+    "extern: kanten_tiefenprobe_nah 11.12. (probe2/log.txt): Kante bei 15,94 in 5 von 16 Abschnitten gemessen, Tiefe streut -1,54 .. +1,04 m bei 27-29 Nahkameras (Parallaxe 18-79 Grad) = keine gemeinsame Tiefe -> Bauteil oder Schatten-/Malkante nicht trennbar",
+    "extern: vorbau_raehm_kanten 11.12.: Kante 15,95 tiefe_mehrdeutig, nicht waagrecht gesehen; nahe Kanten an der Wand 16,13/16,36 ebenfalls nicht waagrecht gesehen"
+   ]
+  },
+  {
+   "nr": 2,
+   "seite": "Nord",
+   "titel": "Nord-Vorbau Untersicht Galerie-Decke (A)",
+   "warum": "Unter das Vordach der Nord-Galerie schraeg von unten: was liegt zwischen Wand und Raehm (Decke, Unterzug, Wandrahm) - oder ist die Kante bei 15,95 nur Schatten/Oberkante Wandbild. Bei bedecktem Himmel fotografieren (kein Schlagschatten).",
+   "wand": null,
+   "u": null,
+   "z": [
+    15.8,
+    16.6
+   ],
+   "soll_mpp": 0.013919999999999998,
+   "fotos_bisher": 283,
+   "auto": false,
+   "ist_mpp": 0.0048,
+   "bestes_foto": "eigen__IMG_20261106_113206",
+   "standort": [
+    15.16,
+    15.93,
+    1.6
+   ],
+   "abstand_m": 9.9,
+   "zoom": null,
+   "rat": "Hauptkamera 1x (kein Zoom). 5 Fotos im Seitgang: nach jedem Foto 2.7 m seitlich gehen (parallel zum Ziel), Ziel in der Bildmitte halten; Handy ~53 Grad nach oben, 10 m Abstand.",
+   "peilung": 164,
+   "richtung": "Süden",
+   "ziel_geo": [
+    47.992969,
+    7.854097
+   ],
+   "lat": 47.993064,
+   "lon": 7.854055,
+   "ziel_xy": [
+    4.25,
+    15.6
+   ],
+   "prioritaet": "A",
+   "ziel": "Nord-Vorbau Untersicht Galerie-Decke",
+   "art": "unten",
+   "hoehenwinkel_grad": 53,
+   "bilder": 5,
+   "schritt_m": 2.7,
+   "ueberlappung": 0.6,
+   "mpp_neu": 0.0036,
+   "verkehr": "Nordseite Richtung Oberlinden: Strassenbahn - nur vom Gehweg",
+   "baum": 0.0,
+   "gruende": [
+    "extern: kanten_tiefenprobe_nah 11.12. (probe2/log.txt): Kante bei 15,94 in 5 von 16 Abschnitten gemessen, Tiefe streut -1,54 .. +1,04 m bei 27-29 Nahkameras (Parallaxe 18-79 Grad) = keine gemeinsame Tiefe -> Bauteil oder Schatten-/Malkante nicht trennbar",
+    "extern: vorbau_raehm_kanten 11.12.: Kante 15,95 tiefe_mehrdeutig, nicht waagrecht gesehen; nahe Kanten an der Wand 16,13/16,36 ebenfalls nicht waagrecht gesehen"
+   ]
+  },
+  {
+   "nr": 3,
+   "seite": "Nord",
+   "titel": "Nord-Vorbau Untersicht Galerie-Decke (A)",
+   "warum": "Unter das Vordach der Nord-Galerie schraeg von unten: was liegt zwischen Wand und Raehm (Decke, Unterzug, Wandrahm) - oder ist die Kante bei 15,95 nur Schatten/Oberkante Wandbild. Bei bedecktem Himmel fotografieren (kein Schlagschatten).",
+   "wand": null,
+   "u": null,
+   "z": [
+    15.8,
+    16.6
+   ],
+   "soll_mpp": 0.013919999999999998,
+   "fotos_bisher": 283,
+   "auto": false,
+   "ist_mpp": 0.0048,
+   "bestes_foto": "eigen__IMG_20261106_113206",
+   "standort": [
+    15.23,
+    13.82,
+    1.6
+   ],
+   "abstand_m": 9.9,
+   "zoom": null,
+   "rat": "Hauptkamera 1x (kein Zoom). 5 Fotos im Seitgang: nach jedem Foto 2.7 m seitlich gehen (parallel zum Ziel), Ziel in der Bildmitte halten; Handy ~53 Grad nach oben, 10 m Abstand. Baum/Mast laut DOM1 moeglich in der Sichtlinie: zwischen den Aesten zielen.",
+   "peilung": 164,
+   "richtung": "Süden",
+   "ziel_geo": [
+    47.992975,
+    7.854124
+   ],
+   "lat": 47.993069,
+   "lon": 7.854082,
+   "ziel_xy": [
+    4.31,
+    13.49
+   ],
+   "prioritaet": "A",
+   "ziel": "Nord-Vorbau Untersicht Galerie-Decke",
+   "art": "unten",
+   "hoehenwinkel_grad": 53,
+   "bilder": 5,
+   "schritt_m": 2.7,
+   "ueberlappung": 0.6,
+   "mpp_neu": 0.0036,
+   "verkehr": "Nordseite Richtung Oberlinden: Strassenbahn - nur vom Gehweg",
+   "baum": 1.0,
+   "gruende": [
+    "extern: kanten_tiefenprobe_nah 11.12. (probe2/log.txt): Kante bei 15,94 in 5 von 16 Abschnitten gemessen, Tiefe streut -1,54 .. +1,04 m bei 27-29 Nahkameras (Parallaxe 18-79 Grad) = keine gemeinsame Tiefe -> Bauteil oder Schatten-/Malkante nicht trennbar",
+    "extern: vorbau_raehm_kanten 11.12.: Kante 15,95 tiefe_mehrdeutig, nicht waagrecht gesehen; nahe Kanten an der Wand 16,13/16,36 ebenfalls nicht waagrecht gesehen"
+   ]
+  }
+ ],
+ "nicht_moeglich": [],
+ "route": {
+  "start": "Nordseite",
+  "weg_m": 4,
+  "weg_A_m": 4,
+  "zeit_min": 4,
+  "zeit_A_min": 4,
+  "zeit_kontrolle_min": 0,
+  "annahme": "Gehweg = Luftlinie x 1.4, 1.1 m/s, je Standpunkt 45 s + 6 s je Bild"
+ },
+ "konstanten": {
+  "MIN_STANDPUNKTE": 3,
+  "STANDPUNKT_M": 1.5,
+  "MIN_FAECHER_GRAD": 30.0,
+  "MAX_ZUR_NORMALE_GRAD": 75.0,
+  "UNTEN_GRAD": 55.0,
+  "PROFIL_GRAD": 20.0,
+  "SOLL_MPP": 0.013919999999999998,
+  "UEBERLAPP": 0.6,
+  "MAX_SCHRITT_GRAD": 15.0
+ }
+}

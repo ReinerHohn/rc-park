@@ -1,0 +1,63 @@
+{
+ "zweck": "Fotoauftrag Nord-Vorbau Untersicht 11.12.2026 (Eingabe tools/foto_auftrag_ziele.py)",
+ "quellen": {
+  "turm_ecken": "elemente.json#4 (turm_vektor): SO (-7.46, 9.39), NO (3.50, 9.70), NW (3.15, 21.39), SW (-7.96, 20.94); Wand bis z 37.62",
+  "flecken": "Lauf kurz_20261210_230349 finder/liste/abweichungen.json (123 Befunde)",
+  "ortsproben": "/media/oem/rcdaten/tmp/s04_1210/finder/neu2/abweichungen.json koerper_vorn.ortsproben (Ort 2, 4, 8, 11)",
+  "seiten_luecken": "Lauf kurz_20261210_230349 repo/modelle/schwabentor-1122/audit/seiten_luecken.json (f02 abdeckung 0.404, zone_ohne_daten z 17.72-23.87, 53.3 m2)",
+  "durchfahrt": "elemente.json#112/#113: lichte Breite 4.40/4.37 m, Kaempfer 3.8/4.0 m, Scheitel 6.65/6.28 m; Innen-Flecken #6/#36/#46/#92 an y 12.9, #34/#38/#65/#88 an y 17.3-17.6",
+  "umgang": "elemente.json#114 umgang z 36.0-37.62, Traufecken z 37.9-38.0 (#131)"
+ },
+ "start": "Nordseite",
+ "ziele": [
+  {
+   "name": "Nord-Vorbau Untersicht Galerie-Decke",
+   "seite": "Nord",
+   "art": "unten",
+   "prioritaet": "A",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       3.4,
+       11.4
+      ],
+      [
+       5.1,
+       11.4
+      ],
+      [
+       5.1,
+       19.8
+      ],
+      [
+       3.4,
+       19.8
+      ]
+     ],
+     "z": [
+      15.8,
+      16.6
+     ]
+    }
+   ],
+   "normale": [
+    1.0,
+    0.03
+   ],
+   "winkel_grad": [
+    -35,
+    0,
+    35
+   ],
+   "bilder": 5,
+   "prio_grund": "Finder-Fleck B#1 (versetzt Nord z 15,5, S 3,09, Lauf vorbau_raehm_1211 finder_B): Kante z 15,95 unter dem Vordach; Raehm-Unterkante vorn trianguliert 16,49 (41 Kameras)",
+   "befund_extern": [
+    "kanten_tiefenprobe_nah 11.12. (probe2/log.txt): Kante bei 15,94 in 5 von 16 Abschnitten gemessen, Tiefe streut -1,54 .. +1,04 m bei 27-29 Nahkameras (Parallaxe 18-79 Grad) = keine gemeinsame Tiefe -> Bauteil oder Schatten-/Malkante nicht trennbar",
+    "vorbau_raehm_kanten 11.12.: Kante 15,95 tiefe_mehrdeutig, nicht waagrecht gesehen; nahe Kanten an der Wand 16,13/16,36 ebenfalls nicht waagrecht gesehen"
+   ],
+   "warum": "Unter das Vordach der Nord-Galerie schraeg von unten: was liegt zwischen Wand und Raehm (Decke, Unterzug, Wandrahm) - oder ist die Kante bei 15,95 nur Schatten/Oberkante Wandbild. Bei bedecktem Himmel fotografieren (kein Schlagschatten).",
+   "verkehr": "Nordseite Richtung Oberlinden: Strassenbahn - nur vom Gehweg"
+  }
+ ]
+}

@@ -48,3 +48,20 @@ Frontal (113017, 113025) liegt die neue Raehmlinie auf dem dunklen Balken unter 
   9 cm Unterschied, nicht korrigiert (anderes Bauteil, eigene Runde).
 - Die Gratlinie/Form des Vordachs (zweiter Teil von Rang 3) ist NICHT bearbeitet.
 - Was zwischen Wand und Raehm unter dem Vordach liegt (Decke/Balken an der Wand, Kante 15,95 an der Wand), ist nicht gebaut; die Fotos zeigen dort Schatten.
+
+## Runde 2 (11.12., Auftrag: Kante z 15,95 klaeren) - Ergebnis: NICHT TRENNBAR -> Fotoauftrag, nichts gebaut
+- Nahkamera-Probe `tools/kanten_tiefenprobe_nah.py` (aus main) auf Stand A. Kasten x 4,7-5,4 / y 11-20 / z 15,80-16,10 = alte Raehm-Unterkante 15,94 als Hypothese.
+  Normale (0,9996; 0,0297; 0), Tiefenfenster +-1,9 m (reicht bis an die Wand, +1,36 m), 30 Nahkameras (von 452 SfM gut), GPU.
+  Logs: `/media/oem/rcdaten/tmp/vorbau_raehm_1211/probe1/log.txt` und `probe2/log.txt`.
+  - Querfenster +-0,7 (probe1): an der Front gibt es bei 15,94 KEINE Fotokante; die naechste Spitze liegt 0,28-0,36 m hoeher (7/16 Abschnitte, LOO <= 0,04).
+  - Querfenster +-0,15 (probe2, Kante muss bei ~15,95 bleiben): 5/16 Abschnitte gemessen, Tiefe -1,54 / -1,28 / -0,26 / 0,00 / +1,04 m (27-29 Kameras, Parallaxe 18-79 Grad).
+    Keine gemeinsame Tiefe. Eine gebaute Kante (Decke/Unterzug/Wandrahm) oder eine Malkante an der Wand (+1,36) wuerde bei dieser Parallaxe an EINEM Ort triangulieren.
+  - Bilder `probe2/A_commons_orig2__050.jpg`, `__106.jpg`: rot (alte Unterkante) liegt im dunklen Bereich unter dem Vordach, darueber der helle Raehm, darunter die helle Wand.
+- Deutung (ANNAHME, nicht belegt): die Hell/Dunkel-Grenze an der Wand unter dem Vordach ist Schatten (Lage haengt vom Licht des Fotos ab -> keine feste Tiefe).
+  Nach OBERSTER REGEL ("Fotos uneinig -> Teil nicht bauen") wird keine Decke gebaut.
+- Damit bleibt der Raehm aus Runde 1 im Finder schlechter (55,066 > 54,463) - NICHT einbauen.
+- Fotoauftrag `modelle/schwabentor-1122/fotoauftrag_vorbau_unten_1211.json`, Ziele `fotoauftrag_ziele_vorbau_unten_1211.json`,
+  Karte `/media/oem/rcdaten/tmp/vorbau_raehm_1211/fotoauftrag_vorbau_unten.png`.
+  - Prioritaet A NUR wegen des Messbefunds. Bestand: 283 zugelassene Kameras mit freier Sicht, Faecher 148 Grad - an der Sicht fehlt es nicht.
+  - 3 Standpunkte Nordseite (GPS 47.993058/7.854028, 47.993064/7.854055, 47.993069/7.854082), Blick 164 Grad (Sueden), 10 m, Handy 53 Grad nach oben, je 5 Fotos, ~4 min.
+  - BEI BEDECKTEM HIMMEL fotografieren (kein Schlagschatten): nur so trennt das Foto Schatten von Bauteil. Strassenbahn: nur vom Gehweg.
