@@ -5084,6 +5084,18 @@
    "wert": 2.1,
    "beleg": "Rechenaufwand/Speicher (11.12.2026 WER176): Rand des Einzelfoto-Ausschnitts um die Oeffnung = Steinring-Abrollung STEIN_DMAX 1,4 + Ausrichtungsring 0,3 + Versatzsuche max_m 0,25 + 0,15 Reserve; Schwabentor kurz_20261211_022704: 0 x volles Bild noetig",
    "wirkung": "keine auf das Ergebnis: verlaesst eine Abtastkarte den Ausschnitt, wird das volle Bild gelesen (bitgleich, tools/test_bogen_gewaende_speicher.py Teil 3); nur Laufzeit/RAM"
+  },
+  "tools/durchfahrt_innen_fotos.py:FOTO_MB": {
+   "klasse": "A",
+   "wert": 1500.0,
+   "beleg": "Rechenaufwand/Speicher (11.12.2026 WER180): Graubild BILD_B 1600 float32 ~7,7 MB; Schwabentor kurz_20261211_065609 85 foto_grau-Aufrufe fuer ~60 verschiedene Fotos (2 Durchfahrten, Decke + je Innenwand) -> ~460 MB; Grenze mit Reserve fuer Objekte mit mehr Durchfahrten. Umgebung RCPARK_DURCHFAHRT_FOTO_MB",
+   "wirkung": "keine auf das Ergebnis: ein verdraengtes Foto wird neu dekodiert (gleiches Bild, tools/test_durchfahrt_innen_gpu.py Teil 4); nur Laufzeit/RAM"
+  },
+  "tools/durchfahrt_innen_fotos.py:VORLADEN_FAEDEN": {
+   "klasse": "A",
+   "wert": 4,
+   "beleg": "Rechenaufwand (11.12.2026 WER180): 84 Fotos imread+undistort seriell 14 s (cProfile kurz_20261211_065609); 4 Faeden = Mass wie bestenliste_tor (6 Faeden 2,0x) bei Kette nebenher; Umgebung RCPARK_DURCHFAHRT_FAEDEN (1 = seriell)",
+   "wirkung": "keine auf das Ergebnis: dieselbe Funktion foto_grau je Foto, Bilder == seriell (tools/test_durchfahrt_innen_gpu.py Teil 4); nur Laufzeit"
   }
  },
  "weitere": [
