@@ -10,24 +10,19 @@ case "$NAME" in *schnelltest*) exit 0;; esac
 sleep 20
 CG=$(systemctl --user show -p ControlGroup --value "$U" 2>/dev/null); D="/sys/fs/cgroup$CG"
 [ -n "$CG" ] && [ -f "$D/cpu.stat" ] || exit 0
-alt=$(awk '/usage_usec/ {print $2}' "$D/cpu.stat"); schlecht=0; gemeldet=0; stufe_alt=""
 HIER="$(cd "$(dirname "$0")" && pwd)"
+# 11.12.2026 (Befund WER179): Messfenster, Zaehler und Zuordnung in gpu_wache_stufe.py --minute. Vorher nannte die Wache das Skript, das ZUM MELDEZEITPUNKT
+# lief (Momentaufnahme der Blatt-Prozesse), und die Stufe aus dem Job-Log (bei Kurzketten immer '-'): 4x 'bogen_gewaende.py', gerechnet hatte
+# durchfahrt_innen_fotos.py. Jetzt: Proben alle 5 s, CPU-Sekunden je Werkzeug im Fenster, Stufe aus dem Stufenlog (fd 1/2 der Job-Prozesse),
+# Zaehler nur bei zwei Fenstern mit DEMSELBEN Werkzeug vorn (Nachfolger KET40), Meldung mit 'zuordnung=cpu-zeit'. Test: tools/test_gpu_wache_stufe.py
+ZU="${XDG_RUNTIME_DIR:-/tmp}/rcpark_gpu_wache_$NAME.json"; echo '{}' > "$ZU"
 while systemctl --user is-active --quiet "$U"; do
-  sleep 60
   [ -f "$D/cpu.stat" ] || break
-  neu=$(awk '/usage_usec/ {print $2}' "$D/cpu.stat"); kerne=$(( (neu - alt) / 60000000 )); alt=$neu
-  gpu=0
-  for p in $(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null); do grep -qx "$p" "$D/cgroup.procs" 2>/dev/null && gpu=1; done
-  # Stufenwechsel setzt den Zaehler zurueck: Meldung nur, wenn BEIDE Messungen in DERSELBEN Stufe liegen (Lehre KET40 01.12.: 24-s-Stufe bekam die Last der Minuten davor)
-  stufe=$(python3 -I "$HIER/gpu_wache_stufe.py" "$LOG" 2>/dev/null | cut -d" " -f1); [ -n "$stufe" ] || stufe="-"
-  [ "$stufe" = "$stufe_alt" ] || schlecht=0; stufe_alt="$stufe"
-  if [ "$kerne" -gt 4 ] && [ "$gpu" = 0 ]; then schlecht=$((schlecht + 1)); else schlecht=0; fi
-  if [ "$schlecht" -ge 2 ] && [ "$gemeldet" = 0 ]; then
-    # 03.12.2026: Werkzeug = erstes .py/.sh-Skript eines Job-Prozesses (Schluessel, wenn keine Kettenstufe bekannt)
-    # 09.12.2026 (KET148): Werkzeug = Skript der BLATT-Prozesse (das, was rechnet), nicht das haeufigste Skript - sonst hiess jede Kurzketten-Meldung 'kurzkette.py'
-    wz=$(python3 -I "$HIER/gpu_wache_stufe.py" --werkzeug "$D/cgroup.procs" 2>/dev/null)
-    M="$(date +%FT%T) WARNUNG GPU-WACHE: $U stufe=$stufe werkzeug=${wz:--} rechnet auf ${kerne} CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen (Nutzerregel), Job pruefen"
-    echo "$M" >> "$LOG"; echo "$M" >> "$WL"; gemeldet=1
+  M=$(nice -n 15 python3 -I "$HIER/gpu_wache_stufe.py" --minute "$ZU" "$D" "$LOG" "$U" 2>/dev/null); rc=$?
+  [ "$rc" = 3 ] && break
+  [ "$rc" = 0 ] || { sleep 60; continue; }          # Werkzeug kaputt: nicht im Kreis drehen
+  if [ -n "$M" ]; then
+    echo "$M" >> "$LOG"; echo "$M" >> "$WL"
     # 03.12.2026 (Nutzer: "Ja, bau den Waechter ein"): zweite Meldung desselben Schluessels -> GPU-Befund PRIORITAET 1 in tools/befunde_status.json
     python3 -I "$HIER/gpu_wache_befund.py" "$WL" >> "$LOG" 2>&1
   fi
