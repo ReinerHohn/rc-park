@@ -4,11 +4,11 @@ Anlass: [nord_torbogen_1211](nord_torbogen_1211.md) (Zweig worktree-agent-a95e08
 davon zwei Messartefakte: +2,72 rest_rueckschritt Ostwand innen Durchfahrt (Restkarte, n_fotos 1) und +1,34 fehlt_kante Nord z 25,6 (wolke_m -0,14 -> -0,15 an FLACH_M).
 Zweig: worktree-agent-a05e80361746d9855. Daten/Logs: `/media/oem/rcdaten/tmp/finder_luecken_1211/` (lauf.sh, job.log, neu_stand.log, neu_bogen.log, alt_stand_nullprobe.log, finder/*).
 
-## Ursache (Klassen, MM80/MM81 in `tools/methodenmaengel.json`)
-- WER177 / MM80 `befund_ohne_unabhaengige_fotos`: Fleck-Schwere der Restkarte = Wurzel(Delta / Fotos). Die Saatzelle (Kastensumme > Band) hatte 1 Foto
+## Ursache (Klassen, MM81/MM82 in `tools/methodenmaengel.json`)
+- WER177 / MM81 `befund_ohne_unabhaengige_fotos`: Fleck-Schwere der Restkarte = Wurzel(Delta / Fotos). Die Saatzelle (Kastensumme > Band) hatte 1 Foto
   (Delta 0,13 m2), ihr Fleck-Delta 7,4 m2 kam aus den Nachbarzellen (3/7/8 Fotos, neu sichtbare Innenwand) -> 7,4 / 1. Laeufe 10./11.12.: Flecken mit 1-2 Fotos
   S 1,56-2,72, mit >= 6 Fotos hoechstens 0,73. Serienbilder vom selben Standpunkt zaehlten als unabhaengig.
-- WER178 / MM81 `harte_schwelle_auf_rauschgroesse`: FLACH_M 0,15 schaltete Daempfung x 0,5 (und die Malerei-Probe Schwere 0 / voll) hart.
+- WER178 / MM82 `harte_schwelle_auf_rauschgroesse`: FLACH_M 0,15 schaltete Daempfung x 0,5 (und die Malerei-Probe Schwere 0 / voll) hart.
   |Aenderung wolke_m| derselben Stelle zwischen gepaarten Laeufen (lokal unveraendert): 90 Paare, Median 0,01, p90 0,02, max 0,03 -> 1 cm Rauschen = Faktor 2.
 
 ## Fix (generisch, `tools/restkarte_vergleich.py`, `tools/abweichungsfinder.py`)

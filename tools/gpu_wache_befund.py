@@ -29,11 +29,18 @@ def schluessel(einheit, stufe, werkzeug):
     return None
 
 
+def momentaufnahme(zeile):
+    """11.12.2026 (WER179): Warnung ohne Stufe und ohne 'zuordnung=cpu-zeit' = Altformat, Werkzeug war das Skript ZUM MELDEZEITPUNKT (4x bogen_gewaende.py,
+    gerechnet hatte durchfahrt_innen_fotos.py). Solche Zeilen lenken keinen Befund mehr auf ein Werkzeug."""
+    m = MUSTER.search(zeile)
+    return bool(m) and m.group(2) == "-" and "zuordnung=cpu-zeit" not in zeile
+
+
 def zaehlen(zeilen):
     z = defaultdict(list)
     for l in zeilen:
         m = MUSTER.search(l)
-        if not m: continue
+        if not m or momentaufnahme(l): continue
         k = schluessel(*m.groups())
         if k: z[k].append(l.strip())
     return z

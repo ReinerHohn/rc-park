@@ -9,7 +9,7 @@ def pruef(ok, t):
 tmp = __import__("pfade").temp_ordner("test_warnung_waechter_"); jetzt = time.time()
 def ts(h): return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(jetzt - h * 3600))
 log = os.path.join(tmp, "w.log")
-open(log, "w").write("".join(f"{ts(h)} WARNUNG GPU-WACHE: j stufe=- werkzeug=x.py rechnet auf 21 CPU-Kernen ohne GPU - umstellen\n" for h in (1, 2, 3)))
+open(log, "w").write("".join(f"{ts(h)} WARNUNG GPU-WACHE: j stufe=- werkzeug=x.py rechnet auf 21 CPU-Kernen ohne GPU (zuordnung=cpu-zeit: x.py 20.0 Kerne) - umstellen\n" for h in (1, 2, 3)))
 bf = os.path.join(tmp, "b.json")
 def lauf(befunde, stdin="{}", **env):
     json.dump({"befunde": befunde}, open(bf, "w"))

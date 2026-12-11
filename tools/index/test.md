@@ -1,4 +1,4 @@
-# Werkzeuge: test (607)
+# Werkzeuge: test (610)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -66,6 +66,7 @@
 - `tools/test_bildwert.py` [-] test_bildwert.py - Beweise S7 (Minimalform 2026-11-06): T1 synthetische Luecke (Kaufhaus), T4 Martinstor Bedarf (Sued groesster, ohne Handwert). T2/T3 entfallen (Budget). Ausgabe n
 - `tools/test_boden_dgm1.py` [-] test_boden_dgm1.py - fester synthetischer Test fuer tools/boden_dgm1.py (Z-NULL-TOR) und den BELEGTEN Hoehenbezug in tools/hand_vergleich.py (25.11.2026). Befund 1122zd: hand_vergl
 - `tools/test_bogen_gewaende_parallel.py` [seg] test_bogen_gewaende_parallel.py - Planschritt P-J 11.12.2026 (Abweichungsliste Rang 1): Sued-Torbogen f01 in der Kette fast RUND (Kaempfer 4,00, Scheitel 6,28), im Foto ein Spitzbo
+- `tools/test_bogen_gewaende_speicher.py` [seg] test_bogen_gewaende_speicher.py - Einzelfoto-Speicher von tools/bogen_gewaende.py (11.12.2026, Befund WER176), synthetisch, nur CPU, wenige Sekunden.
 - `tools/test_bogen_kontur.py` [seg] test_bogen_kontur.py - synthetischer Beweis fuer tools/bogen_kontur.py (Exit 0 = ALLE BESTANDEN). Testfassade: Rotwand, Bogenoeffnung mit BEKANNTER Kontur (Goldlinie 3 cm, innen du
 - `tools/test_bogenform.py` [gen] test_bogenform.py — Regression + Methodik-Schutz: die GEBAUTE Bogenform muss der FOTO-gemessenen Form entsprechen. Soll den Fehler "Bögen zu flach" dauerhaft verhindern.
 - `tools/test_brennweite_waehlen.py` [-] Test brennweite_waehlen: Martinstor-061-Fall (Canon A650, 3601x2757 aus 4000x3000, EXIF 9,855 mm, 541,17 Pixel/mm), Seitenverhaeltnis-Regel, GPS-Abstand. Aufruf: python3 tools/test
@@ -180,6 +181,7 @@
 - `tools/test_frische_ohne_code_mtime.py` [-] test_frische_ohne_code_mtime.py - KLASSE 'Frische per mtime der Code-Datei' (10.12.2026, Planschritt M1, Befund 'gleicher Code, anderes STL je Startort').
 - `tools/test_fusion_vorab.py` [-] Test tools/fusion_vorab.py (24.11.2026, Laufzeit 1122z: dichte Wolke je Lauf ZWEIMAL fusioniert, 470 s + 445 s). Ersatzwerkzeuge zaehlen die Fusionsaufrufe (keine echte Fusion, kei
 - `tools/test_galerie_dichte_kanten.py` [-] test_galerie_dichte_kanten.py [--alt] - synthetischer Test (25.11.2026, Nutzerbefund nach Kamerawahl je Zone: "Neu ist schlechter" - dicke Klotz-Pfosten unter der Galerie und eine 
+- `tools/test_galerie_eine_strebe.py` [gen] test_galerie_eine_strebe.py - fester Test (11.12.2026, Abweichungsliste V3 Rang 4 "Nord-Galerie-Konsolen", Planschritt P-J). Befund (Rueckprojektion kurz_20261210_230349 auf Foto I
 - `tools/test_galerie_knaggen_pfosten.py` [-] test_galerie_knaggen_pfosten.py - fester Test (26.11.2026) fuer ebenen_masse.knaggen_pfosten (Galerie-Pfosten aus Kanten + Knaggen). Verwandt/Vorlaeufer: tools/test_vorbau_pfosten.
 - `tools/test_galerie_konsolenreihe.py` [-] test_galerie_konsolenreihe.py - fester Test (01.12.2026) fuer ebenen_masse: Kastenkante vs. Konsolenreihe, geteilte Konsolenstuecke, flache Schein-Knagge. Anlass Bestand-Tor Lauf 1
 - `tools/test_galerie_punkte.py` [gen] test_galerie_punkte.py - synthetisch, CPU, Sekunden (29.11.2026, V3-Rezept Holzgalerie Nord Schwabentor in der Kette). Befund Stand 032940 (audit/neben_detail_vorbau_f00.jpg): Kett
@@ -304,6 +306,7 @@
 - `tools/test_kurzkette.py` [-] Test tools/kurzkette.py (Sperre) + Einbau in tools/job_start.sh (30.11.2026, Irrfahrt-Bericht 2 B; < 10 s, startet keinen Dienst, rechnet nichts). A ROT-Probe: kein Kurzketten-Erge
 - `tools/test_kurzkette_ableiten.py` [-] test_kurzkette_ableiten.py - Kurzkette leitet ihre Stufenliste SELBST ab (07.12.2026, Befund TOR124 / Kurzkette kurz_20261207_152114 auf int-integration-1207e: rc 0 GRUEN, obwohl b
 - `tools/test_kurzkette_finder_rot.py` [-] test_kurzkette_finder_rot.py - Kurzkette: NICHT GELAUFENE Finder-Stufe ist ROT (09.12.2026, Methoden-Review Rangliste 1). WARUM: Laeufe 011134/021114/024352/032416 meldeten 'FINDER
+- `tools/test_kurzkette_tiefenprobe.py` [-] test_kurzkette_tiefenprobe.py - Stufe tiefenprobe_flecken in tools/kurzkette.py (11.12.2026, MM79 automatisch, Klassen-Absicherung). Ohne GPU, < 5 s. A QUELLTEXT PRUEFSTUFEN nennt 
 - `tools/test_kurzkette_vorziehen.py` [-] test_kurzkette_vorziehen.py - KURZKETTE lief seriell (07.12.2026, kurz_20261207_181903: 44,4 min, Last 4/28 Threads, GPU 0 %, kein 'PLANER'/'VORZIEHEN' im Kettenlog: gesamtkette lu
 - `tools/test_kurzkette_waechter.py` [-] test_kurzkette_waechter.py - Kurzkette: STARTWAECHTER, Messpruefer-Aufruf, Pruefung 'erwartete Ausgaben vorhanden' (08.12.2026). WARUM: Kurzkette 1208f lief mit kurzkette.py aus de
 - `tools/test_kurzkette_zustandsdatei.py` [-] Test 08.12.2026: tools/befunde_status.json (Zustandsdatei, vom Hook geschrieben) macht den Codestand nicht 'unsauber'; echter Code schon.

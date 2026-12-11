@@ -5091,6 +5091,12 @@
    "wert": 3,
    "beleg": "11.12.2026 WER177: = MIN_FOTOS des Finders (A Nutzerregel: Befund/Formfamilie aus >= 3 Fotos), hier als unabhaengige Standpunkte (ORT_STANDPUNKT_M). Daten: Rueckschritt-Flecken der Laeufe 10./11.12. (8 Finderlisten): 1-2 Fotos Schwere 1,56-2,72 (Wurzel(Delta/Fotos) teilt durch fast nichts), >= 6 Fotos hoechstens 0,73; die 1-Foto-Zelle Ostwand innen (+2,72) trug ihren Fleck nur ueber Nachbar-Deltas",
    "wirkung": "nur Befundliste/Urteil (rest_rueckschritt -> rest_unbelegt, Schwere 0), keine Gestalt"
+  },
+  "tools/bogen_gewaende.py:AUSSCHNITT_RAND": {
+   "klasse": "A",
+   "wert": 2.1,
+   "beleg": "Rechenaufwand/Speicher (11.12.2026 WER176): Rand des Einzelfoto-Ausschnitts um die Oeffnung = Steinring-Abrollung STEIN_DMAX 1,4 + Ausrichtungsring 0,3 + Versatzsuche max_m 0,25 + 0,15 Reserve; Schwabentor kurz_20261211_022704: 0 x volles Bild noetig",
+   "wirkung": "keine auf das Ergebnis: verlaesst eine Abtastkarte den Ausschnitt, wird das volle Bild gelesen (bitgleich, tools/test_bogen_gewaende_speicher.py Teil 3); nur Laufzeit/RAM"
   }
  },
  "weitere": [
