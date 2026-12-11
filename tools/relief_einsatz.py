@@ -228,7 +228,7 @@ def flaeche_raster(Z, sehne=0.01, ra=None):
     return G
 
 
-def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, ra=None):
+def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, ra=None, mitte=None, ri=None):
     """ZIFFERBLATT AUS VEKTORKONTUREN (25.11.2026, Nutzer: Uhr der Kette "verrauscht, ein bisschen verpixelt"). Liest die Konturen aus tools/uhren_wandbild.py
     (kontur_xy/kontur_n: Polygone in m um die Scheibenmitte, Loecher gerade/ungerade) und baut dieselbe Hoehenordnung wie koerper() auf dem Hoehenfeld -
     Ring bis w_ring, Innenfeld bis w_feld, Zeichen + hoch, Randwulst an den gemessenen Kreisen (Breite d_min) - aber als senkrecht extrudierte glatte Flaechen
@@ -242,7 +242,8 @@ def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, 
     if G is None and ("kontur_xy" not in Z.files or os.environ.get("OHNE_KONTUR") == "1"): return None
     from manifold3d import Manifold, CrossSection as CS
     a, t, n = Z["a"], Z["t"], Z["n"]; px = float(Z["px"]); S = 0.5 * Z["rel"].shape[0] * px; uc, zc = float(Z["u0"]) + S, float(Z["z0"]) + S
-    ra, ri = (0.5 * float(Z["d_aussen"]) if ra is None else float(ra)), 0.5 * float(Z["d_innen"]); dm = float(Z["d_min"]); ho = float(Z["hoch"])
+    ra, ri = (0.5 * float(Z["d_aussen"]) if ra is None else float(ra)), (0.5 * float(Z["d_innen"]) if ri is None else float(ri)); dm = float(Z["d_min"]); ho = float(Z["hoch"])
+    if mitte is not None: uc, zc = float(mitte[0]), float(mitte[1])        # 11.12.2026: Mitte aus triangulierten Fotopunkten (bauteile.uhr_vektor_aus_punkten), nicht der npz-Rahmen
     hR = float(Z["w_ring"]) + flaeche + sockel; hF = float(Z["w_feld"]) + flaeche + sockel; e = 0.01
     kr = lambda r: CS.circle(r, max(64, int(np.ceil(np.pi / np.arccos(max(1 - sehne / r, -1.0))))))
     basis = kr(ra).extrude(hR + tiefe).translate((0, 0, -tiefe)) - kr(ri).extrude(hR - hF + 1.0).translate((0, 0, hF))

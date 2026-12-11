@@ -539,6 +539,7 @@
 - `tools/test_uhr_gestalt_quelle.py` [-] test_uhr_gestalt_quelle.py - UHR-VEKTOR (07.12.2026): das Vektor-Zifferblatt traegt die Foto-Messung seiner Masse als gestalt_quelle (synthetisch, CPU, < 15 s). WARUM: BAUWEISE-Bil
 - `tools/test_uhr_mitte_fotos.py` [seg] test_uhr_mitte_fotos.py - Uhr-Mitte aus den Fotos statt aus dem Wandbild (09.12.2026, Planschritt G3: Sued-Uhr 18 cm unter der Fotomitte, Nord-Uhr schwankte zwischen Laeufen 31,83.
 - `tools/test_uhr_variante.py` [seg] test_uhr_variante.py - fester synthetischer Test (29.11.2026, Nutzerentscheid 17:10 "Baukasten erlaubt mit Rueckprojektion"; Befund Stand 1129 032940 neben_detail_uhr_f00.jpg: Rast
+- `tools/test_uhr_punkte.py` [seg] test_uhr_punkte.py - Uhr aus Fotopunkten (11.12.2026): Synthetik Kreisfit, Freigabe >= 3 Fotos, Baustein ra/Mitte/Drehsinn/gestalt_quelle, Stand Schwabentor f00/f01.
 - `tools/test_umgang_eckbeleg.py` [gen] Test tools/umgang_eckbeleg.py + Register in Bausteinen (10.12.2026, TOR132 Fortsetzung). Ohne GPU, ohne Kette. (A) ecke_auswerten auf ECHTEN Stimmen (tools/testdaten/tor132_eckbele
 - `tools/test_umgang_eckpfosten.py` [gen] test_umgang_eckpfosten.py - fester Test (10.12.2026, Planschritt P-A, Befund Agent a2774fbf: Umgang-Eckpfosten 0,38 m, innen hohl), synthetisch, venv-seg.
 - `tools/test_umgang_eckquader.py` [seg] test_umgang_eckquader.py - fester synthetischer Test (21.11.2026) fuer (1) tools/umgang_aus_fotos.py: Zone unter der Traufe aus Zeilenkanten (dunkler Ruecksprung ueber heller Wand)

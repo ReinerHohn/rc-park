@@ -185,6 +185,7 @@
 - `tools/truss_kit.py` [gen] truss_kit.py — ZWEI-LAGEN-Gerüst: tragende 4mm-BALKEN (grob, voll) + dichte 2mm-STREBEN (Band).
 - `tools/tunnel_floor_portal.py` [-] tunnel_floor_portal.py — GLEISBETT (ganze Trasse) + PORTAL-GALERIE (Eingang) als Laser-Teile.
 - `tools/uhr_variante.py` [-] uhr_variante.py - RUECKPROJEKTIONS-TOR fuer Turmuhren: Raster (Zeichenmaske der Fotos) gegen Vektor-Baukasten (29.11.2026).
+- `tools/uhr_punkte.py` [rcpark] uhr_punkte.py - UHR AUS FOTOPUNKTEN (V3-Rezept Hybrid, 11.12.2026): Radial-Kacheln je Foto, Augenpicks der Kreiskanten, gemeinsamer Kreisfit (Mitte/Normale/Radien, Jackknife), Entzerrung + Zifferblatt-Masse, Zeigerebene trianguliert -> modelle/<obj>/uhren_punkte.json -> bauteile.uhr_vektor_aus_punkten.
 - `tools/validate_bauwerk.py` [gen] validate_bauwerk.py — validiert ein BAUWERK-Modell gegen die Realität.
 - `tools/validate_modell.py` [gen] validate_modell.py — VALIDIERUNG: wie nah ist das erzeugte Modell an der Realität, und ist es ohne viel Nacharbeit lasercut-/druckbar?
 - `tools/variante_bauen.sh` [sh] variante_bauen.sh - Generator-Variante bauen UND PRUEFEN, DASS SIE SICH UNTERSCHEIDET. Falle (2026-11-01): sed-Muster griff nicht ("TWs = 2.6" statt "TWs, T0, T1 = 2.6,") -> drei "

@@ -2087,6 +2087,40 @@ def uhr_zeiger_kapseln(V, punkt, d_min=None):
     return K
 
 
+def uhr_vektor_aus_punkten(U, o, t):
+    """UHR-BAUKASTEN AUS FOTOPUNKTEN (11.12.2026, Nutzer: "Uhren nach V3, die Uhr in V3 war sehr gut"; V3-Rezept Hybrid: Agent waehlt Punkte in guten Fotos).
+    U = ein Eintrag aus modelle/<obj>/uhren_punkte.json (tools/uhr_punkte.py): Kreise (aussen, gold_innen, feld, feld_innen) gemeinsam aus >= 3 Fotos/Standpunkten
+    trianguliert (Mitte, Normale, Radien; Jackknife), Zifferblatt-Masse im entzerrten Bild je Foto (Median, >= 3 Fotos), Zeigerwinkel aus EINEM Foto (Uhrzeit).
+    Abbildung auf die Masse von zifferblatt_vektor_flaeche (derselbe generische Baukasten: Ring, 12 Ziffern IIII, Sonne/Mond-Zeiger, Minutenzeiger).
+    o, t: Fassadenursprung/-richtung (Grundriss) -> u der Mitte; z = Hoehe der Mitte. Rueckgabe dict(V, u, z, ra, quelle, fehlt) oder None, wenn
+    uhr_punkte.pruefen die Uhr nicht freigibt (dann baut der Aufrufer wie bisher). Optionale Masse (Gegengewicht, Pfeil) nur, wenn selbst >= 3 Fotos."""
+    import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import uhr_punkte as UP
+    ok, grund = UP.pruefen(U)
+    if not ok: return None
+    K = U["kreis"]; Ms = U["masse"]; R = K["R"]; c = np.asarray(K["c"], float); n = np.asarray(K["n"], float); ex, _ = UP.achsen(n)
+    t3 = np.array([float(t[0]), float(t[1]), 0.0]); sg = 1 if ex @ t3 >= 0 else -1              # Ansichtsrahmen x = richtung * u (x = Betrachter rechts)
+    m = lambda k: float(Ms[k]["wert"]); gut = lambda k: bool((Ms.get(k) or {}).get("ok"))
+    w = lambda k: float(Ms[k]["wert"]) if k in Ms else None
+    fehlt = [k for k in ("zeiger_schwanz_r", "pfeil_laenge", "zeiger_vor_scheibe") if not gut(k)]
+    Zg = dict(stunde_w=w("winkel_stunde"), minute_w=w("winkel_minute"), sonne_abstand=m("zeiger_stunde_r"), sonne_r=m("sonne_r"),
+              sonne_r_strahl=m("sonne_strahl_r") if gut("sonne_strahl_r") else None, sonne_strahlen=0,   # Strahlenzahl nicht gezaehlt -> Scheibe ohne Strahlen
+              schaft_b=m("zeiger_breite") if gut("zeiger_breite") else 0.0, nabe_r=m("stern_r") if gut("stern_r") else 0.0,
+              minute_r=m("zeiger_minute_r"), gegen_r=m("zeiger_schwanz_r") if gut("zeiger_schwanz_r") else 0.0, pfeil_l=0.0, pfeil_b=0.0)
+    if Zg["stunde_w"] is None or Zg["minute_w"] is None: return None
+    if gut("mond_r") and gut("zeiger_mond_r") and w("winkel_mond") is not None:
+        wm = np.radians(w("winkel_mond")); Zg["mond"] = dict(x=float(np.sin(wm) * m("zeiger_mond_r")), y=float(np.cos(wm) * m("zeiger_mond_r")), r=m("mond_r"), hoehlung="innen")
+    V = dict(richtung=sg, ra=abs(float(R["aussen"])), ri=abs(float(R["feld_innen"])),   # Fit-Radius vorzeichenfrei (Kreis r = Kreis -r)
+             band=dict(rand_aussen=float(R["aussen"]) - float(abs(R["gold_innen"])), rand_innen=float(abs(R["feld"])) - float(abs(R["feld_innen"]))),
+             ziffer=dict(r0=m("ziffer_r0"), r1=m("ziffer_r1"), b=m("strich"), s=m("luecke"), wv=m("x_breite")), zeiger=Zg)
+    u = float((c[:2] - np.asarray(o, float)) @ (t3[:2] / np.linalg.norm(t3[:2])))
+    q = (f"tools/uhr_punkte.py: Kreise aus {K.get('n_fotos')} Fotos/{K.get('standpunkte')} Standpunkten (Rest {max(K['rest_px'].values()):.1f} px, "
+         f"Jackknife Mitte {K['jack']['c_ebene_m']} m), Masse je >= 3 Fotos im entzerrten Bild, Zeigerwinkel aus einem Foto")
+    fotos = sorted(set(K.get("fotos") or []) | {e["foto"] for L in (U.get("ebene_picks") or {}).values() for e in L})
+    gq = GQ.messung("uhr_punkte_tri", fotos=fotos, n_fotos=int(min(K.get("n_fotos", 0), min(len(set(Ms[k]["fotos"])) for k in UP.PFLICHT))),
+                    mitte=[round(float(x), 4) for x in c], ra=round(float(R["aussen"]), 4))
+    return dict(V=V, u=u, z=float(c[2]), ra=abs(float(R["aussen"])), quelle=q, fehlt=fehlt, gestalt_quelle=gq)
+
+
 KREISE_GEBAUT = []   # 06.12.2026 (ABW65): runde Bauteile DIESES Generatorlaufs (Feld 'kreis' der Belege) - Kreis-Guard in hoehen_aus_json auch beim ersten Bau,
                      # wenn elemente.json neben audit/ noch vom Stand ohne 'kreis' stammt (Kurzkette auf eingefrorenem Stand)
 
@@ -2132,8 +2166,17 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 ra_v_ = (U.get("vektor") or {}).get("ra")
                 ra_ = float(ra_v_) if ra_v_ is not None else 0.5 * da; ra_ab_ = abs(0.5 * da - ra_); da_feld_ = da; da = 2.0 * ra_
                 V_ = U.get("vektor") or None
+                # 11.12.2026 UHR AUS FOTOPUNKTEN (V3-Rezept Hybrid, tools/uhr_punkte.py): ist die Uhr dieser Fassade in modelle/<obj>/uhren_punkte.json freigegeben
+                # (uhr_punkte.pruefen: Kreise >= 3 Fotos, Rest <= 4 px, Jackknife <= 3 cm, Pflichtmasse >= 3 Fotos), baut der Vektor-Baukasten mit DIESEN Massen,
+                # Mitte/Radius aus der Triangulation statt aus der Goldmaske (Ei-Form ABW65, Doppelbild, zu klein). UHR_PUNKTE=0 schaltet ab (Messbau alt).
+                pp_ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(datei))), "uhren_punkte.json")
+                up_ = (uhr_vektor_aus_punkten(json.load(open(pp_)).get(fid) or {}, o, F["d"])
+                       if os.path.exists(pp_) and os.environ.get("UHR_PUNKTE") != "0" and os.environ.get("UHR_VARIANTE") != "raster" else None)
+                if up_:
+                    V_ = up_["V"]; wahl_ = "vektor"; ra_ = up_["ra"]; da = 2.0 * ra_; ra_ab_ = abs(0.5 * da_feld_ - ra_)
+                    U = dict(U, u=up_["u"], z=up_["z"], d_aussen=da, gestalt_quelle=up_["gestalt_quelle"], punkte_quelle=up_["quelle"], punkte_fehlt=up_["fehlt"])
                 Gv_ = zifferblatt_vektor_flaeche(V_) if wahl_ == "vektor" and V_ else None
-                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_)
+                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_, **({"mitte": (U["u"], U["z"]), "ri": up_["V"]["ri"]} if up_ else {}))
                 koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
                 Zz_ = np.load(zb_)
                 vk_ = Gv_ is not None
@@ -2159,7 +2202,8 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                                    element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt" + (" VEKTOR-Baukasten mit Fotomassen" if vk_ else "-Relief aus dem Wandbild"),
                                    quelle="tools/uhren_wandbild.py (Kreis im 1-cm-Wandbild) + zifferblatt_aus_fotos (Goldteile aus " + str(len(U.get("zifferblatt_fotos", []))) + " Einzelfotos, Mehrheit)"
                                           + (" + vektor_mass -> bauteile.zifferblatt_vektor_flaeche" if vk_ else ""),
-                                   mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di, gold_anteil=float(Zz_["gold_anteil"]), wand_w=b_, zeiger_foto=U.get("zeiger_foto"),
+                                   mitte_u=U["u"], mitte_z=U["z"], z0=round(float(U["z"]) - 0.5 * da, 3), z1=round(float(U["z"]) + 0.5 * da, 3),   # 11.12.: Hoehenbereich -> Finder misst die Uhr (vorher ungeprueft)
+                                   **({"punkte": U["punkte_quelle"], "punkte_fehlt": U.get("punkte_fehlt")} if U.get("punkte_quelle") else {}), d_aussen=da, d_innen=di, gold_anteil=float(Zz_["gold_anteil"]), wand_w=b_, zeiger_foto=U.get("zeiger_foto"),
                                    variante="vektor" if vk_ else "raster", f1_vektor=U.get("f1_vektor"), f1_raster=U.get("f1_raster"),
                                    hinweis=hw_ + ("Vektor: Kreise, Ziffernband, Zifferbreiten, Strichbreite, Zeigerwinkel, Sonne/Mond/Pfeil gemessen (U['vektor']); ANNAHME Glyphenform I/V/X (Baukasten), "
                                             "Sichel-Innenkreis 0,8 r; Rueckprojektions-Tor tools/uhr_variante.py; " if vk_ else

@@ -5109,6 +5109,48 @@
    "wert": 3,
    "beleg": "11.12.2026 WER177: = MIN_FOTOS des Finders (A Nutzerregel: Befund/Formfamilie aus >= 3 Fotos), hier als unabhaengige Standpunkte (ORT_STANDPUNKT_M). Daten: Rueckschritt-Flecken der Laeufe 10./11.12. (8 Finderlisten): 1-2 Fotos Schwere 1,56-2,72 (Wurzel(Delta/Fotos) teilt durch fast nichts), >= 6 Fotos hoechstens 0,73; die 1-Foto-Zelle Ostwand innen (+2,72) trug ihren Fleck nur ueber Nachbar-Deltas",
    "wirkung": "nur Befundliste/Urteil (rest_rueckschritt -> rest_unbelegt, Schwere 0), keine Gestalt"
+  },
+  "tools/uhr_punkte.py:UHR_PUNKTE_REST_PX": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "11.12.2026 Uhr aus Fotopunkten: Augenpick an der Farbkante in Radial-Kacheln ~1-3 px (Schwabentor Nord/Sued Median 0,8-2,8 px; Foto od_04 Sued 3,6-4,1 px und 8-16 px Einzelreste = unpassend, verworfen)",
+   "wirkung": "Freigabe des Kreisfits (uhr_punkte.pruefen); nicht frei -> Kette baut wie bisher"
+  },
+  "tools/uhr_punkte.py:UHR_PUNKTE_JACK_M": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "11.12.2026: 3 cm = 0,35 mm bei 1:87 (unter Druckaufloesung); Nord 2,4 cm / Sued 1,9 cm mit 5 Fotos, mit 3-4 Fotos 4,6-11,5 cm (Fotos uneinig -> mehr Fotos, nie mitteln)",
+   "wirkung": "Freigabe Kreisfit + Zeigerebene"
+  },
+  "tools/uhr_punkte.py:UHR_PUNKTE_MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Nutzerregel Formfamilie aus >= 3 Fotos (CLAUDE.md KERNMETHODE, Skill v3-rezept B1)",
+   "wirkung": "je Mass/Kreis Fotos und Standpunkte"
+  },
+  "tools/uhr_punkte.py:STANDPUNKT_M": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "wie foto_suche.standpunkte (Kamerazentren > 2 m getrennt)",
+   "wirkung": "Zaehlung unabhaengiger Standpunkte"
+  },
+  "tools/uhr_punkte.py:UHR_PUNKTE_TOR_F1": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "wie uhr_variante.VEKTOR_F1_TOL (Vektor nur F1 >= Raster - 0,01)",
+   "wirkung": "Tor-Eintrag tor_eintragen"
+  },
+  "tools/uhr_punkte.py:UHR_PUNKTE_FANG_PX": {
+   "klasse": "B",
+   "wert": 8,
+   "beleg": "11.12.2026 Feinstellung Augenpick -> Farbkante (+-5 px Augenfehler); nur Option --fangen, in der Messung NICHT benutzt (nahm falsche Kanten)",
+   "wirkung": "keine (Option)"
+  },
+  "tools/uhr_punkte.py:UHR_PUNKTE_FANG_STARK": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "11.12.2026 wie FANG_PX, nur Option --fangen",
+   "wirkung": "keine (Option)"
   }
  },
  "weitere": [
