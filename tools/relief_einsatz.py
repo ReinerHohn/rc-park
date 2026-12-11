@@ -228,7 +228,7 @@ def flaeche_raster(Z, sehne=0.01, ra=None):
     return G
 
 
-def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, ra=None, mitte=None, ri=None):
+def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, ra=None, mitte=None, ri=None, Gz=None, zeiger_vor=0.0, nabe_r=0.0):
     """ZIFFERBLATT AUS VEKTORKONTUREN (25.11.2026, Nutzer: Uhr der Kette "verrauscht, ein bisschen verpixelt"). Liest die Konturen aus tools/uhren_wandbild.py
     (kontur_xy/kontur_n: Polygone in m um die Scheibenmitte, Loecher gerade/ungerade) und baut dieselbe Hoehenordnung wie koerper() auf dem Hoehenfeld -
     Ring bis w_ring, Innenfeld bis w_feld, Zeichen + hoch, Randwulst an den gemessenen Kreisen (Breite d_min) - aber als senkrecht extrudierte glatte Flaechen
@@ -251,6 +251,9 @@ def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, 
     G = flaeche_raster(Z, sehne, ra=ra) if G is None else G + (kr(ra) - kr(ra - dm))
     Gr = (G ^ kr(ra)) - kr(ri); Gf = G ^ kr(ri)
     m = basis + Gr.extrude(ho + e).translate((0, 0, hR - e)) + Gf.extrude(ho + e).translate((0, 0, hF - e))
+    if Gz is not None:                                                    # 11.12.2026 V3-Methode: Zeiger in ihrer gemessenen Ebene (zeiger_vor m vor dem Feld), Achse = Nabe
+        zv = max(float(zeiger_vor), 0.0); m = m + Gz.extrude(ho + e).translate((0, 0, hF + zv - e))
+        if zv > 0: m = m + kr(max(float(nabe_r), dm)).extrude(zv + e).translate((0, 0, hF))
     tl = m.decompose()                                                    # Ring- und Feldteil teilen sich den Innenkreis -> Splitter ohne Volumen (STL nicht sauber) weg
     if len(tl) > 1: m = Manifold.compose([p for p in tl if p.volume() > 1e-9])
     T = np.array([[t[0], 0.0, n[0], a[0] + uc * t[0]], [t[1], 0.0, n[1], a[1] + uc * t[1]], [0.0, 1.0, 0.0, zc]])

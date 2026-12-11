@@ -71,6 +71,15 @@ pruef(r is not None and GQ.gueltig(r["gestalt_quelle"])[0] and r["gestalt_quelle
 pruef(B.uhr_vektor_aus_punkten(dict(kreis=K2, masse=Mz), [0, 0], [0, 1]) is None, "nicht freigegeben (2 Fotos) -> kein Baustein (Aufrufer baut wie bisher)")
 pruef(B.uhr_vektor_aus_punkten(dict(U, tor=dict(ok=False)), [0, 0], [0, 1]) is None, "Rueckprojektions-Tor ROT -> kein Baustein (nie schlechter als der Stand)")
 pruef(B.uhr_vektor_aus_punkten(dict(U, tor=None), [0, 0], [0, 1]) is None, "ohne Tor-Eintrag -> kein Baustein")
+G0 = B.zifferblatt_vektor_flaeche(r["V"])
+
+# 6. Zeitabhaengiger Teil (11.12.2026, V3-Methode Tor): Zeiger/Sonne/Mond haben in jedem Foto eine andere Stellung -> die ganze UEBERSTRICHENE Innenflaeche
+#    (r <= ri um die Nabe) ist zeitveraenderlich (Finder maskiert Modell- und Fotokanten dort); Ring + Ziffernband zaehlen weiter.
+Kz = B.uhr_zeiger_kapseln(r["V"], lambda x_, y_: [x_, 0.0, 30.0 + y_])
+pruef(any(abs(k_["a"][0]) < 1e-6 and abs(k_["a"][2] - 30.0) < 1e-6 and k_["r"] >= r["V"]["ri"] - 1e-6 for k_ in Kz), f"Zeiger-Ueberstreichflaeche r >= ri ({r['V']['ri']:.3f}) als zeitveraenderlich deklariert")
+pruef(all(k_["r"] < r["V"]["ziffer"]["r0"] for k_ in Kz if abs(k_["a"][0]) < 1e-6 and abs(k_["a"][2] - 30.0) < 1e-6), "Ziffernband bleibt gemessen (keine Kapsel ueber r0)")
+Gs, Gz = B.zifferblatt_vektor_flaeche(r["V"], zeiger_getrennt=True)
+pruef(Gz.area() > 0.1 and Gs.area() > 1.0 and abs((Gs + Gz).area() - G0.area()) < 0.05 * G0.area(), f"Zeiger getrennt (Zeigerebene vor der Scheibe): Scheibe {Gs.area():.2f} + Zeiger {Gz.area():.2f} m2 ~ ganz {G0.area():.2f}")
 
 # 5. Flaeche
 G = B.zifferblatt_vektor_flaeche(r["V"]); pruef(G.area() > 1.0 and len(G.to_polygons()) >= 12, f"Zifferblatt-Flaeche {G.area():.2f} m2, {len(G.to_polygons())} Konturen")

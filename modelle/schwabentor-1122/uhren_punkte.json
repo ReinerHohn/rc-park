@@ -2396,14 +2396,14 @@
   "ok": true,
   "grund": "ok",
   "tor": {
-   "f1_alt": 0.114,
-   "f1_neu": 0.103,
+   "f1_alt": 0.112,
+   "f1_neu": 0.189,
    "fotos": 8,
-   "finder_alt": 0.652,
-   "finder_neu": 1.818,
+   "finder_alt": 1.454,
+   "finder_neu": 4.744,
    "ok": false,
    "toleranz": 0.01,
-   "beleg": "/media/oem/rcdaten/tmp/uhr_punkte_tor (dv/ergebnis.json uhr_f00, finder_alt/neu gepaart 160 Kameras)"
+   "beleg": "V3-Methode 11.12.: /media/oem/rcdaten/tmp/uhr_punkte_tor dv2 + finder_alt2/neu2 (gleicher Code, UHR_PUNKTE=0 vs erzwingen, 160 Kameras)"
   }
  },
  "f01": {
@@ -4416,13 +4416,13 @@
   "grund": "ok",
   "tor": {
    "f1_alt": 0.348,
-   "f1_neu": 0.328,
+   "f1_neu": 0.266,
    "fotos": 8,
-   "finder_alt": 0.565,
-   "finder_neu": 1.892,
+   "finder_alt": 2.661,
+   "finder_neu": 2.691,
    "ok": false,
    "toleranz": 0.01,
-   "beleg": "/media/oem/rcdaten/tmp/uhr_punkte_tor (dv/ergebnis.json uhr_f01 + uhr_f01_3 0.234->0.204, finder gepaart)"
+   "beleg": "V3-Methode 11.12.: dv2 uhr_f01 (uhr_f01_3 0.237->0.081) + finder_alt2/neu2"
   }
  }
 }

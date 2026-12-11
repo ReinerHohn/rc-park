@@ -421,7 +421,7 @@ def main():
         for m, v in U["masse"].items(): print(f"{m:22s} {v['wert']:8.4f}  MAD {v['mad']:.4f}  Fotos {len(v['fotos'])} Standpunkte {v['standpunkte']}  {'ok' if v['ok'] else 'ZU WENIG'}")
         print(f"Uhr {a.uhr}: {'BAUFAEHIG' if ok else 'NICHT baufaehig'} ({gr})"); json.dump(J, open(pj, "w"), indent=1, ensure_ascii=False); return 0 if ok else 4
     if a.modus == "tor_eintragen":
-        ok = a.f1_neu is not None and a.f1_alt is not None and a.f1_neu >= a.f1_alt - UHR_PUNKTE_TOR_F1
+        ok = a.f1_neu is not None and a.f1_alt is not None and a.f1_neu >= a.f1_alt - UHR_PUNKTE_TOR_F1 and (a.finder_neu is None or a.finder_alt is None or a.finder_neu <= a.finder_alt)   # gepaarter Finder (Uhrbereich) darf nicht schlechter werden
         U["tor"] = dict(f1_alt=a.f1_alt, f1_neu=a.f1_neu, fotos=a.fotos, finder_alt=a.finder_alt, finder_neu=a.finder_neu, ok=bool(ok), toleranz=UHR_PUNKTE_TOR_F1, beleg=a.beleg)
         print(f"Tor {a.uhr}: {'BESTANDEN' if ok else 'ROT'} F1 alt {a.f1_alt} neu {a.f1_neu} ({a.fotos} Fotos)"); json.dump(J, open(pj, "w"), indent=1, ensure_ascii=False); return 0 if ok else 4
 

@@ -2000,7 +2000,7 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
 ROEMISCH = ("I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")     # Turmuhren: IIII statt IV (am Foto gegengeprueft: uhren_wandbild.vektor_mass richtung)
 
 
-def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
+def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005, zeiger_getrennt=False):
     """VEKTOR-BAUKASTEN eines Zifferblatts (29.11.2026, Nutzerentscheid 17:10: Baukasten erlaubt, wenn die Rueckprojektion ins Kantenmodell gut passt - Tor tools/uhr_variante.py).
     V = Masse aus tools/uhren_wandbild.vektor_mass (alles aus der Zeichenmaske der Fotos): richtung, ra/ri, band (Randwulstbreiten), ziffer (r0/r1, Strichbreite b,
     V/X-Breite wv, Abstand s), zeiger (Winkel Stunde/Minute im Ansichtsrahmen, Sonne mit Radius/Strahlen, Mond mit Mitte/Radius/Hoehlung, Pfeil, Schaft, Nabe).
@@ -2036,7 +2036,8 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
             else: t_ = stab(P(x0 + bw / 2, y1 + e), P(x1 - bw / 2, y0 - e), bw) + stab(P(x0 + bw / 2, y0 - e), P(x1 - bw / 2, y1 + e), bw)
             t_ = t_ ^ poly([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]); gl = t_ if gl is None else gl + t_
         G = G + gl
-    # Zeiger
+    # Zeiger (11.12.2026 zeiger_getrennt: eigene Flaeche -> Zeigerebene VOR der Scheibe, gemessen; Rueckgabe (Scheibe, Zeiger))
+    G_scheibe = G; G = kreis((0, 0), 0.001) if zeiger_getrennt else G
     bs = max(float(Zg["schaft_b"]), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
     G = G + kreis((0, 0), max(float(Zg["nabe_r"]), d_min))
     sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg["sonne_r"]), d_min); G = G + kreis(sonne, rs)
@@ -2057,7 +2058,8 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
     if basis_ < r_m:
         q_ = np.array([np.cos(np.radians(mw)), -np.sin(np.radians(mw))]); G = G + poly([vec(mw, basis_) + 0.5 * pb * q_, vec(mw, r_m), vec(mw, basis_) - 0.5 * pb * q_])
     o = 0.45 * d_min
-    return G.offset(-o, JoinType.Round).offset(o, JoinType.Round)
+    oe = lambda g: g.offset(-o, JoinType.Round).offset(o, JoinType.Round)
+    return (oe(G_scheibe), oe(G)) if zeiger_getrennt else oe(G)
 
 
 UHR_ZEIGER_W_M = 0.10   # B Mitte der Zeigerkapseln vor der gemessenen Wandflaeche (ANNAHME Feld 6 + Gold 7 cm; Finder-Toleranz TOL_M 0,2 m deckt +-0,2 m Tiefe)
@@ -2077,6 +2079,9 @@ def uhr_zeiger_kapseln(V, punkt, d_min=None):
     K = []
     def kap(p, q, r): K.append(dict(a=[round(float(x_), 4) for x_ in punkt(*p)], b=[round(float(x_), 4) for x_ in punkt(*q)], r=round(float(r), 4)))
     kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), d_min))
+    # 11.12.2026 (V3-Methode Tor): jedes Foto zeigt eine andere Uhrzeit -> die ganze von Zeigern/Sonne/Mond UEBERSTRICHENE Innenflaeche (r <= ri um die Nabe)
+    # ist zeitveraenderlich; Ring + Ziffernband (r >= ri) bleiben gemessen. Test tools/test_uhr_punkte.py Teil 6.
+    if V.get("ri"): kap((0, 0), (0, 0), float(V["ri"]))
     sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg.get("sonne_r") or 0.0), d_min); kap(sonne, sonne, max(rs, float(Zg.get("sonne_r_strahl") or rs)))
     M_ = Zg.get("mond"); start = np.zeros(2)
     if M_:
@@ -2121,7 +2126,9 @@ def uhr_vektor_aus_punkten(U, o, t):
     fotos = sorted(set(K.get("fotos") or []) | {e["foto"] for L in (U.get("ebene_picks") or {}).values() for e in L})
     gq = GQ.messung("uhr_punkte_tri", fotos=fotos, n_fotos=int(min(K.get("n_fotos", 0), min(len(set(Ms[k]["fotos"])) for k in UP.PFLICHT))),
                     mitte=[round(float(x), 4) for x in c], ra=round(float(R["aussen"]), 4))
-    return dict(V=V, u=u, z=float(c[2]), ra=abs(float(R["aussen"])), quelle=q, fehlt=fehlt, gestalt_quelle=gq)
+    zv = (Ms.get("zeiger_vor_scheibe") or {}); zv = float(zv["wert"]) if zv.get("ok") else 0.0          # Zeigerebene nur, wenn selbst >= 3 Fotos einig
+    return dict(V=V, u=u, z=float(c[2]), c=[float(x) for x in c], ra=abs(float(R["aussen"])), quelle=q, fehlt=fehlt, gestalt_quelle=gq, zeiger_vor=zv,
+                nabe_r=m("stern_r") if gut("stern_r") else 0.0)
 
 
 KREISE_GEBAUT = []   # 06.12.2026 (ABW65): runde Bauteile DIESES Generatorlaufs (Feld 'kreis' der Belege) - Kreis-Guard in hoehen_aus_json auch beim ersten Bau,
@@ -2178,8 +2185,21 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 if up_:
                     V_ = up_["V"]; wahl_ = "vektor"; ra_ = up_["ra"]; da = 2.0 * ra_; ra_ab_ = abs(0.5 * da_feld_ - ra_)
                     U = dict(U, u=up_["u"], z=up_["z"], d_aussen=da, gestalt_quelle=up_["gestalt_quelle"], punkte_quelle=up_["quelle"], punkte_fehlt=up_["fehlt"])
-                Gv_ = zifferblatt_vektor_flaeche(V_) if wahl_ == "vektor" and V_ else None
-                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_, **({"mitte": (U["u"], U["z"]), "ri": up_["V"]["ri"]} if up_ else {}))
+                wand_vorn_ = b_
+                if up_:
+                    # V3-METHODE (11.12.2026, Nutzer "diese Methode will ich haben"; schwab_v3: Uhr sitzt EXAKT auf der gepeilten Wandebene): die Vorderflaeche des
+                    # Goldrands liegt in der aus den Fotopunkten triangulierten Scheibenebene (w_mess, je Seite eigen), nicht auf der gebauten Wand. Steht die gebaute
+                    # Wand davor (Nord 0,10 m), wird sie im Uhrkreis bis auf die Ebene zurueckgenommen; steht sie dahinter (Sued), reicht der Koerper bis zur Wand.
+                    Zq_ = np.load(zb_); w_mess_ = float((np.asarray(up_["c"][:2]) - o) @ (np.asarray(F["n"], float)[:2] / np.linalg.norm(np.asarray(F["n"], float)[:2])))
+                    b_ = w_mess_ - float(Zq_["w_ring"]) - 0.005 - float(Zq_["hoch"]); t_ = 0.05 - min(b_, wand_vorn_)
+                    U = dict(U, w_mess=round(w_mess_, 4), wand_vorher=round(wand_vorn_, 4))
+                    if wand_vorn_ > w_mess_ - 0.02:
+                        koerper = koerper - W_.scheibe(U["u"], U["z"], da + 0.02, w_mess_ - float(Zq_["hoch"]), wand_vorn_ + 0.5)
+                    Gv_, Gz_ = zifferblatt_vektor_flaeche(V_, zeiger_getrennt=True)
+                    zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_, mitte=(U["u"], U["z"]), ri=up_["V"]["ri"], Gz=Gz_, zeiger_vor=up_["zeiger_vor"], nabe_r=up_["nabe_r"])
+                else:
+                    Gv_ = zifferblatt_vektor_flaeche(V_) if wahl_ == "vektor" and V_ else None
+                    zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_)
                 koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
                 Zz_ = np.load(zb_)
                 vk_ = Gv_ is not None
@@ -2193,7 +2213,8 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 # 06.12.2026 (Fleck auto12051636#2) ZEITVERAENDERLICH: Zeigerstellung aus EINEM Foto (zeiger_foto), andere Fotos zeigen andere Uhrzeiten -> Zeiger als
                 # Kapseln in den Beleg; der Abweichungsfinder misst dort nicht (kein Formfehler). Mitte der Kapseln 10 cm vor der Wandflaeche (Feld 6 + Gold 7 cm ANNAHME).
                 sg_ = float((V_ or {}).get("richtung", 1))
-                zv_ = uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, b_ + UHR_ZEIGER_W_M))
+                wz_ = (b_ + float(np.load(zb_)["w_feld"]) + 0.005 + up_["zeiger_vor"]) if up_ else b_ + UHR_ZEIGER_W_M    # Punkte-Uhr: gemessene Zeigerebene
+                zv_ = uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, wz_))
                 st_ = ((V_ or {}).get("punkte") or {}).get("stellung_je_foto") or {}
                 zv_ = dict(teile=zv_, art="zeiger", stellung_aus=U.get("zeiger_foto"), stellung_je_foto=st_,
                            beleg="Zeigerstellung aus EINEM Foto (Uhrzeit dieses Fotos); jedes andere Foto zeigt die Uhrzeit seiner Aufnahme") if zv_ else None
