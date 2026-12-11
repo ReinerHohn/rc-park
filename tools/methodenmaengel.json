@@ -661,8 +661,8 @@
    "titel": "Finder vergleicht Modell- und Fotokanten nur IM BILD: eine Modellkante in falscher Tiefe, die im Fernbild auf einer echten Fotokante anderer Tiefe liegt (Laibungs-Hinterkante, Parallaxe), bleibt unter der Toleranz - Bogenform-Fehler 0,3-0,5 m erscheint als zuviel 0,08-0,10 m",
    "beleg": "P-J 11.12.2026: Sued-Torbogen Lauf kurz_20261210_230349, Finder-Restkarte Scheitel zuviel 0,08-0,10 m; tools/kanten_tiefenprobe_nah.py mit 27 Nahkameras: Vorderkante quer +0,34 m (12/12 abweichung), Teilbau +0,00; Nord-Gegenprobe Median 0,09 (Doku/projekt/kanten-messen/tiefenprobe_nah_1211.md)",
    "quelle": "Planschritt P-J (Zweig worktree-agent-ae29595d06a8f04c3)",
-   "detektor": "nicht_automatisch",
-   "grund": "11.12. nachmittags: Nachprobe je Fleck (tools/tiefenprobe_flecken.py nachprobe, Spalte tiefenprobe) und Rauschband aus 9 Gegenproben (tools/tiefenprobe_rauschen.json) gebaut, Sued-Flanke Fleck 65 alt abweichung 0,20 -> Teilbau passt 0,04 (Doku/projekt/kanten-messen/tiefenprobe_flecken_1211.md). Weiter nicht_automatisch: nicht als Kurzkettenstufe eingehaengt (Klassen-Absicherung Stufe laeuft/Nullpaar offen) und Kanten ohne Finder-Fleck (Sued-Scheitel) werden nicht geprobt."
+   "detektor": "tools/test_kurzkette_tiefenprobe.py",
+   "grund": "11.12. abends AUTOMATISCH: tools/tiefenprobe_flecken.py nachprobe laeuft als Kurzkettenstufe tiefenprobe_flecken (kurzkette.tiefenprobe_kurz, nach abweichungsfinder_liste) und in der Gesamtkette nach dem abweichungsfinder; Kopie der Liste mit Spalte tiefenprobe im eigenen Audit (audit/tiefenprobe/), abweichung_bilanz/auto_schleife ordnen 'abweichung' vor der Schwere (nur Reihenfolge). Detektor-Test rot, wenn die Stufe nie laeuft. Rest-Luecke (bleibt): Kanten ohne Finder-Fleck (Sued-Scheitel) werden nicht geprobt; Nullpaar zweier Kurzketten offen (GPU belegt), Stufe selbst CPU-Nullpaar."
   }
  ]
 }

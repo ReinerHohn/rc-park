@@ -62,6 +62,32 @@ def buendel_m(d):
     return float(v)
 
 
+def tiefenprobe_pfad(jpfad):
+    """11.12.2026 MM79: Kopie der Finder-Liste mit Spalte 'tiefenprobe' (tools/tiefenprobe_flecken.py nachprobe als Kettenstufe) liegt NEBEN der Liste im
+    eigenen Audit des Laufs: <audit>/tiefenprobe/<stamm>_tiefenprobe.json (abweichungen.json -> abweichungen_tiefenprobe.json, abweichungen_liste.json ->
+    abweichungen_liste_tiefenprobe.json). Gesamtkette und Kurzkette schreiben dorthin, abweichung_bilanz liest dort."""
+    d, n = os.path.split(os.path.abspath(jpfad)); return os.path.join(d, "tiefenprobe", os.path.splitext(n)[0] + "_tiefenprobe.json")
+
+
+def tiefenprobe_anlegen(d, inhalt, jpfad):
+    """Spalte 'tiefenprobe' der Nachprobe in die geladene Finder-Liste d uebernehmen (nur ANZEIGE/Reihenfolge; Schwere, Flecken, finder_version bleiben).
+    Frische per INHALT (MM71): nur wenn tiefenprobe_nachprobe.liste_sha1 == sha1(inhalt) und die Befundzahl gleich ist. -> Zeile (immer laut)."""
+    tp = tiefenprobe_pfad(jpfad)
+    if not os.path.isfile(tp): return f"TIEFENPROBE FEHLT ({tp}) - Reihenfolge nur nach Schwere"
+    try: T_ = json.load(open(tp))
+    except (OSError, ValueError) as e: return f"TIEFENPROBE UNLESBAR ({tp}: {type(e).__name__}) - Reihenfolge nur nach Schwere"
+    k = T_.get("tiefenprobe_nachprobe") or {}; s = hashlib.sha1(inhalt).hexdigest()
+    if k.get("liste_sha1") != s: return f"TIEFENPROBE VERALTET (liste_sha1 {str(k.get('liste_sha1'))[:12]} != Liste {s[:12]}) - nicht benutzt, Reihenfolge nur nach Schwere"
+    B0, B1 = d.get("befunde") or [], T_.get("befunde") or []
+    if len(B0) != len(B1): return f"TIEFENPROBE UNGEPAART ({len(B1)} != {len(B0)} Befunde) - nicht benutzt"
+    n = 0
+    for b0, b1 in zip(B0, B1):
+        if b1.get("tiefenprobe"): b0["tiefenprobe"] = b1["tiefenprobe"]; n += 1
+    z = (k.get("zaehlung") or {})
+    return (f"TIEFENPROBE: {n} Kantenflecken geprobt, Urteile {z.get('urteile')}, nicht messbar {z.get('nicht_messbar')} {z.get('nicht_messbar_gruende') or ''}"
+            f" ({tp}) - 'abweichung' steht in der Arbeitsliste vor der Schwere-Ordnung")
+
+
 def flecken(d):
     """Formflecken (ohne 'ungeprueft' = Messluecke)."""
     return [b for b in d.get("befunde", []) if b.get("art") != "ungeprueft" and b.get("mitte")]
@@ -269,13 +295,17 @@ def pakete(F, bm, element=None, versuche=None):
                       flecken=[dict(id=b.get("id"), spur=b.get("spur"), art=b["art"], mitte=[round(x, 2) for x in b["mitte"]], schwere=b.get("schwere"),
                                     n_fotos=b.get("n_fotos"), quote=b.get("quote"), abweichung_m=b.get("abweichung_m"), bild=b.get("bild"),
                                     kasten=b.get("kasten"), teil_von=b.get("teil_von"), teil_nr=b.get("teil_nr"), anteil=b.get("anteil"), richtung=b.get("richtung"),
-                                    richtung_art=b.get("richtung_art"), normale=b.get("normale"), bauteil=b.get("bauteil")) for b in g],
+                                    richtung_art=b.get("richtung_art"), normale=b.get("normale"), bauteil=b.get("bauteil"),
+                                    tiefenprobe=(b.get("tiefenprobe") or {}).get("urteil"), tiefenprobe_versatz_m=(b.get("tiefenprobe") or {}).get("versatz_m")) for b in g],
+                      tiefe_abweichung=sum((b.get("tiefenprobe") or {}).get("urteil") == "abweichung" for b in g),
                       bilder=[b["bild"] for b in g if b.get("bild")], element=el[0] if el else None,
                       teil_von=sorted({b["teil_von"] for b in g if b.get("teil_von")}),
                       ohne_bauteil=not el, laeufe_gesehen=max(int(b.get("laeufe") or 1) for b in g),
                       versuche=len(tries), erschoepft=len(tries) >= VERSUCHE_MAX))
     # 10.12.2026: Rueckschritt-Flecken (Finder rest_rueckschritt = der neue Stand hat verschlechtert) VOR allen anderen: ein Rueckschritt blockiert Veroeffentlichung und Merge, Altlasten nicht (Anlass: Nord-Konsole als Kasten)
-    P.sort(key=lambda p: (p["erschoepft"], "rest_rueckschritt" not in p["arten"], -p["schwere"], -p["n_fotos"]))
+    # 11.12.2026 MM79: Pakete mit einem Fleck, dessen Tiefenprobe 'abweichung' sagt (Kante in falscher Tiefe, im Fernbild klein), VOR der Schwere-Ordnung -
+    # nur Reihenfolge, Schwere unveraendert (rest_rueckschritt bleibt vorn: blockiert Merge).
+    P.sort(key=lambda p: (p["erschoepft"], "rest_rueckschritt" not in p["arten"], not p["tiefe_abweichung"], -p["schwere"], -p["n_fotos"]))
     return P
 
 
@@ -307,6 +337,7 @@ def fortschreiben(objekt, lauf, jpfad=None, vorlauf_json=None, band=None, erwart
     if erwarteter_hash is not None and hashlib.sha256(inhalt).hexdigest() != erwarteter_hash:
         return dict(fehler=f"{jpfad} passt nicht zum Finder-Pruefabdruck im Kettenlog")
     d = json.loads(inhalt); bm = buendel_m(d); vd = verlauf_dir(objekt); h = hashlib.sha1(inhalt).hexdigest()[:16]
+    tz = tiefenprobe_anlegen(d, inhalt, jpfad)                                            # 11.12.2026 MM79: Spalte nur Anzeige/Reihenfolge
     V = _laden_verlauf(vd); i0 = next((i for i, e in enumerate(V) if e["lauf"] == lauf), None)
     vorgaenger = V[:i0]
     if erwarteter_hash is not None:
@@ -357,7 +388,7 @@ def fortschreiben(objekt, lauf, jpfad=None, vorlauf_json=None, band=None, erwart
              ketten_rc=ketten_rc, vergleichslauf=bezug["lauf"] if bezug else None,
              finder_version=B["finder_version"], fotosatz=satz, vorlauf_nachgemessen=nach, konvergenz_urteil=U["urteil"], urteil_grund=U.get("grund"),
              messgeraet_geaendert=(U.get("grund") == "messgeraet"), satz_fehlt=(U.get("gepaart") or {}).get("fehlt") or [],
-             bilanz=B, konvergenz_ok=ok, konvergenz=txt, abgleich=ab, pakete_n=len(P), pakete_aktiv=sum(1 for p in P if not p["erschoepft"]))
+             bilanz=B, konvergenz_ok=ok, konvergenz=txt, abgleich=ab, pakete_n=len(P), pakete_aktiv=sum(1 for p in P if not p["erschoepft"]), tiefenprobe=tz)
     json.dump(dict(lauf=lauf, flecken=F, pakete=P), open(os.path.join(vd, f"{lauf}.json"), "w"), indent=1)
     if i0 is None: V.append(E)
     else: V[i0] = E
@@ -383,6 +414,7 @@ def paket_text(p):
     return (f"{p['id']} {'/'.join(p['arten'])} {p['seite']} Mitte ({p['mitte'][0]:.1f}, {p['mitte'][1]:.1f}, z {p['mitte'][2]:.1f}) S {p['schwere']:.2f}, "
             f"{len(p['flecken'])} Fleck(e), {p['n_fotos']} Fotos, Element {el}, Laeufe {p['laeufe_gesehen']}"
             + (f", Teilfleck von {'/'.join(p['teil_von'])} ({'/'.join(str(f.get('richtung_art')) for f in p['flecken'] if f.get('teil_von'))})" if p.get("teil_von") else "")
+            + (f", TIEFENPROBE abweichung {p['tiefe_abweichung']} Fleck(e)" if p.get("tiefe_abweichung") else "")
             + (" ERSCHOEPFT" if p["erschoepft"] else ""))
 
 
@@ -399,6 +431,7 @@ def main(argv=None):
     print("  je Art:  " + ", ".join(f"{k} {v['n']} (S {v['schwere']})" for k, v in sorted(b["je_art"].items())))
     print("  je Seite: " + ", ".join(f"{k} {v['n']} (S {v['schwere']})" for k, v in sorted(b["je_seite"].items())))
     print(f"ABGLEICH gegen {E['vorlauf']}: {E['abgleich']['gleich']} gleich, {E['abgleich']['neu']} neu, {E['abgleich']['verschwunden']} verschwunden | {E['konvergenz']}")
+    print(E.get("tiefenprobe") or "TIEFENPROBE ?")
     print(f"PAKETE {E['pakete_n']} ({E['pakete_aktiv']} aktiv), Top {a.top}:")
     for p in E["pakete"][:a.top]: print("  " + paket_text(p))
     print(f"Verlauf: {verlauf_dir(a.objekt)}/verlauf.jsonl"); return 0

@@ -9,6 +9,9 @@
   K1 KASTEN      fleck_kasten: Rand ABSCHNITT_M, flacher Fleck-Kasten (Dicke 0) bekommt Dicke 2 x Rand.
   K2 GEGENPROBE  gegenprobe_kaesten: kein Kasten schneidet einen Fleck oder einen Ausschluss-Kasten; Normale zeigt nach aussen (nicht Laibung).
   S1 SPALTE      nachprobe schreibt die Liste mit 'tiefenprobe' NUR an Kantenarten, alle alten Felder/finder_version gleich, Quelldatei unveraendert.
+  S2 KOPF        stl_sha1/liste_sha1 = Inhalt der Eingaben (Frische per Inhalt), Zaehlung kantenflecken/gemessen/nicht_messbar + Gruende, laute Zeile, eingabe_zaehlung.
+  S3 NULLPAAR    zweimal gleiche Eingabe, anderer Startort (cwd) -> Liste + nachprobe.json bitgleich (ohne Datum).
+  O1 ORDNEN      arbeitsliste_ordnen: tiefenprobe abweichung vor Schwere, Eingabe unveraendert.
 Rot mit altem Stand: Werkzeug/Spalte gab es nicht; auswerten kannte kein Band (R1 'abweichung' bei 0,15 m Grundrauschen).
 Aufruf: /media/oem/scan/venv-seg/bin/python -I tools/test_tiefenprobe_flecken.py  (rc 0 gruen, 1 rot)"""
 import os, sys, json, copy, random, tempfile, hashlib
@@ -113,6 +116,51 @@ def main():
         pruef(N_["finder_version"] == "abc123" and all({k_: v for k_, v in nb.items() if k_ != "tiefenprobe"} == ob for nb, ob in zip(N_["befunde"], L["befunde"])),
               "alte Felder und finder_version unveraendert")
         pruef(hashlib.md5(open(lp, "rb").read()).hexdigest() == md5, "Quellliste unveraendert (kein Schreiben in fremden Laufordner)")
+
+        print("S2 Kopf: Frische per Inhalt + Zaehlung + laut 'nicht_messbar' (Klassen-Absicherung 4)")
+        sha = lambda p_: hashlib.sha1(open(p_, "rb").read()).hexdigest()
+        kp = N_.get("tiefenprobe_nachprobe") or {}
+        pruef(kp.get("stl_sha1") == sha(stl) and kp.get("liste_sha1") == sha(lp), f"Kopf stl_sha1/liste_sha1 = Inhalt der Eingaben ({str(kp.get('stl_sha1'))[:8]}, {str(kp.get('liste_sha1'))[:8]})")
+        L3 = copy.deepcopy(L); L3["befunde"] += [dict(art="umriss_innen", kasten=bef[0]["kasten"], fotos=[], schwere=0.1, mitte=[-3, 0, 2.5]),
+                                                 dict(art="versetzt", fotos=[], schwere=0.05, mitte=[-3, 0, 1])]         # 3: keine Nahkameras, 4: kein Kasten
+        lp3 = os.path.join(d, "liste3.json"); json.dump(L3, open(lp3, "w"))
+        ez = os.path.join(d, "ez.json"); os.environ["RCPARK_EINGABE_ZAEHLUNG"] = ez
+        zust = iter([True, False])
+        TF.kasten_proben = lambda *a_, **k_: dict(status="ok", abschnitte=bogen, kameras=["k"] * 5) if next(zust, False) else dict(status="zu wenig Nahkameras", abschnitte=[], kameras=["k"])
+        FW.kameras_kdateien = lambda *a_, **k_: ({}, None, None)
+        import io, contextlib
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                rc3 = TF.main(["nachprobe", obj, "--liste", lp3, "--stl", stl, "--aus", os.path.join(d, "aus3"), "--rauschen", os.path.join(d, "r.json"), "--bilder", "0"])
+        finally:
+            TF.kasten_proben, FW.kameras_kdateien = alt_kp, alt_kd; os.environ.pop("RCPARK_EINGABE_ZAEHLUNG", None)
+        z3 = (json.load(open(os.path.join(d, "aus3", "abweichungen_liste_tiefenprobe.json")))["tiefenprobe_nachprobe"]).get("zaehlung") or {}
+        pruef(rc3 == 0 and z3.get("kantenflecken") == 3 and z3.get("gemessen") == 1 and z3.get("nicht_messbar") == 2
+              and z3.get("nicht_messbar_gruende") == {"kein Fleck-Kasten": 1, "zu wenig Nahkameras": 1}, f"Zaehlung 3 Kantenflecken, 1 gemessen, 2 nicht messbar mit Grund ({z3})")
+        pruef("TIEFENPROBE_FLECK NICHT_MESSBAR 2 von 3" in out.getvalue(), "laute Zeile 'TIEFENPROBE_FLECK NICHT_MESSBAR 2 von 3'")
+        e3 = ((json.load(open(ez)) if os.path.exists(ez) else {}).get("stellen") or {}).get("tiefenprobe_flecken.nachprobe") or {}
+        pruef(e3.get("erwartet") == 3 and e3.get("gefunden") == 1, f"eingabe_zaehlung.json Stelle tiefenprobe_flecken.nachprobe 3 -> 1 ({e3.get('erwartet')} -> {e3.get('gefunden')})")
+
+        print("S3 Nullpaar: zweimal gleiche Eingabe aus verschiedenem Startort -> Ausgaben bitgleich (ohne Datum)")
+        TF.kasten_proben = lambda *a_, **k_: dict(status="ok", abschnitte=copy.deepcopy(bogen), kameras=["k"] * 5)
+        FW.kameras_kdateien = lambda *a_, **k_: ({}, None, None)
+        cwd0 = os.getcwd(); erg = []
+        try:
+            for j, start in enumerate((d, HIER)):
+                os.chdir(start)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    TF.main(["nachprobe", obj, "--liste", lp, "--stl", stl, "--aus", os.path.join(d, f"np{j}"), "--rauschen", os.path.join(d, "r.json"), "--bilder", "0"])
+                J_ = json.load(open(os.path.join(d, f"np{j}", "abweichungen_liste_tiefenprobe.json"))); J_["tiefenprobe_nachprobe"].pop("datum", None)
+                erg.append((json.dumps(J_, sort_keys=True), open(os.path.join(d, f"np{j}", "nachprobe.json"), "rb").read()))
+        finally:
+            os.chdir(cwd0); TF.kasten_proben, FW.kameras_kdateien = alt_kp, alt_kd
+        pruef(erg[0] == erg[1], "Liste + nachprobe.json bitgleich bei zweitem Lauf aus anderem Startort")
+
+    print("O1 Arbeitsliste: tiefenprobe 'abweichung' vor Schwere, Schwere unveraendert")
+    F_ = [dict(id=1, schwere=0.9), dict(id=2, schwere=0.1, tiefenprobe=dict(urteil="abweichung")), dict(id=3, schwere=0.5, tiefenprobe=dict(urteil="passt"))]
+    vorher = copy.deepcopy(F_); o = TF.arbeitsliste_ordnen(F_)
+    pruef([b["id"] for b in o] == [2, 1, 3] and F_ == vorher, f"Reihenfolge {[b['id'] for b in o]} (soll 2,1,3), Eingabe unveraendert")
     print(f"ERGEBNIS test_tiefenprobe_flecken: {'GRUEN' if not FEHLER else 'ROT ' + str(len(FEHLER))}")
     return 1 if FEHLER else 0
 

@@ -25,10 +25,14 @@ UNTERBEFEHLE
       je Fleck der KANTENARTEN: Kasten, Probe (Rauschband je Abschnitt), fleck_urteil -> 'tiefenprobe' {urteil passt|abweichung|unbestimmt, versatz_m,
       grund, ...}. Schreibt die ganze Liste mit der neuen Spalte nach --aus_liste (Standard: DIR/abweichungen_liste_tiefenprobe.json; NIE in einen
       fremden Laufordner, ausser --aus_liste zeigt ausdruecklich dorthin) und DIR/nachprobe.json. Logzeilen 'TIEFENPROBE_FLECK <nr> <art> <urteil> ...'.
+      Kopf 'tiefenprobe_nachprobe' traegt stl_sha1 + liste_sha1 (Frische per Inhalt, MM71) und zaehlung {kantenflecken, gemessen, nicht_messbar, Gruende};
+      nicht messbare Kantenflecken (kein Kasten / zu wenig Nahkameras / < MIN_ABSCHNITTE) laut 'TIEFENPROBE_FLECK NICHT_MESSBAR' + eingabe_zaehlung.
+      KETTE (11.12.2026, MM79 automatisch): tools/kurzkette.py tiefenprobe_kurz nach der Finder-Stufe (Ausgabe <kurzlauf>/tiefenprobe + Kopie
+      <kurzlauf>/repo/modelle/<ziel>/audit/tiefenprobe/); tools/gesamtkette.py nach dem abweichungsfinder (<daten>/tiefenprobe). arbeitsliste_ordnen = Anzeige.
 fleck_urteil: belegte Abschnitte (passt/abweichung/unsicher) < MIN_ABSCHNITTE -> 'unbestimmt'; systematischer Versatz > band.kasten_versatz_m -> 'abweichung', sonst 'passt'.
 GPU: wie kanten_tiefenprobe_nah (kante_gpu.geraet_flexibel; Budget gpu_budget.txt). Test: tools/test_tiefenprobe_flecken.py (ohne GPU).
 rc 0 = fertig, 2 = keine Kaesten/kein Rauschband, 1 = Absturz."""
-import os, sys, json, math, argparse, time
+import os, sys, json, math, argparse, time, hashlib
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -241,6 +245,9 @@ def cmd_nachprobe(a):
     import fotowahl as FW
     alle_k, _, _ = FW.kameras_kdateien(a.objekt)
     zeilen = []
+    kant = [i for i, b in enumerate(L["befunde"]) if b.get("art") in KANTENARTEN and (nur is None or i in nur)]
+    ohne_k = [i for i in kant if not b_kasten(L["befunde"][i])]
+    for i in ohne_k: print(f"TIEFENPROBE_FLECK {i} {L['befunde'][i].get('art')}: NICHT_MESSBAR (kein Fleck-Kasten in der Finder-Liste)", flush=True)
     for i, b in enumerate(L["befunde"]):
         if b.get("art") not in KANTENARTEN or not b.get("kasten") or (nur is not None and i not in nur): continue
         t = time.time(); k = fleck_kasten(b)
@@ -254,15 +261,40 @@ def cmd_nachprobe(a):
               f"versatz {u['versatz_m']} ({u['grund']}), belegt {u['n_belegt']}/{u['n_abschnitte']}, Kameras {u['n_kameras']} ({time.time() - t:.0f} s)", flush=True)
         zeilen.append(dict(nr=i, art=b["art"], mitte=b.get("mitte"), schwere=b.get("schwere"), tiefenprobe=u,
                            abschnitte=[{k_: e.get(k_) for k_ in ("mitte", "klasse", "tiefe_m", "urteil", "betrag_m", "versatz_tiefe_m", "versatz_quer_m", "tiefe_bestimmt", "n_kameras")} for e in r["abschnitte"]]))
-    L["tiefenprobe_nachprobe"] = dict(werkzeug="tools/tiefenprobe_flecken.py nachprobe", datum=time.strftime("%Y-%m-%d %H:%M"), stl=os.path.abspath(a.stl),
-                                      rauschband=band, arten=list(KANTENARTEN), n=len(zeilen))
-    ziel = a.aus_liste or os.path.join(a.aus, "abweichungen_liste_tiefenprobe.json")
-    json.dump(L, open(ziel, "w"), indent=1)
-    json.dump(dict(rauschband=band, flecken=zeilen), open(os.path.join(a.aus, "nachprobe.json"), "w"), indent=1)
     from collections import Counter
     c = Counter(z["tiefenprobe"]["urteil"] for z in zeilen)
+    nm = Counter("zu wenig belegte Abschnitte" if z["tiefenprobe"]["grund"].startswith("nur ") else z["tiefenprobe"]["grund"]
+                 for z in zeilen if z["tiefenprobe"]["urteil"] == "unbestimmt")
+    nm.update({"kein Fleck-Kasten": len(ohne_k)} if ohne_k else {})
+    zaehl = dict(kantenflecken=len(kant), gemessen=len(zeilen) - c.get("unbestimmt", 0), nicht_messbar=sum(nm.values()), nicht_messbar_gruende=dict(sorted(nm.items())),
+                 urteile=dict(sorted(c.items())))
+    # 11.12.2026 Klassen-Absicherung (4) STILLER EINGABEVERLUST: Kantenflecken ohne Urteil (kein Kasten, zu wenig Nahkameras/Abschnitte) laut + eingabe_zaehlung
+    import eingabe_zaehlung as EZ
+    EZ.lade(len(kant), zaehl["gemessen"], "tiefenprobe_flecken.nachprobe", audit=None, was="Kantenflecken (Urteil passt/abweichung)", art="vorfilter",
+            grund="nicht_messbar: " + ", ".join(f"{k} {v}" for k, v in sorted(nm.items())) if nm else "", leer_rot=False)
+    if zaehl["nicht_messbar"]:
+        print(f"TIEFENPROBE_FLECK NICHT_MESSBAR {zaehl['nicht_messbar']} von {len(kant)} Kantenflecken: {dict(sorted(nm.items()))}", flush=True)
+    sha = lambda p: hashlib.sha1(open(p, "rb").read()).hexdigest()
+    # Frische per INHALT (Klasse MM71): Verbraucher (kurzkette.tiefenprobe_kurz) pruefen stl_sha1/liste_sha1 gegen IHR STL und IHRE Finder-Liste
+    L["tiefenprobe_nachprobe"] = dict(werkzeug="tools/tiefenprobe_flecken.py nachprobe", datum=time.strftime("%Y-%m-%d %H:%M"), stl=os.path.abspath(a.stl),
+                                      stl_sha1=sha(a.stl), liste=os.path.abspath(a.liste), liste_sha1=sha(a.liste),
+                                      rauschband=band, arten=list(KANTENARTEN), n=len(zeilen), zaehlung=zaehl)
+    ziel = a.aus_liste or os.path.join(a.aus, "abweichungen_liste_tiefenprobe.json")
+    json.dump(L, open(ziel, "w"), indent=1)
+    json.dump(dict(rauschband=band, zaehlung=zaehl, flecken=zeilen), open(os.path.join(a.aus, "nachprobe.json"), "w"), indent=1)
     print(f"TIEFENPROBE_FLECK fertig: {len(zeilen)} Flecken, {dict(c)} -> {ziel}", flush=True)
     return 0
+
+
+def b_kasten(b):
+    return bool(b.get("kasten"))
+
+
+def arbeitsliste_ordnen(befunde):
+    """ANZEIGE-REIHENFOLGE der Arbeitsliste (auto_schleife, lauf-auswerten): Flecken mit tiefenprobe.urteil == 'abweichung' VOR der Schwere-Ordnung, sonst
+    Schwere absteigend (stabil). Aendert keine Schwere und keinen Befund - nur die Reihenfolge der zurueckgegebenen (neuen) Liste."""
+    return sorted(befunde, key=lambda b: (0 if (b.get("tiefenprobe") or {}).get("urteil") == "abweichung" else 1, -float(b.get("schwere") or 0),
+                                          str(b.get("id", "")), str(b.get("art", "")), [float(x) for x in b.get("mitte") or []]))    # Gleichstand: Inhalt, nie Eingabeplatz
 
 
 def main(argv=None):

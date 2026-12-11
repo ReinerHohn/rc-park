@@ -26,6 +26,10 @@ kein Rueckschritt-Kriterium (ROT nur 'VERALTETE FLECKENLISTE', stl_sha1 != STL d
 ROT wenn das ausgefuehrte kurzkette.py nicht <repo>/tools/kurzkette.py ist und sich inhaltlich unterscheidet; danach tools/methoden_messpruefer.py (Feld
 messpruefer, nur WARNUNG, kein Rot) und Pruefung 'erwartete Ausgaben vorhanden' (finder_liste, eingabeverlust, urteil, messpruefer -> Feld ausgaben_fehlen +
 'KURZKETTE AUSGABE FEHLT'). Test tools/test_kurzkette_waechter.py.
+(8) 11.12.2026 MM79 (P-J): Stufe tiefenprobe_flecken (tiefenprobe_kurz) NACH abweichungsfinder_liste: tools/tiefenprobe_flecken.py nachprobe auf Finder-Liste +
+STL dieses Laufs -> <aus>/tiefenprobe + Kopie <aus>/repo/modelle/<ziel>/audit/tiefenprobe/abweichungen_liste_tiefenprobe.json (Spalte 'tiefenprobe', additiv).
+Frische per Inhalt (stl_sha1/liste_sha1), GPU-Budget aus gpu_budget.txt (Buchung kleiner -> CPU, laut), ROT nur bei 'nicht gelaufen'/'alle nicht messbar'/
+Finder-Liste angefasst; RCPARK_KURZKETTE_TIEFENPROBE=0 aus. Pruefstufen nach dem Bau stehen in PRUEFSTUFEN (Zeile in 'ableiten'). Test tools/test_kurzkette_tiefenprobe.py.
   kurzkette.py finder_plan <kurz_dir> -> Trockenlauf: Finder-Befehl + Buchungspruefung, rechnet nichts.
   kurzkette.py lauf [--ziel schwabentor-1122] [--stand DIR] [--repo R] [--fotos 3] [--stufen m1,m2] [--wurzel W] [--ziel_min 10]   (als Job, Skill langer-job)
   kurzkette.py sperre <repo>    -> rc 0: gruenes Ergebnis zum HEAD (und tools/ sauber), sonst rc 8 'KURZKETTE SPERRE: ...'. Ohne Ergebnis zum HEAD zaehlt das des
@@ -283,8 +287,19 @@ def stufen_ableiten(stand, tools, hand=()):
                 sekunden=round(time.time() - t0, 1))
 
 
+# 11.12.2026 (Klassen-Absicherung MM73 fuer Pruefstufen): Stufen, die kurzkette.auswerten NACH dem Bau selbst aufruft (nicht ueber gesamtkette, daher nicht in
+# stufen_ableiten). Reihenfolge = Aufrufreihenfolge in auswerten; tools/test_kurzkette_tiefenprobe.py prueft Quelltext + Laufzeit (Stufe laeuft wirklich).
+PRUEFSTUFEN = (("kamera_kanten_guete", "kanten_guete_kurz", "immer (RCPARK_KANTEN_GUETE=0 aus)"),
+               ("bestenliste_tor", "bestenliste_pruefung", "immer"),
+               ("erfindung_tor", "erfindung_pruefung", "wenn ANNAHME-Register da"),
+               ("abweichungsfinder_liste", "finder_liste", "lauf ohne Fliessband (RCPARK_KURZKETTE_FINDER=0 aus)"),
+               ("tiefenprobe_flecken", "tiefenprobe_kurz", "nach abweichungsfinder_liste (RCPARK_KURZKETTE_TIEFENPROBE=0 aus)"),
+               ("methoden_messpruefer", "messpruefer_kurz", "immer, reine Ausgabe"))
+
+
 def ableitung_melden(A):
     """Laute Zeilen der Ableitung (Log der Kurzkette, Trockenlauf)."""
+    print("KURZKETTE PRUEFSTUFEN NACH DEM BAU (kurzkette.auswerten): " + ", ".join(f"{n} [{b}]" for n, _, b in PRUEFSTUFEN), flush=True)
     for n, g in sorted(A["ergaenzt"].items()): print(f"KURZKETTE ERGAENZT: {n} ({g})", flush=True)
     for n, g in sorted((A["plan"].get("mitgezogen") or {}).items()): print(f"KURZKETTE MITGEZOGEN (TOR103, gleiche Ausgabe): {n}: {g}", flush=True)
     for x in A["nicht_geprueft"]: print(f"KURZKETTE NICHT GEPRUEFT: {x}", flush=True)
@@ -372,7 +387,8 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     ctx = dict(ziel=ziel, stand=stand, repo=repo, fotos=fotos, wurzel=wurzel, ziel_min=ziel_min, t0=t0, rot=rot, C0=C0, SM=SM, P=P, BT_stand=BT_stand, aus=aus, bz=bz,
                R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env,
                finder_liste=not getrennt and os.environ.get("RCPARK_KURZKETTE_FINDER", "1") != "0",
-               kanten_guete=not getrennt and os.environ.get("RCPARK_KANTEN_GUETE", "1") != "0")      # M1d: Fliessband ohne (GPU/RAM neben dem naechsten Bau)     # Sammel/Fliessband: kein Finder (7,4 GB neben dem naechsten Bau)
+               kanten_guete=not getrennt and os.environ.get("RCPARK_KANTEN_GUETE", "1") != "0",
+               tiefenprobe=not getrennt and os.environ.get("RCPARK_KURZKETTE_TIEFENPROBE", "1") != "0")      # M1d: Fliessband ohne (GPU/RAM neben dem naechsten Bau)     # Sammel/Fliessband: kein Finder (7,4 GB neben dem naechsten Bau)
     return ctx if getrennt else auswerten(ctx)
 
 
@@ -654,6 +670,79 @@ def finder_liste(ctx, lauf_fn=None, trocken=False):
     return [], info
 
 
+# 11.12.2026 MM79 (P-J): TIEFENPROBE JE FINDER-FLECK als Stufe NACH der Finder-Liste. Der Finder vergleicht Kanten nur IM BILD; tools/tiefenprobe_flecken.py
+# nachprobe misst je Kantenfleck die Tiefe mit Nahkameras (Rauschband tools/tiefenprobe_rauschen.json) -> KOPIE der Liste mit Spalte 'tiefenprobe'.
+# NUR ARBEITSLISTE: kein Rueckschritt-Kriterium, Schwere/finder_version/Flecken unveraendert (Spalte additiv, kein Linealwechsel des Finders).
+# ROT nur, wenn die Stufe nicht lief/nichts mass (Klasse 'neue Stufe laeuft nie' MM73) oder die Finder-Liste anfasste. Schalter RCPARK_KURZKETTE_TIEFENPROBE=0.
+TIEFENPROBE_WERKZEUG = "tiefenprobe_flecken.py"
+TIEFENPROBE_FELDER_FEST = ("finder_version", "stl_sha1", "anzahl")       # Kopf der Finder-Liste, den die Kopie unveraendert tragen muss
+
+
+def gpu_budget_mb(werkzeug, datei=None):
+    """VRAM-Budget (MiB) eines Werkzeugs aus tools/gpu_budget.txt (eine Quelle fuer job_start und Kette, keine Zahl im Code). -> int oder None."""
+    try:
+        for z in open(datei or os.path.join(T, "gpu_budget.txt")):
+            t = z.split()
+            if len(t) >= 2 and not z.startswith("#") and t[0] == werkzeug and t[1].isdigit(): return int(t[1])
+    except OSError: pass
+    return None
+
+
+def tiefenprobe_kurz(ctx, FL, lauf_fn=None):
+    """STUFE tiefenprobe_flecken (MM79) nach finder_liste: Eingabe = Finder-Liste DIESES Laufs (FL['json']) + STL der Kette, Ausgabe NUR <aus>/tiefenprobe
+    (Rechnen, ueber ergebnis_wiederverwendung) und die Kopie AB.tiefenprobe_pfad(<R>/modelle/<ziel>/audit/abweichungen_liste.json) im eigenen Repo-Abbild.
+    -> (rot, info). Frische per INHALT: Kopf der Kopie stl_sha1 == STL der Kette und liste_sha1 == Finder-Liste (nicht per mtime von Code).
+    Laut: 'TIEFENPROBE NICHT GELAUFEN' (ROT), 'TIEFENPROBE NICHT MESSBAR n von m' (Teilverlust: Zeile; alle Kantenflecken ohne Urteil: ROT)."""
+    import abweichung_bilanz as AB
+    env = dict(ctx.get("env") or os.environ)
+    if not ctx.get("tiefenprobe", True):
+        return [], dict(zeile="TIEFENPROBE AUS (RCPARK_KURZKETTE_TIEFENPROBE=0 bzw. Fliessband/Sammel): Spalte tiefenprobe fehlt, Arbeitsliste nur nach Schwere", aus=True)
+    if not FL or FL.get("nicht_gelaufen") or not FL.get("json") or not os.path.isfile(FL["json"]):
+        return [], dict(zeile="TIEFENPROBE NICHT GELAUFEN: keine Finder-Liste dieses Laufs (Folge von FINDER-LISTE, dort ROT)", nicht_gelaufen=True, folge=True)
+    lj = FL["json"]; sha = lambda p: hashlib.sha1(open(p, "rb").read()).hexdigest(); l_sha0 = sha(lj); stl_sha = sha(ctx["stl"])
+    R, ziel = ctx["R"], ctx["ziel"]; w = os.path.join(R, "tools", TIEFENPROBE_WERKZEUG); w = w if os.path.exists(w) else os.path.join(T, TIEFENPROBE_WERKZEUG)
+    rj = os.path.join(os.path.dirname(w), "tiefenprobe_rauschen.json")
+    aus = os.path.join(ctx["aus"], "tiefenprobe"); kopie_l = os.path.join(aus, "abweichungen_liste_tiefenprobe.json")
+    cmd = [PY, "-W", "ignore", "-I", w, "nachprobe", os.path.join(R, "modelle", ziel, "objekt.json"), "--liste", lj, "--stl", ctx["stl"], "--aus", aus,
+           "--aus_liste", kopie_l, "--rauschen", rj]
+    budget = gpu_budget_mb(TIEFENPROBE_WERKZEUG); geraet = "GPU frei -> GPU, sonst CPU (kante_gpu.geraet_flexibel)"
+    if env.get("RCPARK_JOB") and budget and int(env.get("RCPARK_GPU_MB") or 0) < budget:
+        env["RCPARK_TIEFENPROBE_GPU"] = "cpu"; geraet = f"CPU: Buchung GPU {env.get('RCPARK_GPU_MB')} < Budget {budget} MiB (gpu_budget.txt)"
+    t = time.time(); wv = {}
+    if lauf_fn: rc = lauf_fn(cmd, aus)
+    else: rc, wv = stufe_laufen(ctx, "tiefenprobe_flecken", cmd, aus, env=env)
+    info = dict(rc=rc, sekunden=round(time.time() - t), geraet=geraet, budget_mib=budget, wiederverwendung=wv.get("zeile"), liste=lj, cmd=cmd)
+    def nicht(g):
+        info.update(zeile=f"TIEFENPROBE NICHT GELAUFEN: {g} (rc {rc}, {aus}, Log kurzkette.log) - Spalte tiefenprobe fehlt", nicht_gelaufen=True)
+        return [info["zeile"]], info
+    if l_sha0 != sha(lj): return nicht(f"Finder-Liste {lj} waehrend der Stufe VERAENDERT (Spalte muss additiv in einer Kopie stehen)")
+    J = _lade(kopie_l)
+    if rc != 0 or not J: return nicht("keine Kopie der Liste geschrieben")
+    k = J.get("tiefenprobe_nachprobe") or {}
+    if k.get("stl_sha1") != stl_sha: return nicht(f"VERALTET: stl_sha1 {str(k.get('stl_sha1'))[:12]} != STL der Kette {stl_sha[:12]}")
+    if k.get("liste_sha1") != l_sha0: return nicht(f"VERALTET: liste_sha1 {str(k.get('liste_sha1'))[:12]} != Finder-Liste {l_sha0[:12]}")
+    L0 = _lade(lj) or {}; B0, B1 = L0.get("befunde") or [], J.get("befunde") or []
+    fremd = [f for f in TIEFENPROBE_FELDER_FEST if L0.get(f) != J.get(f)] + (["befunde (Anzahl)"] if len(B0) != len(B1) else []) \
+        + [f"befund {i}" for i, (a, b) in enumerate(zip(B0, B1)) if {q: v for q, v in b.items() if q != "tiefenprobe"} != a][:5]
+    if fremd: return nicht(f"Kopie NICHT additiv ({', '.join(fremd)} geaendert) - Schwere/Flecken/finder_version duerfen sich nicht aendern")
+    z = k.get("zaehlung") or {}; info.update(zaehlung=z, stl_sha1=stl_sha[:16], liste_sha1=l_sha0[:16])
+    ziel_k = AB.tiefenprobe_pfad(os.path.join(R, "modelle", ziel, "audit", "abweichungen_liste.json")); os.makedirs(os.path.dirname(ziel_k), exist_ok=True)
+    shutil.copyfile(kopie_l, ziel_k); info["json"] = ziel_k
+    if ziel_k != kopie_l and os.path.realpath(os.path.dirname(lj)) != os.path.realpath(os.path.join(R, "modelle", ziel, "audit")):
+        info["hinweis"] = f"Finder-Liste nicht im Audit dieses Laufs ({lj}) - Kopie liegt trotzdem nur unter {ziel_k}"
+    reihe = [(i, b) for i, b in enumerate(B1) if (b.get("tiefenprobe") or {}).get("urteil") == "abweichung"]
+    reihe.sort(key=lambda e: -float(e[1].get("schwere") or 0))
+    info["abweichung_vorn"] = [dict(nr=i, art=b.get("art"), mitte=b.get("mitte"), schwere=b.get("schwere"), versatz_m=b["tiefenprobe"].get("versatz_m")) for i, b in reihe]
+    nm = int(z.get("nicht_messbar") or 0); n = int(z.get("kantenflecken") or 0)
+    info["zeile"] = (f"TIEFENPROBE: {n} Kantenflecken, Urteile {z.get('urteile')}, abweichung zuerst: "
+                     + (", ".join(f"#{e['nr']} {e['art']} {e['versatz_m']} m (S {e['schwere']})" for e in info["abweichung_vorn"][:6]) or "-")
+                     + (f" | NICHT MESSBAR {nm} von {n} ({z.get('nicht_messbar_gruende')})" if nm else "") + f", {info['sekunden']} s ({geraet}) -> {ziel_k}")
+    if n and nm >= n:
+        info["nicht_messbar_alle"] = True
+        return [f"TIEFENPROBE NICHT MESSBAR: alle {n} Kantenflecken ohne Urteil ({z.get('nicht_messbar_gruende')}) - Probe hat nichts gemessen ({aus})"], info
+    return [], info
+
+
 def urteil_schreiben(ctx):
     """08.12.2026 EIN URTEIL JE AENDERUNG (tools/kette_urteil.py): reine Ausgabe <aus>/urteil.json + urteil.md nach dem Ergebnis; aendert E/rot nicht. -> Zeile."""
     try:
@@ -723,6 +812,9 @@ def ausgaben_pruefen(ctx, E):
     if ctx.get("finder_liste"):
         fl = (E.get("finder_liste") or {}).get("json")
         if not (fl and neu(fl)): fe.append(f"finder_liste: {(E.get('finder_liste') or {}).get('zeile') or 'Stufe lief nicht'}")
+        tp = E.get("tiefenprobe") or {}                                          # 11.12.2026 MM79: Stufe nach dem Finder (bewusst aus = kein Fehlen)
+        if ctx.get("tiefenprobe", True) and not tp.get("aus") and not (tp.get("json") and neu(tp["json"])):
+            fe.append(f"tiefenprobe: {tp.get('zeile') or 'Stufe lief nie (tiefenprobe_kurz nicht aufgerufen)'}")
     ev = E.get("eingabeverlust") or {}
     if ev.get("rc") not in (0, 1): fe.append(f"eingabeverlust: kein Urteil (rc {ev.get('rc')})")
     if not neu(os.path.join(aus, "urteil.json")): fe.append(f"urteil: {aus}/urteil.json nicht geschrieben")
@@ -795,6 +887,9 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     FL = None
     if ctx.get("finder_liste"):                                                  # 08.12.2026: Finder als Arbeitsliste (nur lauf(), Tests ohne den Schalter)
         FL_rot, FL = finder_liste(ctx); rot += FL_rot; print(f"KURZKETTE {FL['zeile']}", flush=True)
+    TP = None
+    if ctx.get("finder_liste"):                                                  # 11.12.2026 MM79: Tiefenprobe je Kantenfleck, NACH dem Finder (liest seine Liste)
+        TP_rot, TP = tiefenprobe_kurz(ctx, FL, lauf_fn=ctx.get("tiefenprobe_lauf_fn")); rot += TP_rot; print(f"KURZKETTE {TP['zeile']}", flush=True)
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
     RI_, ri_fehler = rot_inventar_kurz(ziel, A, P.get("daten") or aus, aus, t0)          # 04.12.2026 M2: Fehler = ROT, nie still
@@ -811,6 +906,7 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
              rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF, kanten_guete=KG)
     if FL is not None: E["finder_liste"] = FL
+    if TP is not None: E["tiefenprobe"] = {k_: v_ for k_, v_ in TP.items() if k_ != "cmd"}
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:
         os.makedirs(os.path.join(wurzel, "ergebnisse"), exist_ok=True); json.dump(E, open(ergebnis_pfad(C0["head"], wurzel), "w"), indent=1, ensure_ascii=False)

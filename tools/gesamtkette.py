@@ -2074,6 +2074,27 @@ def main():
                 f_.write(_afinhalt)
             print(f"ABWEICHUNGSFINDER AUDIT SHA256 {__import__('hashlib').sha256(_afinhalt).hexdigest()}", flush=True)
         except Exception as e: notiz(B, "abweichungsfinder_ergebnis", False, fehler=f"abweichungen.json fehlt (abweichungsfinder rc {rc_af}): {type(e).__name__} {e}"[:240])
+        # 11.12.2026 MM79 (P-J): TIEFENPROBE JE KANTENFLECK nach dem Finder (tools/tiefenprobe_flecken.py nachprobe, Nahkameras, Rauschband). NUR Arbeitsliste:
+        # Eingabe audit/abweichungen.json (dieses Laufs, frisch) + STL; Ausgabe <daten>/tiefenprobe und die KOPIE audit/tiefenprobe/abweichungen_tiefenprobe.json
+        # (abweichung_bilanz.tiefenprobe_pfad; Frische per liste_sha1). Finder-Liste, Schwere, finder_version unveraendert. RCPARK_TIEFENPROBE_FLECKEN=aus schaltet ab.
+        _afa = os.path.join(Z, "audit", "abweichungen.json")
+        if os.environ.get("RCPARK_TIEFENPROBE_FLECKEN", "an") != "aus" and rc_af == 0 and KB_frisch(_afa, t_af):
+            import abweichung_bilanz as AB_
+            _tpd = os.path.join(D, "tiefenprobe"); _tpk = os.path.join(_tpd, "abweichungen_tiefenprobe.json"); _tpz = AB_.tiefenprobe_pfad(_afa)
+            rc_tp, _ = lauf(B, "tiefenprobe_flecken", [PY, "-W", "ignore", "-I", "tools/tiefenprobe_flecken.py", "nachprobe", ZJ, "--liste", _afa, "--stl", _stl_af,
+                                                       "--aus", _tpd, "--aus_liste", _tpk], log, ok=(0,), timeout=3600)
+            try:
+                _tpj = json.load(open(_tpk)); _tpkopf = _tpj.get("tiefenprobe_nachprobe") or {}
+                if rc_tp != 0 or _tpkopf.get("liste_sha1") != __import__("hashlib").sha1(open(_afa, "rb").read()).hexdigest():
+                    raise ValueError(f"rc {rc_tp}, liste_sha1 {str(_tpkopf.get('liste_sha1'))[:12]} passt nicht zur Finder-Liste")
+                os.makedirs(os.path.dirname(_tpz), exist_ok=True); shutil.copyfile(_tpk, _tpz)
+                _tpzl = _tpkopf.get("zaehlung") or {}
+                notiz(B, "tiefenprobe_flecken_ergebnis", True, urteile=_tpzl.get("urteile"), nicht_messbar=_tpzl.get("nicht_messbar"),
+                      nicht_messbar_gruende=_tpzl.get("nicht_messbar_gruende"), kopie=_tpz,
+                      hinweis="Flecken mit tiefenprobe.urteil 'abweichung' stehen in der Arbeitsliste (abweichung_bilanz.pakete) vor der Schwere-Ordnung")
+            except Exception as e: notiz(B, "tiefenprobe_flecken_ergebnis", False, fehler=f"TIEFENPROBE NICHT GELAUFEN: {type(e).__name__} {e}"[:240])
+        else: print(f"    TIEFENPROBE UEBERSPRUNGEN: Schalter RCPARK_TIEFENPROBE_FLECKEN={os.environ.get('RCPARK_TIEFENPROBE_FLECKEN', 'an')}, Finder rc {rc_af}"
+                    f" / Liste frisch {bool(KB_frisch(_afa, t_af))}", flush=True)
         # 07.12.2026 AENDERUNGS-TOR (Befund TOR124) -> BESTENLISTEN-TOR (TOR125/TOR126, Klasse "Rueckschritt gegen den BESTEN Stand bleibt still"): das
         # Aenderungs-Tor lief hier nur gegen den neuesten eingefrorenen Stand (= Vorlauf, der den Fehler schon haben kann) und nur als HINWEIS. Jetzt
         # tools/bestenliste_tor.py: neues STL gegen modelle/<ziel>/bestand/bestenliste.json (beste Staende je Region) UND den neuesten Stand, alle
