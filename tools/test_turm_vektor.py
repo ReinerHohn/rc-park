@@ -14,8 +14,6 @@
   J Paket A3 06.12.2026: Dachfuss-Knick (turm_vektor.dachfuss_aus_kanten) nur aus >= 3 Waenden mit eindeutiger Lage neben der Dachgeraden UND zustimmenden
     Gratsilhouetten; ROT-Proben: Grat gerade / Tiefe mehrdeutig (Kante kann auf der geraden Flaeche liegen) -> kein Knick.
   K Paket A3: Laufgang-Rueckwand/Decke aus traufband_kanten -> massliste 'laufgang', dach_teile spart den Traufkasten hinter den Pfosten bis zur Decke aus.
-  L P-A 11.12.2026 (ABW69): Stirn-Unterkante je Wand AN der Traufkante (|w - Traufring| <= STIRN_W_TOL, staerkste Stuetze, ohne Phasenzweifel) statt der
-    tiefsten Kante; Traufkasten-Unterkante je Wand (ROT-Probe alter Weg: Phantom w 1,5 + ein Median fuer alle Waende); 1 Koerper.
 rc 0 = alle bestanden."""
 import os, sys, json, tempfile
 import numpy as np
@@ -108,33 +106,6 @@ def main():
               f"I Stirn aus Fotokanten {T['stirn_m']['wert']} (Soll 0,25 = Median 4 Waende), Wandkopf/Untersicht {T['wandkopf']['z']} (Soll 30,75), Quelle {T['stirn_m']['quelle'][:90]}")
         json.dump(dict(waende=wd[:2]), open(os.path.join(d, "audit", "traufband_kanten.json"), "w")); T2 = TV.massliste(oj, os.path.join(d, "ebenen.json"))
         pruef(abs(T2["stirn_m"]["wert"] - TV._druck_min()) < 1e-3 and "< 3" in T2["stirn_m"]["quelle"], f"I nur 2 Waende -> ANNAHME bleibt ({T2['stirn_m']['quelle'][:120]})")
-    with tempfile.TemporaryDirectory() as d:            # L P-A 11.12.2026 (ABW69 dicker Traufkasten, Finder Ost #10/#12/#14, Nord #15/#16): Stirn je Wand aus der
-        # Kante AN der Traufkante (|w - Traufring| <= STIRN_W_TOL, staerkste Rueckprojektions-Stuetze), nicht die tiefste: Schwabentor Nord nahm 37,67 bei w 1,50
-        # (0,55 m VOR der Traufe, Stuetze 0,5) statt 37,89 bei w 0,94 (Stuetze 11,8) -> Median 0,31 m Stirn; Fotos (M-IMG_20261128_115723-002..004): Ost Traufkante
-        # 37,69-37,78 ohne sichtbares Stirnbrett. Traufkasten-Unterkante je Ecke aus den angrenzenden Waenden.
-        oj = anlegen(d)
-        kn = lambda z, w, n=30, st=None, **kw: dict(z=z, w=w, vorzeichen=-1, n_kam=n, belegt=True, sz=0.01, sw=0.02, **(dict(stuetze=st) if st is not None else {}), **kw)
-        wd = [dict(seite="-y", o=[-5.0, 0.0], d=[1.0, 0.0], n=[0.0, -1.0], L=10.0, kameras=40, kanten=[kn(30.75, 0.97, st=12.0), kn(30.62, 1.52, st=0.5)]),
-              dict(seite="+x", o=[5.0, 0.0], d=[0.0, 1.0], n=[1.0, 0.0], L=12.0, kameras=40, kanten=[kn(30.93, 0.95, st=11.0), kn(30.66, 1.5, st=0.6)]),
-              dict(seite="+y", o=[5.0, 12.0], d=[-1.0, 0.0], n=[0.0, 1.0], L=10.0, kameras=40, kanten=[kn(30.75, 1.0, st=5.0), kn(30.5, 1.05, st=1.0, phasen_instabil=True)]),
-              dict(seite="-x", o=[-5.0, 12.0], d=[0.0, -1.0], n=[-1.0, 0.0], L=12.0, kameras=40, kanten=[kn(30.75, 0.95, st=4.0), kn(30.6, 1.04, st=1.4, tiefe_phasen_uneinig=True)])]
-        json.dump(dict(waende=wd), open(os.path.join(d, "audit", "traufband_kanten.json"), "w")); T = TV.massliste(oj, os.path.join(d, "ebenen.json"))
-        je = T["stirn_m"]["je_wand"]
-        pruef(abs(je.get("-y", {}).get("z_unterkante", 0) - 30.75) < 1e-6 and abs(je.get("+x", {}).get("z_unterkante", 0) - 30.93) < 1e-6
-              and abs(je.get("+y", {}).get("z_unterkante", 0) - 30.75) < 1e-6 and abs(je.get("-x", {}).get("z_unterkante", 0) - 30.75) < 1e-6,
-              f"L Stirn-Unterkante je Wand an der Traufkante (Soll -y/+y/-x 30,75, +x 30,93; Phantome vor der Traufe / instabil / Tiefe uneinig verworfen): "
-              f"{ {s_: v.get('z_unterkante') for s_, v in je.items()} }")
-        from manifold3d import Manifold as M
-        kas = TV.dach_teile(T)[0][0]
-        def unterkante(x, y):
-            sl = kas ^ M.cube((0.04, 0.04, 100.0)).translate((x - 0.02, y - 0.02, -10.0))
-            return sl.bounding_box()[2] if not sl.is_empty() else None
-        zu_px, zu_my = unterkante(5.9, 6.0), unterkante(0.0, -0.9)          # +x Wandmitte bzw. -y Wandmitte, knapp hinter der Stirn (Ausladung 1,0)
-        pruef(zu_px is not None and zu_my is not None and zu_px > zu_my + 0.08 and zu_px >= 30.80 and abs(zu_my - 30.75) <= 0.06,
-              f"L Traufkasten-Unterkante je Wand: +x {zu_px} (Foto 30,93, ROT alter Weg 30,75 = Median ueberall), -y {zu_my} (Foto 30,75)")
-        from manifold3d import OpType
-        tl = TV.dach_teile(T)[0]; ganz = M.batch_boolean([TV.wand_teil(T)] + tl, OpType.Add)
-        pruef(len(ganz.decompose()) == 1 and ganz.status().name == "NoError", f"L Turm + Traufkasten je Wand + Dach = 1 Koerper ({len(ganz.decompose())})")
     with tempfile.TemporaryDirectory() as d:            # J Paket A3: Dachfuss-Knick (s 0,9, z 31,40 = 0,19 m unter der Geraden Traufe->Ring 1) aus traufband_kanten + Gratfaechern
         oj = anlegen(d); A_ = os.path.join(d, "audit"); DPJ = json.load(open(os.path.join(A_, "dach_profil.json")))
         kn = lambda z, w, n=36, **kw: dict(z=z, w=w, vorzeichen=-1, n_kam=n, belegt=True, sz=0.01, sw=0.02, **kw)

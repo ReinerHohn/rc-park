@@ -3692,12 +3692,6 @@
    "beleg": "Paket A2 06.12.2026 Schwabentor: Suchband unter der Traufecke; gemessen Stirn 0,25-0,27 (3 Waende), verrauschte West-Wand 0,54 (12 Kameras, sz 0,06) liegt noch darin und faellt erst im Median heraus",
    "wirkung": "Gestalt: Stirnhoehe (turm_vektor.stirn_aus_kanten)"
   },
-  "tools/turm_vektor.py:STIRN_W_TOL": {
-   "klasse": "B",
-   "wert": 0.3,
-   "beleg": "P-A 11.12.2026 Schwabentor (kurz_20261211_065609, traufband_kanten): Traufkanten Ost 37,71 w 0,96 / Nord 37,89 w 0,94 / Sued 37,66 w 0,95 / West 37,60 w 1,04 liegen <= 0,1 m am Traufring (w 0,95-1,0); Phantome Nord 37,67 w 1,50 und Sued 37,57 w 1,56 (Stuetze 0,5/0,8) 0,55 m davor; Foto-Triangulation Ost M-IMG_20261128_115723-002..004 w 0,95-1,00",
-   "wirkung": "Gestalt: Stirn-Unterkante je Wand (turm_vektor.stirn_aus_kanten) -> Traufkasten-Unterkante je Wand (turm_vektor.traufkasten_je_wand)"
-  },
   "tools/turm_vektor.py:STIRN_MIN_WAENDE": {
    "klasse": "A",
    "wert": 3,
