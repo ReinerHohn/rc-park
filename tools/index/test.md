@@ -1,4 +1,4 @@
-# Werkzeuge: test (605)
+# Werkzeuge: test (607)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -257,6 +257,7 @@
 - `tools/test_kanten_abgleich_richtung.py` [seg] test_kanten_abgleich_richtung.py - Probe fuer tools/kanten_abgleich_richtung.py (S04f 11.12.2026, Brunnen Ort 8, Trennschaerfe < 0,5). Synthetisch, ohne GPU/Rendern (torch auf CPU)
 - `tools/test_kanten_feld3d.py` [seg] test_kanten_feld3d.py - S10 Teil B Bewertung (1): Synth-Szene mit BEKANNTEN 3D-Kanten (analytisch gerendert: Arkadenwand mit 4 Rundboegen, Gesims-Platte mit wanderndem Schatten, ro
 - `tools/test_kanten_pipelines.py` [seg] test_kanten_pipelines.py - synthetischer Beweis der vier Kantenkarten-Pipelines (S10 Teil A) mit BEKANNTEN Kanten.
+- `tools/test_kanten_tiefenprobe_nah.py` [gen] test_kanten_tiefenprobe_nah.py - Synthetik fuer tools/kanten_tiefenprobe_nah.py (11.12.2026, Finder-Luecke Sued-Torbogen, P-J). Ohne GPU (CPU erzwungen). Szene: Wand 0,8 m dick (Vo
 - `tools/test_kantenstufe_kreis.py` [seg] test_kantenstufe_kreis.py - WAECHTER gegen den Kreis in der KERNMETHODE (CPU, ohne Daten, ~1 min; 22.11.2026).
 - `tools/test_kantenstufe_normalen.py` [gen] test_kantenstufe_normalen.py - Waechter fuer die Aussenrichtung der Normalen eines OFFENEN Messkoerpers (kantenstufe.normalen_aussen; CPU, < 10 s; 29.11.2026).
 - `tools/test_kantenstufe_rang_wand.py` [gen] test_kantenstufe_rang_wand.py - Waechter fuer den Kamerarang nach Wandabdeckung (--rang wand) in tools/kantenstufe.py (CPU, ohne Daten, < 15 s; 29.11.2026).
@@ -513,6 +514,7 @@
 - `tools/test_tiefe_belegt.py` [seg] test_tiefe_belegt.py - fester synthetischer Test (21.11.2026, schwabentor-1120 Westwand w00: Kruemelbaender im Relief, Lauf 1121r) fuer (1) putz_wandbild.tiefe_belegt: einzelne Net
 - `tools/test_tiefe_lokal_ablage.py` [-] test_tiefe_lokal_ablage.py - Zwischenstand der Feinrechnung JE SCHLUESSEL (tiefe_lokal.zwischenstand_bereitstellen, Schalter RCPARK_TIEFE_ABLAGE).
 - `tools/test_tiefe_lokal_paar.py` [-] test_tiefe_lokal_paar.py - Feinrechnung der Tiefe (tools/tiefe_lokal.py) bekommt ein passendes Buendel/Bild-Paar (21.11.2026). Anlass: Kettenlauf schwabentor 1121o/p - tiefe_lokal 
+- `tools/test_tiefenprobe_flecken.py` [gen] test_tiefenprobe_flecken.py - Synthetik fuer tools/tiefenprobe_flecken.py + Rauschband in kanten_tiefenprobe_nah.auswerten (11.12.2026, P-J, MM79). Ohne GPU. R1 RAUSCHBAND Abschnit
 - `tools/test_tor_elementbuch.py` [-] test_tor_elementbuch.py - Beweise fuer Uebernahmetor + Elementbuch (SPEC_S1b_TOR_ELEMENTBUCH Abschnitt 4, 2026-11-06).
 - `tools/test_tor_gemeinsame_fotos.py` [-] Test Torluecke 3 (11.11.): Foto-Gewinn nur auf GEMEINSAMEN Fotos (bauteil_kreis.angleichen). 1) synthetisch: Nachher verliert ein schlechtes Foto -> scheinbarer Gewinn muss verschw
 - `tools/test_tor_gewaende_abschluss.py` [-] test_tor_gewaende_abschluss.py - Befund TOR41 (Kette 1201c gegen Bestand, 01.12.2026): oeffnung_bogen_f01 F1 0,516 -> 0,318. Verwandt/Vorlaeufer: tools/test_kette_1122c.py (Teil B:

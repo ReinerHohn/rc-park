@@ -1,4 +1,4 @@
-# Werkzeuge: wolke_dicht (109)
+# Werkzeuge: wolke_dicht (110)
 - `tools/bauteil_element_wolke.py` [gen] bauteil_element_wolke.py - Elemente, die die AUTOMATISCHE Elementschleife (generator_elemente_schleife.py) aus dem Restfeld der Wolke ableitet.
 - `tools/bauteil_rumpf_wolke.py` [-] bauteil_rumpf_wolke.py - Rumpf + Dach AUS DER DICHTEN PUNKTWOLKE (Spec S3b, Nutzerregel 6.11.: Wolke = erste Wahrheit).
 - `tools/bogen_aus_wolke.py` [seg] bogen_aus_wolke.py - Bogenoeffnungen als LOECHER in einer duennen Platte der Wolke um die Fassadenebene messen (3D-Lage, keine Foto-Ebenenannahme). Schritte: Rahmen (Umeyama) -> Ti
@@ -53,6 +53,7 @@
 - `tools/tiefe_lokal.py` [col] tiefe_lokal.py <objekt.json> <sparse> <bilder> --name N --a x y --b x y --aussen x y --feld u0 u1 z0 z1 [--k 12] [--max_size 4000] [--px 0.01] [--massstab k x y z] LOKALE FEINRECHN
 - `tools/tiefe_messen.py` [gen] tiefe_messen.py — GEBÄUDETIEFE per ANALYSE-DURCH-SYNTHESE am Schrägfoto (generell).
 - `tools/tiefen_messen.py` [-] tiefen_messen.py - Tiefen der Fassadenelemente (Nische, Arkade, Vorsprung) aus der dichten Mehrbild-Wolke statt ANNAHME (Stufe 9 "ohne Handwerte", 2026-11-05).
+- `tools/tiefenprobe_flecken.py` [-] tiefenprobe_flecken.py - NACHPROBE JE FINDER-FLECK mit der Kanten-Tiefenprobe (Nahkameras) + RAUSCHBAND der Probe (11.12.2026, Plan P-J, MM79). Synonyme: Tiefenprobe Nachprobe, Fle
 - `tools/video_dicht.py` [col] video_dicht.py - dichte Wolke aus dem Video-SfM (video_sfm.py) und Transformation in den Modellrahmen (aus video_ausrichten.py) (Register BQ). /media/oem/scan/venv-colmap/bin/pytho
 - `tools/viewer_stl_wolke.py` [gen] viewer_stl_wolke.py - 3D-HTML (three.js r128, Skript statt Modul): STL-Ebenen (mm, Massstab) + Punktwolke mit Fotofarben im SELBEN Rahmen, Ebenen schaltbar. venv-seg/bin/python -I 
 - `tools/wolke_abstand_einseitig.py` [seg] wolke_abstand_einseitig.py - EINSEITIGER Abstand Modell -> Punktwolke (Schritt 2 der Methode 'grob zuerst + Wolke als Gegenprobe', Nutzer 6.11.).

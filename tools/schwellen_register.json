@@ -5050,6 +5050,34 @@
    "wert": 0.25,
    "beleg": "ANNAHME 11.12. (Fotoauftrag S04): Belegungsgitter fuer den Sichttest (Turm-Waende >= 0,5 m dick; Schritt halbe Zelle, kein Durchschlupf)",
    "wirkung": "nur Fotoauftrag-Planung (Standpunkte, Zeiten), kein Tor, keine Gestalt"
+  },
+  "tools/tiefenprobe_flecken.py:KANTENARTEN": {
+   "klasse": "A",
+   "wert": [
+    "zuviel_kante",
+    "umriss_innen",
+    "versetzt"
+   ],
+   "beleg": "Definition: Fleckarten mit einer MODELLKANTE am Ort (fehlt_* haben keine Modellkante, die die Probe abtasten koennte)",
+   "wirkung": "nur Pruefung/Messbericht (Nachprobe je Finder-Fleck mit der Tiefenprobe, Spalte 'tiefenprobe'), kein Tor, keine Gestalt"
+  },
+  "tools/tiefenprobe_flecken.py:MIN_ABSCHNITTE": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Statistik: ein Median aus weniger als 3 Abschnitten ist ein Einzelwert (wie RP.MIN_FOTOS: unter 3 keine Streuung)",
+   "wirkung": "nur Pruefung/Messbericht (Nachprobe je Finder-Fleck mit der Tiefenprobe, Spalte 'tiefenprobe'), kein Tor, keine Gestalt"
+  },
+  "tools/tiefenprobe_flecken.py:QUANTIL_ABSCHNITT": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "Herleitung: Rauschband je Abschnitt = 90-%-Quantil |Versatz| der belegten Abschnitte an Gegenproben-Kaesten ohne Finder-Fleck (tools/tiefenprobe_rauschen.json, Lauf /media/oem/rcdaten/tmp/tiefenprobe_flecken_1211/gegenprobe.log); 1 von 10 passenden Abschnitten darf anschlagen, das Fleck-Urteil nutzt den SYSTEMATISCHEN Versatz (band.kasten_versatz_m = groesster systematischer Versatz der Gegenproben, Lauf 11.12.: 0,128 aus 9 Kaesten; abschnitt_m 0,393 aus 771 Abschnitten)",
+   "wirkung": "nur Pruefung/Messbericht (Nachprobe je Finder-Fleck mit der Tiefenprobe, Spalte 'tiefenprobe'), kein Tor, keine Gestalt"
+  },
+  "tools/tiefenprobe_flecken.py:N_GEGENPROBE": {
+   "klasse": "A",
+   "wert": 8,
+   "beleg": "Rechenaufwand: Zahl automatisch gewaehlter Gegenproben-Kaesten (je 30-60 s GPU); Lauf 11.12. mit --n 10",
+   "wirkung": "nur Pruefung/Messbericht (Nachprobe je Finder-Fleck mit der Tiefenprobe, Spalte 'tiefenprobe'), kein Tor, keine Gestalt"
   }
  },
  "weitere": [

@@ -662,7 +662,7 @@
    "beleg": "P-J 11.12.2026: Sued-Torbogen Lauf kurz_20261210_230349, Finder-Restkarte Scheitel zuviel 0,08-0,10 m; tools/kanten_tiefenprobe_nah.py mit 27 Nahkameras: Vorderkante quer +0,34 m (12/12 abweichung), Teilbau +0,00; Nord-Gegenprobe Median 0,09 (Doku/projekt/kanten-messen/tiefenprobe_nah_1211.md)",
    "quelle": "Planschritt P-J (Zweig worktree-agent-ae29595d06a8f04c3)",
    "detektor": "nicht_automatisch",
-   "grund": "Die Tiefenprobe misst nur mit vorgegebenem Kasten; sie ist weder Nachprobe des Finders je Fleck noch Kettenstufe, und ein Rauschband aus Gegenproben fehlt (Nord-Bogen 95/166 Abschnitte ueber 0,07 m bei Median 0,09)."
+   "grund": "11.12. nachmittags: Nachprobe je Fleck (tools/tiefenprobe_flecken.py nachprobe, Spalte tiefenprobe) und Rauschband aus 9 Gegenproben (tools/tiefenprobe_rauschen.json) gebaut, Sued-Flanke Fleck 65 alt abweichung 0,20 -> Teilbau passt 0,04 (Doku/projekt/kanten-messen/tiefenprobe_flecken_1211.md). Weiter nicht_automatisch: nicht als Kurzkettenstufe eingehaengt (Klassen-Absicherung Stufe laeuft/Nullpaar offen) und Kanten ohne Finder-Fleck (Sued-Scheitel) werden nicht geprobt."
   }
  ]
 }
