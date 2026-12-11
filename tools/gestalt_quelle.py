@@ -31,6 +31,7 @@ FOTO_WERKZEUGE = {
     "dach_punkte": "Zeltdach aus triangulierten Traufecken + Gratprofil",
     "traufe_aus_fotos": "Kanten-Tiefen-Sweep waagrechter Traufkanten",
     "traufband_kanten": "waagrechte Traufband-Kanten je Wand, Konsens + Triangulation aller Kameras (06.12.2026)",
+    "vorbau_raehm_kanten": "Raehm-Unterkante eines Vorbaus: waagrechte Frontkanten, Konsens + Triangulation (traufband_kanten.wand_kanten, 11.12.2026)",
     "laterne_aus_fotos": "Laterne aus Kanten im Inneren der Silhouette",
     "spitze_aus_umriss": "Spitze/Aufsatz aus Himmelskanten je Hoehe",
     "rund_aus_umriss": "Drehprofil aus Foto-Umrisskanten (Mantellinien)",

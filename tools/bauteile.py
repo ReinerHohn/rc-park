@@ -2187,7 +2187,34 @@ def vordach_profil_z(s, c):
     return s if abs(c) < 1e-6 else (np.exp(c * s) - 1.0) / (np.exp(c) - 1.0)
 
 
-def vordach_walm(W, u0, u1, w_wand, w_t, z_t, z_a, c=0.0, As=0.0, dk=0.15, einbinden=0.10, n=16, As_r=None):
+VORDACH_DACHHAUT = 0.15     # m: Traufplatte unter der Vordach-Traufe (vordach_walm dk, ANNAHME seit 21.11.2026; Register)
+RAEHM_MIN_M = 0.07          # m: Raehm mindestens Druckmindestmass 0,8 mm x 87 (wie UMGANG_KANTE_DZ; Register)
+
+
+def raehm_kanten_lesen(p):
+    """audit/vorbau_raehm_kanten.json (tools/vorbau_raehm_kanten.py) -> {(fassade, gruppe): eintrag mit raehm_unten}; fehlt/OHNE_RAEHM_KANTEN=1 -> {} (alter Weg)."""
+    if os.environ.get("OHNE_RAEHM_KANTEN") == "1" or not os.path.exists(p): return {}
+    try: return {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(p)).get("fassaden", []) if e.get("raehm_unten") is not None}
+    except Exception as ex:
+        print(f"WARNUNG vorbau_raehm_kanten.json nicht lesbar ({type(ex).__name__}) - Raehm aus dem Sweep (alter Weg)", flush=True); return {}
+
+
+def raehm_hoehe(rk, z_d, z_holm, vp=None, v=None, dk=VORDACH_DACHHAUT, rmin=RAEHM_MIN_M):
+    """RAEHM eines Vorbaus in z (11.12.2026, Abweichungsliste V3 Rang 3). rk = Eintrag aus vorbau_raehm_kanten.json, z_d = Sweep z_dach (alter Wert),
+    z_holm = Holm-Oberkante (Pfosten brauchen Platz), vp = vordach_profil-Eintrag, v = galerie.vordach (Sweep).
+    Gemessen: Unterkante = rk['raehm_unten'] (triangulierte Frontkante), Oberkante = Vordach-Unterseite (vp z_t - dk) + 0,02 Ueberlappung, mindestens rmin hoch.
+    GUARD: Messung nur, wenn sie ueber dem Holm + 0,5 und unter der Vordach-Traufe liegt; sonst alter Weg. -> (z_r, zt_r oder None, Beleg-Text)."""
+    if not rk or z_d is None: return z_d, None, ""
+    zr = float(rk["raehm_unten"]); z_tr = float(vp["z_t"]) if vp else (float(v["z_traufe"]) if v and v.get("z_traufe") is not None else None)
+    if z_tr is None or not (z_holm + 0.5 < zr < z_tr):
+        return z_d, None, "Raehm-Fotokante z %.2f verworfen (Guard: Holm %.2f + 0,5 < z < Vordach-Traufe %s) - Raehm ab Sweep z %.2f" % (zr, z_holm, "%.2f" % z_tr if z_tr is not None else "?", z_d)
+    zt = (z_tr - dk + 0.02) if vp else z_tr
+    zr = min(zr, zt - rmin); w_ = rk.get("wahl") or {}
+    return zr, zt, ("Raehm z %.2f-%.2f: Unterkante = triangulierte Frontkante %.2f (%s Kameras, w %+.2f, sz %s; tools/vorbau_raehm_kanten.py) statt Sweep %.2f, Oberkante = Vordach-Unterseite"
+                    % (zr, zt, float(rk["raehm_unten"]), w_.get("n_kam"), float(w_.get("w") or 0), w_.get("sz"), z_d))
+
+
+def vordach_walm(W, u0, u1, w_wand, w_t, z_t, z_a, c=0.0, As=0.0, dk=VORDACH_DACHHAUT, einbinden=0.10, n=16, As_r=None):
     """WALM-VORDACH mit gemessenem Profil (GENERISCH, 21.11.2026; Masse aus tools/vordach_profil.py -> audit/vordach_profil.json).
     Front z = z_t + (z_a - z_t) * g(a / (w_t - w_wand)), Seiten dasselbe Profil auf den Walm-Ruecksprung As skaliert (As = 0: senkrechte Giebelseiten).
     Gebaut als Stapel von Huellen zwischen aufeinanderfolgenden Hoehenrechtecken (u0 + t As .. u1 - t As, w_wand - einbinden .. w_t - t A) - ein krummes Profil wird
@@ -2338,6 +2365,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
         except Exception: VPJ = {}
     # 29.11.2026 V3-REZEPT (Nutzer 29.11.: "Baukasten ist erlaubt ... wenn wir das 3D-Modell ins Kantenmodell rueckprojizieren und es gut passt"): Galerie-Punkte aus guten
     # Fotos (tools/galerie_punkte.py: Strebenzahl/-lage/-fuss nach Mehrheit) -> Baustein Wand.galerie im Kasten-Zweig. OHNE_GALERIE_BAUKASTEN=1 = alter Weg (rote Probe).
+    RKJ = raehm_kanten_lesen(os.path.join(os.path.dirname(os.path.abspath(datei)), "vorbau_raehm_kanten.json"))
     GPJ = {}; gpd = os.path.join(os.path.dirname(os.path.abspath(datei)), "galerie_punkte.json")
     if os.path.exists(gpd) and os.environ.get("OHNE_GALERIE_BAUKASTEN") != "1":
         try: GPJ = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(gpd)).get("fassaden", []) if ((e.get("streben") or {}).get("anzahl") or 0) >= 2}
@@ -2414,6 +2442,11 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                                                                                 % (SF_["bestimmt"], len(SF_.get("je_konsole") or []), SF_["winkel_grad"], "%s..%s" % tuple(SF_["winkel_bereich"]), SF_["z_fuss"], SF_["dicke"]))
                                                                                if SF_.get("winkel_grad") and SF_.get("dicke") and os.environ.get("MIT_STREBEN_FOTO_BAU") == "1" and os.environ.get("OHNE_STREBEN_FOTO") != "1" else ("; Streben gerade vom Wandfuss zur Konsole" if St else "")))
                 z_d = (G_ or {}).get("z_dach"); V_ = (G_ or {}).get("vordach"); Pf = KM_.get("pfosten") or []
+                # 11.12.2026 (Abweichungsliste V3 Rang 3, Seitenbild vf_107: Raehm 2-3x so hoch wie im Foto): Raehm-Unterkante = triangulierte Frontkante
+                # (tools/vorbau_raehm_kanten.py) statt Sweep z_dach (Schwabentor 15,94 = Oberkante Wandgemaelde an der WAND, w +0,26); Raehm reicht dann bis an die
+                # Vordach-Unterseite (keine Luecke), Pfosten bis an den Raehm. Ohne Messung/Guard: z_r = z_d, Oberkante wie bisher (alter Weg).
+                z_r, zt_r, rk_ann = raehm_hoehe(RKJ.get((F.get("id"), gi_)), z_d, Kb["z_oben"], VPJ.get((F.get("id"), gi_)), V_)
+                if rk_ann: ann.append(rk_ann)
                 if 0 < len(Pf) < 2 and z_d and len((G_ or {}).get("pfosten") or []) >= 2 and os.environ.get("OHNE_SWEEP_PFOSTEN_ERGAENZEN") != "1":   # ein Schalter fuer beide Ergaenzungen (Merge 24.11.)
                     # 24.11.2026 (1122zc, duenne Kanten: nur 1 Pfosten aus einer Knagge) - Vordach auf einem Pfosten; Sweep-Pfostenspalten ergaenzen, die nicht schon belegt sind
                     Pf = sorted(list(Pf) + [dict(u=float(u_), breite=None) for u_ in G_["pfosten"] if all(abs(float(u_) - float(p_["u"])) >= 0.6 for p_ in Pf)], key=lambda p_: float(p_["u"]))
@@ -2433,7 +2466,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     # aus guten Fotos (galerie_punkte, Mehrheit + MAD). ANNAHME (Baukasten): Bodenplatte, Holm-/Schwellenhoehe, Knaggenform, Strebe gerade.
                     St_, vphan_ = streben_ohne_phantome(GP_["streben"], (Ko or {}).get("lage"))       # 05.12.2026 BL1/BL2: Ort ohne Foto-Mehrheit und ohne triangulierte Konsole = 7. Strebe ohne Foto
                     for v_ in vphan_: ann.append("Strebe u %.2f NICHT gebaut (Phantom): %s" % (v_["u"], v_["grund"]))
-                    bp_ = float(QS_["breite"]); z_top = (z_d + 0.02) if z_d and z_d > Kb["z_oben"] + 0.5 else Kb["z_oben"]
+                    bp_ = float(QS_["breite"]); z_top = (z_r + 0.02) if z_d and z_d > Kb["z_oben"] + 0.5 else Kb["z_oben"]
                     zf_ = St_.get("z_fuss") if St_.get("z_fuss") is not None else (G_ or {}).get("z_fuss")
                     PH_ = GP_.get("pfosten_holm") or {}
                     if PH_.get("u") and os.environ.get("OHNE_PFOSTEN_HOLM") != "1":
@@ -2464,7 +2497,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                         bp = QS_["breite"] if QS_.get("gemessen") else (float(p_["breite"]) if p_.get("breite") and 0.05 <= float(p_["breite"]) <= 0.6 else QS_["breite"]); tp = QS_["tiefe"]
                         up = min(max(float(p_["u"]), Kb["u0"] + bp / 2), Kb["u1"] - bp / 2)
                         if abs(up - float(p_["u"])) > 1e-6: ann.append("Pfosten u %.2f lag neben dem Kasten (u %.2f..%.2f) -> auf %.2f an dessen Ende gerueckt" % (p_["u"], Kb["u0"], Kb["u1"], up))
-                        teile.append(KK(up - bp / 2, up + bp / 2, z_p0, z_d + 0.02, wf - tp, wf))
+                        teile.append(KK(up - bp / 2, up + bp / 2, z_p0, z_r + 0.02, wf - tp, wf))
                     if Pf and GP_: ann.append("Pfosten (Wand.galerie) %.2f x %.2f m = Holzquerschnitt der Galerie, ab der Schwelle bis zum Raehm" % (QS_["breite"], QS_["breite"]))
                     elif Pf and QS_ and QS_.get("gemessen"): ann.append("Pfosten %.2f x %.2f m aus Fotos (Geschwister ohne eigene Messung uebernehmen den gemessenen Querschnitt, ANNAHME gleiches Holz)" % (QS_["breite"], QS_["tiefe"]))
                     elif Pf and QS_: ann.append("Pfostenbreite %s, Tiefe %.2f m (ANNAHME quadratisch)" % (", ".join(("%.2f m gemessen" % p_["breite"]) if p_.get("breite") else "%.2f m Holzquerschnitt" % QS_["breite"] for p_ in Pf), QS_["tiefe"]))
@@ -2473,9 +2506,10 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     VP_ = VPJ.get((F.get("id"), gi_))
                     if V_ and not VP_:              # 24.11.2026: ebene Platte steigt zur Wand an - an der Raehmflucht w = wf liegt ihre Unterseite ueber der Traufe; Raehm bis dorthin (+5 cm), sonst schwebt die Platte
                         wt_ = wf + 0.25; zt = V_["z_traufe"] + (V_["z_anschluss"] - 0.15 - V_["z_traufe"]) * (wt_ - wf) / max(wt_ - wi, 0.1) + 0.05
+                    if zt_r is not None: zt = zt_r  # 11.12.2026: gemessener Raehm reicht bis an die Vordach-Unterseite (raehm_hoehe)
                     if QS_:                         # 25.11.2026: Raehm liegt auf den Pfosten -> so tief wie der Pfosten, Seitenstuecke so breit (Holzquerschnitt statt 0,25 m)
                         tr_ = QS_["tiefe"]; br_ = QS_["breite"]
-                        teile.append(KK(Kb["u0"], Kb["u1"], z_d, zt, wf - tr_, wf)); teile.append(KK(Kb["u0"], Kb["u0"] + br_, z_d, zt, wi, wf)); teile.append(KK(Kb["u1"] - br_, Kb["u1"], z_d, zt, wi, wf))
+                        teile.append(KK(Kb["u0"], Kb["u1"], z_r, zt, wf - tr_, wf)); teile.append(KK(Kb["u0"], Kb["u0"] + br_, z_r, zt, wi, wf)); teile.append(KK(Kb["u1"] - br_, Kb["u1"], z_r, zt, wi, wf))
                         ann.append("Raehm %.2f m tief / Seitenstuecke %.2f m breit = Holzquerschnitt (Hoehe aus dem Sweep-Band)" % (tr_, br_))
                     else: ann.append("Raehm NICHT gebaut: Holzquerschnitt nicht gemessen")
                     if V_ and VP_:                  # 21.11.2026 (Nutzer: Vordach im Foto geschweiftes Walmdach, Modell ebene Platte): Profil + Walm aus Foto-Silhouetten (tools/vordach_profil.py)

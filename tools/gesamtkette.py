@@ -1517,6 +1517,10 @@ def main():
                 erg_["ebenen_masse_rc"] = lauf(B, "bauplan_ebenen_masse", [PY, "-W", "ignore", "-I", "tools/ebenen_masse.py", ZR, eb_], log, ok=(0, 3))[0]
                 # 21.11.2026 (Nutzer: Vordach im Foto geschweiftes Walmdach, Modell ebene Platte): Profil/Walm aus Foto-Silhouetten (SfM-Kameras) -> audit/vordach_profil.json -> bauteile.vordach_walm
                 if os.path.exists(os.path.join(KD, "kam.json")): erg_["vordach_profil_rc"] = lauf(B, "bauplan_vordach_profil", [PY, "-W", "ignore", "-I", "tools/vordach_profil.py", ZR, KD], log, ok=(0, 3))[0]
+                # 11.12.2026 (Abweichungsliste V3 Rang 3: Raehm 2-3x zu hoch, Sweep z_dach = Oberkante Wandgemaelde): Raehm-Unterkante aus triangulierten waagrechten
+                # Frontkanten (tools/vorbau_raehm_kanten.py, Messung wie traufband_kanten) -> audit/vorbau_raehm_kanten.json -> bauteile.raehm_hoehe (rc 3 = kein Beleg, alter Weg)
+                if os.path.exists(os.path.join(KD, "kam.json")) and os.environ.get("OHNE_RAEHM_KANTEN") != "1":
+                    erg_["vorbau_raehm_rc"] = lauf(B, "bauplan_vorbau_raehm", [PY, "-u", "-W", "ignore", "-I", "tools/vorbau_raehm_kanten.py", ZR, KD], log, ok=(0, 3))[0]
                 # 29.11.2026 V3-REZEPT Galerie: Strebenzahl/-lage/-fuss als Punkte aus guten Fotos (frontal, nah, scharf, Stoermaske frei; Mehrheit + MAD) -> audit/galerie_punkte.json
                 # -> bauteile.vorbauten_aus_json baut die Galerie mit dem Baustein Wand.galerie (rc 3 = keine Galerie/keine Einigkeit, Bau wie bisher)
                 if os.path.exists(os.path.join(KD, "kam.json")): erg_["galerie_punkte_rc"] = lauf(B, "bauplan_galerie_punkte", [PY, "-W", "ignore", "-I", "tools/galerie_punkte.py", ZR, KD], log, ok=(0, 3))[0]

@@ -432,6 +432,43 @@ def bild_pfad(bd, n):
     except Exception: return None
 
 
+def wand_kanten(W, K, bd, ws, zs, ub=None, max_kam=80, max_px=2400, G_cache=None, dev=None, band="Traufband"):
+    """Waagrechte Fotokanten EINER Wand-/Hypothesenlinie W (dict o, d, n, L, seite) im Raster ws x zs: Kamerawahl, Karte je Kamera und Rasterphase,
+    Konsens + Triangulation, Stuetze waagrechter Blicke. 11.12.2026 aus main() herausgezogen (gleiches Ergebnis), damit tools/vorbau_raehm_kanten.py
+    dieselbe Messung auf die Frontlinie eines Vorbaus legt. -> wd dict(seite, o, d, n, L, kameras, kanten, phasen_instabil, kamera_liste) bzw. mit 'fotoauftrag'."""
+    G_cache = G_cache if G_cache is not None else GradientCache()
+    kand = sorted(kamera_wahl(K, W, float(zs.mean())), key=lambda q: q[2])[:max_kam]
+    # TOR132: je Rasterphase eigene Karten (Phase 0 = altes Raster). 10.12.2026 M2: Kamera aussen, Phase innen (jedes Bild einmal je Wand laden/hochladen);
+    # die Listen je Phase bleiben in Kamera-Reihenfolge -> Ergebnis gleich wie Phase aussen.
+    zs_ph = [zs + ph * (zs[1] - zs[0]) / PHASEN for ph in range(PHASEN)]; karten_ph = [(zp, [], []) for zp in zs_ph]
+    for n, D, mpp, cw, hz in kand:
+        p = bild_pfad(bd, n)
+        if not p: continue
+        G = G_cache.holen(n, lambda: gradient_bild(p, max_px))
+        if G is None: continue
+        if dev is not None and isinstance(G[0], np.ndarray):
+            import torch
+            G = (torch.from_numpy(G[0]).to(dev), torch.from_numpy(G[1]).to(dev), G[2])
+        for zs_p, karten, info in karten_ph:
+            S = karte(K[n], G, W, ws, zs_p, u_ber=ub, dev=dev)
+            Sn = robust_norm(S)
+            if Sn is None: continue
+            karten.append(Sn); info.append((n, D, mpp, cw, hz))
+        del G
+    zs_p, karten, info = karten_ph[0]
+    wd = dict(seite=W["seite"], o=np.asarray(W["o"]).round(3).tolist(), d=np.asarray(W["d"]).round(4).tolist(), n=np.asarray(W["n"]).round(4).tolist(), L=round(W["L"], 2), kameras=len(karten), kanten=[])
+    if len(karten) < MIN_KAM:
+        wd["fotoauftrag"] = f"Wand {W['seite']}: nur {len(karten)} Kameras sehen das {band} (< {MIN_KAM}) - Fotos von vorn, verschiedene Hoehen (Strasse + erhoeht)"
+        return wd
+    listen = [kanten_aus_konsens(np.stack(kp), ws, zp, ip) for zp, kp, ip in karten_ph if len(kp) >= MIN_KAM]   # [kam, w, z] je Phase
+    wd["kanten"] = phasen_vereinen(listen)
+    wd["phasen_instabil"] = sum(1 for k in wd["kanten"] if k.get("phasen_instabil"))
+    stuetze_eintragen(wd["kanten"], np.stack(karten), ws, zs_p, info)
+    wd["kanten"].sort(key=lambda q: -q.get("z", q["z_raster"]))
+    wd["kamera_liste"] = [dict(n=n, D=round(D, 1), mpp=round(mpp, 3), cos=round(cw, 2), hoehe=round(hz, 1)) for n, D, mpp, cw, hz in info]
+    return wd
+
+
 def main(argv=None):
     import pfade
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--seite", action="append", help="+x/-x/+y/-y (mehrfach); Standard alle")
@@ -455,35 +492,9 @@ def main(argv=None):
     print(f"karte(): {'GPU ' + str(dev) if dev is not None else 'CPU'}; Gradienten-Cache <= {G_cache.grenze_mb:.0f} MB", flush=True)
     for W in waende_aus_ecken(T["ecken"]):
         if a.seite and W["seite"] not in a.seite: continue
-        kand = sorted(kamera_wahl(K, W, float(zs.mean())), key=lambda q: q[2])[:a.max_kam]
-        # TOR132: je Rasterphase eigene Karten (Phase 0 = altes Raster). 10.12.2026 M2: Kamera aussen, Phase innen (jedes Bild einmal je Wand laden/hochladen);
-        # die Listen je Phase bleiben in Kamera-Reihenfolge -> Ergebnis gleich wie Phase aussen.
-        zs_ph = [zs + ph * (zs[1] - zs[0]) / PHASEN for ph in range(PHASEN)]; karten_ph = [(zp, [], []) for zp in zs_ph]
-        for n, D, mpp, cw, hz in kand:
-            p = bild_pfad(bd, n)
-            if not p: continue
-            G = G_cache.holen(n, lambda: gradient_bild(p, a.max_px))
-            if G is None: continue
-            if dev is not None and isinstance(G[0], np.ndarray):
-                import torch
-                G = (torch.from_numpy(G[0]).to(dev), torch.from_numpy(G[1]).to(dev), G[2])
-            for zs_p, karten, info in karten_ph:
-                S = karte(K[n], G, W, ws, zs_p, u_ber=ub, dev=dev)
-                Sn = robust_norm(S)
-                if Sn is None: continue
-                karten.append(Sn); info.append((n, D, mpp, cw, hz))
-            del G
-        zs_p, karten, info = karten_ph[0]
-        wd = dict(seite=W["seite"], o=W["o"].round(3).tolist(), d=W["d"].round(4).tolist(), n=W["n"].round(4).tolist(), L=round(W["L"], 2), kameras=len(karten), kanten=[])
-        if len(karten) < MIN_KAM:
-            wd["fotoauftrag"] = f"Wand {W['seite']}: nur {len(karten)} Kameras sehen das Traufband (< {MIN_KAM}) - Fotos von vorn, verschiedene Hoehen (Strasse + erhoeht)"
+        wd = wand_kanten(W, K, bd, ws, zs, ub=ub, max_kam=a.max_kam, max_px=a.max_px, G_cache=G_cache, dev=dev)
+        if wd.get("fotoauftrag"):
             erg["waende"].append(wd); continue
-        listen = [kanten_aus_konsens(np.stack(kp), ws, zp, ip) for zp, kp, ip in karten_ph if len(kp) >= MIN_KAM]   # [kam, w, z] je Phase
-        wd["kanten"] = phasen_vereinen(listen)
-        wd["phasen_instabil"] = sum(1 for k in wd["kanten"] if k.get("phasen_instabil"))
-        stuetze_eintragen(wd["kanten"], np.stack(karten), ws, zs_p, info)
-        wd["kanten"].sort(key=lambda q: -q.get("z", q["z_raster"]))
-        wd["kamera_liste"] = [dict(n=n, D=round(D, 1), mpp=round(mpp, 3), cos=round(cw, 2), hoehe=round(hz, 1)) for n, D, mpp, cw, hz in info]
         if a.stl:
             try:
                 wz, mk = modell_kanten(a.stl, W, zs[::2]); wd["modell_kanten"] = mk
@@ -494,7 +505,7 @@ def main(argv=None):
                                       w_unten=b["w_unten"], w_oben=b["w_oben"])
             except Exception as e: wd["modell_fehler"] = repr(e)
         erg["waende"].append(wd)
-        print(f"WAND {W['seite']}: {len(karten)} Kameras, Kanten:")
+        print(f"WAND {W['seite']}: {wd['kameras']} Kameras, Kanten:")
         for k in wd["kanten"]:
             print("   z %.2f w %+.2f %s %s n %d %s %s%s" % (k.get("z", k["z_raster"]), k.get("w", k["w_raster"]), ("+-%.2f/%.2f boot %.2f/%.2f" % (k.get("sz", 0), k.get("sw", 0), k.get("sz_boot", -1), k.get("sw_boot", -1))) if k.get("belegt") else "",
                                                    k["art"], k["n_kam"], k.get("gruppen", ""), ("BELEGT" + (" (Tiefe mehrdeutig %+.2f..%+.2f)" % tuple(k["w_bereich"]) if k.get("tiefe_mehrdeutig") else "")) if k.get("belegt") else ("unbelegt: " + k.get("grund", "")),

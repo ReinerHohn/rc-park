@@ -4870,6 +4870,43 @@
    ],
    "beleg": "S04b: unmoegliche Tiefen 1-2,5 m hinter der Flaeche = Zufallsgipfel (gleich messen_c.ts)",
    "wirkung": "nur Messbaustein S04f (Trefferfunktion/Trennschaerfe in Messskripten), nicht im Finder, keine Gestalt"
+  },
+  "tools/bauteile.py:VORDACH_DACHHAUT": {
+   "klasse": "C",
+   "wert": 0.15,
+   "geduldet": "Bestand 21.11.2026 (Standardwert vordach_walm dk), 11.12. nur benannt - Herleitung offen (Traufkante 16,63 trianguliert)",
+   "beleg": "Bestand 21.11.2026 (vordach_walm dk, Traufplatte unter der Vordach-Traufe, ANNAHME); 11.12. nur als Konstante benannt. Gegenprobe: Schwabentor Nord Traufkante trianguliert 16,63 (43 Kameras) gegen Plattenunterseite 16,54 = 9 cm Unterschied, Herleitung offen",
+   "wirkung": "Gestalt: Dicke der Vordach-Traufplatte; Oberkante des gemessenen Raehms (bauteile.raehm_hoehe)"
+  },
+  "tools/bauteile.py:RAEHM_MIN_M": {
+   "klasse": "B",
+   "wert": 0.07,
+   "beleg": "Druckmindestmass MINMM 0,8 mm x 87 = 0,07 m (wie UMGANG_KANTE_DZ)",
+   "wirkung": "Gestalt: Mindesthoehe des Vorbau-Raehms aus Fotokanten (bauteile.raehm_hoehe)"
+  },
+  "tools/vorbau_raehm_kanten.py:BAND_UNTER": {
+   "klasse": "C",
+   "wert": 0.8,
+   "beleg": "11.12.2026 Schwabentor f00: Sweep z_dach 15,94 lag 0,55 m unter der triangulierten Raehm-Unterkante 16,49; 0,8 m Band deckt den groessten beobachteten Sweep-Fehler + Rand; nur Suchfenster",
+   "wirkung": "Suchband der Raehm-Kanten (vorbau_raehm_kanten)"
+  },
+  "tools/vorbau_raehm_kanten.py:BAND_UEBER": {
+   "klasse": "C",
+   "wert": 0.4,
+   "beleg": "11.12.2026: Band reicht ueber die Vordach-Traufe (Traufkante 16,63 liegt im Band, damit sie als Traufe erkannt und ausgeschlossen werden kann); nur Suchfenster",
+   "wirkung": "Suchband der Raehm-Kanten (vorbau_raehm_kanten)"
+  },
+  "tools/vorbau_raehm_kanten.py:RAEHM_W_TOL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "wie bauteile.UMGANG_KANTE_W 0,25 (Holzquerschnitt der Galerie 0,25-0,26 m, ebenen_masse/holz_querschnitt); Schwabentor f00: Raehmkante w 1,23 bei Front 1,30",
+   "wirkung": "Gestalt: welche triangulierte Kante als Raehm-Unterkante gilt"
+  },
+  "tools/vorbau_raehm_kanten.py:W_VOR": {
+   "klasse": "C",
+   "wert": 0.6,
+   "beleg": "Tiefenraster bis Ausladung + 0,6 m: Vordach-Ueberstand 0,25 (vordach_profil ueberstand_front) + Rand; Raster, keine Entscheidung",
+   "wirkung": "Tiefenraster der Kantenmessung"
   }
  },
  "weitere": [
