@@ -12,20 +12,21 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - Finder-Agent: Ziel verfehlt (Bogen kommt nicht in Top 20); Zweig `worktree-agent-a7a56399ffec3c505` (cf3a0abfe) BEWUSST nicht gemergt (Lineal-Wechsel Kantenfläche = Länge × TOL_M, S-Summe 54,46→59,54, braucht Neu-Einfrieren finder_bezug.json + Rauschband, 3 Tests nur mit altem Lineal); einpflegen nur mit Nullpaar in eigener Kurzkette.
 
 ## Läuft gerade
-- Agent ae29595d06a8f04c3 (opus, Worktree): Nahkamera-Tiefenprobe Süd-Torbogen (P-J). Bericht kommt per Benachrichtigung. Keine Kette läuft.
+- Agent a7fa3c5734bd96eb0 (opus): Tiefenprobe als Finder-Nachprobe + Rauschband (MM79, Lineal unverändert, nur additive Spalte).
+- Agent a46df0ffd8eeb9173 (opus): Galerie-Konsolen Rang 4 aus Fotokanten. Keine Kette läuft. Berichte per Benachrichtigung.
 
 ## Nächste Schritte
-1. Bericht des Agenten per Skill 3d-agent-abnahme prüfen (Tests/Merge in `/media/oem/rcdaten/rc-park_wt/merge-1210o`, `git push origin HEAD:main`, Zweig in `.claude/zweige_entschieden.json`, im Haupt-Checkout `git checkout origin/main -- .claude/zweige_entschieden.json`).
-2. Zweiten Agenten (max 2): Hebel Gradienten-Richtung für Brunnen (Trennschärfe Ort 8 0,30–0,43 < 0,5) oder Rang 3/4 (Nord-Vorbau Oberteil, Galerie-Konsolen); Auftrag mit Zeilen „Quelle: maschinell …", „Planschritt: P-J", Skill-Name.
-3. Wenn Nutzer Fotos bringt: Skill 3d-foto-eingang, dann Brunnen-Messung (Erfolg ≥ 0,5 Trennschärfe im S04c-Weg; Abbruch bei ≤ 0,43).
-4. Finder-Lineal-Zweig mit Nullpaar-Kurzkette einpflegen (siehe oben).
+1. Berichte per 3d-agent-abnahme prüfen (Merge-Probe/Tests in `/media/oem/rcdaten/rc-park_wt/merge-1210o`, `git push origin HEAD:main`, Zweig in `.claude/zweige_entschieden.json`, Haupt-Checkout `git checkout origin/main -- .claude/zweige_entschieden.json`).
+2. Nutzer bringt Fotos (nach „weiter"): Skill 3d-foto-eingang. Aufträge: `fotoauftrag_rundum_1211.md` (Brunnen Süd + NO-Fuß) und `fotoauftrag_vorbau_unten_1211` (Nord-Vorbau von unten, nur bedeckt) — Brunnen: Abgleich-Hebel ALLE erschöpft (S04b–f), nur neue Fotos helfen.
+3. Finder-Lineal-Zweig (a7a56399…) nur mit Nullpaar-Kurzkette; Nord-Vorbau-Rähm-Zweig (ac9ffd5a…) erst nach neuen Fotos (Kante z 15,95 = vermutlich Schatten).
+4. Kurzkette auf aktuellem main erst, wenn ein Zweig das Modell ändert (sonst STL gleich, Rechenzeit 51 min).
 
 ## Fehler und Lehren
 - Kette nur mit absolutem Pfad aus sauberem Worktree starten; nie `pkill -f`; Hooks lesen den Haupt-Checkout (Zweigentscheidungen dorthin nachziehen); Warter-Wächter blockt Befehle mit dem Text des Wartescripts.
 - Fotoauftrag-Bericht: kaum echte Fotolücken, Lücken liegen am Abgleich (Textursättigung); Nutzen neuer Fotos unbelegt (Erfolgskriterium vorab festgelegt). Offener Werkzeugfehler: `erfindung_tor.kameras_fuer_raum` bei 0 Treffern.
 
 ## Wichtige Pfade
-- Ketten: `/media/oem/rcdaten/rc-park_wt/eck-1210`, Merges `/media/oem/rcdaten/rc-park_wt/merge-1210o`; Ergebnisse `/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/`; Viewer `/media/oem/rcdaten/tmp/viewer_1211`; Platz Root 6,8 GB frei.
+- Ketten: `/media/oem/rcdaten/rc-park_wt/eck-1210`, Merges `/media/oem/rcdaten/rc-park_wt/merge-1210o`; Ergebnisse `/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/`; Viewer `/media/oem/rcdaten/tmp/viewer_1211`; Platz Root 4,7 GB frei (fallend, GPU-Platztor 3 GB beobachten).
 
 ## Vorsicht
 - Haupt-Checkout weit hinter origin/main und schmutzig: dort nicht mergen. Viele schmutzige Agenten-Worktrees bleiben (nicht löschen ohne Prüfung).
