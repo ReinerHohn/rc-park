@@ -1,0 +1,49 @@
+{
+ "foto": "netz_commons_geo__020_Freiburg_im_Breisgau_Schwabentor_1",
+ "seite": "unbekannt",
+ "punkte": {},
+ "linien": {},
+ "kamera": {
+  "rvec": [
+   0.6904767306221797,
+   -0.9932260197876043,
+   1.7280206337337216
+  ],
+  "t": [
+   7.426633890011067,
+   23.55667039400792,
+   38.17552959611712
+  ],
+  "f_px": 2061.576659484343,
+  "cx": 768.0,
+  "cy": 1024.0,
+  "k1": -0.10784276826114367,
+  "bild": [
+   1536,
+   2048
+  ],
+  "standort_xyz": [
+   -39.388,
+   22.686,
+   1.175
+  ],
+  "hoehe_ueber_gelaende": 1.17,
+  "rms_px": 0.77,
+  "brennweite_quelle": "buendel",
+  "sfm_guete": {
+   "klasse": "gut",
+   "n_beob": 1711
+  },
+  "ankerzone_z": [
+   -0.5,
+   53.33796981027722
+  ],
+  "rahmen_verschiebung": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "quelle": "kameras_aus_buendel.py aus modelle/schwabentor-1122/messprotokoll/SFM-AUSRICHTUNG-schwabentor-1122.json (sfm_lod2_buendel: LoD2/DGM1-Flaechen im Ausgleich, ohne Handpicks); SfM-Pixel x 1.0000",
+  "rahmen": "cdf7ac3cebab"
+ }
+}

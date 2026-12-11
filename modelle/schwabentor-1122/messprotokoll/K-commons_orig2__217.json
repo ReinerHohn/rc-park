@@ -1,0 +1,87 @@
+{
+ "foto": "commons_orig2__217",
+ "seite": "unbekannt",
+ "punkte": {},
+ "linien": {},
+ "kamera": {
+  "rvec": [
+   1.0176575290018288,
+   -0.8019710091696356,
+   1.1731349817517007
+  ],
+  "t": [
+   16.552165406493295,
+   14.321697613574898,
+   36.04662532023982
+  ],
+  "f_px": 3119.3348052391166,
+  "cx": 960.0,
+  "cy": 1440.0,
+  "k1": -0.02976380829935756,
+  "bild": [
+   1920,
+   2880
+  ],
+  "standort_xyz": [
+   -41.494,
+   7.51,
+   0.514
+  ],
+  "hoehe_ueber_gelaende": 0.51,
+  "rms_px": 0.69,
+  "brennweite_quelle": "buendel",
+  "sfm_guete": {
+   "klasse": "gut",
+   "n_beob": 2206
+  },
+  "ankerzone_z": [
+   -0.5,
+   53.33796981027722
+  ],
+  "rahmen_verschiebung": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "quelle": "kameras_aus_buendel.py aus modelle/schwabentor-1122/messprotokoll/SFM-AUSRICHTUNG-schwabentor-1122.json (sfm_lod2_buendel: LoD2/DGM1-Flaechen im Ausgleich, ohne Handpicks); SfM-Pixel x 1.0000",
+  "rahmen": "cdf7ac3cebab"
+ },
+ "kamera_veraltet": {
+  "rahmen": "93f6870afe40",
+  "rvec": [
+   0.8664479644035411,
+   0.9693231128869407,
+   -1.4939443963609922
+  ],
+  "t": [
+   -14.691700715201637,
+   13.686526116717646,
+   40.684200768462844
+  ],
+  "f_px": 3440.3529983026724,
+  "cx": 960.0,
+  "cy": 1440.0,
+  "k1": 0.0,
+  "standort": [
+   40.49236157762587,
+   20.108511759996478,
+   -3.7931079449620704
+  ],
+  "standort_xyz": [
+   40.492,
+   20.109,
+   -3.793
+  ],
+  "quelle": "kamera_verfeinern.py: 1476 Inlier auf 3 Waenden gegen ['commons_orig2__020', 'commons_orig2__216', 'commons_orig2__218', 'netz_commons_geo__022_Freiburg_im_Breisgau_TodorBozhinov_11', 'netz_commons_geo__094_Schwabentor_-_panoramio_1', 'netz_commons_geo__144_Schwabentor'], Rest 0.9 px",
+  "tiefenspanne": 0.284,
+  "vertrauen": true,
+  "rest_px_median": 0.9110258118903185,
+  "inlier_je_wand": {
+   "0": 1424,
+   "1": 25,
+   "3": 18,
+   "4": 9
+  },
+  "ersetzt": "Buendelkamera im neuen Rahmen 9296c7344bbf"
+ }
+}

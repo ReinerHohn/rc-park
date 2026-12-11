@@ -2647,6 +2647,8 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
             belege.append(dict(seite="wand", element=("Tordurchfahrt" if x.get("durchfahrt") else "Bogenoeffnung") + f" Fassade {fid} ({x['form']}, automatisch erkannt)",
                                quelle="OWLv2-Bogenkasten als Suchfenster (fassade_parsing.py) -> Ebenen-Sweep ueber die Fotos (fassade_tiefe.py: Durchblick = Fotos in der Wandtiefe nicht deckungsgleich) -> Formfamilie eingepasst (tools/oeffnungen_bogen.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),
                                lichte_breite=x["breite"], kaempfer=x["kaempfer"], scheitel=x["scheitel"], tiefe=x["tiefe_m"], wandlage=round(wv_, 3),
+                               # 11.12.2026 (P-J Sued-Torbogen): Bogenform aus Fotokanten je Einzelfoto (oeffnungen_aus_kanten.gestalt_aus_einzelfotos) -> Bauweise vektor_fotomass statt katalog
+                               **({"gestalt_quelle": x["gestalt_quelle"]} if x.get("gestalt_quelle") else {}),
                                hinweis="ERKENNUNG, am Bild oeffnungen_<id>.jpg pruefen; " + "; ".join(x.get("annahmen", [])) + (f"; Tiefe ab gesetzter Wand {wv_:+.2f} m" if wv_ else "")))
     A_ = os.path.dirname(os.path.abspath(datei)); GQ.schreiben(os.path.dirname(A_) if os.path.basename(A_) == "audit" else A_, "oeffnungen_aus_json")   # ROT-Eintraege (Innenform-ANNAHME) je Lauf ersetzen
     return koerper, belege, z_massiv

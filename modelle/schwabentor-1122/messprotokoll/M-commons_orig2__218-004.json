@@ -1,0 +1,81 @@
+{
+ "id": "M-commons_orig2__218-004",
+ "typ": "triangulation_plan",
+ "foto": "commons_orig2__218",
+ "name": "Sued-Torbogen f01 rechte Laibung Stirnkante (senkrecht, z 2,5-3,5)",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__052",
+   "px": [
+    509.0,
+    2350.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__217",
+   "px": [
+    1197.8,
+    2367.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__218",
+   "px": [
+    1265.3,
+    2186.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_113951",
+   "px": [
+    2138.6,
+    2766.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__video_frames_VID20261123154510__vf_009",
+   "px": [
+    804.4,
+    1497.0
+   ]
+  },
+  {
+   "kamera": "K-netz_commons_geo__120_Freiburg_Tram_2",
+   "px": [
+    700.1,
+    610.0
+   ]
+  }
+ ],
+ "P_xy": [
+  -7.539,
+  12.716
+ ],
+ "strahl_abstand_m": [
+  0.003,
+  0.015,
+  0.003,
+  0.001,
+  0.006,
+  0.014
+ ],
+ "schnittwinkel_grad": [
+  1.9,
+  0.2,
+  76.7,
+  34.7,
+  16.9,
+  2.1,
+  78.6,
+  36.6,
+  18.8,
+  76.4,
+  34.4,
+  16.7,
+  42.0,
+  59.8,
+  17.7
+ ],
+ "unsicherheit_m": 0.145,
+ "massstab_von": "Kameras K-commons_orig2__052, K-commons_orig2__217, K-commons_orig2__218, K-eigen__IMG_20261106_113951, K-eigen__video_frames_VID20261123154510__vf_009, K-netz_commons_geo__120_Freiburg_Tram_2 aus SfM-Buendel (KEINE amtlichen Anker); waagerechte Peilung einer senkrechten Kante, Pickhoehe beliebig, keine Ebenenannahme"
+}

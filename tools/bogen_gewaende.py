@@ -402,7 +402,7 @@ def steinring_messen(ref, einzeln, raster, x, G, npz=None, schritt=SCHRITT, ncc_
     v0 = steinring_streifen(cv2.cvtColor(S0, cv2.COLOR_BGR2GRAY)[:, sp0], innen_ab, schritt)
     ber = dict(wandbild=v0)
     if "fehler" in v0: return None, ber
-    je = []
+    je = []; n_sehen = 0     # 11.12.2026 (P-J Sued-Tor f01: Ring 0,81-0,97 aus '5 von 5' - 24 weitere Einzelfotos sahen die Stelle OHNE Ring): Nenner = sehende Fotos
     for name, im in einzeln:
         if isinstance(im, str): im = cv2.imread(im, cv2.IMREAD_COLOR)
         if im is None or im.shape[:2] != ref.shape[:2]: continue
@@ -412,18 +412,18 @@ def steinring_messen(ref, einzeln, raster, x, G, npz=None, schritt=SCHRITT, ncc_
         S, bel, _, _, _, _ = abrollen(im, rs, x, STEIN_DMAX, schritt)
         sp = (teil == "oben") & (Q[:, 1] > un + 0.3) & (bel.mean(0) >= 0.9)
         if sp.sum() < 50: continue
-        r = steinring_streifen(cv2.cvtColor(S, cv2.COLOR_BGR2GRAY)[:, sp], innen_ab, schritt)
+        n_sehen += 1; r = steinring_streifen(cv2.cvtColor(S, cv2.COLOR_BGR2GRAY)[:, sp], innen_ab, schritt)
         if "fehler" not in r: je.append((name, r["innen"], r["aussen"]))
     ja = [t for t in je if abs(t[1] - v0["innen"]) <= STEIN_TOL and abs(t[2] - v0["aussen"]) <= STEIN_TOL]
-    ber.update(fotos_mit_ring=len(je), fotos_einig=len(ja), je_foto=[[n_, a_, b_] for n_, a_, b_ in je])
-    if len(ja) < STEIN_MEHRHEIT or len(ja) < 0.5 * len(je):
-        ber["fehler"] = f"Steinring nur in {len(ja)} von {len(je)} Einzelfotos einig (noetig >= {STEIN_MEHRHEIT} und Mehrheit) - nicht gebaut, Fotoauftrag"; return None, ber
+    n_sehen = max(n_sehen, len(je)); ber.update(fotos_mit_ring=len(je), fotos_einig=len(ja), fotos_sehen=n_sehen, je_foto=[[n_, a_, b_] for n_, a_, b_ in je])
+    if len(ja) < STEIN_MEHRHEIT or len(ja) < 0.5 * n_sehen:
+        ber["fehler"] = f"Steinring nur in {len(ja)} von {n_sehen} sehenden Einzelfotos einig ({len(je)} mit Ring; noetig >= {STEIN_MEHRHEIT} und Mehrheit der sehenden) - nicht gebaut, Fotoauftrag"; return None, ber
     ri, ra = float(np.median([t[1] for t in ja])), float(np.median([t[2] for t in ja]))
     mad = lambda v: round(float(np.median(np.abs(np.asarray(v) - np.median(v)))), 3)
     st = rahmenstufe_messen(npz, x, ri, ra)
     import gestalt_quelle as GQ
-    E = dict(innen=round(ri, 3), aussen=round(ra, 3), mad_innen=mad([t[1] for t in ja]), mad_aussen=mad([t[2] for t in ja]), fotos=len(ja), fotos_gesehen=len(je),
-             quelle=f"bogen_gewaende.steinring_messen: zweiter radialer Fugen-Kohaerenz-Ring ausserhalb des Rahmenbands, Mehrheit {len(ja)} von {len(je)} Einzelfoto-Orthos (+- {STEIN_TOL} m)",
+    E = dict(innen=round(ri, 3), aussen=round(ra, 3), mad_innen=mad([t[1] for t in ja]), mad_aussen=mad([t[2] for t in ja]), fotos=len(ja), fotos_gesehen=n_sehen,
+             quelle=f"bogen_gewaende.steinring_messen: zweiter radialer Fugen-Kohaerenz-Ring ausserhalb des Rahmenbands, Mehrheit {len(ja)} von {n_sehen} sehenden Einzelfoto-Orthos (+- {STEIN_TOL} m)",
              vorsprung=round(druck_min(), 3), vorsprung_quelle="ANNAHME Druckmindestmass (MINMM x SCALE): Steinkoepfe vor dem Mauerwerk, Tiefe je Zelle loest < 5 cm nicht auf",
              stufe=st if st is not None else round(druck_min(), 3),
              stufe_quelle="Tiefe je Zelle (fassade/tiefe_<fid>.npz, Foto-Plane-Sweep): Mauerwerk ausserhalb des Steinrings gegen Rahmen" if st is not None else

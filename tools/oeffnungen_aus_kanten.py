@@ -68,6 +68,11 @@ L_BEREICH = (-0.3, 1.5)              # gesuchte Kantentiefe: bis 0,3 m vor der W
 GEWAENDE_ABSCHLUSS_MAD = 1.0         # 01.12.2026 (TOR41, Kette 1201c Tor f01 lichte Weite 3,84 statt 4,77): ein Gewaende/eine Fase UMLAEUFT die Oeffnung - die zweite Kante muss
                                      # auch am ABSCHLUSS (Bogen/Sturz) ueber dem Zufallsuntergrund liegen: Beleg_Abschluss >= Untergrund + 1,0 x MAD der Versatzkurve
                                      # (MAD = Streuung der Zufallstreffer). Tunnelwand/Durchblick-Kanten einer Durchfahrt stehen nur an den Laibungen (f01: 0,11 bei 0,108 + 0,041).
+GEWAENDE_PARALLEL_M = 3 * EINZEL_TOL_M   # 11.12.2026 (P-J Sued-Torbogen f01: lichte Oeffnung rund, Scheitel 6,28 statt 6,84): ein Gewaende/eine Fase hat RUNDUM gleiche Breite -
+                                     # der eigene Ausgleich der zweiten Kante darf am Scheitel hoechstens 3 Ortho-Lagefehler (0,09 m) vom parallel versetzten Umriss abweichen.
+                                     # Sonst ist sie keine Fase, sondern eine Tiefenkante (Hinterkante der Stirnlaibung, Parallaxe: Fotos von unten sehen sie am Scheitel tiefer,
+                                     # an den Laibungen kaum versetzt; f01 0,19 m seitlich / 0,56 m am Scheitel = 0,37 m neben dem Versatz). Echte Fasen: f00 0,06, 1201c 0,02, 1122c 0,03-0,05.
+EINZELFOTO_TOL_M = 2 * EINZEL_TOL_M      # Umrisspunkt gilt in EINEM Einzelfoto-Ortho als belegt, wenn dort eine gleichgerichtete Kante <= 2 Lagefehler daneben liegt (wie Kantenzug)
 
 
 def ebenen_koord(P, e):
@@ -543,6 +548,8 @@ def gewaende_waehlen(s, kand, untergrund, quellen, streuung=0.0):
     Beleg am ABSCHLUSS >= Untergrund + GEWAENDE_ABSCHLUSS_MAD x streuung (streuung = MAD der Versatzkurve; ein Gewaende umlaeuft die Oeffnung, Tunnelwand- und
     Durchblickkanten einer Durchfahrt stehen nur an den Laibungen - 01.12.2026 TOR41) und Ruecksprung an mindestens einer Laibung (ruecksprung_belegt mit
     quellen{'links'|'rechts': [Kantenlisten je Bildquelle]}).
+    11.12.2026 (P-J Sued-Torbogen): zusaetzlich PARALLEL am Scheitel (parallel_abweichung <= GEWAENDE_PARALLEL_M) - eine Kante, deren eigener Ausgleich am Scheitel
+    vom versetzten Umriss wegfaellt, ist eine Tiefenkante, kein Gewaende.
     Rueckgabe (zweit oder None, Versatz g (0 ohne zweite Kante; < 0 = nach innen), Pruefliste)."""
     geprueft = []; ab_min = untergrund + GEWAENDE_ABSCHLUSS_MAD * max(0.0, float(streuung or 0.0))
     for g_, b_, zk_ in kand:
@@ -550,11 +557,30 @@ def gewaende_waehlen(s, kand, untergrund, quellen, streuung=0.0):
         i_, a_ = (zk_[0], s) if g_ < 0 else (s, zk_[0])
         bestaetigt = [n_ for n_, ui_, ua_ in (("links", i_["uL"], a_["uL"]), ("rechts", i_["uR"], a_["uR"])) if ruecksprung_belegt(quellen[n_], ui_, ua_)]
         abschluss_ok = zk_[2] >= ab_min
+        pa_ = parallel_abweichung(s, zk_[0], g_); parallel_ok = pa_ is None or pa_ <= GEWAENDE_PARALLEL_M
         geprueft.append(dict(g=g_, beleg_versatz=b_, beleg_eigen=round(zk_[1], 2), beleg_abschluss=round(zk_[2], 2), abschluss_min=round(ab_min, 3), abschluss_ok=bool(abschluss_ok),
-                             laibungskante=bestaetigt))
-        if zk_[1] >= 2 * untergrund and abschluss_ok and bestaetigt:
+                             laibungskante=bestaetigt, parallel_abweichung=None if pa_ is None else round(pa_, 3), parallel_ok=bool(parallel_ok)))
+        if zk_[1] >= 2 * untergrund and abschluss_ok and bestaetigt and parallel_ok:
             return zk_, 0.5 * ((zk_[0]["uR"] - zk_[0]["uL"]) - (s["uR"] - s["uL"])), geprueft
     return None, 0.0, geprueft
+
+
+def _als_umriss(x):
+    """Umriss-dict (uL, uR, zk, h, form) aus einem Ausgleich (zk/h/form) oder einer Massliste (kaempfer/scheitel); Form ohne Angabe aus dem Stich wie umriss()."""
+    if x is None or "uL" not in x or "uR" not in x: return None
+    zk = x.get("zk", x.get("kaempfer")); h = x["h"] if "h" in x else (None if zk is None or x.get("scheitel") is None else float(x["scheitel"]) - float(zk))
+    if zk is None or h is None: return None
+    b = float(x["uR"]) - float(x["uL"]); f = x.get("form") or ("sturz" if h < 1e-3 else "rundbogen" if abs(h - b / 2) < 1e-3 else "segmentbogen" if h < b / 2 else "spitzbogen")
+    return dict(uL=float(x["uL"]), uR=float(x["uR"]), zk=float(zk), h=float(h), form=f)
+
+
+def parallel_abweichung(s, innen, g):
+    """|Scheitel des eigenen Ausgleichs der zweiten Kante - Scheitel des um g parallel versetzten Umrisses s| in m (None, wenn die Masse fehlen).
+    Ein Gewaende/eine Fase gleicher Breite rundum liegt auf dem versetzten Umriss; eine Tiefenkante (Hinterkante der Laibung) erscheint im Wandbild per
+    Parallaxe am Scheitel weit staerker versetzt als an den Laibungen."""
+    s_, i_ = _als_umriss(s), _als_umriss(innen)
+    if s_ is None or i_ is None: return None
+    v = versetzt(s_, s_["form"], float(g)); return abs((i_["zk"] + i_["h"]) - (v["zk"] + v["h"]))
 
 
 def gewaende_kandidaten(kanten, u_c, innen, aus_m, ein_m):
@@ -633,6 +659,31 @@ def bildkanten_punkte(W, ua, ub, za, zb):
         E &= ok; ys, xs = np.where(E); g = np.c_[gu[ys, xs] * np.sign(W["s"]), gz[ys, xs]]; g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-12
         QQ.append(np.c_[W["u_e"](r["u0"] + (j0 + xs + 0.5) * zl), r["z1"] - (i0 + ys + 0.5) * zl]); GG.append(g)
     return (np.vstack(QQ), np.vstack(GG)) if QQ else None
+
+
+def einzelfoto_beleg(W, s_, form, zs):
+    """11.12.2026 (P-J): Formfamilie je EINZELFOTO - der Abschluss (Bogen/Sturz) des Umrisses s_ in jedem Einzelfoto-Ortho W['einzeln'] einzeln gegen dessen Bildkanten:
+    'sieht' = >= KANTEN_MIN_BELEGT der Abschlusspunkte liegen im gesehenen Teil des Orthos, 'belegt' = davon >= KANTEN_MIN_BELEGT mit gleichgerichteter Kante
+    <= EINZELFOTO_TOL_M. Mosaik und Mittelbild mischen Fotos; erst die Zahl der Einzelfotos, die die Form selbst zeigen, ist ein Fotobeleg (gestalt_quelle, Mehrheit).
+    -> dict(fotos [belegt], gesehen n, je_foto {nr: Anteil}) oder None ohne Einzelfotos."""
+    if not W.get("einzeln"): return None
+    D = _doppelumriss(_form_p(s_, form), form, zs, schritt=0.02)
+    if D is None: return None
+    A, NA, ti = D; ob = ti == 2
+    if ob.sum() < 10: return None
+    r = W["F"]["raster"]; zl = r["zelle"]; Ao = A[ob]; j = ((W["u_f"](Ao[:, 0]) - r["u0"]) / zl - 0.5).astype(int); i = ((r["z1"] - Ao[:, 1]) / zl - 0.5).astype(int)
+    rand = 0.3; ua, ub = float(A[:, 0].min()) - rand, float(A[:, 0].max()) + rand; za, zb = float(Ao[:, 1].min()) - rand, float(Ao[:, 1].max()) + rand
+    fotos, je, n_sieht = [], {}, 0
+    for nr, g, _ in W["einzeln"]:
+        inn = (j >= 0) & (j < g.shape[1]) & (i >= 0) & (i < g.shape[0])
+        if not inn.any() or float((g[i[inn], j[inn]] > 0).sum()) / len(Ao) < KANTEN_MIN_BELEGT: continue
+        n_sieht += 1; pk = bildkanten_punkte(dict(W, bilder=[g.astype(np.float32)]), ua, ub, za, zb)
+        if pk is None: je[nr] = 0.0; continue
+        T, G = cKDTree(pk[0]), pk[1]; d = _abst_doppel(_form_p(s_, form), form, T, G, zs, 4 * EINZELFOTO_TOL_M)
+        if d is None: continue
+        dd, _, tt = d; a_ = float((dd[tt == 2] <= EINZELFOTO_TOL_M).mean()); je[nr] = round(a_, 2)
+        if a_ >= KANTEN_MIN_BELEGT: fotos.append(nr)
+    return dict(fotos=fotos, gesehen=n_sieht, je_foto=je, toleranz_m=EINZELFOTO_TOL_M, anteil_min=KANTEN_MIN_BELEGT)
 
 
 def _form_p(s_, form):
@@ -788,6 +839,8 @@ def wandbild_vermessen(o, W, zelle_wolke, schwelle):
     b_ = si["uR"] - si["uL"]; h_ = si["h"]
     o["radius"] = r3((h_ ** 2 + b_ ** 2 / 4) / (2 * h_)) if form in ("rundbogen", "segmentbogen") else r3(b_ / 2 + (h_ ** 2 - b_ ** 2 / 4) / b_) if form == "spitzbogen" else None
     o["zone"] = [r3(sa["uL"]), r3(sa["uR"]), r3(zs), r3(sa["zk"] + sa["h"])]; o["mitte_u"] = r3(0.5 * (si["uL"] + si["uR"]))
+    # 11.12.2026 (P-J): Fotobeleg je Einzelfoto fuer die gebaute Form (lichte Oeffnung; mit Gewaende auch die Aussenkante) -> uebernehmen setzt daraus gestalt_quelle
+    o["einzelfoto_beleg"] = dict(innen=einzelfoto_beleg(W, si, form, zs), aussen=einzelfoto_beleg(W, sa, form, zs) if g != 0 else None)
     o["_fit_bild"] = si; o["_fit_bild_aussen"] = sa; return o
 
 
@@ -900,6 +953,18 @@ FORM_KURZ = {"spitzbogen": "spitz", "rundbogen": "rund", "segmentbogen": "stich"
 MIN_FOTOS_RETTEN = 3      # Formfamilie aus >= 3 Fotos (KERNMETHODE): so viele Einzelfotos mit Kamera muss das Wandbild haben, damit es eine nur an der Sweep-Form verworfene Oeffnung baut
 
 
+def gestalt_aus_einzelfotos(o, fid):
+    """gestalt_quelle (gestalt_quelle.messung, Werkzeug 'oeffnungen_bogen') aus o['einzelfoto_beleg']: Fotos, in denen die gebaute Form (lichte Oeffnung und - mit
+    Gewaende - die Aussenkante) einzeln belegt ist, und Zahl der Fotos, die sie sehen (Mehrheitsregel in gestalt_quelle.gueltig). None ohne Einzelfoto-Beleg."""
+    import gestalt_quelle as GQ
+    eb = o.get("einzelfoto_beleg") or {}; bi, ba = eb.get("innen"), eb.get("aussen")
+    if not bi: return None
+    fotos = sorted(set(bi["fotos"]) & set(ba["fotos"])) if ba else sorted(bi["fotos"]); ges = max(int(bi.get("gesehen") or 0), int((ba or {}).get("gesehen") or 0))
+    return GQ.messung("oeffnungen_bogen", fotos=fotos, fotos_gesehen=ges, fassade=fid, oeffnung=o.get("id"), form=o.get("form"), breite=(o.get("breite") or {}).get("wert"),
+                      kaempfer=(o.get("kaempfer") or {}).get("wert"), scheitel=(o.get("scheitel") or {}).get("wert"),
+                      regel=f"Abschluss je Einzelfoto-Ortho >= {KANTEN_MIN_BELEGT:.0%} mit Kante <= {EINZELFOTO_TOL_M} m (oeffnungen_aus_kanten.einzelfoto_beleg)")
+
+
 def uebernehmen(ber, auto_pfad, log=print):
     """Wandbild-Masse in audit/oeffnungen_auto.json (tools/oeffnungen_bogen.py -> bauteile.oeffnungen_aus_json) schreiben (21.11.2026, Nutzer: Kette vollautomatisch).
     Nur bereits GEBAUTE Oeffnungen (Durchblick im Ebenen-Sweep belegt) werden geaendert - Beifang dieses Werkzeugs (Galeriebalken als 'Fenster') baut nichts Neues.
@@ -935,6 +1000,9 @@ def uebernehmen(ber, auto_pfad, log=print):
             x.update(form=FORM_KURZ[o["form"]], u=round(o["mitte_u"], 3), breite=round(o["breite"]["wert"], 3), kaempfer=round(o["kaempfer"]["wert"], 3), scheitel=round(o["scheitel"]["wert"], 3),
                      mass_quelle=f"wandbild (tools/oeffnungen_aus_kanten.py {o['id']}): {o['breite'].get('hinweis') or 'Bildkante'}; {o['breite'].get('quelle')}",
                      aussenmass=o.get("aussenmass"), gewaende=o.get("gewaende"))
+            gq_ = gestalt_aus_einzelfotos(o, fid)                           # 11.12.2026 (P-J): Fotobeleg je Einzelfoto -> gestalt_quelle (sonst bleibt die Oeffnung 'katalog')
+            if gq_: x["gestalt_quelle"] = gq_
+            else: x.pop("gestalt_quelle", None)
             if retten:
                 x.update(gebaut=True, form_offen=False, form_vorlaeufig=False, gebaut_durch=f"wandbild: Durchblick im Ebenen-Sweep belegt, Form aus Fotokanten ({o['id']}, {nfo_} Einzelfotos, sicher)",
                          grund_sweep=x.get("grund_sweep") or x.get("grund"), grund="", durchfahrt=bool(x.get("durchfahrt")), tiefe_m=x.get("tiefe_m") or NISCHE_M,
@@ -942,7 +1010,8 @@ def uebernehmen(ber, auto_pfad, log=print):
                 if (o.get("aussenmass") or {}).get("breite") == o["breite"]["wert"] and not any((o.get("gewaende") or {}).get(s_) for s_ in ("links", "rechts", "scheitel")):
                     x["annahmen"].append("ANNAHME: keine Innenkante gefunden - Masse = Aussenkante inkl. Gewaende (lichte Oeffnung kleiner)")
                 log(f"uebernehmen: {fid} GERETTET (Sweep: {x['grund_sweep']}) -> gebaut aus Fotokanten {o['id']}")
-            n += 1; log(f"uebernehmen: {fid} {o['id']} -> {x['form']} Breite {x['breite']} Kaempfer {x['kaempfer']} Scheitel {x['scheitel']} (vorher {x['vor_wandbild']})")
+            n += 1; log(f"uebernehmen: {fid} {o['id']} -> {x['form']} Breite {x['breite']} Kaempfer {x['kaempfer']} Scheitel {x['scheitel']} (vorher {x['vor_wandbild']})"
+                     + (f" | gestalt_quelle {gq_['n_fotos']} von {gq_.get('fotos_gesehen')} sehenden Einzelfotos" if gq_ else " | ohne Einzelfoto-Beleg (keine gestalt_quelle)"))
     if n: json.dump(A, open(auto_pfad, "w"), indent=1, ensure_ascii=False)
     return n
 
