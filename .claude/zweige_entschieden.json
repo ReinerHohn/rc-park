@@ -180,5 +180,6 @@
  "worktree-agent-a7a56399ffec3c505": "11.12.: bewusst NICHT gemergt (gesichert, gepusht cf3a0abfe): Finder-Lineal-Wechsel (Kantenflaeche = Laenge x TOL_M) ist Klassenfix, loest den Sued-Torbogen aber nicht (Rang 68->75/64->60), aendert S-Summe 54,46->59,54, verlangt neues Einfrieren von finder_bezug.json + Rauschband, 3 Tests laufen nur mit altem Lineal. Erst mit Nullpaar + Neu-Einfrieren in einer eigenen Kurzkette einpflegen; Torbogen braucht Nahkamera-Tiefenprobe (1 cm/px), entworfen, nicht gebaut.",
  "eck-1210": "11.12.: Ketten-Worktree, alle Commits bereits in origin/main (0 voraus); Zweig bleibt als Kettenstart-Ort",
  "worktree-agent-a1ca6850473825df0": "11.12.: B6 Laufzeit-Ports, bereits in origin/main (0 voraus)",
- "worktree-agent-adef49653cd8bec75": "11.12.: gemergt (S04f: Gradienten-Richtung/lange Konturen am Brunnen Ort 8 Sackgasse, max 0,42 < 0,5; Werkzeug+Test, Modell unveraendert)"
+ "worktree-agent-adef49653cd8bec75": "11.12.: gemergt (S04f: Gradienten-Richtung/lange Konturen am Brunnen Ort 8 Sackgasse, max 0,42 < 0,5; Werkzeug+Test, Modell unveraendert)",
+ "worktree-agent-ae29595d06a8f04c3": "11.12.: gemergt (Nahkamera-Tiefenprobe Sued-Torbogen: altes STL Bogenkante 0,34 m zu tief, Teilbau 0,00; Werkzeug+Test, noch nicht im Finder, MM79)"
 }
