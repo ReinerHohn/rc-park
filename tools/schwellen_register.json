@@ -5096,6 +5096,19 @@
    "wert": 4,
    "beleg": "Rechenaufwand (11.12.2026 WER180): 84 Fotos imread+undistort seriell 14 s (cProfile kurz_20261211_065609); 4 Faeden = Mass wie bestenliste_tor (6 Faeden 2,0x) bei Kette nebenher; Umgebung RCPARK_DURCHFAHRT_FAEDEN (1 = seriell)",
    "wirkung": "keine auf das Ergebnis: dieselbe Funktion foto_grau je Foto, Bilder == seriell (tools/test_durchfahrt_innen_gpu.py Teil 4); nur Laufzeit"
+  },
+  "tools/abweichungsfinder.py:FLACH_BAND_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "11.12.2026 WER178: Mindest-Halbbreite des weichen Bands um FLACH_M = Messrauschen der wolke_m. Gemessen: |Aenderung wolke_m| derselben Stelle (Mitte < 0,3 m, gleiche Art, ausserhalb der geaenderten Zone) zwischen gepaarten Laeufen kurz_20261211_011933/022704 und nord_bogen_1211 alt/neu: 90 veraenderte Paare, Median 0,01, p90 0,02, max 0,03 (ein Ausreisser 0,31 = echte Aenderung). HERGELEITET je Befund: max(0,02, Standardfehler des Medians der wolke_m je Foto)",
+   "wirkung": "nur Befundliste (Schwere-Daempfung flacher fehlt_kante, Malerei-Probe), kein Tor, keine Gestalt",
+   "herleitung": "tools/abweichungsfinder.py:flach_rampe"
+  },
+  "tools/restkarte_vergleich.py:REST_MIN_BELEG": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "11.12.2026 WER177: = MIN_FOTOS des Finders (A Nutzerregel: Befund/Formfamilie aus >= 3 Fotos), hier als unabhaengige Standpunkte (ORT_STANDPUNKT_M). Daten: Rueckschritt-Flecken der Laeufe 10./11.12. (8 Finderlisten): 1-2 Fotos Schwere 1,56-2,72 (Wurzel(Delta/Fotos) teilt durch fast nichts), >= 6 Fotos hoechstens 0,73; die 1-Foto-Zelle Ostwand innen (+2,72) trug ihren Fleck nur ueber Nachbar-Deltas",
+   "wirkung": "nur Befundliste/Urteil (rest_rueckschritt -> rest_unbelegt, Schwere 0), keine Gestalt"
   }
  },
  "weitere": [

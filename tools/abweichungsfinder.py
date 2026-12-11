@@ -163,6 +163,11 @@ TEIL_GEWICHT = 1.0     # B Schwere-Zusatz in m: + TEIL_GEWICHT x min(1, Wurzel(F
 MIN_FOTOS_DUENN = 2    # B duenn gesehene Stelle (hoechstens MIN_FOTOS messende Fotos, Durchgang/Innenraum): Beleg aus 2 Fotos bei Quote 1, Schwere halbiert
 FLACH_M = 0.15         # B Wolken-GEGENPROBE: |Modelltiefe - Wolkentiefe| darunter = flach (Malerei/Material, keine Form)
 FLACH_DAEMPFUNG = 0.5  # B Schwere-Faktor fuer flache fehlt_kante (Wandgemaelde, Farbgrenze)
+# 11.12.2026 WER178 (Nord-Torbogen-Fix: fehlt_kante Nord z 25,6 Eckquader, wolke_m -0,14 -> -0,15 bei unveraenderter Stelle, Schwere 1,34 -> 2,68):
+# FLACH_M war eine harte Kante, 1 cm Messrauschen der Wolken-Gegenprobe kippte die Daempfung. Jetzt WEICHES BAND der Halbbreite
+# w = max(FLACH_BAND_M, Standardfehler des Medians der wolke_m je Foto): Faktor linear von FLACH_DAEMPFUNG (|wm| <= FLACH_M - w) bis 1 (|wm| >= FLACH_M + w);
+# farbkante_flach ebenso (Schwere-Anteil 0 -> 1 ueber dasselbe Band statt Sprung 0 / voll). Test tools/test_abweichung_flach_band.py.
+FLACH_BAND_M = 0.02    # B Messrauschen wolke_m: |Aenderung| derselben Stelle zwischen gepaarten Laeufen (lokal unveraendert), 90 Paare 11.12.: Median 0,01, p90 0,02, max 0,03
 KABEL_HIMMEL = 0.5     # B LSD-Linie mit >= diesem Anteil im Himmelsinneren und nicht steil = Leitung; Verlaengerung ueber das Bauwerk wird Stoerer
 KABEL_SEG_RAND = 0.012 # B SegFormer-'sky' fuer die Kabelsuche erst ab diesem Abstand (Anteil der Bildgroesse, 15 px bei 1280) vom Nicht-Himmel (weicher Rand)
 KABEL_STUECK = 0.01    # B Fortsetzung: kleinste Linienlaenge (Anteil der Bildgroesse) eines Kabelstuecks vor dem Bauwerk
@@ -239,7 +244,7 @@ ORT_GRUENDE_AUS = ("hinten", "schon_kantentiefe", "modellumriss")   # Gruppen mi
 KV_GRUPPEN = []        # alle Gruppen des letzten Koerper-Sweeps (Ort-Kasten, grund, punkte) -> Kandidatenorte der Ortsprobe
 KT_PROBE = {}          # Zaehler des letzten Laufs (Ausgabe 'kantentiefe' in abweichungen.json, nie still)
 KT_LETZTE = {}         # Arrays des letzten Laufs (Diagnose/Test: Ort, Gipfel, Partner je Kantenpunkt), nicht in der Ausgabe
-NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest", "kamerarest_umriss")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
+NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest", "kamerarest_umriss", "rest_unbelegt")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
 REST = {}              # nr -> stetiger Restwert je Foto (rest_je_foto in abweichungen.json), auch fuer Fotos, die das Kamera-Tor verwirft
 # RESTKARTE (09.12.2026, Finder-Luecke KET147/Methoden-Review 09.12.: Lot-Korrektur kurz_20261209_125459 = +4460 m Kante gegen die Bestenliste, Dach 753 m,
 # D1 700 m - Flecken-Summe 60,0 -> 58,8 SANK): die Schwere-Summe ist Quote x Wurzel(Fleckflaeche) ueber SCHWELLEN-Flecken (TOL_M, MIN_QUOTE, MIN_FLECK);
@@ -256,6 +261,8 @@ REST_KAPPE_M = UI_SUCH_M  # B Kappe je Pixel der Restkarte = groesste gesuchte K
 RESTKARTE = {}         # (i, j, k) -> [fehlt_m2, fehlt_len_m, zuviel_m2, zuviel_len_m, umriss_m2, n_fotos] ueber alle gemessenen Fotos (auch Kamera-Tor-verworfene, wie REST)
 REST_VERSATZ = np.zeros(3, np.float32)   # Mesh-Rahmen -> Modellrahmen (rv + vs), in main gesetzt
 REST_SPALTEN = ("fehlt_m2", "fehlt_len_m", "zuviel_m2", "zuviel_len_m", "umriss_m2", "n_fotos")
+RK_FOTOS = {}          # (i, j, k) -> Fotos (nr), die die Zelle messen; RK_C nr -> Kamerazentrum: Spalte n_standpunkte (11.12. WER177, Beleg je Zelle)
+RK_C = {}
 
 
 def restkarte_beitrag(P, wert_m2, spalte, laenge_m=None, beruehrt=None):
@@ -277,10 +284,22 @@ def restkarte_beitrag(P, wert_m2, spalte, laenge_m=None, beruehrt=None):
 
 def restkarte_ausgabe():
     """abweichungen.json 'restkarte': Zellen [i, j, k, fehlt_m2, fehlt_len_m, zuviel_m2, zuviel_len_m, umriss_m2, n_fotos] + Summen."""
-    zellen = [list(k) + [round(v[0], 4), round(v[1], 3), round(v[2], 4), round(v[3], 3), round(v[4], 4), int(v[5])] for k, v in sorted(RESTKARTE.items())]
+    zellen = [list(k) + [round(v[0], 4), round(v[1], 3), round(v[2], 4), round(v[3], 3), round(v[4], 4), int(v[5]), restkarte_standpunkte(RK_FOTOS.get(k) or ())]
+              for k, v in sorted(RESTKARTE.items())]
     summe = {s: round(float(sum(v[i] for v in RESTKARTE.values())), 3) for i, s in enumerate(REST_SPALTEN[:5])}
     mittel = {a: round(summe[a + "_m2"] / summe[a + "_len_m"], 4) if summe[a + "_len_m"] > 0 else None for a in ("fehlt", "zuviel")}
-    return dict(vox_m=REST_VOX_M, spalten=["i", "j", "k"] + list(REST_SPALTEN), kappe_m=REST_KAPPE_M, zellen=zellen, summe=summe, mittel_m=mittel)
+    return dict(vox_m=REST_VOX_M, spalten=["i", "j", "k"] + list(REST_SPALTEN) + ["n_standpunkte"], kappe_m=REST_KAPPE_M, standpunkt_m=ORT_STANDPUNKT_M,
+                zellen=zellen, summe=summe, mittel_m=mittel)
+
+
+def restkarte_standpunkte(nrs):
+    """Unabhaengige Standpunkte unter den Fotos einer Restkarten-Zelle: Kamerazentren < ORT_STANDPUNKT_M = einer (Serienbilder/Videoframes),
+    gierig in fester Reihenfolge (sortierte nr) - gleiche Regel wie ort_kameras. Foto ohne Zentrum zaehlt als eigener Standpunkt."""
+    gr = []
+    for nr in sorted(nrs):
+        c = RK_C.get(nr)
+        if c is None or not any(np.linalg.norm(c - g) < ORT_STANDPUNKT_M for g in gr): gr.append(c if c is not None else np.full(3, np.inf))
+    return len(gr)
 ZEITV = []             # zeitveraenderliche Teile (elemente.json 'zeitveraenderlich.teile', Kapseln im Rahmen des verschobenen Modells), in main gesetzt
 ZEITV_PX = {}          # Element -> {Foto: maskierte Modellpixel} (Ausgabe 'zeitveraenderlich', nie still)
 ZEITV_VORFILTER = os.environ.get("RCPARK_ZEITV_VORFILTER", "1") != "0"   # 07.12.2026 Laufzeit: Achsenkasten je Kapsel vor der Abstandsrechnung (bitgleich)
@@ -1304,7 +1323,8 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite, kam_px_fest=KA
         fu = cv2.morphologyEx(fu.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
         erg["fehlt_umriss"] = fu; wert[fu] = d_[fu] * mpp[fu]
     else: fu_roh = fu_fremd = xor_m = None
-    for key in rk_ber: RESTKARTE[key][5] += 1
+    for key in rk_ber: RESTKARTE[key][5] += 1; RK_FOTOS.setdefault(key, set()).add(cam["nr"])
+    if rk_ber: RK_C[cam["nr"]] = np.asarray(C, float).ravel()
     teile = dict(chamfer_fehlt_m=cf, chamfer_zuviel_m=cz, umriss_xor_m=xor_m)
     REST[cam["nr"]] = dict(rest_m=rest_wert(teile), **{k: (round(v, 4) if v is not None else None) for k, v in teile.items()}, kamera_tor=kf, himmel_veto_px=veto_px)
     if kf: return None, kf
@@ -2300,7 +2320,7 @@ def ortsprobe(infos, gruppen, vorher, bounds_m, bekannt, mesh, ray, sh, hdirs, s
         os.makedirs(himmel_neu, exist_ok=True); lst = os.path.join(himmel_neu, ".fehlt_ort_%d.json" % os.getpid()); json.dump(fehlt, open(lst, "w"))
         subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fotokanten_tor.py"), "--nur_himmel", lst, himmel_neu], check=False)
         os.remove(lst); hdirs = list(hdirs) + [himmel_neu]
-    sn = copy.deepcopy((REST, RESTKARTE, NACHBAR_PX, NACHBAR_HIMMEL_PX, NACHBAR_UNTER_DACH, ZEITV_PX))
+    sn = copy.deepcopy((REST, RESTKARTE, RK_FOTOS, RK_C, NACHBAR_PX, NACHBAR_HIMMEL_PX, NACHBAR_UNTER_DACH, ZEITV_PX))
     offen = {}
     for o in orte:
         if not o["aus"]:
@@ -2348,7 +2368,7 @@ def ortsprobe(infos, gruppen, vorher, bounds_m, bekannt, mesh, ray, sh, hdirs, s
                     offen[nr] -= 1
                     if offen[nr] <= 0 and nr not in behalten: extra.pop(nr, None)
     finally:
-        for ziel, quelle in zip((REST, RESTKARTE, NACHBAR_PX, NACHBAR_HIMMEL_PX, NACHBAR_UNTER_DACH, ZEITV_PX), sn): ziel.clear(); ziel.update(quelle)
+        for ziel, quelle in zip((REST, RESTKARTE, RK_FOTOS, RK_C, NACHBAR_PX, NACHBAR_HIMMEL_PX, NACHBAR_UNTER_DACH, ZEITV_PX), sn): ziel.clear(); ziel.update(quelle)
     extra = {k: v for k, v in extra.items() if k in behalten}
     print(f"  ORTSPROBE: {len(orte)} Orte ({sum(o['aus'] for o in orte)} ueber Budget/Ortgrenze), {len(neu_alle)} Fotos neu gemessen ({len(fehl)} nicht messbar), "
           f"{len(befunde)} Befunde, {time.time() - t0:.0f} s", flush=True)
@@ -2426,9 +2446,10 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
     schwere = quote * (sf + TEIL_GEWICHT * tr) * (1 + 2 * rel) * (0.5 if duenn else 1.0)
     wl = [x["wolke_m"] for x in fl_ if x.get("wolke_m") is not None]; wm = float(np.median(wl)) if len(wl) >= 2 else None
     flach = wm is not None and abs(wm) < FLACH_M
-    if flach and art in ("fehlt_kante", "fehlt_bogen"): schwere *= FLACH_DAEMPFUNG
+    rampe, band_w = flach_rampe(wm, wl)                                                     # 0 = sicher flach .. 1 = sicher Form (weiches Band, WER178)
+    if art in ("fehlt_kante", "fehlt_bogen"): schwere *= FLACH_DAEMPFUNG + (1.0 - FLACH_DAEMPFUNG) * rampe
     b = dict(art=art, fotos=fotos, n_fotos=len(fotos), n_sichtbar=int(n_vis), quote=round(quote, 2), mitte=np.round(np.median(P, 0), 2).tolist(),
-             duenn=duenn, wolke_m=None if wm is None else round(wm, 2), flach=flach,
+             duenn=duenn, wolke_m=None if wm is None else round(wm, 2), flach=flach, flach_rampe=round(rampe, 3), flach_band_m=None if band_w is None else round(band_w, 3),
              foto_klassen={k_: round(v_ / s_, 2) for k_, v_ in sorted(kl.items(), key=lambda kv: -kv[1])[:4]},
              kasten=[np.round(lo, 2).tolist(), np.round(hi, 2).tolist()], flaeche_m2=round(fl, 3), ausdehnung_m=round(aus, 2),
              abweichung_m=round(abw, 3), teilgroesse_m=round(teil, 2) if np.isfinite(teil) else None, rel_teil=round(rel, 2),
@@ -2452,9 +2473,22 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
                      _flecken=[x for x in b["_flecken"] if x["nr"] in fest] or b["_flecken"])
             return [b] + rest
         ja, b["farbkante_probe"] = farb_probe(fl_, infos, art)
-        if ja and wm is not None and abs(wm) >= FLACH_M: b["farbkante"] = f"strittig: Fotos eben, Wolke {wm:+.2f} m"   # Gegenprobe widerspricht -> bleibt
+        rampe_f = rampe if wm is not None else 0.0                                          # ohne Wolke: Fotos allein entscheiden (wie bisher belegt)
+        if ja and rampe_f >= 1.0: b["farbkante"] = f"strittig: Fotos eben, Wolke {wm:+.2f} m"   # Gegenprobe widerspricht -> bleibt
+        elif ja and rampe_f > 0.0:                                                            # im Band: Schwere-Anteil stetig statt Sprung 0 / voll
+            b.update(farbkante=f"im Band: Fotos eben, Wolke {wm:+.2f} m (Band +-{band_w:.3f}, Anteil {rampe_f:.2f})", schwere_roh=b["schwere"], schwere=round(b["schwere"] * rampe_f, 3))
         elif ja: b.update(art="farbkante_flach", farbkante="belegt", schwere_roh=b["schwere"], schwere=0.0)
     return [b]
+
+
+def flach_rampe(wm, wl=()):
+    """Wolken-Gegenprobe als WEICHES Band (WER178): -> (rampe, w). rampe 0 = flach (|wm| <= FLACH_M - w), 1 = Form (|wm| >= FLACH_M + w), linear dazwischen;
+    ohne Wolke (wm None) 1 (keine Daempfung, wie bisher). w = max(FLACH_BAND_M, Standardfehler des Medians der wolke_m je Foto = 1,2533 x 1,4826 x MAD / Wurzel n)."""
+    if wm is None: return 1.0, None
+    w = FLACH_BAND_M
+    v = np.asarray([x for x in wl if x is not None], float)
+    if len(v) >= 3: w = max(w, float(1.2533 * 1.4826 * np.median(np.abs(v - np.median(v))) / math.sqrt(len(v))))
+    return float(np.clip((abs(wm) - (FLACH_M - w)) / (2.0 * w), 0.0, 1.0)), w
 
 
 def versetzt_zusammen(befunde):
@@ -2826,7 +2860,7 @@ def main(argv=None):
     if nb_ is not None:                                                                      # Nachbarn stehen fest in der Welt: Kamerarahmen ja, Nullkontroll-Verschiebung nein
         nb_.apply_translation(rv); NACHBAR = dict(mesh=nb_, ray=RayMeshIntersector(nb_), quelle=nb_txt)
     print(f"  Nachbar-Verdecker: {nb_txt}", flush=True)
-    RESTKARTE.clear(); REST_VERSATZ[:] = (rv + vs).astype(np.float32)
+    RESTKARTE.clear(); RK_FOTOS.clear(); RK_C.clear(); REST_VERSATZ[:] = (rv + vs).astype(np.float32)
     ZEITV[:] = zeitv_laden(od if a.elemente is None else a.elemente, rv + vs - zonen_off); ZEITV_PX.clear()   # Teile wandern mit dem Modell (auch Nullkontrolle)
     if ZEITV: print(f"  zeitveraenderlich (elemente.json): {len(ZEITV)} Teile aus {len({z_['element'] for z_ in ZEITV})} Elementen - dort misst der Finder nicht", flush=True)
     rw = obj.get("rahmen_wand") or {}
@@ -2909,10 +2943,21 @@ def main(argv=None):
     if a.bezug:   # gepaarter Restkarten-Vergleich gegen den Bezugslauf -> Rueckschritt-Flecken zaehlen in der Schwere-Summe (Konvergenz-Messgroesse)
         import restkarte_vergleich as RV
         rk_vergleich = RV.vergleich_dateien(a.bezug, dict(restkarte=rk, rest_je_foto={k: dict(v, kam_hash=kam_hash(c["k"])) for c in kams for k, v in [(c["nr"], REST.get(c["nr"]) or {})]}))
-        for f_ in rk_vergleich["flecken"]:
+        for f_ in rk_vergleich["flecken"] + (rk_vergleich.get("unbelegt_flecken") or []):   # unbelegt: Schwere 0, laut in der Liste (WER177)
             d = np.array(f_["mitte"][:2]) - mitte
             befunde.append(dict(f_, seite=FK.seite_von(d[0], d[1], konv), id=len(befunde) + 1))
         print(f"  RESTKARTE gegen Bezug {a.bezug}: {rk_vergleich['text']}", flush=True)
+        for f_ in rk_vergleich.get("unbelegt_flecken") or []:
+            print(f"  RESTKARTE UNBELEGT x{f_['mitte'][0]:.1f} y{f_['mitte'][1]:.1f} z{f_['mitte'][2]:.1f}: +{f_['delta_m2']} m2, {f_['grund']} - kein Befund (roh S "
+                  f"{f_['schwere_roh']}), Fotoauftrag-Kandidat", flush=True)
+        ub_ = rk_vergleich.get("unbelegt")
+        if ub_:
+            try:
+                import eingabe_zaehlung as EZ
+                EZ.lade(ub_["zellen_gesamt"], ub_["zellen_gesamt"] - ub_["zellen"], "abweichungsfinder.restkarte_beleg", audit=os.path.join(os.path.dirname(os.path.abspath(objp)), "audit"),
+                        was="Restkarten-Zellen", art="vorfilter", schwelle=1.0, leer_rot=False,
+                        grund=f"unter {ub_['min_beleg']} Standpunkten -> 'rest_unbelegt' ohne Schwere ({ub_['flecken']} Flecken, Delta {ub_['delta_m2']:+.1f} m2)")
+            except Exception as ex: print(f"  WARNUNG restkarte_beleg nicht gezaehlt: {ex!r}", flush=True)
     for b in befunde: b["klasse"], b["klasse_grund"] = bild_klasse(b)                          # 09.12. S3: Fremdobjekt/Malerei als eigene Klasse (Schwere unveraendert)
     zaehl = {}
     for b in befunde: zaehl[b["art"]] = zaehl.get(b["art"], 0) + 1

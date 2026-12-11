@@ -155,6 +155,45 @@ pruef("--bezug" not in i0["cmd"] and "RESTKARTE OHNE BEZUG" in i1["zeile"] and i
       "Kurzkette: ohne Bezugsdatei laute Zeile 'RESTKARTE OHNE BEZUG', mit Bezug --bezug im Finderaufruf, Urteil schlechter -> greppbare Zeile RUECKSCHRITT, gleich -> keine")
 import shutil; shutil.rmtree(d_, ignore_errors=True)
 
+# (11) WER177 (11.12.2026, Nord-Torbogen-Fix +2,72): Zelle mit 1 Foto (bzw. 1 Standpunkt) wird nie Befund, sondern laut 'rest_unbelegt' (Schwere 0)
+def lauf_n(zellen, n_fotos, n_sp=None, **kw):
+    """wie lauf(), aber n_fotos/n_standpunkte je Zelle ({(i,j,k): n}, Rest 20)."""
+    L = lauf(zellen, **kw); rk = L["restkarte"]
+    if n_sp is not None: rk["spalten"] = rk["spalten"] + ["n_standpunkte"]
+    for z in rk["zellen"]:
+        k_ = tuple(z[:3]); z[8] = n_fotos.get(k_, 20)
+        if n_sp is not None: z.append(n_sp.get(k_, z[8]))
+    return L
+ein = (5, 5, 20)                                                                       # neue Zelle (im Bezug leer), 1 Foto, grosses Delta
+A11 = lauf_n(basis, {}); N11 = lauf_n(mit({ein: 7.4}), {ein: 1})
+r11 = RV.vergleich(A11, N11, band)
+pruef(r11["flecken"] == [] and len(r11["unbelegt_flecken"]) == 1 and r11["unbelegt_flecken"][0]["schwere"] == 0.0
+      and r11["unbelegt_flecken"][0]["schwere_roh"] > 2 and r11["unbelegt"]["zellen"] >= 1 and "unbelegt" in r11["text"],
+      f"Zelle mit 1 Foto: kein rest_rueckschritt ({len(r11['flecken'])}), laut rest_unbelegt Schwere 0 (roh {r11['unbelegt_flecken'][0]['schwere_roh'] if r11.get('unbelegt_flecken') else None}); {r11.get('unbelegt', {}).get('text')}")
+# Saatzelle mit 1 Foto, Delta aus belegten Nachbarn je unter dem Zellband: die Nachbarn tragen ohne die Saat keinen Fleck (WER177 genau so: Saat 0,13 m2, Nachbarn 1,9-3,5)
+nach = {(5, 5, 20): 0.13, (4, 5, 20): 1.0, (6, 5, 20): 1.0}   # Kastensumme nur an der Saat > Band (2,13)
+N11b = lauf_n(mit(nach), {(5, 5, 20): 1}); r11b = RV.vergleich(A11, N11b, band)
+pruef(r11b["flecken"] == [], f"Saatzelle 1 Foto + Nachbarn unter dem Band: kein Rueckschritt-Fleck ({[(f['mitte'], f['n_fotos'], f['schwere']) for f in r11b['flecken']]})")
+# STANDPUNKTE: 5 Fotos, aber alle von EINEM Standpunkt (Serienbild) = unbelegt; 5 Fotos von 3 Standpunkten = Befund
+N11c = lauf_n(mit({ein: 7.4}), {ein: 5}, {ein: 1}); N11d = lauf_n(mit({ein: 7.4}), {ein: 5}, {ein: 3})
+r11c = RV.vergleich(A11, N11c, band); r11d = RV.vergleich(A11, N11d, band)
+pruef(r11c["flecken"] == [] and len(r11c["unbelegt_flecken"]) == 1 and len(r11d["flecken"]) == 1 and r11d["flecken"][0]["n_standpunkte"] == 3,
+      f"Serienbild (5 Fotos, 1 Standpunkt) unbelegt; 3 Standpunkte -> Befund ({len(r11c['flecken'])}/{len(r11d['flecken'])})")
+# echter Fleck (Dach, 20 Fotos) bleibt unveraendert gemeldet, auch neben einer unbelegten Zelle
+r11e = RV.vergleich(A11, lauf_n(mit({**dach, ein: 7.4}), {ein: 1}), band)
+pruef(len(r11e["flecken"]) == 1 and abs(r11e["flecken"][0]["delta_m2"] - 10.8) < 1e-6, f"Dach-Rueckschritt (20 Fotos) bleibt ({[f['delta_m2'] for f in r11e['flecken']]})")
+try:
+    import abweichungsfinder as AF
+    AF.RK_C.clear(); AF.RK_C.update({1: np.array([0.0, 0, 0]), 2: np.array([1.0, 0, 0]), 3: np.array([5.0, 0, 0]), 4: np.array([5.5, 0.5, 0])})
+    n_sp = AF.restkarte_standpunkte({1, 2, 3, 4}); n_sp2 = AF.restkarte_standpunkte({1, 9})
+    pruef(n_sp == 2 and n_sp2 == 2, f"Finder: Standpunkte je Zelle (Zentren < {AF.ORT_STANDPUNKT_M} m = einer): {n_sp} (erw. 2), Foto ohne Zentrum eigener {n_sp2}")
+    AF.RESTKARTE.clear(); AF.RK_FOTOS.clear(); AF.RESTKARTE[(0, 0, 0)] = [1.0, 1.0, 0, 0, 0, 4]; AF.RK_FOTOS[(0, 0, 0)] = {1, 2, 3, 4}
+    o_ = AF.restkarte_ausgabe(); _, Z_, _ = RV.lade(dict(restkarte=o_))
+    pruef(o_["spalten"][-1] == "n_standpunkte" and Z_[(0, 0, 0)][7] == 2 and Z_[(0, 0, 0)][6] == 4, f"Restkarte-Spalte n_standpunkte gelesen ({o_['zellen']})")
+    AF.RESTKARTE.clear(); AF.RK_FOTOS.clear(); AF.RK_C.clear()
+except (ImportError, AttributeError) as ex:
+    pruef(False, f"abweichungsfinder ohne Standpunkte je Restkarten-Zelle ({ex!r})")
+
 # (10) QUELLTEXT: keine Objektwerte (Koordinaten, Lauf-/Objektnamen) in den Urteilsfunktionen
 src = "".join(inspect.getsource(f) for f in (RV.vergleich, RV.flecken, RV.delta_karte, RV.band_messen, RV.zell_delta, RV.foto_vergleich))
 src = "\n".join(l.split("#")[0] for l in src.splitlines())
