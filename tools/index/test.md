@@ -1,4 +1,4 @@
-# Werkzeuge: test (610)
+# Werkzeuge: test (611)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -103,6 +103,7 @@
 - `tools/test_druck_duenn.py` [gen] test_druck_duenn.py - DRUCKBARKEIT Hohlwand + Spitze (30.11.2026, Blindpruefer Befund 6 und 17), synthetisch, venv-seg (manifold3d, trimesh, shapely).
 - `tools/test_durchfahrt_dichte.py` [-] test_durchfahrt_dichte.py - Rueckwand-Pruefung in tools/durchfahrt_pruefen.py DICHTEUNABHAENGIG (28.11.2026). Synthetisch < 10 s, Realfall ~1 min (liest nur).
 - `tools/test_durchfahrt_innen.py` [gen] test_durchfahrt_innen.py - Innenform einer Tordurchfahrt: Bogen nur an den Stirnen, innen flache Decke + gerade Waende (26.11.2026). Ohne Dateien, < 30 s.
+- `tools/test_durchfahrt_innen_gpu.py` [seg] test_durchfahrt_innen_gpu.py - WER180 (11.12.2026): Sweep-Kern von tools/durchfahrt_innen_fotos.py auf der GPU BITGLEICH zum CPU-Weg, Fotospeicher.
 - `tools/test_durchfahrt_kamerawahl.py` [seg] test_durchfahrt_kamerawahl.py - KAMERAWAHL DER DURCHFAHRT NACH SICHT AUF DIE INNENWAND (M1, 10.12.2026). Ohne Dateien, ohne GPU, < 60 s.
 - `tools/test_durchfahrt_waende.py` [seg] test_durchfahrt_waende.py - INNENWAENDE DER TORDURCHFAHRT AUS FOTOS statt 'Innenwand = Stirnkante' (G5, 09.12.2026). Ohne Dateien, < 60 s, ohne GPU.
 - `tools/test_durchfahrt_wandbild.py` [gen] test_durchfahrt_wandbild.py - Tordurchfahrt, deren Sweep-Form verworfen wurde, kommt ueber die Fotokanten doch ins Modell (23.11.2026). Ohne Dateien, < 30 s.

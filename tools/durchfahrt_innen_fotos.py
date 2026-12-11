@@ -26,12 +26,21 @@ Ebenen-Sweep ueber die Fotos, die von einer Stirn in den Torweg schauen:
    ANNAHME; stirn_vorn/hinten = tiefste gemessene Stirn-/Pfeilertiefe dieses Endes, sonst Gegenseite als ANNAHME) und x['innen_foto'] (Beleg je Kamera/Zeile,
    'waende' je Seite), Bild <aus>/durchfahrt_innen_<fid>.png.
 
+LAUFZEIT/GPU (WER180, 11.12.2026; Profil Doku/projekt/betrieb/laufzeit-gpu.md): der Kosten-Kern beider Sweeps (Ebene -> alle Fotos projizieren, remap, NCC,
+Summe je Referenzpixel) laeuft BITGLEICH auf der GPU (_SweepGPU: Projektion als FMA-Kette wie OpenBLAS, x @ d (K = 2) als fma(x0, d0, x1 * d1), remap wie
+kante_gpu.remap_lin, Zeilensummen ueber 25 in numpys paarweiser Reihenfolge, Summe ueber die Fotos der Reihe nach in float64). Weiche
+RCPARK_DURCHFAHRT_GPU=gpu|cpu|auto (kante_gpu.geraet_flexibel; cpu = alter Weg). Fotos je Prozess einmal dekodiert (_GRAU, RCPARK_DURCHFAHRT_FOTO_MB),
+OPENBLAS 1 Faden als Skript (Faeden-Spin kostete 338 CPU-s Systemzeit). Test tools/test_durchfahrt_innen_gpu.py.
+
 Aufruf: tools/py tools/durchfahrt_innen_fotos.py <objektordner> <oeffnungen_auto.json> --fotos_dir <fotos> [--aus <bildordner>] [--nur f00]
 rc: 0 = mindestens eine Durchfahrt gemessen, 3 = keine gemessen (ROT + Fotoauftrag im JSON), 1 = Absturz.
 Verwandt: tools/durchfahrt_pruefen.py (Wolke: Torweg ja/nein + Wolken-Innenform als Gegenprobe), bauteile.oeffnungen_aus_json (baut x['innen']),
 tools/neben_details.py (Kameras K-*.json), tools/gestalt_quelle.py.
 """
 import sys, os, json, argparse
+from collections import OrderedDict
+if __name__ == "__main__":
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # WER180: (n,3)@(3,3) und (n,2)@(2,) - Faeden-Start teurer als die Rechnung; Ergebnis gleich (Messung alt/neu)
 import numpy as np, cv2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -67,6 +76,10 @@ WAND_SPANNE_M = 1.0   # Ruecksprung ueber mindestens 1 m Torwegtiefe (5 Zellen);
 SICHT_FREI_MIN = 0.5
 MAX_KAM_WAND = 16
 KAMERAWAHL_WAND = os.environ.get("RCPARK_DURCHFAHRT_WAHL", "sicht")   # 'hinein' = Stand vor M1 (Nullbeweis/Rueckfall)
+# WER180 (Laufzeit, keine Gestalt): Weiche des GPU-Kerns und Fotospeicher je Prozess (Register tools/schwellen_register.json, Klasse C = Betrieb).
+GPU_SCHALTER = "RCPARK_DURCHFAHRT_GPU"                                  # gpu | cpu | auto (Vorgabe: RCPARK_GPU_WEICHE, sonst auto)
+FOTO_MB = float(os.environ.get("RCPARK_DURCHFAHRT_FOTO_MB", "1500"))    # Grenze des Graubild-Speichers (je Foto ~7,7 MB bei BILD_B 1600; Schwabentor 84 Fotos)
+VORLADEN_FAEDEN = int(os.environ.get("RCPARK_DURCHFAHRT_FAEDEN", "4"))   # Faeden fuer das Vorladen der Fotos (1 = seriell wie vorher)
 
 
 def _wpunkt(o, d, n, u, w, z):
@@ -125,12 +138,38 @@ def _projektion(K, s, P):
     return f * X[:, 0] / np.maximum(zc, 1e-6) + cx, f * X[:, 1] / np.maximum(zc, 1e-6) + cy, zc
 
 
+_GRAU = OrderedDict()   # WER180: (Foto, Kameradaten, BILD_B) -> (g, s); messen() laedt alle Fotos einer Durchfahrt vorab in Faeden (_vorladen), die Sweeps lesen hier
+import threading
+_GRAU_LOCK = threading.Lock()
+
+
+def _grau_schluessel(K, pf):
+    return (os.path.realpath(pf), json.dumps({k: K.get(k) for k in ("bild", "k1", "f_px", "cx", "cy")}, sort_keys=True, default=str), BILD_B)
+
+
 def foto_grau(K, pf):
+    """Graubild BILD_B breit + CLAHE. Ergebnis wird nur gelesen (Sweeps, kamera_pruefen kopieren) -> je Prozess einmal je Foto (LRU bis FOTO_MB)."""
+    k = _grau_schluessel(K, pf)
+    with _GRAU_LOCK:
+        if k in _GRAU: _GRAU.move_to_end(k); return _GRAU[k]
     im = ND.foto_laden(pf, K)
     if im is None: return None, None
     s = BILD_B / im.shape[1]; g = cv2.cvtColor(cv2.resize(im, (BILD_B, int(round(im.shape[0] * s))), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
     g = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8)).apply(g)          # dunkle Balkendecke: lokaler Kontrast, sonst textur-los (TEX_MIN)
-    return g.astype(np.float32), s
+    g = g.astype(np.float32); g.setflags(write=False)
+    with _GRAU_LOCK:
+        _GRAU[k] = (g, s)
+        while len(_GRAU) > 1 and sum(v[0].nbytes for v in _GRAU.values()) > FOTO_MB * 1e6: _GRAU.popitem(last=False)
+    return g, s
+
+
+def _vorladen(kams, namen):
+    """WER180: Fotos vorab in VORLADEN_FAEDEN Faeden dekodieren (imread/undistort/resize/CLAHE geben die GIL frei; seriell 14 s je Lauf). Gleiche Funktion
+    foto_grau -> gleiches Bild; ein verdraengtes Foto laedt der Sweep spaeter selbst nach."""
+    namen = [nm for nm in dict.fromkeys(namen) if nm in kams]
+    if VORLADEN_FAEDEN <= 1 or len(namen) < 2: return
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(VORLADEN_FAEDEN) as ex: list(ex.map(lambda nm: foto_grau(*kams[nm]), namen))
 
 
 def kamera_pruefen(K, g, s, o, d, n, x, w_wand):
@@ -152,7 +191,140 @@ def _offen(C, P, o, d, n, x, w_wand):
     return (np.abs(aq) < hb) & (Q[:, 2] < _bogen_z(x.get("form"), hb, x["kaempfer"], x["scheitel"], aq))
 
 
-def decke_sweep(fotos, o, d, n, x, w_wand, dicke, namen=None):
+def _geraet():
+    """GPU fuer den Sweep-Kern (Weiche GPU_SCHALTER) oder None = CPU-Weg (gleiches Ergebnis)."""
+    try:
+        import kante_gpu as KG
+        return KG.geraet_flexibel("durchfahrt_innen_fotos", GPU_SCHALTER)
+    except Exception as e:                                                       # kein torch o. ae.: laut auf die CPU
+        print(f"[durchfahrt_innen] GPU nicht nutzbar ({type(e).__name__}: {e}) -> CPU-Weg", flush=True); return None
+
+
+def _mit_geraet(fn):
+    """Weiche je Sweep-Aufruf: GPU -> _dev = Geraet; CPU -> _dev None und cv2 fuer die Dauer des Sweeps auf 1 Faden (WER180: 42 000 kleine cv2.remap-Aufrufe
+    weckten den cv2-Faedenpool, 318 CPU-s Systemzeit bei gleicher Wandzeit; remap rechnet je Pixel unabhaengig -> Ergebnis gleich)."""
+    import functools
+    @functools.wraps(fn)
+    def huelle(*a, **k):
+        dev = _geraet()
+        if dev is not None: return fn(*a, _dev=dev, **k)
+        n_ = cv2.getNumThreads(); cv2.setNumThreads(1)
+        try: return fn(*a, _dev=None, **k)
+        finally: cv2.setNumThreads(n_)
+    return huelle
+
+
+class _SweepGPU:
+    """Kosten-Kern von decke_sweep/laibung_sweep auf der GPU, BITGLEICH zum numpy/cv2-Weg (WER180). Je Ebene: Strahlen -> Weltpunkte P (npx, 25, 3), ALLE
+    Fotos auf einmal projiziert, remap, NCC; Summe ueber die Fotos der Reihe nach (float64, gleiche Reihenfolge wie die k-Schleife).
+    Gleichheit (gemessen, tools/test_durchfahrt_innen_gpu.py): P @ R.T (OpenBLAS, K = 3) = addcmul-Kette x2*R2 + (x1*R1 + x0*R0); X @ d (K = 2) =
+    fma(x0, d0, x1 * d1); cv2.remap INTER_LINEAR (cv2 5.0) = kante_gpu-FMA-Lerp; np.sum/np.mean ueber 25 float32 = paarweise (8 Teilsummen, Baum, Rest);
+    Division nur Tensor / Tensor (torch rechnet Tensor / Python-Zahl als Multiplikation mit dem Kehrwert)."""
+
+    def __init__(self, fotos, KM, o, d, n, x, w_wand, dev):
+        import torch
+        self.th = torch; self.dev = dev; f64 = torch.float64
+        self.o = [float(v) for v in o]; self.d = [float(v) for v in d]; self.n = [float(v) for v in n]
+        self.x = x; self.w_wand = w_wand; self.hb = x["breite"] / 2; self.nf = len(fotos)
+        off, Hs, Ws = [], [], []; pos = 0
+        for K, g, s in fotos:
+            H, W = g.shape; off.append(pos); Hs.append(H); Ws.append(W); pos += H * W
+        self.img = torch.from_numpy(np.concatenate([np.asarray(g, np.float32).ravel() for K, g, s in fotos])).to(dev)   # ein Puffer, eine Kopie
+        self.off = torch.tensor(off, dtype=torch.int64, device=dev)[:, None]
+        self.W_i = torch.tensor(Ws, dtype=torch.int64, device=dev)[:, None]
+        self.Hlim = torch.tensor([H - 2 for H in Hs], dtype=f64, device=dev)[:, None]; self.Wlim = torch.tensor([W - 2 for W in Ws], dtype=f64, device=dev)[:, None]
+        self.R = torch.tensor(np.array([k[0] for k in KM]), dtype=f64, device=dev); self.t = torch.tensor(np.array([k[1] for k in KM]), dtype=f64, device=dev)
+        self.f = torch.tensor([k[2] for k in KM], dtype=f64, device=dev)[:, None]
+        self.cx = torch.tensor([k[3] for k in KM], dtype=f64, device=dev)[:, None]; self.cy = torch.tensor([k[4] for k in KM], dtype=f64, device=dev)[:, None]
+        self.C = [np.asarray(k[5], float) for k in KM]
+        self.wc = [-float((C[:2] - o) @ n) for C in self.C]                     # wie _offen (CPU, Skalar)
+        self.Ct = torch.tensor(np.array(self.C), dtype=f64, device=dev)          # (nf, 3)
+        self.wct = torch.tensor(self.wc, dtype=f64, device=dev)[:, None]
+        self.zaehler = torch.tensor([w_wand - wc for wc in self.wc], dtype=f64, device=dev)[:, None]   # (w_wand - wc) wie in _offen (Python-Gleitkomma)
+        self.vor = torch.tensor([wc < w_wand for wc in self.wc], dtype=torch.bool, device=dev)[:, None]  # Kamera vor der Stirn: Strahl durch die Oeffnung pruefen
+        self._s = {}
+
+    def s(self, v, dt=None):
+        dt = dt or self.th.float64; k = (float(v), dt)
+        if k not in self._s: self._s[k] = self.th.tensor(float(v), dtype=dt, device=self.dev)
+        return self._s[k]
+
+    def _dot(self, X0, X1, v):                                                  # (X0, X1) @ v wie numpy/OpenBLAS gemv K = 2
+        return self.th.addcmul(X1 * v[1], X0, self.s(v[0]))
+
+    def _bogen_z(self, a):                                                      # durchfahrt_pruefen._bogen_z elementweise gleich
+        th = self.th; x = self.x; hb = self.hb; kae = x["kaempfer"]; h = max(x["scheitel"] - kae, 1e-6)
+        a = th.minimum(th.abs(a), self.s(hb))
+        if x.get("form") == "spitz" and h >= hb:
+            R = (hb * hb + h * h) / (2 * hb); q = (R - hb) + a
+            return kae + th.sqrt(th.maximum(R * R - q * q, self.s(0.0)))
+        q = a / self.s(hb)
+        return kae + h * th.sqrt(th.maximum(1.0 - q * q, self.s(0.0)))
+
+    def _offen(self, ki, Pc, wp):
+        """_offen fuer die Kameras ki (Index-Tensor) auf einmal -> (len(ki), npx); elementweise wie der CPU-Weg je Kamera. wp = -((Pc[:, :2] - o) @ n)."""
+        th = self.th
+        C = self.Ct[ki]; wc = self.wct[ki]
+        lam = self.zaehler[ki] / th.maximum(wp[None, :] - wc, self.s(1e-6))
+        Q = [C[:, i:i + 1] + lam * (Pc[None, :, i] - C[:, i:i + 1]) for i in range(3)]
+        aq = self._dot(Q[0] - self.o[0], Q[1] - self.o[1], self.d) - self.x["u"]
+        return ((th.abs(aq) < self.hb) & (Q[2] < self._bogen_z(aq))) | ~self.vor[ki]
+
+    def _pw(self, A):                                                           # np.sum(A, axis=-1) fuer 25 float32: paarweise wie numpy (n < 128)
+        n = A.shape[-1]; m = n - n % 8; r = [A[..., i] for i in range(8)]
+        for i in range(8, m, 8): r = [r[j] + A[..., i + j] for j in range(8)]
+        e = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]))
+        for i in range(m, n): e = e + A[..., i]
+        return e
+
+    def sweep(self, j, art, rays, Dn, rz, nums, grenzen):
+        """Alle Ebenen fuer Referenz j: lam = nums[i] / Dn (Dn = rays[..., 2] bzw. rays[..., :2] @ d, auf der CPU gerechnet), inn je art wie im CPU-Weg.
+        grenzen: decke (dicke,), laibung (dicke, z_lo, z_hi). -> kost (nz, npx) float32, NCj (nz, nf, npx) float32 (numpy)."""
+        th = self.th; dev = self.dev; nf = self.nf; npx = rays.shape[0]; f32 = th.float32
+        Rt = th.from_numpy(np.ascontiguousarray(rays)).to(dev); Dt = th.from_numpy(np.ascontiguousarray(Dn)).to(dev)
+        rzt = th.from_numpy(np.ascontiguousarray(rz)).to(dev)
+        Cjt = self.Ct[j]; dicke = grenzen[0]; jt = th.tensor([j], dtype=th.int64, device=dev)
+        kost = th.full((len(nums), npx), float("nan"), dtype=f32, device=dev); NC = th.full((len(nums), nf, npx), float("nan"), dtype=f32, device=dev)
+        andere = [k for k in range(nf) if k != j]; ki = th.tensor(andere, dtype=th.int64, device=dev); na = len(andere)
+        R = self.R[ki]; t = self.t[ki]; f = self.f[ki]; cx = self.cx[ki]; cy = self.cy[ki]; Wl = self.Wlim[ki]; Hl = self.Hlim[ki]; off = self.off[ki]; Wi = self.W_i[ki]
+        Hm = Hl.long(); e6 = self.s(1e-6); nan32 = self.s(float("nan"), f32); n25 = self.s(25.0, f32); eins = self.s(1.0); nan64 = self.s(float("nan"))
+        numt = th.tensor(np.asarray(nums, np.float64), dtype=th.float64, device=dev)    # Zaehler je Ebene einmal hoch (keine Einzelkopie je Ebene)
+        for i in range(len(nums)):
+            lam = numt[i] / Dt
+            P = Cjt + lam[..., None] * Rt; Pc = P[:, 12, :]
+            wp = -self._dot(Pc[:, 0] - self.o[0], Pc[:, 1] - self.o[1], self.n)
+            if art == "decke":
+                uu = self._dot(Pc[:, 0] - self.o[0], Pc[:, 1] - self.o[1], self.d) - self.x["u"]
+                inn = (th.abs(uu) < self.hb) & (wp > self.w_wand) & (wp < dicke)
+            else:
+                inn = (lam[:, 12] > 0) & (wp > self.w_wand) & (wp < dicke) & (Pc[:, 2] > grenzen[1]) & (Pc[:, 2] < grenzen[2])
+            inn = inn & self._offen(jt, Pc, wp)[0]
+            Pf = P.reshape(1, -1, 3)
+            X = [th.addcmul(th.addcmul(Pf[..., 0] * R[:, c, 0:1], Pf[..., 1], R[:, c, 1:2]), Pf[..., 2], R[:, c, 2:3]) + t[:, c:c + 1] for c in range(3)]
+            zc = X[2]; den = th.maximum(zc, e6); px = X[0] * f / den + cx; py = X[1] * f / den + cy
+            ok = ((zc > 0.3) & (px >= 1) & (px < Wl) & (py >= 1) & (py < Hl)).reshape(na, npx, 25).all(-1) & inn & self._offen(ki, Pc, wp)
+            mx = px.float(); my = py.float()                                     # wie px.astype(np.float32)
+            x0 = th.floor(mx); y0 = th.floor(my); ax = mx - x0; ay = my - y0
+            sx = th.nan_to_num(x0, nan=0.0, posinf=0.0, neginf=0.0).long().clamp_(min=0); sy = th.nan_to_num(y0, nan=0.0, posinf=0.0, neginf=0.0).long().clamp_(min=0)
+            sx = th.minimum(sx, Wi - 2); sy = th.minimum(sy, Hm)                # nur fuer ok wichtig (dort 1 <= p < Rand - 2), sonst nur im Puffer bleiben
+            i0 = off + sy * Wi + sx; fl = self.img
+            p00, p01, p10, p11 = fl[i0], fl[i0 + 1], fl[i0 + Wi], fl[i0 + Wi + 1]
+            a0 = (ax.double() * (p01 - p00).double() + p00.double()).float(); a1 = (ax.double() * (p11 - p10).double() + p10.double()).float()
+            v = (ay.double() * (a1 - a0).double() + a0.double()).float().reshape(na, npx, 25)
+            vz = v - (self._pw(v) / n25)[..., None]
+            vz = vz / (th.sqrt(self._pw(vz * vz)) + 1e-6)[..., None]
+            c_ = self._pw(vz * rzt)
+            beitrag = th.where(ok, 1.0 - c_, th.zeros_like(c_)).double()
+            su = th.zeros(npx, dtype=th.float64, device=dev)
+            for a in range(na): su = su + beitrag[a]                             # der Reihe nach wie die k-Schleife (float64-Summe nicht umordnen)
+            cn = ok.sum(0, dtype=th.float64)                                     # Zaehlung ganzzahlig: exakt in jeder Reihenfolge
+            kost[i] = th.where(cn >= MIN_FOTOS - 1, su / th.maximum(cn, eins), nan64).float()
+            NC[i, ki] = th.where(ok, c_, nan32)
+        return kost.cpu().numpy(), NC.cpu().numpy()
+
+
+@_mit_geraet
+def decke_sweep(fotos, o, d, n, x, w_wand, dicke, namen=None, _dev=None):
     """Waagrechter Ebenen-Sweep aus REFERENZ-Fotos (fester Pixelfleck je Referenzpixel - ein Fleck in Weltgroesse wird mit der Hoehe kleiner und stimmt dann
     in allen Fotos 'zufaellig' ueberein: erste Fassung lief an die Suchobergrenze). Je Referenzpixel (Raster SCHRITT_PX) und Hoehe z: Nachbarstrahlen (5x5, 2 px)
     auf der Ebene z -> in die anderen Fotos -> 1 - NCC, Mittel ueber die sehenden Fotos (>= MIN_FOTOS - 1 andere). z* = Minimum (sicher: < SICHER x Median),
@@ -162,6 +334,7 @@ def decke_sweep(fotos, o, d, n, x, w_wand, dicke, namen=None):
     us = np.arange(uc - hb + RAND, uc + hb - RAND + 1e-9, ZELLE_M); ws = np.arange(w_wand + ZELLE_M / 2, min(dicke, 9.0), ZELLE_M)
     zs = np.arange(x["kaempfer"], x["scheitel"] + UEBER_M + 1e-9, DZ_M); nf = len(fotos)
     KM = [ND.kamera_matrix(K, s) for K, g, s in fotos]; Cs = np.array([k[5] for k in KM])
+    G = _SweepGPU(fotos, KM, o, d, n, x, w_wand, _dev) if _dev is not None else None   # Weiche in _mit_geraet
     # Referenzen: bis MAX_REF Kameras, moeglichst verschieden (gieriger Abstand der Zentren)
     ref = [0]
     while len(ref) < min(MAX_REF, nf):
@@ -182,8 +355,11 @@ def decke_sweep(fotos, o, d, n, x, w_wand, dicke, namen=None):
         if keep.sum() < 20: continue
         rays, pref, mid = rays[keep], pref[keep], mid[keep]; npx = len(pref)
         rz = pref - pref.mean(axis=1, keepdims=True); rz /= np.sqrt((rz ** 2).sum(axis=1, keepdims=True)) + 1e-6
-        kost = np.full((len(zs), npx), np.nan, np.float32); NCj = np.full((len(zs), nf, npx), np.nan, np.float32)
-        for iz, z in enumerate(zs):
+        if G is not None:                                                        # WER180: gleicher Kern auf der GPU (bitgleich)
+            kost, NCj = G.sweep(j, "decke", rays, rays[:, :, 2], rz, [z - C[2] for z in zs], (dicke,)); zs_cpu = ()
+        else:
+            kost = np.full((len(zs), npx), np.nan, np.float32); NCj = np.full((len(zs), nf, npx), np.nan, np.float32); zs_cpu = zs
+        for iz, z in enumerate(zs_cpu):
             lam = (z - C[2]) / rays[:, :, 2]; P = C[None, None, :] + lam[..., None] * rays; Pc = P[:, 12, :]
             uu = (Pc[:, :2] - o) @ d - uc; ww = -((Pc[:, :2] - o) @ n)
             inn = (np.abs(uu) < hb) & (ww > w_wand) & (ww < dicke) & _offen(C, Pc, o, d, n, x, w_wand)
@@ -220,7 +396,8 @@ def decke_sweep(fotos, o, d, n, x, w_wand, dicke, namen=None):
     return dict(u=us, w=ws, z=zs, zstern=np.nan_to_num(zstern, nan=zs[0]), sicher=tr >= 2, treffer=tr, kam_ncc=kam_ncc, roh=np.concatenate(roh) if roh else np.zeros((0, 7)), referenzen=[namen[j] for j in ref] if namen else ref)
 
 
-def laibung_sweep(fotos, o, d, n, x, w_wand, dicke, seite, namen=None):
+@_mit_geraet
+def laibung_sweep(fotos, o, d, n, x, w_wand, dicke, seite, namen=None, _dev=None):
     """SENKRECHTER Ebenen-Sweep einer Innenwand des Torwegs (G5, 09.12.2026, Finder-Flecken #6/#35/#36/#38/#47 Lauf kurz_20261209_213122: Innenwaende
     'fehlt_kante' - Foto 113456 zeigt hinter dem Stirnbogen-Pfeiler eine ZURUECKGESETZTE verputzte Wand, Modell zog die Stirnkante als Wand durch
     (ANNAHME 'Innenwaende = Stirnkante'). Gleiches Verfahren wie decke_sweep, nur die Ebene steht senkrecht parallel zur Torachse:
@@ -232,6 +409,7 @@ def laibung_sweep(fotos, o, d, n, x, w_wand, dicke, seite, namen=None):
     ws = np.arange(w_wand + WAND_ZELLE / 2, dicke, WAND_ZELLE); zc_ = np.arange(unten + WAND_Z0 + WAND_ZELLE / 2, x["kaempfer"], WAND_ZELLE)
     z_lo, z_hi = unten + WAND_Z0, float(x["kaempfer"]); nf = len(fotos)
     KM = [ND.kamera_matrix(K, s) for K, g, s in fotos]; Cs = np.array([k[5] for k in KM])
+    G = _SweepGPU(fotos, KM, o, d, n, x, w_wand, _dev) if _dev is not None else None   # Weiche in _mit_geraet
     ref = [0]
     while len(ref) < min(MAX_REF, nf):
         dmin = np.min(np.linalg.norm(Cs[:, None, :] - Cs[None, ref, :], axis=2), axis=1); dmin[ref] = -1; ref.append(int(dmin.argmax()))
@@ -252,8 +430,11 @@ def laibung_sweep(fotos, o, d, n, x, w_wand, dicke, seite, namen=None):
         if keep.sum() < 20: continue
         rays, pref, mid = rays[keep], pref[keep], mid[keep]; npx = len(pref); rdk = rays[..., :2] @ d
         rz = pref - pref.mean(axis=1, keepdims=True); rz /= np.sqrt((rz ** 2).sum(axis=1, keepdims=True)) + 1e-6
-        kost = np.full((len(dl), npx), np.nan, np.float32); NCj = np.full((len(dl), nf, npx), np.nan, np.float32)
-        for i_d, dd in enumerate(dl):
+        if G is not None:                                                        # WER180: gleicher Kern auf der GPU (bitgleich)
+            kost, NCj = G.sweep(j, "laibung", rays, rdk, rz, [us_ + seite * dd - uC for dd in dl], (dicke, z_lo, z_hi)); dl_cpu = ()
+        else:
+            kost = np.full((len(dl), npx), np.nan, np.float32); NCj = np.full((len(dl), nf, npx), np.nan, np.float32); dl_cpu = dl
+        for i_d, dd in enumerate(dl_cpu):
             with np.errstate(divide="ignore", invalid="ignore"): lam = (us_ + seite * dd - uC) / rdk
             P = C[None, None, :] + lam[..., None] * rays; Pc = P[:, 12, :]
             ww = -((Pc[:, :2] - o) @ n)
@@ -466,6 +647,8 @@ def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None, oe=None):
     kams = kams if kams is not None else ND.kameras_laden(od, fotos_dir)
     w_wand = max(0.0, -float(x.get("wand_tiefe_m") or 0.0)); dicke = torweg_dicke(x, oe, fid)
     nm_ = kameras_hinein(kams, o, d, n, x, dicke); prf = {}; fotos = []; namen = []
+    sicht_je = {s_: kameras_sicht(kams, o, d, n, x, w_wand, dicke, s_) for s_ in (-1, 1)} if KAMERAWAHL_WAND == "sicht" else {}
+    _vorladen(kams, list(nm_) + [nm for v in sicht_je.values() for nm in v[0]])     # WER180: alle Fotos dieser Durchfahrt parallel dekodieren
     for nm in nm_:
         K, pf = kams[nm]; g, s = foto_grau(K, pf)
         if g is None: continue
@@ -486,7 +669,7 @@ def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None, oe=None):
     if KAMERAWAHL_WAND == "sicht":                                               # M1 10.12.: je Innenwand die Kameras mit freier Sicht (+ passende hinein)
         je = {}; B["kameras_sicht"] = {}
         for nm_s, s_ in (("links", -1), ("rechts", 1)):
-            sicht, Zs = kameras_sicht(kams, o, d, n, x, w_wand, dicke, s_)
+            sicht, Zs = sicht_je[s_]
             fs, ns = list(fotos), list(namen)
             for nm in sicht:
                 if nm in ns: continue

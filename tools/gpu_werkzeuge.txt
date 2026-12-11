@@ -44,3 +44,4 @@ bauen_abnehmen.sh
 kamera_kanten_guete.py
 kanten_tiefenprobe_nah.py
 tiefenprobe_flecken.py
+durchfahrt_innen_fotos.py
