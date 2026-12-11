@@ -97,7 +97,7 @@ class Wand:
         p = np.array(p, float); q = np.array(q, float); d = q - p; d = d / np.linalg.norm(d); s = np.array([-d[1], d[0]]) * b / 2
         return self.huelle([(c[0], c[1], w_) for c in (p + s, p - s, q + s, q - s) for w_ in (w0, w1)])
     def galerie(self, u0, u1, z_boden, z_holm, z_dach, w, pfosten=3, streben=6, z_fuss=None, boden=0.35, b=0.22, tafeln=True, knaggen=True, w_wand=-0.05,
-                bruestung=True, b_strebe=0.2, knagge_dicke=0.06, konsolen=None):
+                bruestung=True, b_strebe=0.2, knagge_dicke=0.06, konsolen=None, nur_koepfe=False):
         """Auskragende Holzgalerie / Holzerker vor einer Wand (GENERISCH, Nutzer 16.11.2026: "lerne daraus und baue generische Tools").
         u0..u1 Breite, z_boden Unterkante Schwelle, z_holm Oberkante Bruestung, z_dach Oberkante der Pfosten (Anschluss Vordach), w Ausladung.
         Teile: Bodenplatte, Schwelle und Holm als vorstehende Riegel, geschlossene Bruestung, 'pfosten' Pfosten (Zahl oder Liste von u-Lagen),
@@ -125,7 +125,7 @@ class Wand:
         if streben and z_fuss is not None:
             hb_ = b_strebe / 2
             for us in (np.linspace(u0 + 0.3, u1 - 0.3, streben) if np.isscalar(streben) else list(streben)):
-                g = g + self.huelle([(us + du, z_boden, w_) for du in (-hb_, hb_) for w_ in (w - 0.3, w - 0.05)] + [(us + du, z_, w_wand) for du in (-hb_, hb_) for z_ in (z_fuss, z_fuss + 0.35)])
+                if not nur_koepfe: g = g + self.huelle([(us + du, z_boden, w_) for du in (-hb_, hb_) for w_ in (w - 0.3, w - 0.05)] + [(us + du, z_, w_wand) for du in (-hb_, hb_) for z_ in (z_fuss, z_fuss + 0.35)])
                 if konsolen: g = g + K(us - konsolen["b"] / 2, us + konsolen["b"] / 2, z_boden - konsolen["h"], z_boden + 0.01, w_wand, w + 0.05)
         return g
     def ortgang_quader(self, first_u, first_z, steigung, bloecke, w, laenge=(0.65, 0.42), schicht=0.30, staerke=0.04, rand=0.25):
@@ -2407,7 +2407,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                             th_ = math.radians(float(SF_["winkel_grad"])); z0_ = float(SF_["z_fuss"]); z1_ = Ko["z_unten"] + 0.02; w0_ = ww + min(0.0, float(SF_.get("w_fuss", 0.0))) - einbinden
                             w1_ = min(w0_ + einbinden + (z1_ - z0_) / math.tan(th_), wf - 0.05); hd_ = 0.5 * float(SF_["dicke"]); nw_, nz_ = -math.sin(th_) * hd_, math.cos(th_) * hd_
                             teile.append(WG.huelle([(u_, z_ + s_ * nz_, w_ + s_ * nw_) for u_ in (a_, b_) for z_, w_ in ((z0_, w0_), (z1_, w1_)) for s_ in (-1, 1)]))
-                        elif St and St["z_fuss"] < Ko["z_unten"] - 0.3:
+                        elif St and St["z_fuss"] < Ko["z_unten"] - 0.3 and not (GP_ and os.environ.get("GALERIE_STREBE_EINE") == "fotos"):
                             teile.append(WG.huelle([(u_, z_, w_) for u_ in (a_, b_) for z_, w_ in ((St["z_fuss"], wi), (St["z_fuss"] + 0.3, wi), (Ko["z_unten"] + 0.02, wf - 0.3), (Ko["z_unten"] + 0.02, wf - 0.05))]))
                     SF_ = (St or {}).get("foto") or {}
                     ann.append("Konsolen als Balken von der Wand bis zur Front" + (("; Streben GEMESSEN (Fotos quer zur Wand, %d von %d Streben): Neigung %.0f Grad (%s), Fuss z %.2f, Dicke %.2f m; Breite = Konsolenbreite (ANNAHME)"
@@ -2435,6 +2435,9 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     for v_ in vphan_: ann.append("Strebe u %.2f NICHT gebaut (Phantom): %s" % (v_["u"], v_["grund"]))
                     bp_ = float(QS_["breite"]); z_top = (z_d + 0.02) if z_d and z_d > Kb["z_oben"] + 0.5 else Kb["z_oben"]
                     zf_ = St_.get("z_fuss") if St_.get("z_fuss") is not None else (G_ or {}).get("z_fuss")
+                    EINE_ = os.environ.get("GALERIE_STREBE_EINE", "")
+                    if EINE_ == "fotos" and St_.get("z_fuss") is None and (St or {}).get("z_fuss") is not None: zf_ = float(St["z_fuss"])
+                    nur_koepfe_ = bool(EINE_ == "kanten" and Ko and St and St["z_fuss"] < Ko["z_unten"] - 0.3)
                     PH_ = GP_.get("pfosten_holm") or {}
                     if PH_.get("u") and os.environ.get("OHNE_PFOSTEN_HOLM") != "1":
                         # 30.11.2026 (Koordinator: keine Mehrheit im Pfostenband -> am oberen Holm zaehlen): Pfosten-Orte mit Fotomehrheit (galerie_punkte.pfosten_am_holm)
@@ -2448,7 +2451,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     offen_ = os.environ.get("GALERIE_BRUESTUNG", GALERIE_BRUESTUNG_STANDARD) == "offen"
                     teile.append(WG.galerie(Kb["u0"], Kb["u1"], Kb["z_unten"], Kb["z_oben"], z_top, wf, pfosten=ups_, streben=[float(u_) for u_ in St_["u"]] if zf_ is not None else 0,
                                             z_fuss=float(zf_) if zf_ is not None else None, b=bp_, tafeln=False, knaggen=bool(ups_), w_wand=wi, bruestung=not offen_,
-                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M), konsolen=KN_))
+                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M), konsolen=KN_, nur_koepfe=nur_koepfe_))
                     if KN_: ann.append("Balkenkoepfe je Strebe: Hoehe %.2f (MAD %.2f), Breite %.2f (MAD %.2f) aus %d guten Fotos; Tiefe Wand bis Schwelle = ANNAHME"
                                        % (KN_["h"], KN_["h_mad"], KN_["b"], KN_["b_mad"], KN_["fotos"]))
                     ann.append("Baustein Wand.galerie (V3-Bauart): %d Streben bei u %s aus %d/%d guten Fotos (MAD max %.2f m), Fuss z %s; Bruestung %s; %d Pfosten; Bodenplatte 0,35 m, "
