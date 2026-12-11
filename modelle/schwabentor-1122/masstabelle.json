@@ -418,6 +418,21 @@
    ],
    "formfamilie_test": false,
    "naechster_schritt": "Skill fehlersucher-luecke; warum meldet der Finder keinen Fleck mit Foto-Beleg am Turmfuss ausserhalb der Wandebene; Ursache als Klasse"
+  },
+  {
+   "teil": "tordurchfahrt_f00:innenring",
+   "merkmal": "Nord-Torbogen f00: innerer Ring (lichte Oeffnung 4,40 / Scheitel 6,65) 0,48 m unter dem Stirnbogen 7,13; Fotokante sitzt auf dem Stirnbogen (Tiefenprobe-Nachprobe Fleck 39 abweichung 0,405, Fleck 70 0,341).",
+   "text": "Nord-Torbogen f00: innerer Ring (lichte Oeffnung 4,40 / Scheitel 6,65) 0,48 m unter dem Stirnbogen 7,13; Fotokante sitzt auf dem Stirnbogen (Tiefenprobe-Nachprobe Fleck 39 abweichung 0,405, Fleck 70 0,341).",
+   "datum": "2026-12-11",
+   "wer": "maschinell (tools/tiefenprobe_flecken.py nachprobe, Lauf kurz_20261210_230349)",
+   "pruef_stichworte": [
+    "tordurchfahrt",
+    "f00",
+    "gewaende",
+    "torbogen"
+   ],
+   "formfamilie_test": false,
+   "naechster_schritt": "P-J Agent: zweite Kante je Einzelfoto pruefen (oeffnungen_aus_kanten.gewaende_fotobeleg_ok), Teilbau + gepaarter Finder; Doku Doku/projekt/kanten-messen/nord_torbogen_1211.md"
   }
  ]
 }

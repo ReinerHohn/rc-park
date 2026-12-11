@@ -10,10 +10,12 @@ Regel: Gewaende = rundum gleiche Breite -> eigener Ausgleich am Scheitel <= GEWA
 Dazu: Fotobeleg JE EINZELFOTO (einzelfoto_beleg) -> gestalt_quelle der Oeffnung (vorher keine: Bauweise 'katalog').
 Proben (echte Zahlen Lauf kurz_20261210_230349, Diagnose /media/oem/rcdaten/tmp/sued_bogen_1211):
   1 f01 Sued: Kandidat g -0,18 (Beleg 0,36 / Abschluss 0,26, Ruecksprung links) verworfen -> lichte Oeffnung = Bogenkante 4,748 / Scheitel 6,841 (ROT alter Code: 4,367 / 6,284)
-  2 f00 Nord (echte Fase, Abweichung 0,059 m): bleibt -> 4,398
+  2 f00 Nord (Abweichung 0,059 m): die Parallel-Regel allein laesst sie durch -> 4,398 (am 11.12. widerlegt als Fase, s. 7)
   3 parallel_abweichung f01 0,371 / f00 0,059 m (Massliste-Schreibweise kaempfer/scheitel geht auch)
   4 einzelfoto_beleg synthetisch: 3 Orthos zeigen den Spitzbogen, 1 einen Rundbogen, 1 sieht ihn nicht -> 3 belegt von 4 sehenden
   5 gestalt_aus_einzelfotos -> gueltige gestalt_quelle (oeffnungen_bogen); ohne Beleg None
+  7 (11.12. Nord-Torbogen f00) zweite Kante braucht ihre Formfamilie je Einzelfoto (>= FOTOS_MIN, >= FOTOS_MIN_ANTEIL der sehenden): f00 1 von 29 -> kein Gewaende,
+    lichte Oeffnung = Stirnbogen 5,206 / 7,131 (ROT alter Code 4,398 / 6,652); 9 von 29 -> bleibt; ohne Einzelfotos -> keins. Teil 2 prueft nur noch die Parallel-Regel.
 Aufruf: python3 -I tools/test_bogen_gewaende_parallel.py (numpy/scipy/cv2 -> /media/oem/scan/venv-seg/bin/python; < 10 s). OEFFNUNGEN_MODUL=<pfad.py> = Rot-Probe alter Code.
 """
 import sys, os, importlib.util
@@ -53,7 +55,28 @@ def waehle(s, innen, g, beleg, abschluss, untergrund, streuung):
 b, zs, gp = waehle(S01, I01, -0.18, 0.36, 0.26, 0.099, 0.03)
 pruef(abs(b - 4.748) < 0.005 and abs(zs - 6.841) < 0.005, f"1 f01 Sued: lichte Oeffnung {b} / Scheitel {zs} (soll 4,748 / 6,841 = Bogenkante; alt 4,367 / 6,284), geprueft {gp}")
 b, zs, gp = waehle(S00, I00, -0.41, 0.32, 0.16, 0.111, 0.03)
-pruef(abs(b - 4.398) < 0.005, f"2 f00 Nord echte Fase bleibt: lichte Weite {b} / Scheitel {zs} (soll 4,398 / 6,652), geprueft {gp}")
+pruef(abs(b - 4.398) < 0.005, f"2 f00 Nord: parallel (0,059) allein laesst die zweite Kante durch: lichte Weite {b} / Scheitel {zs} (soll 4,398 / 6,652; ob sie ein Gewaende ist, entscheidet Teil 7), geprueft {gp}")
+
+
+def waehle_einzel(s, innen, g, beleg, abschluss, untergrund, streuung, eb):
+    """wie waehle, dazu Fotobeleg der zweiten Kante je Einzelfoto (einzel = Funktion Umriss -> einzelfoto_beleg). Alter Code kennt 'einzel' nicht -> ohne (Rot-Probe)."""
+    q = {"links": [[kante(s["uL"], 0.0), kante(innen["uL"], 0.4)]], "rechts": [[]]}
+    k = [(g, beleg, (dict(innen), beleg, abschluss))]
+    try: zw, gg, gp = O.gewaende_waehlen(dict(s), k, untergrund, q, streuung, einzel=lambda u_: eb)
+    except TypeError: zw, gg, gp = O.gewaende_waehlen(dict(s), k, untergrund, q, streuung)
+    si = zw[0] if (zw and gg < 0) else s
+    return round(si["uR"] - si["uL"], 3), round(si["zk"] + si["h"], 3), gp
+
+
+# 7 (P-J 11.12.2026 Nord-Torbogen f00, Nachprobe Fleck 39 'abweichung 0,405', Ring 0,48 m unter dem Stirnbogen): echte Zahlen des Laufs kurz_20261211_022704 -
+#   zweite Kante je Einzelfoto 1 von 29 sehenden belegt (Mosaik/Mittelbild 0,32/0,16) -> kein Gewaende, lichte Oeffnung = Stirnbogenkante 5,206 / 7,131 (ROT alter Code 4,398 / 6,652);
+#   Gegenprobe: zweite Kante in 9 von 29 Einzelfotos (>= 3 und >= 1/4) -> Gewaende bleibt 4,398.
+b, zs, gp = waehle_einzel(S00, I00, -0.41, 0.32, 0.16, 0.111, 0.03, dict(fotos=["eigen__IMG_20261106_113142"], gesehen=29))
+pruef(abs(b - 5.206) < 0.005 and abs(zs - 7.131) < 0.005, f"7a f00 Nord zweite Kante 1 von 29 Einzelfotos: lichte Oeffnung {b} / Scheitel {zs} (soll 5,206 / 7,131 = Stirnbogenkante; alt 4,398 / 6,652), geprueft {gp}")
+b, zs, gp = waehle_einzel(S00, I00, -0.41, 0.32, 0.16, 0.111, 0.03, dict(fotos=[f"f{i}" for i in range(9)], gesehen=29))
+pruef(abs(b - 4.398) < 0.005, f"7b Gegenprobe zweite Kante 9 von 29 Einzelfotos: Gewaende bleibt, lichte Weite {b} (soll 4,398)")
+b, zs, gp = waehle_einzel(S00, I00, -0.41, 0.32, 0.16, 0.111, 0.03, None)
+pruef(abs(b - 5.206) < 0.005, f"7c ohne Einzelfotos (einzelfoto_beleg None) kein Gewaende: lichte Weite {b} (soll 5,206)")
 if hasattr(O, "parallel_abweichung"):
     p1, p0 = O.parallel_abweichung(S01, I01, -0.18), O.parallel_abweichung(S00, I00, -0.41)
     p2 = O.parallel_abweichung(dict(uL=-2.562, uR=2.186, kaempfer=3.800, scheitel=6.841), dict(uL=-2.364, uR=2.003, kaempfer=3.997, scheitel=6.284), -0.18)

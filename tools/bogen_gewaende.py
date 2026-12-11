@@ -622,7 +622,7 @@ def main(argv=None):
                     fs, fsb = fugen_messen(bgr, ex, rs, x, dict(innen=SR["innen"], aussen=SR["aussen"]), STEIN_DMAX)
                     SR["fugen"] = fs; SR["fugen_fotos"] = len(fsb.get("fotos_benutzt", [])); x["bogensteine"] = SR
                 print(f"   Bogensteine: " + (f"Ring {SR['innen']:.2f}..{SR['aussen']:.2f} m ({SR['fotos']}/{SR['fotos_gesehen']} Fotos einig), {len(SR['fugen'])} Fugen, Rahmenstufe {SR['stufe']:.3f} m"
-                                         if SR else sb.get("fehler", "")))
+                                         if SR else sb.get("fehler") or "Wandbild: " + str((sb.get("wandbild") or {}).get("fehler", "kein Ring"))))   # 11.12.: Fehler des Wandbild-Vorschlags nicht still
                 sp_ = [b_ for _, b_ in ex if isinstance(b_, Ausschnitt)]
                 if sp_: print(f"   Einzelfoto-Speicher: {sum(b_.geladen for b_ in sp_)}/{len(sp_)} Fotos je einmal dekodiert, {sum(b_.voll_geladen for b_ in sp_)} x volles Bild noetig "
                               f"(Karte ausserhalb des Ausschnitts {AUSSCHNITT_RAND} m)")
