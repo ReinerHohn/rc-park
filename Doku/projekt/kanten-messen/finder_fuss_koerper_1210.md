@@ -97,3 +97,37 @@ Test `tools/test_abweichung_fuss_koerper.py` (Schnelltest): K0 Standard blind, K
 - Naechster Hebel: (1) Trennschaerfe je Ort in den Finder (T3/T1b gruen, Schwellenregister, gepaart alt/neu auf derselben STL); (2) fuer den Brunnen ein
   Abgleich mit mehr Trennschaerfe auf Textur (enger Richtungsbin/kleinere Toleranz an nahen Fotos, oder Flaechen-Abgleich je Kante) - erst messen, ob die
   Zufallsquote dann unter den Gipfel faellt; (3) Quellen auch vor Fremdhintergrund (Pixel ohne Modell dahinter, Sweep ab der Modell-Huelle).
+
+## S04c 10.12. nachts: Abgleich-Varianten gegen den Zufall (NUR MESSEN, Zweig `s04c-1210`, Finder unveraendert)
+- Messung `/media/oem/rcdaten/tmp/s04c_trenn/messen_c.py` (gleiche STL kurz_20261210_113528, gleicher Abfang wie S04b, 102 Fotos, Orte aus neu2: 8 Brunnen,
+  4 Kontrolle Turmumriss, 1 West, 2 Ost, 5 Durchfahrt Sued; je Ort <= 3000 Quellpunkte Seed 0). Nur die Trefferfunktion je Partner/Tiefe wechselt; Sicht,
+  Partner, Geometrie bitgleich. V0 reproduziert S04b (Ort 8 Gipfel 0,417 / Zufall 0,30 / Trennschaerfe 0,30; Ort 4 0,762). Lief OHNE GPU
+  (CUDA_VISIBLE_DEVICES leer, RENDER_CPU=1, nice 15): job_start verweigert bei Root 1,8 GB (Platztor 3 GB). Zahlen `messung_c_voll.json`, `messung_c2.json`,
+  `analyse_c.json`, Logs `voll_A.log`, `lauf_b.log`.
+- Trennschaerfe (Anteil Punkte mit Gipfel >= Zufall + 0,25; Gipfel/Zufall = Median) je Variante, Ort 8 | Kontrolle 4 | West 1 | Ost 2 | Durchfahrt 5:
+  V0 heute (Richtungsklasse +-1, kt_tol): 0,30 (0,42/0,30) | 0,76 (0,67/0,20) | 0,36 | 0,48 | 0,58.
+  V1a Winkel +-10 Grad: 0,21 | 0,45 | 0,23 | 0,28 | 0,27. V1b +-20 Grad: 0,28 | 0,66 | 0,31 | 0,42 | 0,47.
+  V2 Toleranz 1 px: 0,22 | 0,63 | 0,28 | 0,35 | 0,45. V2n 1 px nur an nahen Partnern: 0,27 | 0,71 | 0,33 | 0,41 | 0,52. V2b +-10 Grad und 1 px: 0,15 | 0,34 | 0,18 | 0,18 | 0,21.
+  V3a Flaechenabgleich NCC 11x11 >= 0,6: 0,42 (0,36/0,17) | 0,76 | 0,38 | 0,42 | 0,74. V3g NCC 17x17 >= 0,6: 0,43 (0,30/0,09) | 0,76 | 0,36 | 0,41 | 0,74.
+  V3c NCC >= 0,7: 0,34 | 0,70 | 0,31 | 0,32 | 0,65. V3b NCC >= 0,8: 0,23 | 0,56 | 0,20 | 0,20 | 0,50. V4 Kante UND NCC >= 0,5: 0,27 | 0,68 | 0,30 | 0,35 | 0,60.
+  Nur Koerperkasten Ort 8 (670 Punkte, Gipfel IM Kasten): V0 0,10 (Gipfel 0,30 = Zufall 0,30), V3a 0,23 (0,27/0,20), V3g 0,29 (0,20/0,10).
+- SACKGASSE engeres Richtungsfenster / kleinere Toleranz (V1, V2, V2n, V2b): senkt Gipfel UND Zufall, Trennschaerfe faellt an ALLEN fuenf Orten (Ort 8
+  0,30 -> 0,15-0,28, Kontrolle 0,76 -> 0,34-0,71). Die Brunnenkanten sind nicht 'zu grob gerastert', sie wiederholen sich zwischen Fotos nicht.
+- TEILERFOLG Flaechenabgleich (V3a/V3g): einziger Abgleich, der Ort 8 ueber den Zufall hebt (Abstand Gipfel-Zufall Median 0,11 -> 0,18/0,20, Kasten 0 -> 0,07/0,10),
+  Kontrolle unveraendert 0,76, Durchfahrt 0,58 -> 0,74, West gleich (0,36 -> 0,38/0,36), OST SCHLECHTER (0,48 -> 0,42/0,41). Mit Finder-Bedingungen
+  nachgerechnet (`analyse_c.py`, Schwelle zufallsbezogen = Gipfel >= eigener Zufall + 0,25 statt KT_HIT 0,5): Ort 8 im Koerperkasten verortet 39 -> 129 (V3g),
+  Beleg-Fotos mit >= KV_MIN_PUNKTE 3 -> 8 (Tiefe Median -0,6 m, M1 mass -0,8 m), unmoeglich 'hinter der Wand' 134 -> 83 (mit KT_HIT 0,5: 315 -> 77);
+  Kontrolle im Kasten 226 -> 195 (-14 %), hinter der Wand 98 -> 55; Durchfahrt hinter der Wand 36 -> 13. Ort 8 bleibt nach dem S04b-Vorschlag
+  (Trennschaerfe >= 0,5) NICHT messbar (0,43). Darum Teil C (Einbau in den Finder, gepaart) NICHT begonnen.
+- TEIL B Quellen ohne Modell dahinter (Ort 8, streifender Blick; Sweep entlang des Strahls ab Kasten-Eintritt, Zufall = 1,0-2,5 m VOR dem Kasten in freier
+  Luft; Funktion `quellen_ohne_modell`): 7672 Quellen aus 19 von 23 Fotos (S04b: 8 Fotos mit 0 Quellen), sehende Median 6. KEINE Trennschaerfe: V0 Gipfel 0,27 /
+  Zufall 0,22 (0,16), V3a 0,13/0,11 (0,15), V3g 0,09/0,08 (0,13), Abstand 0. Vor Fremdhintergrund hilft der Flaechenabgleich nicht (Fleck mischt Stock und
+  Hintergrund, der mit dem Blick wandert) -> nicht bauen.
+- Bilder (Modellkanten ROT, Koerperkasten tuerkis; Punkte gruen = trennt mit V0 und V3g, blau = nur V3g, gelb = nur V0, grau = keine):
+  `/media/oem/rcdaten/tmp/s04c_trenn/bilder/ort8__V3g__*.jpg`, `ort4_kontrolle__V3g__*.jpg`, `ort5_durchfahrt__V3g__*.jpg`.
+- Wissenssuche 'Trennschaerfe'/'Zufallsgipfel': Formsitz (Trennschaerfe >= 0,25 als Urteilsbedingung, FEATURE_FORMSITZ.md), Kanten-NCC-Tiefenscan 12.11.
+  verworfen (NCC 0,05-0,15 an Rippen, parallele Rippen mehrdeutig) - hier anders: NCC nur als Treffer je Partner im Kantensweep, mit Zufallsbezug.
+- Naechster Hebel: (1) Trennschaerfe je Ort + 'nicht_messbar' laut in den Finder (Hebel 1 S04b, unabhaengig vom Abgleich); (2) NCC-17x17-Treffer mit
+  zufallsbezogener Schwelle als SCHALTER im Koerper-Sweep, rote Probe zuerst (weltfeste dichte Textur: Kante saettigt, Flaeche trennt), dann gepaart alt/neu
+  auf kurz_20261210_113528 + K2 + Nullpaar; vorher klaeren, warum Ost schlechter wird (Verdacht: glatter Putz, NCC_MIN_STD 3 wirft Partner weg);
+  Schwellen 0,6 / 17 px / Zufallsmarge 0,25 erst mit Eintrag `tools/schwellen_register.json`; GPU (job_start) noetig, CPU 10-73 s je Ort.
