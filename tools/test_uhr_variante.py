@@ -130,6 +130,9 @@ def main():
         pruef(W8 is not None and sp_.get("wert") and W8["zeiger"]["minute_r"] >= 0.9 * sp_["wert"] and W8["zeiger"]["minute_r"] > W8["ri"],
               f"{f} Pfeilspitze Vektor {W8 and W8['zeiger']['minute_r']} m vs Fotomass {sp_.get('wert')} ({sp_.get('grund', '') or str(sp_.get('n')) + ' Fotos'}), ri {W8 and W8['ri']}")
         M8, _ = maske_von(W8, 0.01); D8 = UW.druck_pruefung(M8, 0.01, D_MIN, ri=W8["ri"]); pruef(D8["ok"], f"{f} Vektor neu druckbar: Inseln {D8['inseln']}, Stege {D8['steg_anteil']}, Zeigerteile {D8['zeiger_teile']}")
+    print("8b Zeigerlaenge zeitunabhaengig (Nutzerbefund 11.12.2026: Zeiger viel zu klein; Kettenfotos Sued, 4 von 5 Fotos Spitze verdeckt/gekappt bei 1,56 m, 1 Foto frei 2,04 m)")
+    W8b = UW.vektor_mass(os.path.join(HIER, "testdaten", "uhr_kette1211_f01.npz"))
+    pruef(W8b is not None and W8b["zeiger"]["minute_r"] >= 1.95 and W8b["zeiger"]["minute_r"] > W8b["ri"] + 0.3, f"Sued Minutenzeiger {W8b and W8b['zeiger']['minute_r']} m >= 1,95 (laengster Fotowert statt gekappter Mehrheit 1,56), ri {W8b and W8b['ri']}")
     import shutil; shutil.rmtree(d, True)
     print("9 Laufzeit (Befund LZ1 30.11.): Raster-Messbau aus dem frischen Stand statt dritter Generatorlauf")
     pruef(UV.alle_raster({"f0": {"uhren": [{}, {"variante": "raster"}]}}) and not UV.alle_raster({"f0": {"uhren": [{"variante": "vektor"}]}}),
