@@ -131,3 +131,27 @@ Test `tools/test_abweichung_fuss_koerper.py` (Schnelltest): K0 Standard blind, K
   zufallsbezogener Schwelle als SCHALTER im Koerper-Sweep, rote Probe zuerst (weltfeste dichte Textur: Kante saettigt, Flaeche trennt), dann gepaart alt/neu
   auf kurz_20261210_113528 + K2 + Nullpaar; vorher klaeren, warum Ost schlechter wird (Verdacht: glatter Putz, NCC_MIN_STD 3 wirft Partner weg);
   Schwellen 0,6 / 17 px / Zufallsmarge 0,25 erst mit Eintrag `tools/schwellen_register.json`; GPU (job_start) noetig, CPU 10-73 s je Ort.
+## S04e 10.12. spaet: Posen-/Toleranz-Gegenhypothese an Ort 8 (nur gemessen; Zweig `worktree-agent-a55123a105f5e8a43`)
+- Frage: ist die Trennschaerfe an Ort 8 (Brunnenstock, V0 0,304 / V3g 0,428 < 0,5) durch SfM-Posen- oder Toleranzfehler der 23 Ort-8-Kameras begrenzt?
+  Gleiche STL kurz_20261210_113528, gleiche Kameras (S04c `orte.json`), S04c-Messweg per exec. Nullprobe bitgleich: Ort 8 V0 0,304 / V3g 0,428, Ort 4 0,762 / 0,763.
+  Daten `/media/oem/rcdaten/tmp/s04e_pose/` (messung_e*.json, infos-Cache 537 MB), Skripte + JSON `s04e_skripte/`.
+- Posenfehler (Lineal A, posenfrei gewaehlt): SIFT-Paare im Bildteil Ort-Kasten +2 m ohne Stoerer/Himmel, Inlier per freier F (RANSAC 3 px), Fehler =
+  symmetrischer Epipolarabstand unter den SfM-Posen. Gleiche Aufloesung (Hoehe 1280, Breite 853-1011 px).
+  Ort 8: 19 von 23 Kameras mit Wert, 40 Paare, 6212 Inlier, je Kamera Median 0,53 px (Q90 0,66, max 0,79); alle Inlier Median 0,51 / Q90 1,52 px.
+  Ort 4: 21 von 22, 43 Paare, 6464 Inlier, je Kamera Median 0,61 (Q90 1,20, max 1,65); alle Inlier Median 0,60 / Q90 1,84 px.
+  Lineal B (Modellkante -> richtungsgleiche Fotokante, Stockkasten ausgeschlossen; mischt Pose UND Modellform): Ort 8 Median 5,2 px (275 155 Kantenpx),
+  Ort 4 4,2 px (453 149). Bild: Modellkanten rot liegen auf den Quaderfugen (`bilder/ort8_*.jpg`).
+- Toleranz: Sweep-Treffer nutzt `kt_tol = max(KT_TOL_PX 2, kam_px)` (abweichungsfinder Z. 1252/1960). Ort 8 Median 2,0 (Q90 4,0, max 6,6) px,
+  Ort 4 Median 2,0 (Q90 9,7, max 26,4). Die "12-21 px laut Log" aus S04d sind `tol_med_px` (Fleckentoleranz aus TOL_M 0,2 m, Logzeile `tol .. px`),
+  NICHT die Sweep-Toleranz - Fehllesung, Gegenhypothese stand auf dieser Zahl. 95 % der Ort-8-Inlier liegen unter 2 px (Ort 4 91 %).
+- Gegenprobe Teilmengen (V0 / V3g, alle Punkte): beste 9 nach Posenfehler 0,558 / 0,597 (283 Punkte); schlechteste 10: 0,372 / 0,526; beste 13: 0,358 / 0,442.
+  Faire Kontrolle: Zufalls-9 aus denselben 19 (20 Seeds) Median 0,454 / 0,567, Q90 0,574 / 0,693, max 0,667 / 0,737 -> beste 9 nicht besonders
+  (V0 ~ Q85, V3g ~ Median). Korrelation Posen-Median gegen Trennschaerfe -0,41 / -0,09, Punktzahl gegen V0 -0,76: kleine Saetze heben die Zahl
+  durch weniger/andere Punkte. Ohne die 4 Kameras OHNE SIFT-Paar (alle 19): 0,364 / 0,501 (+0,06 / +0,07).
+- Zusatz Fotokanten-Dichte (Pixel innerhalb kt_tol einer Fotokante, Bildteil Stockkasten bzw. Kontrollkasten): Ort 8 Median 0,23 (richtungsgleich 0,09),
+  Ort 4 0,13 (0,05) - Zufallsniveau 0,30 gegen 0,20 passt zur 1,7-fach dichteren Kantentextur, nicht zu Posen.
+- ENTSCHEIDUNG: Posen-Hypothese WIDERLEGT (fuer Querfehler zur Epipolare): Ort-8-Posen nicht schlechter als Ort 4 (0,51 gegen 0,60 px), alle Kameras
+  << kt_tol 2 px, beste-Posen-Teilmenge nicht ueber gleich grossen Zufallssaetzen. Nicht gezeigt: Laengsfehler entlang der Epipolare (Tiefenversatz),
+  Posen der 4 Kameras ohne SIFT-Paar (ob Pose oder nur wenig Ueberlappung), Fehler direkt AM Stock (SIFT-Inlier liegen v. a. auf der Wand), Verzeichnung.
+- Naechster Hebel: Texturursache direkt angreifen statt Posen - je Kamera Beitrag zum Zufallsniveau (leave-one-out) inkl. der 4 Kameras ohne SIFT-Paar;
+  Sichtpruefung, ob der Stock in den Fotos ueberhaupt frei sichtbar ist (b113814: Stockkasten liegt auf der Turmkante, Stock kaum sichtbar - ANNAHME).

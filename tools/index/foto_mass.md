@@ -1,4 +1,4 @@
-# Werkzeuge: foto_mass (141)
+# Werkzeuge: foto_mass (142)
 - `tools/_test_fotodach.py` [-] _test_fotodach.py - Testhilfe (29.11.2026, Quelle als Feld): synthetische FOTO-Bloecke fuer dach_profil.json-Fixtures.
 - `tools/aenderung_foto_tor.py` [seg] aenderung_foto_tor.py - AENDERUNGS-TOR GEGEN FOTOS: jede Gestaltaenderung zwischen zwei Modellstaenden muss von den Fotos bestaetigt werden (07.12.2026, Befund TOR124, Nutzer: "War
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
@@ -23,6 +23,7 @@
 - `tools/foto_auftrag.py` [seg] foto_auftrag.py <objekt.json> <fassaden-ordner> <aus.html> [--wunsch wuensche.json] [--mpp 0.01] [--extra-umriss x0 y0 x1 y1 ...]
 - `tools/foto_auftrag_bauart.py` [gen] foto_auftrag_bauart.py - FOTOAUFTRAG fuer Bauart-Bestandteile, die die vorhandenen Fotos nicht trennscharf zeigen (30.11.2026, Runde 4). Warum: Pruefsatz Runde 2+3 - Tuermchen-Kege
 - `tools/foto_auftrag_skizze.py` [-] foto_auftrag_skizze.py - FOTOAUFTRAG FRUEH, GENAU UND ALS BILD (22.11.2026, schwabentor-1122).
+- `tools/foto_auftrag_ziele.py` [seg] foto_auftrag_ziele.py - FOTOAUFTRAG JE ZIELRAUM aus dem Kamerabestand MIT SICHT (11.12.2026, Planschritt S04, Nutzer 11.12.: Objekt "rundum gut"). Verwandt: tools/foto_auftrag.py (
 - `tools/foto_auswahl.py` [col] foto_auswahl.py - Automatische Bildauswahl: Kennzahlen je Foto VOR dem Netz + Pruefung, welche davon die Registrierung wirklich vorhersagen (Register BK).
 - `tools/foto_auto_pose.py` [seg] foto_auto_pose.py — VOLLAUTOMATISCH die Kamera-Pose eines bekannten 3D-Modells in einem Foto finden (keine Hand-Korrespondenzen, kein Klicken).
 - `tools/foto_breitenprofil.py` [seg] foto_breitenprofil.py - BREITE JE HOEHE IN METERN, automatisch aus Foto und Modell (kalibrierte Kamera, keine Handpicks).
