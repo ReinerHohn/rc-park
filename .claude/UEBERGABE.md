@@ -32,3 +32,9 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 
 ## Vorsicht
 - Haupt-Checkout hinter origin/main (109) und schmutzig: nicht mergen. Sammel-Worktree nicht anfassen, solange die Kette läuft. Befunde: `tools/befunde_status.json` im Haupt-Checkout geändert (nicht committen).
+
+## NACHTRAG 11.12.2026 11:30 (V3-Hybrid-Runde) - Details: Doku/projekt/pipeline/analyse_nacht_1210_1211.md
+- Nutzer will V3-BAU (Methode wie schwab_v3 gebaut wurde) auf ALLE Bauteile, Brunnen nicht, Guthaben knapp (1-2 Agenten, Sonnet fuer reines Messen). Vor jedem V3-Auftrag `schwab_v3_gen.py` + MASSNACHWEIS lesen (Memory feedback-v3-erst-generator-lesen).
+- Gemessen gepaart: Galerie Nord GLEICH (Zweig worktree-agent-a15d2cc42f9d554bb, kein Rueckschritt, nicht gemergt); Dachfuss SCHLECHTER x3 verworfen (nur Doku/Protokolle, Zweig ...aad362c025fe75935); Uhr Tor ROT (Zweig ...aefda46ef15489390, Ursache Wandebene 0,12 m + Zeigerzeit); Sammel-Kurzkette 081808 ROT (nicht gemergt, Nullpaar offen).
+- Laufend: Uhren-Agent aefda46ef15489390 (V3-Baukasten zifferblatt auf gemessene Wandebene, Zeitteile im Tor maskiert), Wandebenen-Abgleich aec302c47b5aa58ea (sonnet, -> audit/wandebenen_abgleich.json).
+- Danach: Bauteile nach V3-Muster (Durchfahrt, Galerie-Anschluss, Fenster, Laterne); Workflow erst nach Beleg durch die Uhr.
