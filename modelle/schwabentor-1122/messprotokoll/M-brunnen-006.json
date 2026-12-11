@@ -1,0 +1,60 @@
+{
+ "id": "M-brunnen-006",
+ "typ": "triangulation",
+ "foto": "brunnen",
+ "name": "Brunnenstock Oberkante Ecke vorn +y (unter Gesims)",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    803.0,
+    702.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1497.0,
+    2093.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153212_usb0",
+   "px": [
+    2222.0,
+    1872.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_113951",
+   "px": [
+    800.0,
+    1568.0
+   ]
+  }
+ ],
+ "P": [
+  -8.816,
+  19.449,
+  3.253
+ ],
+ "strahl_abstand_m": [
+  0.051,
+  0.023,
+  0.02,
+  0.011
+ ],
+ "schnittwinkel_grad": [
+  14.3,
+  40.3,
+  50.7,
+  27.7,
+  39.6,
+  13.0
+ ],
+ "z": 3.253,
+ "unsicherheit_m": 0.062,
+ "massstab_von": "Kameras K-commons_orig2__032, K-eigen__eigen__IMG_20261123_153202_usb0, K-eigen__eigen__IMG_20261123_153212_usb0, K-eigen__IMG_20261106_113951 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme",
+ "n": 8.816,
+ "u": 19.449
+}

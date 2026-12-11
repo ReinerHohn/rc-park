@@ -1,0 +1,47 @@
+{
+ "id": "M-brunnen-012",
+ "typ": "triangulation_plan",
+ "foto": "brunnen",
+ "name": "Trog Umriss +y (Peilung Silhouette, nur Gegenprobe R)",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    392.0,
+    1820.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    963.0,
+    3310.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153533_usb0",
+   "px": [
+    195.0,
+    3070.0
+   ]
+  }
+ ],
+ "P_xy": [
+  -9.101,
+  20.27
+ ],
+ "strahl_abstand_m": [
+  0.016,
+  0.086,
+  0.071
+ ],
+ "schnittwinkel_grad": [
+  15.6,
+  19.1,
+  3.5
+ ],
+ "unsicherheit_m": 0.121,
+ "massstab_von": "Kameras K-commons_orig2__032, K-eigen__eigen__IMG_20261123_153202_usb0, K-eigen__eigen__IMG_20261123_153533_usb0 aus SfM-Buendel (KEINE amtlichen Anker); waagerechte Peilung einer senkrechten Kante, Pickhoehe beliebig, keine Ebenenannahme",
+ "n": 9.101,
+ "u": 20.27
+}

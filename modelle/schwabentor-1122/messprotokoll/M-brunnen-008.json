@@ -1,0 +1,49 @@
+{
+ "id": "M-brunnen-008",
+ "typ": "triangulation",
+ "foto": "brunnen",
+ "name": "Gesims Deckplatte Unterkante Ecke vorn -y",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    1113.0,
+    555.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1878.0,
+    2005.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    1880.0,
+    1793.0
+   ]
+  }
+ ],
+ "P": [
+  -9.001,
+  18.655,
+  3.486
+ ],
+ "strahl_abstand_m": [
+  0.046,
+  0.056,
+  0.017
+ ],
+ "schnittwinkel_grad": [
+  14.8,
+  61.8,
+  47.8
+ ],
+ "z": 3.486,
+ "unsicherheit_m": 0.066,
+ "massstab_von": "Kameras K-commons_orig2__032, K-eigen__eigen__IMG_20261123_153202_usb0, K-eigen__eigen__IMG_20261123_153513_16ee45d5 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme",
+ "n": 9.001,
+ "u": 18.655
+}

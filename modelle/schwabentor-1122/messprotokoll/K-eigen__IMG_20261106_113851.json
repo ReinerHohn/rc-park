@@ -1,0 +1,86 @@
+{
+ "foto": "eigen__IMG_20261106_113851",
+ "seite": "unbekannt",
+ "punkte": {},
+ "linien": {},
+ "kamera": {
+  "rvec": [
+   0.9252339910638575,
+   -0.668015556029621,
+   1.1587389880401948
+  ],
+  "t": [
+   16.175556419138136,
+   8.87035526737092,
+   12.34920889880501
+  ],
+  "f_px": 2824.8703163193413,
+  "cx": 1500.0,
+  "cy": 2000.0,
+  "k1": 0.026224027116978514,
+  "bild": [
+   3000,
+   4000
+  ],
+  "standort_xyz": [
+   -19.098,
+   11.209,
+   1.561
+  ],
+  "hoehe_ueber_gelaende": 1.56,
+  "rms_px": 1.53,
+  "brennweite_quelle": "buendel",
+  "sfm_guete": {
+   "klasse": "grob",
+   "n_beob": 4307
+  },
+  "ankerzone_z": [
+   -0.5,
+   53.33796981027722
+  ],
+  "rahmen_verschiebung": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "quelle": "kameras_aus_buendel.py aus modelle/schwabentor-1122/messprotokoll/SFM-AUSRICHTUNG-schwabentor-1122.json (sfm_lod2_buendel: LoD2/DGM1-Flaechen im Ausgleich, ohne Handpicks); SfM-Pixel x 1.0000",
+  "rahmen": "cdf7ac3cebab"
+ },
+ "kamera_veraltet": {
+  "rahmen": "93f6870afe40",
+  "rvec": [
+   0.8195319594875295,
+   -0.5960670208510294,
+   1.1890115345329157
+  ],
+  "t": [
+   18.778516506142385,
+   11.196140436799123,
+   11.547755842768856
+  ],
+  "f_px": 4277.584538300526,
+  "cx": 1500.0,
+  "cy": 2000.0,
+  "k1": 0.0,
+  "standort": [
+   -20.55956688294259,
+   13.573603426111514,
+   2.097238058174794
+  ],
+  "standort_xyz": [
+   -20.56,
+   13.574,
+   2.097
+  ],
+  "quelle": "kamera_verfeinern.py: 783 Inlier auf 2 Waenden gegen ['dl_commons__056_Georg_Schwabentor_Freiburg', 'eigen__IMG_20261106_113854', 'eigen__IMG_20261106_113855', 'eigen__IMG_20261106_113857', 'eigen__IMG_20261106_113902', 'eigen__IMG_20261106_113907'], Rest 6.7 px",
+  "tiefenspanne": 0.377,
+  "vertrauen": true,
+  "rest_px_median": 6.713276976613109,
+  "inlier_je_wand": {
+   "1": 32,
+   "2": 744,
+   "3": 7
+  },
+  "ersetzt": "Buendelkamera im neuen Rahmen 9296c7344bbf"
+ }
+}

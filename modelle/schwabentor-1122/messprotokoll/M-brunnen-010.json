@@ -1,0 +1,49 @@
+{
+ "id": "M-brunnen-010",
+ "typ": "triangulation",
+ "foto": "brunnen",
+ "name": "Auslaufkasten Deckplatte Oberkante Ecke vorn +y",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    707.0,
+    1407.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1384.0,
+    2851.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    1640.0,
+    2567.0
+   ]
+  }
+ ],
+ "P": [
+  -8.938,
+  19.595,
+  1.561
+ ],
+ "strahl_abstand_m": [
+  0.003,
+  0.007,
+  0.009
+ ],
+ "schnittwinkel_grad": [
+  15.5,
+  69.9,
+  54.4
+ ],
+ "z": 1.561,
+ "unsicherheit_m": 0.017,
+ "massstab_von": "Kameras K-commons_orig2__032, K-eigen__eigen__IMG_20261123_153202_usb0, K-eigen__eigen__IMG_20261123_153513_16ee45d5 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme",
+ "n": 8.938,
+ "u": 19.595
+}

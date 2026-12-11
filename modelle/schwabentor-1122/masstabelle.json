@@ -417,7 +417,200 @@
     "sockel"
    ],
    "formfamilie_test": false,
-   "naechster_schritt": "Skill fehlersucher-luecke; warum meldet der Finder keinen Fleck mit Foto-Beleg am Turmfuss ausserhalb der Wandebene; Ursache als Klasse"
+   "naechster_schritt": "Skill fehlersucher-luecke; warum meldet der Finder keinen Fleck mit Foto-Beleg am Turmfuss ausserhalb der Wandebene; Ursache als Klasse",
+   "stand_1211": "P-J (Zweig worktree-agent-ada79487c6d79f2e2): BRUNNEN gebaut als fotokoerper (Trog, Auslaufkasten, Stock, Gesims, Figur-Huelle) aus 13 foto_mass-Protokollen M-brunnen-001..014, Punkte vom Agenten in guten Fotos gewaehlt (V3-Weg). AUSLADENDER FUSS (Boeschung des SW-Eckpfeilers neben dem Brunnen, y 20-21,5) NICHT gebaut: nicht gemessen - naechster Schritt Eckquader oben/unten der Boeschung in 153513/114143/032 triangulieren. Fuss Ostseite offen."
+  }
+ ],
+ "fotokoerper": [
+  {
+   "name": "Wandbrunnen Suedwand (Ort 8)",
+   "seite": "-x",
+   "bauart": "wandbrunnen",
+   "_doku": "11.12.2026 P-J: Punkte vom Agenten in guten Fotos gewaehlt (V3-Weg, Nutzer 11.12.), foto_mass --tri/--tri2d/--kreis; Zahlen NUR in messprotokoll/M-brunnen-*.json. Gegenprobe Trogbreite M-brunnen-012/014 (Silhouetten-Peilung 2,19 m gegen 2 x R). ANNAHME Figur: Huellkasten im Stockgrundriss (Loewe mit Schild, Hoehe M-013). Becken als voll (Wasserspiegel nicht gemessen), Sockelplatte am Boden nicht gebaut. Doku Doku/projekt/kanten-messen/brunnen_v3_1211.md",
+   "teile": [
+    {
+     "name": "Trog (rund)",
+     "form": "zylinder",
+     "mitte": {
+      "p": "M-brunnen-005",
+      "f": "mitte"
+     },
+     "rand": {
+      "p": "M-brunnen-004",
+      "f": "P"
+     },
+     "z0": "boden",
+     "z1": {
+      "p": "M-brunnen-004",
+      "f": "z"
+     }
+    },
+    {
+     "name": "Auslaufkasten",
+     "form": "prisma",
+     "lagen": [
+      {
+       "z": "boden",
+       "vorn": [
+        {
+         "p": "M-brunnen-010",
+         "f": "P"
+        },
+        {
+         "p": "M-brunnen-011",
+         "f": "P"
+        }
+       ]
+      },
+      {
+       "z": {
+        "p": "M-brunnen-010",
+        "f": "z"
+       },
+       "vorn": [
+        {
+         "p": "M-brunnen-010",
+         "f": "P"
+        },
+        {
+         "p": "M-brunnen-011",
+         "f": "P"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Brunnenstock",
+     "form": "prisma",
+     "lagen": [
+      {
+       "z": {
+        "p": "M-brunnen-010",
+        "f": "z"
+       },
+       "vorn": [
+        {
+         "p": "M-brunnen-001",
+         "f": "P_xy"
+        },
+        {
+         "p": "M-brunnen-002",
+         "f": "P_xy"
+        }
+       ]
+      },
+      {
+       "z": {
+        "p": "M-brunnen-006",
+        "f": "z"
+       },
+       "vorn": [
+        {
+         "p": "M-brunnen-001",
+         "f": "P_xy"
+        },
+        {
+         "p": "M-brunnen-002",
+         "f": "P_xy"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Gesims (Kehle + Deckplatte)",
+     "form": "prisma",
+     "lagen": [
+      {
+       "z": {
+        "p": "M-brunnen-006",
+        "f": "z"
+       },
+       "vorn": [
+        {
+         "p": "M-brunnen-001",
+         "f": "P_xy"
+        },
+        {
+         "p": "M-brunnen-002",
+         "f": "P_xy"
+        }
+       ]
+      },
+      {
+       "z": {
+        "p": "M-brunnen-007",
+        "f": "z"
+       },
+       "vorn": [
+        {
+         "p": "M-brunnen-007",
+         "f": "P"
+        },
+        {
+         "p": "M-brunnen-008",
+         "f": "P"
+        }
+       ]
+      },
+      {
+       "z": {
+        "p": "M-brunnen-009",
+        "f": "z"
+       },
+       "vorn": [
+        {
+         "p": "M-brunnen-007",
+         "f": "P"
+        },
+        {
+         "p": "M-brunnen-008",
+         "f": "P"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Figur (Huellkasten)",
+     "form": "prisma",
+     "lagen": [
+      {
+       "z": {
+        "p": "M-brunnen-009",
+        "f": "z"
+       },
+       "vorn": [
+        {
+         "p": "M-brunnen-001",
+         "f": "P_xy"
+        },
+        {
+         "p": "M-brunnen-002",
+         "f": "P_xy"
+        }
+       ]
+      },
+      {
+       "z": {
+        "p": "M-brunnen-013",
+        "f": "z"
+       },
+       "vorn": [
+        {
+         "p": "M-brunnen-001",
+         "f": "P_xy"
+        },
+        {
+         "p": "M-brunnen-002",
+         "f": "P_xy"
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ]
 }

@@ -1,0 +1,70 @@
+{
+ "id": "M-brunnen-014",
+ "typ": "triangulation_plan",
+ "foto": "brunnen",
+ "name": "Trog Umriss -y (Peilung Silhouette, nur Gegenprobe R)",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    1387.0,
+    1835.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    2100.0,
+    3385.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153533_usb0",
+   "px": [
+    960.0,
+    3040.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153541_14eab25a",
+   "px": [
+    1910.0,
+    3790.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153201_usb0",
+   "px": [
+    1130.0,
+    3460.0
+   ]
+  }
+ ],
+ "P_xy": [
+  -9.077,
+  18.078
+ ],
+ "strahl_abstand_m": [
+  0.007,
+  0.013,
+  0.006,
+  0.014,
+  0.0
+ ],
+ "schnittwinkel_grad": [
+  13.1,
+  8.8,
+  8.2,
+  13.1,
+  4.3,
+  4.9,
+  0.0,
+  0.6,
+  4.3,
+  4.9
+ ],
+ "unsicherheit_m": 0.066,
+ "massstab_von": "Kameras K-commons_orig2__032, K-eigen__eigen__IMG_20261123_153202_usb0, K-eigen__eigen__IMG_20261123_153533_usb0, K-eigen__eigen__IMG_20261123_153541_14eab25a, K-eigen__eigen__IMG_20261123_153201_usb0 aus SfM-Buendel (KEINE amtlichen Anker); waagerechte Peilung einer senkrechten Kante, Pickhoehe beliebig, keine Ebenenannahme",
+ "n": 9.077,
+ "u": 18.078
+}

@@ -1,0 +1,304 @@
+{
+ "id": "M-brunnen-005",
+ "typ": "kreis_waagerecht",
+ "foto": "brunnen",
+ "name": "Trog Randoberkante innen (Kreis waagerecht)",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    500.0,
+    1841.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    550.0,
+    1844.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    600.0,
+    1847.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    650.0,
+    1854.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    700.0,
+    1861.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    750.0,
+    1865.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    800.0,
+    1866.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    850.0,
+    1869.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    900.0,
+    1870.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    950.0,
+    1870.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    1000.0,
+    1869.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    1050.0,
+    1867.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    1100.0,
+    1864.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    1150.0,
+    1860.0
+   ]
+  },
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    1200.0,
+    1854.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1250.0,
+    3364.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1300.0,
+    3374.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1350.0,
+    3382.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1400.0,
+    3390.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1450.0,
+    3396.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1500.0,
+    3403.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1550.0,
+    3406.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    1800.0,
+    3046.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    1850.0,
+    3043.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    1900.0,
+    3048.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    1950.0,
+    3047.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    2000.0,
+    3045.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    2050.0,
+    3042.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    2100.0,
+    3035.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    2150.0,
+    3033.0
+   ]
+  }
+ ],
+ "z": 0.728,
+ "mitte": [
+  -8.997,
+  19.279
+ ],
+ "R": 0.956,
+ "rest_m": [
+  0.015,
+  0.025,
+  0.032,
+  0.028,
+  0.022,
+  0.02,
+  0.021,
+  0.016,
+  0.014,
+  0.011,
+  0.009,
+  0.005,
+  0.001,
+  0.006,
+  0.014,
+  0.006,
+  0.009,
+  0.01,
+  0.013,
+  0.014,
+  0.018,
+  0.017,
+  0.007,
+  0.0,
+  0.008,
+  0.007,
+  0.006,
+  0.007,
+  0.003,
+  0.016
+ ],
+ "rest_median_m": 0.012,
+ "bogen_grad": [
+  148.0,
+  156.0,
+  163.0,
+  169.0,
+  175.0,
+  180.5,
+  186.0,
+  191.5,
+  197.0,
+  202.5,
+  208.5,
+  214.5,
+  221.0,
+  228.5,
+  237.5,
+  147.0,
+  153.0,
+  158.5,
+  164.0,
+  169.0,
+  174.0,
+  179.0,
+  128.5,
+  134.0,
+  139.5,
+  145.5,
+  152.0,
+  159.0,
+  167.5,
+  178.0
+ ],
+ "jackknife_spanne_m": {
+  "z": 0.0,
+  "cx": 0.225,
+  "cy": 0.012,
+  "R": 0.12
+ },
+ "kameras": [
+  "K-commons_orig2__032",
+  "K-eigen__eigen__IMG_20261123_153202_usb0",
+  "K-eigen__eigen__IMG_20261123_153513_16ee45d5"
+ ],
+ "unsicherheit_m": 0.225,
+ "z_fest": 0.728,
+ "z_von": "M-brunnen-003",
+ "massstab_von": "Kameras K-commons_orig2__032, K-eigen__eigen__IMG_20261123_153202_usb0, K-eigen__eigen__IMG_20261123_153513_16ee45d5 aus SfM-Buendel (KEINE amtlichen Anker); Kreis aus Strahl-Kreis-Abstand, z fest aus M-brunnen-003"
+}

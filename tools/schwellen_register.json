@@ -5109,6 +5109,36 @@
    "wert": 3,
    "beleg": "11.12.2026 WER177: = MIN_FOTOS des Finders (A Nutzerregel: Befund/Formfamilie aus >= 3 Fotos), hier als unabhaengige Standpunkte (ORT_STANDPUNKT_M). Daten: Rueckschritt-Flecken der Laeufe 10./11.12. (8 Finderlisten): 1-2 Fotos Schwere 1,56-2,72 (Wurzel(Delta/Fotos) teilt durch fast nichts), >= 6 Fotos hoechstens 0,73; die 1-Foto-Zelle Ostwand innen (+2,72) trug ihren Fleck nur ueber Nachbar-Deltas",
    "wirkung": "nur Befundliste/Urteil (rest_rueckschritt -> rest_unbelegt, Schwere 0), keine Gestalt"
+  },
+  "tools/bauteile.py:FOTOKOERPER_EINBINDEN_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "11.12.2026 P-J: Rueckseite eines Wandkoerpers (Brunnen) so weit hinter der GEBAUTEN Wandflaeche (Strahl am Koerper), damit die Vereinigung ohne Spalt schliesst; kleiner als die halbe Hohlwand 0,104 m (1:87), damit der Koerper nie durch die Wand ragt. Konstruktionsmass, keine Gestalt.",
+   "wirkung": "nur verdeckte Rueckseite des Koerpers (im Mauerwerk), sichtbare Gestalt unveraendert"
+  },
+  "tools/bauteile.py:FOTOKOERPER_MIN_M": {
+   "klasse": "A",
+   "wert": 0.07,
+   "beleg": "CLAUDE.md (Nutzer 20.11.2026): druckbares Mindestmass 0,8 mm bei 1:87 = 0,0696 m real",
+   "wirkung": "Teil kleiner -> nicht gebaut (Beleg nicht_gebaut)"
+  },
+  "tools/bauteile.py:FOTOKOERPER_UNSICHER_MAX_M": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "11.12.2026 P-J ANNAHME: Protokoll-Unsicherheit ueber 0,25 m (= 2,9 mm Druck) heisst Fotos uneinig -> Teil nicht bauen (OBERSTE REGEL: Fotos uneinig -> nicht bauen). Brunnen-Protokolle M-brunnen-001..013 liegen bei 0,006-0,225 m (Kreis-Jackknife Mitte 0,225).",
+   "wirkung": "Teil mit unsicherem Protokoll nicht gebaut"
+  },
+  "tools/bauteile.py:FOTOKOERPER_SEGMENTE": {
+   "klasse": "C",
+   "wert": 64,
+   "beleg": "Kreisteilung: bei R 1,1 m Sehnenfehler 1,3 mm real = 0,015 mm Druck (unter Druckaufloesung)",
+   "wirkung": "nur Facettierung des Zylinders"
+  },
+  "tools/foto_mass.py:KREIS_STUETZ": {
+   "klasse": "C",
+   "wert": 720,
+   "beleg": "11.12.2026 P-J: Stuetzpunkte auf dem Kreis fuer den naechsten Abstand Strahl-Kreis (0,5 Grad; bei R 1 m 8,7 mm Bogen, danach least_squares fein). Test tools/test_foto_mass_kreis.py (synthetisch, Fehler < 1 cm).",
+   "wirkung": "nur Startnaeherung der Kreis-Anpassung"
   }
  },
  "weitere": [

@@ -1,0 +1,47 @@
+{
+ "id": "M-brunnen-001",
+ "typ": "triangulation_plan",
+ "foto": "brunnen",
+ "name": "Brunnenstock Vorderkante +y (senkrecht)",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    800.0,
+    900.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1497.0,
+    2400.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_113951",
+   "px": [
+    785.0,
+    2200.0
+   ]
+  }
+ ],
+ "P_xy": [
+  -8.823,
+  19.419
+ ],
+ "strahl_abstand_m": [
+  0.005,
+  0.006,
+  0.002
+ ],
+ "schnittwinkel_grad": [
+  15.2,
+  53.6,
+  38.5
+ ],
+ "unsicherheit_m": 0.016,
+ "massstab_von": "Kameras K-commons_orig2__032, K-eigen__eigen__IMG_20261123_153202_usb0, K-eigen__IMG_20261106_113951 aus SfM-Buendel (KEINE amtlichen Anker); waagerechte Peilung einer senkrechten Kante, Pickhoehe beliebig, keine Ebenenannahme",
+ "n": 8.823,
+ "u": 19.419
+}

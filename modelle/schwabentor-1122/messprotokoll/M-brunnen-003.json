@@ -1,0 +1,72 @@
+{
+ "id": "M-brunnen-003",
+ "typ": "triangulation",
+ "foto": "brunnen",
+ "name": "Trog Randoberkante innen (Fuss der Eimerstange +y)",
+ "beobachtungen": [
+  {
+   "kamera": "K-commons_orig2__032",
+   "px": [
+    772.0,
+    1870.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153202_usb0",
+   "px": [
+    1588.0,
+    3402.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153513_16ee45d5",
+   "px": [
+    2160.0,
+    3021.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__eigen__IMG_20261123_153131_usb1",
+   "px": [
+    468.0,
+    3334.0
+   ]
+  },
+  {
+   "kamera": "K-eigen__IMG_20261106_113830",
+   "px": [
+    568.0,
+    3022.0
+   ]
+  }
+ ],
+ "P": [
+  -9.951,
+  19.233,
+  0.728
+ ],
+ "strahl_abstand_m": [
+  0.013,
+  0.008,
+  0.007,
+  0.007,
+  0.003
+ ],
+ "schnittwinkel_grad": [
+  18.1,
+  77.0,
+  41.4,
+  50.7,
+  59.2,
+  59.4,
+  68.7,
+  118.4,
+  127.7,
+  9.3
+ ],
+ "z": 0.728,
+ "unsicherheit_m": 0.037,
+ "massstab_von": "Kameras K-commons_orig2__032, K-eigen__eigen__IMG_20261123_153202_usb0, K-eigen__eigen__IMG_20261123_153513_16ee45d5, K-eigen__eigen__IMG_20261123_153131_usb1, K-eigen__IMG_20261106_113830 aus SfM-Buendel (KEINE amtlichen Anker); Tiefe aus Strahlschnitt, keine Ebenenannahme",
+ "n": 9.951,
+ "u": 19.233
+}

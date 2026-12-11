@@ -8,7 +8,9 @@ Masstabelle als Quelle steht (z. B. "M-049-003"), mit Pixelkoordinaten, Massstab
   foto_mass.py OBJEKT.json FOTO-NR  --mess ... --px-pro-m 97 --massstab-von "..."          (Massstab aus frueherem Protokoll)
   [--name "Eckturm Durchmesser"] [--merkmal duennes_bauteil] [--richtung h|v|frei]
 Schreibt modelle/<objekt>/messprotokoll/M-<foto>-<nr>.json + .jpg. Senkrechte Masse in Schraegaufnahmen sind gestaucht -> --richtung v mit --stauchung 0.88.
-Weitere Modi: --tri2d K-A xa ya K-B xb yb ... (Grundrisslage einer senkrechten Kante aus >= 2 Kameras), --tri (3D-Punkt aus >= 2 Kameras).
+Weitere Modi: --tri2d K-A xa ya K-B xb yb ... (Grundrisslage einer senkrechten Kante aus >= 2 Kameras), --tri (3D-Punkt aus >= 2 Kameras),
+  --kreis K-A x y K-A x y ... K-B x y ... [--z H --z_von M-...] (waagerechter Kreis z/Mitte/R aus Punkten auf derselben runden Kante, >= 2 Kameras,
+  >= 5 Punkte; jackknife je Kamera = Uneinigkeit; --z fixiert die Ebenenhoehe aus einer --tri-Messung, wenn die Standpunkte z nicht tragen).
 Umgebung: cv2 -> /media/oem/scan/venv-seg/bin/python -I tools/foto_mass.py ... (oder `tools/py tools/foto_mass.py ...`). Exit 0 = Protokoll geschrieben,
 Abbruch mit Text (z. B. "--tri braucht >= 2 Kameras"). Einzige zulaessige Quelle fuer Fotomasse (CLAUDE.md).
 """
@@ -27,9 +29,88 @@ def strahl_ebene(kam, uv, ebene):
     nv = np.array([float(v) for v in ax.split(",")]) if "," in ax else np.eye(3)["xyz".index(ax.strip())]
     s = (val - nv @ cam) / (nv @ d); return cam + s * d, float(np.linalg.norm(s * d))
 
+def strahl(K, x, y):
+    """Pixel -> (Kamerazentrum, Einheitsrichtung) im Modellrahmen (gleiche Entzerrung wie --tri)."""
+    R, _ = cv2.Rodrigues(np.array(K["rvec"], float)); c = -R.T @ np.array(K["t"], float)
+    xn, yn = (x - K["cx"]) / K["f_px"], (y - K["cy"]) / K["f_px"]; k1 = float(K.get("k1") or 0.0); xu, yu = xn, yn
+    for _ in range(10): r2 = xu * xu + yu * yu; xu, yu = xn / (1 + k1 * r2), yn / (1 + k1 * r2)
+    d = R.T @ np.array([xu, yu, 1.0]); return c, d / np.linalg.norm(d)
+
+KREIS_STUETZ = 720          # Stuetzpunkte je Kreis fuer den Strahl-Kreis-Abstand (0,5 Grad; bei R 1 m 9 mm Sehne - unter dem Pickfehler)
+
+def kreis_aus_strahlen(strahlen, z_bereich=(-2.0, 6.0), z_fest=None):
+    """WAAGERECHTER KREIS aus Strahlen von Kantenpunkten (z. B. Rand eines runden Trogs, Ring, Kragen) in >= 2 Fotos (11.12.2026, Brunnen Schwabentor).
+    strahlen = [(kamera_id, C, d)]. Unbekannte z, cx, cy, R; Restfehler je Strahl = kuerzester 3D-Abstand Strahl <-> Kreis (keine Ebenenannahme, z kommt aus den
+    verschiedenen Standpunkten). Start: Rastersuche ueber z (Strahl-Ebene-Schnitt + algebraischer Kreis), dann least_squares (soft_l1).
+    Uneinigkeit der Fotos: Auslassen je Kamera (jackknife) -> Spannweite von z, R, Mitte; Rueckgabe dict.
+    z_fest: Hoehe der Kreisebene aus einer unabhaengigen Messung (z. B. --tri eines Punkts auf derselben Kante) - noetig, wenn alle Standpunkte etwa gleich
+    hoch und nah an derselben Blickrichtung liegen (z sonst unbestimmt: jackknife-Spanne z >> Rest; gemessen am Brunnentrog 11.12.: 0,9 m)."""
+    from scipy.optimize import least_squares
+    C = np.array([s[1] for s in strahlen], float); D = np.array([s[2] for s in strahlen], float); ids = [s[0] for s in strahlen]
+    if len(set(ids)) < 2 or len(strahlen) < 5: raise ValueError(f"kreis braucht >= 2 Kameras und >= 5 Punkte (hat {len(set(ids))} / {len(strahlen)})")
+    phi = np.linspace(0, 2 * np.pi, KREIS_STUETZ, endpoint=False); cs, sn = np.cos(phi), np.sin(phi)
+
+    def rest(p, C_, D_):
+        z, cx, cy, R = p; Q = np.stack([cx + R * cs, cy + R * sn, np.full_like(cs, z)], 1)          # Kreispunkte
+        V = Q[None, :, :] - C_[:, None, :]; t = np.einsum("ijk,ik->ij", V, D_)
+        dist = np.linalg.norm(V - t[:, :, None] * D_[:, None, :], axis=2); dist[t < 0] = 1e3            # nur vor der Kamera
+        return dist.min(1)
+
+    def start(C_, D_):
+        best = None
+        for z in ([z_fest] if z_fest is not None else np.arange(z_bereich[0], z_bereich[1], 0.05)):
+            ok = np.abs(D_[:, 2]) > 1e-6; s = (z - C_[ok, 2]) / D_[ok, 2]
+            if (s <= 0).any() or ok.sum() < 3: continue
+            P = C_[ok] + s[:, None] * D_[ok]; A = np.c_[2 * P[:, 0], 2 * P[:, 1], np.ones(len(P))]; b = (P[:, :2] ** 2).sum(1)
+            cx, cy, c0 = np.linalg.lstsq(A, b, rcond=None)[0]; R2 = c0 + cx * cx + cy * cy
+            if R2 <= 0: continue
+            e = float(np.median(rest((z, cx, cy, np.sqrt(R2)), C_, D_)))
+            if best is None or e < best[0]: best = (e, (z, cx, cy, float(np.sqrt(R2))))
+        if best is None: raise ValueError("kein Startwert (alle Strahlen parallel zur Ebene?)")
+        return best[1]
+
+    def loesen(C_, D_):
+        p0 = start(C_, D_)
+        if z_fest is not None:
+            r = least_squares(lambda q: rest((z_fest, *q), C_, D_), p0[1:], loss="soft_l1", f_scale=0.02); x = np.r_[z_fest, r.x]; return x, rest(x, C_, D_)
+        r = least_squares(lambda p: rest(p, C_, D_), p0, loss="soft_l1", f_scale=0.02); return r.x, rest(r.x, C_, D_)
+    p, res = loesen(C, D); jk = []
+    for k in sorted(set(ids)):
+        m = np.array([i != k for i in ids])
+        if len(set(np.array(ids)[m])) >= 2 and m.sum() >= 5: jk.append(loesen(C[m], D[m])[0])
+    jk = np.array(jk) if jk else np.zeros((0, 4))
+    spann = {n: round(float(np.ptp(jk[:, j])), 3) if len(jk) else None for j, n in enumerate(("z", "cx", "cy", "R"))}
+    z, cx, cy, R = p; P = []
+    for (c_, d_) in zip(C, D):                                                                       # Fusspunkt je Strahl auf dem Kreis -> Bogenbereich
+        Q = np.stack([cx + R * cs, cy + R * sn, np.full_like(cs, z)], 1); V = Q - c_; t = V @ d_
+        P.append(float(np.degrees(phi[np.argmin(np.linalg.norm(V - t[:, None] * d_, axis=1))])))
+    return dict(z=round(float(z), 3), mitte=[round(float(cx), 3), round(float(cy), 3)], R=round(float(R), 3), rest_m=[round(float(v), 3) for v in res],
+                rest_median_m=round(float(np.median(res)), 3), bogen_grad=[round(v, 1) for v in P], jackknife_spanne_m=spann, kameras=sorted(set(ids)))
+
 def main():
     a = sys.argv[1:]; obj = json.load(open(a[0])); nr = a[1]; root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(a[0]))))
-    if "--tri2d" in a:                                                    # Modus 4 (2026-11-09 R7): Grundriss-Position einer SENKRECHTEN Kante (Pfosten/Ecke) aus Peilungen in 2+ Fotos - Hoehe der Picks egal
+    if "--kreis" in a:                                                    # Modus 5 (11.12.2026): waagerechter Kreis (runder Trog-/Ringrand) aus Kantenpunkten in >= 2 Fotos
+        # foto_mass.py OBJ FOTO --kreis K-A xa1 ya1 K-A xa2 ya2 ... K-B xb1 yb1 ... --name "..."   (beliebige Punkte AUF derselben Kreiskante, je Foto mehrere)
+        od = os.path.join(root, os.path.dirname(obj["masstabelle"])); i = a.index("--kreis") + 1; obs = []
+        while i + 2 < len(a) and a[i].startswith("K-"): obs.append((a[i], float(a[i + 1]), float(a[i + 2]))); i += 3
+        name = a[a.index("--name") + 1] if "--name" in a else "Kreis waagerecht"; Ks = {}
+        for kid, _, _ in obs:
+            if kid not in Ks:
+                Ks[kid] = json.load(open(os.path.join(od, "messprotokoll", kid + ".json")))["kamera"]
+                if Ks[kid].get("tiefe_unsicher"): print(f"WARNUNG {kid}: Kamera 'tiefe_unsicher' ({Ks[kid]['tiefe_unsicher']})", flush=True)
+        zf = float(a[a.index("--z") + 1]) if "--z" in a else None                        # Ebenenhoehe aus unabhaengiger Messung (Protokoll in --z_von nennen)
+        try: erg = kreis_aus_strahlen([(kid, *strahl(Ks[kid], x, y)) for kid, x, y in obs], z_fest=zf)
+        except ValueError as e: sys.exit(f"--kreis: {e}")
+        d = os.path.join(od, "messprotokoll"); n = len(glob.glob(os.path.join(d, f"M-{nr}-*.json"))) + 1; pid = f"M-{nr}-{n:03d}"
+        rec = dict(id=pid, typ="kreis_waagerecht", foto=nr, name=name, beobachtungen=[dict(kamera=k_, px=[x_, y_]) for k_, x_, y_ in obs], **erg,
+                   unsicherheit_m=round(max(erg["rest_median_m"], *(v or 0 for v in erg["jackknife_spanne_m"].values())), 3),
+                   z_fest=zf, z_von=(a[a.index("--z_von") + 1] if "--z_von" in a else None),
+                   massstab_von="Kameras " + ", ".join(erg["kameras"]) + " aus SfM-Buendel (KEINE amtlichen Anker); Kreis aus Strahl-Kreis-Abstand, "
+                                + ("z fest aus " + str(a[a.index("--z_von") + 1] if "--z_von" in a else "--z") if zf is not None else "z aus den Standpunkten"))
+        json.dump(rec, open(os.path.join(d, pid + ".json"), "w"), indent=1, ensure_ascii=False)
+        print(f"{pid}: {name}: z {erg['z']} Mitte {erg['mitte']} R {erg['R']} | Rest median {erg['rest_median_m']} m (max {max(erg['rest_m'])}) | "
+              f"Bogen {min(erg['bogen_grad'])}..{max(erg['bogen_grad'])} Grad | jackknife {erg['jackknife_spanne_m']} | +-{rec['unsicherheit_m']} m"); return
+    if "--tri2d" in a:                                                   # Modus 4 (2026-11-09 R7): Grundriss-Position einer SENKRECHTEN Kante (Pfosten/Ecke) aus Peilungen in 2+ Fotos - Hoehe der Picks egal
         # foto_mass.py OBJ FOTO --tri2d K-A xa ya K-B xb yb [K-C ...] --name "..." [--achse_n nx ny]   (Pixel irgendwo auf der Kante; nur die waagerechte Peilrichtung zaehlt)
         od = os.path.join(root, os.path.dirname(obj["masstabelle"])); i = a.index("--tri2d") + 1; obs = []
         while i + 2 < len(a) and a[i].startswith("K-"): obs.append((a[i], float(a[i + 1]), float(a[i + 2]))); i += 3

@@ -844,6 +844,98 @@ def bogen_fugen_rillen(fugen, innen, aussen, breite_min, steg_min=None):
     return cs, [{k: v for k, v in g.items() if k != "_b"} | {"breite_gebaut": round(g["_b"], 3)} for g in sorted(gebaut, key=lambda g: g.get("s", 0))], weg
 
 
+FOTOKOERPER_EINBINDEN_M = 0.05     # Rueckseite eines Wandkoerpers so weit HINTER der gebauten Wandflaeche (Vereinigung ohne Spalt; < halbe Hohlwand 0,104 m bei 1:87)
+FOTOKOERPER_MIN_M = 0.07           # kleinstes Bauteilmass = 0,8 mm Druck bei 1:87 (CLAUDE.md Mindestmass) - darunter nicht bauen
+FOTOKOERPER_UNSICHER_MAX_M = 0.25  # Protokoll-Unsicherheit (foto_mass: Strahlabstand/jackknife) darueber = Fotos uneinig -> Teil nicht bauen
+FOTOKOERPER_SEGMENTE = 64          # Kreisteilung Zylinder (bei R 1,1 m Sehnenfehler 1,3 mm real = 0,02 mm Druck)
+
+
+def _fk_wert(ref, mp, cache):
+    """Referenz {"p": "M-...", "f": "P_xy"|"P"|"z"|"mitte"|"R"} -> Zahl/Liste AUS DEM PROTOKOLL (keine Zahl in der Masstabelle), dazu das Protokoll.
+    "boden" = Modellgelaende z 0 (Rahmen objekt.json 'gelaende', kein Gestaltmass)."""
+    if ref == "boden": return 0.0, None
+    p = cache.get(ref["p"])
+    if p is None: p = cache[ref["p"]] = json.load(open(os.path.join(mp, ref["p"] + ".json")))
+    return p[ref["f"]], p
+
+
+def _fk_wandtiefe(mesh, A, B, z, n):
+    """Abstand von der Vorderkante AB (Plan, Hoehe z) entlang -n bis zur GEBAUTEN Wand (Strahl am Koerper vor diesem Schritt); max ueber A, Mitte, B. None = keine Wand."""
+    V0, V1, V2 = mesh                                                                   # Dreiecke (Moeller-Trumbore, numpy - ohne rtree/embree im Generator-venv)
+    E1, E2 = V1 - V0, V2 - V0; dvec = np.array([-n[0], -n[1], 0.0]); d = []
+    pv = np.cross(dvec, E2); det = np.einsum("ij,ij->i", E1, pv); ok = np.abs(det) > 1e-12; inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+    for P in (A, 0.5 * (A + B), B):
+        o = np.array([P[0], P[1], z]); tv = o - V0; u = np.einsum("ij,ij->i", tv, pv) * inv
+        qv = np.cross(tv, E1); v = (qv @ dvec) * inv; t = np.einsum("ij,ij->i", E2, qv) * inv
+        hit = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-6)
+        if hit.any(): d.append(float(t[hit].min()))
+    return max(d) if len(d) == 3 else None
+
+
+def fotokoerper_aus_masstabelle(koerper, masstabelle, audit=None):
+    """11.12.2026 (P-J, Wandbrunnen Schwabentor Sued, V3-Weg Nutzer 11.12.): KOERPER VOR DER WAND aus Foto-Punkten (tools/foto_mass.py --tri/--tri2d/--kreis,
+    Punkte vom Agenten/Menschen in guten Fotos gewaehlt, jedes Mass >= 3 Fotos). Bauart-Baukasten, generisch:
+      masstabelle["fotokoerper"] = [{name, seite, bauart, teile: [teil]}]
+      teil form 'prisma':   lagen [{z: REF, vorn: [REF_A, REF_B]}] (>= 2) - Huelle aufeinanderfolgender Lagen, jede Lage = Rechteck von der Vorderkante AB bis
+                            FOTOKOERPER_EINBINDEN_M hinter die gebaute Wand (Strahl am Koerper); gleiche Ecken = Kasten, verschiedene = Schraege (Gesimskehle)
+      teil form 'zylinder': mitte REF (Plan), rand REF (Punkt auf dem Aussenrand -> R), z0 REF, z1 REF
+    REF = {"p": Protokoll-ID, "f": Feld} -> Zahl kommt aus dem Protokoll (keine Handwerte); 'boden' = z 0. Gueltigkeit: Protokoll >= GQ.MIN_FOTOS Kameras und
+    unsicherheit_m <= FOTOKOERPER_UNSICHER_MAX_M, Masse >= FOTOKOERPER_MIN_M, Wand getroffen - sonst Beleg 'NICHT gebaut' mit Grund. Liefert (koerper, belege)."""
+    if not os.path.exists(masstabelle): return koerper, []
+    T = json.load(open(masstabelle)).get("fotokoerper") or []
+    if not T: return koerper, []
+    mp = os.path.join(os.path.dirname(os.path.abspath(masstabelle)), "messprotokoll"); cache = {}
+    m_ = koerper.to_mesh(); V_ = np.asarray(m_.vert_properties)[:, :3].astype(float); F_ = np.asarray(m_.tri_verts)
+    mesh = (V_[F_[:, 0]], V_[F_[:, 1]], V_[F_[:, 2]])
+    belege, neu = [], []
+    for K in T:
+        for t in K.get("teile", []):
+            name = f"{K.get('name', 'Fotokoerper')}: {t.get('name', t.get('form'))}"; prot = {}; grund = None
+            def W(ref):
+                v, p = _fk_wert(ref, mp, cache)
+                if p is not None: prot[p["id"]] = p
+                return v
+            try:
+                if t["form"] == "prisma":
+                    lagen = [(float(W(l["z"])), np.array(W(l["vorn"][0])[:2], float), np.array(W(l["vorn"][1])[:2], float)) for l in t["lagen"]]
+                    schichten = []
+                    for z, A, B in lagen:
+                        u = B - A; b = float(np.linalg.norm(u)); u = u / max(b, 1e-9); n = np.array([u[1], -u[0]])
+                        mitte = 0.5 * (A + B)
+                        zt = min(max(z, 0.05), max(l_[0] for l_ in lagen) - 0.01)
+                        d, d2 = _fk_wandtiefe(mesh, A, B, zt, n), _fk_wandtiefe(mesh, A, B, zt, -n)   # n zeigt von der Wand weg: Wand = naechste Seite
+                        if d is None or (d2 is not None and d2 < d): n, d = -n, d2
+                        if d is None: grund = f"keine gebaute Wand hinter der Vorderkante (z {z:.2f})"; break
+                        if b < FOTOKOERPER_MIN_M: grund = f"Breite {b:.3f} m < {FOTOKOERPER_MIN_M}"; break
+                        h = d + FOTOKOERPER_EINBINDEN_M; poly = [A, B, B - h * n, A - h * n]
+                        schichten.append(M.extrude(CrossSection([[tuple(map(float, q)) for q in poly]], FillRule.Positive), 1e-3).translate((0, 0, z)))
+                    if grund is None:
+                        if max(l_[0] for l_ in lagen) - min(l_[0] for l_ in lagen) < FOTOKOERPER_MIN_M: grund = "Hoehe unter Mindestmass"
+                        else: teil = M.batch_boolean([M.batch_hull([schichten[i], schichten[i + 1]]) for i in range(len(schichten) - 1)], OpType.Add)
+                    masse = dict(lagen=[dict(z=round(z, 3), vorn=[A.round(3).tolist(), B.round(3).tolist()]) for z, A, B in lagen])
+                elif t["form"] == "zylinder":
+                    c = np.array(W(t["mitte"])[:2], float); r = float(np.linalg.norm(np.array(W(t["rand"])[:2], float) - c)); z0, z1 = float(W(t["z0"])), float(W(t["z1"]))
+                    if r < FOTOKOERPER_MIN_M or z1 - z0 < FOTOKOERPER_MIN_M: grund = f"R {r:.3f} / Hoehe {z1 - z0:.3f} unter Mindestmass"
+                    else: teil = M.cylinder(z1 - z0, r, r, FOTOKOERPER_SEGMENTE).translate((float(c[0]), float(c[1]), z0))
+                    masse = dict(mitte=c.round(3).tolist(), R=round(r, 3), z0=round(z0, 3), z1=round(z1, 3))
+                else: grund = f"Form {t['form']} unbekannt"; masse = {}
+            except (KeyError, FileNotFoundError, TypeError, IndexError) as e:
+                grund = f"Referenz unlesbar: {e!r}"; masse = {}
+            for pid, p in prot.items():
+                nk = len({o["kamera"] for o in p.get("beobachtungen", [])})
+                if grund is None and nk < GQ.MIN_FOTOS: grund = f"{pid}: nur {nk} Kameras (< {GQ.MIN_FOTOS})"
+                if grund is None and float(p.get("unsicherheit_m") or 0) > FOTOKOERPER_UNSICHER_MAX_M: grund = f"{pid}: Fotos uneinig (+-{p['unsicherheit_m']} m)"
+            if grund:
+                belege.append(dict(seite=K.get("seite", "wand"), rolle="nicht_gebaut", element=f"{name} NICHT gebaut ({grund})", quelle="bauteile.fotokoerper_aus_masstabelle")); continue
+            fotos = sorted({o["kamera"][2:] for p in prot.values() for o in p.get("beobachtungen", [])})
+            gq = GQ.messung("foto_mass_punkte", fotos=fotos, protokolle=sorted(prot), bauart=K.get("bauart"), teil=t.get("name"))
+            neu.append(teil)
+            belege.append(dict(seite=K.get("seite", "wand"), element=name, quelle="bauteile.fotokoerper_aus_masstabelle (foto_mass Punkte: " + ", ".join(sorted(prot)) + ")",
+                               gestalt_quelle=gq, bauart=K.get("bauart"), form=t["form"], **masse))
+    if neu: koerper = M.batch_boolean([koerper] + neu, OpType.Add)
+    return koerper, belege
+
+
 def hoehen_aus_json(koerper, datei):
     """24.11.2026 (Hoehensitz-Befund 1122: waagerechte Bauteile sitzen kaum ueber Zufall): HOEHEN-ANGLEICH als LETZTER Bauschritt - monotone Hoehenabbildung je Seite
     aus tools/hoehen_angleich.py (audit/hoehen_angleich.json; nur Korrekturen mit angenommen=true, d. h. Wolken-Linie UND triangulierte Fotokanten einig).
@@ -4736,7 +4828,7 @@ def wolkenrest_koerper(koerper, datei, nseg=48, foto_tor=True, linien=None):
 # NOCH NICHT umgestellt (Belege ohne Feld, im Quellen-Waechter ROT, hier bewusst NICHT gelistet, weil der Dekorator sie sonst ganz zuruecknaehme - Liste der
 # Gegenprobe `python3 -I tools/gestalt_quelle.py --gegenprobe <stand>`): linien_aus_json, fenster_aus_json, oeffnungen_aus_json, vorbauten_aus_json,
 # umgang_aus_json, korrekturen_aus_json, loch_gewaende_spaet, bogen_gewaende_spaet, laube_aus_wandbild, oeffnungen_aus_wandbild, uhren_aus_json (Uhr-Zweig).
-GESTALT_SCHRITTE = ("dach_aus_profil", "hoehen_aus_json", "wolkenrest_koerper")
+GESTALT_SCHRITTE = ("dach_aus_profil", "hoehen_aus_json", "wolkenrest_koerper", "fotokoerper_aus_masstabelle")
 for _n in GESTALT_SCHRITTE:
     globals()[_n] = GQ.gestalt_pflicht(_n)(globals()[_n])
 del _n
