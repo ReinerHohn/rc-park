@@ -1,4 +1,4 @@
-# Werkzeuge: kanten_linien (71)
+# Werkzeuge: kanten_linien (72)
 - `tools/bauart_kanten.py` [seg] bauart_kanten.py - ERWARTETE KANTEN JE BAUSTEIN ("Kantenwahl aus der Bauart", Methodenwechsel Nutzer 03.12.2026 22:00, Schritt 2). Synonyme: Bauart-Kantenliste, Kantenwahl, erwarte
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
@@ -18,6 +18,7 @@
 - `tools/kanten_3d.py` [seg] kanten_3d.py - 3D-Linien aus kalibrierten Fotos (SPEC S8 Baustein 3). Eigenbau (LIMAP nicht installierbar, siehe Register).
 - `tools/kanten_3d_vote.py` [seg] 3D-Kanten per Mehrfoto-Abstimmung: SAM-Grenzen jedes Fotos (Labelbild aus sam_mehrfoto_3d --kachel) auf die Wolke projizieren, je Punkt zaehlen: in wie vielen Fotos, die den Punkt 
 - `tools/kanten_abgleich.py` [-] kanten_abgleich.py — ZENTRALE automatische Kanten-Gate: Struktur-Kanten Foto↔Modell je Region.
+- `tools/kanten_abgleich_richtung.py` [seg] kanten_abgleich_richtung.py - Treffer-Funktionen fuer den Kanten-Tiefen-Sweep, die auf dichter, zwischen Fotos NICHT wiederholbarer Textur (Bossenquader, Ornament; Brunnen Ort 8, S
 - `tools/kanten_blatt.py` [seg] kanten_blatt.py - Sichtblatt S10: Foto-Ausschnitt | P1 | P2 | P3 | P4 | weiches Mittel | Abstimmung k=2,3,4 (Skelette) nebeneinander. Aufruf: kanten_blatt.py --bild FOTO.jpg --kart
 - `tools/kanten_buendel.py` [-] Buendel zusammenfassen + Streuer entfernen. Aufruf: python -I tools/kanten_buendel.py SEG_IN.json KANTEN.npz OUT.json [--wink 4] [--dist 0.06] [--rand 1.0] Fast parallele, dicht li
 - `tools/kanten_features.py` [seg] kanten_features.py - Linienhafte Features (Rippen, Baender, Leisten, Fensterstaebe, Dachkanten ...) in EINEM Foto automatisch finden, klassifizieren und auf die Modellflaeche legen
