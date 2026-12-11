@@ -175,5 +175,6 @@
  "worktree-agent-ab8045bd2486cb30a": "11.12.: gemergt (Sued-Torbogen f01 spitz, Teilbau 62->63/66; Kaempfer 3,997->3,80, Scheitel 6,284->6,841 laut Agent; Tests gruen; Beleg in echter Kurzkette steht aus)",
  "worktree-agent-a55123a105f5e8a43": "11.12.: gemergt (nur Doku + Messskripte/JSON S04e: Posen-/Toleranz-Gegenhypothese Ort 8 gemessen und widerlegt)",
  "worktree-agent-a7c12fba403f50660": "11.12.: gemergt (nur Doku S04d: Licht/Nacht/Mehrlicht fuer Brunnen, kein Beleg fuer Nachtdreh)",
- "worktree-agent-a914426daee9a86de": "11.12.: gemergt (Fotoauftrag rundum: Werkzeug foto_auftrag_ziele + Test, Checkliste, Karte; Pflicht nur 2 Stellen/7 Standpunkte ~10 min)"
+ "worktree-agent-a914426daee9a86de": "11.12.: gemergt (Fotoauftrag rundum: Werkzeug foto_auftrag_ziele + Test, Checkliste, Karte; Pflicht nur 2 Stellen/7 Standpunkte ~10 min)",
+ "worktree-agent-a3e109594ed8c2412": "11.12.: bereits in origin/main enthalten (S01 Messgeraet-Drift, Commits Vorfahr von main)"
 }
