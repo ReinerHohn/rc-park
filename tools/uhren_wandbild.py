@@ -517,6 +517,10 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
             frei = [Vi["zeiger"]["minute_r"] for Vi in M if not Vi["zeiger"].get("minute_verdeckt")]; unten = [Vi["zeiger"]["minute_r"] for Vi in M if Vi["zeiger"].get("minute_verdeckt")]
             if len(frei) >= 2 and float(np.median(frei)) >= max(unten or [0.0]) - 0.5 * d_min:
                 m = float(np.median(frei)); werte["zeiger.minute_r"].update(wert=round(m, 4), grund=f"nur {len(frei)} freie Fotos (unter {UHR_PUNKTE_MIN_FOTOS}), >= Untergrenzen {[round(u, 3) for u in unten]}")
+        if k_ == "minute_r":                                                   # 11.12.2026 Nutzerbefund (Zeiger viel zu klein): Zeigerlaenge ist ZEITUNABHAENGIG, Verdeckung/Abschneiden kuerzt sie nur
+            alle_ = [Vi["zeiger"]["minute_r"] for Vi in M if Vi["zeiger"].get("minute_r")]      # -> der LAENGSTE Wert aller guten Fotos ist die beste Schaetzung (Untergrenzen zaehlen mit), nie die Mehrheit der gekappten
+            if alle_ and (m is None or m < max(alle_) - 0.5 * d_min) and max(alle_) <= ra - d_min:
+                m = float(max(alle_)); werte.setdefault("zeiger.minute_r", {}).update(wert=round(m, 4), grund=f"laengster Wert aller {len(alle_)} guten Fotos (Zeigerlaenge zeitunabhaengig; Mehrheit/Gestaltfoto war kuerzer)")
         if m is not None: V0["zeiger"][k_] = round(m, 4)
     ns_ = [Vi["zeiger"]["sonne_strahlen"] for Vi in M if Vi["zeiger"].get("sonne_strahlen")]           # Strahlenzahl: haeufigster Wert (>= 3 Fotos)
     # 07.12.2026 (UHR-VEKTOR, Sued f01 mit 3 guten Fotos: Strahlen 13/9/6 -> np.argmax nahm bei Gleichstand den KLEINSTEN Wert 6): haeufigster eindeutiger
