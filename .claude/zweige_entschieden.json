@@ -164,5 +164,6 @@
  "b1-1210": "11.12.: in main gemergt (Konflikte kurzkette.py/Doku geloest, 9 Tests gruen: test_ergebnis_wiederverwendung, test_kurzkette_ableiten, test_kurzkette, test_kette_urteil, ...); erster echter Beleg steht mit der naechsten Kurzkette aus (STL-sha bleibt, Zeile wiederverwendung im Finder)",
  "worktree-agent-a765172fd63260ee4": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen",
  "s04-1210": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen",
- "worktree-agent-aee94e35228993ea5": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen"
+ "worktree-agent-aee94e35228993ea5": "11.12.: in main (merge-base --is-ancestor belegt), nichts zu mergen",
+ "s04b-1210": "11.12.: gemergt (Doku + rote Probe test_finder_trennschaerfe nicht im Schnelltest + MM78; MM77-Kollision mit S01 geloest, Abdeckungstest gruen)"
 }
