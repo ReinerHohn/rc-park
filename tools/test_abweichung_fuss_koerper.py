@@ -98,7 +98,9 @@ def main():
     ohne = trimesh.util.concatenate(relief_wand())
     sz = szene(tmp, "K", relief_wand() + koerper(), kams)
     if nur in (None, "K0"):
-        rc, e = TK.lauf(sz, ohne, "alt")                                    # Standard (ohne --koerper_vorn) = altes Messgeraet
+        # Standard (ohne --koerper_vorn) = altes Messgeraet, mit dem Schwere-Lineal von damals (P-J 11.12.: --schwere_streifen; Schwelle 0,3 in alten
+        # Einheiten - mit dem neuen Lineal (Kantenlaenge x TOL_M) meldet schon der Standard-Finder zuviel_kante S 0,46 am fehlenden Koerper)
+        rc, e = TK.lauf(sz, ohne, "alt", ("--schwere_streifen",))
         k0 = [b for b in e["befunde"] if am_koerper(b) and b["art"] not in ("ungeprueft",) and b["schwere"] > 0.3]
         pruef(rc == 0 and not k0 and e.get("koerper_vorn") is None,
               f"K0 Luecke reproduziert (Standard ohne --koerper_vorn): kein Fleck > 0,3 am fehlenden Koerper: {kurz(k0)} | kantentiefe {e.get('kantentiefe')}")
