@@ -183,5 +183,6 @@
  "worktree-agent-adef49653cd8bec75": "11.12.: gemergt (S04f: Gradienten-Richtung/lange Konturen am Brunnen Ort 8 Sackgasse, max 0,42 < 0,5; Werkzeug+Test, Modell unveraendert)",
  "worktree-agent-ae29595d06a8f04c3": "11.12.: gemergt (Nahkamera-Tiefenprobe Sued-Torbogen: altes STL Bogenkante 0,34 m zu tief, Teilbau 0,00; Werkzeug+Test, noch nicht im Finder, MM79)",
  "worktree-agent-ac9ffd5a0ebcb6b99": "11.12.: bewusst NICHT gemergt (gesichert, gepusht): neuer Raehm Nord-Vorbau aus Fotokanten (Unterkante 16,49) liegt richtig, Finder gepaart aber schlechter (Summe 54,463->55,066, Vorbau 5,79->6,58), weil unter dem Vordach eine zweite Kante bei z 15,95 (30 Kameras, Tiefe mehrdeutig) fehlt, die der alte Raehm zufaellig abbildete; Galerie-Decke/Wandrahm erst klaeren, dann Raehm+Decke gemeinsam messen. BAUWEISE 62/66 unveraendert.",
- "worktree-agent-ada8efb94b2f4adca": "11.12.: bereits in origin/main (Merge B6, 0 voraus)"
+ "worktree-agent-ada8efb94b2f4adca": "11.12.: bereits in origin/main (Merge B6, 0 voraus)",
+ "worktree-agent-a7fa3c5734bd96eb0": "11.12.: gemergt (tools/tiefenprobe_flecken.py Nachprobe + Rauschband, nur Pruefung; Sued-Bogen-Fleck alt abweichung 0,197, Teilbau passt; Nord-Ring gleicher Fehler als neuer Befund; noch keine Kettenstufe, MM79 offen)"
 }
