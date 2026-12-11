@@ -7,6 +7,9 @@
       Zu wenig gemeinsame Gradientpixel (< OC_MIN_ANTEIL) -> nan (nicht messbar, nie still 0).
   lange_konturen(g, min_len): Canny-Kantenpixel, deren 8-zusammenhaengende Kontur sich ueber >= min_len px erstreckt (Diagonale des Umrisskastens)
       - strukturierte Kanten statt Texturpunkte.
+Verwandt: tools/abweichungsfinder.py (kantentiefe modus 'vorn', Trefferfunktion _kt_nah = Richtungsklasse +-1 in kt_tol), tools/test_finder_trennschaerfe.py
+  (Messgroesse Trennschaerfe, S04b), tools/kanten_abgleich.py (Kanten-Gate Foto<->Modell, anderes Thema), tools/kanten_stabil.py (Kantenstabilitaet je Foto).
+  Ergebnis S04f: keine dieser Treffer-Funktionen hebt Ort 8 ueber 0,5 (Doku/projekt/kanten-messen/finder_fuss_koerper_1210.md, Abschnitt S04f).
   trennschaerfe(r, D): Messgroesse aus S04b (test_finder_trennschaerfe.py) mit lautem Urteil 'messbar'/'nicht_messbar' (MM77/MM78: nie stille Zahl).
 Schwellen (Herkunft): G_MIN 2,0 Grauwerte/px (B: ueber 8-bit-Quantisierung + JPEG-Rauschen, Zentraldifferenz); OC_MIN_ANTEIL 0,25 (B: mindestens
 ein Viertel des Flecks traegt Richtung in beiden Fotos); MARGE 0,25 / ANTEIL_MIN 0,5 = Vorschlag aus S04b, hier Klasse B (nur Messbaustein, keine Gestalt; Register tools/schwellen_register.json).
