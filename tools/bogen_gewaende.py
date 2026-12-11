@@ -541,7 +541,7 @@ def main(argv=None):
                     fs, fsb = fugen_messen(bgr, einz, rs, x, dict(innen=SR["innen"], aussen=SR["aussen"]), STEIN_DMAX)
                     SR["fugen"] = fs; SR["fugen_fotos"] = len(fsb.get("fotos_benutzt", [])); x["bogensteine"] = SR
                 print(f"   Bogensteine: " + (f"Ring {SR['innen']:.2f}..{SR['aussen']:.2f} m ({SR['fotos']}/{SR['fotos_gesehen']} Fotos einig), {len(SR['fugen'])} Fugen, Rahmenstufe {SR['stufe']:.3f} m"
-                                         if SR else sb.get("fehler", "")))
+                                         if SR else sb.get("fehler") or "Wandbild: " + str((sb.get("wandbild") or {}).get("fehler", "kein Ring"))))   # 11.12.: Fehler des Wandbild-Vorschlags nicht still
             br.append(ber); bild.append((x, dict(G, fugen=(x.get("gewaende_fugen") or {}).get("fugen", [])) if G else G))
             print(f"{fid} Oeffnung u {x['u']:.2f} ({x['form']}, {x['breite']:.2f} m): " + (f"Band {G['aussen']:.2f} m (innen {G['innen']:.2f}, Kontrast {G['kontrast']:.2f}), "
                   f"Vorsprung {G['vorsprung']:.3f} m" + (" ANNAHME" if "ANNAHME" in G["vorsprung_quelle"] else " gemessen") if G else "kein Band: " + ber["fehler"]))

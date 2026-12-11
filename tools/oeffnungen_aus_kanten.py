@@ -543,13 +543,25 @@ def kurve_streuung(kurve):
     b = np.array([float(k_[1]) for k_ in kurve]); return float(np.median(np.abs(b - np.median(b))))
 
 
-def gewaende_waehlen(s, kand, untergrund, quellen, streuung=0.0):
+def gewaende_fotobeleg_ok(eb):
+    """11.12.2026 (P-J Nord-Torbogen f00): Formfamilie der ZWEITEN Kante je Einzelfoto (einzelfoto_beleg ihres eigenen Ausgleichs) - dieselbe Regel wie fuer eine
+    Laibungskante: >= FOTOS_MIN Einzelfotos und >= FOTOS_MIN_ANTEIL der Fotos, die den Abschluss sehen. Mosaik/Mittelbild mischen Fotos: eine Tiefenkante (Hinterkante
+    der Stirnlaibung) erscheint dort als verschmierte 'parallele' Kante, in den Einzelfotos aber je Foto woanders (Parallaxe) -> kein Beleg.
+    -> (ok, n_belegt, n_sieht); eb None (keine Einzelfotos) -> nicht belegt."""
+    if not eb: return False, 0, 0
+    n, m = len(eb.get("fotos") or []), int(eb.get("gesehen") or 0)
+    return bool(m > 0 and n >= FOTOS_MIN and n >= FOTOS_MIN_ANTEIL * m), n, m
+
+
+def gewaende_waehlen(s, kand, untergrund, quellen, streuung=0.0, einzel=None):
     """Zweite Kante (Gewaende/Fase) aus den Kandidaten kand = [(g, beleg_versatz, zweite_kante(...) oder None)] in Reihenfolge waehlen: eigener Beleg >= 2 x Untergrund,
     Beleg am ABSCHLUSS >= Untergrund + GEWAENDE_ABSCHLUSS_MAD x streuung (streuung = MAD der Versatzkurve; ein Gewaende umlaeuft die Oeffnung, Tunnelwand- und
     Durchblickkanten einer Durchfahrt stehen nur an den Laibungen - 01.12.2026 TOR41) und Ruecksprung an mindestens einer Laibung (ruecksprung_belegt mit
     quellen{'links'|'rechts': [Kantenlisten je Bildquelle]}).
     11.12.2026 (P-J Sued-Torbogen): zusaetzlich PARALLEL am Scheitel (parallel_abweichung <= GEWAENDE_PARALLEL_M) - eine Kante, deren eigener Ausgleich am Scheitel
     vom versetzten Umriss wegfaellt, ist eine Tiefenkante, kein Gewaende.
+    11.12.2026 (P-J Nord-Torbogen f00: Ring 0,48 m unter dem Stirnbogen, parallel 0,059 bestanden, je Einzelfoto 1 von 29): einzel = Funktion Umriss -> einzelfoto_beleg;
+    die zweite Kante braucht zusaetzlich ihre Formfamilie je Einzelfoto (gewaende_fotobeleg_ok). einzel None = nicht geprueft (nur Fixtures ohne Einzelfotos).
     Rueckgabe (zweit oder None, Versatz g (0 ohne zweite Kante; < 0 = nach innen), Pruefliste)."""
     geprueft = []; ab_min = untergrund + GEWAENDE_ABSCHLUSS_MAD * max(0.0, float(streuung or 0.0))
     for g_, b_, zk_ in kand:
@@ -558,9 +570,12 @@ def gewaende_waehlen(s, kand, untergrund, quellen, streuung=0.0):
         bestaetigt = [n_ for n_, ui_, ua_ in (("links", i_["uL"], a_["uL"]), ("rechts", i_["uR"], a_["uR"])) if ruecksprung_belegt(quellen[n_], ui_, ua_)]
         abschluss_ok = zk_[2] >= ab_min
         pa_ = parallel_abweichung(s, zk_[0], g_); parallel_ok = pa_ is None or pa_ <= GEWAENDE_PARALLEL_M
+        vor_ = zk_[1] >= 2 * untergrund and abschluss_ok and bool(bestaetigt) and parallel_ok
+        eb_ok, eb_n, eb_m = (gewaende_fotobeleg_ok(einzel(zk_[0])) if vor_ else (None, None, None)) if einzel is not None else (True, None, None)   # teuer: nur wenn der Rest passt
         geprueft.append(dict(g=g_, beleg_versatz=b_, beleg_eigen=round(zk_[1], 2), beleg_abschluss=round(zk_[2], 2), abschluss_min=round(ab_min, 3), abschluss_ok=bool(abschluss_ok),
-                             laibungskante=bestaetigt, parallel_abweichung=None if pa_ is None else round(pa_, 3), parallel_ok=bool(parallel_ok)))
-        if zk_[1] >= 2 * untergrund and abschluss_ok and bestaetigt and parallel_ok:
+                             laibungskante=bestaetigt, parallel_abweichung=None if pa_ is None else round(pa_, 3), parallel_ok=bool(parallel_ok),
+                             einzelfotos_belegt=eb_n, einzelfotos_sehen=eb_m, einzelfoto_ok=eb_ok))
+        if vor_ and eb_ok:
             return zk_, 0.5 * ((zk_[0]["uR"] - zk_[0]["uL"]) - (s["uR"] - s["uL"])), geprueft
     return None, 0.0, geprueft
 
@@ -805,7 +820,7 @@ def wandbild_vermessen(o, W, zelle_wolke, schwelle):
     streuung = kurve_streuung(kurve); info["versatz"]["streuung"] = round(streuung, 3)
     quellen = {n_: [info[f"laibung_{n_}"]["kanten"]] + ([info[f"laibung_{n_}"]["kanten_foto"]] if "kanten_foto" in info[f"laibung_{n_}"] else []) for n_ in ("links", "rechts")}
     kand = [(g_, b_, zweite_kante(s, form, g_, Q, G, T, zs)) for g_, b_ in spitzen[:3]]
-    zweit, g, geprueft = gewaende_waehlen(s, kand, untergrund, quellen, streuung)
+    zweit, g, geprueft = gewaende_waehlen(s, kand, untergrund, quellen, streuung, einzel=lambda u_: einzelfoto_beleg(W, u_, form, zs))
     if geprueft: info["versatz"]["geprueft"] = geprueft
     if zweit is None:
         si = sa = s; info["hinweis_gewaende"] = "ANNAHME: nur eine Kante belegt - Innen- und Aussenmass gleich, Gewaende unbestimmt" + ("" if W["einzeln"] else " (keine Einzelfotos: zweite Kante nicht bestaetigbar)")
