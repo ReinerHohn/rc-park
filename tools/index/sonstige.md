@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (212)
+# Werkzeuge: sonstige (217)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -42,6 +42,8 @@
 - `tools/finder_recall.py` [-] finder_recall.py - RECALL DES ABWEICHUNGSFINDERS je Lauf maschinell messen (08.12.2026). WARUM: Methoden-Review 08.12. + Doku/projekt/kanten-messen/finder_recall.md: kein Befund in
 - `tools/fliessband.py` [-] fliessband.py - FLIESSBAND der Gesamtkette: Mess-Tore, die nichts mehr am Bau steuern, laufen auf einem SCHNAPPSCHUSS als Nebenprozess, waehrend die Kette weiterlaeuft (01.12.2026,
 - `tools/gebaeude_detailer.py` [gen] gebaeude_detailer.py — GENERISCH: beliebiges LOD2-Gebäude → echte Geometrie + Details.
+- `tools/gepaart_messen.py` [-] gepaart_messen.py - GEPAARTE MESSUNG alt/neu in EINEM Befehl, ohne Agent (11.12.2026, Nutzer: viele Skripte, wenig Tokens, keine Qualitaet verlieren). Verwandt: tools/abweichungsfi
+- `tools/gepaart_messen.sh` [sh] gepaart_messen.sh ALT.stl NEU.stl TAG AUSORDNER KURZKETTE/daten [objekt] - gepaarte Messung als gebuchter Job (GPU 2000 MiB, RAM 7500 MB) mit Warter, eine Ergebniszeile. Verwandt:
 - `tools/gestalt_quelle.py` [gen] gestalt_quelle.py - QUELLE ALS FELD (29.11.2026, Nutzerentscheid 21:45 "Methode verbessern, nicht Einzelfixes"; Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md Vorschlag 
 - `tools/gewaende_vorderseite.py` [-] gewaende_vorderseite.py - VORDERSEITE (Tiefe w) und Aussenkanten eines Tuer-/Fenstergewaendes aus TRIANGULIERTEN Fotokanten (04.12.2026, KET55, Kettenstufe 'bauplan_gewaende_vorder
 - `tools/grenze.py` [-] grenze.py - GRENZABSTAND eines Tor-Urteils (25.11.2026, Befund "Schwelle an der Grenze": Konsole Breite 0,1499999 gegen 0,15, Torbogen 33 % gegen 40 %, Verwandt/Vorlaeufer: tools/m
@@ -84,6 +86,8 @@
 - `tools/light_prep.py` [gen] light_prep.py — schneidet automatisch LICHT-GEOMETRIE in ein Druckmodell: - LED-Taschen (Durchmesser/Tiefe) MIT Ausrichtung (Lichtkegel zeigt in dir) - Kabelkanäle von der Tasche z
 - `tools/lizenz_register.py` [-] lizenz_register.py - JEDES Bild nach Lizenzklasse ordnen, damit spaeter (Veroeffentlichung/Verkauf) sichtbar ist, was erlaubt ist und was nicht. Zentrales Modul der Pipeline.
 - `tools/loch_gewaende.py` [seg] loch_gewaende.py - LOCH UND GEWAENDE eines Fensters/einer Tuer aus dem feinen Wandbild (23.11.2026, Kettenstufe 'bauplan' nach nischen_fenster.py).
+- `tools/lokal_beschreibe.py` [-] lokal_beschreibe.py - Fotos mit dem KOSTENLOSEN lokalen Vision-Modell beschreiben (Ollama, Qwen2.5-VL-7B Apache-2.0; 11.12.2026, Nutzer: im Workflow ueberall lokal, wo es geht). Ve
+- `tools/lokal_llm.sh` [sh] lokal_llm.sh - kostenloses lokales Vision-Modell (Ollama, Qwen2.5-VL-7B, Apache-2.0) NUR bei freier GPU (11.12.2026). Aufruf: tools/lokal_llm.sh status|start|stop|pull Modelle lieg
 - `tools/lsd_edges.py` [seg] lsd_edges.py — GERADE menschgemachte Kanten im DEM robust finden (Recherche-Ergebnis): Line Segment Detector (LSD, cv2) auf MULTI-AZIMUT-STREIFLICHT-Hillshade (0-10° Höhe hebt scha
 - `tools/luecken_seite_bauen.py` [seg] luecken_seite_bauen.py - Handy-Seite fuer den Vor-Ort-Termin aus tools/foto_luecken.py (Nutzer 10.11.: "vor Ort sehen, wo ich noch fotografieren muss").
 - `tools/malplan.py` [-] malplan.py - Malplan je Wand aus dem entzerrten Wandbild (24.11.2026, Nutzer 23.11.: "das Malen ist fuer mich das Kritischste").
@@ -185,6 +189,7 @@
 - `tools/truss_kit.py` [gen] truss_kit.py — ZWEI-LAGEN-Gerüst: tragende 4mm-BALKEN (grob, voll) + dichte 2mm-STREBEN (Band).
 - `tools/tunnel_floor_portal.py` [-] tunnel_floor_portal.py — GLEISBETT (ganze Trasse) + PORTAL-GALERIE (Eingang) als Laser-Teile.
 - `tools/uhr_variante.py` [-] uhr_variante.py - RUECKPROJEKTIONS-TOR fuer Turmuhren: Raster (Zeichenmaske der Fotos) gegen Vektor-Baukasten (29.11.2026).
+- `tools/v3_bauweise.py` [-] v3_bauweise.py - zeigt, WIE das Handmodell V3 ein Bauteil gebaut hat (11.12.2026; Lehre: V3-Auftraege wurden ohne Lesen des V3-Generators geschrieben -> Uhr-Agent erfand alles neu)
 - `tools/validate_bauwerk.py` [gen] validate_bauwerk.py — validiert ein BAUWERK-Modell gegen die Realität.
 - `tools/validate_modell.py` [gen] validate_modell.py — VALIDIERUNG: wie nah ist das erzeugte Modell an der Realität, und ist es ohne viel Nacharbeit lasercut-/druckbar?
 - `tools/variante_bauen.sh` [sh] variante_bauen.sh - Generator-Variante bauen UND PRUEFEN, DASS SIE SICH UNTERSCHEIDET. Falle (2026-11-01): sed-Muster griff nicht ("TWs = 2.6" statt "TWs, T0, T1 = 2.6,") -> drei "

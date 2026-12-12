@@ -11,6 +11,7 @@ Rueckmeldung alle 4 h buendelte viele Fixes ohne Zuordnung. Der Handbau kam weit
 
   bauteil_schleife.py liste
   bauteil_schleife.py einfrieren <ziel> [--repo REPO] [--wurzel W]       nach einem VOLLEN Lauf (CPU, Kopie ~1,5 GB, ~1 min) -> W/<ziel>/stand_<laufstart>/
+  bauteil_schleife.py fortschreiben <ziel> <kurz_dir> [--stand BASIS] [--wurzel W]   12.12.: BEENDETE Kurzkette -> neuer Stand W/<ziel>/stand_<zeit>/ (Kopf fortschreiben())
   bauteil_schleife.py plan <ziel> <bauteil> [--stand DIR] [--wurzel W]   Stufen, Guard, erwartete Dauer (SCHAETZUNG aus den Stufenzeiten des Standes); schreibt nichts
   bauteil_schleife.py lauf <ziel> <bauteil> [--stand DIR] [--wurzel W]   Teilbau (als Job, Skill langer-job) -> W/<ziel>/teil_<bauteil>_<zeit>/
   bauteil_schleife.py naechste <ziel> [--datei F]                         RUECKKOPPLUNG (29.11.): Auftrag aus modelle/<ziel>/audit/naechste_runde.json (eine Rueckprojektion)
@@ -351,6 +352,179 @@ def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
     return sd
 
 
+def kurz_beendet(K):
+    """(3) Kurzkette als Ganzes BEENDET? -> (kurzkette_ergebnis, bericht, i0 des LAUF_START der Kurzkette, teilbau_ergebnis). Verweigert sonst.
+    Beendet = kurzkette_ergebnis.json (schreibt kurzkette.auswerten als LETZTES) da, juenger als das Kettenende, teilbau_ergebnis nach dem Start, nicht abgebrochen."""
+    ej = os.path.join(K, "kurzkette_ergebnis.json"); bp = os.path.join(K, "daten", "gesamtkette_bericht.json")
+    if not os.path.exists(ej): raise Verweigert(f"Kurzkette {K} nicht beendet (kurzkette_ergebnis.json fehlt - laeuft noch oder abgebrochen)")
+    if not os.path.exists(bp): raise Verweigert(f"{bp} fehlt")
+    EK = json.load(open(ej)); B = json.load(open(bp)); S = B.get("schritte") or []
+    st = [i for i, e in enumerate(S) if e.get("stufe") == "LAUF_START" and e.get("teilbau")]
+    if not st: raise Verweigert(f"Kettenbericht in {K} ohne LAUF_START einer Kurzkette/eines Teilbaus")
+    i0 = st[-1]; t0 = S[i0].get("zeit", ""); TE = B.get("teilbau_ergebnis") or {}
+    if not TE.get("zeit") or TE["zeit"] < t0: raise Verweigert(f"Kurzkette {K} nicht beendet: kein teilbau_ergebnis nach dem Start {t0}")
+    if TE.get("abbruch"): raise Verweigert(f"Kurzkette {K} abgebrochen: {str(TE['abbruch'])[:200]}")
+    if (EK.get("zeit") or "") < TE["zeit"]: raise Verweigert(f"Kurzkette {K} nicht beendet: kurzkette_ergebnis.json ({EK.get('zeit')}) aelter als das Kettenende ({TE['zeit']})")
+    return EK, B, i0, TE
+
+
+def kurz_laeuft(ziel, K):
+    """True, wenn eine gesamtkette.py (auch --teilbau) fuer dieses Ziel oder ein Prozess mit dem Kurzketten-Ordner in der Befehlszeile laeuft (nur lesen)."""
+    try: r = subprocess.run(["pgrep", "-af", "gesamtkette[.]py|kurzkette[.]py"], capture_output=True, text=True).stdout
+    except OSError: return False
+    return any(K in z or ("gesamtkette" in z and re.search(r"--ziel[ =]" + re.escape(ziel) + r"(\s|$)", z)) for z in r.splitlines())
+
+
+def _lauf_ok(B, i0):
+    """{stufe: ok} der im Lauf ab i0 wirklich gestarteten Stufen (letzte Ausfuehrung zaehlt)."""
+    out = {}
+    for e in (B.get("schritte") or [])[i0 + 1:]:
+        if e.get("stufe") == "LAUF_START": break
+        if "rc" in e and "sekunden" in e and not e.get("eingefroren"): out[e["stufe"]] = e.get("ok", e.get("rc") == 0)
+    return out
+
+
+def _commit_tools(repos, commit, ziel_dir):
+    """tools/ des Commits per git archive nach ziel_dir (INHALT des Commits: unabhaengig von Arbeitsbaum, mtime und Startort). -> Pfad oder None."""
+    for r in repos:
+        if not r or not os.path.isdir(r): continue
+        try:
+            a = subprocess.run(["git", "-C", r, "archive", commit, "tools"], capture_output=True, timeout=300)
+            if a.returncode != 0: continue
+            subprocess.run(["tar", "-x", "-C", ziel_dir], input=a.stdout, check=True, timeout=300)
+            return os.path.join(ziel_dir, "tools")
+        except (OSError, subprocess.SubprocessError): continue
+    return None
+
+
+def fortschreiben(ziel, kurz_dir, stand=None, wurzel=WURZEL):
+    """STAND FORTSCHREIBEN (12.12.2026, Nutzer: "diese langen Zyklen, das ist eine Katastrophe"): Basis-Stand + BEENDETE Kurzkette -> neuer Stand
+    <wurzel>/<ziel>/stand_<zeit der Kurzkette>/. Stufen, die die Kurzkette wirklich gerechnet hat: rc/Zeit der Kurzkette, Code-Stand = stand_und_teile der Werkzeuge
+    im KURZKETTEN-COMMIT (git archive; nie Arbeitsbaum/mtime); Kurzkette mit uncommittetem/waehrend des Laufs geaendertem Code -> code_stand None.
+    Alle anderen Stufen vom Basis-Stand; ihr Code-Stand bleibt nur, wenn er dem Code des Commits gleicht, sonst code_stand None + Grund (Teile bleiben, damit
+    Guard/Kurzkette den Unterschied nennen). Fehlgeschlagene Stufen (ok False / teilbau_ergebnis.fehlgeschlagen) -> 'fehlgeschlagen': True (Guard rechnet neu).
+    Daten/STL/Modellordner aus der Kurzkette; Huelle wie einfrieren (alle Verweise in Kurzkette/Basis-Stand auf den neuen Stand)."""
+    K = os.path.abspath(kurz_dir).rstrip("/")
+    if kette_laeuft(ziel) or kurz_laeuft(ziel, K): raise Verweigert(f"es laeuft gerade eine Kette/Kurzkette fuer {ziel} - nach dem Laufende fortschreiben")
+    EK, B, i0, TE = kurz_beendet(K)
+    if EK.get("ziel") and EK["ziel"] != ziel: raise Verweigert(f"Kurzkette gilt fuer {EK['ziel']}, nicht {ziel}")
+    basis = os.path.abspath(stand or EK.get("stand") or "")
+    if not EK.get("stand") or os.path.realpath(basis) != os.path.realpath(EK["stand"]):
+        raise Verweigert(f"Basis {basis} ist nicht der Stand, auf dem die Kurzkette rechnete ({EK.get('stand')}) - ihre Daten stammen von dort")
+    SB = json.load(open(os.path.join(basis, "stand.json")))
+    kz = os.path.basename(K); m_ = re.search(r"(\d{8}_\d{6})", kz)
+    if not m_: raise Verweigert(f"Kurzketten-Ordner {kz} ohne Zeitstempel JJJJMMTT_HHMMSS")
+    sd = os.path.join(wurzel, ziel, "stand_" + m_.group(1))
+    if os.path.exists(os.path.join(sd, "stand.json")): print(f"Stand schon fortgeschrieben: {sd}"); return sd
+    tmp = sd + ".tmp"
+    if os.path.exists(tmp): raise Verweigert(f"{tmp} existiert (abgebrochenes Fortschreiben?) - ansehen, dann beiseite legen")
+    rot = [str(r) for r in EK.get("rot") or []]
+    code_rot = [r for r in rot if "nicht committet" in r or "waehrend des Laufs geaendert" in r]
+    commit = EK.get("commit"); start = B["schritte"][i0]["zeit"]; ende = EK["zeit"]
+    gel = stufen_des_laufs(B, i0); ok_k = _lauf_ok(B, i0)
+    fehl_k = {n for n, o in ok_k.items() if not o} | (set(TE.get("fehlgeschlagen") or []) & set(gel))
+    ib = [i for i, e in enumerate(B["schritte"]) if e.get("stufe") == "LAUF_START" and not e.get("teilbau") and e.get("zeit") == SB.get("lauf_start")]
+    ok_b = _lauf_ok(B, ib[-1]) if ib else {}
+    try: PL = json.load(open(os.path.join(K, "plan.json")))
+    except (OSError, ValueError): PL = {}
+    ng = {}
+    for x in PL.get("nicht_geprueft") or []:
+        if isinstance(x, (list, tuple)) and x: ng[x[0]] = str(x[1:])[:200]
+    ohne_code = f"Kurzkette {kz} ohne sauberen Commit ({'; '.join(code_rot)[:160] or 'kein Commit'})"
+    os.makedirs(os.path.join(wurzel, ziel), exist_ok=True)
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=os.path.join(wurzel, ziel), prefix=".code_") as cd:
+        ct = _commit_tools([EK.get("repo"), SB.get("repo"), ROOT], commit, cd) if commit and not code_rot else None
+        if commit and not code_rot and not ct: raise Verweigert(f"Commit {commit} in keinem Repo gefunden ({EK.get('repo')}, {SB.get('repo')}, {ROOT}) - Code-Stand nicht bestimmbar")
+        karte = stufen_karte(open(os.path.join(ct, "gesamtkette.py")).read()) if ct else {}
+        cache = {}
+        def cs(w):
+            if tuple(w) not in cache: cache[tuple(w)] = stand_und_teile(*w, wurzel=ct)
+            return cache[tuple(w)]
+        stufen = {}; n_neu_code = 0
+        for n, e in SB["stufen"].items():                                     # Basis: nur, was die Kurzkette nicht gerechnet hat
+            if n in gel: continue
+            x = dict(e, quelle=e.get("quelle") or "basis")
+            if ok_b.get(n) is False: x["fehlgeschlagen"] = True
+            if x.get("gruppe") in GUARD_GRUPPEN and x.get("werkzeuge"):
+                if n in ng: x.update(code_stand=None, grund=f"Eingabe in der Kurzkette {kz} neu gerechnet, Stufe nicht nachgerechnet (nicht teilbar): {ng[n]}"[:400])
+                elif not ct: x.update(code_stand=None, grund=ohne_code + " - Code-Stand nicht pruefbar")
+                elif x.get("code_stand"):
+                    w = (karte_eintrag(karte, n) or {}).get("werkzeuge") or x["werkzeuge"]; c_, t_ = cs(w)
+                    if c_ != x["code_stand"]:
+                        dif = teile_unterschied(x.get("code_stand_teile") or {}, t_) if x.get("code_stand_teile") else []
+                        x.update(code_stand=None, grund=f"Code im Kurzketten-Commit {commit[:12]} geaendert, in der Kurzkette {kz} nicht nachgerechnet"
+                                                         + (f" ({', '.join(dif[:8])})" if dif else "") + f" - Ausgabe vom Basis-Stand {SB.get('lauf_start')}")
+            stufen[n] = x
+        for n, e in gel.items():                                              # von der Kurzkette wirklich gerechnet
+            k = karte_eintrag(karte, n) or {}; eb = SB["stufen"].get(n) or {}
+            g = k.get("gruppe", eb.get("gruppe")); w = k.get("werkzeuge") or eb.get("werkzeuge") or []
+            x = dict(rc=e["rc"], sekunden=e["sekunden"], gruppe=g, werkzeuge=w, quelle="kurzkette", kurzkette=kz)
+            if n in fehl_k: x["fehlgeschlagen"] = True
+            if g in GUARD_GRUPPEN and w:
+                if ct: c_, t_ = cs(w); x.update(code_stand=c_, code_stand_teile=t_, code_stand_quelle=f"Kurzketten-Commit {commit[:12]} (git archive)"); n_neu_code += 1
+                else: x.update(code_stand=None, grund=ohne_code + " - Ergebnis gehoert zu keinem Code-Stand")
+            stufen[n] = x
+    # Kopie: Modellordner/Generator/STL/Daten aus der Kurzkette, Aussendateien der Kurzkette (= Kopie der Basis-Huelle)
+    KR = os.path.join(K, "repo"); KD = os.path.join(K, "daten"); KZ = os.path.join(KR, "modelle", ziel)
+    kstl = os.path.join(KR, SB["stl"]); kgen = os.path.join(KR, "modelle", f"{ziel}_gen.py")
+    for p in (KZ, kstl, kgen, os.path.join(KD, "fassade", "fassaden.json")):
+        if not os.path.exists(p): raise Verweigert(f"Ausgabe der Kurzkette fehlt: {p}")
+    quellen = [KZ, kstl, kgen, os.path.join(K, "aussen")] + [os.path.join(KD, n) for n in DATEN_KOPIE]
+    _platz(wurzel, int((1 + SH.AUSSEN_MAX_ANTEIL) * sum(_groesse(q) for q in quellen if os.path.exists(q))))
+    os.makedirs(os.path.join(tmp, "repo", "modelle", "stl"))
+    _kopie(os.path.realpath(KZ), os.path.join(tmp, "repo", "modelle", ziel)); _kopie(os.path.realpath(kgen), os.path.join(tmp, "repo", "modelle", os.path.basename(kgen)))
+    _kopie(os.path.realpath(kstl), os.path.join(tmp, "repo", "modelle", "stl", os.path.basename(kstl)))
+    os.makedirs(os.path.join(tmp, "daten"))
+    for n in DATEN_KOPIE:
+        if os.path.exists(os.path.join(KD, n)): _kopie(os.path.join(KD, n), os.path.join(tmp, "daten", n))
+    for n in DATEN_VERKNUEPFT:
+        if os.path.lexists(os.path.join(KD, n)): os.symlink(os.path.realpath(os.path.join(KD, n)), os.path.join(tmp, "daten", n))
+    if os.path.isdir(os.path.join(K, "aussen")): shutil.copytree(os.path.join(K, "aussen"), os.path.join(tmp, "aussen"), symlinks=True)
+    verschwunden = []
+    if os.path.exists(os.path.join(basis, "aussen.json")):          # Fingerabdruecke/Buchfuehrung der Basis-Huelle (Pfade auf den neuen Stand)
+        AJ = json.loads(open(os.path.join(basis, "aussen.json")).read().replace(basis.rstrip("/") + "/", tmp + "/"))
+        # 12.12.2026 (echter Fall: Basis stand_20261207_103053 hielt den Ordner .../stand_20261129_032940/.../audit als 'fest', der Ordner wurde danach entfernt ->
+        # Basis selbst nicht mehr geschlossen): 'fest'-Ziel, das nicht mehr existiert, war nie im Stand (nur Fingerabdruck) -> Eintrag weg, schliessen biegt den
+        # Verweis als 'tot' unter aussen/ ins Leere (kann nie wieder still live werden); laut gezaehlt.
+        verschwunden = sorted(p for p in (AJ.get("fest") or {}) if not os.path.lexists(p))
+        for p in verschwunden: AJ["fest"].pop(p)
+        json.dump(AJ, open(os.path.join(tmp, "aussen.json"), "w"), indent=1, ensure_ascii=False)
+        if verschwunden: print(f"ACHTUNG: {len(verschwunden)} 'fest'-Aussenziele der Basis existieren nicht mehr (Verweis wird tot unter aussen/): " + ", ".join(verschwunden[:5]))
+    oj = os.path.join(tmp, "repo", "modelle", ziel, "objekt.json")
+    o = json.load(open(oj)); o.pop("teilbau", None); json.dump(o, open(oj, "w"), indent=1, ensure_ascii=False)
+    fehl = sorted(n for n, x in stufen.items() if x.get("fehlgeschlagen"))
+    unbek = sorted(n for n, x in stufen.items() if x.get("gruppe") in GUARD_GRUPPEN and x.get("werkzeuge") and not x.get("code_stand"))
+    json.dump(dict(ziel=ziel, quelle=SB.get("quelle"), lauf_start=start, lauf_ende=ende, lauf_rc=TE.get("rc"), repo=SB.get("repo"), daten=SB.get("daten"), stl=SB["stl"],
+                   stufen=stufen, eingefroren=time.strftime("%Y-%m-%d %H:%M:%S"), hinweis=HINWEIS + " (Eingabe-Stand, aus Kurzkette fortgeschrieben)",
+                   fortgeschrieben=dict(basis=basis, basis_lauf_start=SB.get("lauf_start"), kurzkette=K, commit=commit, kurz_gruen=EK.get("gruen"), kurz_rot=rot[:20],
+                                        gerechnet=sorted(gel), fehlgeschlagen=fehl, code_stand_unbekannt=unbek, fest_verschwunden=verschwunden)),
+              open(os.path.join(tmp, "stand.json"), "w"), indent=1, ensure_ascii=False)
+    ab = huelle_abbildung(tmp, ziel, KD, KZ, kstl, kgen, KR)
+    # 12.12.2026: "wurzel": <kurz>/repo (Buchfuehrung bestand_tor.json/gesamtkette_bericht.json) ist kein git-Arbeitsbaum -> war 'fest'-Ordner mit Fingerabdruck
+    # ueber die Ueberlagerung (Verknuepfungen ins Haupt-Repo) und kippte nach dem Fortschreiben auf ROT (Kurzkette verweigert). Die Wurzel selbst auf den Stand abbilden.
+    for q, z in ((KR, os.path.join(tmp, "repo")), (os.path.join(K, "aussen"), os.path.join(tmp, "aussen")), (os.path.join(basis, "aussen"), os.path.join(tmp, "aussen")),
+                 (os.path.join(basis, "daten"), os.path.join(tmp, "daten")), (os.path.join(basis, "repo", "modelle", ziel), os.path.join(tmp, "repo", "modelle", ziel)),
+                 (os.path.join(basis, "repo", "modelle", "stl"), os.path.join(tmp, "repo", "modelle", "stl")),
+                 (os.path.join(basis, "repo", "modelle", os.path.basename(kgen)), os.path.join(tmp, "repo", "modelle", os.path.basename(kgen)))):
+        for x in {os.path.normpath(q), os.path.realpath(q)}: ab[x] = z
+    t_ende = time.mktime(time.strptime(ende, "%Y-%m-%d %H:%M:%S")); t_start = time.mktime(time.strptime(start, "%Y-%m-%d %H:%M:%S"))
+    try: zh, of_ = SH.schliessen(tmp, ab, VERKNUEPFT_IM_STAND, nur_bis=t_ende, laufausgabe=SH.laufausgabe_praedikat(t_start, [K, SB.get("daten")]))
+    except ValueError as e: raise Verweigert(f"Stand nicht schliessbar ({tmp} bleibt zum Ansehen): {e}")
+    if of_: raise Verweigert(f"Stand nach schliessen NICHT GESCHLOSSEN ({tmp} bleibt zum Ansehen): " + " | ".join(zh[:14]))
+    os.rename(tmp, sd); SH.umschreiben_in(sd, {tmp: sd})
+    aj = os.path.join(sd, "aussen.json")
+    if os.path.exists(aj):
+        t_ = open(aj).read().replace(tmp + "/", sd + "/"); open(aj, "w").write(t_)
+    for z_ in zh: print(z_)
+    ok_h, zp = huelle_pruefen(sd)
+    if not ok_h: raise Verweigert(f"fortgeschriebener Stand {sd} nach dem Umbenennen NICHT GESCHLOSSEN: " + " | ".join(zp[:8]))
+    if not EK.get("gruen"): print(f"WARNUNG: Kurzkette war NICHT gruen ({len(rot)} rot: {'; '.join(r[:90] for r in rot[:3])}) - der Stand traegt ihr Ergebnis")
+    print(f"FORTGESCHRIEBEN: {sd} (Basis {os.path.basename(basis)} + Kurzkette {kz}, Commit {(commit or '-')[:12]}): {len(stufen)} Stufen, davon gerechnet {len(gel)} "
+          f"(Code-Stand aus dem Commit {n_neu_code}), FEHLGESCHLAGEN: {len(fehl)} ({', '.join(fehl[:8])}), Code-Stand unbekannt/veraltet: {len(unbek)} ({', '.join(unbek[:10])})")
+    return sd
+
+
 def staende(wurzel=WURZEL):
     """AUFRAEUM-HINWEIS (25.11.2026): alle Staende (stand_*) und Teilbau-Ausgaben (teil_*) unter <wurzel> mit Groesse und Alter -> Liste von dict.
     LOESCHT NIE etwas (Loeschen nur nach ausdruecklichem Ja des Nutzers; Verknuepfungen pipe/fotos zaehlen nicht mit)."""
@@ -424,9 +598,9 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None, lesend=False, cache=None
         else:
             jetzt, jt = stand_und_teile(*w, wurzel=code_tools)       # nur der Code, den die Stufe als Programm erreicht (code_stand.py Kopf ERREICHBARKEIT)
             if cache is not None: cache[ck] = (jetzt, jt)
-        if e.get("code_stand") and jetzt == e["code_stand"]: continue
+        if e.get("code_stand") and jetzt == e["code_stand"] and not e.get("fehlgeschlagen"): continue      # 12.12.2026: fehlgeschlagen im Stand = nie frisch
         dif = teile_unterschied(e["code_stand_teile"], jt) if e.get("code_stand_teile") else []
-        grund = e.get("grund") or f"CODE-STAND {e.get('code_stand')} -> {jetzt} ({', '.join(w)}" + (f"; geaendert: {', '.join(dif[:8])}" if dif else
+        grund = (f"im Stand fehlgeschlagen (rc {e.get('rc')}" + (f", {e['quelle']}" if e.get("quelle") else "") + ")") if e.get("fehlgeschlagen") and e.get("code_stand") == jetzt else e.get("grund") or f"CODE-STAND {e.get('code_stand')} -> {jetzt} ({', '.join(w)}" + (f"; geaendert: {', '.join(dif[:8])}" if dif else
                                    "; Stand ohne code_stand_teile = vor dem Format 'fein2' (26.11.2026) eingefroren - nach dem naechsten vollen Lauf neu einfrieren" if e.get("code_stand") and not e.get("code_stand_teile") else "") + ")"
         if kurz is not None: veraltet[n] = grund; veraltet_teile[n] = dif
         elif e["gruppe"] in TEIL_GRUPPEN: nachgezogen[n] = grund; laufen.add(n)
@@ -648,6 +822,7 @@ def main(a):
             print(f"NAECHSTE RUNDE: {sum(1 for A in L if A['bauteil'])} Familien als Auftrag ({pf}); Start: bauteil_schleife.py lauf {pos[1]} naechste")
             return 0
         if pos[0] == "einfrieren": einfrieren(pos[1], opt("--repo"), w); return 0
+        if pos[0] == "fortschreiben": fortschreiben(pos[1], pos[2], opt("--stand"), w); return 0
         if pos[0] == "pruefen":
             ok_h, zh = huelle_pruefen(os.path.abspath(pos[1])); print("\n".join(zh)); return 0 if ok_h else 5
         if pos[0] == "schliessen":

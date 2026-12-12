@@ -417,6 +417,7 @@ def _mass_maske(G, px, X, Y, rr, ra, ri, d_min=0.8 * 87 / 1000.0, richtung=None)
                 quelle="tools/uhren_wandbild.py vektor_mass (Zeichenmaske des Zifferblatts aus den Fotos: schaerfstes Foto + Mehrheit)")
 
 
+LAENGEN_UNTERGRENZE = ("zeiger.minute_r", "zeiger.gegen_r")   # zeitunabhaengige Laengen: Verdeckung kuerzt nur -> Untergrenze (12.12.2026)
 UHR_PUNKTE_MIN_FOTOS = 3       # Masse als Punkte: mindestens so viele gute Fotos je Mass (Rezept v3, Nutzer 29.11.), sonst bleibt das Gestaltfoto-Mass (Beleg 'zu_wenig')
 UHR_PUNKTE_PX = 0.01          # Messraster der Punkte je Foto (m); 2 cm verlor die Pfeilspitze (Flaechenmittel) - Test 8 rot
 UHR_FOTO_IOU_MIN = 0.5         # gutes Foto: Ziffernring stimmt mit der Mehrheit der uebrigen Fotos ueberein (IoU)
@@ -517,10 +518,10 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
             frei = [Vi["zeiger"]["minute_r"] for Vi in M if not Vi["zeiger"].get("minute_verdeckt")]; unten = [Vi["zeiger"]["minute_r"] for Vi in M if Vi["zeiger"].get("minute_verdeckt")]
             if len(frei) >= 2 and float(np.median(frei)) >= max(unten or [0.0]) - 0.5 * d_min:
                 m = float(np.median(frei)); werte["zeiger.minute_r"].update(wert=round(m, 4), grund=f"nur {len(frei)} freie Fotos (unter {UHR_PUNKTE_MIN_FOTOS}), >= Untergrenzen {[round(u, 3) for u in unten]}")
-        if k_ == "minute_r":                                                   # 11.12.2026 Nutzerbefund (Zeiger viel zu klein): Zeigerlaenge ist ZEITUNABHAENGIG, Verdeckung/Abschneiden kuerzt sie nur
-            alle_ = [Vi["zeiger"]["minute_r"] for Vi in M if Vi["zeiger"].get("minute_r")]      # -> der LAENGSTE Wert aller guten Fotos ist die beste Schaetzung (Untergrenzen zaehlen mit), nie die Mehrheit der gekappten
+        if k_ in ("minute_r", "gegen_r"):                                      # 12.12.2026: auch Gegenzeiger (Massliste-Tor: Sued gegen_r 0,0 bei Fotos bis 1,57 m); 11.12.2026 Nutzerbefund (Zeiger viel zu klein): Zeigerlaenge ist ZEITUNABHAENGIG, Verdeckung/Abschneiden kuerzt sie nur
+            alle_ = [Vi["zeiger"][k_] for Vi in M if Vi["zeiger"].get(k_)]      # -> der LAENGSTE Wert aller guten Fotos ist die beste Schaetzung (Untergrenzen zaehlen mit), nie die Mehrheit der gekappten
             if alle_ and (m is None or m < max(alle_) - 0.5 * d_min) and max(alle_) <= ra - d_min:
-                m = float(max(alle_)); werte.setdefault("zeiger.minute_r", {}).update(wert=round(m, 4), grund=f"laengster Wert aller {len(alle_)} guten Fotos (Zeigerlaenge zeitunabhaengig; Mehrheit/Gestaltfoto war kuerzer)")
+                m = float(max(alle_)); werte.setdefault("zeiger." + k_, {}).update(wert=round(m, 4), grund=f"laengster Wert aller {len(alle_)} guten Fotos (Zeigerlaenge zeitunabhaengig; Mehrheit/Gestaltfoto war kuerzer)")
         if m is not None: V0["zeiger"][k_] = round(m, 4)
     ns_ = [Vi["zeiger"]["sonne_strahlen"] for Vi in M if Vi["zeiger"].get("sonne_strahlen")]           # Strahlenzahl: haeufigster Wert (>= 3 Fotos)
     # 07.12.2026 (UHR-VEKTOR, Sued f01 mit 3 guten Fotos: Strahlen 13/9/6 -> np.argmax nahm bei Gleichstand den KLEINSTEN Wert 6): haeufigster eindeutiger
@@ -541,6 +542,25 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
     # 06.12.2026 (Fleck auto12051636#2): Zeigerstellung je gutem Foto als BELEG der Klasse 'zeitveraenderlich' (Stellung aus EINEM Foto, andere Fotos andere
     # Uhrzeit) - nur Beleg, die Winkel bleiben aus dem Gestaltfoto (bauteile.uhr_zeiger_kapseln -> elemente.json 'zeitveraenderlich' -> abweichungsfinder)
     stellung = {k_: [round(float(Vi["zeiger"][k_]), 1) for Vi in M if Vi["zeiger"].get(k_) is not None] for k_ in ("stunde_w", "minute_w")}
+    # 11.12.2026 Masslisten-Tor: Rohwerte bekommen Foto-IDs und Semantik, damit ein
+    # generisches Tor nicht aus verkürzten Wertlisten oder Eigennamen raten muss.
+    def foto_wert(Vi, name):
+        if name == "ziffer.hoehe": return Vi["ziffer"].get("r1", 0.0) - Vi["ziffer"].get("r0", 0.0)
+        p_, k_ = name.split(".", 1)
+        v_ = Vi.get(p_, {})
+        for t_ in k_.split("."): v_ = v_.get(t_) if isinstance(v_, dict) else None
+        return v_
+    for name, dat in werte.items():
+        samples = []
+        for g_, Vi in zip(gut, M):
+            x_ = foto_wert(Vi, name)
+            if x_ is not None and np.isfinite(x_):
+                s_ = dict(foto=int(g_["foto"]), wert=float(x_))
+                if name in LAENGEN_UNTERGRENZE: s_["glaubwuerdig"] = bool(x_ <= float(V0["ra"]) - d_min)
+                samples.append(s_)
+        dat["je_foto_daten"] = samples
+        dat["art"] = "untergrenze" if name in LAENGEN_UNTERGRENZE else "exakt"
+        if name in LAENGEN_UNTERGRENZE: dat["obergrenze"] = round(float(V0["ra"]) - d_min, 4)
     return dict(fotos_gut=gut, fotos_verworfen=verw, werte=werte, stellung_je_foto=stellung, quelle="uhren_wandbild.punkte_mass (Zeichenmaske je Foto, Median nach MAD-Schnitt)")
 
 

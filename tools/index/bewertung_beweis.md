@@ -1,4 +1,4 @@
-# Werkzeuge: bewertung_beweis (28)
+# Werkzeuge: bewertung_beweis (29)
 - `tools/abdeckung.py` [col] abdeckung.py - Wo fehlen Fotos? Aufnahme-Assistent aus den vorhandenen Netzen (Register BI).
 - `tools/abdeckung_meldung.py` [col] abdeckung_meldung.py - ABDECKUNGSMELDUNG NACH DER REGISTRIERUNG je Wand, Dach und Sonderstelle + Fotoauftrag + Grund je nicht eingeordnetem Foto Verwandt: tools/abdeckung_quellen.p
 - `tools/abdeckung_quellen.py` [col] abdeckung_quellen.py - AUTOMATISCH zaehlen, aus welchen Richtungen/Hoehen/Abstaenden jede Quelle das Objekt sieht, und Luecken je Seite melden (Plan 3.7).
@@ -27,3 +27,4 @@
 - `tools/proportion_check.py` [-] proportion_check.py — AUTOMATISCHER Proportions-Abgleich Modell↔Foto, MIT BELEG-BILD.
 - `tools/qualitaetsstufen.py` [seg] qualitaetsstufen.py - Modellqualitaet in STUFEN, jede Stufe sichtbar (2026-11-04, Nutzerauftrag: "Treppenstufen: verschiedene Verfahren probieren, mehrere Iterationen, ich schaue m
 - `tools/selfcheck.py` [gen] selfcheck.py — EIN Befehl, EIN Beleg: nach jedem Build alle Prüfebenen auf einen Blick. Zweck (User): schnellere Iterationen durch bessere Fehler-ERKENNUNG — statt viele Mini-Loops
+- `tools/vorab_check.py` [-] vorab_check.py - Vorab-Pruefung vor Agenten-/Messstart OHNE Modell (11.12.2026; Lehre: Root < 3 GB blockierte zwei Messjobs erst NACH dem Bau). Verwandt: tools/job_start.sh (Platz-

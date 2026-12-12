@@ -105,7 +105,10 @@ def main():
         hs[nm] = {ax: e["hoehensitz"] for ax, e in json.load(open(jp))["seiten"].items()}
     pruef(all((hs["nach"][ax] or 0) >= (hs["vor"][ax] or 0) + 0.1 for ax in hs["vor"]), f"A: Hoehensitz steigt je Seite (vor {hs['vor']}, nach {hs['nach']})")
     # Basis-Rueckrechnung: dasselbe JSON, STL bereits korrigiert + Beleg -> misst gegen die unkorrigierte Basis, gleiche Korrekturen
-    json.dump(json.load(open(os.path.join(OD, "elemente.json"))) + [dict(seite="+x", element=f"{HA.ELEMENT_BELEG}: Test", quelle="Test")], open(os.path.join(OD, "elemente.json"), "w"))
+    elem0 = json.load(open(os.path.join(OD, "elemente.json")))
+    def belege(faktor=1.0):   # Belege wie bauteile.hoehen_aus_json sie schreibt (seite, z_vorher, dz, rolle korrektur)
+        return [dict(seite=q["achse"], element=f"{HA.ELEMENT_BELEG}: Linie z {q['z']:.2f} um {q['dz'] * faktor:+.2f} m", quelle="Test", z_vorher=q["z"], dz=round(q["dz"] * faktor, 3), rolle="korrektur") for q in ang]
+    json.dump(elem0 + belege(), open(os.path.join(OD, "elemente.json"), "w"))
     os.replace(os.path.join(R0, "A.json"), os.path.join(R0, "A2.json")); import shutil; shutil.copy(os.path.join(R0, "A2.json"), os.path.join(R0, "A.json"))
     import time as _t; os.utime(os.path.join(R0, "A.json"), (_t.time() - 60, _t.time() - 60)); os.utime(stl_n, None)   # Bau nach dem JSON (Platte mit grober Zeitaufloesung)
     rc2, A2, txt2 = lauf("A", ["--kanten", kA, "--stl", stl_n])
@@ -113,6 +116,17 @@ def main():
           and all(abs(q2["dz"] - q["dz"]) < 0.1 for q, q2 in zip(sorted(ang, key=lambda q: q["achse"]), sorted([q for q in A2["korrekturen"] if q.get("angenommen")], key=lambda q: q["achse"]))),
           f"A: korrigiertes STL -> Basis zurueckgerechnet, gleiche Korrekturen (kein Aufschaukeln) ({A2.get('basis')})")
     if "zurueckgerechnet" not in A2.get("basis", ""): print(txt2[:1500])
+    # KLASSE 'Frische per mtime' (12.12.2026, Kurzkette 123534 auf fortgeschriebenem Stand: Stand-JSON beim Fortschreiben neu geschrieben = juenger als das STL ->
+    # 'unkorrigiertes STL', Kante 'sitzt', Korrektur -x z 9,99 +0,27 m fiel aus dem Bau): JSON JUENGER als das STL, Inhalt gleich -> trotzdem zurueckgerechnet
+    shutil.copy(os.path.join(R0, "A2.json"), os.path.join(R0, "A.json")); os.utime(stl_n, (_t.time() - 600, _t.time() - 600)); os.utime(os.path.join(R0, "A.json"), None)
+    rc3, A3, txt3 = lauf("A", ["--kanten", kA, "--stl", stl_n])
+    pruef("zurueckgerechnet" in A3.get("basis", "") and sorted({q["achse"] for q in A3["korrekturen"] if q.get("angenommen")}) == seiten_ang,
+          f"A: JSON juenger als das korrigierte STL (kopierter/fortgeschriebener Stand) -> Basis trotzdem zurueckgerechnet, Korrekturen bleiben ({A3.get('basis')}, {sorted({q['achse'] for q in A3['korrekturen'] if q.get('angenommen')})})")
+    # Gegenprobe: Bau traegt ANDERE Korrekturen als das JSON -> nicht zurueckrechnen, laute Zeile
+    json.dump(elem0 + belege(0.5), open(os.path.join(OD, "elemente.json"), "w")); shutil.copy(os.path.join(R0, "A2.json"), os.path.join(R0, "A.json"))
+    rc4, A4, txt4 = lauf("A", ["--kanten", kA, "--stl", stl_n])
+    pruef("zurueckgerechnet" not in A4.get("basis", "") and "BASIS UNKLAR" in txt4, f"A: Bau mit anderen Korrekturen als das JSON -> keine Rueckrechnung, laute Zeile BASIS UNKLAR ({A4.get('basis')})")
+    json.dump(elem0 + belege(), open(os.path.join(OD, "elemente.json"), "w")); shutil.copy(os.path.join(R0, "A2.json"), os.path.join(R0, "A.json"))
 
     # --- T: TAUSCHTEST (25.11.2026, tools/tauschtest.py): Vormodell +-0,3 m verschoben -> gleiche Endhoehe (Wolke + Kanten sind unabhaengig vom Vormodell)
     T_ = A.get("tauschtest") or {}; ta = [t for t in T_.values() if t.get("ergebnis") == "angleichen"]
