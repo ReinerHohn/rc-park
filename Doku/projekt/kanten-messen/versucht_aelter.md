@@ -37,3 +37,15 @@
 - 27.11. · Kantenstufe (Stabilitaetskarten) bei 2250/3000 px statt 1500, Wand f00 Schwabentor, 96 Kameras (Pod) → ✗ kein Hebel · Punkte 178 513→456 320, Streuung MAD 3,8→3,3 cm, an Modellflaeche 94→92 %, an Kante 69→64 % (15 cm), bei 5 cm 55→52 %; 'erfunden' 72→56 % nur weil mehr Punkte; Zeit 188→318 s [SPEC_VERFAHREN_RUNPOD_2026-11-27 K6]
 - 9.11. · SAM-Flächen (vit-large, Kacheln) statt Linien → ✓ Methode · nach 2 schwachen Versuchen Aufgabe umformulieren [ebd.] (06.12.2026 ausgelagert, Zeilenbudget)
 - 9.11. · Tiefen-Sweep mit fester Basis → ↺ Basis aus Tiefenauflösung (`--dz 0.08`) · Sprossen fehlten; Median 15 → 4 cm [ebd. Runde 5]
+
+**Aus kanten-messen.md ausgelagert 12.12.2026 (Zeilenbudget, unveraendert; Linien-Features/Drahtgitter 9.-13.11.)**
+- 9.11. · LIMAP mit Wolkentiefe → ✗ verworfen · 91 Linien, meist nicht auf Fotokanten [NICHTS_GEBRACHT 9.11.]
+- 25.11. · LIMAP je Zone ohne Wolke (DeepLSD, nur SfM-Posen, Holdout) → ✗ fuer Gesims · Linien am Holdout echt (227/307, Nullkontrollen ok), aber Gesims K_L 0 m gegen Sweep 7,5 m; waagerechte Kanten fehlen [kanten-messen/limap_messplan.md]
+- 28.11. · LIMAP T1/T2 Z1 Gesims f01 (Parameter einzeln, GlueStick, VP, Punkte, Trichter) → ~ · Ursache Gesims-Verlust = exhaustive Paarung (Vorschlaege da, +-20 cm Streuung, keiner ueberlebt); GlueStick K_L 7,0 gegen K_S 7,5 m (ganze Wand 10,6 gegen 10,7), Einzelparameter alle 0, VP/voll wieder 0; Senkrechte: LIMAP nur Fugen/Turmecken, Eckquader nur Sweep; abgebrochen fuer Turm-Kette [limap_messplan §9]
+- 12.11. · Kanten-NCC-Tiefenscan / Goldwert-Tiefe (2-3 Kameras) → ✗ verworfen · kein Gipfel; parallele Rippen sind mehrdeutig [NICHTS_GEBRACHT 12.11.; METHODE_MESSEN Verlauf]
+- 12.11. · automatische Skelett-Ketten (`kanten_ketten`, `pfad_tiefe_dp`, `ketten_match`) → ✗ verworfen · Klumpen im Render, Tiefe 0,4-1,7 m daneben [METHODE_MESSEN Nachtrag]
+- 12.11. · erst 2D im besten Foto, dann Strahl × bekannte Fläche → ✓ Methode · Lage gut, Tiefe nur so gut wie Fläche [METHODE_MESSEN Gelernt 1]
+- 13.11. · Mehrkamera-Gold-Konsens je Skelettpunkt → ✓ Teilerfolg · Fremdfoto-Gegenprobe bestanden, aber nur 9 m Ketten [LOGBUCH_RIPPEN Kap. 23]
+- 13.11. · fünf Referenzkameras vereinigt / Bogenwahl auf Kegelmodell → ✗ verworfen · Flächenmodell ungenauer als Rippenbreite [LOGBUCH_RIPPEN Kap. 24, 26]
+- 13.11. · Handwegpunkte + Goldgrat-Einrasten + Flächenband ±0,12 m → ✓ Methode · 25 min je Erker statt Tage [LOGBUCH_RIPPEN Kap. 29, 31]
+- 13.11. · freie Tiefe ohne Flächenband → ✗ · Punkte laufen entlang Sehstrahl; Score allein kein Beleg [LOGBUCH_RIPPEN Kap. 53]
