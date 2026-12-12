@@ -57,7 +57,7 @@ def s2_auswahl(modell):
     g = {x["id"]: x["grund"] for x in ab}
     pruef(set(g) == {2, 3, 4} and "Rauschband" in g[2] and "fremdobjekt" in g[3] and "fenster_f00" in g[4],
           f"S2b abgelehnt mit Grund (Band, Fremdobjekt, eigenes Bauteil): {g}")
-    pruef(tr.get("ausgewaehlt") == 1 and sum(tr.values()) == 4, f"S2c Trichter zaehlt jeden Fleck der Arten {LK.FRAGT}: {tr}")
+    pruef(tr.get("ausgewaehlt") == 1 and sum(tr.values()) == 4, f"S2c Trichter zaehlt jeden Fleck der Arten {LK.AUSWAHL_ARTEN}: {tr}")
 
 
 def s3_tor():

@@ -14,8 +14,17 @@
 - Streuung = Bootstrap ueber die Fotos mit Neu-Verfeinerung. Misst Wiederholbarkeit, NICHT systematische Fehler (korrelierte Videobilder).
 - Baustein: nur verbundene Kanten (gemeinsames Ende oder parallel + Viereck in Luft), Huelle, Enden bis in den Koerper gezogen + 0,10 m; ebene Gruppe
   -> Platte Druck-Mindestdicke (ANNAHME im Beleg). Tor: Kanten-F1 im Mittel besser UND in der Mehrheit der Fotos besser, sonst Fotoauftrag mit Standpunkt.
+- 12.12. FLECK -> GESTALT (Zweig fleck-gestalt-1212, KET184/MM35, Test `tools/test_fleck_gestalt.py`): `luecken_aus_kanten.fleck_auswahl` nimmt Finder-Flecken
+  (FRAGT, Klasse modell, Schwere >= Rauschband band.summe_schwere, nicht EINEM sicher zugeordneten Bauteil gehoerig) und beschriftet
+  "Verbindung fehlt zwischen <A> und <B>" (beruehrte Netzkomponenten >= 1 m, sonst Elemente unter den Fleckpixeln). Ausgewaehlte Flecken BAUEN
+  (RCPARK_LUECKEN_FLECK_BAUEN=1), Kanten-Kandidaten bleiben 'baubar'. Kante nur, wenn sich die Sehebenen der stuetzenden Fotos >= 8 Grad schneiden
+  (`verbindung_kanten.schnittwinkel`). Danach GEPAARTES TOR (`gepaart_tor`, Unterbefehl `gepaart`; Kurzkette `luecken_gepaart_kurz`, gesamtkette nach
+  dem Finder): Finder auf STL ohne/mit Teil, gleicher Fotosatz; Teil bleibt nur, wenn die Fleck-Schwere im Kasten sinkt und kein neuer Fleck ueber dem
+  Band entsteht, sonst 'gesperrt' + "FORMAUFTRAG OFFEN" + `luecken_gesperrt.json` (Kasten wird kein Kandidat mehr).
 
 ## Versucht
+- 12.12. · Attrappe Anschlussdach nur aus Finder-Fleck → ✓ · gebaut 2,96 m3, F1 0,72 -> 0,74 (18/20); gepaart: richtiges Teil Kasten-Schwere 1,18 -> 0;
+  dasselbe Teil 1,2 m zu hoch -> 2 neue Flecken (S 2,46/2,01) -> gesperrt. Schnittwinkel: Kameras laengs der Kante 0 Grad, verteilt 82 Grad.
 - 08.12. · Synthetik Dach-First + Wange + Nullkontrollen + Gegenprobe eine Gruppe + Quadertextur (Treffer + Nullkontrolle) → ✓ · First z 12,19
   (Wahrheit 12,2, Bootstrap-Std 0,007 m), F1 0,631->0,682; Wange F1 0,664->0,786; Wangen-Dicke y-Lage nur +-0,25 m (Blick nur von vorn).
 - 08.12. · Rang nach Zahl stuetzender Fotos → ✗ schraege Nachbar-Hypothesen gewannen · Lehre: Widerspruch der sehenden Fotos gehoert in den Rang.

@@ -92,6 +92,7 @@ WACHS_RUNDEN = 2          # hoechstens so oft wachsen (Laufzeit: je Runde eine v
 # Foto dort Gebaeude zeigt (Fahrdraht-Ausleger 08.12. kam aus Kantenpunkten ohne Fleck). Reine Kanten-Kandidaten bleiben 'baubar' (RCPARK_LUECKEN_BAUEN).
 # (c) TOR GEPAART (gepaart_tor, Unterbefehl 'gepaart'): nach dem Bau Finder auf dem STL OHNE und MIT Teil (gleicher Fotosatz); Teil bleibt nur, wenn
 # die Fleck-Schwere im Kasten sinkt und kein neuer Fleck ueber dem Band entsteht - sonst 'gesperrt' + 'FORMAUFTRAG OFFEN: <Grund>' + Fotoauftrag.
+AUSWAHL_ARTEN = ("fehlt_kante",)   # Auftrag: fehlende Kante = fehlende Gestalt; versetzt/Umriss gehoeren den Bauteil-/Umriss-Stufen
 FLECK_BAUEN = os.environ.get("RCPARK_LUECKEN_FLECK_BAUEN", "1") == "1"
 KOERPER_RAND_M = 0.3      # Koerper beruehrt den Fleck-Kasten, wenn seine Oberflaeche so nah am Kasten liegt (= Anbinde-Weite verbindung_kanten ANBINDEN_M)
 KOERPER_MIN_M = 1.0       # Zusammenhangskomponente zaehlt als KOERPER ab dieser Kisten-Diagonale (kleiner = Zierteil/Splitter, kein Anschlusspartner)
@@ -200,21 +201,27 @@ def koerper_komponenten(mesh):
     """Zusammenhangskomponenten des Modellnetzes mit Kisten-Diagonale >= KOERPER_MIN_M = Koerper. -> Liste dict(nr, name, lo, hi, netz)."""
     import trimesh
     lab = trimesh.graph.connected_component_labels(mesh.face_adjacency, node_count=len(mesh.faces)); K = []
-    for c in np.unique(lab):
-        f = np.nonzero(lab == c)[0]; Vt = mesh.vertices[np.unique(mesh.faces[f])]; lo, hi = Vt.min(0), Vt.max(0)
+    o = np.argsort(lab, kind="stable"); grenzen = np.flatnonzero(np.diff(lab[o])) + 1          # Flaechen je Komponente in EINEM Durchgang (tausende Zierteile)
+    T = mesh.triangles; lo_f, hi_f = T.min(1), T.max(1)
+    for f in np.split(o, grenzen):
+        c = lab[f[0]]; lo, hi = lo_f[f].min(0), hi_f[f].max(0)
         if np.linalg.norm(hi - lo) < KOERPER_MIN_M: continue
-        K.append(dict(nr=int(c), lo=lo, hi=hi, netz=mesh.submesh([f], append=True),
+        K.append(dict(nr=int(c), lo=lo, hi=hi, flaechen=f, mesh=mesh, diag=float(np.linalg.norm(hi - lo)),
                       name=f"Koerper{int(c)} (Mitte {np.round(0.5 * (lo + hi), 1).tolist()}, z {lo[2]:.1f}-{hi[2]:.1f})"))
     return K
 
 
 def koerper_am_kasten(kasten, komp, rand=KOERPER_RAND_M):
-    """Namen der Koerper, deren Oberflaeche den Kasten (+ rand) beruehrt (Gitter 5^3 im Kasten -> naechster Oberflaechenpunkt -> Abstand zum Kasten)."""
+    """Namen der Koerper, deren Oberflaeche den Kasten (+ rand) beruehrt (Gitter 5^3 im Kasten -> naechster Oberflaechenpunkt -> Abstand zum Kasten),
+    groesste zuerst. Ein Koerper ist mindestens so gross wie der Fleck-Kasten selbst (Diagonale): eine VERBINDUNG ist kleiner als die Koerper, die sie
+    verbindet - Steine/Quader/Fensterteile eines nicht verschmolzenen Netzes (Schwabentor 173145: 27996 Komponenten >= 1 m) sind keine Anschlusspartner."""
     import trimesh
     lo, hi = np.asarray(kasten, float); G = np.array([[x, y, z] for x in np.linspace(lo[0], hi[0], 5) for y in np.linspace(lo[1], hi[1], 5)
-                                                     for z in np.linspace(lo[2], hi[2], 5)]); out = []
-    for k in komp:
+                                                     for z in np.linspace(lo[2], hi[2], 5)]); out = []; dmin = float(np.linalg.norm(hi - lo))
+    for k in sorted(komp, key=lambda k: -k["diag"]):
+        if k["diag"] < dmin: break
         if (k["lo"] - hi > rand).any() or (lo - k["hi"] > rand).any(): continue
+        if "netz" not in k: k["netz"] = k["mesh"].submesh([k["flaechen"]], append=True)
         Q, _, _ = trimesh.proximity.closest_point(k["netz"], G)
         if float(np.linalg.norm(Q - np.clip(Q, lo, hi), axis=1).min()) <= rand: out.append(k["name"])
     return out
@@ -226,7 +233,7 @@ def fleck_auswahl(befunde, band, mesh=None, komp=None):
     if komp is None and mesh is not None: komp = koerper_komponenten(mesh)
     aus, ab, tr = [], [], {}
     for b in befunde:
-        if b.get("art") not in FRAGT or not b.get("mitte"): continue
+        if b.get("art") not in AUSWAHL_ARTEN or not b.get("mitte"): continue
         s = float(b.get("schwere") or 0); g = None; kp = []
         bt = list(b.get("bauteile") or ([b["bauteil"]] if b.get("bauteil") else []))
         if (b.get("klasse") or "modell") != "modell": g = f"klasse {b.get('klasse')} (kein Modellfehler: {b.get('klasse_grund') or 'Foto-Segmentierung'})"
