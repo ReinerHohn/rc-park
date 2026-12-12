@@ -191,5 +191,14 @@
  "worktree-agent-a2ed56555a5123fa4": "11.12.: gemergt (bogen_gewaende Einzelfoto-Speicher, bytegleich sha da17f5d8, 79->23 s; GPU-Port nicht moeglich: PNG-Decode nur CPU; GPU-Wache-Meldung war Fehlzuordnung durchfahrt_innen_fotos)",
  "worktree-agent-ab343fc53f08f76f1": "11.12.: gemergt (GPU-Wache ordnet nach CPU-Zeit je Werkzeug zu, MM80; alle 4 bogen_gewaende-Warnungen waren Fehlzuordnung, echt: durchfahrt_innen_fotos.py)",
  "worktree-agent-a240cb638db9e6b3c": "11.12.: gemergt (WER180 GPU-Port durchfahrt_innen_fotos, bytegleich in 18 Laeufen, Wandzeit 76-86 s -> 24-30 s, CPU 700 -> 50 s)",
- "worktree-agent-a05e80361746d9855": "11.12.: gemergt (Finder WER177 Restkarte >=3 Standpunkte, WER178 FLACH_M weiches Band; Lineal-Wechsel finder_version 4c541f2ce05c, gepaart Summe nicht hoeher, Nullprobe bitgleich; Neu-Einfrieren finder_bezug.json + Rauschband per Kurzkette offen)"
+ "worktree-agent-a05e80361746d9855": "11.12.: gemergt (Finder WER177 Restkarte >=3 Standpunkte, WER178 FLACH_M weiches Band; Lineal-Wechsel finder_version 4c541f2ce05c, gepaart Summe nicht hoeher, Nullprobe bitgleich; Neu-Einfrieren finder_bezug.json + Rauschband per Kurzkette offen)",
+ "codex-massliste-tor-1211": "offen (12.12.): Codex arbeitet den Auftrag .claude/auftraege/CODEX_methode_foto_massliste_tor_1211.md ab; Abnahme per 3d-agent-abnahme nach seinem Bericht, kein Merge vorher",
+ "fix-uhr-zeiger-1211": "zurueckgestellt (12.12.): Fix geprueft (Kurzkette 120500 neu schlechter 0, Sued-Zeiger 1,56->2,04 m, Test rot->gruen), Merge wartet auf Schnelltest 0 (3 Altfehler: Befund-Status, Doku-Budget kanten-messen.md, test_abweichung_zuordnung B ohne Lauf 1209)",
+ "int-integration-1211a": "zurueckgestellt (12.12.): Sammel-Kurzkette 120500 neu schlechter 0, Bauweise 63/65; Merge nach main erst bei Schnelltest 0 (3 Altfehler, s. fix-uhr-zeiger-1211)",
+ "worktree-agent-a15d2cc42f9d554bb": "zurueckgestellt (12.12.): P-C Nord-Galerie Knaggen, Agentenbericht noch nicht per 3d-agent-abnahme geprueft; Abnahme nach der Balkendecken-Runde",
+ "worktree-agent-aad362c025fe75935": "verworfen (Beleg im Commit): P-A Traufkasten je Wand - gepaarter Finder in 3 Varianten schlechter, Code zurueck; nur Messprotokoll/Doku, nichts zu mergen",
+ "worktree-agent-ada79487c6d79f2e2": "zurueckgestellt (12.12.): P-J Wandbrunnen Sued, Bericht nicht abgenommen, Brunnen-Sackgasse S04b-f (Trennschaerfe 0,42 < 0,5) bekannt; Abnahme nach neuen Fotos",
+ "worktree-agent-aec302c47b5aa58ea": "zurueckgestellt (12.12.): P-B Wandebenen-Abgleich, nicht abgenommen; Wandanzug-Agent af441 zeigt Rueckschritt-Flecken je Seite, Abgleich fliesst in die Anzug-Runde",
+ "worktree-agent-aefda46ef15489390": "zurueckgestellt (12.12.): Uhr nach V3 (Scheibe in Ebene), nicht abgenommen; Uhr-Zeigerlaenge laeuft ueber fix-uhr-zeiger-1211 und die Fotomass-Liste (Codex-Auftrag)",
+ "worktree-agent-af441c4e80bdb937e": "nicht gemergt (Bericht 11.12.): Wandanzug voll und 'innen' beide gepaart 'schlechter' (201/75 m2 Rueckschritt-Flaeche trotz Gesamtgewinn); naechster Schritt: Anzug je Seite nur bei ausreichender Stuetzung"
 }

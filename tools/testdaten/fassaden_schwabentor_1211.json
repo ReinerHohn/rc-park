@@ -1,0 +1,3549 @@
+{
+ "objekt": "modelle/schwabentor-1122/objekt.json",
+ "stl": null,
+ "zelle_m": 0.05,
+ "tol_m": 0.1,
+ "max_mpp": 0.06,
+ "fotos": [
+  "IMG_20261126_154747",
+  "IMG_20261126_154749",
+  "IMG_20261126_154756",
+  "IMG_20261126_154819_1",
+  "IMG_20261126_155012",
+  "IMG_20261126_155017",
+  "IMG_20261126_155018_1",
+  "IMG_20261126_155036",
+  "IMG_20261126_155051",
+  "IMG_20261126_155053",
+  "IMG_20261126_155054_1",
+  "IMG_20261126_155056",
+  "IMG_20261126_155057_1",
+  "IMG_20261126_155059",
+  "IMG_20261126_155100",
+  "IMG_20261126_155102",
+  "IMG_20261126_155103",
+  "IMG_20261126_155132",
+  "IMG_20261126_155138_1",
+  "IMG_20261126_155140",
+  "IMG_20261126_155144",
+  "IMG_20261126_155208",
+  "IMG_20261126_155209",
+  "IMG_20261126_155211",
+  "IMG_20261126_155212",
+  "IMG_20261126_155214",
+  "IMG_20261126_155215_1",
+  "IMG_20261126_155217_1",
+  "IMG_20261126_155218_1",
+  "IMG_20261126_155221",
+  "IMG_20261126_155227",
+  "IMG_20261126_155302_1",
+  "IMG_20261126_155303_1",
+  "IMG_20261126_155305_1",
+  "IMG_20261126_155326",
+  "IMG_20261126_155335",
+  "IMG_20261126_155336",
+  "IMG_20261126_155338",
+  "IMG_20261126_155348",
+  "IMG_20261126_155556",
+  "IMG_20261126_155557",
+  "IMG_20261126_155609",
+  "IMG_20261126_155610",
+  "IMG_20261126_155618",
+  "IMG_20261126_155620",
+  "IMG_20261126_155621",
+  "IMG_20261126_155623",
+  "IMG_20261126_155624_2",
+  "IMG_20261126_155627",
+  "IMG_20261126_155628_1",
+  "IMG_20261126_155630_1",
+  "IMG_20261126_155631_1",
+  "IMG_20261126_155638",
+  "IMG_20261126_155639",
+  "IMG_20261126_155640",
+  "IMG_20261126_155642",
+  "IMG_20261126_155657",
+  "IMG_20261126_155735",
+  "IMG_20261126_155738",
+  "IMG_20261126_155739",
+  "IMG_20261126_155742",
+  "IMG_20261126_155743",
+  "IMG_20261126_155744_1",
+  "IMG_20261126_155746",
+  "IMG_20261126_155755",
+  "IMG_20261126_155756",
+  "IMG_20261126_155757",
+  "IMG_20261126_155759_1",
+  "IMG_20261126_155800",
+  "IMG_20261126_155805",
+  "IMG_20261126_155807",
+  "IMG_20261126_155808",
+  "IMG_20261126_155809",
+  "IMG_20261126_155812",
+  "IMG_20261126_155820",
+  "IMG_20261126_155821",
+  "IMG_20261126_155823",
+  "IMG_20261126_155833",
+  "IMG_20261126_155839",
+  "IMG_20261126_155848",
+  "IMG_20261126_155855",
+  "IMG_20261126_155857",
+  "IMG_20261126_155858_1",
+  "IMG_20261126_155900_1",
+  "IMG_20261126_160138",
+  "IMG_20261126_160146",
+  "IMG_20261126_160158",
+  "IMG_20261126_160209",
+  "IMG_20261126_160252_1",
+  "IMG_20261126_160255",
+  "IMG_20261126_160351",
+  "IMG_20261126_160353",
+  "IMG_20261126_160832",
+  "IMG_20261126_160841",
+  "IMG_20261126_160843",
+  "IMG_20261126_160845",
+  "IMG_20261126_160846",
+  "IMG_20261126_160850",
+  "IMG_20261126_160852_1",
+  "IMG_20261126_160907_1",
+  "IMG_20261126_160909_1",
+  "IMG_20261126_160911_1",
+  "IMG_20261126_160915",
+  "IMG_20261126_160916_1",
+  "IMG_20261126_160919",
+  "IMG_20261126_160932",
+  "IMG_20261126_160933",
+  "IMG_20261126_160934_1",
+  "IMG_20261126_160936",
+  "IMG_20261126_160938_1",
+  "IMG_20261126_160939",
+  "IMG_20261126_160941",
+  "IMG_20261126_160944",
+  "IMG_20261126_160946_1",
+  "IMG_20261126_161003",
+  "IMG_20261126_161004",
+  "IMG_20261126_161016",
+  "IMG_20261126_161017",
+  "IMG_20261126_161018",
+  "IMG_20261126_161019",
+  "IMG_20261126_161031",
+  "IMG_20261126_161032",
+  "IMG_20261126_161034",
+  "IMG_20261126_161035_1",
+  "IMG_20261126_161040",
+  "IMG_20261126_161041_1",
+  "IMG_20261126_161043_1",
+  "IMG_20261126_161054",
+  "IMG_20261126_161055",
+  "IMG_20261126_161056",
+  "IMG_20261126_161058",
+  "IMG_20261126_161100",
+  "IMG_20261126_161107",
+  "IMG_20261126_161108",
+  "IMG_20261126_161110",
+  "IMG_20261126_161112",
+  "IMG_20261126_161114",
+  "IMG_20261126_161116",
+  "IMG_20261126_161117_1",
+  "IMG_20261126_161119",
+  "IMG_20261126_161130",
+  "IMG_20261126_161132",
+  "IMG_20261126_161133",
+  "IMG_20261126_161135",
+  "IMG_20261126_161136_1",
+  "IMG_20261126_161138",
+  "IMG_20261126_161140",
+  "IMG_20261126_161143",
+  "IMG_20261126_161145",
+  "IMG_20261126_161147",
+  "IMG_20261126_161149",
+  "IMG_20261126_161151_1",
+  "IMG_20261126_161153_1",
+  "IMG_20261126_161212",
+  "IMG_20261126_161213",
+  "IMG_20261126_161215",
+  "IMG_20261126_161216",
+  "IMG_20261126_161217",
+  "IMG_20261126_161219",
+  "IMG_20261126_161220",
+  "IMG_20261126_161251",
+  "IMG_20261126_161254",
+  "IMG_20261126_161256",
+  "IMG_20261126_161257_1",
+  "IMG_20261126_161306",
+  "IMG_20261126_161307",
+  "IMG_20261126_161329",
+  "IMG_20261126_161331",
+  "IMG_20261126_161333",
+  "IMG_20261126_161335",
+  "IMG_20261126_161337",
+  "IMG_20261126_161338",
+  "IMG_20261126_161353",
+  "IMG_20261126_161401",
+  "IMG_20261126_161403",
+  "IMG_20261126_161408",
+  "IMG_20261126_161410",
+  "IMG_20261126_161412",
+  "IMG_20261126_161413",
+  "IMG_20261126_161414",
+  "IMG_20261126_161429",
+  "IMG_20261126_161515",
+  "IMG_20261126_161516",
+  "IMG_20261126_161533",
+  "IMG_20261126_161535",
+  "IMG_20261126_161632",
+  "IMG_20261126_161633",
+  "IMG_20261126_161735",
+  "IMG_20261126_161736",
+  "IMG_20261126_161809",
+  "IMG_20261126_161810",
+  "IMG_20261126_161811",
+  "IMG_20261126_162549",
+  "IMG_20261126_162551_1",
+  "IMG_20261126_162719",
+  "IMG_20261126_163238",
+  "IMG_20261126_163240_1",
+  "IMG_20261126_163241",
+  "IMG_20261126_163242_1",
+  "IMG_20261126_163243",
+  "IMG_20261126_163245",
+  "IMG_20261126_163248",
+  "IMG_20261126_163249_1",
+  "IMG_20261126_163253",
+  "IMG_20261126_163254_1",
+  "IMG_20261126_163305",
+  "IMG_20261126_163306_1",
+  "IMG_20261126_163310",
+  "IMG_20261126_163312",
+  "IMG_20261126_163313",
+  "IMG_20261126_163314",
+  "IMG_20261126_163318",
+  "IMG_20261126_163331",
+  "IMG_20261126_163341",
+  "IMG_20261126_163343_1",
+  "IMG_20261126_163344",
+  "IMG_20261126_163350",
+  "IMG_20261126_163415",
+  "IMG_20261126_163416_1",
+  "IMG_20261126_163417_1",
+  "IMG_20261126_163430",
+  "IMG_20261126_163433",
+  "IMG_20261126_163445",
+  "IMG_20261126_163446",
+  "IMG_20261126_163450",
+  "IMG_20261126_163451",
+  "IMG_20261126_163452",
+  "IMG_20261126_163453",
+  "IMG_20261126_163507",
+  "IMG_20261126_163509",
+  "IMG_20261126_163510",
+  "IMG_20261126_163512_1",
+  "IMG_20261126_163518",
+  "IMG_20261126_163519_1",
+  "IMG_20261126_163532",
+  "IMG_20261126_163534",
+  "IMG_20261126_163535_1",
+  "IMG_20261126_163551",
+  "IMG_20261126_163552_1",
+  "IMG_20261126_163554",
+  "IMG_20261126_163604",
+  "IMG_20261126_163610",
+  "IMG_20261126_163611_1",
+  "IMG_20261126_163612",
+  "IMG_20261126_163623",
+  "IMG_20261126_163632",
+  "IMG_20261126_163633_1",
+  "IMG_20261126_163634",
+  "IMG_20261126_163637",
+  "IMG_20261126_163638",
+  "IMG_20261126_163649",
+  "IMG_20261126_163650_1",
+  "IMG_20261126_163652",
+  "IMG_20261126_163653_1",
+  "IMG_20261126_163654",
+  "IMG_20261126_163703",
+  "IMG_20261126_163704_1",
+  "IMG_20261126_163707",
+  "IMG_20261126_163723",
+  "IMG_20261126_163738",
+  "IMG_20261126_163753",
+  "IMG_20261126_163755_1",
+  "IMG_20261126_163756_1",
+  "IMG_20261126_163800",
+  "IMG_20261126_163803",
+  "IMG_20261126_163804",
+  "IMG_20261126_163807",
+  "IMG_20261126_163816",
+  "IMG_20261126_163817_1",
+  "IMG_20261126_163819",
+  "IMG_20261126_163820_1",
+  "IMG_20261126_163825",
+  "IMG_20261126_163826",
+  "IMG_20261126_163827",
+  "IMG_20261126_163834",
+  "IMG_20261126_163855",
+  "IMG_20261126_163906",
+  "IMG_20261126_163908_1",
+  "IMG_20261126_163909",
+  "IMG_20261126_163912",
+  "IMG_20261126_163915",
+  "IMG_20261126_163926",
+  "IMG_20261126_163935",
+  "IMG_20261126_163941",
+  "IMG_20261126_163950",
+  "IMG_20261126_163952",
+  "IMG_20261126_163958",
+  "IMG_20261126_164000_1",
+  "IMG_20261126_164001_1",
+  "IMG_20261126_164003",
+  "IMG_20261126_164005",
+  "IMG_20261126_164012",
+  "IMG_20261126_164020",
+  "IMG_20261126_164022_1",
+  "IMG_20261126_164029",
+  "IMG_20261126_164030_1",
+  "IMG_20261126_164038",
+  "IMG_20261126_164051",
+  "IMG_20261126_164058",
+  "IMG_20261126_164102",
+  "IMG_20261126_164104",
+  "IMG_20261126_164111",
+  "IMG_20261126_164112_1",
+  "IMG_20261126_164120",
+  "IMG_20261126_164122",
+  "IMG_20261126_164133",
+  "IMG_20261126_164134_1",
+  "IMG_20261126_164135_1",
+  "IMG_20261126_164136",
+  "IMG_20261126_164138_1",
+  "IMG_20261126_164140_1",
+  "IMG_20261126_164141_1",
+  "IMG_20261126_164149",
+  "IMG_20261126_164159",
+  "IMG_20261126_164201_1",
+  "IMG_20261126_164202_1",
+  "IMG_20261126_164228",
+  "IMG_20261126_164229",
+  "IMG_20261128_112406",
+  "IMG_20261128_112409",
+  "IMG_20261128_112411",
+  "IMG_20261128_112932",
+  "IMG_20261128_112933",
+  "IMG_20261128_112936",
+  "IMG_20261128_112937",
+  "IMG_20261128_112938",
+  "IMG_20261128_112939",
+  "IMG_20261128_113128",
+  "IMG_20261128_113714",
+  "IMG_20261128_113722",
+  "IMG_20261128_113729",
+  "IMG_20261128_113731",
+  "IMG_20261128_113735",
+  "IMG_20261128_113737",
+  "IMG_20261128_113749",
+  "IMG_20261128_113932",
+  "IMG_20261128_113957",
+  "IMG_20261128_113959",
+  "IMG_20261128_114000",
+  "IMG_20261128_114037",
+  "IMG_20261128_114039",
+  "IMG_20261128_114041",
+  "IMG_20261128_114043",
+  "IMG_20261128_114153",
+  "IMG_20261128_114154",
+  "IMG_20261128_114155",
+  "IMG_20261128_114157",
+  "IMG_20261128_114240",
+  "IMG_20261128_114303",
+  "IMG_20261128_114335",
+  "IMG_20261128_114342",
+  "IMG_20261128_114405",
+  "IMG_20261128_114429",
+  "IMG_20261128_114431",
+  "IMG_20261128_114432",
+  "IMG_20261128_114433",
+  "IMG_20261128_114436",
+  "IMG_20261128_114440",
+  "IMG_20261128_114655",
+  "IMG_20261128_114656",
+  "IMG_20261128_114705",
+  "IMG_20261128_114706",
+  "IMG_20261128_114720",
+  "IMG_20261128_114721",
+  "IMG_20261128_114726",
+  "IMG_20261128_114728",
+  "IMG_20261128_114729",
+  "IMG_20261128_115708",
+  "IMG_20261128_115711",
+  "IMG_20261128_115723",
+  "IMG_20261128_115734",
+  "IMG_20261128_115742",
+  "IMG_20261128_120543",
+  "IMG_20261128_120544",
+  "IMG_20261128_120546",
+  "IMG_20261128_120649",
+  "IMG_20261128_120701",
+  "IMG_20261128_120709",
+  "IMG_20261128_120724",
+  "IMG_20261128_120729",
+  "IMG_20261128_120803",
+  "IMG_20261128_120810",
+  "IMG_20261128_120812",
+  "IMG_20261128_120813",
+  "IMG_20261128_120815",
+  "IMG_20261128_120816",
+  "IMG_20261128_120819",
+  "IMG_20261128_120823",
+  "IMG_20261128_120837",
+  "IMG_20261128_120839",
+  "IMG_20261129_100204",
+  "IMG_20261129_100206",
+  "IMG_20261129_100208",
+  "IMG_20261129_100211",
+  "IMG_20261129_100655",
+  "IMG_20261129_100659",
+  "IMG_20261129_100715",
+  "IMG_20261129_100727",
+  "IMG_20261129_100816",
+  "IMG_20261129_100933",
+  "IMG_20261129_100939",
+  "IMG_20261129_100943",
+  "IMG_20261129_100948",
+  "IMG_20261129_100950",
+  "IMG_20261129_101037",
+  "IMG_20261129_101039",
+  "IMG_20261129_101041",
+  "IMG_20261129_101118",
+  "IMG_20261129_101604",
+  "IMG_20261129_101615",
+  "IMG_20261129_101735",
+  "IMG_20261129_101741",
+  "IMG_20261129_101743",
+  "IMG_20261129_101822",
+  "IMG_20261129_101825",
+  "IMG_20261129_101826",
+  "IMG_20261129_101827",
+  "IMG_20261129_102257",
+  "IMG_20261129_102258",
+  "IMG_20261129_102311",
+  "IMG_20261129_102325",
+  "IMG_20261129_102328",
+  "IMG_20261129_102329",
+  "IMG_20261129_102331",
+  "IMG_20261129_102332",
+  "IMG_20261129_102339",
+  "commons_orig2__004",
+  "commons_orig2__007",
+  "commons_orig2__009",
+  "commons_orig2__012",
+  "commons_orig2__013",
+  "commons_orig2__015",
+  "commons_orig2__016",
+  "commons_orig2__019",
+  "commons_orig2__032",
+  "commons_orig2__033",
+  "commons_orig2__035",
+  "commons_orig2__044",
+  "commons_orig2__045",
+  "commons_orig2__047",
+  "commons_orig2__048",
+  "commons_orig2__049",
+  "commons_orig2__050",
+  "commons_orig2__051",
+  "commons_orig2__052",
+  "commons_orig2__053",
+  "commons_orig2__054",
+  "commons_orig2__065",
+  "commons_orig2__080",
+  "commons_orig2__082",
+  "commons_orig2__083",
+  "commons_orig2__084",
+  "commons_orig2__085",
+  "commons_orig2__087",
+  "commons_orig2__093",
+  "commons_orig2__104",
+  "commons_orig2__106",
+  "commons_orig2__110",
+  "commons_orig2__118",
+  "commons_orig2__129",
+  "commons_orig2__130",
+  "commons_orig2__133",
+  "commons_orig2__149",
+  "commons_orig2__150",
+  "commons_orig2__153",
+  "commons_orig2__155",
+  "commons_orig2__156",
+  "commons_orig2__160",
+  "commons_orig2__167",
+  "commons_orig2__175",
+  "commons_orig2__177",
+  "commons_orig2__178",
+  "commons_orig2__183",
+  "commons_orig2__184",
+  "commons_orig2__185",
+  "commons_orig2__186",
+  "commons_orig2__187",
+  "commons_orig2__188",
+  "commons_orig2__189",
+  "commons_orig2__190",
+  "commons_orig2__191",
+  "commons_orig2__192",
+  "commons_orig2__207",
+  "commons_orig2__211",
+  "commons_orig2__213",
+  "commons_orig2__214",
+  "commons_orig2__215",
+  "commons_orig2__216",
+  "commons_orig2__217",
+  "commons_orig2__218",
+  "dl_commons__002_Freiburg_2007_1",
+  "dl_commons__003_Freiburg_Schwabentor_1998_1",
+  "dl_commons__004_Freiburg_Schwabentor_1998_2",
+  "dl_commons__007_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8016",
+  "dl_commons__008_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8028",
+  "dl_commons__009_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8031",
+  "dl_commons__010_Freiburg_im_Breisgau-_Schwabentor_-_51733735810",
+  "dl_commons__011_Freiburg_im_Breisgau_Schwabentor_1",
+  "dl_commons__012_Freiburg_im_Breisgau_Schwabentor_2",
+  "dl_commons__013_Freiburg_im_Breisgau_Schwabentor_3",
+  "dl_commons__014_Freiburg_im_Breisgau_Schwabentor_4",
+  "dl_commons__015_Freiburg_im_Breisgau_Schwabentor_5",
+  "dl_commons__019_Oberlinden_Schwabentor_Freiburg_im_Breisgau",
+  "dl_commons__020_Oberlinden_mit_Schwabenturm_in_Freiburg_im_Breisgau_2025",
+  "dl_commons__022_Schlossbergring_2_am_Schwabentor_in_Freiburg_im_Breisgau_2025",
+  "dl_commons__024_Schwabentor_Freiburg_3249",
+  "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+  "dl_commons__028_Schwabentor_Freiburg_im_Breisgau_jm04086",
+  "dl_commons__035_Schwabentor_Freiburg_im_Breisgau_jm60899",
+  "dl_commons__036_Schwabentor_Freiburg_im_Breisgau_jm60903",
+  "dl_commons__038_Schwabentor_Freiburg_01",
+  "dl_commons__039_Schwabentor_Freiburg_02",
+  "dl_commons__042_Schwabentor_Freiburg_05",
+  "dl_commons__043_Schwabentor_Freiburg_08",
+  "dl_commons__044_Schwabentor_Freiburg_09",
+  "dl_commons__045_Schwabentor_Freiburg_10",
+  "dl_commons__046_Schwabentor_Freiburg_11",
+  "dl_commons__047_Schwabentor_Freiburg_12",
+  "dl_commons__048_Schwabentor_Freiburg_im_Breisgau",
+  "dl_commons__049_Schwabentor_vom_Kastaniengarten_Freiburg_01",
+  "dl_commons__052_Freiburg_-_Schwabentor_2497812929",
+  "dl_commons__053_Freiburg_Schwabentor_1998_3",
+  "dl_commons__056_Georg_Schwabentor_Freiburg",
+  "dl_openverse__ov_0003",
+  "dl_openverse__ov_0006",
+  "dl_openverse__ov_0012",
+  "dl_openverse__ov_0014",
+  "dl_openverse__ov_0029",
+  "dl_openverse__ov_0034",
+  "dl_openverse__ov_0035",
+  "dl_openverse__ov_0036",
+  "dl_openverse__ov_0037",
+  "dl_openverse__ov_0038",
+  "dl_openverse__ov_0040",
+  "dl_openverse__ov_0041",
+  "dl_openverse__ov_0043",
+  "dl_openverse__ov_0044",
+  "eigen__IMG_20261106_110741",
+  "eigen__IMG_20261106_110743",
+  "eigen__IMG_20261106_110749",
+  "eigen__IMG_20261106_110754",
+  "eigen__IMG_20261106_110756",
+  "eigen__IMG_20261106_110801",
+  "eigen__IMG_20261106_110802",
+  "eigen__IMG_20261106_111235",
+  "eigen__IMG_20261106_111235_2",
+  "eigen__IMG_20261106_111237",
+  "eigen__IMG_20261106_113015",
+  "eigen__IMG_20261106_113017",
+  "eigen__IMG_20261106_113018",
+  "eigen__IMG_20261106_113019",
+  "eigen__IMG_20261106_113025",
+  "eigen__IMG_20261106_113029",
+  "eigen__IMG_20261106_113031",
+  "eigen__IMG_20261106_113033",
+  "eigen__IMG_20261106_113056",
+  "eigen__IMG_20261106_113058",
+  "eigen__IMG_20261106_113102",
+  "eigen__IMG_20261106_113106",
+  "eigen__IMG_20261106_113128",
+  "eigen__IMG_20261106_113130",
+  "eigen__IMG_20261106_113141",
+  "eigen__IMG_20261106_113142",
+  "eigen__IMG_20261106_113144",
+  "eigen__IMG_20261106_113145",
+  "eigen__IMG_20261106_113148",
+  "eigen__IMG_20261106_113149",
+  "eigen__IMG_20261106_113201",
+  "eigen__IMG_20261106_113205",
+  "eigen__IMG_20261106_113206",
+  "eigen__IMG_20261106_113208",
+  "eigen__IMG_20261106_113210",
+  "eigen__IMG_20261106_113212",
+  "eigen__IMG_20261106_113231",
+  "eigen__IMG_20261106_113233",
+  "eigen__IMG_20261106_113250",
+  "eigen__IMG_20261106_113255",
+  "eigen__IMG_20261106_113256",
+  "eigen__IMG_20261106_113257_1",
+  "eigen__IMG_20261106_113259",
+  "eigen__IMG_20261106_113300",
+  "eigen__IMG_20261106_113308",
+  "eigen__IMG_20261106_113310",
+  "eigen__IMG_20261106_113312",
+  "eigen__IMG_20261106_113313",
+  "eigen__IMG_20261106_113314",
+  "eigen__IMG_20261106_113318",
+  "eigen__IMG_20261106_113319",
+  "eigen__IMG_20261106_113320",
+  "eigen__IMG_20261106_113322",
+  "eigen__IMG_20261106_113336",
+  "eigen__IMG_20261106_113337",
+  "eigen__IMG_20261106_113338_1",
+  "eigen__IMG_20261106_113340",
+  "eigen__IMG_20261106_113341",
+  "eigen__IMG_20261106_113347",
+  "eigen__IMG_20261106_113349",
+  "eigen__IMG_20261106_113350",
+  "eigen__IMG_20261106_113404",
+  "eigen__IMG_20261106_113409",
+  "eigen__IMG_20261106_113410",
+  "eigen__IMG_20261106_113413",
+  "eigen__IMG_20261106_113416",
+  "eigen__IMG_20261106_113418",
+  "eigen__IMG_20261106_113426",
+  "eigen__IMG_20261106_113428",
+  "eigen__IMG_20261106_113429",
+  "eigen__IMG_20261106_113431",
+  "eigen__IMG_20261106_113432",
+  "eigen__IMG_20261106_113435",
+  "eigen__IMG_20261106_113437",
+  "eigen__IMG_20261106_113438",
+  "eigen__IMG_20261106_113440",
+  "eigen__IMG_20261106_113441",
+  "eigen__IMG_20261106_113447_1",
+  "eigen__IMG_20261106_113448_1",
+  "eigen__IMG_20261106_113450",
+  "eigen__IMG_20261106_113451",
+  "eigen__IMG_20261106_113452",
+  "eigen__IMG_20261106_113456",
+  "eigen__IMG_20261106_113457",
+  "eigen__IMG_20261106_113459",
+  "eigen__IMG_20261106_113459_2",
+  "eigen__IMG_20261106_113501",
+  "eigen__IMG_20261106_113503",
+  "eigen__IMG_20261106_113504",
+  "eigen__IMG_20261106_113510",
+  "eigen__IMG_20261106_113514",
+  "eigen__IMG_20261106_113529",
+  "eigen__IMG_20261106_113530",
+  "eigen__IMG_20261106_113532",
+  "eigen__IMG_20261106_113536",
+  "eigen__IMG_20261106_113538",
+  "eigen__IMG_20261106_113544",
+  "eigen__IMG_20261106_113545_1",
+  "eigen__IMG_20261106_113547",
+  "eigen__IMG_20261106_113550",
+  "eigen__IMG_20261106_113551",
+  "eigen__IMG_20261106_113602",
+  "eigen__IMG_20261106_113604",
+  "eigen__IMG_20261106_113605",
+  "eigen__IMG_20261106_113606",
+  "eigen__IMG_20261106_113608",
+  "eigen__IMG_20261106_113610",
+  "eigen__IMG_20261106_113612",
+  "eigen__IMG_20261106_113642",
+  "eigen__IMG_20261106_113644",
+  "eigen__IMG_20261106_113646",
+  "eigen__IMG_20261106_113648",
+  "eigen__IMG_20261106_113717",
+  "eigen__IMG_20261106_113718",
+  "eigen__IMG_20261106_113719_1",
+  "eigen__IMG_20261106_113720",
+  "eigen__IMG_20261106_113723",
+  "eigen__IMG_20261106_113725",
+  "eigen__IMG_20261106_113727_1",
+  "eigen__IMG_20261106_113729",
+  "eigen__IMG_20261106_113730",
+  "eigen__IMG_20261106_113741",
+  "eigen__IMG_20261106_113743",
+  "eigen__IMG_20261106_113744_1",
+  "eigen__IMG_20261106_113808",
+  "eigen__IMG_20261106_113810",
+  "eigen__IMG_20261106_113811",
+  "eigen__IMG_20261106_113813",
+  "eigen__IMG_20261106_113814",
+  "eigen__IMG_20261106_113816",
+  "eigen__IMG_20261106_113818",
+  "eigen__IMG_20261106_113830",
+  "eigen__IMG_20261106_113836",
+  "eigen__IMG_20261106_113837_1",
+  "eigen__IMG_20261106_113849",
+  "eigen__IMG_20261106_113851",
+  "eigen__IMG_20261106_113852",
+  "eigen__IMG_20261106_113854",
+  "eigen__IMG_20261106_113855",
+  "eigen__IMG_20261106_113857",
+  "eigen__IMG_20261106_113902",
+  "eigen__IMG_20261106_113904",
+  "eigen__IMG_20261106_113905",
+  "eigen__IMG_20261106_113907",
+  "eigen__IMG_20261106_113928",
+  "eigen__IMG_20261106_113930",
+  "eigen__IMG_20261106_113937",
+  "eigen__IMG_20261106_113939",
+  "eigen__IMG_20261106_113944",
+  "eigen__IMG_20261106_113946",
+  "eigen__IMG_20261106_113947",
+  "eigen__IMG_20261106_113951",
+  "eigen__IMG_20261106_113953",
+  "eigen__IMG_20261106_114003",
+  "eigen__IMG_20261106_114006",
+  "eigen__IMG_20261106_114009",
+  "eigen__IMG_20261106_114010",
+  "eigen__IMG_20261106_114011",
+  "eigen__IMG_20261106_114013",
+  "eigen__IMG_20261106_114020",
+  "eigen__IMG_20261106_114022",
+  "eigen__IMG_20261106_114023",
+  "eigen__IMG_20261106_114034",
+  "eigen__IMG_20261106_114035",
+  "eigen__IMG_20261106_114037",
+  "eigen__IMG_20261106_114039",
+  "eigen__IMG_20261106_114046",
+  "eigen__IMG_20261106_114049",
+  "eigen__IMG_20261106_114050",
+  "eigen__IMG_20261106_114052",
+  "eigen__IMG_20261106_114059",
+  "eigen__IMG_20261106_114101",
+  "eigen__IMG_20261106_114102",
+  "eigen__IMG_20261106_114110",
+  "eigen__IMG_20261106_114112",
+  "eigen__IMG_20261106_114114",
+  "eigen__IMG_20261106_114115",
+  "eigen__IMG_20261106_114117",
+  "eigen__IMG_20261106_114122",
+  "eigen__IMG_20261106_114123",
+  "eigen__IMG_20261106_114125",
+  "eigen__IMG_20261106_114133",
+  "eigen__IMG_20261106_114143",
+  "eigen__IMG_20261106_114145",
+  "eigen__eigen__IMG_20261123_152322_usb0",
+  "eigen__eigen__IMG_20261123_152324_usb0",
+  "eigen__eigen__IMG_20261123_152810_usb0",
+  "eigen__eigen__IMG_20261123_152832_usb0",
+  "eigen__eigen__IMG_20261123_152834_usb0",
+  "eigen__eigen__IMG_20261123_152835_usb0",
+  "eigen__eigen__IMG_20261123_152837_usb0",
+  "eigen__eigen__IMG_20261123_152857_usb0",
+  "eigen__eigen__IMG_20261123_152859_usb0",
+  "eigen__eigen__IMG_20261123_152900_usb0",
+  "eigen__eigen__IMG_20261123_152903_usb0",
+  "eigen__eigen__IMG_20261123_152904_usb0",
+  "eigen__eigen__IMG_20261123_152911_usb0",
+  "eigen__eigen__IMG_20261123_153055_usb0",
+  "eigen__eigen__IMG_20261123_153057_usb0",
+  "eigen__eigen__IMG_20261123_153058_usb0",
+  "eigen__eigen__IMG_20261123_153100_usb0",
+  "eigen__eigen__IMG_20261123_153103_usb0",
+  "eigen__eigen__IMG_20261123_153106_usb0",
+  "eigen__eigen__IMG_20261123_153110_usb0",
+  "eigen__eigen__IMG_20261123_153112_usb0",
+  "eigen__eigen__IMG_20261123_153125_usb0",
+  "eigen__eigen__IMG_20261123_153127_usb0",
+  "eigen__eigen__IMG_20261123_153129_usb0",
+  "eigen__eigen__IMG_20261123_153131_usb0",
+  "eigen__eigen__IMG_20261123_153131_usb1",
+  "eigen__eigen__IMG_20261123_153133_usb0",
+  "eigen__eigen__IMG_20261123_153134_usb0",
+  "eigen__eigen__IMG_20261123_153136_usb0",
+  "eigen__eigen__IMG_20261123_153137_usb0",
+  "eigen__eigen__IMG_20261123_153146_usb0",
+  "eigen__eigen__IMG_20261123_153157_usb0",
+  "eigen__eigen__IMG_20261123_153158_usb0",
+  "eigen__eigen__IMG_20261123_153201_usb0",
+  "eigen__eigen__IMG_20261123_153202_usb0",
+  "eigen__eigen__IMG_20261123_153206_usb0",
+  "eigen__eigen__IMG_20261123_153207_usb0",
+  "eigen__eigen__IMG_20261123_153208_usb0",
+  "eigen__eigen__IMG_20261123_153209_usb0",
+  "eigen__eigen__IMG_20261123_153211_usb0",
+  "eigen__eigen__IMG_20261123_153212_usb0",
+  "eigen__eigen__IMG_20261123_153215_usb0",
+  "eigen__eigen__IMG_20261123_153221_usb0",
+  "eigen__eigen__IMG_20261123_153225_usb0",
+  "eigen__eigen__IMG_20261123_153226_usb0",
+  "eigen__eigen__IMG_20261123_153228_usb0",
+  "eigen__eigen__IMG_20261123_153229_usb0",
+  "eigen__eigen__IMG_20261123_153231_usb0",
+  "eigen__eigen__IMG_20261123_153233_usb0",
+  "eigen__eigen__IMG_20261123_153238_usb0",
+  "eigen__eigen__IMG_20261123_153240_usb0",
+  "eigen__eigen__IMG_20261123_153241_usb0",
+  "eigen__eigen__IMG_20261123_153243_usb0",
+  "eigen__eigen__IMG_20261123_153244_usb0",
+  "eigen__eigen__IMG_20261123_153256_usb0",
+  "eigen__eigen__IMG_20261123_153258_usb0",
+  "eigen__eigen__IMG_20261123_153313_usb0",
+  "eigen__eigen__IMG_20261123_153315_2fdd1982",
+  "eigen__eigen__IMG_20261123_153316_usb0",
+  "eigen__eigen__IMG_20261123_153317_usb0",
+  "eigen__eigen__IMG_20261123_153319_usb0",
+  "eigen__eigen__IMG_20261123_153331_usb0",
+  "eigen__eigen__IMG_20261123_153332_usb0",
+  "eigen__eigen__IMG_20261123_153334_usb0",
+  "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+  "eigen__eigen__IMG_20261123_153336_usb0",
+  "eigen__eigen__IMG_20261123_153337_usb0",
+  "eigen__eigen__IMG_20261123_153339_221d49bb",
+  "eigen__eigen__IMG_20261123_153340_usb0",
+  "eigen__eigen__IMG_20261123_153341_usb0",
+  "eigen__eigen__IMG_20261123_153343_usb0",
+  "eigen__eigen__IMG_20261123_153345_usb0",
+  "eigen__eigen__IMG_20261123_153346_usb0",
+  "eigen__eigen__IMG_20261123_153352_usb0",
+  "eigen__eigen__IMG_20261123_153359_b47d90c3",
+  "eigen__eigen__IMG_20261123_153400_3f923636",
+  "eigen__eigen__IMG_20261123_153402_usb0",
+  "eigen__eigen__IMG_20261123_153404_b4e0a6fa",
+  "eigen__eigen__IMG_20261123_153406_0041428b",
+  "eigen__eigen__IMG_20261123_153419_usb0",
+  "eigen__eigen__IMG_20261123_153420_usb0",
+  "eigen__eigen__IMG_20261123_153433_633e77f0",
+  "eigen__eigen__IMG_20261123_153434_usb0",
+  "eigen__eigen__IMG_20261123_153435_8af14eb5",
+  "eigen__eigen__IMG_20261123_153436_b1ff2e13",
+  "eigen__eigen__IMG_20261123_153444_6210cc32",
+  "eigen__eigen__IMG_20261123_153445_97089c76",
+  "eigen__eigen__IMG_20261123_153447_a4c8916c",
+  "eigen__eigen__IMG_20261123_153448_5763776e",
+  "eigen__eigen__IMG_20261123_153449_b6948424",
+  "eigen__eigen__IMG_20261123_153456_ce72d184",
+  "eigen__eigen__IMG_20261123_153457_31b81cf2",
+  "eigen__eigen__IMG_20261123_153459_25395e30",
+  "eigen__eigen__IMG_20261123_153459_usb0",
+  "eigen__eigen__IMG_20261123_153500_fedbc82e",
+  "eigen__eigen__IMG_20261123_153501_8d73c533",
+  "eigen__eigen__IMG_20261123_153502_298aa66f",
+  "eigen__eigen__IMG_20261123_153510_1ae941d0",
+  "eigen__eigen__IMG_20261123_153511_8b7bd678",
+  "eigen__eigen__IMG_20261123_153513_16ee45d5",
+  "eigen__eigen__IMG_20261123_153514_9876eba7",
+  "eigen__eigen__IMG_20261123_153515_usb0",
+  "eigen__eigen__IMG_20261123_153516_fd0bc849",
+  "eigen__eigen__IMG_20261123_153517_9e575154",
+  "eigen__eigen__IMG_20261123_153518_fe8cc676",
+  "eigen__eigen__IMG_20261123_153519_usb0",
+  "eigen__eigen__IMG_20261123_153521_6352bb42",
+  "eigen__eigen__IMG_20261123_153522_usb0",
+  "eigen__eigen__IMG_20261123_153523_usb0",
+  "eigen__eigen__IMG_20261123_153533_usb0",
+  "eigen__eigen__IMG_20261123_153534_b501f3f0",
+  "eigen__eigen__IMG_20261123_153535_usb0",
+  "eigen__eigen__IMG_20261123_153536_6ba1e5ce",
+  "eigen__eigen__IMG_20261123_153538_usb0",
+  "eigen__eigen__IMG_20261123_153539_usb0",
+  "eigen__eigen__IMG_20261123_153541_14eab25a",
+  "eigen__eigen__IMG_20261123_153550_usb0",
+  "eigen__eigen__IMG_20261123_153551_usb0",
+  "eigen__eigen__IMG_20261123_153552_usb0",
+  "eigen__eigen__IMG_20261123_153556_usb0",
+  "eigen__eigen__IMG_20261123_153557_usb0",
+  "eigen__eigen__IMG_20261123_153600_usb0",
+  "eigen__eigen__IMG_20261123_153603_usb0",
+  "eigen__eigen__IMG_20261123_153606_5392795e",
+  "eigen__eigen__IMG_20261123_153613_usb0",
+  "eigen__eigen__IMG_20261123_153615_usb0",
+  "eigen__eigen__IMG_20261123_153617_f28f03bf",
+  "eigen__eigen__IMG_20261123_153618_31e44db4",
+  "eigen__eigen__IMG_20261123_153625_usb0",
+  "eigen__eigen__IMG_20261123_153627_f866f50e",
+  "eigen__eigen__IMG_20261123_153628_a130fc2f",
+  "eigen__eigen__IMG_20261123_153629_2d1af811",
+  "eigen__eigen__IMG_20261123_153631_6ab9b9ea",
+  "eigen__eigen__IMG_20261123_153632_74a24c6a",
+  "eigen__eigen__IMG_20261123_153633_usb0",
+  "eigen__eigen__IMG_20261123_153635_630874a0",
+  "eigen__eigen__IMG_20261123_153636_usb0",
+  "eigen__eigen__IMG_20261123_153637_usb0",
+  "eigen__eigen__IMG_20261123_153641_64be0cb2",
+  "eigen__eigen__IMG_20261123_153647_usb0",
+  "eigen__eigen__IMG_20261123_153650_0cddb32e",
+  "eigen__eigen__IMG_20261123_153650_1134c20d",
+  "eigen__eigen__IMG_20261123_153650_fedaefef",
+  "eigen__eigen__IMG_20261123_153651_b7417403",
+  "eigen__eigen__IMG_20261123_153652_7ce8fe24",
+  "eigen__eigen__IMG_20261123_153653_85333077",
+  "eigen__eigen__IMG_20261123_153655_usb0",
+  "eigen__eigen__IMG_20261123_153657_usb0",
+  "eigen__eigen__IMG_20261123_153658_c138d0e9",
+  "eigen__eigen__IMG_20261123_153658_usb0",
+  "eigen__eigen__IMG_20261123_153659_usb0",
+  "eigen__eigen__IMG_20261123_153701_usb0",
+  "eigen__eigen__IMG_20261123_153704_usb0",
+  "eigen__eigen__IMG_20261123_153835_407a6845",
+  "eigen__eigen__IMG_20261123_153836_usb0",
+  "eigen__eigen__IMG_20261123_153845_usb0",
+  "eigen__eigen__IMG_20261123_153847_usb0",
+  "eigen__eigen__IMG_20261123_153901_usb0",
+  "eigen__eigen__IMG_20261123_153903_6e00cc88",
+  "eigen__eigen__IMG_20261123_153904_b500664c",
+  "eigen__eigen__IMG_20261123_153905_usb0",
+  "eigen__eigen__IMG_20261123_153913_usb0",
+  "eigen__eigen__IMG_20261123_153915_usb0",
+  "eigen__eigen__IMG_20261123_153932_usb0",
+  "eigen__eigen__IMG_20261123_153933_usb0",
+  "eigen__eigen__IMG_20261123_153934_usb0",
+  "eigen__eigen__IMG_20261123_153957_usb0",
+  "eigen__eigen__IMG_20261123_153958_usb0",
+  "eigen__eigen__IMG_20261123_153959_usb0",
+  "eigen__eigen__IMG_20261123_154635_usb0",
+  "eigen__eigen__IMG_20261123_154637_usb0",
+  "eigen__eigen__IMG_20261123_154845_usb0",
+  "eigen__eigen__IMG_20261123_154847_usb0",
+  "eigen__eigen__IMG_20261123_154859_usb0",
+  "eigen__eigen__IMG_20261123_154900_usb0",
+  "eigen__eigen__IMG_20261123_154901_usb0",
+  "eigen__eigen__IMG_20261123_155052_usb0",
+  "eigen__eigen__IMG_20261123_155100_usb0",
+  "eigen__eigen__IMG_20261123_155111",
+  "eigen__eigen__IMG_20261123_nutzer_1d99851c",
+  "eigen__video_frames_VID20261123154247__vf_000",
+  "eigen__video_frames_VID20261123154247__vf_001",
+  "eigen__video_frames_VID20261123154247__vf_002",
+  "eigen__video_frames_VID20261123154247__vf_003",
+  "eigen__video_frames_VID20261123154247__vf_004",
+  "eigen__video_frames_VID20261123154247__vf_005",
+  "eigen__video_frames_VID20261123154247__vf_006",
+  "eigen__video_frames_VID20261123154247__vf_007",
+  "eigen__video_frames_VID20261123154247__vf_008",
+  "eigen__video_frames_VID20261123154247__vf_009",
+  "eigen__video_frames_VID20261123154247__vf_010",
+  "eigen__video_frames_VID20261123154247__vf_011",
+  "eigen__video_frames_VID20261123154247__vf_012",
+  "eigen__video_frames_VID20261123154247__vf_013",
+  "eigen__video_frames_VID20261123154247__vf_014",
+  "eigen__video_frames_VID20261123154247__vf_015",
+  "eigen__video_frames_VID20261123154247__vf_016",
+  "eigen__video_frames_VID20261123154247__vf_017",
+  "eigen__video_frames_VID20261123154247__vf_018",
+  "eigen__video_frames_VID20261123154247__vf_019",
+  "eigen__video_frames_VID20261123154247__vf_020",
+  "eigen__video_frames_VID20261123154247__vf_021",
+  "eigen__video_frames_VID20261123154247__vf_022",
+  "eigen__video_frames_VID20261123154247__vf_023",
+  "eigen__video_frames_VID20261123154247__vf_024",
+  "eigen__video_frames_VID20261123154247__vf_025",
+  "eigen__video_frames_VID20261123154247__vf_026",
+  "eigen__video_frames_VID20261123154247__vf_027",
+  "eigen__video_frames_VID20261123154247__vf_028",
+  "eigen__video_frames_VID20261123154247__vf_029",
+  "eigen__video_frames_VID20261123154247__vf_030",
+  "eigen__video_frames_VID20261123154247__vf_031",
+  "eigen__video_frames_VID20261123154247__vf_032",
+  "eigen__video_frames_VID20261123154345__vf_000",
+  "eigen__video_frames_VID20261123154345__vf_001",
+  "eigen__video_frames_VID20261123154345__vf_002",
+  "eigen__video_frames_VID20261123154345__vf_003",
+  "eigen__video_frames_VID20261123154345__vf_004",
+  "eigen__video_frames_VID20261123154345__vf_005",
+  "eigen__video_frames_VID20261123154345__vf_006",
+  "eigen__video_frames_VID20261123154345__vf_007",
+  "eigen__video_frames_VID20261123154345__vf_008",
+  "eigen__video_frames_VID20261123154345__vf_009",
+  "eigen__video_frames_VID20261123154345__vf_010",
+  "eigen__video_frames_VID20261123154345__vf_011",
+  "eigen__video_frames_VID20261123154345__vf_012",
+  "eigen__video_frames_VID20261123154345__vf_013",
+  "eigen__video_frames_VID20261123154345__vf_014",
+  "eigen__video_frames_VID20261123154345__vf_015",
+  "eigen__video_frames_VID20261123154345__vf_016",
+  "eigen__video_frames_VID20261123154345__vf_017",
+  "eigen__video_frames_VID20261123154345__vf_018",
+  "eigen__video_frames_VID20261123154345__vf_019",
+  "eigen__video_frames_VID20261123154345__vf_020",
+  "eigen__video_frames_VID20261123154450__vf_000",
+  "eigen__video_frames_VID20261123154450__vf_001",
+  "eigen__video_frames_VID20261123154450__vf_002",
+  "eigen__video_frames_VID20261123154450__vf_003",
+  "eigen__video_frames_VID20261123154450__vf_004",
+  "eigen__video_frames_VID20261123154450__vf_005",
+  "eigen__video_frames_VID20261123154450__vf_006",
+  "eigen__video_frames_VID20261123154450__vf_007",
+  "eigen__video_frames_VID20261123154450__vf_008",
+  "eigen__video_frames_VID20261123154450__vf_009",
+  "eigen__video_frames_VID20261123154450__vf_010",
+  "eigen__video_frames_VID20261123154450__vf_011",
+  "eigen__video_frames_VID20261123154450__vf_012",
+  "eigen__video_frames_VID20261123154450__vf_013",
+  "eigen__video_frames_VID20261123154450__vf_014",
+  "eigen__video_frames_VID20261123154450__vf_015",
+  "eigen__video_frames_VID20261123154450__vf_016",
+  "eigen__video_frames_VID20261123154510__vf_000",
+  "eigen__video_frames_VID20261123154510__vf_001",
+  "eigen__video_frames_VID20261123154510__vf_002",
+  "eigen__video_frames_VID20261123154510__vf_003",
+  "eigen__video_frames_VID20261123154510__vf_004",
+  "eigen__video_frames_VID20261123154510__vf_005",
+  "eigen__video_frames_VID20261123154510__vf_006",
+  "eigen__video_frames_VID20261123154510__vf_007",
+  "eigen__video_frames_VID20261123154510__vf_008",
+  "eigen__video_frames_VID20261123154510__vf_009",
+  "eigen__video_frames_VID20261123154510__vf_010",
+  "eigen__video_frames_VID20261123154510__vf_011",
+  "eigen__video_frames_VID20261123155112__vf_000",
+  "eigen__video_frames_VID20261123155112__vf_001",
+  "eigen__video_frames_VID20261123155112__vf_002",
+  "eigen__video_frames_VID20261123155112__vf_003",
+  "eigen__video_frames_VID20261123155112__vf_004",
+  "eigen__video_frames_VID20261123155112__vf_005",
+  "eigen__video_frames_VID20261123155112__vf_006",
+  "eigen__video_frames_VID20261123155112__vf_007",
+  "netz_commons_geo__011_Freiburg_Schwabentor_1998_1",
+  "netz_commons_geo__012_Freiburg_Schwabentor_mit_Baechle",
+  "netz_commons_geo__013_Freiburg_im_Breisgau-_Blick_vom_M\u00fcnster_auf_Schwabentor_und_Martinstor_-_LA",
+  "netz_commons_geo__014_Freiburg_im_Breisgau-_Blick_vom_Schlossberg_auf_das_Schwabentor_-_LABW_-_St",
+  "netz_commons_geo__016_Freiburg_im_Breisgau-_Dr._Siegfried_B\u00fcche_am_Schwabentor_Aufnahme_zum_80._G",
+  "netz_commons_geo__018_Freiburg_im_Breisgau-_Oberlinden_mit_Schwabentor_-_LABW_-_Staatsarchiv_Frei",
+  "netz_commons_geo__019_Freiburg_im_Breisgau-_Schwabentor_-_LABW_-_Staatsarchiv_Freiburg_W_140_Nr._",
+  "netz_commons_geo__020_Freiburg_im_Breisgau_Schwabentor_1",
+  "netz_commons_geo__022_Freiburg_im_Breisgau_TodorBozhinov_11",
+  "netz_commons_geo__023_Freiburg_im_Breisgau_TodorBozhinov_12",
+  "netz_commons_geo__024_Freiburg_im_Breisgau_TodorBozhinov_13",
+  "netz_commons_geo__025_Freiburg_im_Breisgau_TodorBozhinov_14",
+  "netz_commons_geo__026_Gasthausschild_Caf\u00e9_Atlantik_mit_Schwabentor_in_Freiburg",
+  "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+  "netz_commons_geo__037_Schwabentor_Freiburg_i._Br_-_geo.hlipp.de_-_22496",
+  "netz_commons_geo__074_Freiburg_Schwabentor_mit_Baechle_cropped",
+  "netz_commons_geo__088_Salzkaufmann_Schwabentor_Salt_Merchant_Swabian_Gate_-_geo.hlipp.de_-_22493",
+  "netz_commons_geo__089_Schwabentor_Freiburg_-_geo.hlipp.de_-_6306",
+  "netz_commons_geo__093_Schwabentor_-_panoramio",
+  "netz_commons_geo__094_Schwabentor_-_panoramio_1",
+  "netz_commons_geo__111_Freiburg-_Schwabentor_-_LABW_-_Staatsarchiv_Freiburg_W_134_Nr._091024a",
+  "netz_commons_geo__112_Freiburg_812503966",
+  "netz_commons_geo__120_Freiburg_Tram_2",
+  "netz_commons_geo__121_Freiburg_Tram_6",
+  "netz_commons_geo__122_Freiburg_i._Br._Richtfest_des_Schwabentors_Ger\u00fcst_von_der_Stra\u00dfe_-_W134Nr.02",
+  "netz_commons_geo__125_Freiburg_tram_1998_6",
+  "netz_commons_geo__126_Freiburg_tram_1998_7",
+  "netz_commons_geo__127_Freiburg_tram_1998_8",
+  "netz_commons_geo__132_Kopie_von_14_Schwabentor",
+  "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg",
+  "netz_commons_geo__135_Landappbw_943819_1817_Schwabentor_Freiburg",
+  "netz_commons_geo__144_Schwabentor",
+  "netz_commons_geo__169_Freiburg-_Oberlinden_im_Fahnenschmuck_B\u00e4ren_Schwabentor_-_LABW_-_Staatsarch",
+  "netz_commons_geo__171_Freiburg-_Schwabenbauer_Gem\u00e4lde_im_Schwabentor_-_LABW_-_Staatsarchiv_Freibu",
+  "netz_commons_geo__172_Freiburg-_Schwabenbauer_Gem\u00e4lde_im_Schwabentor_-_LABW_-_Staatsarchiv_Freibu",
+  "netz_commons_geo__173_Freiburg-_Schwabenbauer_Gem\u00e4lde_im_Schwabentor_-_LABW_-_Staatsarchiv_Freibu",
+  "netz_commons_geo__194_Oberlinden_Freiburg_i._Br_-_geo.hlipp.de_-_22490",
+  "netz_openverse__ov_0001",
+  "online2_orig__od_03",
+  "online2_orig__od_04",
+  "online2_orig__od_05",
+  "online2_orig__od_07",
+  "online2_orig__od_10",
+  "online2_orig__od_11",
+  "online2_orig__od_12",
+  "online2_orig__od_13",
+  "online2_orig__od_15",
+  "online2_orig__od_16",
+  "online2_orig__od_19",
+  "online_orig__od_00",
+  "online_orig__od_02",
+  "online_orig__od_03",
+  "online_orig__od_04",
+  "online_orig__od_05",
+  "online_orig__od_07",
+  "online_orig__od_08",
+  "online_orig__od_09",
+  "video_frames_Bbzk0Qpb5l0__vf_188",
+  "video_frames_Bbzk0Qpb5l0__vf_191",
+  "video_frames_Bbzk0Qpb5l0__vf_200",
+  "video_frames_Bbzk0Qpb5l0__vf_201",
+  "video_frames_Bbzk0Qpb5l0__vf_246",
+  "video_frames_NW-Mt7ryZ8c__vf_000",
+  "video_frames_NW-Mt7ryZ8c__vf_000_2",
+  "video_frames_NW-Mt7ryZ8c__vf_001",
+  "video_frames_NW-Mt7ryZ8c__vf_001_2",
+  "video_frames_NW-Mt7ryZ8c__vf_002",
+  "video_frames_NW-Mt7ryZ8c__vf_002_2",
+  "video_frames_NW-Mt7ryZ8c__vf_003",
+  "video_frames_NW-Mt7ryZ8c__vf_003_2",
+  "video_frames_NW-Mt7ryZ8c__vf_004",
+  "video_frames_NW-Mt7ryZ8c__vf_005",
+  "video_frames_NW-Mt7ryZ8c__vf_007",
+  "video_frames_NW-Mt7ryZ8c__vf_008_2",
+  "video_frames_NW-Mt7ryZ8c__vf_009",
+  "video_frames_NW-Mt7ryZ8c__vf_011_2",
+  "video_frames_NW-Mt7ryZ8c__vf_012",
+  "video_frames_NW-Mt7ryZ8c__vf_013",
+  "video_frames_wyzOTzUZXyU__vf_000"
+ ],
+ "fassaden": [
+  {
+   "n": [
+    0.999560172604249,
+    0.029655713502864632
+   ],
+   "d": [
+    -0.029655713502864632,
+    0.999560172604249
+   ],
+   "o": [
+    3.736338765143183,
+    15.285188595694338
+   ],
+   "u": [
+    -6.021078789935741,
+    6.147426743760576
+   ],
+   "z": [
+    -0.02800000000002001,
+    36.85999999999996
+   ],
+   "flaeche_m2": 445.5,
+   "teile": 3,
+   "polys_uz": [
+    [
+     [
+      2.457,
+      36.472
+     ],
+     [
+      -2.52,
+      36.7
+     ],
+     [
+      -2.52,
+      -0.028
+     ],
+     [
+      2.457,
+      -0.028
+     ]
+    ],
+    [
+     [
+      6.147,
+      36.318
+     ],
+     [
+      2.457,
+      36.472
+     ],
+     [
+      2.457,
+      -0.028
+     ],
+     [
+      6.147,
+      -0.028
+     ]
+    ],
+    [
+     [
+      -2.52,
+      36.7
+     ],
+     [
+      -6.021,
+      36.86
+     ],
+     [
+      -6.021,
+      -0.028
+     ],
+     [
+      -2.52,
+      -0.028
+     ]
+    ]
+   ],
+   "messflaeche": {
+    "art": "eben",
+    "versatz": -0.405,
+    "quelle": "Wandversatz aus Fotokanten (schleife_korrekturen wl_f00)",
+    "anzug": {
+     "a": -0.48,
+     "c_z": -0.00717,
+     "z_ref": 18.19,
+     "quelle": "Anzug aus Fotokanten-Hoehenbaendern (ma_f00)"
+    }
+   },
+   "raster": {
+    "u0": -6.521078789935741,
+    "z1": 37.35999999999996,
+    "nu": 264,
+    "nz": 758,
+    "zelle": 0.05
+   },
+   "kamerawahl_baender": {
+    "band_m": 3.0,
+    "min_je_band": 8,
+    "global_n": 40,
+    "zusatz": 0,
+    "zusatz_grenze": 20,
+    "gesamt": 40,
+    "baender": [
+     {
+      "z0": 0.0,
+      "z1": 3.0,
+      "kandidaten": 174,
+      "gewaehlt": 29,
+      "global_allein": 29
+     },
+     {
+      "z0": 3.0,
+      "z1": 6.0,
+      "kandidaten": 238,
+      "gewaehlt": 33,
+      "global_allein": 33
+     },
+     {
+      "z0": 6.0,
+      "z1": 9.0,
+      "kandidaten": 241,
+      "gewaehlt": 35,
+      "global_allein": 35
+     },
+     {
+      "z0": 9.0,
+      "z1": 12.0,
+      "kandidaten": 241,
+      "gewaehlt": 37,
+      "global_allein": 37
+     },
+     {
+      "z0": 12.0,
+      "z1": 15.0,
+      "kandidaten": 233,
+      "gewaehlt": 37,
+      "global_allein": 37
+     },
+     {
+      "z0": 15.0,
+      "z1": 18.0,
+      "kandidaten": 223,
+      "gewaehlt": 37,
+      "global_allein": 37
+     },
+     {
+      "z0": 18.0,
+      "z1": 21.0,
+      "kandidaten": 182,
+      "gewaehlt": 37,
+      "global_allein": 37
+     },
+     {
+      "z0": 21.0,
+      "z1": 24.0,
+      "kandidaten": 151,
+      "gewaehlt": 34,
+      "global_allein": 34
+     },
+     {
+      "z0": 24.0,
+      "z1": 27.0,
+      "kandidaten": 133,
+      "gewaehlt": 33,
+      "global_allein": 33
+     },
+     {
+      "z0": 27.0,
+      "z1": 30.0,
+      "kandidaten": 114,
+      "gewaehlt": 28,
+      "global_allein": 28
+     },
+     {
+      "z0": 30.0,
+      "z1": 33.0,
+      "kandidaten": 101,
+      "gewaehlt": 24,
+      "global_allein": 24
+     },
+     {
+      "z0": 33.0,
+      "z1": 36.0,
+      "kandidaten": 88,
+      "gewaehlt": 24,
+      "global_allein": 24
+     }
+    ],
+    "knapp": [],
+    "mpp_grenze_je_band": {}
+   },
+   "fotos": {
+    "IMG_20261129_102329": {
+     "zellen": 121635,
+     "guete_median": 78.0
+    },
+    "IMG_20261129_102331": {
+     "zellen": 111508,
+     "guete_median": 87.1
+    },
+    "IMG_20261129_102339": {
+     "zellen": 100542,
+     "guete_median": 93.4
+    },
+    "commons_orig2__045": {
+     "zellen": 134707,
+     "guete_median": 58.3
+    },
+    "commons_orig2__051": {
+     "zellen": 169812,
+     "guete_median": 41.9
+    },
+    "dl_openverse__ov_0029": {
+     "zellen": 166212,
+     "guete_median": 54.7
+    },
+    "dl_openverse__ov_0034": {
+     "zellen": 147527,
+     "guete_median": 53.8
+    },
+    "dl_openverse__ov_0041": {
+     "zellen": 50575,
+     "guete_median": 186.9
+    },
+    "dl_openverse__ov_0043": {
+     "zellen": 168202,
+     "guete_median": 56.6
+    },
+    "eigen__IMG_20261106_113015": {
+     "zellen": 129923,
+     "guete_median": 86.3
+    },
+    "eigen__IMG_20261106_113017": {
+     "zellen": 138979,
+     "guete_median": 87.4
+    },
+    "eigen__IMG_20261106_113018": {
+     "zellen": 139890,
+     "guete_median": 88.0
+    },
+    "eigen__IMG_20261106_113019": {
+     "zellen": 137867,
+     "guete_median": 87.3
+    },
+    "eigen__IMG_20261106_113029": {
+     "zellen": 116986,
+     "guete_median": 94.4
+    },
+    "eigen__IMG_20261106_113031": {
+     "zellen": 134751,
+     "guete_median": 98.2
+    },
+    "eigen__IMG_20261106_113033": {
+     "zellen": 118191,
+     "guete_median": 100.4
+    },
+    "eigen__IMG_20261106_113058": {
+     "zellen": 97918,
+     "guete_median": 136.8
+    },
+    "eigen__IMG_20261106_113102": {
+     "zellen": 71900,
+     "guete_median": 136.9
+    },
+    "eigen__IMG_20261106_113106": {
+     "zellen": 102594,
+     "guete_median": 110.3
+    },
+    "eigen__IMG_20261106_113128": {
+     "zellen": 95349,
+     "guete_median": 114.4
+    },
+    "eigen__IMG_20261106_113130": {
+     "zellen": 111083,
+     "guete_median": 149.5
+    },
+    "eigen__IMG_20261106_113141": {
+     "zellen": 93930,
+     "guete_median": 167.1
+    },
+    "eigen__IMG_20261106_113142": {
+     "zellen": 94484,
+     "guete_median": 167.0
+    },
+    "eigen__IMG_20261106_113201": {
+     "zellen": 157448,
+     "guete_median": 49.4
+    },
+    "eigen__IMG_20261106_113205": {
+     "zellen": 85977,
+     "guete_median": 107.8
+    },
+    "eigen__IMG_20261106_113206": {
+     "zellen": 100291,
+     "guete_median": 149.4
+    },
+    "eigen__IMG_20261106_113208": {
+     "zellen": 78975,
+     "guete_median": 185.0
+    },
+    "eigen__IMG_20261106_113231": {
+     "zellen": 161698,
+     "guete_median": 44.1
+    },
+    "eigen__IMG_20261106_113233": {
+     "zellen": 165761,
+     "guete_median": 45.4
+    },
+    "eigen__IMG_20261106_113336": {
+     "zellen": 96244,
+     "guete_median": 60.0
+    },
+    "eigen__IMG_20261106_113602": {
+     "zellen": 52695,
+     "guete_median": 160.3
+    },
+    "eigen__IMG_20261106_113604": {
+     "zellen": 117617,
+     "guete_median": 52.0
+    },
+    "eigen__IMG_20261106_113608": {
+     "zellen": 63778,
+     "guete_median": 146.8
+    },
+    "eigen__eigen__IMG_20261123_152810_usb0": {
+     "zellen": 174638,
+     "guete_median": 43.6
+    },
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg": {
+     "zellen": 166630,
+     "guete_median": 51.8
+    },
+    "online_orig__od_07": {
+     "zellen": 99817,
+     "guete_median": 109.1
+    },
+    "online_orig__od_09": {
+     "zellen": 151710,
+     "guete_median": 53.6
+    }
+   },
+   "id": "f00",
+   "abdeckung_anteil": 0.891,
+   "fotos_median_je_zelle": 25.0,
+   "relief_png": "relief_f00.png (uint16: (s + 10 m) in mm, 0 = keine Modellflaeche)"
+  },
+  {
+   "n": [
+    -0.999045362266701,
+    -0.04368482726755523
+   ],
+   "d": [
+    0.04368482726755523,
+    -0.999045362266701
+   ],
+   "o": [
+    -7.9413026159985,
+    14.903203890713131
+   ],
+   "u": [
+    -6.050755387572107,
+    5.981155381927932
+   ],
+   "z": [
+    -0.02800000000002001,
+    36.966999999999985
+   ],
+   "flaeche_m2": 441.8,
+   "teile": 3,
+   "polys_uz": [
+    [
+     [
+      2.318,
+      36.797
+     ],
+     [
+      -2.283,
+      36.597
+     ],
+     [
+      -2.283,
+      -0.028
+     ],
+     [
+      2.318,
+      -0.028
+     ]
+    ],
+    [
+     [
+      -2.283,
+      36.597
+     ],
+     [
+      -6.051,
+      36.421
+     ],
+     [
+      -6.051,
+      -0.028
+     ],
+     [
+      -2.283,
+      -0.028
+     ]
+    ],
+    [
+     [
+      5.981,
+      36.967
+     ],
+     [
+      2.318,
+      36.797
+     ],
+     [
+      2.318,
+      -0.028
+     ],
+     [
+      5.981,
+      -0.028
+     ]
+    ]
+   ],
+   "messflaeche": {
+    "art": "eben",
+    "versatz": -0.243,
+    "quelle": "Wandversatz aus Fotokanten (schleife_korrekturen wl_f01)",
+    "anzug": {
+     "a": -0.236,
+     "c_z": 0.00487,
+     "z_ref": 18.71,
+     "quelle": "Anzug aus Fotokanten-Hoehenbaendern (ma_f01)"
+    }
+   },
+   "raster": {
+    "u0": -6.550755387572107,
+    "z1": 37.466999999999985,
+    "nu": 261,
+    "nz": 760,
+    "zelle": 0.05
+   },
+   "kamerawahl_baender": {
+    "band_m": 3.0,
+    "min_je_band": 8,
+    "global_n": 40,
+    "zusatz": 0,
+    "zusatz_grenze": 20,
+    "gesamt": 40,
+    "baender": [
+     {
+      "z0": 0.0,
+      "z1": 3.0,
+      "kandidaten": 156,
+      "gewaehlt": 29,
+      "global_allein": 29
+     },
+     {
+      "z0": 3.0,
+      "z1": 6.0,
+      "kandidaten": 199,
+      "gewaehlt": 36,
+      "global_allein": 36
+     },
+     {
+      "z0": 6.0,
+      "z1": 9.0,
+      "kandidaten": 201,
+      "gewaehlt": 36,
+      "global_allein": 36
+     },
+     {
+      "z0": 9.0,
+      "z1": 12.0,
+      "kandidaten": 188,
+      "gewaehlt": 38,
+      "global_allein": 38
+     },
+     {
+      "z0": 12.0,
+      "z1": 15.0,
+      "kandidaten": 173,
+      "gewaehlt": 39,
+      "global_allein": 39
+     },
+     {
+      "z0": 15.0,
+      "z1": 18.0,
+      "kandidaten": 166,
+      "gewaehlt": 35,
+      "global_allein": 35
+     },
+     {
+      "z0": 18.0,
+      "z1": 21.0,
+      "kandidaten": 163,
+      "gewaehlt": 32,
+      "global_allein": 32
+     },
+     {
+      "z0": 21.0,
+      "z1": 24.0,
+      "kandidaten": 150,
+      "gewaehlt": 26,
+      "global_allein": 26
+     },
+     {
+      "z0": 24.0,
+      "z1": 27.0,
+      "kandidaten": 143,
+      "gewaehlt": 24,
+      "global_allein": 24
+     },
+     {
+      "z0": 27.0,
+      "z1": 30.0,
+      "kandidaten": 135,
+      "gewaehlt": 19,
+      "global_allein": 19
+     },
+     {
+      "z0": 30.0,
+      "z1": 33.0,
+      "kandidaten": 131,
+      "gewaehlt": 18,
+      "global_allein": 18
+     },
+     {
+      "z0": 33.0,
+      "z1": 36.0,
+      "kandidaten": 104,
+      "gewaehlt": 16,
+      "global_allein": 16
+     }
+    ],
+    "knapp": [],
+    "mpp_grenze_je_band": {}
+   },
+   "fotos": {
+    "commons_orig2__044": {
+     "zellen": 115271,
+     "guete_median": 68.2
+    },
+    "commons_orig2__052": {
+     "zellen": 169279,
+     "guete_median": 49.2
+    },
+    "commons_orig2__217": {
+     "zellen": 167538,
+     "guete_median": 61.3
+    },
+    "commons_orig2__218": {
+     "zellen": 156243,
+     "guete_median": 61.9
+    },
+    "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051": {
+     "zellen": 29959,
+     "guete_median": 419.4
+    },
+    "dl_commons__036_Schwabentor_Freiburg_im_Breisgau_jm60903": {
+     "zellen": 7959,
+     "guete_median": 35.7
+    },
+    "dl_openverse__ov_0035": {
+     "zellen": 177008,
+     "guete_median": 90.6
+    },
+    "dl_openverse__ov_0037": {
+     "zellen": 167971,
+     "guete_median": 34.2
+    },
+    "dl_openverse__ov_0044": {
+     "zellen": 173753,
+     "guete_median": 80.3
+    },
+    "eigen__IMG_20261106_113830": {
+     "zellen": 85867,
+     "guete_median": 66.8
+    },
+    "eigen__IMG_20261106_113836": {
+     "zellen": 113262,
+     "guete_median": 39.2
+    },
+    "eigen__IMG_20261106_113837_1": {
+     "zellen": 113699,
+     "guete_median": 39.4
+    },
+    "eigen__IMG_20261106_113849": {
+     "zellen": 72581,
+     "guete_median": 132.0
+    },
+    "eigen__IMG_20261106_113851": {
+     "zellen": 120975,
+     "guete_median": 76.9
+    },
+    "eigen__IMG_20261106_113852": {
+     "zellen": 143326,
+     "guete_median": 43.5
+    },
+    "eigen__IMG_20261106_113905": {
+     "zellen": 62713,
+     "guete_median": 113.2
+    },
+    "eigen__IMG_20261106_113907": {
+     "zellen": 91568,
+     "guete_median": 105.3
+    },
+    "eigen__IMG_20261106_113930": {
+     "zellen": 84607,
+     "guete_median": 74.7
+    },
+    "eigen__eigen__IMG_20261123_153131_usb0": {
+     "zellen": 69267,
+     "guete_median": 106.5
+    },
+    "eigen__eigen__IMG_20261123_153131_usb1": {
+     "zellen": 63520,
+     "guete_median": 103.4
+    },
+    "eigen__eigen__IMG_20261123_153133_usb0": {
+     "zellen": 105673,
+     "guete_median": 48.3
+    },
+    "eigen__eigen__IMG_20261123_153134_usb0": {
+     "zellen": 104404,
+     "guete_median": 46.7
+    },
+    "eigen__eigen__IMG_20261123_153146_usb0": {
+     "zellen": 124917,
+     "guete_median": 43.6
+    },
+    "eigen__eigen__IMG_20261123_153157_usb0": {
+     "zellen": 82682,
+     "guete_median": 66.1
+    },
+    "eigen__eigen__IMG_20261123_153158_usb0": {
+     "zellen": 80284,
+     "guete_median": 71.4
+    },
+    "eigen__eigen__IMG_20261123_153201_usb0": {
+     "zellen": 59687,
+     "guete_median": 108.3
+    },
+    "eigen__eigen__IMG_20261123_153533_usb0": {
+     "zellen": 70690,
+     "guete_median": 108.8
+    },
+    "eigen__eigen__IMG_20261123_153539_usb0": {
+     "zellen": 109991,
+     "guete_median": 45.7
+    },
+    "eigen__eigen__IMG_20261123_153541_14eab25a": {
+     "zellen": 75104,
+     "guete_median": 83.8
+    },
+    "eigen__eigen__IMG_20261123_153556_usb0": {
+     "zellen": 50261,
+     "guete_median": 150.8
+    },
+    "eigen__eigen__IMG_20261123_153557_usb0": {
+     "zellen": 58050,
+     "guete_median": 169.3
+    },
+    "eigen__eigen__IMG_20261123_153600_usb0": {
+     "zellen": 40533,
+     "guete_median": 189.9
+    },
+    "online_orig__od_02": {
+     "zellen": 89732,
+     "guete_median": 36.3
+    },
+    "online_orig__od_08": {
+     "zellen": 176666,
+     "guete_median": 61.4
+    }
+   },
+   "id": "f01",
+   "abdeckung_anteil": 0.894,
+   "fotos_median_je_zelle": 19.0,
+   "relief_png": "relief_f01.png (uint16: (s + 10 m) in mm, 0 = keine Modellflaeche)"
+  },
+  {
+   "n": [
+    0.02846097419521499,
+    -0.9995949044227164
+   ],
+   "d": [
+    0.9995949044227164,
+    0.02846097419521499
+   ],
+   "o": [
+    -1.8894434344153221,
+    9.096353324232904
+   ],
+   "u": [
+    -5.785984301598407,
+    5.807041093613875
+   ],
+   "z": [
+    -0.02800000000002001,
+    36.96799999999996
+   ],
+   "flaeche_m2": 428.3,
+   "teile": 3,
+   "polys_uz": [
+    [
+     [
+      5.307,
+      36.857
+     ],
+     [
+      -5.318,
+      36.968
+     ],
+     [
+      -5.318,
+      -0.028
+     ],
+     [
+      5.307,
+      -0.028
+     ]
+    ],
+    [
+     [
+      5.807,
+      36.86
+     ],
+     [
+      5.307,
+      36.857
+     ],
+     [
+      5.307,
+      -0.028
+     ],
+     [
+      5.807,
+      -0.028
+     ]
+    ],
+    [
+     [
+      -5.318,
+      36.968
+     ],
+     [
+      -5.786,
+      36.967
+     ],
+     [
+      -5.786,
+      -0.028
+     ],
+     [
+      -5.318,
+      -0.028
+     ]
+    ]
+   ],
+   "messflaeche": {
+    "art": "eben",
+    "versatz": -0.447,
+    "quelle": "Wandversatz aus Fotokanten (schleife_korrekturen wl_f02)",
+    "anzug": {
+     "a": -0.446,
+     "c_z": -0.0006,
+     "z_ref": 16.64,
+     "quelle": "Anzug aus Fotokanten-Hoehenbaendern (ma_f02)"
+    }
+   },
+   "raster": {
+    "u0": -6.285984301598407,
+    "z1": 37.46799999999996,
+    "nu": 252,
+    "nz": 760,
+    "zelle": 0.05
+   },
+   "kamerawahl_baender": {
+    "band_m": 3.0,
+    "min_je_band": 8,
+    "global_n": 40,
+    "zusatz": 0,
+    "zusatz_grenze": 20,
+    "gesamt": 40,
+    "baender": [
+     {
+      "z0": 0.0,
+      "z1": 3.0,
+      "kandidaten": 175,
+      "gewaehlt": 34,
+      "global_allein": 34
+     },
+     {
+      "z0": 3.0,
+      "z1": 6.0,
+      "kandidaten": 210,
+      "gewaehlt": 37,
+      "global_allein": 37
+     },
+     {
+      "z0": 6.0,
+      "z1": 9.0,
+      "kandidaten": 215,
+      "gewaehlt": 37,
+      "global_allein": 37
+     },
+     {
+      "z0": 9.0,
+      "z1": 12.0,
+      "kandidaten": 217,
+      "gewaehlt": 38,
+      "global_allein": 38
+     },
+     {
+      "z0": 12.0,
+      "z1": 15.0,
+      "kandidaten": 194,
+      "gewaehlt": 38,
+      "global_allein": 38
+     },
+     {
+      "z0": 15.0,
+      "z1": 18.0,
+      "kandidaten": 187,
+      "gewaehlt": 38,
+      "global_allein": 38
+     },
+     {
+      "z0": 18.0,
+      "z1": 21.0,
+      "kandidaten": 193,
+      "gewaehlt": 40,
+      "global_allein": 40
+     },
+     {
+      "z0": 21.0,
+      "z1": 24.0,
+      "kandidaten": 187,
+      "gewaehlt": 39,
+      "global_allein": 39
+     },
+     {
+      "z0": 24.0,
+      "z1": 27.0,
+      "kandidaten": 181,
+      "gewaehlt": 38,
+      "global_allein": 38
+     },
+     {
+      "z0": 27.0,
+      "z1": 30.0,
+      "kandidaten": 168,
+      "gewaehlt": 37,
+      "global_allein": 37
+     },
+     {
+      "z0": 30.0,
+      "z1": 33.0,
+      "kandidaten": 158,
+      "gewaehlt": 34,
+      "global_allein": 34
+     },
+     {
+      "z0": 33.0,
+      "z1": 36.0,
+      "kandidaten": 149,
+      "gewaehlt": 31,
+      "global_allein": 31
+     },
+     {
+      "z0": 36.0,
+      "z1": 39.0,
+      "kandidaten": 148,
+      "gewaehlt": 31,
+      "global_allein": 31
+     }
+    ],
+    "knapp": [],
+    "mpp_grenze_je_band": {}
+   },
+   "fotos": {
+    "IMG_20261126_155305_1": {
+     "zellen": 4421,
+     "guete_median": 103.6
+    },
+    "IMG_20261126_160138": {
+     "zellen": 40171,
+     "guete_median": 34.7
+    },
+    "IMG_20261126_160158": {
+     "zellen": 38522,
+     "guete_median": 34.8
+    },
+    "IMG_20261126_160841": {
+     "zellen": 11574,
+     "guete_median": 25.7
+    },
+    "IMG_20261126_160843": {
+     "zellen": 11715,
+     "guete_median": 26.0
+    },
+    "IMG_20261126_160850": {
+     "zellen": 11594,
+     "guete_median": 26.1
+    },
+    "IMG_20261126_160852_1": {
+     "zellen": 11642,
+     "guete_median": 26.1
+    },
+    "IMG_20261126_160911_1": {
+     "zellen": 11524,
+     "guete_median": 25.7
+    },
+    "IMG_20261126_160919": {
+     "zellen": 1747,
+     "guete_median": 32.3
+    },
+    "IMG_20261126_160936": {
+     "zellen": 332,
+     "guete_median": 35.1
+    },
+    "IMG_20261126_160938_1": {
+     "zellen": 12529,
+     "guete_median": 26.2
+    },
+    "IMG_20261126_160939": {
+     "zellen": 12271,
+     "guete_median": 25.6
+    },
+    "IMG_20261126_160946_1": {
+     "zellen": 12386,
+     "guete_median": 26.7
+    },
+    "IMG_20261126_161003": {
+     "zellen": 14772,
+     "guete_median": 48.2
+    },
+    "IMG_20261126_161004": {
+     "zellen": 8217,
+     "guete_median": 54.4
+    },
+    "IMG_20261126_161016": {
+     "zellen": 25612,
+     "guete_median": 28.1
+    },
+    "IMG_20261126_161018": {
+     "zellen": 25634,
+     "guete_median": 28.0
+    },
+    "commons_orig2__175": {
+     "zellen": 44297,
+     "guete_median": 37.3
+    },
+    "eigen__eigen__IMG_20261123_153058_usb0": {
+     "zellen": 4025,
+     "guete_median": 106.3
+    },
+    "eigen__eigen__IMG_20261123_153100_usb0": {
+     "zellen": 6811,
+     "guete_median": 30.0
+    },
+    "eigen__eigen__IMG_20261123_153835_407a6845": {
+     "zellen": 22498,
+     "guete_median": 40.5
+    },
+    "eigen__eigen__IMG_20261123_153836_usb0": {
+     "zellen": 22564,
+     "guete_median": 40.3
+    },
+    "eigen__eigen__IMG_20261123_153847_usb0": {
+     "zellen": 23943,
+     "guete_median": 41.0
+    },
+    "eigen__eigen__IMG_20261123_153903_6e00cc88": {
+     "zellen": 41211,
+     "guete_median": 40.1
+    },
+    "eigen__eigen__IMG_20261123_153904_b500664c": {
+     "zellen": 41251,
+     "guete_median": 40.1
+    },
+    "eigen__eigen__IMG_20261123_153905_usb0": {
+     "zellen": 41080,
+     "guete_median": 40.0
+    },
+    "eigen__eigen__IMG_20261123_153913_usb0": {
+     "zellen": 41105,
+     "guete_median": 39.3
+    },
+    "eigen__eigen__IMG_20261123_153915_usb0": {
+     "zellen": 42676,
+     "guete_median": 38.9
+    },
+    "eigen__eigen__IMG_20261123_154635_usb0": {
+     "zellen": 44176,
+     "guete_median": 38.4
+    },
+    "eigen__eigen__IMG_20261123_154637_usb0": {
+     "zellen": 44274,
+     "guete_median": 38.2
+    },
+    "online2_orig__od_04": {
+     "zellen": 63552,
+     "guete_median": 52.0
+    },
+    "online2_orig__od_05": {
+     "zellen": 63067,
+     "guete_median": 49.0
+    },
+    "online2_orig__od_07": {
+     "zellen": 63562,
+     "guete_median": 49.2
+    },
+    "online2_orig__od_13": {
+     "zellen": 59724,
+     "guete_median": 56.6
+    },
+    "online2_orig__od_16": {
+     "zellen": 63300,
+     "guete_median": 52.1
+    },
+    "online_orig__od_04": {
+     "zellen": 57454,
+     "guete_median": 96.0
+    }
+   },
+   "id": "f02",
+   "abdeckung_anteil": 0.363,
+   "fotos_median_je_zelle": 15.0,
+   "relief_png": "relief_f02.png (uint16: (s + 10 m) in mm, 0 = keine Modellflaeche)"
+  },
+  {
+   "n": [
+    -0.04054927084916809,
+    0.9991775400966542
+   ],
+   "d": [
+    -0.9991775400966542,
+    -0.04054927084916809
+   ],
+   "o": [
+    -1.5459415024223213,
+    21.216985409295155
+   ],
+   "u": [
+    -5.095291507263949,
+    6.6724348701633165
+   ],
+   "z": [
+    -0.02800000000002001,
+    36.42099999999999
+   ],
+   "flaeche_m2": 390.7,
+   "teile": 4,
+   "polys_uz": [
+    [
+     [
+      6.1,
+      36.419
+     ],
+     [
+      -1.602,
+      36.355
+     ],
+     [
+      -1.602,
+      -0.028
+     ],
+     [
+      6.1,
+      -0.028
+     ]
+    ],
+    [
+     [
+      -4.545,
+      36.322
+     ],
+     [
+      -4.545,
+      12.055
+     ],
+     [
+      -2.965,
+      13.69
+     ],
+     [
+      -1.602,
+      11.675
+     ],
+     [
+      -1.602,
+      36.348
+     ]
+    ],
+    [
+     [
+      6.672,
+      36.421
+     ],
+     [
+      6.1,
+      36.419
+     ],
+     [
+      6.1,
+      -0.028
+     ],
+     [
+      6.672,
+      -0.028
+     ]
+    ],
+    [
+     [
+      -4.545,
+      36.314
+     ],
+     [
+      -5.095,
+      36.318
+     ],
+     [
+      -5.095,
+      -0.028
+     ],
+     [
+      -4.545,
+      -0.028
+     ]
+    ]
+   ],
+   "messflaeche": {
+    "art": "eben",
+    "versatz": 0.0,
+    "quelle": "LoD2-Ebene (kein Wandversatz fuer diese Fassade)",
+    "anzug": {
+     "a": -0.096,
+     "c_z": -0.00592,
+     "z_ref": 17.65,
+     "quelle": "Anzug aus Fotokanten-Hoehenbaendern (ma_f03)"
+    }
+   },
+   "raster": {
+    "u0": -5.595291507263949,
+    "z1": 36.92099999999999,
+    "nu": 256,
+    "nz": 749,
+    "zelle": 0.05
+   },
+   "kamerawahl_baender": {
+    "band_m": 3.0,
+    "min_je_band": 8,
+    "global_n": 40,
+    "zusatz": 0,
+    "zusatz_grenze": 20,
+    "gesamt": 40,
+    "baender": [
+     {
+      "z0": 0.0,
+      "z1": 3.0,
+      "kandidaten": 124,
+      "gewaehlt": 31,
+      "global_allein": 31
+     },
+     {
+      "z0": 3.0,
+      "z1": 6.0,
+      "kandidaten": 182,
+      "gewaehlt": 38,
+      "global_allein": 38
+     },
+     {
+      "z0": 6.0,
+      "z1": 9.0,
+      "kandidaten": 187,
+      "gewaehlt": 38,
+      "global_allein": 38
+     },
+     {
+      "z0": 9.0,
+      "z1": 12.0,
+      "kandidaten": 154,
+      "gewaehlt": 40,
+      "global_allein": 40
+     },
+     {
+      "z0": 12.0,
+      "z1": 15.0,
+      "kandidaten": 143,
+      "gewaehlt": 40,
+      "global_allein": 40
+     },
+     {
+      "z0": 15.0,
+      "z1": 18.0,
+      "kandidaten": 126,
+      "gewaehlt": 39,
+      "global_allein": 39
+     },
+     {
+      "z0": 18.0,
+      "z1": 21.0,
+      "kandidaten": 96,
+      "gewaehlt": 36,
+      "global_allein": 36
+     },
+     {
+      "z0": 21.0,
+      "z1": 24.0,
+      "kandidaten": 76,
+      "gewaehlt": 34,
+      "global_allein": 34
+     },
+     {
+      "z0": 24.0,
+      "z1": 27.0,
+      "kandidaten": 55,
+      "gewaehlt": 28,
+      "global_allein": 28
+     },
+     {
+      "z0": 27.0,
+      "z1": 30.0,
+      "kandidaten": 44,
+      "gewaehlt": 20,
+      "global_allein": 20
+     },
+     {
+      "z0": 30.0,
+      "z1": 33.0,
+      "kandidaten": 38,
+      "gewaehlt": 16,
+      "global_allein": 16
+     },
+     {
+      "z0": 33.0,
+      "z1": 36.0,
+      "kandidaten": 28,
+      "gewaehlt": 10,
+      "global_allein": 10
+     }
+    ],
+    "knapp": [],
+    "mpp_grenze_je_band": {}
+   },
+   "fotos": {
+    "IMG_20261126_163519_1": {
+     "zellen": 88235,
+     "guete_median": 54.6
+    },
+    "IMG_20261126_163532": {
+     "zellen": 70929,
+     "guete_median": 69.3
+    },
+    "IMG_20261126_163534": {
+     "zellen": 100865,
+     "guete_median": 38.3
+    },
+    "IMG_20261128_112409": {
+     "zellen": 96623,
+     "guete_median": 50.5
+    },
+    "IMG_20261128_112411": {
+     "zellen": 93658,
+     "guete_median": 47.9
+    },
+    "dl_openverse__ov_0038": {
+     "zellen": 150917,
+     "guete_median": 43.9
+    },
+    "eigen__IMG_20261106_114035": {
+     "zellen": 95089,
+     "guete_median": 40.2
+    },
+    "eigen__IMG_20261106_114039": {
+     "zellen": 119896,
+     "guete_median": 34.2
+    },
+    "eigen__IMG_20261106_114046": {
+     "zellen": 48675,
+     "guete_median": 110.5
+    },
+    "eigen__IMG_20261106_114049": {
+     "zellen": 61652,
+     "guete_median": 97.6
+    },
+    "eigen__IMG_20261106_114050": {
+     "zellen": 126098,
+     "guete_median": 36.4
+    },
+    "eigen__IMG_20261106_114052": {
+     "zellen": 125850,
+     "guete_median": 34.0
+    },
+    "eigen__IMG_20261106_114059": {
+     "zellen": 50834,
+     "guete_median": 62.3
+    },
+    "eigen__IMG_20261106_114101": {
+     "zellen": 91827,
+     "guete_median": 33.4
+    },
+    "eigen__IMG_20261106_114102": {
+     "zellen": 89703,
+     "guete_median": 33.3
+    },
+    "eigen__eigen__IMG_20261123_153256_usb0": {
+     "zellen": 89888,
+     "guete_median": 76.5
+    },
+    "eigen__eigen__IMG_20261123_153258_usb0": {
+     "zellen": 81980,
+     "guete_median": 94.2
+    },
+    "eigen__eigen__IMG_20261123_153315_2fdd1982": {
+     "zellen": 52660,
+     "guete_median": 55.2
+    },
+    "eigen__eigen__IMG_20261123_153316_usb0": {
+     "zellen": 98890,
+     "guete_median": 32.3
+    },
+    "eigen__eigen__IMG_20261123_153317_usb0": {
+     "zellen": 100443,
+     "guete_median": 44.0
+    },
+    "eigen__eigen__IMG_20261123_153319_usb0": {
+     "zellen": 44251,
+     "guete_median": 102.6
+    },
+    "eigen__eigen__IMG_20261123_153419_usb0": {
+     "zellen": 96473,
+     "guete_median": 33.0
+    },
+    "eigen__eigen__IMG_20261123_153420_usb0": {
+     "zellen": 37972,
+     "guete_median": 123.5
+    },
+    "eigen__eigen__IMG_20261123_153433_633e77f0": {
+     "zellen": 142291,
+     "guete_median": 45.6
+    },
+    "eigen__eigen__IMG_20261123_153434_usb0": {
+     "zellen": 136839,
+     "guete_median": 48.8
+    },
+    "eigen__eigen__IMG_20261123_153435_8af14eb5": {
+     "zellen": 131110,
+     "guete_median": 55.1
+    },
+    "eigen__eigen__IMG_20261123_153436_b1ff2e13": {
+     "zellen": 136360,
+     "guete_median": 52.9
+    },
+    "eigen__eigen__IMG_20261123_153444_6210cc32": {
+     "zellen": 141606,
+     "guete_median": 36.3
+    },
+    "eigen__eigen__IMG_20261123_153445_97089c76": {
+     "zellen": 144626,
+     "guete_median": 39.8
+    },
+    "eigen__eigen__IMG_20261123_153447_a4c8916c": {
+     "zellen": 78397,
+     "guete_median": 56.7
+    },
+    "eigen__eigen__IMG_20261123_153448_5763776e": {
+     "zellen": 92975,
+     "guete_median": 70.7
+    },
+    "eigen__eigen__IMG_20261123_153449_b6948424": {
+     "zellen": 91807,
+     "guete_median": 76.0
+    },
+    "eigen__eigen__IMG_20261123_153457_31b81cf2": {
+     "zellen": 95365,
+     "guete_median": 45.9
+    },
+    "eigen__eigen__IMG_20261123_153459_usb0": {
+     "zellen": 123488,
+     "guete_median": 29.3
+    },
+    "eigen__eigen__IMG_20261123_153500_fedbc82e": {
+     "zellen": 123488,
+     "guete_median": 29.3
+    },
+    "eigen__eigen__IMG_20261123_153501_8d73c533": {
+     "zellen": 117054,
+     "guete_median": 34.4
+    },
+    "eigen__eigen__IMG_20261123_153502_298aa66f": {
+     "zellen": 82672,
+     "guete_median": 55.1
+    }
+   },
+   "id": "f03",
+   "abdeckung_anteil": 0.812,
+   "fotos_median_je_zelle": 27.0,
+   "relief_png": "relief_f03.png (uint16: (s + 10 m) in mm, 0 = keine Modellflaeche)"
+  },
+  {
+   "n": [
+    0.9994473283975093,
+    0.033242108222572134
+   ],
+   "d": [
+    -0.033242108222572134,
+    0.9994473283975093
+   ],
+   "o": [
+    2.967750999769615,
+    22.213053000076812
+   ],
+   "u": [
+    -0.8007915748306985,
+    0.8007915748306985
+   ],
+   "z": [
+    -0.02800000000002001,
+    12.05499999999995
+   ],
+   "flaeche_m2": 19.4,
+   "teile": 1,
+   "polys_uz": [
+    [
+     [
+      0.801,
+      12.053
+     ],
+     [
+      -0.801,
+      12.055
+     ],
+     [
+      -0.801,
+      -0.028
+     ],
+     [
+      0.801,
+      -0.028
+     ]
+    ]
+   ],
+   "messflaeche": {
+    "art": "eben",
+    "versatz": 0.0,
+    "quelle": "LoD2-Ebene (kein Wandversatz fuer diese Fassade)"
+   },
+   "raster": {
+    "u0": -1.3007915748306984,
+    "z1": 12.55499999999995,
+    "nu": 416,
+    "nz": 2092,
+    "zelle": 0.006256184178364832
+   },
+   "kamerawahl_baender": {
+    "band_m": 3.0,
+    "min_je_band": 8,
+    "global_n": 40,
+    "zusatz": 0,
+    "zusatz_grenze": 20,
+    "gesamt": 40,
+    "baender": [
+     {
+      "z0": 0.0,
+      "z1": 3.0,
+      "kandidaten": 141,
+      "gewaehlt": 33,
+      "global_allein": 33
+     },
+     {
+      "z0": 3.0,
+      "z1": 6.0,
+      "kandidaten": 174,
+      "gewaehlt": 39,
+      "global_allein": 39
+     },
+     {
+      "z0": 6.0,
+      "z1": 9.0,
+      "kandidaten": 187,
+      "gewaehlt": 40,
+      "global_allein": 40
+     },
+     {
+      "z0": 9.0,
+      "z1": 12.0,
+      "kandidaten": 189,
+      "gewaehlt": 37,
+      "global_allein": 37
+     }
+    ],
+    "knapp": [],
+    "mpp_grenze_je_band": {}
+   },
+   "fotos": {
+    "IMG_20261126_163238": {
+     "zellen": 489054,
+     "guete_median": 73.2
+    },
+    "IMG_20261126_163241": {
+     "zellen": 496268,
+     "guete_median": 69.9
+    },
+    "IMG_20261126_164111": {
+     "zellen": 434436,
+     "guete_median": 86.3
+    },
+    "IMG_20261126_164120": {
+     "zellen": 391561,
+     "guete_median": 121.8
+    },
+    "IMG_20261126_164134_1": {
+     "zellen": 496396,
+     "guete_median": 104.7
+    },
+    "IMG_20261126_164135_1": {
+     "zellen": 495670,
+     "guete_median": 104.9
+    },
+    "dl_openverse__ov_0041": {
+     "zellen": 155462,
+     "guete_median": 387.9
+    },
+    "eigen__IMG_20261106_113141": {
+     "zellen": 272179,
+     "guete_median": 151.8
+    },
+    "eigen__IMG_20261106_113142": {
+     "zellen": 264784,
+     "guete_median": 151.9
+    },
+    "eigen__IMG_20261106_113426": {
+     "zellen": 221258,
+     "guete_median": 175.3
+    },
+    "eigen__IMG_20261106_113428": {
+     "zellen": 276583,
+     "guete_median": 88.7
+    },
+    "eigen__IMG_20261106_113536": {
+     "zellen": 355198,
+     "guete_median": 283.3
+    },
+    "eigen__IMG_20261106_113538": {
+     "zellen": 448126,
+     "guete_median": 201.0
+    },
+    "eigen__IMG_20261106_113544": {
+     "zellen": 387720,
+     "guete_median": 92.4
+    },
+    "eigen__IMG_20261106_113608": {
+     "zellen": 354807,
+     "guete_median": 123.1
+    },
+    "eigen__IMG_20261106_114112": {
+     "zellen": 496268,
+     "guete_median": 84.4
+    },
+    "eigen__IMG_20261106_114114": {
+     "zellen": 493964,
+     "guete_median": 84.8
+    },
+    "eigen__IMG_20261106_114115": {
+     "zellen": 432164,
+     "guete_median": 83.5
+    },
+    "eigen__IMG_20261106_114122": {
+     "zellen": 496268,
+     "guete_median": 126.5
+    },
+    "eigen__IMG_20261106_114125": {
+     "zellen": 380727,
+     "guete_median": 106.8
+    },
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee": {
+     "zellen": 496268,
+     "guete_median": 111.3
+    },
+    "eigen__eigen__IMG_20261123_153336_usb0": {
+     "zellen": 496268,
+     "guete_median": 110.8
+    },
+    "eigen__eigen__IMG_20261123_153337_usb0": {
+     "zellen": 496268,
+     "guete_median": 109.2
+    },
+    "eigen__eigen__IMG_20261123_153339_221d49bb": {
+     "zellen": 495461,
+     "guete_median": 109.5
+    },
+    "eigen__eigen__IMG_20261123_153340_usb0": {
+     "zellen": 399902,
+     "guete_median": 96.4
+    },
+    "eigen__eigen__IMG_20261123_153341_usb0": {
+     "zellen": 387448,
+     "guete_median": 96.3
+    },
+    "eigen__eigen__IMG_20261123_153352_usb0": {
+     "zellen": 395926,
+     "guete_median": 101.9
+    },
+    "eigen__eigen__IMG_20261123_153400_3f923636": {
+     "zellen": 479441,
+     "guete_median": 187.4
+    },
+    "eigen__eigen__IMG_20261123_153402_usb0": {
+     "zellen": 487641,
+     "guete_median": 188.0
+    },
+    "eigen__eigen__IMG_20261123_153404_b4e0a6fa": {
+     "zellen": 437347,
+     "guete_median": 167.8
+    },
+    "eigen__eigen__IMG_20261123_153406_0041428b": {
+     "zellen": 366031,
+     "guete_median": 146.9
+    },
+    "eigen__video_frames_VID20261123154247__vf_014": {
+     "zellen": 496268,
+     "guete_median": 78.9
+    },
+    "eigen__video_frames_VID20261123154247__vf_015": {
+     "zellen": 496268,
+     "guete_median": 78.6
+    },
+    "eigen__video_frames_VID20261123154247__vf_016": {
+     "zellen": 496268,
+     "guete_median": 77.9
+    },
+    "eigen__video_frames_VID20261123154247__vf_017": {
+     "zellen": 496268,
+     "guete_median": 77.8
+    }
+   },
+   "id": "f04",
+   "abdeckung_anteil": 0.57,
+   "fotos_median_je_zelle": 32.0,
+   "relief_png": "relief_f04.png (uint16: (s + 10 m) in mm, 0 = keine Modellflaeche)"
+  },
+  {
+   "n": [
+    -0.9992446136363147,
+    -0.03886131905651693
+   ],
+   "d": [
+    0.03886131905651693,
+    -0.9992446136363147
+   ],
+   "o": [
+    0.030697650238860417,
+    21.908528499987785
+   ],
+   "u": [
+    -0.6229240483778482,
+    0.6229240483778482
+   ],
+   "z": [
+    -0.02800000000002001,
+    11.674999999999955
+   ],
+   "flaeche_m2": 14.6,
+   "teile": 1,
+   "polys_uz": [
+    [
+     [
+      0.623,
+      11.675
+     ],
+     [
+      -0.623,
+      11.668
+     ],
+     [
+      -0.623,
+      -0.028
+     ],
+     [
+      0.623,
+      -0.028
+     ]
+    ]
+   ],
+   "messflaeche": {
+    "art": "eben",
+    "versatz": 0.0,
+    "quelle": "LoD2-Ebene (kein Wandversatz fuer diese Fassade)"
+   },
+   "raster": {
+    "u0": -1.1229240483778482,
+    "z1": 12.174999999999955,
+    "nu": 450,
+    "nz": 2541,
+    "zelle": 0.005
+   },
+   "kamerawahl_baender": {
+    "band_m": 3.0,
+    "min_je_band": 8,
+    "global_n": 40,
+    "zusatz": 0,
+    "zusatz_grenze": 20,
+    "gesamt": 40,
+    "baender": [
+     {
+      "z0": 0.0,
+      "z1": 3.0,
+      "kandidaten": 153,
+      "gewaehlt": 36,
+      "global_allein": 36
+     },
+     {
+      "z0": 3.0,
+      "z1": 6.0,
+      "kandidaten": 192,
+      "gewaehlt": 40,
+      "global_allein": 40
+     },
+     {
+      "z0": 6.0,
+      "z1": 9.0,
+      "kandidaten": 205,
+      "gewaehlt": 40,
+      "global_allein": 40
+     },
+     {
+      "z0": 9.0,
+      "z1": 12.0,
+      "kandidaten": 209,
+      "gewaehlt": 38,
+      "global_allein": 38
+     }
+    ],
+    "knapp": [],
+    "mpp_grenze_je_band": {}
+   },
+   "fotos": {
+    "IMG_20261126_163415": {
+     "zellen": 438626,
+     "guete_median": 137.1
+    },
+    "IMG_20261126_163416_1": {
+     "zellen": 501062,
+     "guete_median": 156.5
+    },
+    "IMG_20261126_163417_1": {
+     "zellen": 544837,
+     "guete_median": 175.1
+    },
+    "IMG_20261126_163433": {
+     "zellen": 538997,
+     "guete_median": 118.3
+    },
+    "IMG_20261126_163450": {
+     "zellen": 531890,
+     "guete_median": 97.2
+    },
+    "dl_openverse__ov_0038": {
+     "zellen": 583109,
+     "guete_median": 95.1
+    },
+    "eigen__IMG_20261106_113944": {
+     "zellen": 519156,
+     "guete_median": 215.0
+    },
+    "eigen__IMG_20261106_113946": {
+     "zellen": 568783,
+     "guete_median": 209.1
+    },
+    "eigen__IMG_20261106_113947": {
+     "zellen": 415890,
+     "guete_median": 182.1
+    },
+    "eigen__IMG_20261106_114009": {
+     "zellen": 537601,
+     "guete_median": 155.4
+    },
+    "eigen__IMG_20261106_114010": {
+     "zellen": 472587,
+     "guete_median": 144.6
+    },
+    "eigen__IMG_20261106_114011": {
+     "zellen": 472601,
+     "guete_median": 144.7
+    },
+    "eigen__IMG_20261106_114145": {
+     "zellen": 529886,
+     "guete_median": 178.3
+    },
+    "eigen__eigen__IMG_20261123_153202_usb0": {
+     "zellen": 164305,
+     "guete_median": 158.7
+    },
+    "eigen__eigen__IMG_20261123_153212_usb0": {
+     "zellen": 566052,
+     "guete_median": 196.8
+    },
+    "eigen__eigen__IMG_20261123_153215_usb0": {
+     "zellen": 446773,
+     "guete_median": 213.7
+    },
+    "eigen__eigen__IMG_20261123_153225_usb0": {
+     "zellen": 515773,
+     "guete_median": 187.7
+    },
+    "eigen__eigen__IMG_20261123_153226_usb0": {
+     "zellen": 545896,
+     "guete_median": 192.5
+    },
+    "eigen__eigen__IMG_20261123_153228_usb0": {
+     "zellen": 540380,
+     "guete_median": 192.7
+    },
+    "eigen__eigen__IMG_20261123_153229_usb0": {
+     "zellen": 528618,
+     "guete_median": 189.3
+    },
+    "eigen__eigen__IMG_20261123_153231_usb0": {
+     "zellen": 396917,
+     "guete_median": 162.9
+    },
+    "eigen__eigen__IMG_20261123_153238_usb0": {
+     "zellen": 290342,
+     "guete_median": 223.3
+    },
+    "eigen__eigen__IMG_20261123_153240_usb0": {
+     "zellen": 539197,
+     "guete_median": 162.6
+    },
+    "eigen__eigen__IMG_20261123_153241_usb0": {
+     "zellen": 500805,
+     "guete_median": 154.0
+    },
+    "eigen__eigen__IMG_20261123_153243_usb0": {
+     "zellen": 394801,
+     "guete_median": 129.5
+    },
+    "eigen__eigen__IMG_20261123_153244_usb0": {
+     "zellen": 546543,
+     "guete_median": 162.1
+    },
+    "eigen__eigen__IMG_20261123_153501_8d73c533": {
+     "zellen": 551672,
+     "guete_median": 83.4
+    },
+    "eigen__eigen__IMG_20261123_153502_298aa66f": {
+     "zellen": 548038,
+     "guete_median": 83.9
+    },
+    "eigen__eigen__IMG_20261123_153510_1ae941d0": {
+     "zellen": 536180,
+     "guete_median": 170.2
+    },
+    "eigen__eigen__IMG_20261123_153522_usb0": {
+     "zellen": 559507,
+     "guete_median": 172.1
+    },
+    "eigen__eigen__IMG_20261123_153523_usb0": {
+     "zellen": 583119,
+     "guete_median": 176.5
+    },
+    "eigen__eigen__IMG_20261123_153541_14eab25a": {
+     "zellen": 362747,
+     "guete_median": 139.5
+    },
+    "online_orig__od_02": {
+     "zellen": 192884,
+     "guete_median": 109.1
+    }
+   },
+   "id": "f05",
+   "abdeckung_anteil": 0.51,
+   "fotos_median_je_zelle": 29.0,
+   "relief_png": "relief_f05.png (uint16: (s + 10 m) in mm, 0 = keine Modellflaeche)"
+  },
+  {
+   "n": [
+    0.1803163987821136,
+    0.9836086601541539
+   ],
+   "d": [
+    -0.9836086601541539,
+    0.1803163987821136
+   ],
+   "o": [
+    1.8522320000223063,
+    23.81140300001242
+   ],
+   "u": [
+    -0.4709444100724816,
+    0.4709444100724822
+   ],
+   "z": [
+    -0.02800000000002001,
+    13.626999999999953
+   ],
+   "flaeche_m2": 12.4,
+   "teile": 1,
+   "polys_uz": [
+    [
+     [
+      0.471,
+      13.627
+     ],
+     [
+      -0.471,
+      12.675
+     ],
+     [
+      -0.471,
+      -0.028
+     ],
+     [
+      0.471,
+      -0.028
+     ]
+    ]
+   ],
+   "messflaeche": {
+    "art": "eben",
+    "versatz": 0.0,
+    "quelle": "LoD2-Ebene (kein Wandversatz fuer diese Fassade)"
+   },
+   "raster": {
+    "u0": -0.9709444100724816,
+    "z1": 14.126999999999953,
+    "nu": 389,
+    "nz": 2931,
+    "zelle": 0.005
+   },
+   "kamerawahl_baender": {
+    "band_m": 3.0,
+    "min_je_band": 8,
+    "global_n": 40,
+    "zusatz": 0,
+    "zusatz_grenze": 20,
+    "gesamt": 40,
+    "baender": [
+     {
+      "z0": 0.0,
+      "z1": 3.0,
+      "kandidaten": 89,
+      "gewaehlt": 37,
+      "global_allein": 37
+     },
+     {
+      "z0": 3.0,
+      "z1": 6.0,
+      "kandidaten": 119,
+      "gewaehlt": 40,
+      "global_allein": 40
+     },
+     {
+      "z0": 6.0,
+      "z1": 9.0,
+      "kandidaten": 117,
+      "gewaehlt": 39,
+      "global_allein": 39
+     },
+     {
+      "z0": 9.0,
+      "z1": 12.0,
+      "kandidaten": 112,
+      "gewaehlt": 34,
+      "global_allein": 34
+     },
+     {
+      "z0": 12.0,
+      "z1": 15.0,
+      "kandidaten": 85,
+      "gewaehlt": 27,
+      "global_allein": 27
+     }
+    ],
+    "knapp": [],
+    "mpp_grenze_je_band": {}
+   },
+   "fotos": {
+    "IMG_20261126_163306_1": {
+     "zellen": 348996,
+     "guete_median": 186.7
+    },
+    "IMG_20261126_163310": {
+     "zellen": 473112,
+     "guete_median": 121.7
+    },
+    "IMG_20261126_163312": {
+     "zellen": 445302,
+     "guete_median": 112.3
+    },
+    "IMG_20261126_163313": {
+     "zellen": 472175,
+     "guete_median": 136.0
+    },
+    "IMG_20261126_163314": {
+     "zellen": 472148,
+     "guete_median": 123.0
+    },
+    "IMG_20261126_163318": {
+     "zellen": 393294,
+     "guete_median": 174.0
+    },
+    "IMG_20261126_163331": {
+     "zellen": 335466,
+     "guete_median": 170.0
+    },
+    "IMG_20261126_163341": {
+     "zellen": 298918,
+     "guete_median": 221.5
+    },
+    "IMG_20261126_163532": {
+     "zellen": 500767,
+     "guete_median": 125.4
+    },
+    "IMG_20261126_163554": {
+     "zellen": 500767,
+     "guete_median": 125.2
+    },
+    "IMG_20261126_163634": {
+     "zellen": 421167,
+     "guete_median": 131.7
+    },
+    "IMG_20261126_163637": {
+     "zellen": 362144,
+     "guete_median": 153.2
+    },
+    "IMG_20261126_163638": {
+     "zellen": 423686,
+     "guete_median": 121.9
+    },
+    "IMG_20261126_163703": {
+     "zellen": 226560,
+     "guete_median": 305.1
+    },
+    "eigen__IMG_20261106_113544": {
+     "zellen": 373364,
+     "guete_median": 185.4
+    },
+    "eigen__IMG_20261106_113545_1": {
+     "zellen": 412888,
+     "guete_median": 94.1
+    },
+    "eigen__IMG_20261106_114034": {
+     "zellen": 397329,
+     "guete_median": 246.9
+    },
+    "eigen__IMG_20261106_114035": {
+     "zellen": 463443,
+     "guete_median": 190.1
+    },
+    "eigen__IMG_20261106_114037": {
+     "zellen": 383785,
+     "guete_median": 161.1
+    },
+    "eigen__IMG_20261106_114039": {
+     "zellen": 402887,
+     "guete_median": 168.7
+    },
+    "eigen__IMG_20261106_114049": {
+     "zellen": 500047,
+     "guete_median": 192.3
+    },
+    "eigen__IMG_20261106_114050": {
+     "zellen": 440080,
+     "guete_median": 172.9
+    },
+    "eigen__IMG_20261106_114052": {
+     "zellen": 416984,
+     "guete_median": 164.8
+    },
+    "eigen__IMG_20261106_114059": {
+     "zellen": 472184,
+     "guete_median": 220.4
+    },
+    "eigen__IMG_20261106_114101": {
+     "zellen": 451495,
+     "guete_median": 186.6
+    },
+    "eigen__IMG_20261106_114102": {
+     "zellen": 453159,
+     "guete_median": 172.8
+    },
+    "eigen__IMG_20261106_114112": {
+     "zellen": 471491,
+     "guete_median": 138.0
+    },
+    "eigen__IMG_20261106_114114": {
+     "zellen": 430469,
+     "guete_median": 139.2
+    },
+    "eigen__IMG_20261106_114122": {
+     "zellen": 495383,
+     "guete_median": 80.9
+    },
+    "eigen__eigen__IMG_20261123_153256_usb0": {
+     "zellen": 499479,
+     "guete_median": 97.8
+    },
+    "eigen__eigen__IMG_20261123_153313_usb0": {
+     "zellen": 403935,
+     "guete_median": 256.8
+    },
+    "eigen__eigen__IMG_20261123_153315_2fdd1982": {
+     "zellen": 486158,
+     "guete_median": 198.6
+    },
+    "eigen__eigen__IMG_20261123_153316_usb0": {
+     "zellen": 414148,
+     "guete_median": 167.0
+    },
+    "eigen__eigen__IMG_20261123_153317_usb0": {
+     "zellen": 455707,
+     "guete_median": 186.7
+    },
+    "eigen__eigen__IMG_20261123_153319_usb0": {
+     "zellen": 298811,
+     "guete_median": 259.1
+    },
+    "eigen__eigen__IMG_20261123_153336_usb0": {
+     "zellen": 497062,
+     "guete_median": 99.5
+    },
+    "eigen__eigen__IMG_20261123_153337_usb0": {
+     "zellen": 500766,
+     "guete_median": 101.1
+    },
+    "eigen__eigen__IMG_20261123_153339_221d49bb": {
+     "zellen": 498523,
+     "guete_median": 100.6
+    },
+    "eigen__eigen__IMG_20261123_153419_usb0": {
+     "zellen": 398810,
+     "guete_median": 128.7
+    },
+    "eigen__eigen__IMG_20261123_153420_usb0": {
+     "zellen": 483121,
+     "guete_median": 162.5
+    }
+   },
+   "id": "f06",
+   "abdeckung_anteil": 0.439,
+   "fotos_median_je_zelle": 37.0,
+   "relief_png": "relief_f06.png (uint16: (s + 10 m) in mm, 0 = keine Modellflaeche)"
+  },
+  {
+   "n": [
+    0.06497217361061128,
+    0.9978870761044623
+   ],
+   "d": [
+    -0.9978870761044623,
+    0.06497217361061128
+   ],
+   "o": [
+    1.2186325339470725,
+    23.907515845461113
+   ],
+   "u": [
+    -0.17074176606317076,
+    0.3882608996695202
+   ],
+   "z": [
+    -0.02800000000002001,
+    13.689999999999998
+   ],
+   "flaeche_m2": 7.5,
+   "teile": 2,
+   "polys_uz": [
+    [
+     [
+      0.388,
+      12.958
+     ],
+     [
+      -0.109,
+      13.69
+     ],
+     [
+      -0.109,
+      -0.028
+     ],
+     [
+      0.388,
+      -0.028
+     ]
+    ],
+    [
+     [
+      -0.109,
+      13.69
+     ],
+     [
+      -0.171,
+      13.627
+     ],
+     [
+      -0.171,
+      -0.028
+     ],
+     [
+      -0.109,
+      -0.028
+     ]
+    ]
+   ],
+   "messflaeche": {
+    "art": "eben",
+    "versatz": 0.0,
+    "quelle": "LoD2-Ebene (kein Wandversatz fuer diese Fassade)"
+   },
+   "raster": {
+    "u0": -0.6707417660631707,
+    "z1": 14.189999999999998,
+    "nu": 312,
+    "nz": 2944,
+    "zelle": 0.005
+   },
+   "kamerawahl_baender": {
+    "band_m": 3.0,
+    "min_je_band": 8,
+    "global_n": 40,
+    "zusatz": 0,
+    "zusatz_grenze": 20,
+    "gesamt": 40,
+    "baender": [
+     {
+      "z0": 0.0,
+      "z1": 3.0,
+      "kandidaten": 86,
+      "gewaehlt": 37,
+      "global_allein": 37
+     },
+     {
+      "z0": 3.0,
+      "z1": 6.0,
+      "kandidaten": 112,
+      "gewaehlt": 40,
+      "global_allein": 40
+     },
+     {
+      "z0": 6.0,
+      "z1": 9.0,
+      "kandidaten": 106,
+      "gewaehlt": 39,
+      "global_allein": 39
+     },
+     {
+      "z0": 9.0,
+      "z1": 12.0,
+      "kandidaten": 102,
+      "gewaehlt": 35,
+      "global_allein": 35
+     },
+     {
+      "z0": 12.0,
+      "z1": 15.0,
+      "kandidaten": 88,
+      "gewaehlt": 31,
+      "global_allein": 31
+     }
+    ],
+    "knapp": [],
+    "mpp_grenze_je_band": {}
+   },
+   "fotos": {
+    "IMG_20261126_163306_1": {
+     "zellen": 216666,
+     "guete_median": 148.8
+    },
+    "IMG_20261126_163310": {
+     "zellen": 288027,
+     "guete_median": 102.1
+    },
+    "IMG_20261126_163313": {
+     "zellen": 289962,
+     "guete_median": 112.2
+    },
+    "IMG_20261126_163314": {
+     "zellen": 286658,
+     "guete_median": 102.7
+    },
+    "IMG_20261126_163318": {
+     "zellen": 240239,
+     "guete_median": 142.2
+    },
+    "IMG_20261126_163331": {
+     "zellen": 210107,
+     "guete_median": 119.6
+    },
+    "IMG_20261126_163341": {
+     "zellen": 176435,
+     "guete_median": 250.2
+    },
+    "IMG_20261126_163344": {
+     "zellen": 257853,
+     "guete_median": 100.1
+    },
+    "IMG_20261126_163532": {
+     "zellen": 302675,
+     "guete_median": 130.0
+    },
+    "IMG_20261126_163534": {
+     "zellen": 286034,
+     "guete_median": 124.6
+    },
+    "IMG_20261126_163554": {
+     "zellen": 302674,
+     "guete_median": 120.2
+    },
+    "IMG_20261126_163703": {
+     "zellen": 147554,
+     "guete_median": 204.5
+    },
+    "IMG_20261126_164051": {
+     "zellen": 259451,
+     "guete_median": 108.7
+    },
+    "eigen__IMG_20261106_113544": {
+     "zellen": 235266,
+     "guete_median": 113.3
+    },
+    "eigen__IMG_20261106_114034": {
+     "zellen": 233882,
+     "guete_median": 255.6
+    },
+    "eigen__IMG_20261106_114035": {
+     "zellen": 281268,
+     "guete_median": 192.6
+    },
+    "eigen__IMG_20261106_114037": {
+     "zellen": 234476,
+     "guete_median": 163.9
+    },
+    "eigen__IMG_20261106_114039": {
+     "zellen": 245991,
+     "guete_median": 171.4
+    },
+    "eigen__IMG_20261106_114049": {
+     "zellen": 301537,
+     "guete_median": 203.3
+    },
+    "eigen__IMG_20261106_114050": {
+     "zellen": 267063,
+     "guete_median": 182.2
+    },
+    "eigen__IMG_20261106_114052": {
+     "zellen": 253689,
+     "guete_median": 171.5
+    },
+    "eigen__IMG_20261106_114059": {
+     "zellen": 284257,
+     "guete_median": 191.4
+    },
+    "eigen__IMG_20261106_114101": {
+     "zellen": 274991,
+     "guete_median": 162.9
+    },
+    "eigen__IMG_20261106_114102": {
+     "zellen": 275924,
+     "guete_median": 148.9
+    },
+    "eigen__IMG_20261106_114112": {
+     "zellen": 292583,
+     "guete_median": 91.1
+    },
+    "eigen__eigen__IMG_20261123_153256_usb0": {
+     "zellen": 302675,
+     "guete_median": 128.6
+    },
+    "eigen__eigen__IMG_20261123_153258_usb0": {
+     "zellen": 302675,
+     "guete_median": 127.0
+    },
+    "eigen__eigen__IMG_20261123_153313_usb0": {
+     "zellen": 237542,
+     "guete_median": 266.2
+    },
+    "eigen__eigen__IMG_20261123_153315_2fdd1982": {
+     "zellen": 293196,
+     "guete_median": 199.4
+    },
+    "eigen__eigen__IMG_20261123_153316_usb0": {
+     "zellen": 251126,
+     "guete_median": 167.8
+    },
+    "eigen__eigen__IMG_20261123_153317_usb0": {
+     "zellen": 276630,
+     "guete_median": 189.8
+    },
+    "eigen__eigen__IMG_20261123_153319_usb0": {
+     "zellen": 212044,
+     "guete_median": 287.4
+    },
+    "eigen__eigen__IMG_20261123_153336_usb0": {
+     "zellen": 301265,
+     "guete_median": 64.7
+    },
+    "eigen__eigen__IMG_20261123_153337_usb0": {
+     "zellen": 302674,
+     "guete_median": 66.4
+    },
+    "eigen__eigen__IMG_20261123_153339_221d49bb": {
+     "zellen": 302596,
+     "guete_median": 66.2
+    },
+    "eigen__eigen__IMG_20261123_153419_usb0": {
+     "zellen": 241175,
+     "guete_median": 148.9
+    },
+    "eigen__eigen__IMG_20261123_153420_usb0": {
+     "zellen": 282929,
+     "guete_median": 201.1
+    },
+    "eigen__eigen__IMG_20261123_153434_usb0": {
+     "zellen": 302739,
+     "guete_median": 91.2
+    },
+    "eigen__eigen__IMG_20261123_153447_a4c8916c": {
+     "zellen": 302742,
+     "guete_median": 79.0
+    },
+    "eigen__eigen__IMG_20261123_153448_5763776e": {
+     "zellen": 302742,
+     "guete_median": 78.3
+    }
+   },
+   "id": "f07",
+   "abdeckung_anteil": 0.33,
+   "fotos_median_je_zelle": 38.0,
+   "relief_png": "relief_f07.png (uint16: (s + 10 m) in mm, 0 = keine Modellflaeche)"
+  }
+ ],
+ "beste_k": 5,
+ "nachbarn_lod2": 154,
+ "verdecker_saum_m": 0.0,
+ "verdecker_selbstbau": {
+  "zustand": "messkoerper",
+  "gruppen": 0,
+  "dreiecke": 0
+ },
+ "messflaeche": "eben",
+ "quelle": "fassade_ortho.py: LoD2-Waende + K-Dateien (buendel_tor) + modellfreier Messkoerper (LoD2 flach + Wandversatz aus Fotokanten, unabhaengig vom vorigen Lauf) + LoD2-Nachbarn",
+ "sekunden": 110.7,
+ "zeiten_s": {
+  "laden_raster": 0.3,
+  "relief": 0.6,
+  "kamerawahl": 21.0,
+  "fotos": 84.9,
+  "verschmelzen_schreiben": 3.8
+ },
+ "zellrechnung": {
+  "grund": "",
+  "zellen": 4854145,
+  "paare": 306,
+  "cpu_paare": 0,
+  "gpu_s": 23.9,
+  "strahlen": 158991360,
+  "block": 1500000,
+  "halbiert": 0,
+  "weg": "GPU",
+  "gpu_mb_spitze": 886
+ }
+}

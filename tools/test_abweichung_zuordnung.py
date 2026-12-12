@@ -37,7 +37,8 @@ def pruef(ok, text):
 KONV = {"+x": "Nord", "-x": "Sued", "+y": "West", "-y": "Ost"}
 TMP = os.environ.get("TMPDIR_TEST") or "/tmp"
 BASIS = "/media/oem/rcdaten/tmp/s3_idrender"
-LAUF = "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261209_154955"
+LAUF = BASIS   # 12.12.2026: Kurzlauf kurz_20261209_154955 wurde aufgeraeumt; der Basislauf (STL + Bauschritte + elemente.json) liegt in BASIS/repo (Form gleich, B0 prueft das)
+FASSADEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "testdaten", "fassaden_schwabentor_1211.json")   # Fassadenrahmen (klein, im Repo)
 VORHER = "/media/oem/rcdaten/tmp/eckq_finder_1209/nachher/abweichungen.json"     # Finder mit Nachbar-Verdecker (abb12a28), ohne Element-ID
 NACHHER = os.path.join(BASIS, "finder_m", "mit", "abweichungen.json")              # Finder nach Merge Restkarte (a42a1b53), mit Element-ID
 OHNE = os.path.join(BASIS, "finder_m", "ohne", "abweichungen.json")                 # derselbe Code, --schritte aus
@@ -129,7 +130,7 @@ def teil_b():
     P, _ = trimesh.sample.sample_surface(m2, 5000, seed=1); _, d, _ = trimesh.proximity.closest_point(mesh, P)
     pruef(float(d.max()) < 1e-3 and json.load(open(os.path.join(BASIS, "repo", "modelle", "schwabentor-1122", "elemente.json"))) == E,
           f"B0 Generator mit Bauschritten: Form gleich dem Basislauf (max {d.max() * 1000:.3f} mm, 5000 Proben), elemente.json gleich")
-    schritt, el, seite = EI.flaechen_ids(mesh, EI.laden(sc), E, KONV, json.load(open(os.path.join(LAUF, "daten", "fassade", "fassaden.json")))["fassaden"])
+    schritt, el, seite = EI.flaechen_ids(mesh, EI.laden(sc), E, KONV, json.load(open(FASSADEN))["fassaden"])
     nm = np.array([E[i]["element"][:40] if i >= 0 else "-" for i in el]); C = mesh.triangles_center
     # Uhr-Mitten aus den eigenen Belegen (Fassadenrahmen) -> Weltpunkt ueber die Dreiecke der Uhr selbst: Element-Dreiecke muessen nahe der Fassade liegen
     uhren = [i for i, e in enumerate(E) if e.get("zeitveraenderlich")]
