@@ -3047,6 +3047,42 @@
    "belege": [
     "kette-schwabentor-main1207c 2026-12-07 12:21 VRAM 312 RAM 1154 (2 Proben, Baummessung allein)"
    ]
+  },
+  "kurz_bestenliste_tor": {
+   "ram_mb": 1305,
+   "vram_mb": 188,
+   "laeufe": 1,
+   "messart": "kurzkette_vorab",
+   "belege": [
+    "kurz_20261212_131426 (Job kurz-par1212, Stand stand_20261212_102242, STL md5 82e41ada) VmRSS+nvidia-smi je Werkzeug-Prozessbaum alle 1 s (kurzkette.AuswertungVorab._messen): RSS 1305 MB, VRAM 188 MiB"
+   ]
+  },
+  "kurz_erfindung_tor": {
+   "ram_mb": 2668,
+   "vram_mb": 830,
+   "laeufe": 1,
+   "messart": "kurzkette_vorab",
+   "belege": [
+    "kurz_20261212_131426 (Job kurz-par1212, Stand stand_20261212_102242, STL md5 82e41ada) VmRSS+nvidia-smi je Werkzeug-Prozessbaum alle 1 s (kurzkette.AuswertungVorab._messen): RSS 2668 MB, VRAM 830 MiB"
+   ]
+  },
+  "kurz_tiefenprobe_flecken": {
+   "ram_mb": 4194,
+   "vram_mb": 476,
+   "laeufe": 1,
+   "messart": "kurzkette_vorab",
+   "belege": [
+    "kurz_20261212_131426 (Job kurz-par1212, Stand stand_20261212_102242, STL md5 82e41ada) VmRSS+nvidia-smi je Werkzeug-Prozessbaum alle 1 s (kurzkette.AuswertungVorab._messen): RSS 4194 MB, VRAM 476 MiB"
+   ]
+  },
+  "kurz_abweichungsfinder": {
+   "ram_mb": 6800,
+   "vram_mb": 1318,
+   "laeufe": 1,
+   "messart": "kurzkette_vorab",
+   "belege": [
+    "kurz_20261212_131426 (Job kurz-par1212, Stand stand_20261212_102242, STL md5 82e41ada) VmRSS+nvidia-smi je Werkzeug-Prozessbaum alle 1 s (kurzkette.AuswertungVorab._messen): RSS 6800 MB, VRAM 1318 MiB"
+   ]
   }
  },
  "hinweis_typisch": "2026-12-06: vram_typisch_mb = Median der Laufspitzen je Stufe (robust gegen Fremdlast einzelner Laeufe); vram_quelle 'karte' = ganze Karte (Auslastung ohne PID-Feld), 'prozess' = Prozessbaum der Kette (vram_kette_mb)",
