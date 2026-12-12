@@ -172,3 +172,6 @@ Siehe `.claude/UEBERGABE.md` (V3-Hybrid-Runde: Galerie gleich, Dachfuss verworfe
 
 ## UEBERGABE 12.12.2026 10:30
 Siehe `.claude/UEBERGABE.md` (Goal V3-Hybrid: Balkendecke BL15 Rueckschritt/verworfen, BL11 veraltet, Uhr-Zeigerlaenge in main, Massliste-Tor von Codex + Nachbesserung, Kurzkette codex1212b laeuft).
+
+## UEBERGABE 12.12.2026 18:40
+Siehe `.claude/UEBERGABE.md` (hoehen_angleich Inhalt statt Dateizeit + Mond-Messpfad in main; Vergleich Kette gegen schwab_v3: Rueckstand nur Sockel Nord/Sued 0-8 m, Ursache Quader-Tor erkennt Buckelquader ueber dem Torbogen nicht; Agent stein-einigkeit-1212 + Kurzkette kurz-main1212 laufen).
