@@ -27,7 +27,7 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 
 ## Entscheidungen des Nutzers
 - ✓ Uhr-Fix trotz Schnelltest-Befund-Status nach main (12.12.). ✓ Ordner 081808 löschen (12.12.), 5 älteste Kurzketten (11.12.).
-- ? Bestätigung, ob `schwab_v3` der gedruckte „perfekte" Stand ist. ? Codex-Nachbesserungsauftrag an Codex geben oder weiter selbst machen. ? CLAUDE.md kürzen (nur Vorschlag, nicht angefasst).
+- ✗ `schwab_v3` ist NICHT perfekt (Nutzer 12.12.). ✓ Codex bekommt den Nachbesserungsauftrag (`.claude/auftraege/CODEX_massliste_tor_nachbesserung_1212.md`); ich nehme nur ab. ? CLAUDE.md kürzen (nur Vorschlag).
 
 ## Fehler und Lehren dieser Sitzung
 - Workflow BL11 kostete ~390k Agent-Tokens für einen veralteten Befund → Gültigkeit vorab per Skript (Memory feedback-tokens-extrem-sparen, Zeile in Doku/projekt/betrieb.md).
