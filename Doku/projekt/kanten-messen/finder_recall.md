@@ -58,6 +58,7 @@ ort gesetzt (eindeutiger Fleck <= 0,8 m zur Befundstelle, Quelllauf kurz_2026120
 - BL8 <- #46 zuviel_kante West (2,97; 22,56; 11,83): Haubenfuss rund_rund0_dach z 11,7, einziger Formfleck im 1,6-m-Umkreis (#101 liegt 2,9 m weg, Innen).
 - BL9 <- #6 versetzt (3,68; 10,43; 11,21), band_f00_z114-119 = Galeriebodenhoehe; #85 liegt 0,71 m daneben (< BUENDEL_M = dieselbe Stelle).
 - BL11 <- #25 fehlt_kante Sued (-7,71; 15,16; 23,34), Fenster f01 laut TOR119/130 z 23,9 -> ~0,6 m; kein weiterer Fleck im 1,6-m-Umkreis.
+  12.12. NACHPRUEFUNG (Kurzkette kurz_20261212_015646, STL 1:87): Fenster f01 u -0,64..0,28 z 23,22..24,57 (Stich, 5 von 5 Einzelfotos, oeffnung_bauart) IST gebaut - Strahltest durch die Wandebene (Wand w 0,243, Gewaende 0,173, Loch 0,543) in allen vier Laeufen seit 11.12.; Rueckprojektion roter Modellkanten auf commons_orig2__178/__217 deckt Oeffnung und Gewaendestufen. Befund BL11 am Stand erledigt (kein Codeaenderungsbedarf); Fleck 89 (u ca. 4,8, z 23,5) ist Eckquader, nicht das Fenster. Offen: Laibungstiefe ANNAHME senkrecht (0,18 gemessen, Loch im STL 0,30 unter Wand).
 
 ort NICHT gesetzt (Grund):
 - BL3, BL4, BL5: flaechige Befunde (ganze Ostwand / Sockel dreier Seiten / Eckquaderung aller Seiten), 15-34 Flecken je Zone - kein eindeutiger Fleck; eine Wandkiste waere ANNAHME (Zonenkisten des Berichts), keine Daten-Herkunft.
