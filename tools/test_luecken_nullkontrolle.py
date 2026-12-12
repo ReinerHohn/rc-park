@@ -9,7 +9,7 @@ Synthetik (Anschlussdach-Szene, gemalte Quader = Textur im Foto, nicht im Modell
   Q2 Anschlussdach (echte Luecke) wird gebaut, wenn die Nullkontrolle 0 Schein-Koerper hat - auch wenn Erstsuch-Linien an Nullstellen liegen.
   Q3 N3-Klasse: Finder-Fleck auf der flachen Quaderwand ohne fehlendes Teil (nur Textur) -> KEIN Koerper (weder Kandidat gebaut noch Schein-Koerper).
   Q4 alte Messgroesse (Standard, ohne RCPARK_LUECKEN_NULL_KOERPER=1 / NULL_GANZE_STUFE=False): Zahl der Linien bestimmt 'schein' (Rueckweg erhalten).
-STAND 09.12.: ROT (Q1 2 Schein-Koerper N1/N5 auf Textur, Q2 dadurch nicht gebaut, Q3 1 Schein-Koerper) - darum nicht im Schnelltest.
+STAND 09.12.: ROT (Q1 2 Schein-Koerper N1/N5 auf Textur, Q2 dadurch nicht gebaut, Q3 1 Schein-Koerper). 13.12.: verbindung_kanten.textur_probe (Flaechen-Erklaerung + Parallaxe), Q3 Fotos ohne Dach.
   Ursache: Freiraum 'ungesehen' (1 Kameragruppe) sperrt nicht; echtes Dach K1 ist ebenso 'ungesehen' (6 Zeugen, 1 Gruppe) -> Sperren wuerde Q2 toeten.
   Q4 alte Messgroesse jetzt via RCPARK_LUECKEN_NULL_KOERPER (Standard alt).
 Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_luecken_nullkontrolle.py
@@ -63,7 +63,11 @@ def main():
           f"Erstsuch-Linien {N['schein_linien']} (Zusatz) {[(n['name'], n['entscheidung'], n['schein_linien']) for n in N['kisten']]}")
     pruef(len(R["gebaut"]) >= 1 and N["ok"], f"Q2 Anschlussdach gebaut bei 0 Schein-Koerpern: {[(g['name'], g['klasse'], g['volumen_m3']) for g in R['gebaut']]} | "
           f"{[(k['name'], k['entscheidung'], (k.get('grund') or '')[:120]) for k in R['kandidaten']]}")
-    R3 = LK.stufe(modell, kams, None, befunde=[dict(art="fehlt_kante", mitte=[2.3, TD.WAND_Y, 16.5], schwere=1.0)], max_kisten=1, log=print)
+    # Q3 = N3-Klasse 'flache Quaderwand OHNE fehlendes Teil': Fotos der Quaderwand OHNE Anschlussdach. 13.12.2026: mit den Fotos MIT Dach legte die
+    # automatische Nullstelle (ohne Kantenstufe nur 'Modellflaeche') ihre Kiste [-1.33..1.67, 2.5..5.5, 9.15..12.15] auf die ECHTE Traufe des fehlenden
+    # Daches (x 1,5, z 10,4, y 4,0 -> 4,6; 8/8 Fotos, Flaechen-Erklaerung 0,07) - das ist kein Schein, sondern das Teil, das die Szene weglaesst.
+    wahr3, alb3 = quaderwand(TD.anbau(False)); kams3 = kameras(wahr3, alb3)
+    R3 = LK.stufe(modell, kams3, None, befunde=[dict(art="fehlt_kante", mitte=[2.3, TD.WAND_Y, 16.5], schwere=1.0)], max_kisten=1, log=print)
     pruef(not R3["gebaut"] and R3["nullkontrolle"]["schein_koerper"] == 0,
           f"Q3 N3-Klasse flache Quaderwand ohne Teil: nichts gebaut ({[(k['name'], k['entscheidung'], (k.get('grund') or '')[:120]) for k in R3['kandidaten']]})")
     LK.NULL_GANZE_STUFE = False

@@ -571,6 +571,54 @@ def schnittwinkel(V, a, b, idx):
     return round(float(math.degrees(math.acos(min(1.0, float(c.min()))))), 2)
 
 
+def _rueck(a, u, v, d):
+    """Pixel (u, v) mit Kamera-z d der Ansicht a -> 3D-Punkt im Modellrahmen (Umkehrung von _projiz)."""
+    Xc = np.stack([(u - a["cx"]) / a["f"] * d, (v - a["cy"]) / a["f"] * d, d], -1)
+    return (Xc - a["t"]) @ a["R"] - a["rv"]
+
+
+def textur_probe(V, a, b, idx):
+    """13.12.2026 (fleck-gestalt-1212, Ursache Schein-Koerper test_luecken_nullkontrolle): FLAECHEN-ERKLAERUNG einer Strecke in der Luft.
+    Die stuetzende Fotokante in Ansicht k kann statt von der Strecke von der MODELLFLAECHE DAHINTER stammen (Fuge, Quaderkante, Farbgrenze): Proben der
+    Strecke, die in k deutlich VOR der Flaeche liegen (z < Flaechen-z - LUFT_M), werden auf die Flaeche zurueckprojiziert (Punkt Y_k AUF der Wand) und in
+    jede andere stuetzende Ansicht j projiziert. Liegt dort (sichtbar, richtungstreu, minus Gegenprobe +-VERSATZ_PX) ebenfalls eine Fotokante, ist die
+    Kante eine Linie AUF der Flaeche - Textur, die von zwei nahen Blickrichtungen gesehen eine Luftstrecke vortaeuscht. Eine echte Luftkante (First vor
+    der Wand) landet auf der Wand an Stellen, die Ansicht j nicht als Kante sieht. AUFLOESBAR ist ein Paar nur, wenn Luftprobe und Flaechenpunkt in j
+    mindestens PARALLAXE_MIN_PX auseinander liegen; sonst kann j Luft und Flaeche nicht trennen (Strecke dicht vor der Wand, kleine Basis).
+    -> (anteil 0..1 Median ueber die aufloesbaren Paare oder None, n_aufloesbar, n_paare_mit_luft)."""
+    a, b = np.asarray(a, float), np.asarray(b, float); X = a + np.linspace(0.05, 0.95, N_PROBE)[:, None] * (b - a); werte = []; n_luft = 0
+    idx = list(idx)
+    for k in idx:
+        A_ = V[k]; u, v, z = _projiz(A_["R"], A_["t"], A_["rv"], A_["f"], A_["cx"], A_["cy"], X)
+        ok = (z > 0.1) & (u >= 0) & (v >= 0) & (u < A_["w"]) & (v < A_["h"])
+        pu = np.clip(np.nan_to_num(u).astype(np.int64), 0, A_["w"] - 1); pv = np.clip(np.nan_to_num(v).astype(np.int64), 0, A_["h"] - 1)
+        d = A_["depth"][pv, pu]; luft = ok & np.isfinite(d) & (z < d - LUFT_M)
+        if luft.sum() < 3: continue
+        Y = _rueck(A_, u[luft], v[luft], d[luft])
+        for j in idx:
+            if j == k: continue
+            B_ = V[j]; uj, vj, zj = _projiz(B_["R"], B_["t"], B_["rv"], B_["f"], B_["cx"], B_["cy"], Y)
+            okj = (zj > 0.1) & (uj >= 0) & (vj >= 0) & (uj < B_["w"]) & (vj < B_["h"])
+            qu = np.clip(np.nan_to_num(uj).astype(np.int64), 0, B_["w"] - 1); qv = np.clip(np.nan_to_num(vj).astype(np.int64), 0, B_["h"] - 1)
+            dj = B_["depth"][qv, qu]; sicht = okj & np.isfinite(dj) & (np.abs(zj - dj) <= np.maximum(0.1, 0.01 * zj))
+            if sicht.sum() < 3: continue
+            n_luft += 1                                                        # Paar mit Luftproben: trennt es Luft und Flaeche ueberhaupt?
+            ux, vx, _ = _projiz(B_["R"], B_["t"], B_["rv"], B_["f"], B_["cx"], B_["cy"], X[luft])
+            if float(np.median(np.hypot(ux - uj, vx - vj)[sicht])) < PARALLAXE_MIN_PX: continue
+            ia, ib = np.nonzero(sicht)[0][[0, -1]]; du, dv = uj[ib] - uj[ia], vj[ib] - vj[ia]; l2 = math.hypot(du, dv)
+            if l2 < 3: continue
+            bn = int((math.degrees(math.atan2(du, -dv)) % 180.0) // (180.0 / NB)) % NB; nu, nv = -dv / l2, du / l2
+            def tr(px, py):
+                ru = np.clip(np.nan_to_num(px).astype(np.int64), 0, B_["w"] - 1); rv_ = np.clip(np.nan_to_num(py).astype(np.int64), 0, B_["h"] - 1)
+                return (B_["dF"][bn, rv_, ru] <= TOL_PX) & sicht
+            neben = min(tr(uj + VERSATZ_PX * nu, vj + VERSATZ_PX * nv).sum(), tr(uj - VERSATZ_PX * nu, vj - VERSATZ_PX * nv).sum())
+            werte.append(max(0.0, (tr(uj, vj).sum() - neben) / sicht.sum()))
+    return (round(float(np.median(werte)), 3) if werte else None), len(werte), n_luft
+
+
+PARALLAXE_MIN_PX = VERSATZ_PX + 2 * TOL_PX   # Luft- und Flaechen-Hypothese getrennt: Abstand > Gegenprobe-Versatz + Toleranz beider Linien (= 10 px)
+PAARE_MIN = FOTOS_MIN - 1                     # so viele aufloesbare Paare braucht eine Luftstrecke (Mehrfoto: 3 Fotos = 2 Paare je Referenz)
+TEXTUR_MAX = 0.5          # Flaechen-Erklaerung (textur_probe) in der Mehrheit der Proben = Linie auf der Flaeche, keine Luftkante (= QUOTE_MIN, Mehrheit)
 SCHNITT_MIN_GRAD = 8.0   # Sehebenen der stuetzenden Fotos muessen sich mindestens so steil schneiden (Klasse B, schwellen_register; Beleg Test S1)
 
 
@@ -580,12 +628,15 @@ def segment_info(V, a, b, stufe, rng):
     if not Bw["ok"][0]: return None
     sw = schnittwinkel(V, a, b, np.nonzero(Bw["st"][0])[0])
     if sw is not None and sw < SCHNITT_MIN_GRAD: return None
+    tx, n_tx, n_luft = textur_probe(V, a, b, np.nonzero(Bw["st"][0])[0])
+    if n_luft and n_tx < PAARE_MIN: return None                                # Luftstrecke, deren Tiefe vor der Flaeche kein Fotopaar aufloest
+    if tx is not None and tx >= TEXTUR_MAX: return None
     K = gruppen_konsens(V, a, b) if ANNAHME == "gruppen" else None
     if K is not None and not K["ok"]: return None
     st = Bw["st"][0]; vis = np.nonzero(st)[0]; g = gruppen(np.array([V[k]["blick"] for k in vis]))
     return dict(stufe=stufe, a=[round(float(x), 3) for x in a], b=[round(float(x), 3) for x in b], laenge_m=round(float(np.linalg.norm(a - b)), 3),
                 n_sicht=int(Bw["n_sicht"][0]), n_stuetz=int(Bw["n_stuetz"][0]), n_wider=int(Bw["n_wider"][0]), quote=round(float(Bw["quote"][0]), 3),
-                n_gruppen=int(Bw["n_gruppen"][0]), schnittwinkel_grad=sw, fotos=[V[k]["nr"] for k in vis],
+                n_gruppen=int(Bw["n_gruppen"][0]), schnittwinkel_grad=sw, textur_anteil=tx, textur_paare=n_tx, fotos=[V[k]["nr"] for k in vis],
                 gruppen_az_el=[[round(float(np.median([V[vis[m]]["az"] for m in range(len(vis)) if g[m] == gg])), 1),
                                 round(float(np.median([V[vis[m]]["el"] for m in range(len(vis)) if g[m] == gg])), 1)] for gg in sorted(set(g.tolist()))],
                 streuung=streuung(V, a, b, rng), gruppen_lage=gruppen_lage(V, a, b), **({"konsens": K} if K is not None else {}))
@@ -610,6 +661,9 @@ def _annehmen(V, A, B, sel, stufe, rng, O=None, verworfen=None):
                      f"{int(Bw['n_gruppen'][0])} Gruppen")
             sw = schnittwinkel(V, a, b, np.nonzero(Bw["st"][0])[0]) if Bw["ok"][0] else None
             if sw is not None and sw < SCHNITT_MIN_GRAD: grund += f", Schnittwinkel der Sehebenen {sw} Grad < {SCHNITT_MIN_GRAD} (Tiefe unbestimmt)"
+            tx, n_tx, n_luft = textur_probe(V, a, b, np.nonzero(Bw["st"][0])[0]) if Bw["ok"][0] else (None, 0, 0)
+            if n_luft and n_tx < PAARE_MIN: grund += f", Tiefe vor der Flaeche nicht aufloesbar ({n_tx} von {n_luft} Fotopaaren trennen Luft und Flaeche um >= {PARALLAXE_MIN_PX:.0f} px)"
+            elif tx is not None and tx >= TEXTUR_MAX: grund += f", Flaechen-Erklaerung {tx} >= {TEXTUR_MAX} ({n_tx} Paare: Linie AUF der Flaeche dahinter, Textur)"
             if ANNAHME == "gruppen" and Bw["ok"][0]:
                 K = gruppen_konsens(V, a, b); grund += f", Konsens {K['n_konsens']} von {K['n_tragend']} tragenden Gruppen"
         if grund is not None:
