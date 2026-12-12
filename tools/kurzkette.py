@@ -789,7 +789,8 @@ def tiefenprobe_kurz(ctx, FL, lauf_fn=None):
     if rc != 0 or not J: return nicht("keine Kopie der Liste geschrieben")
     k = J.get("tiefenprobe_nachprobe") or {}
     if k.get("stl_sha1") != stl_sha: return nicht(f"VERALTET: stl_sha1 {str(k.get('stl_sha1'))[:12]} != STL der Kette {stl_sha[:12]}")
-    if k.get("liste_sha1") != l_sha0: return nicht(f"VERALTET: liste_sha1 {str(k.get('liste_sha1'))[:12]} != Finder-Liste {l_sha0[:12]}")
+    l_inh = AB.liste_sha1(lj)
+    if k.get("liste_sha1") != l_inh: return nicht(f"VERALTET: liste_sha1 {str(k.get('liste_sha1'))[:12]} != Finder-Liste {l_inh[:12]}")
     L0 = _lade(lj) or {}; B0, B1 = L0.get("befunde") or [], J.get("befunde") or []
     fremd = [f for f in TIEFENPROBE_FELDER_FEST if L0.get(f) != J.get(f)] + (["befunde (Anzahl)"] if len(B0) != len(B1) else []) \
         + [f"befund {i}" for i, (a, b) in enumerate(zip(B0, B1)) if {q: v for q, v in b.items() if q != "tiefenprobe"} != a][:5]
