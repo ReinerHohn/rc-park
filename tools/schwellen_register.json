@@ -1,6 +1,24 @@
 {
  "stand": "2026-11-29",
  "eintraege": {
+  "tools/durchfahrt_innen_fotos.py:DECKE_FENSTER": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "BL15 12.12.2026: Hoehenfenster des dichten Deckenhaufens (Balkenunterkante + Bretter, Rohmessung Schwabentor f00 Spitze 6,55-7,05); Median ueber alle Zellen nahm Rauschen mit (Decke 8,01).",
+   "wirkung": "Deckenhoehe flach; ohne Haufen keine flache Decke (ANNAHME + Fotoauftrag)"
+  },
+  "tools/durchfahrt_innen_fotos.py:DECKE_ANTEIL": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "BL15: Mindestanteil des Haufens an den sicheren Zellen ab der flachen Zeile; gleichverteiltes Rauschen im 0,5-m-Fenster ~0,12 (synthetisch tools/test_durchfahrt_decke_dicht.py), echte Decke ~0,4.",
+   "wirkung": "Entscheidet flache Decke gemessen ja/nein"
+  },
+  "tools/durchfahrt_innen_fotos.py:DECKE_QUER": {
+   "klasse": "A",
+   "wert": 0.6,
+   "beleg": "BL15: Querausdehnung des Haufens relativ zur lichten Breite; flache Decke geht ueber die Breite, ein Bogenstueck laeuft in z mit u.",
+   "wirkung": "Entscheidet flache Decke gemessen ja/nein"
+  },
   "tools/laufzeit_bericht.py:LEER_KERNE": {
    "klasse": "B",
    "wert": 2.0,
