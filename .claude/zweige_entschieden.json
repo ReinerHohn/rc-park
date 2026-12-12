@@ -216,5 +216,6 @@
  "fix-massliste-anzahl-1217": "offen 17.12.: 13b05a8dc NICHT in messgeraete-sammel-1217 - Konflikt uhren_wandbild/massliste_tor, braucht Uhr-Block 1217y (6ebe865d5..283b34319) auf main; mit diesem zusammen einpflegen",
  "messgeraete-sammel-1217": "gemergt 17.12.: Fast-forward nach main (Messgeraete-Sammelblock P0-C)",
  "pick-par1212": "zurueckgestellt 12.12.: Probe-Integration (uhr-mond-1212 + mond-messpfad-1212, Inhalt bereits in main bis auf uhr-mond); gleiche Nutzerentscheidung offen wie uhr-mond-1212 (Fotoauftrag Sued-Uhr), Worktree-Loeschung braucht 'Ja'",
- "massliste-uneinig-1212": "zurueckgestellt 12.12. 22:05: strengeres Massliste-Tor (uneinige Fotos = rot) ist offene Nutzerentscheidung (UEBERGABE: ? Massliste-Tor streng); Massliste ist schon Dauer-Rot 2/48, Merge wuerde jeden vollen Lauf weiter sperren - erst mit Nutzer klaeren"
+ "massliste-uneinig-1212": "zurueckgestellt 12.12. 22:05: strengeres Massliste-Tor (uneinige Fotos = rot) ist offene Nutzerentscheidung (UEBERGABE: ? Massliste-Tor streng); Massliste ist schon Dauer-Rot 2/48, Merge wuerde jeden vollen Lauf weiter sperren - erst mit Nutzer klaeren",
+ "fassade-je-wand-1212": "zurueckgestellt 12.12. 22:15: Test gruen nachgeprueft (14 ok), Nullpaar w01/w04 bytegleich; Kurzkette prueft Gruppe fassaden nicht -> Merge erst nach vollem Lauf mit Bild gegen Bestand (naechster Integrationszweig nach stein1212). Grenze: geaendertes STL -> 0 min gespart"
 }
