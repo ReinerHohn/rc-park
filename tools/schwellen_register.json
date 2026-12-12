@@ -5121,6 +5121,62 @@
    "wert": 0.5,
    "beleg": "ANNAHME 12.12.: Befundhoehe darf 0,5 m ausserhalb des z-Bereichs eines Bauteils liegen und zaehlt noch als Lage-Kandidat (Fleckmitte vs. Bauteilkante)",
    "wirkung": "nur Auswertung (Ursachen-Kandidaten der Flecken-Rangliste), kein Tor, keine Gestalt"
+  },
+  "tools/steine_aus_foto.py:FUGE_BREITE_M": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Definition duenne Struktur: echte Fugen 1-3 cm (quader_raster ANNAHMEN), Top-Hat-Element 5 cm",
+   "wirkung": "welche Bildstruktur als Fugenkandidat zaehlt"
+  },
+  "tools/steine_aus_foto.py:EINIG_TOL_M": {
+   "klasse": "A",
+   "wert": 0.02,
+   "beleg": "Restversatz nach wand_feinausrichtung <= 1 cm (Phasenkorrelation w06: 3-4 cm vorher) + halbe Fugenbreite",
+   "wirkung": "Lagetoleranz der Mehrfoto-Einigkeit"
+  },
+  "tools/steine_aus_foto.py:EINIG_NULL_M": {
+   "klasse": "A",
+   "wert": 0.09,
+   "beleg": "Zufallsnull: Verschiebung > 2 x (Toleranz 2 cm + Fuge 3 cm), damit dieselbe Fuge nicht mehr trifft",
+   "wirkung": "Bezugswert (Zufall) fuer kappa und Deckung"
+  },
+  "tools/steine_aus_foto.py:FUGE_MIN_LAENGE_M": {
+   "klasse": "A",
+   "wert": 0.12,
+   "beleg": "kleinste Steinflaeche wie steine_aus_foto --duenn 0,12; kuerzere einige Flecken = Korn/Bosse",
+   "wirkung": "Fugenstuecke fuer die Steinbecken"
+  },
+  "tools/steine_aus_foto.py:STEIN_STUETZE": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Definition Mehrheit: mehr als die Haelfte des Steinrands liegt auf einigen Fugen",
+   "wirkung": "Becken zaehlt als Stein"
+  },
+  "tools/steine_aus_foto.py:KANTEN_SIGMA": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "Messung 12.12.2026 (Zweig stein-einigkeit-1212, Kurzkette kurz_20261212_152822 + kaufhaus_gk, Testdaten tools/testdaten/stein_einigkeit_*.npz): Top-Hat-q90 echter Fotos 1,7-3,9 x Feinrauschen (Korn+Sensor), glatte Wolken (synthetisch) 0,8 x",
+   "wirkung": "Mindestkontrast einer Fotokante"
+  },
+  "tools/steine_aus_foto.py:KANTEN_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "selbstnormierend je Foto (staerkste 10 % der Duenn-Antwort); Einigkeit wird gegen die Zufallsnull gemessen, nicht absolut",
+   "wirkung": "Kantendichte je Foto"
+  },
+  "tools/steine_aus_foto.py:EINIG_KAPPA_MIN": {
+   "klasse": "C",
+   "wert": 0.3,
+   "beleg": "Messung 12.12.2026 (Zweig stein-einigkeit-1212, Kurzkette kurz_20261212_152822 + kaufhaus_gk, Testdaten tools/testdaten/stein_einigkeit_*.npz): Zufallsnull je Feld aus den Daten (verschobene Fotos), kappa=(einig-null)/(1-null); uneinige Fotosaetze 0,17-0,28 (w06 mit verwackeltem Foto, w02-Sockel mit falschen Kameras, Uhr 0,24), einige 0,44-0,83 (Quader w06/w02/w03; Putz/Gemaelde 0,5-0,77 scheitern an der Deckung)",
+   "wirkung": "Steinurteil (Fotos einig genug?)",
+   "herleitung": "tools/steine_aus_foto.py:mehrfoto_urteil"
+  },
+  "tools/steine_aus_foto.py:EINIG_DECKUNG_MIN": {
+   "klasse": "C",
+   "wert": 0.2,
+   "beleg": "Messung 12.12.2026 (Zweig stein-einigkeit-1212, Kurzkette kurz_20261212_152822 + kaufhaus_gk, Testdaten tools/testdaten/stein_einigkeit_*.npz): Deckung der Zufallsnull je Feld aus den Daten; Abstand Quader +27..+43 Punkte (w06 Steinzone, w02 z 0-10, w03), Uhr +14 bzw. -1, Wandgemaelde +3..+6, Kaufhaus Hauptfassade -2..+10, Putz 0",
+   "wirkung": "Steinurteil (Steine aus einigen Fugen decken das Feld?)",
+   "herleitung": "tools/steine_aus_foto.py:mehrfoto_urteil"
   }
  },
  "weitere": [
