@@ -1555,6 +1555,17 @@ def main():
             if os.path.exists(fa_) and os.path.isdir(ffn): erg_["fenster_form_tor_rc"] = lauf(B, "bauplan_fenster_form_tor", [PY, "-I", "tools/fenster_form_tor.py", fa_, ffn], log, ok=(0, 2, 3))[0]   # 21.11.2026 spaet: FORM der gebauten Fenster/Nischen an >= 3 Einzelfotos (rc 2 = FALSCH, hand_vergleich liest audit/fenster_form_tor.json)
             if os.path.isdir(ffn): erg_["umgang_rc"] = lauf(B, "bauplan_umgang", [PY, "-I", "tools/umgang_aus_fotos.py", ZR, ffn], log, ok=(0, 3))[0]   # 21.11.2026: offener Umgang unter der Traufe aus den Einzelfotos (Wandbild endet unter dem Dachueberstand)
             if os.path.isdir(ffn): erg_["uhren_rc"] = lauf(B, "bauplan_uhren", [PY, "-I", "tools/uhren_wandbild.py", ZR, ffn, "--elemente", os.path.join(fo, "elemente.json")], log, ok=(0, 3))[0]     # 21.11.2026 Kettenluecke 9: Uhr aus Erkennerzone + Kreis im 1-cm-Wandbild
+            # 13.12.2026 U1 (V3-Bauweise, Flecken stein1212 #11/#19 'fehlt_kante Uhr f00', ABW65/KET126): WANDEBENE JE SEITE AUS FOTO-PEILUNG (tools/wandebenen.py: starke
+            # Sweep-Punkte je in >= 3 Fotos per NCC gepeilt + trianguliert, robuste Ebene, Abgleich gebaute Wand z 10/20/30/35 -> audit/wandebenen.json, allgemein fuer
+            # spaetere Vorbau/Fenster-Stufen), dann UHR AUF DIESER EBENE (tools/uhr_auf_ebene.py: Mitte/Durchmesser je Foto auf der Ebene, Median >= 3 Fotos ->
+            # U['v3'] in uhren_auto.json; bauteile.uhren_aus_json baut daraus den V3-Baukasten Wand.zifferblatt mit fester Zeit). rc 3 = keine Uhr gueltig (alter Weg).
+            if os.path.exists(os.path.join(eb_, "ebenen.json")) and os.environ.get("OHNE_WANDEBENEN") != "1":
+                we_j = os.path.join(Z, "audit", "wandebenen.json")
+                erg_["wandebenen_rc"] = lauf(B, "bauplan_wandebenen", [PY, "-u", "-W", "ignore", "-I", "tools/wandebenen.py", "--daten", D, "--massliste", os.path.join(Z, "audit", "turm_massliste.json"),
+                                                                       "--wandlage", os.path.join(Z, "audit", "wandlage_fotokanten.json"), "--aus", we_j], log, ok=(0,))[0]
+                if erg_["wandebenen_rc"] == 0 and os.path.exists(os.path.join(Z, "audit", "uhren_auto.json")):
+                    erg_["uhr_ebene_rc"] = lauf(B, "bauplan_uhr_ebene", [PY, "-u", "-W", "ignore", "-I", "tools/uhr_auf_ebene.py", "--uhren", os.path.join(Z, "audit", "uhren_auto.json"), "--ebenen", we_j,
+                                                                         "--daten", D, "--schreiben", "--bild", os.path.join(Z, "audit", "uhr_ebene.jpg")], log, ok=(0, 3))[0]
             # 24.11.2026 (Befund 1122w: Ortsteine als duenne gleich lange Streifen, Uhrzone/Kante oben leer): ORTSTEINE als eigene Stufe - Wandbild + ausgerichtete Einzelfotos,
             # Lagen/Verzahnung/Stossfugen, TOR je Kante (IoU gegen die Steinflaeche + Deckung der Ortsteinzeilen; rc 2 = Kante verworfen und nicht gebaut). Beleg audit/ortsteine_auto.json
             # + audit/ortsteine_auto.jpg (ansehen!); der Generator (fassaden_kette.anbauen -> ortsteine.ortsteine_anbauen) liest das JSON.

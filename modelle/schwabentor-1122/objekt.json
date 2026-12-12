@@ -4,6 +4,7 @@
  "generator": "SCALE=87 MINMM=0.8 ~/.venvs/rcpark/bin/python modelle/schwabentor-1122_gen.py",
  "stl": "modelle/stl/schwabentor-1122_1-87.stl",
  "stl_massstab": 87,
+ "uhr_zeit": {"f00": [12, 30], "f01": [2, 5], "beleg": "13.12.2026 U1: feste Modell-Uhrzeit wie schwab_v3_gen.py (Nord zeit=(12,30) Z. 145, Sued zeit=(2,5) Z. 228) - ANNAHME, Zeiger zeitveraenderlich, nie aus Fotos (bauteile.uhr_zeit)"},
  "stl_einheit_mm": true,
  "zentrierung": "achse",
  "masstabelle": "modelle/schwabentor-1122/masstabelle.json",

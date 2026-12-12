@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (219)
+# Werkzeuge: sonstige (220)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -190,6 +190,7 @@
 - `tools/triberg_wasserfall.py` [gen] Triberg-Wasserfall — ECHTER LASERSCAN (LGL-1m-LiDAR) als Basis, nur fuers Wasser leicht eingefraest. KEINE gestaltete Geometrie.
 - `tools/truss_kit.py` [gen] truss_kit.py — ZWEI-LAGEN-Gerüst: tragende 4mm-BALKEN (grob, voll) + dichte 2mm-STREBEN (Band).
 - `tools/tunnel_floor_portal.py` [-] tunnel_floor_portal.py — GLEISBETT (ganze Trasse) + PORTAL-GALERIE (Eingang) als Laser-Teile.
+- `tools/uhr_auf_ebene.py` [seg] uhr_auf_ebene.py - TURMUHR AUF DER GEMESSENEN WANDEBENE: Mitte, Aussen- und Innendurchmesser aus >= 3 Fotos (13.12.2026, Planschritt U1, V3-Bauweise).
 - `tools/uhr_variante.py` [-] uhr_variante.py - RUECKPROJEKTIONS-TOR fuer Turmuhren: Raster (Zeichenmaske der Fotos) gegen Vektor-Baukasten (29.11.2026).
 - `tools/v3_bauweise.py` [-] v3_bauweise.py - zeigt, WIE das Handmodell V3 ein Bauteil gebaut hat (11.12.2026; Lehre: V3-Auftraege wurden ohne Lesen des V3-Generators geschrieben -> Uhr-Agent erfand alles neu)
 - `tools/validate_bauwerk.py` [gen] validate_bauwerk.py — validiert ein BAUWERK-Modell gegen die Realität.
