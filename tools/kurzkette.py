@@ -480,6 +480,27 @@ def gepaarter_vorlauf(ctx):
     return stl, g
 
 
+# 12.12.2026 AUSWERTUNG NEBENEINANDER (Nutzer: "kleinere Aenderungen iterativ schneller", Kurzkette kurz_20261212_123534 Auswertung ~19 min seriell):
+# Pruefstufen laufen im Vorab-Faden (AuswertungVorab unten); auswerten() ruft sie trotzdem an der ALTEN Stelle in der ALTEN Reihenfolge auf und bekommt dort
+# das Ergebnis (Rot-Zeilen, Ausgabe, Log-Bloecke, Eingabe-Zaehlung in alter Reihenfolge). _FADEN.teil gesetzt = Stufe laeuft im Vorab-Faden: Log in eine
+# eigene Teil-Datei, Eingabe-Zaehlung erst beim Abholen einspielen (sonst mischen zwei Stufen ihre Zeilen ins Kettenlog und EW.lauf schneidet die fremde
+# Konsole als 'konsole' in den Wiederverwendungs-Eintrag).
+import threading, functools
+_FADEN = threading.local()
+
+
+def _vorab_faehig(fn):
+    """Pruefstufe, deren Ergebnis ein Vorab-Faden schon gerechnet haben kann: steht fn.__name__ in ctx['_vorab'] (nur Hauptfaden, auswerten), wird das
+    Ergebnis abgeholt (wartet, Ausnahme des Fadens wird HIER geworfen = gleiche Stelle wie seriell), sonst wie bisher gerechnet."""
+    @functools.wraps(fn)
+    def w(ctx, *a, **k):
+        V = ctx.get("_vorab") if isinstance(ctx, dict) else None
+        if V is not None and V.hat(fn.__name__): return V.holen(fn.__name__)
+        return fn(ctx, *a, **k)
+    w._vorab_echt = fn
+    return w
+
+
 def stufe_laufen(ctx, name, cmd, aus, env=None):
     """10.12.2026 Plan B1 (fuenf Kurzketten, STL c69d44d1 bytegleich, je Lauf Finder ~300 s + Erfindung ~80 s + Bestenliste neu gerechnet): Pruefstufe nach
     dem Bau ueber tools/ergebnis_wiederverwendung.py - Ergebnis eines Vorlaufs uebernehmen, wenn STL/Argumente + erreichbarer Code + gelesene Eingaben
@@ -487,17 +508,23 @@ def stufe_laufen(ctx, name, cmd, aus, env=None):
     der Stufe (eingabe_zaehlung) geht in IHREN Ausgabeordner (sonst Nebenwirkung ausserhalb = kein Eintrag) und wird danach ins Audit eingespielt
     (bei Uebernahme mit Zeit = jetzt, damit das Tor stille-eingabe-verlust sie als Teil dieses Laufs wertet). -> (rc, info)."""
     log = os.path.join(ctx["aus"], "kurzkette.log"); env = dict(env or ctx.get("env") or os.environ); os.makedirs(aus, exist_ok=True)
+    teil = getattr(_FADEN, "teil", None)                                         # 12.12.2026: im Vorab-Faden eigenes Teil-Log, Zaehlung nachreichen
+    if teil is not None: log = f"{log}.{name}.teil"; teil["logs"].append(log)
     import eingabe_zaehlung as EZ
     ziel_z = EZ.pfad(os.path.join(ctx["R"], "modelle", ctx["ziel"], "audit")) if not env.get("RCPARK_EINGABE_ZAEHLUNG") else env["RCPARK_EINGABE_ZAEHLUNG"]
     zj = os.path.join(aus, EZ.DATEI); env["RCPARK_EINGABE_ZAEHLUNG"] = zj
     with open(log, "a") as L: L.write(f"\n[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)}\n")
     rc, info = EW.lauf(name, cmd, aus, log=log, paare=[("<LAUF>", ctx["aus"]), ("<REPO>", ctx.get("repo") or ctx["R"])], cwd=ctx["R"], env=env,
                        timeout=3600, ok_rc=(0, RC_ROT), lauf_name=os.path.basename(ctx["aus"].rstrip("/")))
+    if teil is not None:
+        teil["zaehlung"].append((zj, ziel_z, bool(info.get("wiederverwendet")), info)); info["eingabe_zaehlung"] = f"nachgereicht -> {ziel_z}"
+        return rc, info
     n = EZ.einspielen(zj, ziel_z, jetzt=bool(info.get("wiederverwendet")))
     info["eingabe_zaehlung"] = f"{n} Stelle(n) -> {ziel_z}"
     return rc, info
 
 
+@_vorab_faehig
 def bestenliste_pruefung(ctx, lauf_fn=None):
     """07.12.2026 TOR125/TOR126 (Klasse: Rueckschritt gegen den BESTEN Stand bleibt still): das Bestand-Tor oben vergleicht nur Zonen und nennt im Stand
     schon Rotes 'geerbt' - kurz1207e erbte so Vordach-Ende und Phantom-Balken von main1207c. Hier: tools/bestenliste_tor.py, neues STL gegen die Bestenliste
@@ -534,6 +561,7 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
     return [f"BESTENLISTE-TOR KEIN URTEIL (rc {rc}, {aus}/bestenliste_tor.json, Log kurzkette.log) - Rueckschritt gegen den besten Stand ungeprueft"], info
 
 
+@_vorab_faehig
 def erfindung_pruefung(ctx, lauf_fn=None):
     """09.12.2026 TOR132 Nachbesserung (Klasse: Gebautes aus ANNAHME-Zweig ohne Fotobeleg bleibt still - Umgang-Eckmauer, Bestenliste belohnte sie):
     tools/erfindung_tor.py auf das ANNAHME-Register des Laufs (R/modelle/<ziel>/audit/annahme_register.json, gestalt_quelle.annahme). -> (rot-Zeilen, info).
@@ -657,6 +685,7 @@ def massliste_tor_kurz(ctx, lauf_fn=None):
     return [], info
 
 
+@_vorab_faehig
 def finder_liste(ctx, lauf_fn=None, trocken=False):
     """STUFE abweichungsfinder_liste (nach der Bauphase, reine Arbeitsliste): Finder auf das STL DIESES Kurzlaufs mit FESTEM Fotosatz -> <R>/modelle/<ziel>/audit/
     abweichungen_liste.json (+ fotosatz, fotosatz_sha1). Die alte Kopie audit/abweichungen.json (stl_sha1 eines Repo-Stands) wird NICHT benutzt.
@@ -726,6 +755,7 @@ def gpu_budget_mb(werkzeug, datei=None):
     return None
 
 
+@_vorab_faehig
 def tiefenprobe_kurz(ctx, FL, lauf_fn=None):
     """STUFE tiefenprobe_flecken (MM79) nach finder_liste: Eingabe = Finder-Liste DIESES Laufs (FL['json']) + STL der Kette, Ausgabe NUR <aus>/tiefenprobe
     (Rechnen, ueber ergebnis_wiederverwendung) und die Kopie AB.tiefenprobe_pfad(<R>/modelle/<ziel>/audit/abweichungen_liste.json) im eigenen Repo-Abbild.
@@ -860,6 +890,151 @@ def ausgaben_pruefen(ctx, E):
     return fe
 
 
+# ---------------------------------------------------------------- AUSWERTUNG NEBENEINANDER (12.12.2026)
+# Abhaengigkeiten (gelesen + Lesemengen der Wiederverwendungs-Eintraege kurz_20261212_123534, strace): kamera_kanten_guete -> Bestenliste/Erfindung (bleibt
+# davor, seriell); abweichungsfinder_liste -> tiefenprobe_flecken (liest die Liste); Bestenliste und Erfindung teilen den GLOBALEN Segmentierungs-/Himmels-
+# Cache /media/oem/scan/rc-park_daten/<obj>/abweichungen/{seg,himmel} (aenderung_foto_tor.umgebung, Schreiben nicht atomar) -> bleiben NACHEINANDER in einer
+# Spur. Finder (eigener seg/himmel im Laufordner) und Tiefenprobe lesen nichts, was Bestenliste/Erfindung schreiben (<audit>/bestenliste_tor.json,
+# bestenliste-Cache), und umgekehrt (Finder-Liste nach audit/ liest keiner der beiden). RAM: Finder Spitze 7,4 GB (FINDER_RAM_MB) passt neben nichts in
+# die Kurzketten-Buchung (8300) -> PLAN: Finder ALLEIN, danach Tiefenprobe || (Bestenliste -> Erfindung). Massliste-Tor (0 s) bleibt an seiner Stelle.
+# Bedarf je Stufe aus dem gemessenen Register modelle/stufen_bedarf.json ('kurz_<werkzeug>', RAM/VRAM MiB; tools/stufen_parallel.bedarf, Uebersteuerung
+# RCPARK_PARALLEL_BEDARF), Budget = Buchung des Jobs (stufen_parallel.budget: RCPARK_RAM_MB - 1500, RCPARK_GPU_MB). Ungemessen / ueber Budget / ohne
+# Job-Buchung / Attrappen (Tests) / Schalter RCPARK_KURZKETTE_PARALLEL=0 -> SERIELL wie bisher (laute Zeile). Messung je Lauf (RSS + VRAM je Werkzeug,
+# nvidia-smi + /proc alle 1 s) -> <aus>/auswertung_parallel.json (nicht im Ergebnis: das bleibt bitgleich zum seriellen Lauf). Test tools/test_kurzkette_parallel.py.
+PARALLEL_SCHALTER = "RCPARK_KURZKETTE_PARALLEL"
+VORAB_SPUREN = (("bestenliste_pruefung", "erfindung_pruefung"), ("tiefenprobe_kurz",))      # nach finder_liste; Spur = nacheinander, Spuren nebeneinander
+VORAB_WERKZEUG = dict(bestenliste_pruefung="bestenliste_tor", erfindung_pruefung="erfindung_tor", finder_liste="abweichungsfinder", tiefenprobe_kurz="tiefenprobe_flecken")
+VORAB_REIHE = ("bestenliste_pruefung", "erfindung_pruefung", "finder_liste", "tiefenprobe_kurz")   # alte Aufrufreihenfolge in auswerten (Nachreichen)
+
+
+def vorab_plan(ctx, besten_fn=None):
+    """-> (True/False, Zeile, Bedarf). Nebeneinander nur, wenn alles belegt ist (siehe Kopf)."""
+    env = ctx.get("env") or os.environ; g = globals()
+    if env.get(PARALLEL_SCHALTER, "1") == "0": return False, f"Schalter {PARALLEL_SCHALTER}=0", {}
+    if not ctx.get("finder_liste") or not ctx.get("tiefenprobe", True):
+        return False, "Finder/Tiefenprobe aus (Fliessband/Schalter) - Bestenliste und Erfindung teilen den Segmentierungs-Cache, nichts nebeneinander", {}
+    if besten_fn is not None or ctx.get("erfindung_fn") or not all(getattr(g[n], "_vorab_echt", None) for n in VORAB_REIHE):
+        return False, "Stufen-Attrappen (Test) - seriell", {}
+    if not env.get("RCPARK_JOB"): return False, "keine Job-Buchung (RCPARK_JOB fehlt) - ohne Buchung nichts nebeneinander", {}
+    import stufen_parallel as SP
+    B = {n: SP.bedarf("kurz_" + VORAB_WERKZEUG[n], env=env) for s in VORAB_SPUREN for n in s}
+    fehlt = [f"kurz_{VORAB_WERKZEUG[n]}" for n, b in B.items() if b is None]
+    if fehlt: return False, f"Bedarf ungemessen ({', '.join(fehlt)}; Register {env.get('RCPARK_STUFEN_BEDARF') or SP.BEDARF_REGISTER}) - seriell", B
+    ram, gpu = SP.budget(env)
+    r_ = sum(max(B[n][0] for n in s) for s in VORAB_SPUREN); g_ = sum(max(B[n][1] for n in s) for s in VORAB_SPUREN)
+    z = f"Bedarf RAM {r_} / VRAM {g_} MiB, Budget RAM {ram} / VRAM {gpu} MiB (Buchung RCPARK_RAM_MB {env.get('RCPARK_RAM_MB')}, RCPARK_GPU_MB {env.get('RCPARK_GPU_MB')})"
+    if r_ > ram or g_ > gpu: return False, f"ueber Budget: {z} - seriell", B
+    return True, z, B
+
+
+class AuswertungVorab:
+    """Faeden der Auswertung. starten(): Steuerfaden rechnet finder_liste, danach die Spuren aus VORAB_SPUREN nebeneinander (je Spur nacheinander).
+    holen(name) (Hauptfaden, in alter Reihenfolge): wartet auf die Stufe, haengt ihr Teil-Log ans Kettenlog, spielt ihre Eingabe-Zaehlung ein, gibt das
+    Ergebnis zurueck oder wirft ihre Ausnahme. Ausnahme in einer Stufe -> keine weitere Stufe startet (laufende Unterprozesse enden normal bzw. mit ihrem
+    Zeitlimit); holen einer nie gestarteten Stufe wirft die erste Ausnahme. schliessen(): stoppt, wartet auf alle Faeden, reicht Liegengebliebenes nach
+    (nie still), schreibt die Messung <aus>/auswertung_parallel.json. parallel=False: nur Messung (Bedarf fuer das Register), Stufen seriell wie bisher."""
+    def __init__(s, ctx, parallel, zeile, bedarf=None, messen=True):
+        s.ctx, s.parallel, s.zeile, s.bedarf, s.messen = ctx, parallel, zeile, bedarf or {}, messen
+        s.fertig = {n: threading.Event() for n in VORAB_REIHE}; s.erg, s.teil, s.zeit, s.messung = {}, {}, {}, {}
+        s.stopp = threading.Event(); s.fehler = None; s.steuer = None; s.mess = None; s.t0 = time.time(); s.geholt = set()
+
+    def hat(s, name): return s.parallel and name in s.fertig and name not in s.geholt
+
+    def _stufe(s, name, *a, **k):
+        if s.stopp.is_set(): s.fertig[name].set(); return
+        _FADEN.teil = s.teil[name] = dict(logs=[], zaehlung=[]); s.zeit[name] = [round(time.time() - s.t0, 1), None]
+        try: s.erg[name] = ("ok", globals()[name]._vorab_echt(s.ctx, *a, **k))
+        except BaseException as e: s.erg[name] = ("fehler", e); s.fehler = s.fehler or e; s.stopp.set()
+        finally: _FADEN.teil = None; s.zeit[name][1] = round(time.time() - s.t0, 1); s.fertig[name].set()
+
+    def _spur(s, namen):
+        for n in namen:
+            if n == "tiefenprobe_kurz":
+                art, FL = s.erg.get("finder_liste", (None, None))
+                if art != "ok": s.fertig[n].set(); continue                    # Finder warf -> seriell kaeme die Tiefenprobe nie dran
+                s._stufe(n, FL[1], lauf_fn=s.ctx.get("tiefenprobe_lauf_fn"))
+            else: s._stufe(n)
+
+    def _steuer(s):
+        s._stufe("finder_liste")
+        sp = [threading.Thread(target=s._spur, args=(x,), name=f"kurz-vorab-{x[0]}", daemon=True) for x in VORAB_SPUREN]
+        for t in sp: t.start()
+        for t in sp: t.join()
+        for n in VORAB_REIHE: s.fertig[n].set()                                 # nie ewig warten
+
+    def starten(s):
+        if s.parallel: s.steuer = threading.Thread(target=s._steuer, name="kurz-vorab", daemon=True); s.steuer.start()
+        if s.messen: s.mess = threading.Thread(target=s._messen, name="kurz-vorab-messen", daemon=True); s.mess.start()
+        return s
+
+    def _nachreichen(s, name):
+        import eingabe_zaehlung as EZ
+        T_ = s.teil.pop(name, None)
+        if not T_: return
+        with open(os.path.join(s.ctx["aus"], "kurzkette.log"), "a") as L:
+            for p in T_["logs"]:
+                if os.path.exists(p): L.write(open(p, errors="replace").read()); os.remove(p)
+        for zj, ziel_z, jetzt, info in T_["zaehlung"]: info["eingabe_zaehlung"] = f"{EZ.einspielen(zj, ziel_z, jetzt=jetzt)} Stelle(n) -> {ziel_z}"
+
+    def holen(s, name):
+        s.fertig[name].wait(); s.geholt.add(name); s._nachreichen(name)
+        art, w = s.erg.get(name, (None, None))
+        if art == "ok": return w
+        s.schliessen()
+        raise (w if art == "fehler" else (s.fehler or RuntimeError(f"Vorab-Stufe {name} lief nicht (Abbruch einer anderen Stufe)")))
+
+    def _messen(s):
+        """RSS (VmRSS) und VRAM (nvidia-smi je PID) der Nachfahren-Prozesse je Werkzeug + gleichzeitige Summen, alle 1 s."""
+        me = os.getpid(); W = {v + ".py": k for k, v in VORAB_WERKZEUG.items()}; M = s.messung; nv = shutil.which("nvidia-smi")
+        while not s.stopp.is_set():
+            try:
+                eltern, wz, rss = {}, {}, {}
+                for p in os.listdir("/proc"):
+                    if not p.isdigit(): continue
+                    try:
+                        st = open(f"/proc/{p}/stat").read(); eltern[int(p)] = int(st[st.rindex(")") + 2:].split()[1])
+                        c = open(f"/proc/{p}/cmdline", "rb").read().decode("utf-8", "replace").split("\0")
+                        w_ = next((w for w in W if any(x.endswith(w) for x in c)), None) if c and not c[0].endswith("strace") else None
+                        if w_: wz[int(p)] = w_; rss[int(p)] = next((int(z.split()[1]) // 1024 for z in open(f"/proc/{p}/status") if z.startswith("VmRSS")), 0)
+                    except (OSError, ValueError, IndexError): pass
+                def nachfahr(p):
+                    for _ in range(64):
+                        p = eltern.get(p)
+                        if p is None: return False
+                        if p == me: return True
+                    return False
+                eigen = {p: w for p, w in wz.items() if nachfahr(p)}; vr = {}
+                if nv and eigen:
+                    o = subprocess.run([nv, "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout
+                    for z in o.splitlines():
+                        q = [x.strip() for x in z.split(",")]
+                        if len(q) == 2 and q[0].isdigit() and int(q[0]) in eigen and q[1].isdigit(): vr[int(q[0])] = int(q[1])
+                je = {}
+                for p, w in eigen.items(): je.setdefault(w, [0, 0]); je[w][0] += rss.get(p, 0); je[w][1] += vr.get(p, 0)
+                for w, (r, v) in je.items():
+                    e = M.setdefault(W[w], dict(rss_spitze_mb=0, vram_spitze_mib=0)); e["rss_spitze_mb"] = max(e["rss_spitze_mb"], r); e["vram_spitze_mib"] = max(e["vram_spitze_mib"], v)
+                g = M.setdefault("_gleichzeitig", dict(rss_summe_spitze_mb=0, vram_summe_spitze_mib=0, max_stufen=0))
+                g["rss_summe_spitze_mb"] = max(g["rss_summe_spitze_mb"], sum(r for r, _ in je.values()))
+                g["vram_summe_spitze_mib"] = max(g["vram_summe_spitze_mib"], sum(v for _, v in je.values())); g["max_stufen"] = max(g["max_stufen"], len(je))
+            except Exception as e: M["_fehler"] = f"{type(e).__name__}: {e}"[:200]
+            s.stopp.wait(1.0)
+
+    def schliessen(s):
+        if s.steuer is not None and s.steuer.is_alive(): s.stopp.set(); s.steuer.join()     # Abbruch: nichts Neues starten, Laufendes abwarten
+        s.stopp.set()
+        if s.mess is not None: s.mess.join()
+        for n in VORAB_REIHE: s._nachreichen(n)
+        try:
+            json.dump(dict(modus="nebeneinander" if s.parallel else "seriell", zeile=s.zeile, bedarf={"kurz_" + VORAB_WERKZEUG[n]: b for n, b in s.bedarf.items()},
+                           zeiten_s=s.zeit, wand_s=round(time.time() - s.t0, 1), messung=s.messung,
+                           fehler=None if s.fehler is None else f"{type(s.fehler).__name__}: {s.fehler}"[:300]),
+                      open(os.path.join(s.ctx["aus"], "auswertung_parallel.json"), "w"), indent=1, ensure_ascii=False)
+        except OSError: pass
+        g = s.messung.get("_gleichzeitig") or {}
+        return (f"KURZKETTE AUSWERTUNG {'NEBENEINANDER' if s.parallel else 'SERIELL'}: {round(time.time() - s.t0)} s ab Kantenbeleg, gleichzeitig hoechstens "
+                f"{g.get('max_stufen')} Stufe(n), RSS-Summe {g.get('rss_summe_spitze_mb')} MB, VRAM-Summe {g.get('vram_summe_spitze_mib')} MiB -> {s.ctx['aus']}/auswertung_parallel.json")
+
+
 def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=None):
     """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
     stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
@@ -904,30 +1079,39 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
         if nr: rot.append(f"BESTAND RUECKSCHRITT NEU (nicht schon im Stand): " + "; ".join(nr)[:400])
     KG_rot, KG = (ctx.get("kanten_guete_fn") or kanten_guete_kurz)(ctx)          # 10.12.2026 M1d: Kamera-Bewertung VOR ihren Verbrauchern (Bestenliste, Erfindung)
     rot += KG_rot; print(f"KURZKETTE {KG['zeile']}", flush=True)
-    BL_rot, BL = (besten_fn or bestenliste_pruefung)(ctx)                        # 07.12.2026 TOR125/126: gegen den BESTEN Stand, nicht nur den geerbten
-    # 10.12.2026 KET168: abgebrochene Kette (rc 3, z. B. PLATZ ZU KNAPP vor bauen_mit_bauplan) = STL einer FRUEHEREN Baustufe. Die Bestenliste meldete dessen
-    # fehlende Bauteile als Rueckschritt des Codes (kurz_20261209_232105). Rueckschritt-Zeilen dann ausdruecklich als TEILSTAND, nicht dem Code zuzuschreiben.
-    import kette_urteil as KU_
-    TS = KU_.teilstand(os.path.join(P.get("daten") or aus, "gesamtkette_bericht.json"))     # derselbe Bericht wie stufen_pruefung oben
-    if TS and TS.get("abbruch"):
-        rot.append(f"TEILSTAND: Kette brach ab bei {TS['abbruch']['stufe']} ({TS['abbruch']['fehler'][:120]}), fertige Baustufen {TS['bau_fertig']} - "
-                   "Bestenliste/Finder/Urteil bewerten ein UNFERTIGES Modell; Rueckschritte NICHT dem Code zuschreiben, Lauf wiederholen")
-        BL_rot = [f"TEILSTAND (nicht dem Code zuzuschreiben) - {z}" for z in BL_rot]
-    rot += BL_rot
-    ZT_ = (BL or {}).get("zonen_tor") or {}
-    if ZT_.get("aktiv") and ZT_.get("geerbt"):                                   # S03: geerbte Rote sperren nicht, werden aber nie verschwiegen
-        geerbt_w.append(f"BESTENLISTE GEERBT (Zonen-Tor, sperrt nicht; {ZT_.get('zeile')}): " + "; ".join(ZT_["geerbt"])[:1200])
-    elif ZT_ and not ZT_.get("aktiv"): geerbt_w.append(f"BESTENLISTE {ZT_.get('zeile')}")
-    if ZT_.get("aktiv") and ZT_.get("warnung_ausserhalb"):                       # S03 (b): ausserhalb der Zone schlechter, Geometrie gleich -> Verdeckung/Lineal
-        geerbt_w.append("BESTENLISTE WARNUNG AUSSERHALB DER ZONE (sperrt nicht, Verdeckung/Lineal pruefen): " + "; ".join(ZT_["warnung_ausserhalb"])[:1200])
-    EF_rot, EF = (ctx.get("erfindung_fn") or erfindung_pruefung)(ctx)            # 09.12.2026 TOR132: ANNAHME-Geometrie braucht Fotobeleg
-    rot += EF_rot
-    FL = None
-    if ctx.get("finder_liste"):                                                  # 08.12.2026: Finder als Arbeitsliste (nur lauf(), Tests ohne den Schalter)
-        FL_rot, FL = finder_liste(ctx); rot += FL_rot; print(f"KURZKETTE {FL['zeile']}", flush=True)
-    TP = None
-    if ctx.get("finder_liste"):                                                  # 11.12.2026 MM79: Tiefenprobe je Kantenfleck, NACH dem Finder (liest seine Liste)
-        TP_rot, TP = tiefenprobe_kurz(ctx, FL, lauf_fn=ctx.get("tiefenprobe_lauf_fn")); rot += TP_rot; print(f"KURZKETTE {TP['zeile']}", flush=True)
+    # 12.12.2026 AUSWERTUNG NEBENEINANDER: Stufen ggf. im Vorab-Faden (AuswertungVorab); die Aufrufe unten holen ihr Ergebnis in ALTER Reihenfolge ab.
+    VP_ok, VP_z, VP_b = vorab_plan(ctx, besten_fn)
+    VA = AuswertungVorab(ctx, VP_ok, VP_z, VP_b, messen=ctx.get("vorab_messen", bool((ctx.get("env") or {}).get("RCPARK_JOB")))).starten()
+    print(f"KURZKETTE AUSWERTUNG {'NEBENEINANDER' if VP_ok else 'SERIELL'}: {VP_z}", flush=True)
+    ctx["_vorab"] = VA
+    try:
+        BL_rot, BL = (besten_fn or bestenliste_pruefung)(ctx)                        # 07.12.2026 TOR125/126: gegen den BESTEN Stand, nicht nur den geerbten
+        # 10.12.2026 KET168: abgebrochene Kette (rc 3, z. B. PLATZ ZU KNAPP vor bauen_mit_bauplan) = STL einer FRUEHEREN Baustufe. Die Bestenliste meldete dessen
+        # fehlende Bauteile als Rueckschritt des Codes (kurz_20261209_232105). Rueckschritt-Zeilen dann ausdruecklich als TEILSTAND, nicht dem Code zuzuschreiben.
+        import kette_urteil as KU_
+        TS = KU_.teilstand(os.path.join(P.get("daten") or aus, "gesamtkette_bericht.json"))     # derselbe Bericht wie stufen_pruefung oben
+        if TS and TS.get("abbruch"):
+            rot.append(f"TEILSTAND: Kette brach ab bei {TS['abbruch']['stufe']} ({TS['abbruch']['fehler'][:120]}), fertige Baustufen {TS['bau_fertig']} - "
+                       "Bestenliste/Finder/Urteil bewerten ein UNFERTIGES Modell; Rueckschritte NICHT dem Code zuschreiben, Lauf wiederholen")
+            BL_rot = [f"TEILSTAND (nicht dem Code zuzuschreiben) - {z}" for z in BL_rot]
+        rot += BL_rot
+        ZT_ = (BL or {}).get("zonen_tor") or {}
+        if ZT_.get("aktiv") and ZT_.get("geerbt"):                                   # S03: geerbte Rote sperren nicht, werden aber nie verschwiegen
+            geerbt_w.append(f"BESTENLISTE GEERBT (Zonen-Tor, sperrt nicht; {ZT_.get('zeile')}): " + "; ".join(ZT_["geerbt"])[:1200])
+        elif ZT_ and not ZT_.get("aktiv"): geerbt_w.append(f"BESTENLISTE {ZT_.get('zeile')}")
+        if ZT_.get("aktiv") and ZT_.get("warnung_ausserhalb"):                       # S03 (b): ausserhalb der Zone schlechter, Geometrie gleich -> Verdeckung/Lineal
+            geerbt_w.append("BESTENLISTE WARNUNG AUSSERHALB DER ZONE (sperrt nicht, Verdeckung/Lineal pruefen): " + "; ".join(ZT_["warnung_ausserhalb"])[:1200])
+        EF_rot, EF = (ctx.get("erfindung_fn") or erfindung_pruefung)(ctx)            # 09.12.2026 TOR132: ANNAHME-Geometrie braucht Fotobeleg
+        rot += EF_rot
+        FL = None
+        if ctx.get("finder_liste"):                                                  # 08.12.2026: Finder als Arbeitsliste (nur lauf(), Tests ohne den Schalter)
+            FL_rot, FL = finder_liste(ctx); rot += FL_rot; print(f"KURZKETTE {FL['zeile']}", flush=True)
+        TP = None
+        if ctx.get("finder_liste"):                                                  # 11.12.2026 MM79: Tiefenprobe je Kantenfleck, NACH dem Finder (liest seine Liste)
+            TP_rot, TP = tiefenprobe_kurz(ctx, FL, lauf_fn=ctx.get("tiefenprobe_lauf_fn")); rot += TP_rot; print(f"KURZKETTE {TP['zeile']}", flush=True)
+    finally:
+        ctx.pop("_vorab", None); VA_z = VA.schliessen()
+    print(VA_z, flush=True)
     ML_rot, ML = massliste_tor_kurz(ctx, lauf_fn=ctx.get("massliste_tor_lauf_fn")); rot += ML_rot; print(f"KURZKETTE {ML['zeile']}", flush=True)
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
