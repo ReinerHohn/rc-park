@@ -18,6 +18,11 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - Monitor b2ucf8gb3 wartet auf JOB_ENDE (läuft nur in dieser Sitzung; nach /clear selbst prüfen).
 - Agent ada79487c6d79f2e2 (Brunnen/Fuß Süd, V3) hat nie berichtet; Zweig zurückgestellt.
 
+## Nachtrag 12.12. 14:45 (nach /clear)
+- In main + gepusht (Merge 9bc931cbd, Zweig pick-par1212): `hoehen_angleich.py` Basis-Rückrechnung nach INHALT (Belege elemente.json: seite/z_vorher/dz) statt Dateizeit; Klasse „Frische per mtime": fortgeschriebener Stand hatte JSON jünger als STL → Korrektur −x z 9,99 +0,27 m fiel aus dem Bau (Kurzkette 123534, Region NEU West x−8,1 y20,6 z7,8). Beleg: Kurzkette `kurz_20261212_140240` neu schlechter 0, Bestenliste nicht mehr rot, Test rot→grün + Gegenprobe „BASIS UNKLAR". Dazu Kurzkette-Auswertung nebeneinander (nur ab JOB_RAM_MB=9000; ob 140240 wirklich parallel lief, nicht nachgesehen: `auswertung_parallel.json`) und Codex Massliste-Tor/Stand-Fortschreiben (Traufecken grün, 8→4 rot).
+- Schnelltest: 4 bekannte Fehler (Befund-Status 86, Doku-Worktrees, stufen_bedarf bestand_tor/konvergenz >= 4400, Werkzeugkopf lauf_kurz.py – Fix liegt im Zweig `massliste-traufe-1212`).
+- Offen: Massliste 4 rot = Mond beider Uhren (0 Fotowerte) → Zweig `uhr-mond-1212` (Codex, 13:33, gesichert unter origin/sicherung-zweige/) abnehmen statt neu bauen; Urteil 140240 „nicht vergleichbar" (Baustufen ungleich zum Vorlauf); Martinstor-Regression (9 Dateien, laut Agent) ungeprüft; Schritte 3–5 unten unverändert.
+
 ## Nächste Schritte
 1. Kette fertig? `python3 -I tools/lauf_kurz.py $(ls -dt /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_2026* | head -1)`. Erwartet: neu schlechter 0; Massliste nur noch 4 Traufecken rot (Mond/Gegenzeiger grün). Dann Bilder `neben_details.jpg`/`seiten.jpg` + Uhr-Detail ansehen und dem Nutzer schicken (SendUserFile), erst dann Zahlen.
 2. Traufecken klären (Dach oder Tor?): `tools/dach_punkte.py`, `modelle/schwabentor-1122/bestand/dach_punkte_schnitt_1129.png`; Codex-Auftrag Nachbesserung Punkt 4. Erst danach `codex-massliste-tor-1211` + `codex-abn-1212` nach main (3d-agent-abnahme / 3d-zweig-einpflegen; Schnelltest-Befund-Status ist bekannt rot).
