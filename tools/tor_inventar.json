@@ -4,6 +4,10 @@
  "zweck": "Alle Tore/Vetos, die tools/gesamtkette.py aufruft (Kettenstufen mit Urteil rc 3/ROT/Veto/Sperre) und die Vetos IN den Werkzeugen, je mit Wirkprobe. Klasse 'Wirkung still abgeschaltet' (25.11.: DOM1-Veto Dach seit cd693bf62 nur PRUEFUNG, Handvergleich 21 Laeufe still, konvergenz F1 None, Unschaerfe-Tor). Waechter: tools/test_tor_wirkung.py (neues Tor ohne Eintrag = rot; ok-Tupel der Kette != Inventar = rot; rotes rc im ok-Tupel ohne Leser und ohne 'still'-Begruendung = rot; Leser-Text nicht mehr im Code = rot).",
  "felder": "stufe = Stufenname in gesamtkette (f-String-Teile als {}); werkzeug; art tor|veto|hinweis|messung; ok = ok-Tupel in gesamtkette (null = nicht per lauf()); rot_rc = rc, die ROT/Sperre bedeuten; sperrt = was das Urteil sperrt/aendert; leser = [datei, Text] Stellen, die das rote Urteil auswerten (muessen im Code stehen); still = Begruendung, wenn ein rotes rc in ok liegt und niemand es liest (bekannte stille Wirkung, im Bericht als WARNUNG); probe = Tests mit roter Probe (test_tor_wirkung.py::<name> = neu hier); probe_nennt = weitere Werkzeugnamen, die eine Probe nennen darf (Werkzeug, das das Veto anwendet); probe_vorher = gab es vor dem 25.11.-Inventar eine wirksame rote Probe",
  "tore": [
+  {"stufe": "bauplan_massliste_tor", "werkzeug": "tools/massliste_tor.py", "art": "tor", "ok": [0], "rot_rc": [],
+   "sperrt": "fehlendes oder abweichendes Foto-Mass gibt rc 3; die Kettenstufe akzeptiert nur rc 0",
+   "leser": [], "still": null,
+   "probe": ["tools/test_massliste_tor.py"], "probe_vorher": false},
   {"stufe": "vorpruefen", "werkzeug": "tools/bilder_vorpruefen.py", "art": "veto", "ok": [0], "rot_rc": [],
    "sperrt": "Fremdbilder ohne Objekt (< min-inlier) fallen beim Sammeln weg (fotos_sammeln --geprueft); gescheitert -> rote Notiz, Fremdbilder nicht gesammelt",
    "leser": [["tools/gesamtkette.py", "([\"--geprueft\", vp] if vp_ok else [])"]], "still": null,

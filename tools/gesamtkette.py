@@ -1746,6 +1746,16 @@ def main():
     # FERTIGEN Modell mit demselben Sweep -> kanten_bericht_fertig.json, audit/kanten3d_fertig.png (Kernmethode: misst, ob Fassaden/Bauplan die Fotokanten treffen).
     if (dran("bauplan") or dran("fassaden")) and os.path.exists(os.path.join(KD, "sweep.npz")) and os.path.exists(AU):
         lauf(B, "kanten_fertig", [PY, "-u", "-I", "tools/kantenstufe.py", ZR, "--ausrichtung", AU_K, "--bilder", FV_K, "--aus", KD, "--nur_bewerten", "--name", "_fertig"], log, ok=(0, 4))
+    # 11.12.2026 generisches Fotomass-Tor: alle Punkt-Maesse der V3-Quellen je Foto
+    # gegen den tatsaechlichen Bauparameter pruefen; Fotoquellen fehlen => keine Freigabe.
+    if dran("bauplan") and not TEILLAUF:
+        ml_u = os.path.join(Z, "audit", "uhren_auto.json"); ml_d = os.path.join(Z, "audit", "dach_punkte.json")
+        if os.path.exists(ml_u) or os.path.exists(ml_d):
+            ml_rc = lauf(B, "bauplan_massliste_tor", [PY, "-u", "-W", "ignore", "-I", "tools/massliste_tor.py", ZJ,
+                         "--uhr-json", ml_u, "--dach-json", ml_d, "--aus", os.path.join(Z, "audit", "massliste.json")], log, ok=(0,))[0]
+            erg_["massliste_tor_rc"] = ml_rc
+        else:
+            notiz(B, "bauplan_massliste_tor", True, nicht_anwendbar="keine Punkt-Massquelle Uhr/Dach im ersten Umfang")
     if dran("seiten") and os.path.exists(AU):                           # 16.11.2026 Nutzer (Schwabentor Ostseite): "Er muss doch wissen, dass dort Bilder fehlen und die sich dann holen, notfalls downloaden. Alles muss in die Pipeline."
         # 18.11.2026: dicht/sparse (ENTZERRT, PINHOLE) ans Ende - Nachregistrieren braucht das Modell der Originalbilder zur Datenbank (Kaufhaus gk2i: Absturz nach 90 min)
         fo = os.path.join(D, "fassade"); sp = next((q_ for q_ in (os.path.join(P, "sparse_ba"), os.path.join(P, "sparse", "0"), os.path.join(P, "sfm", "sparse", "0"), os.path.join(P, "sfm", "sparse_dicht"), os.path.join(P, "sfm", "sparse"), os.path.join(P, "dicht", "sparse")) if os.path.exists(os.path.join(q_, "images.bin"))), None); db = next((q_ for q_ in (os.path.join(P, "db.db"), os.path.join(P, "sfm", "db.db")) if os.path.exists(q_)), os.path.join(P, "db.db"))
