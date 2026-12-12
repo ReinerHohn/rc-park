@@ -49,9 +49,6 @@ BILD_B = 1600         # Arbeitsbreite der Fotos
 TOL_M = 0.20          # Bogenlinie +- TOL_M = bogenhaft
 SICHER = 0.75         # Kostenminimum < SICHER x Median der Kostenkurve
 MIN_ZELLEN = 40       # sichere Zellen fuer ein Urteil
-DECKE_FENSTER = 0.5   # BL15: Breite des Hoehenfensters, in dem die Deckenzellen dicht liegen muessen (Balkenunterkante + Bretter ~ 0,3-0,5 m Streuung; Rohmessung Schwabentor f00: Spitze 6,55-7,05)
-DECKE_QUER = 0.6      # BL15: Querausdehnung des Deckenhaufens relativ zur lichten Breite (flache Decke ueber die Breite; Rauschen/Bogenstueck nicht)
-DECKE_ANTEIL = 0.25   # BL15: der dichte Haufen muss mindestens so viel der 'ueber dem Bogen'-Zellen tragen (Schwabentor f00 ~0,4; gleichverteiltes Rauschen im 0,5-m-Fenster ~0,12)
 SCHRITT_PX = 16       # Raster der Referenzpixel (px bei BILD_B)
 TEX_MIN = 4.0         # Grauwert-Streuung des Referenzflecks (sonst textur-los, keine Tiefe)
 MAX_REF = 6           # Referenzkameras je Durchfahrt (gierig verschieden)
@@ -432,19 +429,9 @@ def form_urteil(S, x):
     if n_ok < MIN_ZELLEN: return dict(ok=False, grund=f"nur {n_ok} sichere Zellen (< {MIN_ZELLEN})", zeilen=zeilen)
     fl = [z for z in zeilen if z[3] > z[2] and z[3] >= 0.5 * z[1]]
     if len(fl) >= 3 and sum(z[3] for z in fl) >= MIN_ZELLEN / 2:
-        # BL15 12.12.2026: Median ALLER 'ueber dem Bogen'-Zellen ab der ersten flachen Zeile nahm das Rauschen der tiefen Zeilen mit (Schwabentor f00: Decke 6,8 bei
-        # Tiefe 0-2 m dicht, dahinter breites Rauschen -> Median 8,01, 1,2 m zu hoch). Decke = DICHTER Haufen (Fenster DECKE_FENSTER) der z* dieser Zellen; kein
-        # Haufen mit DECKE_ANTEIL der Zellen und >= MIN_ZELLEN/2 Zellen in >= 3 Zeilen -> keine flache Decke (Fallthrough gewoelbe/unklar).
-        w0 = fl[0][0]; m = ok & (S["w"][None, :] >= w0 - 1e-6); zz = np.sort(zs[m])   # alle sicheren Zellen: eine Decke knapp unter dem Scheitel liegt in der Mitte 'bogenhaft'
-        uu_ = np.broadcast_to(S["u"][:, None], zs.shape)
-        if len(zz):
-            hi = np.searchsorted(zz, zz + DECKE_FENSTER, side="right"); i0 = int(np.argmax(hi - np.arange(len(zz)))); lo_, hi_ = zz[i0], zz[i0] + DECKE_FENSTER
-            kern = m & (zs >= lo_ - 1e-9) & (zs <= hi_ + 1e-9); zk = zs[kern]; zeil_k = [j for j in range(kern.shape[1]) if kern[:, j].sum() >= 2]
-            quer = float(np.ptp(uu_[kern])) if kern.any() else 0.0      # eine Decke ist quer FLACH: Haufen ueber mindestens DECKE_QUER x lichte Breite (ein Bogen-Stueck laeuft in z mit u)
-            if len(zk) >= MIN_ZELLEN / 2 and len(zk) >= DECKE_ANTEIL * m.sum() and len(zeil_k) >= 3 and quer >= DECKE_QUER * x["breite"]:
-                dk = float(np.median(zk)); mad = float(np.median(np.abs(zk - dk))); w1 = w0                                         # Stirntiefe wie vorher: erste flache Zeile (Messfehler lag nur in der Deckenhoehe)
-                return dict(ok=True, art="flach", decke=round(dk, 3), decke_mad=round(mad, 3), stirn_vorn=round(max(w1 - ZELLE_M / 2, 0.0), 2), zellen_decke=int(len(zk)),
-                            zellen_ueber=int(m.sum()), zeilen=zeilen)
+        w0 = fl[0][0]; m = ueb & (S["w"][None, :] >= w0 - 1e-6)
+        dk = float(np.median(zs[m])); mad = float(np.median(np.abs(zs[m] - dk)))
+        return dict(ok=True, art="flach", decke=round(dk, 3), decke_mad=round(mad, 3), stirn_vorn=round(max(w0 - ZELLE_M / 2, 0.0), 2), zellen_decke=int(m.sum()), zeilen=zeilen)
     if sum(z[2] for z in zeilen) >= 0.6 * n_ok: return dict(ok=True, art="gewoelbe", zeilen=zeilen, grund="Zellen folgen der Bogenlinie durch die gesehene Tiefe")
     return dict(ok=False, grund="weder flache Decke noch Bogenlinie ueberwiegt", zeilen=zeilen)
 
@@ -523,8 +510,8 @@ def eintragen(x, B, gegen_B=None, oe=None, fid=None):
     Gegenseite (sonst schnitte ihr eigenes Prisma das Gewoelbe wieder durch die ganze Tiefe); ihre eigene Stirntiefe ist dann ANNAHME (im Beleg, Generator: ROT)."""
     x["innen_foto"] = B
     gf = gegen_B if (gegen_B or {}).get("ok") and gegen_B.get("art") == "flach" else None
-    x.pop("innen", None)                      # BL15 12.12.: ein Rest 'innen' eines frueheren Laufs darf nicht stehen bleiben, wenn dieser Lauf keine Decke misst
     if not B.get("ok") and gf is None: return False
+    x.pop("innen", None)
     if B.get("ok") and B["art"] != "flach": return True
     dicke = torweg_dicke(x, oe, fid); hb = x["breite"] / 2
     an = ["ANNAHME: Innenwaende = Stirnkante (Laibungen nicht eigens gemessen)"]
