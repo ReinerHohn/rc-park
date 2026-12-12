@@ -83,6 +83,7 @@ def aus_uhr(pfad, druck_min_m):
                 if not isinstance(M, dict): continue
                 art = M.get("art")
                 model = _nested(V or {}, name)
+                if model is None and name.startswith("mond."): model = _nested((V or {}).get("zeiger") or {}, name)   # Mond haengt unter vektor.zeiger.mond
                 samples = M.get("je_foto_daten")
                 if samples is None:
                     # Lesekompatibilitaet fuer alte Auditdateien. Werte bleiben Foto-individuell,
