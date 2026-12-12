@@ -1,41 +1,50 @@
-# Übergabe 12.12.2026 21:56
-Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, BAUWEISE-Zahl + Bild vor Fortschrittssatz, Schätzungen = ANNAHME. TOKENS EXTREM SPAREN: Skripte vor LLM, cut/head, `python3 -I tools/lauf_kurz.py <kurz_ordner>`, Warter statt Polling.
+# Übergabe 13.12.2026 00:25
+Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl, Schätzungen = ANNAHME. Tokens sparen (cut/head, Warter statt Polling).
 
 ## Auftrag
-- /goal: V3-Hybridmethode Fotos → druckbares H0-Modell; nur Methode, keine Einzelheiten. Nutzer 12.12. abends (sehr verärgert, Schimpfwörter): „Ich habe gesagt Methode und nicht auf Einzelheiten fixieren." · „Ich dachte, wir machen es … sowas wie V3 als Hybrid, damit wir mal überhaupt in die Nähe kommen. Aber ich sehe … nicht, dass wir in die Nähe kommen." · „Morgen früh leckt mich am Arsch. Ich will so schnell es geht ein 3D-HTML, wo die neuen Fixes drin sind." · „Verdammt nochmal, ich dachte jetzt, wir werden schneller." → „Ja, mach das." (Fassade je Wand).
-- Ziel: 3D-HTML mit Stein-Fix SOFORT nach Laufende zeigen; danach Laufzeit (Fassade je Wand) und Methodenstufen (Verbindung, Finder) einbringen.
+- „Ich habe gesagt Methode und nicht auf Einzelheiten fixieren." · „wir können ja nicht Speziallösungen für alles finden … generelle Methode" (Beispiel Münster; Treppenturm = Rundkörper PLUS Verbindung zur Hauptwand)
+- „Entscheide du. Wie gesagt, ich will den so gut wie V3 werden." · „die Uhr ist doch nicht gut. Das ist doch nicht V3-Niveau." · „beweise mir, dass du ein Ziel hast, wie wir jetzt da weiterkommen"
+- Ziel: Schwabentor automatisch aus der Kette, im Bild Foto|Kette|V3 an jeder Stelle mind. V3; Messung: Bild + Fleckensumme (mit gültigem Rauschband) + BAUWEISE.
+- Nutzer ist sehr verärgert (Schimpfwörter). Er versteht Peilung/Sweep inzwischen ungefähr: beide triangulieren; Peilung = Zuordnung bekannt, Sweep = Tiefe durchprobieren.
 
 ## Erledigt und geprüft
-- main: Rangliste (flecken-rangliste-1212), liste_sha1 ohne Laufordner (c00645bf5, Nullpaar 143432/152822 gleich), Doku-Dateien eingecheckt, Duldung TOR71/72/78/102/123/150/173 bis 16.12. (Zitat „Ja, mach halt."), Zweige uhr-mond-1212 + pick-par1212 zurückgestellt (pick-par-Eintrag liegt auf int-stein1212b).
-- Kurzkette kurz_20261212_202819 (int-stein1212 @b6b238e05): BAUWEISE 63/66 → 63/66, neu schlechter 0, besser 3, rot 2 geerbt (Erfindung Tordurchfahrt, Massliste 2/48 – identisch main 173145), STL bytegleich.
-- Fassadenstufe je Wand gemessen (Doku laufzeit-gpu.md 21:50, auf int-stein1212b): 35 min, Wände nacheinander, w06 13,2 min.
-- Nutzer-Screenshots „Uhr Schrott" = Bestand 24.11.; heutiger Lauf Uhr besser, Openverse-Fremdfoto nicht mehr gewählt.
-- finder-umriss-wand-1212 (0d1936aeb, gepusht, nicht gemergt): Umriss runder Körper vor Wand jetzt Kante; Attrappe rot→grün; obere Haube auf echtem Lauf weiter ohne Befund; Galerie b004 Fehlalarm-Verdacht.
+- Voller Lauf stein1212 (int-stein1212b) fertig 23:33, JOB_ENDE rc=6, 15/177 Stufen rot. BAUWEISE 69/72 (neue Zählregel; Bestand nach gleicher Regel 61/68). Bestand-Tor ROT: Tür f04 F1 0,727→0,548 (seit 04.12.), Fenster f03 West z 34,3 fehlt. NICHT gemergt.
+- Bild Lauf|Bestand (groß beschriftet) an Nutzer: Uhr/Laterne/Vorbau besser als Bestand 24.11., Fensterrahmen zackige Platten, Uhr NICHT V3-Niveau.
+- 3D-Seite aktualisiert (stein1212 + vorlauf_202819), 6 Pflichtansichten je Stand angesehen: Dach in Frontansichten kontrastarm, Ost/West fast glatt, Stein-Fix nur kleine Änderung Südwand. Link https://claude.ai/artifact/X1aPyZYN71M9qrPjYZkejf
+- Treppenturm: Renders main1206d, kurz_022704, kurz_140240(=173145), vorlauf_202819, stein1212 – ALLE ohne Anschlussdach. Bestand 24.11. hatte LoD2-Kasten als Verbindung (28.11. entfernt). Nutzer besteht: am 12.12. im HTML gesehen – auf Platte nicht gefunden, Screenshot erbeten (offen). Befund KET185 eingetragen (af8c4b405). Finder meldet die Stelle (stein1212 Befund #3 fehlt_kante [0.5,21.3,12.6] S 2,31).
+- Zweige entschieden (.claude/zweige_entschieden.json, gepusht): massliste-uneinig-1212 zurückgestellt (Nutzerfrage offen), fassade-je-wand-1212 Merge erst nach vollem Lauf (Test 14 ok selbst nachgeprüft), uhr-mond-1212 NICHT übernommen (Uhr nach V3 mit fester Zeit).
+- Agent fassade-je-wand fertig (Commit 350fa9277, gepusht). Haken: geändertes Objekt-STL → alle Fotostein-Wände neu → 0 min gespart (ANNAHME Normalfall). Prüfkopie fjw_nullpaar gelöscht (Nutzer „Wie du denkst").
+- Plan-Schleife 13.12. (modus plan): /media/oem/rcdaten/tmp/plan_schleife/plan_befunde_2026-12-13.md, Skeptiker hält NICHT (Uhr ist schon Vektor-Baukasten → Problem Lage/Innenfeld; Rauschband fehlt für Finder 4c541f2ce05c; Schnelltest-Befund 5 Tage alt; Zweigstau).
+- Entscheidungen von Claude (Memory project-allgemein-statt-speziell-1212): keine Besitzer-Regel; Grundschicht Fotokanten + Anschlusskanten, Finder einzige Arbeitsliste, Familien nur Beschleuniger; Freiform (Münster) später.
 
 ## Läuft gerade
-- Voller Lauf `rcpark-kette-schwabentor-stein1212` im HAUPT-CHECKOUT auf Zweig `int-stein1212b` @e0d5dcca8+ (`--ab dach --bis vergleich`, RCPARK_KURZKETTE_NOTAUS mit Nutzerzitat „Mach, was uns zum Ziel bringt."). Log `/media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-stein1212.log`, 21:56 bei mono_w07 (nach Fassaden). Fertig = `JOB_ENDE rc=`.
-- Warter `/tmp/claude-29999/s/421967670645/scratchpad/viewer_nach_lauf.sh` (Hintergrund): kopiert danach STL nach `/media/oem/rcdaten/tmp/viewer_1212/stein1212.stl`, baut `viewer_1212/schwabentor_wolke.html` (Stände stein1212 + vorlauf_202819.stl), Log `viewer_1212/bau_stein.log`. Neue Sitzung: Skript erneut starten oder Skill handy-3d Schritt 2.
-- Agent `fleck-gestalt-1212` (Worktree .claude/worktrees/agent-a174e5eb547b709f6, Stand 87e25189b): Nullkontrolle rot (Schein-Körper Quaderwand Q1–Q3) → Ursache + Fix, Fleck-Bau Standard 0 bis grün. Nicht mergen vorher.
-- Agent `fassade-je-wand-1212`: Fassadenstufe nur betroffene Wände neu (Frische per Inhalt), w06-Profil.
+- Agent U1 „Wandebene + Uhr nach V3" (Worktree, Zweig uhr-v3-1213, opus): allgemeine Stufe Wandebene je Seite aus Foto-Peilung → audit/wandebenen.json; Uhr Nord/Süd darauf (Mitte/Ø aus ≥ 3 Fotos, Baustein zifferblatt, feste Zeit, Zeiger 0,20 m davor); Bild Foto|alt|neu|V3. Danach: Skill 3d-agent-abnahme.
+- Agent fleck-gestalt-1212 (Worktree .claude/worktrees/agent-a174e5eb547b709f6): Nullkontrolle grün, RCPARK_LUECKEN_FLECK_BAUEN=1 Standard, Stufe-1-Textur-Probe; voller Schnelltest lief, Handback ausstehend. Danach Kurzkette + Bild Treppenturm (Anschluss muss sichtbar sein), sonst kein Merge.
+- Job rcpark-rauschen-stein1212 (Rauschband Finder 4c541f2ce05c, STL d290ea7f = Lauf): Log /media/oem/scan/rc-park_daten/job_logs/rauschen-stein1212.log, Ausgabe /media/oem/rcdaten/tmp/rauschen_stein1212, Ende `JOB_ENDE rc=`. Danach tools/abweichung_rauschen.json prüfen, stein1212 in den Konvergenz-Verlauf nachtragen (Plan S0b).
+- rcpark-handy-1211 (Viewer-Dienst) läuft weiter.
 
 ## Nächste Schritte
-1. Nach JOB_ENDE: Log-Ende, `modelle/schwabentor-1122/audit/neben_details.jpg` + `seiten.jpg` ansehen, BAUWEISE (`tools/bauweise_bilanz.py`, vorher 63/66). Viewer prüfen (`viewer_1212/kontrolle/*`, Süd/Nord/West, Skill handy-3d 2b/2c), Artifact X1aPyZYN71M9qrPjYZkejf aktualisieren (Scratchpad-Kopie), Link + Sockel Kette|V3|Bestand GROSS beschriftet an Nutzer.
-2. Haupt-Checkout erst nach Laufende zurück: `git checkout main`; Laufausgaben (modelle/…, messprotokoll K-*.json) nicht blind committen. Bei Gewinn ohne Rückschritt int-stein1212b nach main (3d-zweig-einpflegen), integrationszweige-Eintrag dann entfernen.
-3. Die 2 Dauer-Rot (Erfindung Tordurchfahrt, Massliste 2/48) bearbeiten – sie sperren jeden vollen Lauf.
-4. finder-umriss-wand-1212: eigene Kurzkette, neuer Bezug/Rauschband, b004 klären, mergen; obere Haube gegen mehrere Fotos.
-5. Agentenberichte fleck-gestalt + fassade-je-wand abnehmen (3d-agent-abnahme).
+1. Rauschband-Ergebnis lesen: `tail -4 /media/oem/scan/rc-park_daten/job_logs/rauschen-stein1212.log`; Verlauf nachtragen (S0b).
+2. S0a: Nord-Konvergenz-F1 0,607→0,573 im Lauf stein1212 klären + Bestand-Rückschritte Tür f04 / Fenster f03 West (Ursache), dann Merge-Entscheid int-stein1212b (3d-zweig-einpflegen nur bei Gewinn ohne Rückschritt).
+3. Haupt-Checkout erst danach `git checkout main`; Laufausgaben (modelle/…, messprotokoll K-*.json, masstabelle.json) nicht blind committen.
+4. Handbacks U1 + fleck-gestalt abnehmen (3d-agent-abnahme): Bild gegen V3 bzw. Treppenturm-Render (modell_ansicht.py, Kamera --von 9 31 19 --nach 0.5 21.5 11.5 und --von 9 26 17 --nach 1 22 12.5).
+5. Laut Plan danach: A Nord-Vorbau (Schwere 9,6), E Wandflächen S5 (8,9), C1 Traufkasten (5,45); S0d Schnelltest heute messen.
 
 ## Entscheidungen des Nutzers
-- ✓ Methode statt Einzelheiten; Hybrid soll sichtbar an V3 heranführen. ✓ Duldung 7 TOR bis 16.12. ✓ Notausstieg für diesen einen Lauf. ✓ Fassade je Wand umbauen.
-- ? Massliste-Tor streng · ? Mond-Zweige · ? Fotoauftrag Süd-Uhr · ? Worktrees pick-par1212/stein1212 löschen (braucht „Ja").
+- ✓ Entscheide du (Methode, Zweige). ✓ Fassade je Wand umbauen. ✓ Prüfkopie löschen. ✓ Duldung 7 TOR bis 16.12.
+- ? Massliste-Tor streng (uneinige Fotos rot) · ? Ja zum Löschen gemergter Worktrees · ? Ostwand-Fotos f02 · ? Screenshot des Stands mit Treppenturm-Anschluss (12.12.)
 
 ## Fehler und Lehren dieser Sitzung
-- Voller Lauf im Worktree zweimal abgebrochen (integrationszweige.txt, dann fehlende unversionierte Eingaben → 148-KB-STL, Bau-Wirkungstor fing es). Lehre: voller Lauf nur im Haupt-Checkout auf Integrationszweig.
-- Main nach grüner Kurzkette in den Zweig gemergt → zweite Kurzkette (+22 min). Status/Merges vor der Kurzkette.
-- Vergleichsbild Bestand 24.11. nur per Unterschrift markiert → Nutzer hielt es für neu. Lauf/Bestand GROSS ins Bild.
-- Zeitschätzung „~40 min" zu knapp (Fassaden allein 35 min). Dauer aus Messung.
-- Viel Leitungsarbeit ohne sichtbaren Modellgewinn – Nutzer verliert Geduld. Sichtbaren Hebel zuerst.
+- Treppenturm: zuerst nur Stände ab 06.12. geprüft und „war nie da" gesagt – Bestand 24.11. hatte Verbindung. Lehre im Wissensbaum Doku/projekt/bauteile-kreis/formfamilien.md (12.12. nachts): Teil entfernen = prüfen, was es mitgetragen hat; gemeldet ≠ gebaut.
+- „Uhr besser als Bestand" als Fortschritt verkauft – Maßstab ist V3, nicht Bestand.
+- Erklärung Sweep/Peilung mit Fernglas-Bild verwirrend; tragfähig: Zuordnung bekannt (Peilung) vs. Tiefe durchprobieren (Sweep).
+- Agenten-Wächter: Agentenauftrag braucht Quelle (maschinell), BAUWEISE vorher, Planschritt aus Plan ≤ 24 h; Nutzerzitate nie in Agentenaufträge.
+
+## Wichtige Pfade und Befehle
+- Vergleichsbilder: /tmp/claude-29999/s/679559159377/scratchpad/{neben_lauf_vs_bestand.jpg, tt_vergleich.jpg, ts_both.jpg} (flüchtig).
+- Viewer-Stände: /media/oem/rcdaten/tmp/viewer_1212/ (stein1212.stl, vorlauf_202819.stl, schwabentor_wolke.html); ältere STL in viewer_1206/1208/1211.
+- Pflichtansichten: /media/oem/rcdaten/tmp/ansicht_pflicht/bilder_fd42aa97707d0a91/.
 
 ## Vorsicht
-- Haupt-Checkout steht auf int-stein1212b und wird vom Lauf beschrieben – nichts auschecken bis JOB_ENDE; nur .claude/-Dateien gezielt committen.
-- kaufhaus_grob3_teile/*teil_03.stl (> 1 MB) nie committen. Keine zweite Kette. rcdaten ~95 % voll. CPU-Wache meldet Hitze bis 97 °C.
+- Haupt-Checkout steht noch auf int-stein1212b mit Laufausgaben (uncommittet) – nur gezielte Pfade committen.
+- kaufhaus_grob3_teile/*teil_03.stl (> 1 MB) nie committen. Max 2 Agenten (U1 + fleck-gestalt laufen) + 1 Kette. rcdaten 95 % voll (97 GB frei).
