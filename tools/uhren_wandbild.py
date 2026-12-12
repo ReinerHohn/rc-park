@@ -548,8 +548,12 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
         if name == "ziffer.hoehe": return Vi["ziffer"].get("r1", 0.0) - Vi["ziffer"].get("r0", 0.0)
         p_, k_ = name.split(".", 1)
         v_ = Vi.get(p_, {})
+        if p_ == "mond":                                                      # 12.12.2026: der Mond haengt unter zeiger.mond und zaehlt nur 'frei' (wie die Mehrheit oben) -
+            v_ = (Vi.get("zeiger") or {}).get("mond") or {}                    # vorher Vi['mond'] = nichts -> je_foto_daten leer -> Massliste-Tor '0 Werte aus 0 Fotos'
+            if not v_.get("frei"): return None
         for t_ in k_.split("."): v_ = v_.get(t_) if isinstance(v_, dict) else None
         return v_
+    luecken = []                                                              # KLASSE stiller Eingabeverlust Messung -> Tor: Mass mit Mehrheitswerten, aber ohne Fotowerte am Tor
     for name, dat in werte.items():
         samples = []
         for g_, Vi in zip(gut, M):
@@ -559,9 +563,11 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
                 if name in LAENGEN_UNTERGRENZE: s_["glaubwuerdig"] = bool(x_ <= float(V0["ra"]) - d_min)
                 samples.append(s_)
         dat["je_foto_daten"] = samples
+        if int(dat.get("n") or 0) > len(samples): luecken.append(f"{name}: n {dat.get('n')} > {len(samples)} Fotowerte mit Foto-ID")
         dat["art"] = "untergrenze" if name in LAENGEN_UNTERGRENZE else "exakt"
         if name in LAENGEN_UNTERGRENZE: dat["obergrenze"] = round(float(V0["ra"]) - d_min, 4)
-    return dict(fotos_gut=gut, fotos_verworfen=verw, werte=werte, stellung_je_foto=stellung, quelle="uhren_wandbild.punkte_mass (Zeichenmaske je Foto, Median nach MAD-Schnitt)")
+    for l_ in luecken: print(f"FEHLER MESSPFAD-LUECKE (punkte_mass): {l_} - das Massliste-Tor saehe weniger Fotos als die Messung")
+    return dict(fotos_gut=gut, fotos_verworfen=verw, werte=werte, stellung_je_foto=stellung, **({"messpfad_luecken": luecken} if luecken else {}), quelle="uhren_wandbild.punkte_mass (Zeichenmaske je Foto, Median nach MAD-Schnitt)")
 
 
 def maske_aus_flaeche(polys, ra, px=0.01):

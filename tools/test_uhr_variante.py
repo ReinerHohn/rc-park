@@ -134,6 +134,10 @@ def main():
     W8b = UW.vektor_mass(os.path.join(HIER, "testdaten", "uhr_kette1211_f01.npz"))
     pruef(W8b is not None and W8b["zeiger"]["minute_r"] >= 1.95 and W8b["zeiger"]["minute_r"] > W8b["ri"] + 0.3, f"Sued Minutenzeiger {W8b and W8b['zeiger']['minute_r']} m >= 1,95 (laengster Fotowert statt gekappter Mehrheit 1,56), ri {W8b and W8b['ri']}")
     pruef(W8b is not None and W8b["zeiger"]["gegen_r"] >= 1.4, f"Sued Gegenzeiger {W8b and W8b['zeiger']['gegen_r']} m >= 1,4 (Fotos bis 1,57 m; Massliste-Tor 12.12.: Modell 0,0)")
+    print("8c Mond-Messpfad (12.12.2026, Massliste-Tor 'Mond 0 Werte aus 0 Fotos' obwohl punkte_mass 3 Werte hatte): jeder Fotowert kommt mit Foto-ID beim Tor an")
+    P8c = (W8b or {}).get("punkte") or {}; lu = {k_: (w_.get("n"), len(w_.get("je_foto_daten") or [])) for k_, w_ in (P8c.get("werte") or {}).items() if (w_.get("n") or 0) > len(w_.get("je_foto_daten") or [])}
+    pruef(P8c.get("werte") and not lu, f"KLASSE stiller Eingabeverlust Messung -> Tor: kein Mass mit n > Zahl der je_foto_daten (Luecken {lu})")
+    pruef(not P8c.get("messpfad_luecken"), f"punkte_mass meldet keine Messpfad-Luecke ({P8c.get('messpfad_luecken')})")
     import shutil; shutil.rmtree(d, True)
     print("9 Laufzeit (Befund LZ1 30.11.): Raster-Messbau aus dem frischen Stand statt dritter Generatorlauf")
     pruef(UV.alle_raster({"f0": {"uhren": [{}, {"variante": "raster"}]}}) and not UV.alle_raster({"f0": {"uhren": [{"variante": "vektor"}]}}),
