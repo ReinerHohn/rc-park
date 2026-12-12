@@ -271,16 +271,23 @@ def stufen_ableiten(stand, tools, hand=()):
     P0 = BS.planen(stand, "kurzkette", tools, kurz=list(hand), cache=C)
     geaendert = {d.lstrip("+-") for dif in (P0.get("veraltet_teile") or {}).values() for d in dif}
     ja, nein = zweig_stufen(stand, tools, tools, geaendert)
+    # 12.12.2026 (fortgeschriebener Stand stand_20261212_102242): 'geaendert' ist die Vereinigung der Diffs ALLER veralteten Stufen - eine Stufe, deren eigener
+    # Code-Stand gleich ist (frisch gerechnet), wurde trotzdem ergaenzt, weil ihr Werkzeug im Diff einer ANDEREN veralteten Stufe stand (bauplan_vorbauten). Nur eigene.
+    ve_ = P0.get("veraltet") or {}
+    ja = [n for n in ja if n in ve_]; nein = [(n, g) for n, g in nein if n in ve_]
     S = json.load(open(os.path.join(stand, "stand.json"))); karte = BS.stufen_karte(open(os.path.join(tools, "gesamtkette.py")).read())
     werk = lambda n: [w for w in (BS.karte_eintrag(karte, n) or {}).get("werkzeuge") or (S["stufen"].get(n) or {}).get("werkzeuge") or [] if w in geaendert]
     ergaenzt = {n: f"Werkzeug {', '.join(werk(n))} gegen den Stand geaendert" for n in ja if not BS.passt(n, hand)}
     neu_ja, neu_nein = neue_stufen(S, karte, tools)                              # 10.12.2026 M1: Stufe NEU seit dem Stand lief nie (umgang_eckbeleg_rc None)
     ergaenzt.update({n: g for n, g in neu_ja.items() if not BS.passt(n, hand)})
-    # 12.12.2026 (bauteil_schleife.fortschreiben): im Stand FEHLGESCHLAGENE teilbare Stufe ist nie frisch - auch bei gleichem Code neu rechnen
-    for n, e in S["stufen"].items():
-        if (e.get("fehlgeschlagen") and n not in ergaenzt and not BS.passt(n, hand) and not n.startswith(("bauen", "abnahme_nach")) and n not in BS.IMMER
-                and not n.startswith(BS.IMMER_PRAEFIX) and (BS.karte_eintrag(karte, n) or e).get("gruppe") in BS.TEIL_GRUPPEN):
-            ergaenzt[n] = f"im Stand fehlgeschlagen (rc {e.get('rc')}, {e.get('quelle') or 'basis'})"
+    # 12.12.2026 (bauteil_schleife.fortschreiben): im Stand FEHLGESCHLAGENE teilbare Stufe ist nie frisch. Gleicher Code + keine neu gerechnete Eingabe = gleiches
+    # Ergebnis; ein Neurechnen zog am echten Stand stand_20261212_102242 ueber die Leser (bauplan_oeffnungen_aussen -> rueckwand -> objekt.json) 58 statt 4 Stufen
+    # nach. Darum: laut gemeldet + in 'veraltet' (Ergebnis: veraltet_nicht_nachgezogen), neu gerechnet nur mit RCPARK_KURZKETTE_FEHLGESCHLAGEN=1 oder wenn
+    # Code/Eingabe sie ohnehin nachziehen.
+    fehl = {n: f"im Stand fehlgeschlagen (rc {e.get('rc')}, {e.get('quelle') or 'basis'})" for n, e in S["stufen"].items()
+            if e.get("fehlgeschlagen") and not BS.passt(n, hand) and not n.startswith(("bauen", "abnahme_nach")) and n not in BS.IMMER
+            and not n.startswith(BS.IMMER_PRAEFIX) and (BS.karte_eintrag(karte, n) or e).get("gruppe") in BS.TEIL_GRUPPEN}
+    if os.environ.get("RCPARK_KURZKETTE_FEHLGESCHLAGEN") == "1": ergaenzt.update({n: g for n, g in fehl.items() if n not in ergaenzt})
     kurz = list(hand) + sorted(ergaenzt)
     P = BS.planen(stand, "kurzkette", tools, kurz=kurz, lesend=True, cache=C)
     for n, g in sorted((P.get("gelesen") or {}).items()):
@@ -289,6 +296,7 @@ def stufen_ableiten(stand, tools, hand=()):
     ng += [f"Stufe {n}: {g} - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in P.get("nicht_geprueft") or []]
     ng += [f"Stufe {n}: {g} - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in sorted(neu_nein.items())]
     return dict(kurz=kurz, laufen=P["laufen"], plan=P, ergaenzt=ergaenzt, nicht_geprueft=ng, unbekannt=P.get("folge_unbekannt") or [],
+                fehlgeschlagen={n: g for n, g in fehl.items() if n not in P["laufen"]},
                 sekunden=round(time.time() - t0, 1))
 
 
@@ -309,6 +317,7 @@ def ableitung_melden(A):
     for n, g in sorted(A["ergaenzt"].items()): print(f"KURZKETTE ERGAENZT: {n} ({g})", flush=True)
     for n, g in sorted((A["plan"].get("mitgezogen") or {}).items()): print(f"KURZKETTE MITGEZOGEN (TOR103, gleiche Ausgabe): {n}: {g}", flush=True)
     for x in A["nicht_geprueft"]: print(f"KURZKETTE NICHT GEPRUEFT: {x}", flush=True)
+    for n, g in sorted((A.get("fehlgeschlagen") or {}).items()): print(f"KURZKETTE FEHLGESCHLAGEN IM STAND, NICHT NEU GERECHNET: {n} ({g}; RCPARK_KURZKETTE_FEHLGESCHLAGEN=1 rechnet neu)", flush=True)
     s = (A["plan"].get("dauer") or {}).get("stufen_s")
     print(f"KURZKETTE ABLEITUNG: {len(A['laufen'])} Stufen ({len(A['ergaenzt'])} ergaenzt, Stufenzeit im vollen Lauf ~{round((s or 0) / 60, 1)} min), "
           f"Ableitung {A['sekunden']} s", flush=True)

@@ -11,7 +11,7 @@ Synthetisches Mini-Repo (git) + Basis-Stand (einfrieren) + nachgebaute Kurzkette
   5. kein stiller Eingabeverlust: alle Basis-Stufen + neue Stufe im Stand, Daten aus der Kurzkette, Huelle geschlossen, kein Verweis in den Kurzketten-Ordner.
   6. startortunabhaengig: zweimal aus verschiedenem cwd -> gleiche Stufen-Eintraege.
   7. Kurzkette mit uncommittetem Code -> gerechnete Stufen code_stand None (Ergebnis gehoerte zu keinem Commit).
-  8. kurzkette.stufen_ableiten auf dem neuen Stand: fehlgeschlagene teilbare Stufe ERGAENZT.
+  8. kurzkette.stufen_ableiten: fehlgeschlagene Stufe gemeldet + 'veraltet' (nie still frisch), neu gerechnet nur mit RCPARK_KURZKETTE_FEHLGESCHLAGEN=1.
   9. 'fest'-Aussenziel der Basis inzwischen geloescht (echter Fall 12.12.) -> Verweis tot unter aussen/, gezaehlt, Stand geschlossen."""
 import os, sys, json, time, shutil, subprocess, io, contextlib
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -51,6 +51,7 @@ try:
     ziel = "fs_probe"; repo = os.path.join(td, "repo"); tl = os.path.join(repo, "tools"); os.makedirs(tl)
     open(os.path.join(tl, "gesamtkette.py"), "w").write(GK_TEXT)
     for w in ("fassaden_kette", "fassade_ortho", "uhren_wandbild", "ortsteine", "hoehen_angleich", "neu_stufe", "uhr_variante"): open(os.path.join(tl, w + ".py"), "w").write(f"# {w}\n")
+    open(os.path.join(tl, "fassaden_kette.py"), "a").write("import uhren_wandbild\n")      # veraltete Stufe erreicht das Werkzeug einer frisch gerechneten (echt: vorbauten_bauplan.py)
     Z = os.path.join(repo, "modelle", ziel); os.makedirs(os.path.join(Z, "audit")); os.makedirs(os.path.join(Z, "bestand")); os.makedirs(os.path.join(repo, "modelle", "stl"))
     json.dump(dict(stl=f"modelle/stl/{ziel}_1-87.stl", generator="true"), open(os.path.join(Z, "objekt.json"), "w"))
     open(os.path.join(repo, "modelle", "stl", f"{ziel}_1-87.stl"), "wb").write(b"solid alt\nendsolid alt\n"); open(os.path.join(repo, "modelle", f"{ziel}_gen.py"), "w").write("# gen\n")
@@ -143,6 +144,10 @@ try:
     try:
         P = BS.planen(nsd, "uhr", tl); pruef(False, f"4. ROTE PROBE fassaden_kette veraltet, plan nicht verweigert ({P['laufen']})")
     except BS.Verweigert as e: pruef("fassaden_kette" in str(e), f"4. plan VERWEIGERT wegen nicht nachgerechneter fassaden_kette ({str(e)[:90]})")
+    import kurzkette as KU
+    A0 = KU.stufen_ableiten(nsd, tl)
+    pruef("bauplan_uhren" not in A0["ergaenzt"] and "fassaden_kette" in A0["plan"]["veraltet"],
+          f"8. frisch gerechnete Stufe nicht erneut abgeleitet, obwohl ihr Werkzeug im Diff der veralteten fassaden_kette steht ({A0['ergaenzt']})")
     S["stufen"]["fassaden_kette"]["code_stand"], _t = stand_und_teile("fassaden_kette.py", wurzel=tl)
     json.dump(S, open(os.path.join(nsd, "stand.json"), "w"))
     P = BS.planen(nsd, "uhr", tl)
@@ -151,8 +156,13 @@ try:
     # 8. Kurzkette leitet fehlgeschlagene Stufe ab
     import kurzkette as KU
     A = KU.stufen_ableiten(nsd, tl)
-    pruef("bauplan_ortsteine" in A["ergaenzt"] and "fehlgeschlagen" in A["ergaenzt"]["bauplan_ortsteine"], f"8. stufen_ableiten ergaenzt fehlgeschlagene Stufe ({A['ergaenzt']})")
-    pruef("bauplan_uhren" not in A["ergaenzt"], "8. frisch gerechnete Stufe wird nicht erneut abgeleitet")
+    pruef("bauplan_ortsteine" not in A["ergaenzt"] and "bauplan_ortsteine" in A["fehlgeschlagen"] and "bauplan_ortsteine" in A["plan"]["veraltet"],
+          f"8. stufen_ableiten meldet fehlgeschlagene Stufe (fehlgeschlagen + veraltet, nicht still frisch) ohne Leserkette ({A['fehlgeschlagen']})")
+    os.environ["RCPARK_KURZKETTE_FEHLGESCHLAGEN"] = "1"
+    try: A = KU.stufen_ableiten(nsd, tl)
+    finally: os.environ.pop("RCPARK_KURZKETTE_FEHLGESCHLAGEN")
+    pruef("bauplan_ortsteine" in A["ergaenzt"] and "fehlgeschlagen" in A["ergaenzt"]["bauplan_ortsteine"], f"8. mit RCPARK_KURZKETTE_FEHLGESCHLAGEN=1 ergaenzt ({A['ergaenzt']})")
+    pruef("bauplan_uhren" not in A["ergaenzt"], f"8. frisch gerechnete Stufe nicht erneut abgeleitet, obwohl ihr Werkzeug im Diff der veralteten fassaden_kette steht ({A['ergaenzt']})")
     # 7. Kurzkette mit uncommittetem Code
     K3, EK3 = kurz_bauen("kurz_" + time.strftime("%Y%m%d_%H%M%S", time.localtime(time.time() + 5)), rot=["Codestand nicht committet (tools/: tools/x.py) - Ergebnis gehoert zu keinem Commit"])
     json.dump(EK3, open(os.path.join(K3, "kurzkette_ergebnis.json"), "w"))
