@@ -1,4 +1,4 @@
-# Werkzeuge: test (618)
+# Werkzeuge: test (619)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -20,6 +20,7 @@
 - `tools/test_abweichung_laufzeit.py` [seg] test_abweichung_laufzeit.py - Laufzeit-Umbauten im Abweichungsfinder (07.12.2026, Profil Stand 20261207_103053: Finder 371 s, zeitv_maske 33 s, richtungs_dt 25 s davon np.isin 7 s)
 - `tools/test_abweichung_nachbar.py` [seg] test_abweichung_nachbar.py - BEWEIS fuer die Klasse 'Nachbarhaus der Strassenzeile verdeckt das Modell, die objekteigene Wolke kennt es nicht' (09.12.2026, Finder-Lauf kurz_2026120
 - `tools/test_abweichung_rauschen.py` [-] test_abweichung_rauschen.py - Rauschband der Nullkontrolle (tools/abweichung_rauschen.py) mit Attrappen-abweichungen.json, ohne Finder/GPU, < 1 s. Prueft: Band = max |Delta| ueber 
+- `tools/test_abweichung_umriss_vor_wand.py` [gen] test_abweichung_umriss_vor_wand.py - Finder-Luecke "Umriss vor Wand" (12.12.2026, Befund KET184, Auftrag FLECK_ZU_GESTALT Punkt 6, MM35).
 - `tools/test_abweichung_versetzt.py` [-] test_abweichung_versetzt.py - abweichungsfinder.versetzt_zusammen: 'versetzt' nur fuer DIESELBE Kante (Fleck 1204j#2, 05.12.2026).
 - `tools/test_abweichung_voxel_topologie.py` [-] Voxel-Nachbarschaft darf getrennte Fotokomponenten nicht zu einem Befund verkleben.
 - `tools/test_abweichung_zeitveraenderlich.py` [seg] test_abweichung_zeitveraenderlich.py - BEWEIS fuer die Klasse 'Form aus einem Foto, das ein zeitveraenderliches Detail zeigt' (06.12.2026, Fleck auto12051636#2 Sued-Uhr: zuviel_kan
