@@ -445,6 +445,7 @@ Im Messweg teil_fotoform -> rueckprojektion/dreiervergleich prueft KEINES davon 
   - Die Zahlen oben sind CPU-Proben: Silhouette per fillConvexPoly, Punkt-z-Puffer bei 1/4-Aufloesung.
   - Volle Nachmessung als Pod-Skript vorbereitet (nicht gestartet): `/media/oem/rcdaten/tmp/lage_fremd_0312/pod_lage_fremd.sh`.
 - 04.12. 00:05 Sitzungsuebergabe (Fotowahl/Suche gemergt, Kantenwahl-Agent laeuft) -> `.claude/UEBERGABE.md` [LOGBUCH_KETTENTEST_2026-11-19 §UEBERGABE 04.12.2026 00:05]
+- 12.12. 19:17 Sitzungsuebergabe (Rangliste-Zweig fertig, Stein-Zweig WIP nach Opus-Limit, KET184 Treppendach) -> `.claude/UEBERGABE.md` [LOGBUCH_KETTENTEST_2026-11-19 §UEBERGABE 12.12.2026 19:17]
 - 03.12. 19:56 Sitzungsuebergabe (Stand dieser Etappe, Kombi-Pod, GPU-Umbau) -> `.claude/UEBERGABE.md` [LOGBUCH_KETTENTEST_2026-11-19 §UEBERGABE 03.12.2026 19:56]
 
 ## Pruefsatz angleichen - Bestandsaufnahme (03.12. 20:15, Hauptsitzung)

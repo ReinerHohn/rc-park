@@ -175,3 +175,6 @@ Siehe `.claude/UEBERGABE.md` (Goal V3-Hybrid: Balkendecke BL15 Rueckschritt/verw
 
 ## UEBERGABE 12.12.2026 18:40
 Siehe `.claude/UEBERGABE.md` (hoehen_angleich Inhalt statt Dateizeit + Mond-Messpfad in main; Vergleich Kette gegen schwab_v3: Rueckstand nur Sockel Nord/Sued 0-8 m, Ursache Quader-Tor erkennt Buckelquader ueber dem Torbogen nicht; Agent stein-einigkeit-1212 + Kurzkette kurz-main1212 laufen).
+
+## UEBERGABE 12.12.2026 19:17
+Siehe `.claude/UEBERGABE.md` (Rangliste-Zweig flecken-rangliste-1212 am 12.12. abends nach main; Stein-Zweig WIP nach Opus-Limit; KET184 Treppendach: Finder prueft Form vor Wand nicht).
