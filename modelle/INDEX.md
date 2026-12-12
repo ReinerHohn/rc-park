@@ -14,7 +14,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/VORLAGE_BAUTEIL_RUNDE.md` (10 kB) Vorlage: Bauteil-Runde (ein Bauteil neu oder richtig bauen)
 
 ## Ziel, Stand, Aufgaben
-- `modelle/ZIEL_PIPELINE_H0.md` (26 kB) ZIEL: Pipeline von null -> H0-druckbares Modell fuer beliebiges Ziel (Nutzer-/goal 18.11.2026) -> Inhalt `modelle/inhalt/ZIEL_PIPELINE_H0.md` (20 Abschnitte)
+- `modelle/ZIEL_PIPELINE_H0.md` (26 kB) ZIEL: Pipeline von null -> H0-druckbares Modell fuer beliebiges Ziel (Nutzer-/goal 18.11.2026) -> Inhalt `modelle/inhalt/ZIEL_PIPELINE_H0.md` (21 Abschnitte)
 
 ## SfM, Mapper, Lage
 - `modelle/GLOBALER_MAPPER_STABIL.md` (35 kB) Globaler Mapper stabil machen - Versuchsprotokoll und Rezept (ab 19.11.2026) -> Inhalt `modelle/inhalt/GLOBALER_MAPPER_STABIL.md` (18 Abschnitte)
@@ -47,7 +47,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 
 ## Logbuecher
 - `modelle/LOGBUCH_GIEBEL_OST_KREIS1_2026-11-10.md` (1 kB) Logbuch Kreis1 Fehlteil fk_+16_+0_+26 (Ost-Staffelgiebel), 2026-11-10
-- `modelle/LOGBUCH_KETTENTEST_2026-11-19.md` (75 kB) Logbuch Kettentest 19.11.2026: Konsens-Mapper als Standard, Netzfotos in der Kette, drei Objekte -> Inhalt `modelle/inhalt/LOGBUCH_KETTENTEST_2026-11-19.md` (40 Abschnitte)
+- `modelle/LOGBUCH_KETTENTEST_2026-11-19.md` (75 kB) Logbuch Kettentest 19.11.2026: Konsens-Mapper als Standard, Netzfotos in der Kette, drei Objekte -> Inhalt `modelle/inhalt/LOGBUCH_KETTENTEST_2026-11-19.md` (41 Abschnitte)
 - `modelle/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md` (27 kB) Logbuch Kette Laufzeit 29.11.2026 (Nutzer: "Zeit ist das Allerwichtigste", "Beweise, dass wir die Kette maximal beschleunigt haben") -> Inhalt `modelle/inhalt/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md` (20 Abschnitte)
 - `modelle/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (225 kB) Logbuch: Schwabentor von null, Handarbeit in die Kette (20./21.11.2026) -> Inhalt `modelle/inhalt/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (68 Abschnitte)
 - `modelle/LOGBUCH_STOERMASKE_2026-11-29.md` (5 kB) Logbuch Störmaske in Messung und Formstufe, 29.11.2026 (Agent im Worktree, nur Code + synthetische Tests)
