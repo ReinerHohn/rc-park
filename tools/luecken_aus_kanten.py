@@ -502,7 +502,7 @@ def kiste_pruefen(mesh, kasten, kams, ray_fuer, null=False, log=print):
     except ValueError as e:                                                  # keine Modellflaeche in der Kiste = kein Anker
         r.update(entscheidung="nicht_pruefbar", grund=f"keine Anker: {e}", segmente=[], laufzeit_s=round(time.time() - t0, 1)); return r
     seg = E["segmente"]
-    r["segmente"] = [{k: s_[k] for k in ("stufe", "a", "b", "laenge_m", "n_sicht", "n_stuetz", "quote", "n_gruppen", "gruppen_az_el") if k in s_} for s_ in seg]
+    r["segmente"] = [{k: s_[k] for k in ("stufe", "a", "b", "laenge_m", "n_sicht", "n_stuetz", "quote", "n_gruppen", "gruppen_az_el", "schnittwinkel_grad", "textur_anteil", "textur_paare") if k in s_} for s_ in seg]
     r["info"] = {k: E["info"].get(k) for k in ("anker", "ansichten", "bruecken_kandidaten", "stufe1_ok", "stufe1_beste", "stufe1_beste_verfeinert", "verworfen", "laufzeit_s")}
     if (null and not NULL_GANZE_STUFE) or not seg:
         sb = E["info"].get("stufe1_beste") or {}

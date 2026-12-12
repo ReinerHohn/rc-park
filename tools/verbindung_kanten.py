@@ -604,20 +604,22 @@ def textur_probe(V, a, b, idx):
             if sicht.sum() < 3: continue
             n_luft += 1                                                        # Paar mit Luftproben: trennt es Luft und Flaeche ueberhaupt?
             ux, vx, _ = _projiz(B_["R"], B_["t"], B_["rv"], B_["f"], B_["cx"], B_["cy"], X[luft])
-            if float(np.median(np.hypot(ux - uj, vx - vj)[sicht])) < PARALLAXE_MIN_PX: continue
+            auf = sicht & (np.hypot(ux - uj, vx - vj) >= PARALLAXE_MIN_PX)      # je Probe: Luft und Flaeche in j getrennt (Proben dicht an der Wand nie)
+            if auf.sum() < 3: continue
             ia, ib = np.nonzero(sicht)[0][[0, -1]]; du, dv = uj[ib] - uj[ia], vj[ib] - vj[ia]; l2 = math.hypot(du, dv)
             if l2 < 3: continue
             bn = int((math.degrees(math.atan2(du, -dv)) % 180.0) // (180.0 / NB)) % NB; nu, nv = -dv / l2, du / l2
             def tr(px, py):
                 ru = np.clip(np.nan_to_num(px).astype(np.int64), 0, B_["w"] - 1); rv_ = np.clip(np.nan_to_num(py).astype(np.int64), 0, B_["h"] - 1)
-                return (B_["dF"][bn, rv_, ru] <= TOL_PX) & sicht
+                return (B_["dF"][bn, rv_, ru] <= TOL_PX) & auf
             neben = min(tr(uj + VERSATZ_PX * nu, vj + VERSATZ_PX * nv).sum(), tr(uj - VERSATZ_PX * nu, vj - VERSATZ_PX * nv).sum())
-            werte.append(max(0.0, (tr(uj, vj).sum() - neben) / sicht.sum()))
+            werte.append(max(0.0, (tr(uj, vj).sum() - neben) / auf.sum()))
     return (round(float(np.median(werte)), 3) if werte else None), len(werte), n_luft
 
 
 PARALLAXE_MIN_PX = VERSATZ_PX + 2 * TOL_PX   # Luft- und Flaechen-Hypothese getrennt: Abstand > Gegenprobe-Versatz + Toleranz beider Linien (= 10 px)
-PAARE_MIN = FOTOS_MIN - 1                     # so viele aufloesbare Paare braucht eine Luftstrecke (Mehrfoto: 3 Fotos = 2 Paare je Referenz)
+PAARE_MIN = FOTOS_MIN - 1                     # so viele aufloesbare Paare braucht eine Luftstrecke (Mehrfoto: 3 Fotos = 2 Paare je Referenz) UND die
+                                              # Mehrheit (QUOTE_MIN) aller Paare mit Luftproben (Nullkontrolle 13.12.: Schein 3 bzw. 2 aufloesbare Paare, echtes Dach 141)
 TEXTUR_MAX = 0.5          # Flaechen-Erklaerung (textur_probe) in der Mehrheit der Proben = Linie auf der Flaeche, keine Luftkante (= QUOTE_MIN, Mehrheit)
 SCHNITT_MIN_GRAD = 8.0   # Sehebenen der stuetzenden Fotos muessen sich mindestens so steil schneiden (Klasse B, schwellen_register; Beleg Test S1)
 
@@ -629,7 +631,7 @@ def segment_info(V, a, b, stufe, rng):
     sw = schnittwinkel(V, a, b, np.nonzero(Bw["st"][0])[0])
     if sw is not None and sw < SCHNITT_MIN_GRAD: return None
     tx, n_tx, n_luft = textur_probe(V, a, b, np.nonzero(Bw["st"][0])[0])
-    if n_luft and n_tx < PAARE_MIN: return None                                # Luftstrecke, deren Tiefe vor der Flaeche kein Fotopaar aufloest
+    if n_luft and n_tx < max(PAARE_MIN, QUOTE_MIN * n_luft): return None                                # Luftstrecke, deren Tiefe vor der Flaeche kein Fotopaar aufloest
     if tx is not None and tx >= TEXTUR_MAX: return None
     K = gruppen_konsens(V, a, b) if ANNAHME == "gruppen" else None
     if K is not None and not K["ok"]: return None
@@ -662,7 +664,7 @@ def _annehmen(V, A, B, sel, stufe, rng, O=None, verworfen=None):
             sw = schnittwinkel(V, a, b, np.nonzero(Bw["st"][0])[0]) if Bw["ok"][0] else None
             if sw is not None and sw < SCHNITT_MIN_GRAD: grund += f", Schnittwinkel der Sehebenen {sw} Grad < {SCHNITT_MIN_GRAD} (Tiefe unbestimmt)"
             tx, n_tx, n_luft = textur_probe(V, a, b, np.nonzero(Bw["st"][0])[0]) if Bw["ok"][0] else (None, 0, 0)
-            if n_luft and n_tx < PAARE_MIN: grund += f", Tiefe vor der Flaeche nicht aufloesbar ({n_tx} von {n_luft} Fotopaaren trennen Luft und Flaeche um >= {PARALLAXE_MIN_PX:.0f} px)"
+            if n_luft and n_tx < max(PAARE_MIN, QUOTE_MIN * n_luft): grund += f", Tiefe vor der Flaeche nicht aufloesbar ({n_tx} von {n_luft} Fotopaaren trennen Luft und Flaeche um >= {PARALLAXE_MIN_PX:.0f} px)"
             elif tx is not None and tx >= TEXTUR_MAX: grund += f", Flaechen-Erklaerung {tx} >= {TEXTUR_MAX} ({n_tx} Paare: Linie AUF der Flaeche dahinter, Textur)"
             if ANNAHME == "gruppen" and Bw["ok"][0]:
                 K = gruppen_konsens(V, a, b); grund += f", Konsens {K['n_konsens']} von {K['n_tragend']} tragenden Gruppen"

@@ -5541,6 +5541,24 @@
    "wert": 0.8,
    "beleg": "fleck-gestalt-1212 (12.12.2026): synthetisch tools/test_fleck_gestalt.py (Attrappe zwei Koerper + fehlendes Anschlussdach); = abweichung_bilanz BUENDEL_M (Fleck gleich/neu zwischen Laeufen)",
    "wirkung": "gepaartes Tor: was als NEUER Fleck zaehlt"
+  },
+  "tools/verbindung_kanten.py:TEXTUR_MAX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "fleck-gestalt-1212 (13.12.2026): synthetisch tools/test_luecken_nullkontrolle.py (gemalte Quaderwand) + tools/test_fleck_gestalt.py; = QUOTE_MIN (Mehrheit); Schein-Bruecken N1/N5/N6/N7 Flaechen-Erklaerung 0,59-1,0, echtes Anschlussdach 0,125",
+   "wirkung": "Annahme einer Luftkante: Linie AUF der Flaeche dahinter (Textur) erklaert die Fotokanten -> keine Kante"
+  },
+  "tools/verbindung_kanten.py:PARALLAXE_MIN_PX": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "fleck-gestalt-1212 (13.12.2026): synthetisch tools/test_luecken_nullkontrolle.py (gemalte Quaderwand) + tools/test_fleck_gestalt.py; hergeleitet VERSATZ_PX + 2 x TOL_PX; Schein N7 Parallaxe 1,8-7,3 px in allen Paaren, echtes Dach 5-108 px",
+   "wirkung": "welches Fotopaar Luft- und Flaechen-Hypothese trennen kann"
+  },
+  "tools/verbindung_kanten.py:PAARE_MIN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "fleck-gestalt-1212 (13.12.2026): synthetisch tools/test_luecken_nullkontrolle.py (gemalte Quaderwand) + tools/test_fleck_gestalt.py; hergeleitet FOTOS_MIN - 1; dazu Mehrheit QUOTE_MIN der Paare mit Luftproben (Schein 3 bzw. 2 aufloesbare Paare, echtes Dach 141)",
+   "wirkung": "Luftkante nur, wenn ihre Tiefe vor der Flaeche von genug Fotopaaren aufgeloest wird"
   }
  },
  "weitere": [
