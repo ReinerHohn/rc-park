@@ -42,7 +42,8 @@ def aufbau(w):
            dict(id=4, art="fehlt_kante", seite="Sued", mitte=[-5.0, 0.0, 3.0], schwere=1.5, flaeche_m2=0.4, klasse="modell", bauteil="ortsteine_f01_z0-60",
                 bauteile=["ortsteine_f01_z0-60"]),
            dict(id=5, art="zuviel_kante", seite="West", mitte=[0.0, 5.0, 10.0], schwere=0.5, flaeche_m2=0.1, klasse="modell"),
-           dict(id=6, art="fehlt_kante", seite="Ost", mitte=[0.0, -5.0, 4.0], schwere=0.8, flaeche_m2=0.5, klasse="modell")]
+           dict(id=6, art="fehlt_kante", seite="Ost", mitte=[0.0, -5.0, 4.0], schwere=0.8, flaeche_m2=0.5, klasse="modell"),
+           dict(id=7, art="fehlt_kante", seite="Innen", seite_aussen="Ost", mitte=[0.0, -4.5, 4.2], schwere=0.1, flaeche_m2=0.05, klasse="modell")]
     schreiben(os.path.join(od, "audit", "abweichungen_liste.json"), dict(stl_sha1="abc123", finder_version="v1", befunde=bef, abdeckung=zonen))
     schreiben(os.path.join(od, "audit", "wandlage_fotokanten.json"),
               {"quelle": "tools/wandlage_fotokanten.py", "waende": [{"id": "f02_wand", "fassade": "f02", "grund": "Fotokanten belastbar, Wolke vereinbar"}]})
@@ -79,6 +80,8 @@ def main():
         pruef(we["kandidaten"] and we["kandidaten"][0]["bauteil"] == "wand_f02" and uw.get("art") == "datei"
               and uw.get("pfad") == os.path.join("audit", "wandlage_fotokanten.json") and "grund" in uw.get("feld", "") and "belastbar" in uw.get("text", ""),
               f"Befund ohne Bauteil -> Element ueber Seite + z, Dateiurteil mit Feld: {we['kandidaten'][:1]} / {uw}")
+        pruef(not any(g["seite"] == "Innen" for g in G) and abs(next(g for g in G if g["seite"] == "Ost")["K"] - 0.9) < 1e-6,
+              "Seite Innen -> Aussenseite des Finders (seite_aussen), keine Gruppe 'Innen'")
         os_ = next(g for g in G if g["seite"] == "Ost")
         pruef(os_["ursache"] == "kein Bauteil - Formauftrag", f"Ost ohne Bauteil -> Formauftrag ({os_['ursache']})")
         pruef(R["stl_sha1"] == "abc123" and R["liste_sha1"] == hashlib.sha1(open(os.path.join(od, "audit", "abweichungen_liste.json"), "rb").read()).hexdigest()[:16]

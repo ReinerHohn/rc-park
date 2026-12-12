@@ -5109,6 +5109,18 @@
    "wert": 3,
    "beleg": "11.12.2026 WER177: = MIN_FOTOS des Finders (A Nutzerregel: Befund/Formfamilie aus >= 3 Fotos), hier als unabhaengige Standpunkte (ORT_STANDPUNKT_M). Daten: Rueckschritt-Flecken der Laeufe 10./11.12. (8 Finderlisten): 1-2 Fotos Schwere 1,56-2,72 (Wurzel(Delta/Fotos) teilt durch fast nichts), >= 6 Fotos hoechstens 0,73; die 1-Foto-Zelle Ostwand innen (+2,72) trug ihren Fleck nur ueber Nachbar-Deltas",
    "wirkung": "nur Befundliste/Urteil (rest_rueckschritt -> rest_unbelegt, Schwere 0), keine Gestalt"
+  },
+  "tools/flecken_rangliste.py:ECKE_VERHAELTNIS": {
+   "klasse": "B",
+   "wert": 0.7,
+   "beleg": "ANNAHME 12.12.: Zonenmitte mit |dx|,|dy| beide > 0,7 x max (Diagonale +-10 Grad um die Gebaeudeecke) hat keine eindeutige Seite; Eckbauteile stimmen sonst fuer zwei Seiten (Lauf kurz_20261212_152822: w00 7 Nord / 6 Sued Stimmen)",
+   "wirkung": "nur Auswertung (Seite eines Bauteils in der Flecken-Rangliste), kein Tor, keine Gestalt"
+  },
+  "tools/flecken_rangliste.py:LAGE_TOL_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 12.12.: Befundhoehe darf 0,5 m ausserhalb des z-Bereichs eines Bauteils liegen und zaehlt noch als Lage-Kandidat (Fleckmitte vs. Bauteilkante)",
+   "wirkung": "nur Auswertung (Ursachen-Kandidaten der Flecken-Rangliste), kein Tor, keine Gestalt"
   }
  },
  "weitere": [

@@ -402,7 +402,9 @@ def rangliste(od, liste=None, lauf=None, band_min_m=3.0, top=10, tools_dir=T):
     G = {}
     for b in befunde:
         if not b.get("mitte"): continue
-        s = b.get("seite") or "?"; bi = band_von(float(b["mitte"][2]), B)
+        s = b.get("seite") or "?"
+        if s == "Innen" and b.get("seite_aussen"): s = b["seite_aussen"]   # Finder: Fleck im Modellinneren, Aussenseite = Kamera-Seite (Treppendach 12.12.)
+        bi = band_von(float(b["mitte"][2]), B)
         g = G.setdefault((s, bi), dict(seite=s, band=B[bi], K=0.0, n=0, flaeche_m2=0.0, n_schein=0, schein_klassen={}, befunde=[], schein=[], _p={}))
         kl = b.get("klasse", "modell")
         if kl != "modell":
