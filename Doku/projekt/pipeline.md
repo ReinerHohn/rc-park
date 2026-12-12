@@ -77,3 +77,5 @@ Plan über die bekannten Befunde (06.12., Phasen 0–3, vier große Pakete): [pi
 - Gilt seit 08.12.2026 (Nutzerruegen): memory/feedback-nutzer-fotos-genug-erst-kameras-zaehlen (Nutzer "Fotos genug" = Datenpfadfehler, erst alle Kameras zaehlen, nie Fotoauftrag vor Beweis) und memory/feedback-start-selbst-kein-warten-kette-aus-worktree (Kette aus dem Worktree starten, nicht auf Ja warten, Fix-in-main pruefen).
 - 11.12.2026 · Analyse Nacht + Vormittag (kein Modellsprung, V3-Hybrid-Agenten gepaart gemessen, Fehlerliste, V3-Bauweise der Uhr, Lehren): [pipeline/analyse_nacht_1210_1211.md](pipeline/analyse_nacht_1210_1211.md)
 - 11.12.2026 · Lokales kostenloses Modell (Ollama Qwen2.5-VL-7B, nur beschreibend) + Workflow v3-bauteil: [pipeline/lokal_llm_workflow.md](pipeline/lokal_llm_workflow.md)
+
+- 13.12. · Schwabentor S0a, Westfenster z 34,31, Treppentür f04 und Nord-F1. Drei rückprojizierte Originale belegen einen Vorsprung am angeblichen Fenster. Für die zeitliche Zuordnung von Rückschritten den unmittelbaren Vorlauf und den letzten vollen Lauf aus denselben Kameras messen. [Befunde, Bildpaare und Lehre zum Anschlussdach](pipeline/s0a_1213/bericht.md)

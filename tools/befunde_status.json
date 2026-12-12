@@ -2367,6 +2367,26 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "TOR186",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT S0a f03 West z34,31 (Teilbefund TOR123): schlitze_wandbild liefert in beiden Laeufen eine Fensterbox auf einem vorstehenden Koerper. Bestand-IoU rund 0,37 < 0,39. Drei registrierte Originalfotos mit projiziertem Bestandskasten: Doku/projekt/pipeline/s0a_1213/west.jpg. Vorzeichen der Tiefe aus weiteren Fotokanten als allgemeine Gegenprobe fuer Oeffnungen pruefen.",
+   "erstellt": "2026-12-13T00:44+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR187",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT S0a Nord grobes F1 main1207c 0,6073 -> stein1212 0,5729 in allen 5 festen Kameras; beide Nullkontrollen unter Mindestguete. Finder gleiche Kameras: Kurzvorlauf 202819 -> stein1212 gleich, Hauptvorlauf -> stein1212 besser. Ursachen und Bilder: Doku/projekt/pipeline/s0a_1213/bericht.md. Ein spezifischer Steinschaden ist nicht belegt.",
+   "erstellt": "2026-12-13T00:44+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
