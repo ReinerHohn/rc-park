@@ -183,11 +183,12 @@
    "objekt": "schwabentor-1122",
    "text": "Fenster im mittleren Geschoss der Südseite (über dem Georgsbild) fehlt praktisch (Süd, fehlt bzw. zu flach, sicher, 1 Foto)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "status": "widerlegt",
+   "beleg": "12.12.2026 Workflow wf_eebbfe87: Fenster Sued f01 (u -0,64..0,28, z 23,22..24,57) ist in Kurzkette kurz_20261212_015646 gebaut (oeffnung_bauart 5/5 Fotos), rote Rueckprojektion auf commons_178/217 deckt Oeffnung+Gewaende (Bilder /media/oem/rcdaten/tmp/bl11/); Befund vom 30.11. veraltet",
    "verlauf": [
     "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)",
-    "2026-12-08T12:50+01:00 ort <- Fleck 25 (9abff42e2d5d)"
+    "2026-12-08T12:50+01:00 ort <- Fleck 25 (9abff42e2d5d)",
+    "2026-12-12T03:16+01:00 in_arbeit->widerlegt 12.12.2026 Workflow wf_eebbfe87: Fenster Sued f01 (u -0,64..0,28, z 23,22..24,57) ist in Kurzkette kurz_20261212_015646 gebaut (oeffnung_bauart 5/5 Fotos), rote Rueckprojektion auf commons_178/217 deckt Oeffnung+Gewaende (Bilder /media/oem/rcdaten/tmp/bl11/); Befund vom 30.11. veraltet"
    ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md",
    "ort": {
@@ -951,10 +952,11 @@
    "verlauf": [
     "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\"",
     "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
-    "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja."
+    "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja.",
+    "2026-12-12T20:24+01:00 geduldet->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
    ],
-   "bis": "2026-12-09",
-   "zitat": "06.12.2026: Wenn die Duldungen was helfen, von mir aus ja."
+   "bis": "2026-12-16",
+   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
   },
   {
    "id": "TOR72",
@@ -967,10 +969,11 @@
    "verlauf": [
     "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\"",
     "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
-    "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja."
+    "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja.",
+    "2026-12-12T20:24+01:00 geduldet->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
    ],
-   "bis": "2026-12-09",
-   "zitat": "06.12.2026: Wenn die Duldungen was helfen, von mir aus ja."
+   "bis": "2026-12-16",
+   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
   },
   {
    "id": "KET73",
@@ -1041,10 +1044,11 @@
    "verlauf": [
     "2026-12-04T20:20+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 18:31 \"Ja, dulden bis 06.12. (Empfohlen)\"",
     "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
-    "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja."
+    "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja.",
+    "2026-12-12T20:24+01:00 geduldet->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
    ],
-   "bis": "2026-12-09",
-   "zitat": "06.12.2026: Wenn die Duldungen was helfen, von mir aus ja."
+   "bis": "2026-12-16",
+   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
   },
   {
    "id": "KET79",
@@ -1411,16 +1415,17 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206c endmodell_tor West f03: gesims_f03_z268-279 F1 0.871->0.130, ortsteine_f03_z274-323 0.557->0.093, balkenkopf_f03_z220-224 0.688->0.245, fenster_f03_u11 0.683->0.478, ortsteine_f03_z93-261 0.404->0.328; Ost oben rechts Ortsteine weg (Bild); TOR97/99-Fix (Gesims f03) wirkt im vollen Lauf nicht",
    "erstellt": "2026-12-06T19:08+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "Nachrechnung 09.12. 21:10 endmodell_tor (Code int1209o 2813e5651) auf STL kurz_20261209_195446 (sha 9b19e0629d13), Bestand = main bestand/endmodell_tor.json (d42ae74b, Werte vom STL 92adefa54c49 = /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/../../pod_dv_1201/stl/k1201b.stl), Ausgabe /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/aus/endmodell_tor.json: gesims_f03_z268-279 'besser', ortsteine_f03_z274-323/balkenkopf_f03_z220-224/fenster_f03_u11_z228-242 'gleich'. 'Ost oben rechts Ortsteine weg' WIDERLEGT: Lauf hat Ortsteine an der oberen rechten Ostkante, Bestand-STL nicht (/media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor102_ost_oben_alt_neu.jpg). WEITER ECHT: ortsteine_f03_z93-261 F1 0,404 -> 0,323 (gepaart, 8 Fotos). Nullkontrolle: Bestand-STL nachgemessen 0,416 (Bestand 0,404). Teilzonen alt->neu (gleiche Fotos, /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/aus/teil_alt.log, teil_neu.log): Ecke am Rundturm u<-3,6 0,661->0,686 (Ortsteine neu gebaut, im Foto da), Gegenecke u>4,9 0,438->0,364, Wandmitte 0,322->0,218 mit Fenster z11 0,275->0,049, z18 0,148->0,000, z23 0,752->0,421 (Recall 0,70->0,27). KLASSE: Fenster+Gewaende f03 im Lauf gegen die Fotos nach OBEN versetzt (3/3 Fotos, /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z18_zoom.jpg, /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor102_fenster_f03_z11_zoom.jpg) = Wandbild-Messflaeche mit Anzug ma_f03 (a -0,096 m, c_z -0,0059/m) hinter dem lotrechten Koerper (w -0,013) -> dz = dw x tan(Blick) (rechnerisch ~0,12 m bei z 18, ~0,04 m bei z 11, Foto 114050) = KET144 (Lot-Korrektur im Rahmen offen; Fix 897debfce wurde revertiert). Fix-Planschritt: G5 (je Seite Lot/Anzug) bzw. KET144, kein Einzelfix. Bild Gesamt: /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor102_ortsteine_f03_z93-261_alt_neu.jpg",
    "verlauf": [
     "2026-12-07T08:26+01:00 offen->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
     "2026-12-07T10:07+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
     "2026-12-09T13:37+01:00 geduldet->offen Nachmessung 09.12. endmodell_tor auf STL kurz_20261209_121041 (/media/oem/rcdaten/tmp/befunde_1209/endmodell_tor.json): gesims_f03_z268-279 F1 0,102 / ortsteine_f03_z274-323 0,126 / balkenkopf_f03_z220-224 0,318 / fenster_f03_u11_z228-242 0,534 jetzt 'gleich' gegen den (nach Phantom-Belegen neu gesetzten) Bestand; WEITER ROT: ortsteine_f03_z93-261 F1 0,404 -> 0,323 RUECKSCHRITT (praez 0,71, 8 Fotos) - unveraendert seit main1206c (0,328). 'Ost oben rechts Ortsteine weg' nicht nachgemessen. Naechster Schritt: Agent bauteil-runde Ortsteine West f03 z 9-26 (welche Steinlagen fehlen/verschoben, Rueckprojektion je Foto).",
-    "2026-12-09T21:12+01:00 offen->offen Nachrechnung 09.12. 21:10 endmodell_tor (Code int1209o 2813e5651) auf STL kurz_20261209_195446 (sha 9b19e0629d13), Bestand = main bestand/endmodell_tor.json (d42ae74b, Werte vom STL 92adefa54c49 = /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/../../pod_dv_1201/stl/k1201b.stl), Ausgabe /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/aus/endmodell_tor.json: gesims_f03_z268-279 'besser', ortsteine_f03_z274-323/balkenkopf_f03_z220-224/fenster_f03_u11_z228-242 'gleich'. 'Ost oben rechts Ortsteine weg' WIDERLEGT: Lauf hat Ortsteine an der oberen rechten Ostkante, Bestand-STL nicht (/media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor102_ost_oben_alt_neu.jpg). WEITER ECHT: ortsteine_f03_z93-261 F1 0,404 -> 0,323 (gepaart, 8 Fotos). Nullkontrolle: Bestand-STL nachgemessen 0,416 (Bestand 0,404). Teilzonen alt->neu (gleiche Fotos, /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/aus/teil_alt.log, teil_neu.log): Ecke am Rundturm u<-3,6 0,661->0,686 (Ortsteine neu gebaut, im Foto da), Gegenecke u>4,9 0,438->0,364, Wandmitte 0,322->0,218 mit Fenster z11 0,275->0,049, z18 0,148->0,000, z23 0,752->0,421 (Recall 0,70->0,27). KLASSE: Fenster+Gewaende f03 im Lauf gegen die Fotos nach OBEN versetzt (3/3 Fotos, /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z18_zoom.jpg, /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor102_fenster_f03_z11_zoom.jpg) = Wandbild-Messflaeche mit Anzug ma_f03 (a -0,096 m, c_z -0,0059/m) hinter dem lotrechten Koerper (w -0,013) -> dz = dw x tan(Blick) (rechnerisch ~0,12 m bei z 18, ~0,04 m bei z 11, Foto 114050) = KET144 (Lot-Korrektur im Rahmen offen; Fix 897debfce wurde revertiert). Fix-Planschritt: G5 (je Seite Lot/Anzug) bzw. KET144, kein Einzelfix. Bild Gesamt: /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor102_ortsteine_f03_z93-261_alt_neu.jpg"
+    "2026-12-09T21:12+01:00 offen->offen Nachrechnung 09.12. 21:10 endmodell_tor (Code int1209o 2813e5651) auf STL kurz_20261209_195446 (sha 9b19e0629d13), Bestand = main bestand/endmodell_tor.json (d42ae74b, Werte vom STL 92adefa54c49 = /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/../../pod_dv_1201/stl/k1201b.stl), Ausgabe /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/aus/endmodell_tor.json: gesims_f03_z268-279 'besser', ortsteine_f03_z274-323/balkenkopf_f03_z220-224/fenster_f03_u11_z228-242 'gleich'. 'Ost oben rechts Ortsteine weg' WIDERLEGT: Lauf hat Ortsteine an der oberen rechten Ostkante, Bestand-STL nicht (/media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor102_ost_oben_alt_neu.jpg). WEITER ECHT: ortsteine_f03_z93-261 F1 0,404 -> 0,323 (gepaart, 8 Fotos). Nullkontrolle: Bestand-STL nachgemessen 0,416 (Bestand 0,404). Teilzonen alt->neu (gleiche Fotos, /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/aus/teil_alt.log, teil_neu.log): Ecke am Rundturm u<-3,6 0,661->0,686 (Ortsteine neu gebaut, im Foto da), Gegenecke u>4,9 0,438->0,364, Wandmitte 0,322->0,218 mit Fenster z11 0,275->0,049, z18 0,148->0,000, z23 0,752->0,421 (Recall 0,70->0,27). KLASSE: Fenster+Gewaende f03 im Lauf gegen die Fotos nach OBEN versetzt (3/3 Fotos, /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z18_zoom.jpg, /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor102_fenster_f03_z11_zoom.jpg) = Wandbild-Messflaeche mit Anzug ma_f03 (a -0,096 m, c_z -0,0059/m) hinter dem lotrechten Koerper (w -0,013) -> dz = dw x tan(Blick) (rechnerisch ~0,12 m bei z 18, ~0,04 m bei z 11, Foto 114050) = KET144 (Lot-Korrektur im Rahmen offen; Fix 897debfce wurde revertiert). Fix-Planschritt: G5 (je Seite Lot/Anzug) bzw. KET144, kein Einzelfix. Bild Gesamt: /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor102_ortsteine_f03_z93-261_alt_neu.jpg",
+    "2026-12-12T20:24+01:00 offen->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
    ],
-   "bis": "2026-12-07",
-   "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+   "bis": "2026-12-16",
+   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
   },
   {
    "id": "TOR103",
@@ -1613,12 +1618,15 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1207c: fenster_f03_z178-186 F1 0.358->0.208 (West); BAUTEIL fenster f03 West u +0.95 z 34.31 0.45x0.98 fehlt gegenueber Bestand; rund_x2y23z1 Praezision 0.496<0.5",
    "erstellt": "2026-12-07T12:29+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "Nachrechnung 09.12. 21:10 endmodell_tor auf STL kurz_20261209_195446 (/media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/aus/endmodell_tor.json, Bestand main d42ae74b): (1) fenster_f03_z178-186 F1 0,358 -> 0,215 RUECKSCHRITT ECHT (Nullkontrolle Bestand-STL k1201b 0,367); Fensterzone allein fenster_f03_u9_z172-193 0,148 -> 0,000; Bild /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z18_zoom.jpg: Schlitz + Gewaende im Lauf in 3/3 Fotos nach oben versetzt (Foto-Schlitz endet unter dem roten Schlitz, Sandstein unter der roten Unterkante), Bestand passt; KLASSE = Anzug-Messflaeche ma_f03 hinter lotrechtem Koerper (dz = dw x tan Blick) = KET144, siehe TOR102. (2) BAUTEIL f03 z 34,31 'fehlt' NICHT ECHT: Bild /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z34_zoom.jpg zeigt Fotooeffnung hoeher als der Bestand-Kasten (z 33,82-34,80), der Lauf-Kasten z 34,14-35,24 liegt naeher; Zonen fenster_f03_z341-352 F1 0,718 / fenster_f03_u9_z341-352 0,656 (Praez 0,87, nur 2 Blickrichtungen); Meldung nur wegen IoU 0,37 < 0,39 zum alten Kasten. (3) rund_x2y23z1 NICHT ECHT: Praez 0,500 (>= 0,5, BELEGT), Bestand 'gleich' (F1 0,481 -> 0,442, d -0,001 > Schwelle -0,088). Offen bleibt nur (1) -> Fix ueber KET144/G5.",
    "verlauf": [
     "2026-12-09T13:37+01:00 offen->offen Nachmessung 09.12. (/media/oem/rcdaten/tmp/befunde_1209/endmodell_tor.json, Lauf kurz_20261209_121041): alle drei Teile noch wahr: fenster_f03_z178-186 F1 0,358 -> 0,211 RUECKSCHRITT; rund_x2y23z1 praez 0,498 < 0,5 NICHT BELEGT; bestand_tor 'BAUTEIL fenster f03 West u +0,95 z 34,31 fehlt' - gebaut ist f03 u 0,67..1,10 z 34,14..35,24 (schlitze_wandbild 5/5 Fotos, Zone fenster_f03_u9_z341-352 F1 0,907 praez 0,93), IoU zum Bestandskasten ~0,37 < IOU_MIN 0,39 (Lage +0,38 m hoeher). Naechster Schritt: Agent (fehlersucher-luecke/bauteil-runde): f03 z 17,8-18,6 Schlitz gegen Foto (Fenster 0,85..0,96 zu schmal?), Hoehe f03-z34-Fenster am Foto entscheiden (Bestand oder neu), Rundkoerper x2y23 Kanten.",
-    "2026-12-09T21:12+01:00 offen->offen Nachrechnung 09.12. 21:10 endmodell_tor auf STL kurz_20261209_195446 (/media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/aus/endmodell_tor.json, Bestand main d42ae74b): (1) fenster_f03_z178-186 F1 0,358 -> 0,215 RUECKSCHRITT ECHT (Nullkontrolle Bestand-STL k1201b 0,367); Fensterzone allein fenster_f03_u9_z172-193 0,148 -> 0,000; Bild /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z18_zoom.jpg: Schlitz + Gewaende im Lauf in 3/3 Fotos nach oben versetzt (Foto-Schlitz endet unter dem roten Schlitz, Sandstein unter der roten Unterkante), Bestand passt; KLASSE = Anzug-Messflaeche ma_f03 hinter lotrechtem Koerper (dz = dw x tan Blick) = KET144, siehe TOR102. (2) BAUTEIL f03 z 34,31 'fehlt' NICHT ECHT: Bild /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z34_zoom.jpg zeigt Fotooeffnung hoeher als der Bestand-Kasten (z 33,82-34,80), der Lauf-Kasten z 34,14-35,24 liegt naeher; Zonen fenster_f03_z341-352 F1 0,718 / fenster_f03_u9_z341-352 0,656 (Praez 0,87, nur 2 Blickrichtungen); Meldung nur wegen IoU 0,37 < 0,39 zum alten Kasten. (3) rund_x2y23z1 NICHT ECHT: Praez 0,500 (>= 0,5, BELEGT), Bestand 'gleich' (F1 0,481 -> 0,442, d -0,001 > Schwelle -0,088). Offen bleibt nur (1) -> Fix ueber KET144/G5."
-   ]
+    "2026-12-09T21:12+01:00 offen->offen Nachrechnung 09.12. 21:10 endmodell_tor auf STL kurz_20261209_195446 (/media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/aus/endmodell_tor.json, Bestand main d42ae74b): (1) fenster_f03_z178-186 F1 0,358 -> 0,215 RUECKSCHRITT ECHT (Nullkontrolle Bestand-STL k1201b 0,367); Fensterzone allein fenster_f03_u9_z172-193 0,148 -> 0,000; Bild /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z18_zoom.jpg: Schlitz + Gewaende im Lauf in 3/3 Fotos nach oben versetzt (Foto-Schlitz endet unter dem roten Schlitz, Sandstein unter der roten Unterkante), Bestand passt; KLASSE = Anzug-Messflaeche ma_f03 hinter lotrechtem Koerper (dz = dw x tan Blick) = KET144, siehe TOR102. (2) BAUTEIL f03 z 34,31 'fehlt' NICHT ECHT: Bild /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z34_zoom.jpg zeigt Fotooeffnung hoeher als der Bestand-Kasten (z 33,82-34,80), der Lauf-Kasten z 34,14-35,24 liegt naeher; Zonen fenster_f03_z341-352 F1 0,718 / fenster_f03_u9_z341-352 0,656 (Praez 0,87, nur 2 Blickrichtungen); Meldung nur wegen IoU 0,37 < 0,39 zum alten Kasten. (3) rund_x2y23z1 NICHT ECHT: Praez 0,500 (>= 0,5, BELEGT), Bestand 'gleich' (F1 0,481 -> 0,442, d -0,001 > Schwelle -0,088). Offen bleibt nur (1) -> Fix ueber KET144/G5.",
+    "2026-12-12T20:24+01:00 offen->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+   ],
+   "bis": "2026-12-16",
+   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
   },
   {
    "id": "TOR124",
@@ -1971,9 +1979,13 @@
    "objekt": "schwabentor-1122",
    "text": "FREIRAUM-TOR ROT: 13-14 ohne_zone-Stellen an Durchfahrt und Sued z 0-6, groesste 31,9 m2 und 23 m2 (Agent S1 09.12., Lauf 142513); kein eigener Befund bisher, Rot-Inventar zaehlt sie nicht. Die Kurzkette fuehrt endmodell_tor, freiraum_tor, quellen_waechter nicht aus (JSON vom 07.12. veraltet).",
    "erstellt": "2026-12-09T16:27+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": []
+   "verlauf": [
+    "2026-12-12T20:24+01:00 offen->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+   ],
+   "bis": "2026-12-16",
+   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
   },
   {
    "id": "WER151",
@@ -2212,13 +2224,17 @@
    "objekt": "schwabentor-1122",
    "text": "Bestenliste-Zonen-Tor Klasse (b): Region x-7.5 y9.3 z16-24 (Kasten [[-8.0,8.8,16.3],[-6.9,10.1,23.7]]) AUSSERHALB der Diff-Zone schlechter als der gepaarte Vorlauf main1206d (G1 kurz_20261210_143447: 25 Fotos schlechter/10 besser, 44.1 m Kante; G2 Stand 1207c: 25/9, 38.0 m), Geometrie dort unveraendert. Ursache-Hypothese: Verdeckung (andere Geometrie davor) oder Lineal (Kamerasatz/Kantenmasken). Bilder /media/oem/rcdaten/tmp/s03_zone/G1_kurz_20261210_143447/bilder/z02.jpg, G2_stand1207c/bilder/z02.jpg. Warnt seit S03-Folgefix nur noch, nicht verworfen.",
    "erstellt": "2026-12-10T18:40+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": [],
+   "verlauf": [
+    "2026-12-12T20:24+01:00 offen->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+   ],
    "kennungen": [
     "bestenliste@x-7.5y9.3z20.3",
     "bestenliste@x-7.5y9.3z20.8"
-   ]
+   ],
+   "bis": "2026-12-16",
+   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
   },
   {
    "id": "GPU-ebenen_abweichung.py",
@@ -2331,6 +2347,26 @@
    "verlauf": [
     "2026-12-11T08:29+01:00 offen->gebaut Zweig worktree-agent-a240cb638db9e6b3c gemergt: GPU-Port _SweepGPU, 18 Laeufe bytegleich, 76-86 s -> 24-30 s, CPU 700 -> 50 s"
    ]
+  },
+  {
+   "id": "ABW183",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "FINDER 12.12. Lauf kurz_20261212_015646: groesster Fehlt-Cluster West x-9.6 y12-14.4 z12-17 (~520 m2 fehlt, 36 Zellen a 0,8 m), danach x2.4 y9.6 z26.4 (87 m2) und x-4.8 y14.4 z45.6 (82 m2 zuviel); Zuordnung zu Bauteil offen, Wandanzug-Agent af441 sah dieselbe West-Kante (x -8,3, z 11-27) - Ursache vor Agentenauftrag per Skript klaeren",
+   "erstellt": "2026-12-12T03:16+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET184",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "FORMAUFTRAG OHNE ABNEHMER: Finder-Befund 8 (kurz_20261212_173145, fehlt_kante, Wand y 21,3 z 12,3-13,4, 9 Fotos, S 1,30, Bild finder/liste/bilder/b008.jpg) = Anschlussdach Treppenturm-Kegel an Turmwand fehlt seit 08.12. (MM35, finder_rueckblick_1208 Fall 5). Klasse: Finder meldet, aber keine Stufe baut aus einem fehlt_kante-Fleck Gestalt (Wort 'Formauftrag' nur in abweichungsfinder.py, kein Abnehmer in auto_schleife/Kette); Fleck traegt Seite 'Innen' + Bauteil rund_rund0_dach statt 'Verbindung fehlt'. Nutzerfund 12.12. 18:10.",
+   "erstellt": "2026-12-12T18:12+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
