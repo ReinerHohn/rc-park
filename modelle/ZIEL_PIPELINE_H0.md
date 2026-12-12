@@ -178,3 +178,6 @@ Siehe `.claude/UEBERGABE.md` (hoehen_angleich Inhalt statt Dateizeit + Mond-Mess
 
 ## UEBERGABE 12.12.2026 19:17
 Siehe `.claude/UEBERGABE.md` (Rangliste-Zweig flecken-rangliste-1212 am 12.12. abends nach main; Stein-Zweig WIP nach Opus-Limit; KET184 Treppendach: Finder prueft Form vor Wand nicht).
+
+## UEBERGABE 13.12.2026 00:25
+Siehe `.claude/UEBERGABE.md` (Lauf stein1212 fertig rc 6, nicht gemergt; Plan 13.12. mit Skeptiker; Agent U1 Wandebene+Uhr nach V3; Rauschband-Job; KET185 Treppenturm-Anschluss).
