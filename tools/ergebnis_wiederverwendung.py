@@ -39,6 +39,7 @@ import datei_spur as DS
 import bau_cache as BC
 
 SCHALTER = "RCPARK_WIEDERVERWENDUNG"
+FLUECHTIG_ENV = "RCPARK_WIEDERVERWENDUNG_FLUECHTIG"   # zusaetzliche inhaltsadressierte Arbeitsordner (os.pathsep-Liste), siehe _fluechtig
 FREIGABE = os.path.join(T, "wiederverwendung_freigabe.json")
 MAX_EINTRAEGE = 4             # je Stufe (Finder ~8 MB, Bestenliste ~2 MB, Erfindung ~0,5 MB je Eintrag)
 MIN_FREI_GB = 15              # wie stufen_cache/bau_cache (Mindestplatz scan)
@@ -74,6 +75,9 @@ def freigabe(name, datei=None):
 def _fluechtig(env):
     w = [tempfile.gettempdir(), os.path.expanduser("~/.cache"), os.path.expanduser("~/.nv"), "/media/oem/scan/rc-park_tmp", "/media/oem/rcdaten/tmp",
          env.get("RCPARK_CACHE_WURZEL") or "", "/media/oem/scan/rc-park_daten/lod2_cache"]
+    # 12.12.2026 (fassaden_kette je Wand): weitere INHALTSADRESSIERTE Arbeitsordner des Aufrufers (z. B. tiefe_lokal/<wand>_fein mit fused_schluessel-Ablage),
+    # Liste mit os.pathsep. Nur Ordner eintragen, deren Inhalt per Schluessel aus gelesenen Eingaben gewaehlt wird - sonst ginge eine Eingabe still verloren.
+    w += [x for x in (env.get(FLUECHTIG_ENV) or "").split(os.pathsep) if x]
     try:
         import gpu_slot; w += [gpu_slot.DIR]
     except Exception: pass
@@ -129,14 +133,14 @@ def inhalt(p, W):
     return "t:" + hashlib.sha1(_ZEIT.sub("<Z>", norm(t, W)).encode("utf-8")).hexdigest()
 
 
-def kopf(name, cmd, W, env, werkzeug=None):
+def kopf(name, cmd, W, env, werkzeug=None, umgebung_ohne=()):
     """-> (schluessel, roh). Code fein (erreichbar), Argument-Dateien per Inhalt, Befehl/Umgebung normalisiert."""
     import code_stand as CS
     w = werkzeug or werkzeug_von(cmd)
     if not w: raise ValueError("kein Werkzeug (.py) im Befehl - Code-Stand Pflicht (Lehre 22.11.)")
     code = CS.code_stand(w, wurzel=os.path.dirname(os.path.abspath(w)), fein=True)
     ein = [str(x) for x in cmd if os.path.isfile(str(x)) and str(x) != w]
-    umg = {k: norm(v, W) for k, v in BC.umgebung(env).items() if k != SCHALTER}
+    umg = {k: norm(v, W) for k, v in BC.umgebung(env).items() if k not in (SCHALTER, FLUECHTIG_ENV) and k not in umgebung_ohne}
     roh = dict(name=name, cmd=[norm(str(x), W) for x in cmd], code=code, umgebung=hashlib.sha1(json.dumps(umg, sort_keys=True).encode("utf-8", "surrogateescape")).hexdigest()[:16],
                ein={norm(p, W): inhalt(p, W) for p in ein})
     return SC.frische_schluessel(werte=roh), roh
@@ -294,22 +298,24 @@ def _rechnen(cmd, log, cwd, env, timeout, spur):
     return rc, Z, konsole
 
 
-def lauf(name, cmd, aus, log=None, paare=(), cwd=None, env=None, timeout=3600, ok_rc=(0,), werkzeug=None, freigabe_datei=None, lauf_name=None):
+def lauf(name, cmd, aus, log=None, paare=(), cwd=None, env=None, timeout=3600, ok_rc=(0,), werkzeug=None, freigabe_datei=None, lauf_name=None, freigabe_name=None,
+         umgebung_ohne=()):
     """Stufe 'name' (Befehl cmd, schreibt nur nach aus) rechnen oder Ergebnis eines Vorlaufs uebernehmen. paare = [(platzhalter, pfad)] je Laufwurzel.
-    -> (rc, info). info: wiederverwendet, grund, quelle, gespart_s, kopf, zeile. Jede Entscheidung als Zeile ins Log."""
+    -> (rc, info). info: wiederverwendet, grund, quelle, gespart_s, kopf, zeile. Jede Entscheidung als Zeile ins Log.
+    freigabe_name: Eintrag im Freigabe-Register, wenn mehrere Ablagen (z. B. je Wand 'fassaden_wand_<objekt>_<wand>') EINE Freigabe teilen (Standard name)."""
     env = dict(os.environ if env is None else env); W = wurzeln(paare); t_p = time.time()
     def zeile(z):
         if log:
             with open(log, "a") as L: L.write(z + "\n")
         return z
     info = dict(wiederverwendet=False, stufe=name)
-    frei, g_frei = freigabe(name, freigabe_datei)
+    frei, g_frei = freigabe(freigabe_name or name, freigabe_datei)
     k = roh = None
     if not an(env): grund = f"Schalter {SCHALTER}=0"
     elif not frei: grund = g_frei
     else:
         try:
-            k, roh = kopf(name, cmd, W, env, werkzeug); E, grund = suchen(name, k, W, env)
+            k, roh = kopf(name, cmd, W, env, werkzeug, umgebung_ohne); E, grund = suchen(name, k, W, env)
             if E is not None:
                 zurueck(E, aus, W, log)
                 info.update(wiederverwendet=True, grund=grund, quelle=E.get("lauf"), gespart_s=E.get("sekunden"), kopf=k, pruef_s=round(time.time() - t_p, 1),

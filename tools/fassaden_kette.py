@@ -19,7 +19,7 @@ Grenzen: Auskragungen/Erker (Band 0,6 m) und regelmaessige Bauteile (Fenster, Bo
 import os as _os
 if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 03.12.2026 (Befund LZ1/KET37/KET38): OpenBLAS startet sonst 28 Faeden, die nach jedem
 #   kleinen BLAS-Aufruf spinnen (freiraum_tor: CPU 731 -> 57 s, Wand 82 -> 72 s, JSON bitgleich) - die GPU-Wache sah "viele Kerne ohne GPU". Vor numpy setzen.
-import sys, os, json, glob, argparse, subprocess, numpy as np
+import sys, os, json, glob, time, argparse, subprocess, numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); PY = "/media/oem/scan/venv-seg/bin/python"
 # 08.12.2026 TOR78 (OBERSTE REGEL): Reliefplatten, deren Steinhoehe/Massstab aus dem Scan-Relief (Netz der dichten Wolke) kommt, tragen hoehe_quelle 'wolke'
 # (bauweise_bilanz weist sie aus). Ersatz waere je Stein eine Fotomessung der Stirn-/Fugentiefe - bis dahin ehrlich: nicht gemessen -> Fotoauftrag.
@@ -857,10 +857,34 @@ def _werkzeug(cmd):
     return next((os.path.basename(str(c)) for c in cmd if str(c).endswith(".py")), os.path.basename(str(cmd[0])) if cmd else "")
 
 
+def _gpu_platz(d):
+    """12.12.2026 FASSADE JE WAND: Waende laufen als Kindprozesse - die GPU-Teilwerkzeuge buchen dann einen von g Plaetzen ueber Dateisperren (fcntl) im Ordner d
+    (platz_*; die Eltern-Kette legt g Dateien an, seriell keine = keine Sperre). Grober als das VRAM-Konto im eigenen Prozess (ein Platz je GPU-Lauf), nie mehr GPU-Laeufe als g."""
+    import contextlib, fcntl, time as _t
+    @contextlib.contextmanager
+    def _k():
+        pl = sorted(glob.glob(os.path.join(d, "platz_*"))) if d else []
+        if not pl:
+            yield; return
+        while True:
+            for p in pl:
+                f = open(p, "a")
+                try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError: f.close(); continue
+                try: yield
+                finally: fcntl.flock(f, fcntl.LOCK_UN); f.close()
+                return
+            _t.sleep(1.0)
+    return _k()
+
+
 def _gpu_run(cmd, **k):
     """subprocess.run fuer GPU-Teilwerkzeuge (GPU_TEILE). tiefe_lokal: Feinplatz (RAM, _GPU_SEM) UND VRAM-Konto; steine_aus_foto: nur VRAM-Konto.
-    Ohne Konto (serieller Ablauf) direkt. Mit einem Feinplatz und Konto = ein Platz (keine Buchung) nie mehr VRAM als der serielle Lauf."""
+    Ohne Konto (serieller Ablauf) direkt. Mit einem Feinplatz und Konto = ein Platz (keine Buchung) nie mehr VRAM als der serielle Lauf.
+    Kindprozess einer Wand (FASSADEN_GPU_SPERRE): Platz ueber Dateisperre (_gpu_platz)."""
     wz = _werkzeug(cmd); kt = _VRAM[0]; s = _GPU_SEM[0] if wz == "tiefe_lokal.py" else None
+    if os.environ.get(GPU_SPERRE_ENV):
+        with _gpu_platz(os.environ[GPU_SPERRE_ENV]): return subprocess.run(cmd, **k)
     if kt is None and s is None: return subprocess.run(cmd, **k)
     import contextlib
     with (s if s is not None else contextlib.nullcontext()):
@@ -908,12 +932,17 @@ def parallel_plaetze(n_waende, env=None, fein=None):
     return max(1, min(n, n_waende)), max(1, g)
 
 
-def _waende_parallel(W, f, objekt=None):
+def _waende_parallel(W, f, objekt=None, sperre=None):
     """f(w) fuer jede Wand. Die Waende sind unabhaengig (eigene Dateien relief/<wand>*, eigener Arbeitsordner tiefe_lokal/<wand>_fein; Objekt-STL und LoD2-Nachbarn
-    werden nur gelesen) -> Threads (die Arbeit steckt in den Teilprozessen), Ausgabe in Wandreihenfolge, GPU-Teil begrenzt (_gpu_run)."""
+    werden nur gelesen) -> Threads (die Arbeit steckt in den Teilprozessen), Ausgabe in Wandreihenfolge, GPU-Teil begrenzt (_gpu_run).
+    sperre (Wand-Kindprozesse): Ordner der GPU-Platz-Dateien - parallel g Dateien platz_*, seriell keine (_gpu_platz)."""
     import threading, traceback
     from concurrent.futures import ThreadPoolExecutor
     n, g = parallel_plaetze(len(W)); _GPU_SEM[0] = threading.Semaphore(g); _VRAM[0] = _VramKonto(vram_konto_mb(g))
+    if sperre:
+        os.makedirs(sperre, exist_ok=True)
+        for p in glob.glob(os.path.join(sperre, "platz_*")): os.remove(p)
+        for i in range(g if n > 1 else 0): open(os.path.join(sperre, f"platz_{i}"), "a").close()
     if n <= 1:
         _VRAM[0] = None                                                   # seriell: nie zwei GPU-Laeufe gleichzeitig, wie bisher
         for w in W: f(w)
@@ -936,12 +965,109 @@ def _waende_parallel(W, f, objekt=None):
     finally: sys.stdout = echt
 
 
+# ---------------- 12.12.2026 FASSADE JE WAND (Nutzer: "Ja, mach das." auf "Fassadenstufe einzeln je Wand neu rechnen statt immer komplett") ----------------
+# Messung voller Lauf stein1212: fassaden_kette 35 min, Waende nacheinander (w06 13,2 min) - jede Kette rechnete ALLE Waende neu, auch unveraenderte.
+# Jetzt je Wand ein Kindprozess (--nur_wand) ueber tools/ergebnis_wiederverwendung.py: Kopf = erreichbarer Code (code_stand fein: fassaden_kette + per Unterprozess
+# gestartete Werkzeuge + Importe) + Befehl (Wandgeometrie, Argumente) + Inhalt der Argument-Dateien (Netz, objekt.json, Nachbar-STL); Lesemenge = alles, was die
+# Wand beim Rechnen las (strace: Fotos, K-Dateien, Objekt-STL als Verdecker, Wandbild, LoD2 ...). Nie mtime. Gleich -> Ausgaben bytegleich aus der Ablage.
+# Nur mit Nullpaar-Beleg 'fassaden_wand' in tools/wiederverwendung_freigabe.json; sonst rechnet jede Wand (laut). Schalter FASSADEN_JE_WAND=0 = alter Ablauf im eigenen Prozess.
+# Test: tools/test_fassade_je_wand.py (Attrappe, ohne GPU).
+JE_WAND_SCHALTER = "FASSADEN_JE_WAND"
+JE_WAND_FREIGABE = "fassaden_wand"
+GPU_SPERRE_ENV = "FASSADEN_GPU_SPERRE"
+KIND_JSON = "wand.json"
+WAND_ALT = ("_putz", "_voll", "_foto", "_tor")          # eigene Ergebnisse eines FRUEHEREN Laufs, die vor dem Einsetzen weg muessen (wie im Wandrumpf; _fein/_misch bleiben)
+
+
+def je_wand_an(env=None):
+    return (os.environ if env is None else env).get(JE_WAND_SCHALTER, "1") != "0"
+
+
+def kind_wurzel(rd, objektname, env=None):
+    """Ausgabeordner der Wand-Kindprozesse: <cache>/fassaden_wand/<objekt>_<hash(relief-Ordner)> (zwei Laeufe an verschiedenen Orten teilen nie einen Ordner;
+    der Pfad selbst wird in der Wiederverwendung auf <WAUS> normalisiert)."""
+    env = os.environ if env is None else env
+    import hashlib
+    if HIER not in sys.path: sys.path.insert(0, HIER)
+    import pfade
+    h = hashlib.sha1(os.path.realpath(rd).encode()).hexdigest()[:8]
+    return os.path.join(env.get("RCPARK_CACHE_WURZEL") or pfade.CACHE_WURZEL_STD, "fassaden_wand", f"{objektname}_{h}")
+
+
+def kind_umgebung(objekt_json, kw, env=None):
+    """-> (Umgebung der Kindprozesse, Schluessel ohne Wirkung aufs Ergebnis). Inhaltsadressierte Arbeitsordner (tiefe_lokal: fused.ply nur bei gleichem
+    fused_schluessel) und die GPU-Platz-Sperre zaehlen nicht zur Lesemenge."""
+    if HIER not in sys.path: sys.path.insert(0, HIER)
+    import tiefe_lokal as TL, ergebnis_wiederverwendung as EW
+    env = dict(os.environ if env is None else env)
+    fl = [x for x in (env.get(EW.FLUECHTIG_ENV) or "").split(os.pathsep) if x] + [TL.arbeit_wurzel(objekt_json, env), os.path.join(kw, ".gpu_sperre")]
+    env[EW.FLUECHTIG_ENV] = os.pathsep.join(dict.fromkeys(fl)); env[GPU_SPERRE_ENV] = os.path.join(kw, ".gpu_sperre")
+    return env, (GPU_SPERRE_ENV, "FASSADEN_PARALLEL", "FASSADEN_GPU_PARALLEL")
+
+
+def _kind_lesen(wd):
+    """-> (dict, None) oder (None, Grund). Ergebnis eines Wand-Kindprozesses (wand.json mit 'w' und 'abstuerze')."""
+    p = os.path.join(wd, KIND_JSON)
+    try: J = json.load(open(p))
+    except FileNotFoundError: return None, f"{KIND_JSON} fehlt"
+    except (OSError, ValueError) as e: return None, f"{KIND_JSON} unlesbar ({type(e).__name__})"
+    if not isinstance(J, dict) or not isinstance(J.get("w"), dict) or not isinstance(J.get("abstuerze", []), list): return None, f"{KIND_JSON} ohne Wandeintrag"
+    return J, None
+
+
+def wand_ueber_kind(w, cmd, wd, rd, name, paare=(), env=None, freigabe_datei=None, umgebung_ohne=(), lauf_name=None):
+    """Eine Wand ueber den Kindprozess cmd (schreibt NUR nach wd) rechnen oder - Code + Befehl + Argument-Dateien + Lesemenge gleich - ihr Ergebnis aus der Ablage
+    uebernehmen (tools/ergebnis_wiederverwendung.py). Danach: alte eigene Ergebnisse der Wand in rd weg (WAND_ALT), alle Ausgaben aus wd bytegleich nach rd, w
+    bekommt den Wandeintrag des Kindes. Unbrauchbares Altergebnis -> laut neu rechnen. -> dict(wand, neu, grund, quelle, gespart_s, abstuerze, rc)."""
+    import shutil
+    if HIER not in sys.path: sys.path.insert(0, HIER)
+    import ergebnis_wiederverwendung as EW
+    shutil.rmtree(wd, ignore_errors=True); os.makedirs(wd)
+    log = wd.rstrip("/") + ".log"
+    if os.path.exists(log): os.remove(log)
+    kw = dict(log=log, paare=list(paare) + [("<WAUS>", wd)], env=env, timeout=6 * 3600, ok_rc=(0,), freigabe_datei=freigabe_datei, freigabe_name=JE_WAND_FREIGABE,
+              umgebung_ohne=umgebung_ohne, lauf_name=lauf_name or os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M%S"))
+    rc, info = EW.lauf(name, cmd, wd, **kw)
+    J, fehler = _kind_lesen(wd)
+    if J is None and info.get("wiederverwendet"):                       # kaputte Altdaten: nie still uebernehmen, laut neu rechnen
+        with open(log, "a") as L: L.write(f"WAND {w['name']}: UEBERNOMMENES ERGEBNIS UNBRAUCHBAR ({fehler}, Quelle {info.get('quelle')}) - neu gerechnet\n")
+        shutil.rmtree(wd, ignore_errors=True); os.makedirs(wd)
+        e2 = dict(os.environ if env is None else env); e2[EW.SCHALTER] = "0"
+        rc, info = EW.lauf(name, cmd, wd, **dict(kw, env=e2)); info["grund"] = f"Altergebnis unbrauchbar ({fehler}) - neu gerechnet"
+        J, fehler = _kind_lesen(wd)
+    if os.path.exists(log): print(open(log, errors="replace").read().rstrip("\n"), flush=True)
+    for q_ in WAND_ALT:
+        for e_ in (".npz", ".jpg"):
+            if os.path.exists(os.path.join(rd, w["name"] + q_ + e_)): os.remove(os.path.join(rd, w["name"] + q_ + e_))
+    erg = dict(wand=w["name"], neu=not info.get("wiederverwendet"), grund=info.get("grund") or "", quelle=info.get("quelle"), gespart_s=info.get("gespart_s"), rc=rc,
+               sekunden=info.get("sekunden"))
+    if J is None:
+        erg["abstuerze"] = [f"Wand {w['name']}: Kindprozess rc {rc} ohne Ergebnis ({fehler}) - Log {log}"]; print("    WAND-FEHLER:", erg["abstuerze"][0], flush=True); return erg
+    os.makedirs(rd, exist_ok=True)
+    for f_ in sorted(os.listdir(wd)):
+        if f_ in (KIND_JSON, ".wiederverwendet.json") or not os.path.isfile(os.path.join(wd, f_)): continue
+        shutil.copyfile(os.path.join(wd, f_), os.path.join(rd, f_))
+    w.clear(); w.update(J["w"]); erg["abstuerze"] = list(J.get("abstuerze") or [])
+    return erg
+
+
+def je_wand_zeile(E):
+    """Laute Zeile je Lauf: 'FASSADE JE WAND: n neu, m uebernommen (wand: grund; ...)'."""
+    neu = [e for e in E if e["neu"]]; ueb = [e for e in E if not e["neu"]]
+    g = [f"{e['wand']} neu: {e['grund'][:160]}" for e in sorted(neu, key=lambda e: e["wand"])]
+    g += [f"{e['wand']} uebernommen aus {e.get('quelle')} (gespart {e.get('gespart_s')} s)" for e in sorted(ueb, key=lambda e: e["wand"])]
+    return f"FASSADE JE WAND: {len(neu)} neu, {len(ueb)} uebernommen (" + "; ".join(g) + ")"
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--netz", required=True); ap.add_argument("--wand", nargs=8, action="append", default=[]); ap.add_argument("--min_laenge", type=float, default=3.0)
     ap.add_argument("--px", type=float, default=0.05); ap.add_argument("--massstab", nargs=4, help="wie relief_putz.py (Relief im Rohrahmen)")
-    ap.add_argument("--fotosteine", action="store_true", help="Stufe 5c: Quader mit Fugen aus dem besten Foto oberhalb --foto_ab (tools/steine_aus_foto.py --foto auto)"); ap.add_argument("--foto_ab", type=float, default=10.0); ap.add_argument("--nachbar_stl", default="", help="STL der Nachbarobjekte fuer die Verdeckung"); ap.add_argument("--fein", nargs=2, metavar=("SPARSE", "BILDER"), help="je Wand zusaetzlich die lokale Feinrechnung der Tiefe fuer die Steinzone (tools/tiefe_lokal.py, GPU, ~11 min je Wand) und relief_mischen.py"); ap.add_argument("--fein_max_size", default="3200"); a = ap.parse_args()
-    od = os.path.dirname(os.path.abspath(a.objekt)); rd = os.path.join(od, "relief"); os.makedirs(rd, exist_ok=True)
-    W = [dict(name=w[0], a=[float(w[1]), float(w[2])], b=[float(w[3]), float(w[4])], aussen=[float(w[5]), float(w[6])], z1=float(w[7])) for w in a.wand] or waende_aus_lod2(od, a.min_laenge)
+    ap.add_argument("--fotosteine", action="store_true", help="Stufe 5c: Quader mit Fugen aus dem besten Foto oberhalb --foto_ab (tools/steine_aus_foto.py --foto auto)"); ap.add_argument("--foto_ab", type=float, default=10.0); ap.add_argument("--nachbar_stl", default="", help="STL der Nachbarobjekte fuer die Verdeckung"); ap.add_argument("--fein", nargs=2, metavar=("SPARSE", "BILDER"), help="je Wand zusaetzlich die lokale Feinrechnung der Tiefe fuer die Steinzone (tools/tiefe_lokal.py, GPU, ~11 min je Wand) und relief_mischen.py"); ap.add_argument("--fein_max_size", default="3200")
+    # 12.12.2026 FASSADE JE WAND (Kindprozess, intern): eine Wand in den eigenen Ausgabeordner rechnen (wand_ueber_kind) - von Hand nicht noetig
+    ap.add_argument("--nur_wand", help=argparse.SUPPRESS); ap.add_argument("--wand_aus", help=argparse.SUPPRESS); ap.add_argument("--nb_stl", help=argparse.SUPPRESS); ap.add_argument("--gemessen", action="store_true", help=argparse.SUPPRESS)
+    a = ap.parse_args(); gemessen = bool(a.wand) or a.gemessen
+    od = os.path.dirname(os.path.abspath(a.objekt)); rd = os.path.join(od, "relief") if not a.nur_wand else os.path.abspath(a.wand_aus); os.makedirs(rd, exist_ok=True)
+    W = [json.loads(a.nur_wand)] if a.nur_wand else [dict(name=w[0], a=[float(w[1]), float(w[2])], b=[float(w[3]), float(w[4])], aussen=[float(w[5]), float(w[6])], z1=float(w[7])) for w in a.wand] or waende_aus_lod2(od, a.min_laenge)
     abstuerze = []                                                        # 17.11.2026 (Durchsicht, nur Rueckgabecode/Meldung): Abstuerze der Teilwerkzeuge wurden wie 'kein Putz'/'kein Ergebnis' behandelt und verschwanden
     def absturz_merken(r, cmd):                                           # Absturz = Python-Traceback oder vom System beendet; rc 1-4 mit eigener Meldung ('kein Putz gefunden', 'ABBRUCH: ...') bleibt ein regulaeres 'geht nicht'
         if r.returncode < 0 or (r.returncode != 0 and "Traceback (most recent call last)" in (r.stderr or "")):
@@ -954,13 +1080,13 @@ def main():
             print(f"    WIEDERHOLUNG: {os.path.basename(cmd[0])} vom System beendet (Signal {-r.returncode}) - einmal neu, nacheinander", flush=True)
             with _WIEDERHOL: __import__("time").sleep(20); r = lf_([PY, "-W", "ignore", "-I"] + cmd, capture_output=True, text=True)
         z = (r.stdout.strip().splitlines() or [r.stderr.strip()[-200:]])[-1]; print("   ", z[:200], flush=True); absturz_merken(r, cmd); return r.returncode
-    nb_stl = nachbarn_stl(a.objekt, rd) if not a.wand else ""            # 17.11.2026: LoD2-Nachbarn als Verdecker der Fotostufe (am Kaufhaus zeigte das "beste Foto" der Ostwand das Nachbarhaus davor)
+    nb_stl = (a.nb_stl or "") if a.nur_wand else (nachbarn_stl(a.objekt, rd) if not a.wand else "")            # 17.11.2026: LoD2-Nachbarn als Verdecker der Fotostufe (am Kaufhaus zeigte das "beste Foto" der Ostwand das Nachbarhaus davor)
     def _wand(w):                                                     # 21.11.2026 (Tempo): Rumpf einer Wand; die Waende laufen parallel (_waende_parallel), Ablauf je Wand unveraendert
         A = np.array(w["a"]); Bp = np.array(w["b"]); L = float(np.linalg.norm(Bp - A)); t = (Bp - A) / L; n = np.array([t[1], -t[0]]); n = n if (np.array(w["aussen"]) - A) @ n > 0 else -n
         for q_ in ("_putz", "_voll", "_foto", "_tor"):                   # 17.11.2026: eigene Ergebnisse eines FRUEHEREN Laufs dieser Wand weg, bevor neu gerechnet wird - sonst liegen neben einer Wand, die jetzt 'aus' ist,
             for e_ in (".npz", ".jpg"):                                  # noch alte Bilder (kaufhaus_gk: w07_foto.jpg mit dem Nachbarhaus als "Quader"). _misch (lokale Feinrechnung, teuer) bleibt.
                 if os.path.exists(os.path.join(rd, w["name"] + q_ + e_)): os.remove(os.path.join(rd, w["name"] + q_ + e_))
-        wf = wand_flaeche(a.objekt, A, Bp, n, a.px) if not a.wand else None      # nur fuer LoD2-Kanten; --wand = gemessene Wandgerade mit eigener Hoehe
+        wf = wand_flaeche(a.objekt, A, Bp, n, a.px) if not gemessen else None      # nur fuer LoD2-Kanten; --wand = gemessene Wandgerade mit eigener Hoehe
         if wf is not None:
             w["z1_first"] = w["z1"]; w["z1"] = round(wf[2], 2); w["wand_m2"] = round(float(wf[0].sum()) * a.px ** 2, 1); w["frei_m2"] = round(float(wf[1].sum()) * a.px ** 2, 1)
             if wf[1].sum() < max(0.1 * wf[0].sum(), 2.0 / a.px ** 2):
@@ -985,7 +1111,7 @@ def main():
             w["steinzone_z1"] = z1f
             if z1f >= 2.0:
                 feld = ["0.1", str(round(L - 0.1, 2)), "0", str(z1f)]; rf_ = _gpu_run(["/media/oem/scan/venv-colmap/bin/python", "-I", os.path.join(HIER, "tiefe_lokal.py"), a.objekt, a.fein[0], a.fein[1], "--name", w["name"] + "_fein", "--a", *map(str, w["a"]), "--b", *map(str, w["b"]),
-                                                                                                           "--aussen", *map(str, w["aussen"]), "--feld", *feld, "--max_size", a.fein_max_size] + (["--massstab", *a.massstab] if a.massstab else []), capture_output=True, text=True)
+                                                                                                           "--aussen", *map(str, w["aussen"]), "--feld", *feld, "--max_size", a.fein_max_size, "--aus", os.path.join(rd, w["name"] + "_fein.npz")] + (["--massstab", *a.massstab] if a.massstab else []), capture_output=True, text=True)
                 print("   ", (rf_.stdout.strip().splitlines() or [rf_.stderr.strip()[-200:]])[-1][:200], flush=True); absturz_merken(rf_, [os.path.join(HIER, "tiefe_lokal.py")]); rfe = os.path.join(rd, w["name"] + "_fein.npz")
                 if rf_.returncode == 2:                                   # Guard: Buendel und Bildordner passen nicht (z. B. entzerrtes Buendel + Originalfotos) -> Feinrechnung fuer ALLE Waende aus, laut
                     FEIN_AUS[0] = (rf_.stdout.strip().splitlines() or ["?"])[-1][:400]; w["fein_aus"] = FEIN_AUS[0]; print("    FEIN UEBERSPRUNGEN (alle Waende):", FEIN_AUS[0], flush=True)
@@ -1039,8 +1165,27 @@ def main():
             w["fein_aus"] = FEIN_AUS[0]
         if a.fein and not leer and not FEIN_AUS[0]:                       # Steinzone = Zeilen mit >= 30 % echtem Nicht-Putz-Relief; zusammenhaengender Block von unten, hoechstens 12 m
             Zv = np.load(r2); fein_zone(steinzone_oben(Zv["rel"], Zv["putz"] if "putz" in Zv.files else None, a.px))
-    _waende_parallel(W, _wand, a.objekt if not a.wand else None)
-    os.makedirs(os.path.join(od, "audit"), exist_ok=True); json.dump(dict(netz=a.netz, waende=W), open(os.path.join(od, "audit", "fassaden_kette.json"), "w"), indent=1, ensure_ascii=False)
+    if a.nur_wand:                                                      # Kindprozess: eine Wand, Ergebnis + Wandeintrag in den eigenen Ausgabeordner
+        _wand(W[0]); ab_ = abstuerze + _CODEFEHLER
+        json.dump(dict(w=W[0], abstuerze=ab_), open(os.path.join(rd, KIND_JSON), "w"), indent=1, ensure_ascii=False, sort_keys=True)
+        return 3 if ab_ else 0
+    je_wand = []
+    if je_wand_an():                                                    # 12.12.2026: je Wand ein Kindprozess ueber ergebnis_wiederverwendung (unveraenderte Wand -> Ergebnis bytegleich uebernommen)
+        kw_ = kind_wurzel(rd, os.path.basename(od)); env_, ohne_ = kind_umgebung(a.objekt, kw_); lauf_ = os.environ.get("RCPARK_JOB") or time.strftime(f"{os.path.basename(od)}_%Y%m%d_%H%M%S")
+        basis_ = [sys.executable, "-W", "ignore", "-I", os.path.abspath(__file__), a.objekt, "--netz", a.netz, "--px", str(a.px), "--foto_ab", str(a.foto_ab), "--fein_max_size", str(a.fein_max_size)] \
+            + (["--fotosteine"] if a.fotosteine else []) + (["--massstab", *a.massstab] if a.massstab else []) + (["--nachbar_stl", a.nachbar_stl] if a.nachbar_stl else []) \
+            + (["--fein", *a.fein] if a.fein else []) + (["--gemessen"] if a.wand else []) + ["--nb_stl", nb_stl]
+        def _wand_kind(w):
+            wd = os.path.join(kw_, w["name"])
+            e = wand_ueber_kind(w, basis_ + ["--nur_wand", json.dumps(w, sort_keys=True), "--wand_aus", wd], wd, rd, f"fassaden_wand_{os.path.basename(od)}_{w['name']}",
+                                paare=[("<OBJ>", od), ("<REPO>", os.path.dirname(os.path.dirname(od)))], env=env_, umgebung_ohne=ohne_, lauf_name=lauf_)
+            abstuerze.extend(e["abstuerze"]); je_wand.append(e)
+        _waende_parallel(W, _wand_kind, a.objekt if not a.wand else None, sperre=os.path.join(kw_, ".gpu_sperre"))
+        print(je_wand_zeile(je_wand), flush=True)
+    else:
+        print(f"FASSADE JE WAND: AUS ({JE_WAND_SCHALTER}=0) - alle {len(W)} Waende im eigenen Prozess neu gerechnet", flush=True)
+        _waende_parallel(W, _wand, a.objekt if not a.wand else None)
+    os.makedirs(os.path.join(od, "audit"), exist_ok=True); json.dump(dict(netz=a.netz, waende=W, **({"je_wand": {e["wand"]: {k: e[k] for k in ("neu", "grund", "quelle", "gespart_s")} for e in je_wand}} if je_wand else {})), open(os.path.join(od, "audit", "fassaden_kette.json"), "w"), indent=1, ensure_ascii=False)
     print("->", os.path.join(od, "audit", "fassaden_kette.json"), "| ANSEHEN: relief/<wand>_voll.jpg")
     n_rel = sum(1 for w in W if not w.get("aus"))                         # 17.11.2026 (Durchsicht): die Stufe endete IMMER mit rc 0 - auch ohne ein einziges Relief und nach Abstuerzen der Teilwerkzeuge
     abstuerze += _CODEFEHLER

@@ -211,6 +211,12 @@ def zwischenstand_bereitstellen(W, schl, rechnen):
     return "gerechnet"
 
 
+def arbeit_wurzel(objekt_json, env=None):
+    """Wurzel der Arbeitsordner <wurzel>/<name> (inhaltsadressiert: fused.ply nur bei gleichem fused_schluessel, Ablage je Schluessel)."""
+    env = os.environ if env is None else env
+    return env.get("RCPARK_TIEFE_LOKAL_WURZEL") or f"/media/oem/scan/rc-park_daten/{os.path.basename(os.path.dirname(os.path.abspath(objekt_json)))}/tiefe_lokal"
+
+
 def main():
     import pycolmap, resource
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))                     # 15.11.2026: zwei Abstuerze (CUDA out of memory) schrieben je 590 MB Speicherabbild nach /var/lib/systemd/coredump = Root-Platte
@@ -219,8 +225,8 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("sparse"); ap.add_argument("bilder"); ap.add_argument("--name", required=True); ap.add_argument("--a", nargs=2, type=float, required=True); ap.add_argument("--b", nargs=2, type=float, required=True)
     ap.add_argument("--aussen", nargs=2, type=float, required=True); ap.add_argument("--feld", nargs=4, type=float, required=True); ap.add_argument("--k", type=int, default=12); ap.add_argument("--max_size", type=int, default=4000); ap.add_argument("--px", type=float, default=0.01)
     ap.add_argument("--band", type=float, default=0.5); ap.add_argument("--massstab", nargs=4, type=float); ap.add_argument("--nur_raster", action="store_true"); ap.add_argument("--ausrichtung")
-    ap.add_argument("--arbeit", help="Arbeitsordner (Standard <rc-park_daten>/<objekt>/tiefe_lokal/<name>)"); ap.add_argument("--min_abdeckung", type=float, default=0.10, help="rc 3, wenn weniger Zellen echte Punkte haben (Ergebnis wird nicht als Relief geschrieben)"); a = ap.parse_args(); t0 = time.time()
-    od = os.path.dirname(os.path.abspath(a.objekt)); name = os.path.basename(od); W = a.arbeit or os.path.join(os.environ.get("RCPARK_TIEFE_LOKAL_WURZEL") or f"/media/oem/scan/rc-park_daten/{name}/tiefe_lokal", a.name); os.makedirs(W, exist_ok=True)   # Wurzel per Umgebung: Nachlaeufe auf Objektkopien schreiben nicht in den echten Arbeitsordner (23.11.2026)
+    ap.add_argument("--arbeit", help="Arbeitsordner (Standard <rc-park_daten>/<objekt>/tiefe_lokal/<name>)"); ap.add_argument("--aus", help="Hoehenbild (Standard <objekt>/relief/<name>.npz)"); ap.add_argument("--min_abdeckung", type=float, default=0.10, help="rc 3, wenn weniger Zellen echte Punkte haben (Ergebnis wird nicht als Relief geschrieben)"); a = ap.parse_args(); t0 = time.time()
+    od = os.path.dirname(os.path.abspath(a.objekt)); name = os.path.basename(od); W = a.arbeit or os.path.join(arbeit_wurzel(a.objekt), a.name); os.makedirs(W, exist_ok=True)   # Wurzel per Umgebung: Nachlaeufe auf Objektkopien schreiben nicht in den echten Arbeitsordner (23.11.2026)
     A = np.array(a.a); B = np.array(a.b); t = (B - A) / np.linalg.norm(B - A); n = np.array([t[1], -t[0]]); n = n if (np.array(a.aussen) - A) @ n > 0 else -n; u0, u1, z0, z1 = a.feld
     T = json.load(open(a.ausrichtung or os.path.join(od, "messprotokoll", f"SFM-AUSRICHTUNG-{name}.json")))["transformation"]; s = T["s"]; R = Rot.from_rotvec(T["rvec"]).as_matrix(); tt = np.array(T["t"])
     Am, Bm = A + u0 * t, A + u1 * t                                        # Feldenden im Rahmen der Wandangabe; fuer die Fotowahl in den Kamerarahmen (korrigiert) bringen
@@ -259,7 +265,7 @@ def main():
     px = a.px; Wn = int(round((u1 - u0) / px)); Hn = int(round((z1 - z0) / px)); iu = np.clip(((uu - u0) / px).astype(int), 0, Wn - 1); iv = np.clip((Hn - 1 - (zz - z0) / px).astype(int), 0, Hn - 1); zelle = iv * Wn + iu
     o = np.lexsort((dd, zelle)); zs, ds = zelle[o], dd[o]; st = np.r_[0, np.flatnonzero(np.diff(zs)) + 1]; anz = np.diff(np.r_[st, len(zs)]); med = ds[st + anz // 2]
     hm = np.full(Hn * Wn, np.nan, np.float32); hm[zs[st]] = med; cnt = np.zeros(Hn * Wn, np.int32); cnt[zs[st]] = anz; hm = hm.reshape(Hn, Wn); cnt = cnt.reshape(Hn, Wn); loch = ~np.isfinite(hm); roh = float(loch.mean())
-    aus = os.path.join(od, "relief", a.name + ".npz")
+    aus = a.aus or os.path.join(od, "relief", a.name + ".npz")          # 12.12.2026 --aus: fassaden_kette je Wand schreibt in den eigenen Wand-Ausgabeordner
     if 1.0 - roh < a.min_abdeckung:                                       # 21.11.2026: 'fein 0 %' wurde als Relief geschrieben und gemischt - jetzt laut abbrechen, altes Ergebnis weg
         if os.path.exists(aus): os.remove(aus)
         print(f"ABBRUCH (Abdeckung): nur {(1 - roh) * 100:.1f} % der Zellen mit Punkten ({g.sum()} Punkte im Feld, Soll >= {a.min_abdeckung * 100:.0f} %) - Buendel/Bilder/Fotowahl pruefen, {time.time() - t0:.0f} s", flush=True); return 3
