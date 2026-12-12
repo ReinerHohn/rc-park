@@ -214,5 +214,6 @@
  "worktree-agent-a74651a624aff7c9c": "gemergt 17.12. via messgeraete-sammel-1217 (c3ff62d78 Kamera im LoD2-Nachbarn)",
  "worktree-agent-a7047aee262cc7c27": "gemergt 17.12. via messgeraete-sammel-1217 (c6d7418d2 + 8111f89c2 Messgeraet eingefroren/stl_abbruch)",
  "fix-massliste-anzahl-1217": "offen 17.12.: 13b05a8dc NICHT in messgeraete-sammel-1217 - Konflikt uhren_wandbild/massliste_tor, braucht Uhr-Block 1217y (6ebe865d5..283b34319) auf main; mit diesem zusammen einpflegen",
- "messgeraete-sammel-1217": "gemergt 17.12.: Fast-forward nach main (Messgeraete-Sammelblock P0-C)"
+ "messgeraete-sammel-1217": "gemergt 17.12.: Fast-forward nach main (Messgeraete-Sammelblock P0-C)",
+ "pick-par1212": "zurueckgestellt 12.12.: Probe-Integration (uhr-mond-1212 + mond-messpfad-1212, Inhalt bereits in main bis auf uhr-mond); gleiche Nutzerentscheidung offen wie uhr-mond-1212 (Fotoauftrag Sued-Uhr), Worktree-Loeschung braucht 'Ja'"
 }
