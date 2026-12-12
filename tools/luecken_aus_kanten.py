@@ -83,6 +83,20 @@ FREIRAUM_UNGESEHEN_SPERRT = os.environ.get("RCPARK_LUECKEN_FREIRAUM_UNGESEHEN_SP
 REGISTER_STATUS = ("offen", "in_arbeit")
 WACHS_RAND_M = 0.35       # Kanten-Endpunkt so nah an einer Kistenseite = Teil laeuft hinaus -> Kiste waechst (= KOMP_R, Buendelradius)
 WACHS_RUNDEN = 2          # hoechstens so oft wachsen (Laufzeit: je Runde eine volle Pruefung)
+# 12.12.2026 FLECK -> GESTALT (Zweig fleck-gestalt-1212, KET184/MM35, Auftrag .claude/auftraege/FLECK_ZU_GESTALT_1212.md): das Wort 'Formauftrag' im
+# Finder bekommt einen Abnehmer. (a) AUSWAHL (fleck_auswahl): Finder-Flecken der Arten FRAGT, Klasse 'modell' (Foto-Segmentierung: Gebaeude, kein
+# Fremdobjekt), Schwere ueber dem Rauschband der Gesamtsumme (tools/abweichung_rauschen.json band.summe_schwere: ein Fleck, der allein groesser ist als
+# die Schwankung der GANZEN Summe zwischen Wiederholungen, ist kein Rauschen), und NICHT einem einzigen sicher zugeordneten Bauteil gehoerig (das hat
+# seine eigene Stufe/bauteil-runde). Beschriftung 'Verbindung fehlt zwischen <A> und <B>', wenn der Fleck-Kasten zwei Koerper beruehrt.
+# (b) BAU: Kandidaten aus AUSGEWAEHLTEN Finder-Flecken duerfen bauen (RCPARK_LUECKEN_FLECK_BAUEN, Standard 1) - der Fleck ist der Beleg, dass das
+# Foto dort Gebaeude zeigt (Fahrdraht-Ausleger 08.12. kam aus Kantenpunkten ohne Fleck). Reine Kanten-Kandidaten bleiben 'baubar' (RCPARK_LUECKEN_BAUEN).
+# (c) TOR GEPAART (gepaart_tor, Unterbefehl 'gepaart'): nach dem Bau Finder auf dem STL OHNE und MIT Teil (gleicher Fotosatz); Teil bleibt nur, wenn
+# die Fleck-Schwere im Kasten sinkt und kein neuer Fleck ueber dem Band entsteht - sonst 'gesperrt' + 'FORMAUFTRAG OFFEN: <Grund>' + Fotoauftrag.
+FLECK_BAUEN = os.environ.get("RCPARK_LUECKEN_FLECK_BAUEN", "1") == "1"
+KOERPER_RAND_M = 0.3      # Koerper beruehrt den Fleck-Kasten, wenn seine Oberflaeche so nah am Kasten liegt (= Anbinde-Weite verbindung_kanten ANBINDEN_M)
+KOERPER_MIN_M = 1.0       # Zusammenhangskomponente zaehlt als KOERPER ab dieser Kisten-Diagonale (kleiner = Zierteil/Splitter, kein Anschlusspartner)
+GEPAART_RAND_M = 1.5      # gepaartes Tor: Flecken im Teil-Kasten + so viel Rand gehoeren zum Teil (= FLECK_RAND, Kiste um den Fleck)
+GEPAART_GLEICH_M = 0.8    # neuer Fleck = kein Fleck gleicher Art im alten Lauf naeher als so viel (= abweichung_bilanz BUENDEL_M)
 
 
 # ---------------------------------------------------------------- (1) Eingang: unerklaerte Fotokanten + Finder-Flecken
@@ -110,7 +124,7 @@ def _komponenten(X, r):
     return connected_components(G, directed=False)[1]
 
 
-def kandidaten(mesh, sweep=None, befunde=(), baum=None):
+def kandidaten(mesh, sweep=None, befunde=(), baum=None, fleck_band=None, komp=None, gesperrt=None):
     """Kisten aus unerklaerten Kantenpunkten + Finder-Flecken (Reihenfolge siehe Kopf). -> (kisten [dict(kasten, quelle, art, rang)], ohne_anker [dict], info)."""
     baum, S = baum or oberflaeche_baum(mesh); info = dict(kantenpunkte=0); K_, ohne = [], []
     PU = np.zeros((0, 3))
@@ -151,18 +165,133 @@ def kandidaten(mesh, sweep=None, befunde=(), baum=None):
         n_ = len(bU.query_ball_point(np.array(b["mitte"], float), FLECK_NAEHE_M)) if bU is not None else 0
         FR.append(dict(kasten=VK.kasten_aus_fleck(b, FLECK_RAND), art="befund", rang=float(n_), punkte=n_, befund_id=b.get("befund_id"),
                        quelle=f"Befund {b.get('befund_id')} ort {np.round(b['mitte'], 2).tolist()} ({b.get('ort_quelle')})" + (f" + {n_} unerklaerte Kantenpunkte" if n_ else "")))
-    for b in [b for b in befunde if b.get("art") in FRAGT and b.get("mitte")]:
+    fl = [b for b in befunde if b.get("art") in FRAGT and b.get("mitte")]
+    if fleck_band is not None:                                                   # 12.12.2026 Fleck -> Gestalt: nur ausgewaehlte Flecken (fleck_auswahl)
+        fl, ab_, tr_ = fleck_auswahl(fl, fleck_band, mesh=mesh, komp=komp)
+        info.update(fleck_band=round(fleck_band, 3), fleck_trichter=tr_, fleck_abgelehnt=ab_[:40])
+    for b in fl:
         n_ = len(bU.query_ball_point(np.array(b["mitte"], float), FLECK_NAEHE_M)) if bU is not None else 0
         k = dict(kasten=VK.kasten_aus_fleck(b, FLECK_RAND), art="fleck", rang=float(b.get("schwere") or 0), punkte=n_, fleck_id=b.get("id"),
-                 quelle=f"Finder-Fleck {b['art']} {np.round(b['mitte'], 2).tolist()} S {b.get('schwere')}" + (f" + {n_} unerklaerte Kantenpunkte" if n_ else ""))
+                 beschriftung=b.get("beschriftung"), koerperpaar=b.get("koerperpaar"), ausgewaehlt=fleck_band is not None,
+                 quelle=f"Finder-Fleck {b['art']} {np.round(b['mitte'], 2).tolist()} S {b.get('schwere')}" + (f" + {n_} unerklaerte Kantenpunkte" if n_ else "")
+                 + (f" - {b['beschriftung']}" if b.get("beschriftung") else ""))
         (FA if n_ >= KOMP_MIN else FB).append(k)
     reihe = sorted(FR, key=lambda k: -k["rang"]) + sorted(FA, key=lambda k: -k["rang"]) + sorted(K_, key=lambda k: -k["rang"]) + sorted(FB, key=lambda k: -k["rang"])
     out = []
     for k in reihe:
         if any(_ueberlapp(k["kasten"], o["kasten"]) > 0.5 for o in out): continue
+        g_ = next((g for g in gesperrt or [] if g.get("kasten") and _ueberlapp(k["kasten"], np.asarray(g["kasten"], float)) > 0.5), None)
+        if g_ is not None:                                                      # gepaartes Tor hat hier schon abgelehnt -> nicht wieder bauen (Fotoauftrag)
+            ohne.append(dict(art="formauftrag_offen", mitte=np.mean(k["kasten"], 0).round(2).tolist(), eingang=k["quelle"],
+                             grund=f"FORMAUFTRAG OFFEN: gepaartes Tor lehnte diesen Kasten am {g_.get('zeit')} ab ({g_.get('grund')}) - neue Fotos noetig")); continue
         out.append(k)
     info.update(komponenten=len(K_), flecken_mit_kanten=len(FA), flecken_allein=len(FB), befunde_register=len(FR), ohne_anker=len(ohne))
     return out, ohne, info
+
+
+def rauschband_fleck(pfad=None):
+    """Band fuer EINEN Fleck = Rauschband der Schwere-SUMME (abweichung_bilanz.rauschband, tools/abweichung_rauschen.json band.summe_schwere). -> (band, hinweis)."""
+    import abweichung_bilanz as AB
+    b, h = AB.rauschband(pfad)
+    return float((b or {}).get("summe_schwere") or 0.0), h
+
+
+def koerper_komponenten(mesh):
+    """Zusammenhangskomponenten des Modellnetzes mit Kisten-Diagonale >= KOERPER_MIN_M = Koerper. -> Liste dict(nr, name, lo, hi, netz)."""
+    import trimesh
+    lab = trimesh.graph.connected_component_labels(mesh.face_adjacency, node_count=len(mesh.faces)); K = []
+    for c in np.unique(lab):
+        f = np.nonzero(lab == c)[0]; Vt = mesh.vertices[np.unique(mesh.faces[f])]; lo, hi = Vt.min(0), Vt.max(0)
+        if np.linalg.norm(hi - lo) < KOERPER_MIN_M: continue
+        K.append(dict(nr=int(c), lo=lo, hi=hi, netz=mesh.submesh([f], append=True),
+                      name=f"Koerper{int(c)} (Mitte {np.round(0.5 * (lo + hi), 1).tolist()}, z {lo[2]:.1f}-{hi[2]:.1f})"))
+    return K
+
+
+def koerper_am_kasten(kasten, komp, rand=KOERPER_RAND_M):
+    """Namen der Koerper, deren Oberflaeche den Kasten (+ rand) beruehrt (Gitter 5^3 im Kasten -> naechster Oberflaechenpunkt -> Abstand zum Kasten)."""
+    import trimesh
+    lo, hi = np.asarray(kasten, float); G = np.array([[x, y, z] for x in np.linspace(lo[0], hi[0], 5) for y in np.linspace(lo[1], hi[1], 5)
+                                                     for z in np.linspace(lo[2], hi[2], 5)]); out = []
+    for k in komp:
+        if (k["lo"] - hi > rand).any() or (lo - k["hi"] > rand).any(): continue
+        Q, _, _ = trimesh.proximity.closest_point(k["netz"], G)
+        if float(np.linalg.norm(Q - np.clip(Q, lo, hi), axis=1).min()) <= rand: out.append(k["name"])
+    return out
+
+
+def fleck_auswahl(befunde, band, mesh=None, komp=None):
+    """FLECK -> GESTALT, Auswahl (Kopf, Abschnitt 12.12.). -> (auswahl [Befund + koerperpaar, beschriftung, auswahl_grund], abgelehnt [dict(id, art, schwere,
+    grund)], trichter {grund: anzahl}). Kriterien nur aus den Finder-Daten: Art, Klasse, Schwere gegen das Band, Bauteil-Zuordnung, beruehrte Koerper."""
+    if komp is None and mesh is not None: komp = koerper_komponenten(mesh)
+    aus, ab, tr = [], [], {}
+    for b in befunde:
+        if b.get("art") not in FRAGT or not b.get("mitte"): continue
+        s = float(b.get("schwere") or 0); g = None; kp = []
+        bt = list(b.get("bauteile") or ([b["bauteil"]] if b.get("bauteil") else []))
+        if (b.get("klasse") or "modell") != "modell": g = f"klasse {b.get('klasse')} (kein Modellfehler: {b.get('klasse_grund') or 'Foto-Segmentierung'})"
+        elif s < band: g = f"Schwere {s:.3f} unter Rauschband {band:.3f}"
+        if g is None:
+            kp = koerper_am_kasten(VK.kasten_aus_fleck(b, 0.0), komp) if komp else []
+            if len(kp) < 2 and len(bt) >= 2 and not b.get("bauteil_vermerk"): kp = bt[:2]        # Elemente unter den Fleckpixeln (Finder element_ids)
+            if len(kp) < 2 and len(bt) == 1 and not b.get("bauteil_vermerk"):
+                g = f"gehoert Bauteil {bt[0]} (sicher zugeordnet, eigene Stufe / Skill bauteil-runde)"
+        if g:
+            ab.append(dict(id=b.get("id"), art=b.get("art"), schwere=round(s, 3), grund=g)); k_ = g.split(" ")[0]; tr[k_] = tr.get(k_, 0) + 1; continue
+        name = (f"Verbindung fehlt zwischen {kp[0]} und {kp[1]}" if len(kp) >= 2 else
+                f"Formauftrag aus triangulierten Fotokanten an {', '.join(bt) if bt else 'ohne Bauteil'}")
+        aus.append(dict(b, koerperpaar=kp[:2], beschriftung=name, auswahl_grund=f"{b['art']} Klasse modell, Schwere {s:.3f} >= Band {band:.3f}, "
+                                                                                 f"{'zwei Koerper' if len(kp) >= 2 else 'kein sicher zugeordnetes Bauteil'}"))
+        tr["ausgewaehlt"] = tr.get("ausgewaehlt", 0) + 1
+    aus.sort(key=lambda b: -float(b.get("schwere") or 0))
+    return aus, ab, tr
+
+
+def _in_kasten(b, lo, hi):
+    m = np.asarray(b.get("mitte") or [np.nan] * 3, float); return bool(np.all(m >= lo) and np.all(m <= hi))
+
+
+def gepaart_tor(alt, neu, teile, band, rand=GEPAART_RAND_M):
+    """GEPAARTES TOR je gebautem Teil: alt/neu = Finder-JSON (dict mit befunde, kamera_liste) auf STL OHNE / MIT Teil, gleicher Fotosatz
+    (tools/gepaart_messen.py-Prinzip). Teil bleibt nur, wenn die Schwere der FRAGT-Flecken im Teil-Kasten (+ rand) SINKT und dort kein NEUER Fleck
+    (beliebige Art, Klasse modell, Schwere >= band, kein alter Fleck gleicher Art <= GEPAART_GLEICH_M) entsteht. -> Liste dict(name, ok, grund, ...)."""
+    ka, kn = alt.get("kamera_liste"), neu.get("kamera_liste"); gepaart = ka is None or kn is None or sorted(map(str, ka)) == sorted(map(str, kn))
+    FA = [b for b in alt.get("befunde") or [] if (b.get("klasse") or "modell") == "modell" and b.get("mitte")]
+    FN = [b for b in neu.get("befunde") or [] if (b.get("klasse") or "modell") == "modell" and b.get("mitte")]
+    out = []
+    for t in teile:
+        lo, hi = np.asarray(t["kasten"], float); lo, hi = lo - rand, hi + rand
+        sa = round(sum(float(b.get("schwere") or 0) for b in FA if b["art"] in FRAGT and _in_kasten(b, lo, hi)), 3)
+        sn = round(sum(float(b.get("schwere") or 0) for b in FN if b["art"] in FRAGT and _in_kasten(b, lo, hi)), 3)
+        neue = [b for b in FN if _in_kasten(b, lo, hi) and float(b.get("schwere") or 0) >= band and not any(
+            a["art"] == b["art"] and np.linalg.norm(np.asarray(a["mitte"], float) - np.asarray(b["mitte"], float)) <= GEPAART_GLEICH_M for a in FA)]
+        if not gepaart: ok, g = False, f"Fotosatz nicht gepaart ({len(ka)} vs {len(kn)} Kameras) - kein Urteil"
+        elif neue: ok, g = False, f"{len(neue)} neue(r) Fleck(e) ueber dem Band {band:.3f}: " + ", ".join(f"{b['art']} {np.round(b['mitte'], 1).tolist()} S {float(b['schwere']):.2f}" for b in neue[:3])
+        elif not sn < sa: ok, g = False, f"Fleck-Schwere im Kasten sinkt nicht ({sa} -> {sn})"
+        else: ok, g = True, f"Fleck-Schwere im Kasten {sa} -> {sn}, kein neuer Fleck ueber dem Band"
+        out.append(dict(name=t.get("name"), fleck_id=t.get("fleck_id"), ok=ok, grund=g, schwere_alt=sa, schwere_neu=sn, neue=len(neue), gepaart=gepaart))
+    return out
+
+
+def gepaart_anwenden(J, ergebnis, gesperrt_pfad=None):
+    """Tor-Ergebnis in das Stufen-JSON J: durchgefallene Teile von 'gebaut' nach 'gesperrt' (Generator baut sie nicht) + Befund 'formauftrag_offen'
+    mit Fotoauftrag; gesperrt_pfad (luecken_gesperrt.json) haelt die Kaesten fuer kuenftige Laeufe fest. -> Zeilen 'FORMAUFTRAG OFFEN: ...'."""
+    nein = {e["name"]: e for e in ergebnis if not e["ok"]}; J["gepaart"] = ergebnis; zeilen = []
+    J["gesperrt"] = (J.get("gesperrt") or []) + [dict(b, gepaart=nein[b["name"]]) for b in J.get("gebaut") or [] if b.get("name") in nein]
+    J["gebaut"] = [b for b in J.get("gebaut") or [] if b.get("name") not in nein]
+    for b in J["gesperrt"][-len(nein):] if nein else []:
+        fa = next((k.get("fotoauftrag") for k in J.get("kandidaten") or [] if k.get("name") == b["name"] and k.get("fotoauftrag")), None)
+        z = f"FORMAUFTRAG OFFEN: {b.get('beschriftung') or b.get('name')} Kasten {b.get('kasten')} - gepaartes Tor: {b['gepaart']['grund']}"
+        J.setdefault("befunde", []).append(dict(art="formauftrag_offen", fleck_id=b.get("fleck_id"), kasten=b.get("kasten"), grund=z,
+                                                fotoauftrag=fa or "Fotoauftrag: Standpunkt aus dem Kandidaten (verbindung_kanten.fotoauftrag) - im Stufen-JSON 'kandidaten'"))
+        zeilen.append(z)
+    if gesperrt_pfad and nein:
+        alt = []
+        try: alt = json.load(open(gesperrt_pfad))
+        except (OSError, ValueError): pass
+        json.dump(alt + [dict(kasten=b.get("kasten"), grund=b["gepaart"]["grund"], zeit=time.strftime("%Y-%m-%d %H:%M:%S"), fleck_id=b.get("fleck_id"))
+                         for b in J["gesperrt"][-len(nein):]], open(gesperrt_pfad, "w"), indent=1, ensure_ascii=False)
+    return zeilen
 
 
 def befunde_aus_register(objekt, pfad=None, nur=None):
@@ -476,10 +605,10 @@ def bilder(r, kams, mesh, pfad_dir, tag, log=print):
 
 
 # ---------------------------------------------------------------- Stufe
-def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NULL, bilder_dir=None, log=print, stl_dir=None, verschiebung=(0, 0, 0), massstab=87.0, auch_bei=None, null_bei=None):
+def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NULL, bilder_dir=None, log=print, stl_dir=None, verschiebung=(0, 0, 0), massstab=87.0, auch_bei=None, null_bei=None, fleck_band=None, gesperrt=None):
     """Kern der Kettenstufe (ohne Dateien) -> dict(gebaut, befunde, nullkontrolle, kandidaten, eingang)."""
     t0 = time.time(); _, ray_fuer = VK.ray_cache(mesh); baum = oberflaeche_baum(mesh)
-    K, ohne, info = kandidaten(mesh, sweep, befunde, baum)
+    K, ohne, info = kandidaten(mesh, sweep, befunde, baum, fleck_band=fleck_band, gesperrt=gesperrt)
     for q in auch_bei or []:                                                 # Diagnose (Probelauf, nicht in der Kette): Kiste um eine genannte Stelle mitpruefen
         q = np.asarray(q, float)
         K.insert(max_kisten, dict(kasten=VK.kasten_aus_fleck(dict(mitte=q.tolist()), FLECK_RAND), art="diagnose", rang=0.0, punkte=0,
@@ -511,7 +640,7 @@ def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NU
     gepr, gebaut, befunde_out = [], [], []
     for i, k in enumerate(K[:max_kisten]):
         log(f"== Kandidat K{i + 1} {k['quelle']} Kiste {np.round(k['kasten'], 2).tolist()}")
-        r = kiste_wachsend(mesh, k["kasten"], kams, ray_fuer, log=log); r.update(quelle=k["quelle"], name=f"K{i + 1}", eingang=k["art"], befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"))
+        r = kiste_wachsend(mesh, k["kasten"], kams, ray_fuer, log=log); r.update(quelle=k["quelle"], name=f"K{i + 1}", eingang=k["art"], befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"), beschriftung=k.get("beschriftung"), koerperpaar=k.get("koerperpaar"))
         if r["entscheidung"] == "gebaut" and not null_ok:
             r.update(entscheidung="unsicher", grund=f"Nullkontrolle nicht bestanden ({schein} Schein-{'Koerper' if NULL_GANZE_STUFE else 'Linien'}, {len(auswertbar)}/{n_null} Stellen auswertbar); " + r.get("grund", ""))
             try: r["fotoauftrag"] = VK.fotoauftrag(mesh, np.asarray(r["kasten"], float), r.get("_V") or [], r.get("segmente") or [])   # nie Befund ohne Fotoauftrag
@@ -524,13 +653,13 @@ def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NU
             tm.apply_translation(-np.asarray(verschiebung, float)); tm.apply_scale(1000.0 / massstab)
             r["stl"] = os.path.join(stl_dir, f"{r['name']}_{r['entscheidung']}_1-{massstab:.0f}.stl"); tm.export(r["stl"])
             log(f"  Koerper-STL {r['stl']} (wasserdicht {tm.is_watertight}, {(r.get('koerper') or {}).get('masse_mm_h0')} mm)")
-        if r["entscheidung"] == "gebaut" and not BAUEN:
+        if r["entscheidung"] == "gebaut" and not (BAUEN or (FLECK_BAUEN and k.get("ausgewaehlt"))):
             r["entscheidung"] = "baubar"
             befunde_out.append(dict(art="luecke_baubar", befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"), freiraum=(r.get("freiraum") or {}).get("ergebnis"), mitte=np.mean(np.array(r["kasten"]), 0).round(2).tolist(), kasten=r["kasten"], eingang=k["quelle"],
                                     klasse=r.get("klasse"), koerper=r.get("koerper"), stl=r.get("stl"), grund=r.get("grund"),
                                     hinweis="alle Tore bestanden, aber NICHT gebaut (RCPARK_LUECKEN_BAUEN != 1): Bild ansehen - Fremdobjekt (Ausleger/Lampe) moeglich"))
         if r["entscheidung"] == "gebaut":
-            gebaut.append(dict(name=r["name"], befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"), freiraum=(r.get("freiraum") or {}).get("ergebnis"), klasse=r["klasse"], kasten=r["kasten"], punkte=r["punkte"], gestalt_quelle=r["gestalt_quelle"], element=r["element"],
+            gebaut.append(dict(name=r["name"], befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"), beschriftung=k.get("beschriftung"), koerperpaar=k.get("koerperpaar"), freiraum=(r.get("freiraum") or {}).get("ergebnis"), klasse=r["klasse"], kasten=r["kasten"], punkte=r["punkte"], gestalt_quelle=r["gestalt_quelle"], element=r["element"],
                                volumen_m3=r["volumen_m3"], dicke_m=r["dicke_m"], segmente=r["segmente"], koerper=r.get("koerper"), stl=r.get("stl")))
         elif r["entscheidung"] in ("unsicher", "nicht_belegt"):
             befunde_out.append(dict(art="luecke_unsicher" if r["entscheidung"] == "unsicher" else "luecke_nicht_belegt", befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"), freiraum=(r.get("freiraum") or {}).get("ergebnis"), mitte=np.mean(np.array(r["kasten"]), 0).round(2).tolist(),
@@ -564,7 +693,26 @@ def sweep_laden(p):
     z = np.load(p, allow_pickle=False); return dict(P=z["P"], ref=z["ref"] if "ref" in z.files else np.zeros(len(z["P"]), int))
 
 
+def gepaart_main(argv):
+    """Unterbefehl 'gepaart': --alt Finder-JSON (STL ohne Teile) --neu Finder-JSON (STL mit Teilen) --luecken luecken_aus_kanten.json [--band B].
+    rc 0 = alle Teile bestehen (oder nichts gebaut), 5 = mindestens ein Teil gesperrt (FORMAUFTRAG OFFEN), 2 = Eingabe fehlt."""
+    ap = argparse.ArgumentParser(); ap.add_argument("--alt", required=True); ap.add_argument("--neu", required=True); ap.add_argument("--luecken", required=True)
+    ap.add_argument("--band", type=float, default=None); a = ap.parse_args(argv)
+    try: A_, N_, J = (json.load(open(p)) for p in (a.alt, a.neu, a.luecken))
+    except (OSError, ValueError) as e: print(f"LUECKEN GEPAART: Eingabe fehlt ({e})", flush=True); return 2
+    band = a.band if a.band is not None else rauschband_fleck()[0]
+    E = gepaart_tor(A_, N_, J.get("gebaut") or [], band)
+    for e in E: print(f"LUECKEN GEPAART {e['name']}: {'ok' if e['ok'] else 'GESPERRT'} - {e['grund']}", flush=True)
+    zeilen = gepaart_anwenden(J, E, os.path.join(os.path.dirname(os.path.abspath(a.luecken)), "luecken_gesperrt.json"))
+    for z in zeilen: print(z, flush=True)
+    J["gepaart_quelle"] = dict(alt=a.alt, neu=a.neu, band=band, zeit=time.strftime("%Y-%m-%d %H:%M:%S"))
+    json.dump(J, open(a.luecken, "w"), indent=1, ensure_ascii=False, default=float)
+    return 5 if zeilen else 0
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "gepaart": return gepaart_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("objekt")
     ap.add_argument("--stl"); ap.add_argument("--kanten", default="", help="sweep.npz der Kantenstufe (triangulierte Fotokanten)")
     ap.add_argument("--abweichungen", default=""); ap.add_argument("--aus", default=""); ap.add_argument("--bilder", default="")
@@ -573,6 +721,8 @@ def main(argv=None):
     ap.add_argument("--null_bei", default="", help="Beweislauf: zusaetzliche Nullstellen 'x,y,z;...' (Kiste +-1,5 m), Kette ruft ohne")
     ap.add_argument("--register", default="", help="Befund-Register (Standard tools/befunde_status.json bzw. RCPARK_BEFUNDE; 'aus' = ohne): offene Befunde mit 'ort'")
     ap.add_argument("--befund", default="", help="nur diese Befund-IDs aus dem Register (Komma)")
+    ap.add_argument("--fleck_auswahl", default="ja", choices=("ja", "nein"), help="12.12.: Finder-Flecken nur nach fleck_auswahl (Band, Klasse, Bauteil-Stufe)")
+    ap.add_argument("--ohne_dir", default="", help="Ordner fuer das STL OHNE Teile (gepaartes Tor); Standard: Ordner von --kanten, sonst --aus")
     a = ap.parse_args(argv)
     import fotokanten_tor as FK, eingabe_zaehlung as EZ
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))
@@ -595,6 +745,12 @@ def main(argv=None):
     print(f"EINGANG: Kantenpunkte {0 if sweep is None else len(sweep['P'])} ({a.kanten}), Finder-Befunde {len(befunde)} ({abw or 'keine Datei'}), "
           f"Register-Befunde mit Ort {len(reg)} {[e['befund_id'] for e in reg][:10]}", flush=True)
     befunde = reg + befunde
+    fband = None
+    if a.fleck_auswahl == "ja":
+        fband, fh = rauschband_fleck(); print(f"FLECK-AUSWAHL: Band je Fleck {fband:.3f} ({fh})", flush=True)
+    gp = os.path.join(aus, "luecken_gesperrt.json"); gesperrt = []
+    try: gesperrt = json.load(open(gp))
+    except (OSError, ValueError): pass
     erg = dict(werkzeug="luecken_aus_kanten.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha1=hashlib.sha1(open(stl, "rb").read()).hexdigest(),
                verschiebung=versch, rahmen="Huellpunkte 'punkte' im Generatorrahmen = STL/Massstab minus verschiebung", kanten=a.kanten, abweichungen=abw,
                kameras=dict(geladen=len(kams), registriert=y, foto_fehlt=len(fehlt)),
@@ -606,7 +762,16 @@ def main(argv=None):
         print("LUECKEN: keine Kamera - nichts pruefbar", flush=True); return 3
     R = stufe(mesh, kams, sweep, befunde, a.max_kisten, N_NULL, a.bilder or None, stl_dir=os.path.join(aus, "luecken_teile"), verschiebung=versch,
               massstab=float(obj.get("stl_massstab", 87)), auch_bei=[[float(x) for x in t.split(",")] for t in a.auch_bei.split(";") if t],
-              null_bei=[[float(x) for x in t.split(",")] for t in a.null_bei.split(";") if t])
+              null_bei=[[float(x) for x in t.split(",")] for t in a.null_bei.split(";") if t], fleck_band=fband, gesperrt=gesperrt)
+    tr_ = (R.get("eingang") or {}).get("fleck_trichter")
+    if tr_ is not None: print(f"FLECK-AUSWAHL TRICHTER: {tr_}", flush=True)
+    for k in R["kandidaten"]:
+        if k.get("beschriftung"): print(f"FLECK {k.get('fleck_id')}: {k['beschriftung']} -> {k['entscheidung']}", flush=True)
+    if R["gebaut"]:                                                          # gepaartes Tor braucht das STL OHNE Teile (Finder alt/neu, gleicher Fotosatz)
+        import shutil
+        od_ = a.ohne_dir or (os.path.dirname(os.path.abspath(a.kanten)) if a.kanten else aus); os.makedirs(od_, exist_ok=True)
+        R["stl_ohne"] = os.path.join(od_, "luecken_ohne.stl"); shutil.copyfile(stl, R["stl_ohne"])
+        print(f"LUECKEN STL OHNE Teile fuer das gepaarte Tor: {R['stl_ohne']}", flush=True)
     for b in R["gebaut"]: b["punkte"] = (np.array(b["punkte"]) - np.array(versch)).round(4).tolist()      # Generatorrahmen
     erg.update(R); json.dump(erg, open(pj, "w"), indent=1, ensure_ascii=False, default=float)
     nk = R["nullkontrolle"]; n_ = lambda art: sum(b["art"] == art for b in R["befunde"])

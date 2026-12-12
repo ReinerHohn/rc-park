@@ -5511,6 +5511,36 @@
    "wert": 0.35,
    "beleg": "verbindung-stufe-1208 (08.12.2026): tools/test_verbindung_kreislauf.py V3 (Fleck-Kiste Mitte +- 1,5 m schnitt die Traufe ab, Tor ROT 5/21; Kiste waechst mit den Kanten); = KOMP_R (Buendelradius ~2 x Ankerraster)",
    "wirkung": "Ausdehnung der Pruefkiste (Messverfahren); Gestalt weiter nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/verbindung_kanten.py:SCHNITT_MIN_GRAD": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "fleck-gestalt-1212 (12.12.2026): synthetisch tools/test_fleck_gestalt.py (Attrappe zwei Koerper + fehlendes Anschlussdach); S1 Kameras laengs der Kante 0,0 Grad, verteilt 81,9 Grad - die Grenze trennt beide weit; wenige Grad Schnittwinkel = Tiefenfehler um Faktor > 7 groesser als bei 60 Grad",
+   "wirkung": "Annahme einer Kante in verbindung_kanten: Sehebenen der stuetzenden Fotos muessen sich schneiden (Tiefe bestimmt)"
+  },
+  "tools/luecken_aus_kanten.py:KOERPER_RAND_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "fleck-gestalt-1212 (12.12.2026): synthetisch tools/test_fleck_gestalt.py (Attrappe zwei Koerper + fehlendes Anschlussdach); S2a; = Anbinde-Weite ANBINDEN_M von verbindung_kanten (0,3 m)",
+   "wirkung": "nur Beschriftung/Auswahl 'Verbindung fehlt zwischen A und B' (beruehrte Koerper), keine Gestalt"
+  },
+  "tools/luecken_aus_kanten.py:KOERPER_MIN_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "fleck-gestalt-1212 (12.12.2026): synthetisch tools/test_fleck_gestalt.py (Attrappe zwei Koerper + fehlendes Anschlussdach); Koerper der Attrappe 2,5-20 m, Zierteile/Splitter < 1 m",
+   "wirkung": "nur Beschriftung/Auswahl (welche Komponente als Koerper zaehlt), keine Gestalt"
+  },
+  "tools/luecken_aus_kanten.py:GEPAART_RAND_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "fleck-gestalt-1212 (12.12.2026): synthetisch tools/test_fleck_gestalt.py (Attrappe zwei Koerper + fehlendes Anschlussdach); S6; = FLECK_RAND (Kiste um den Fleck)",
+   "wirkung": "gepaartes Tor: Flecken, die dem Teil zugerechnet werden"
+  },
+  "tools/luecken_aus_kanten.py:GEPAART_GLEICH_M": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "fleck-gestalt-1212 (12.12.2026): synthetisch tools/test_fleck_gestalt.py (Attrappe zwei Koerper + fehlendes Anschlussdach); = abweichung_bilanz BUENDEL_M (Fleck gleich/neu zwischen Laeufen)",
+   "wirkung": "gepaartes Tor: was als NEUER Fleck zaehlt"
   }
  },
  "weitere": [

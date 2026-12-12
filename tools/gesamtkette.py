@@ -2109,6 +2109,17 @@ def main():
                 f_.write(_afinhalt)
             print(f"ABWEICHUNGSFINDER AUDIT SHA256 {__import__('hashlib').sha256(_afinhalt).hexdigest()}", flush=True)
         except Exception as e: notiz(B, "abweichungsfinder_ergebnis", False, fehler=f"abweichungen.json fehlt (abweichungsfinder rc {rc_af}): {type(e).__name__} {e}"[:240])
+        # 12.12.2026 FLECK -> GESTALT (Zweig fleck-gestalt-1212): GEPAARTES TOR der in diesem Lauf gebauten Luecken-Teile - derselbe Finder-Befehl auf das STL
+        # OHNE Teile (luecken_aus_kanten.json 'stl_ohne'), dann luecken_aus_kanten.py gepaart. Durchgefallen -> 'gesperrt' + FORMAUFTRAG OFFEN (Notiz);
+        # der naechste Bau laesst das Teil weg (luecken_gesperrt.json). Nichts gebaut -> rechnet nichts.
+        _lkj = os.path.join(Z, "audit", "luecken_aus_kanten.json"); _lk = _json_oder_leer(_lkj)
+        if _lk.get("gebaut") and _lk.get("stl_ohne") and os.path.exists(_lk["stl_ohne"]) and os.path.exists(os.path.join(_afd, "kette", "abweichungen.json")):
+            rc_lo, _ = lauf(B, "luecken_gepaart_finder", [PY, "-W", "ignore", "-I", "tools/abweichungsfinder.py", ZJ, "--stl", _lk["stl_ohne"], "--name", "ohne_luecken",
+                                                          "--aus", _afd, "--kameras", "0"], log, ok=(0, 2), timeout=5400)
+            rc_lg, _ = lauf(B, "luecken_gepaart", [PY, "-u", "-W", "ignore", "-I", "tools/luecken_aus_kanten.py", "gepaart", "--alt", os.path.join(_afd, "ohne_luecken", "abweichungen.json"),
+                                                   "--neu", os.path.join(_afd, "kette", "abweichungen.json"), "--luecken", _lkj], log, ok=(0, 2, 5), timeout=600)
+            notiz(B, "luecken_gepaart", rc_lg == 0, rc=rc_lg, finder_ohne_rc=rc_lo, gesperrt=len(_json_oder_leer(_lkj).get("gesperrt") or []),
+                  hinweis="rc 5 = FORMAUFTRAG OFFEN (Teil gesperrt, naechster Bau ohne Teil); Zeilen im Log 'LUECKEN GEPAART'")
         # 11.12.2026 MM79 (P-J): TIEFENPROBE JE KANTENFLECK nach dem Finder (tools/tiefenprobe_flecken.py nachprobe, Nahkameras, Rauschband). NUR Arbeitsliste:
         # Eingabe audit/abweichungen.json (dieses Laufs, frisch) + STL; Ausgabe <daten>/tiefenprobe und die KOPIE audit/tiefenprobe/abweichungen_tiefenprobe.json
         # (abweichung_bilanz.tiefenprobe_pfad; Frische per liste_sha1). Finder-Liste, Schwere, finder_version unveraendert. RCPARK_TIEFENPROBE_FLECKEN=aus schaltet ab.

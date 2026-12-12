@@ -556,16 +556,36 @@ def _vor(V, A, B, n_vor=24, behalten=3000):
     keep = np.argsort(-w)[:behalten]; return A[keep], B[keep]
 
 
+def schnittwinkel(V, a, b, idx):
+    """12.12.2026 (Zweig fleck-gestalt-1212, Auftrag 'Schnittwinkel pruefen'): groesster Winkel zwischen den SEHEBENEN (Kamerazentrum + Strecke a-b) der
+    stuetzenden Fotos idx. Die Tiefe einer Kante ist nur bestimmt, wenn sich zwei Sehebenen unter einem Winkel schneiden: Kameras auf einer Geraden
+    PARALLEL zur Kante (Strassenzug laengs eines Firsts) haben verschiedene Blickrichtungen (Gruppenschnitt besteht), aber dieselbe Sehebene -> Kante
+    beliebig tief. -> Grad (0..90); fehlt das Kamerazentrum 'C' -> None (nicht pruefbar, kein Ausschluss)."""
+    if len(idx) < 2 or any("C" not in V[k] for k in idx): return None
+    a, b = np.asarray(a, float), np.asarray(b, float); N = []
+    for k in idx:
+        C = np.asarray(V[k]["C"], float); n = np.cross(a - C, b - C); l = np.linalg.norm(n)
+        if l > 1e-9: N.append(n / l)
+    if len(N) < 2: return 0.0
+    N = np.array(N); c = np.abs(N @ N.T)
+    return round(float(math.degrees(math.acos(min(1.0, float(c.min()))))), 2)
+
+
+SCHNITT_MIN_GRAD = 8.0   # Sehebenen der stuetzenden Fotos muessen sich mindestens so steil schneiden (Klasse B, schwellen_register; Beleg Test S1)
+
+
 def segment_info(V, a, b, stufe, rng):
     """Verfeinerte Kante (a, b) neu bewerten; None, wenn sie nach dem Verfeinern das Annahme-Kriterium nicht mehr erfuellt."""
     S, An = stuetzung(V, a[None], b[None]); Bw = bewerten(S, An, V)
     if not Bw["ok"][0]: return None
+    sw = schnittwinkel(V, a, b, np.nonzero(Bw["st"][0])[0])
+    if sw is not None and sw < SCHNITT_MIN_GRAD: return None
     K = gruppen_konsens(V, a, b) if ANNAHME == "gruppen" else None
     if K is not None and not K["ok"]: return None
     st = Bw["st"][0]; vis = np.nonzero(st)[0]; g = gruppen(np.array([V[k]["blick"] for k in vis]))
     return dict(stufe=stufe, a=[round(float(x), 3) for x in a], b=[round(float(x), 3) for x in b], laenge_m=round(float(np.linalg.norm(a - b)), 3),
                 n_sicht=int(Bw["n_sicht"][0]), n_stuetz=int(Bw["n_stuetz"][0]), n_wider=int(Bw["n_wider"][0]), quote=round(float(Bw["quote"][0]), 3),
-                n_gruppen=int(Bw["n_gruppen"][0]), fotos=[V[k]["nr"] for k in vis],
+                n_gruppen=int(Bw["n_gruppen"][0]), schnittwinkel_grad=sw, fotos=[V[k]["nr"] for k in vis],
                 gruppen_az_el=[[round(float(np.median([V[vis[m]]["az"] for m in range(len(vis)) if g[m] == gg])), 1),
                                 round(float(np.median([V[vis[m]]["el"] for m in range(len(vis)) if g[m] == gg])), 1)] for gg in sorted(set(g.tolist()))],
                 streuung=streuung(V, a, b, rng), gruppen_lage=gruppen_lage(V, a, b), **({"konsens": K} if K is not None else {}))
@@ -588,6 +608,8 @@ def _annehmen(V, A, B, sel, stufe, rng, O=None, verworfen=None):
             S, An = stuetzung(V, a[None], b[None]); Bw = bewerten(S, An, V)
             grund = (f"mit Gegenprobe {int(Bw['n_stuetz'][0])}/{int(Bw['n_sicht'][0])} Fotos, quote {float(Bw['quote'][0]):.2f}, "
                      f"{int(Bw['n_gruppen'][0])} Gruppen")
+            sw = schnittwinkel(V, a, b, np.nonzero(Bw["st"][0])[0]) if Bw["ok"][0] else None
+            if sw is not None and sw < SCHNITT_MIN_GRAD: grund += f", Schnittwinkel der Sehebenen {sw} Grad < {SCHNITT_MIN_GRAD} (Tiefe unbestimmt)"
             if ANNAHME == "gruppen" and Bw["ok"][0]:
                 K = gruppen_konsens(V, a, b); grund += f", Konsens {K['n_konsens']} von {K['n_tragend']} tragenden Gruppen"
         if grund is not None:
