@@ -16,8 +16,10 @@ Ein Bauteilmaß trägt seine Werte aus den guten Fotos, den daraus übernommenen
 - Dach: `dach_punkte.konsens_punkt` exportiert für jede Traufecke eine Leave-one-photo-out-Punktschätzung je Kamera. Das Tor prüft x/y/z mit derselben Exaktregel.
 - Kette: `gesamtkette.py` ruft das Tor nach dem Bauplan auf; `kurzkette.py` führt es als zusätzliche Prüf-Stufe aus. Rote Maßwerte sperren beide Abläufe.
 - Regression: `tools/test_massliste_tor.py` nutzt die echte Uhr-Fixture `tools/testdaten/uhr_kette1211_f01.npz`: der alte 1,56-m-Minutenzeiger fällt durch, der neue Fotowert von rund 2,04 m besteht. Eine Dach-Eckenprobe belegt dieselbe generische Exaktregel.
+- 12.12.2026 Mond 0 Werte aus 0 Fotos → ✓ Ursache Messpfad, nicht Detektor: `punkte_mass` hatte Werte (Nord n 3), `je_foto_daten` blieb leer (suchte `mond` statt `zeiger.mond`). Fix + laute Zeile `MESSPFAD-LUECKE` für jedes Mass mit n > Fotowerte (Test 8c in `tools/test_uhr_variante.py`). Kurzkette 152822: 4 → 2 rot. ✗ „Mond frei" per Streifenberührung statt 25° liess weniger Fotos zu, verworfen.
 
 ## Offen
+- Süd-Uhr Mond: nur 1 freies Foto (6 von 11 aus denselben 2 Minuten, Minutenzeiger 12–15° neben dem Mond) → Fotoauftrag: 3 Fotos zu anderer Uhrzeit. Nord-Uhr Mond grün, aber MAD-Toleranz ±0,4 m (3 uneinige Werte) = schwache Prüfung. Zweig `uhr-mond-1212` (Sichel/Abstand) wartet darauf.
 
 - Im nächsten echten Lauf `audit/massliste.json` samt Uhr Süd und Dachpunkt prüfen. Abnahme bleibt bildgeführt; diese Datei allein beweist noch keinen sichtbaren Modellgewinn.
 - Weitere Punktmaßfamilien erst anschließen, wenn ihr Erzeuger je Foto die Rohwerte und die korrekte `art` liefert. Keine Schwellwertlockerung.
