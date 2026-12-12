@@ -101,7 +101,8 @@ def main():
             pruef(E3["w01"]["neu"] and "w01.txt" in E3["w01"]["grund"] and not E3["w00"]["neu"], f"4 nur w01 NEU ({E3['w01']['grund'][:90]}), w00 uebernommen")
             pruef(d3["w00_voll.npz"] == d1["w00_voll.npz"] and d3["w00_voll.jpg"] == d1["w00_voll.jpg"] and d3["w01_voll.npz"] != d1["w01_voll.npz"],
                   "4 w00 bytegleich uebernommen, w01 neues Ergebnis")
-            open(os.path.join(A.T, "hilfe_wand.py"), "w").write(HILFE.replace("0x5a", "0x33"))
+            # andere LAENGE: gleiche Groesse + gleiche Sekunde liesse Python die alte .pyc nehmen (Attrappe rechnete dann mit altem Code)
+            open(os.path.join(A.T, "hilfe_wand.py"), "w").write(HILFE.replace("0x5a", "(0x33 + 0)"))
             W4, E4, z4 = A.lauf(rd1)
             pruef(all(e["neu"] and "Kopf anders" in e["grund"] for e in E4.values()), f"5 Code am Wand-Werkzeug geaendert -> ALLE NEU: {E4['w00']['grund'][:70]}")
             # 6: Blob der juengsten w00-Ablage weg
@@ -109,7 +110,7 @@ def main():
             os.remove(os.path.join(E_["_dir"], "blobs", E_["ausgaben"]["w00_voll.npz"]))
             W5, E5, z5 = A.lauf(rd1)
             pruef(E5["w00"]["neu"] and "Rueckfall" in E5["w00"]["grund"] and dateien(rd1)["w00_voll.npz"] != d1["w00_voll.npz"] and not E5["w01"]["neu"],
-                  f"6 Ablage-Blob fehlt -> w00 NEU laut ({E5['w00']['grund'][:70]}), w01 uebernommen")
+                  f"6 Ablage-Blob fehlt -> w00 NEU laut ({E5['w00']['grund'][:70]}), w01 uebernommen (w01: {E5['w01']['grund'][:120]})")
             # 7: wand.json der juengsten w01-Ablage unlesbar (Blob ueberschrieben, Datei vorhanden)
             E_ = sorted(EW._eintraege("fassaden_wand_obj_w01", A.env), key=lambda e: -e["zeit"])[0]
             open(os.path.join(E_["_dir"], "blobs", E_["ausgaben"]["wand.json"]), "w").write("{kaputt")
