@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (217)
+# Werkzeuge: sonstige (219)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -40,10 +40,11 @@
 - `tools/fertigung_split.py` [gen] fertigung_split.py - beliebiges Modell (STL, mm) in LASERCUT-Platten + 3D-DRUCK-Teile aufteilen.
 - `tools/filigran.py` [gen] filigran.py - zu filigrane Strukturen eines H0-Modells finden und als Einsteck-Teile (Stab/Nadel/Kugel) vorschlagen (Register BU, Phase 1: Erkennung + Bericht).
 - `tools/finder_recall.py` [-] finder_recall.py - RECALL DES ABWEICHUNGSFINDERS je Lauf maschinell messen (08.12.2026). WARUM: Methoden-Review 08.12. + Doku/projekt/kanten-messen/finder_recall.md: kein Befund in
+- `tools/flecken_rangliste.py` [-] flecken_rangliste.py - RANGLISTE DER FINDER-FLECKEN JE SEITE x HOEHENBAND + URSACHE (welche Kettenstufe hat dort die Gestalt entschieden) (12.12.2026). Synonyme: Fleck-Rangliste, F
 - `tools/fliessband.py` [-] fliessband.py - FLIESSBAND der Gesamtkette: Mess-Tore, die nichts mehr am Bau steuern, laufen auf einem SCHNAPPSCHUSS als Nebenprozess, waehrend die Kette weiterlaeuft (01.12.2026,
 - `tools/gebaeude_detailer.py` [gen] gebaeude_detailer.py — GENERISCH: beliebiges LOD2-Gebäude → echte Geometrie + Details.
 - `tools/gepaart_messen.py` [-] gepaart_messen.py - GEPAARTE MESSUNG alt/neu in EINEM Befehl, ohne Agent (11.12.2026, Nutzer: viele Skripte, wenig Tokens, keine Qualitaet verlieren). Verwandt: tools/abweichungsfi
-- `tools/gepaart_messen.sh` [sh] gepaart_messen.sh ALT.stl NEU.stl TAG AUSORDNER KURZKETTE/daten [objekt] - gepaarte Messung als gebuchter Job (GPU 2000 MiB, RAM 7500 MB) mit Warter, eine Ergebniszeile. Verwandt:
+- `tools/gepaart_messen.sh` [sh] gepaart_messen.sh ALT.stl NEU.stl TAG AUSORDNER KURZKETTE/daten [objekt] - gepaarte Messung als gebuchter Job (GPU 2000 MiB, RAM 7500 MB) mit Warter, eine Ergebniszeile. Verwandt: 
 - `tools/gestalt_quelle.py` [gen] gestalt_quelle.py - QUELLE ALS FELD (29.11.2026, Nutzerentscheid 21:45 "Methode verbessern, nicht Einzelfixes"; Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md Vorschlag 
 - `tools/gewaende_vorderseite.py` [-] gewaende_vorderseite.py - VORDERSEITE (Tiefe w) und Aussenkanten eines Tuer-/Fenstergewaendes aus TRIANGULIERTEN Fotokanten (04.12.2026, KET55, Kettenstufe 'bauplan_gewaende_vorder
 - `tools/grenze.py` [-] grenze.py - GRENZABSTAND eines Tor-Urteils (25.11.2026, Befund "Schwelle an der Grenze": Konsole Breite 0,1499999 gegen 0,15, Torbogen 33 % gegen 40 %, Verwandt/Vorlaeufer: tools/m
@@ -79,6 +80,7 @@
 - `tools/kuehlung_messen.py` [-] kuehlung_messen.py - KUEHLUNG LIVE MESSEN (Nutzer 01.12.2026: "ob, wenn ich das Ding anhebe und einen Luefter mache, ob es dann was verbessert"). Verwandt: tools/auslastung_messen.
 - `tools/kurzkette.py` [-] kurzkette.py - 5-MINUTEN-KURZKETTE vor jedem Langlauf (30.11.2026, Irrfahrt-Bericht 2 B, Nutzerentscheidung 30.11.). WARUM: Rueckschritte wurden erst nach Stunden bemerkt - 1120 ->
 - `tools/lauf_bitgleich.py` [-] lauf_bitgleich.py - Sind zwei Kettenlaeufe BITGLEICH? (28.11.2026, Laufzeit der Kette: Parallelgruppen / Bau-Cache duerfen das Ergebnis nicht aendern) Vergleicht (1) je Ordnerpaar 
+- `tools/lauf_kurz.py` [-] Kurzfassung eines Kurzketten-Laufs (spart Tokens beim Auswerten, 11.12.2026). Aufruf: python3 -I tools/lauf_kurz.py <kurz_ordner> -> ~15 Zeilen: Urteil, Bauweise, Rot, Rueckschritt
 - `tools/laufzeit_bericht.py` [-] laufzeit_bericht.py <kettenlog> [--vorlauf <kettenlog>] [--aus <json>] [--ab-zeile N]
 - `tools/leerlauf_messen.py` [-] Verwandt: tools/vorab_tor.py (Vorab-Pruefung), tools/auto_schleife.py (Dauerlauf), tools/kuehlung_messen.py (Messprotokoll) leerlauf_messen.py - LEERLAUF GEMESSEN statt geschaetzt:
 - `tools/lg_match.py` [seg] lg_match.py - Merkmale + Zuordnungen mit ALIKED + LightGlue (gelernter Matcher) fuer grosse Blickwinkel (Luftbild gegen Strasse).

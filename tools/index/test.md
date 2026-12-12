@@ -1,4 +1,4 @@
-# Werkzeuge: test (615)
+# Werkzeuge: test (618)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -151,6 +151,7 @@
 - `tools/test_flaeche_w_lokal.py` [gen] test_flaeche_w_lokal.py - Laufzeit-Hebel 01.12.2026: bauteile.flaeche_w schneidet erst EINMAL den Stab w_innen..w_aussen aus dem Koerper und halbiert dann nur in diesem Stueck (sta
 - `tools/test_flaechen_gegen_netz.py` [seg] test_flaechen_gegen_netz.py - synthetischer BEWEIS (bekannte Wahrheit) fuer flaechen_gegen_netz.py. Gate vor dem Kaufhaus (Nutzerregel Beweis zuerst). Szene (Meter): Wand 16 x 9 m,
 - `tools/test_flat_plates.py` [gen] test_flat_plates.py — Regression: die FLÄCHEN-Platten sind WIRKLICH EBEN (plan-gefittet) und damit laser-cutbar + in die Rippen integrierbar, und ihre Kontur folgt der Bruchkante (
+- `tools/test_flecken_rangliste.py` [-] test_flecken_rangliste.py - synthetischer Test fuer tools/flecken_rangliste.py + Einhaengung in tools/kurzkette.py (12.12.2026). < 5 s, nur Standardbibliothek. Aufruf: python3 -I t
 - `tools/test_fliessband.py` [-] test_fliessband.py - tools/fliessband.py (01.12.2026): Tor nebenher auf Schnappschuss, eingesammelt an der alten Stelle. Synthetisch (Dummy-Tor, strace), < 10 s. ROTE PROBEN: Tor-U
 - `tools/test_fliessband_parallel.py` [-] test_fliessband_parallel.py - FLIESSBAND/VORZIEHEN und PARALLELGRUPPEN (RCPARK_STUFEN_PARALLEL=1) gleichzeitig (04.12.2026, Laufzeit-Messung Lauf A: 6,0 von 28 Threads, GPU 18 %; L
 - `tools/test_form_band.py` [seg] test_form_band.py - FORMFAMILIE SCHMALER OEFFNUNGEN: Rechteck bleibt Rechteck (nischen_fenster.waehle/bogen_belegt, 26.11.2026).
@@ -308,6 +309,7 @@
 - `tools/test_kurzkette.py` [-] Test tools/kurzkette.py (Sperre) + Einbau in tools/job_start.sh (30.11.2026, Irrfahrt-Bericht 2 B; < 10 s, startet keinen Dienst, rechnet nichts). A ROT-Probe: kein Kurzketten-Erge
 - `tools/test_kurzkette_ableiten.py` [-] test_kurzkette_ableiten.py - Kurzkette leitet ihre Stufenliste SELBST ab (07.12.2026, Befund TOR124 / Kurzkette kurz_20261207_152114 auf int-integration-1207e: rc 0 GRUEN, obwohl b
 - `tools/test_kurzkette_finder_rot.py` [-] test_kurzkette_finder_rot.py - Kurzkette: NICHT GELAUFENE Finder-Stufe ist ROT (09.12.2026, Methoden-Review Rangliste 1). WARUM: Laeufe 011134/021114/024352/032416 meldeten 'FINDER
+- `tools/test_kurzkette_parallel.py` [-] test_kurzkette_parallel.py - AUSWERTUNG NEBENEINANDER in tools/kurzkette.py (12.12.2026, Nutzer: "Investiere alles in Beschleunigung der Methode"). Ohne GPU, < 10 s. Echte Stufenfu
 - `tools/test_kurzkette_tiefenprobe.py` [-] test_kurzkette_tiefenprobe.py - Stufe tiefenprobe_flecken in tools/kurzkette.py (11.12.2026, MM79 automatisch, Klassen-Absicherung). Ohne GPU, < 5 s. A QUELLTEXT PRUEFSTUFEN nennt 
 - `tools/test_kurzkette_vorziehen.py` [-] test_kurzkette_vorziehen.py - KURZKETTE lief seriell (07.12.2026, kurz_20261207_181903: 44,4 min, Last 4/28 Threads, GPU 0 %, kein 'PLANER'/'VORZIEHEN' im Kettenlog: gesamtkette lu
 - `tools/test_kurzkette_waechter.py` [-] test_kurzkette_waechter.py - Kurzkette: STARTWAECHTER, Messpruefer-Aufruf, Pruefung 'erwartete Ausgaben vorhanden' (08.12.2026). WARUM: Kurzkette 1208f lief mit kurzkette.py aus de
@@ -476,6 +478,7 @@
 - `tools/test_spitze_kamerawahl.py` [seg] test_spitze_kamerawahl.py - LATERNE FEHLT, weil spitze_aus_umriss die Kameras alphabetisch kappte (28.11.2026). Ohne echte Dateien, < 30 s.
 - `tools/test_spur_verschachtelt.py` [-] test_spur_verschachtelt.py - KET81 (Kettenlauf 1204i, 04.12.2026): endmodell_tor und konvergenz stuerzten sofort ab (rc 1, 0 s) "strace: ptrace(PTRACE_TRACEME, ...): Vorgang nicht 
 - `tools/test_stabil_schnitt.py` [-] test_stabil_schnitt.py - Schnelltest fuer tools/sfm_stabil_schnitt.schnitt(): synthetische Kameras entlang einer Strasse (fast kollinear, wie Martinstor), Lauf B = Aehnlichkeitstra
+- `tools/test_stand_fortschreiben.py` [-] test_stand_fortschreiben.py - STAND FORTSCHREIBEN aus einer Kurzkette (12.12.2026, Nutzer: "lange Zyklen eine Katastrophe"; Kurzkette kurz_20261212_102242 rechnete 50 min auf stand
 - `tools/test_stand_huelle.py` [-] test_stand_huelle.py - EINGEFROREN IST EINGEFROREN: ein Stand darf nicht still an Live-Dateien ausserhalb haengen (29.11.2026, synthetisch, CPU, < 5 s). Verwandt/Vorlaeufer: tools/
 - `tools/test_standort_und_svd.py` [-] test_standort_und_svd.py - Kette 1122r (23.11.2026): zwei Abstuerze, die das vereinte Sued-Modell zerstoerten.
 - `tools/test_steine_materialzone.py` [-] test_steine_materialzone.py - Materialzone (Stein/Putz) darf nicht an EINEM Fotopaar haengen (29.11.2026, Schwabentor Nord w02/w00, Kette 1129a -> 1129b).

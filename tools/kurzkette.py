@@ -307,6 +307,7 @@ PRUEFSTUFEN = (("kamera_kanten_guete", "kanten_guete_kurz", "immer (RCPARK_KANTE
                ("erfindung_tor", "erfindung_pruefung", "wenn ANNAHME-Register da"),
                ("abweichungsfinder_liste", "finder_liste", "lauf ohne Fliessband (RCPARK_KURZKETTE_FINDER=0 aus)"),
                ("tiefenprobe_flecken", "tiefenprobe_kurz", "nach abweichungsfinder_liste (RCPARK_KURZKETTE_TIEFENPROBE=0 aus)"),
+               ("flecken_rangliste", "flecken_rangliste_kurz", "nach abweichungsfinder_liste, reine Ausgabe (Fehler nur laut, nie Abbruch)"),
                ("massliste_tor", "massliste_tor_kurz", "nach Bau, wenn Uhr-/Dach-Punktmasse vorliegen"),
                ("methoden_messpruefer", "messpruefer_kurz", "immer, reine Ausgabe"))
 
@@ -845,6 +846,45 @@ def startwaechter(repo, datei=None):
                f"verschieden (Fall 1208f: Stufen des Repos fehlen still); mit {rk} starten"]
 
 
+# 12.12.2026: FLECKEN-RANGLISTE nach der Finder-Liste (tools/flecken_rangliste.py, nur lesen, Sekunden): Flecken je Seite x Hoehenband + Ursachenstufe mit
+# woertlichem Stufenurteil. REINE AUSGABE: rc != 0 / Ausnahme / keine Datei -> laute Zeile im kurzkette.log + Ergebnisfeld, NIE Abbruch, kein Rot.
+# Frische per INHALT: liste_sha1 der Ausgabe == sha1 der Finder-Liste dieses Laufs (ausgaben_pruefen), nicht per mtime.
+FLECKEN_RANGLISTE_WERKZEUG = "flecken_rangliste.py"
+
+
+def flecken_rangliste_kurz(ctx, FL, lauf_fn=None):
+    """-> info dict(rc, json, liste_sha1, zeile). FL = Ergebnis von finder_liste (braucht FL['json']). lauf_fn(cmd, aus) -> rc (Tests)."""
+    lj = (FL or {}).get("json")
+    if not lj or not os.path.exists(lj):
+        return dict(rc=None, zeile=f"FLECKEN-RANGLISTE NICHT GELAUFEN: keine Finder-Liste dieses Laufs ({(FL or {}).get('zeile') or 'finder_liste fehlt'})")
+    od = os.path.dirname(os.path.dirname(lj)); j = os.path.join(od, "audit", "flecken_rangliste.json")
+    w = os.path.join(ctx["R"], "tools", FLECKEN_RANGLISTE_WERKZEUG)
+    cmd = [sys.executable, "-I", w if os.path.exists(w) else os.path.join(T, FLECKEN_RANGLISTE_WERKZEUG), od, "--liste", lj, "--lauf", ctx["aus"], "--json", j]
+    t = time.time(); log = os.path.join(ctx["aus"], "kurzkette.log")
+    try:
+        if lauf_fn: rc = lauf_fn(cmd, ctx["aus"])
+        else:
+            with open(log, "a") as L:
+                L.write(f"\n[{time.strftime('%H:%M:%S')}] flecken_rangliste: {' '.join(cmd)}\n"); L.flush()
+                rc = subprocess.run(cmd, cwd=ctx["repo"], stdout=L, stderr=subprocess.STDOUT, timeout=300).returncode
+    except Exception as e: rc = f"{type(e).__name__}: {e}"
+    try: sha = hashlib.sha1(open(lj, "rb").read()).hexdigest()[:16]
+    except OSError as e: sha = f"unlesbar ({e})"
+    J = _lade(j) if os.path.exists(j) else None
+    if rc != 0 or not isinstance(J, dict) or J.get("liste_sha1") != sha:
+        z = (f"FLECKEN-RANGLISTE FEHLER (reine Ausgabe, Kette laeuft weiter): rc {rc}, "
+             + ("keine Datei" if not J else f"liste_sha1 {J.get('liste_sha1')} != Finder-Liste {sha} (veraltet)") + f" - {j}, Log {log}")
+        try:
+            with open(log, "a") as L: L.write(z + "\n")
+        except OSError: pass
+        return dict(rc=rc, json=j, liste_sha1=sha, zeile=z, fehler=True, sekunden=round(time.time() - t, 1))
+    G = J.get("gruppen") or []; top = G[:10]
+    return dict(rc=0, json=j, liste_sha1=sha, sekunden=round(time.time() - t, 1), gruppen=len(G),
+                top=[dict(rang=g.get("rang"), seite=g.get("seite"), band=g.get("band"), K=g.get("K"), ursache=str(g.get("ursache"))[:200]) for g in G[:5]],
+                zeile=f"FLECKEN-RANGLISTE: {len(G)} Gruppen, Top 10 mit Stufenurteil {sum(1 for g in top if g.get('urteil'))}, "
+                      f"URSACHE UNBEKANNT {sum(1 for g in top if str(g.get('ursache', '')).startswith('URSACHE UNBEKANNT'))} -> {j}")
+
+
 def messpruefer_kurz(ctx, lauf_fn=None):
     """08.12.2026: tools/methoden_messpruefer.py nach JEDEM Kurzlauf (Rueckblick 52 Befunde, lief nach keinem Kurzlauf) - REINE AUSGABE, kein Rot-Kriterium.
     --lauf <Vorlauf (kette_urteil.vorlauf_finden)> <aus> [--befunde <repo>/tools/befunde_status.json --pruefstand <commit>] --json <aus>/messpruefer.json.
@@ -883,6 +923,11 @@ def ausgaben_pruefen(ctx, E):
         tp = E.get("tiefenprobe") or {}                                          # 11.12.2026 MM79: Stufe nach dem Finder (bewusst aus = kein Fehlen)
         if ctx.get("tiefenprobe", True) and not tp.get("aus") and not (tp.get("json") and neu(tp["json"])):
             fe.append(f"tiefenprobe: {tp.get('zeile') or 'Stufe lief nie (tiefenprobe_kurz nicht aufgerufen)'}")
+        fr = E.get("flecken_rangliste") or {}                                   # 12.12.2026: Frische per Inhalt (liste_sha1), nicht mtime
+        fl_sha = hashlib.sha1(open(fl, "rb").read()).hexdigest()[:16] if fl and os.path.exists(fl) else None
+        if not fr: fe.append("flecken_rangliste: Stufe lief nie (flecken_rangliste_kurz nicht aufgerufen)")
+        elif fr.get("fehler") or not fl_sha or (_lade(fr.get("json") or "") or {}).get("liste_sha1") != fl_sha:
+            fe.append(f"flecken_rangliste: {'FEHLER rc ' + str(fr.get('rc')) if fr.get('fehler') else 'veraltet (liste_sha1 != Finder-Liste)'} (Zeile im kurzkette.log)")
     ev = E.get("eingabeverlust") or {}
     if ev.get("rc") not in (0, 1): fe.append(f"eingabeverlust: kein Urteil (rc {ev.get('rc')})")
     if not neu(os.path.join(aus, "urteil.json")): fe.append(f"urteil: {aus}/urteil.json nicht geschrieben")
@@ -1112,6 +1157,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     finally:
         ctx.pop("_vorab", None); VA_z = VA.schliessen()
     print(VA_z, flush=True)
+    FR = flecken_rangliste_kurz(ctx, FL, lauf_fn=ctx.get("flecken_rangliste_lauf_fn")) if ctx.get("finder_liste") else None   # 12.12.: reine Ausgabe
+    if FR is not None: print(f"KURZKETTE {FR['zeile']}", flush=True)
     ML_rot, ML = massliste_tor_kurz(ctx, lauf_fn=ctx.get("massliste_tor_lauf_fn")); rot += ML_rot; print(f"KURZKETTE {ML['zeile']}", flush=True)
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
@@ -1131,6 +1178,7 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     if FL is not None: E["finder_liste"] = FL
     if TP is not None: E["tiefenprobe"] = {k_: v_ for k_, v_ in TP.items() if k_ != "cmd"}
     E["massliste_tor"] = ML
+    if FR is not None: E["flecken_rangliste"] = FR
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:
         os.makedirs(os.path.join(wurzel, "ergebnisse"), exist_ok=True); json.dump(E, open(ergebnis_pfad(C0["head"], wurzel), "w"), indent=1, ensure_ascii=False)

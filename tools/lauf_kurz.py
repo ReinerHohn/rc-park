@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Kurzfassung eines Kurzketten-Laufs (spart Tokens beim Auswerten, 11.12.2026).
 Aufruf: python3 -I tools/lauf_kurz.py <kurz_ordner>   -> ~15 Zeilen: Urteil, Bauweise, Rot, Rueckschritte, Bilder.
-Nur Lesen, keine GPU. Ersetzt das Lesen von urteil.md/kurzkette.log von Hand (Skill lauf-auswerten Schritt 2)."""
+Nur Lesen, keine GPU. Ersetzt das Lesen von urteil.md/kurzkette.log von Hand (Skill lauf-auswerten Schritt 2).
+Verwandt: tools/kette_urteil.py (urteil.md), tools/kurzkette.py (kurzkette_ergebnis.json), tools/flecken_rangliste.py (Top 5 FLECK-Zeilen, 12.12.2026)."""
 import json, os, re, sys
 
 def kuerzen(s, n=220): s = " ".join(str(s).split()); return s if len(s) <= n else s[:n - 1] + "…"
@@ -26,6 +27,14 @@ def main(ordner):
         if root.endswith("audit"):
             for f in ("neben_details.jpg", "seiten.jpg"):
                 if f in fs: print("BILD:", os.path.join(root, f))
+            fr = os.path.join(root, "flecken_rangliste.json")                   # 12.12.2026: Top 5 der Fleck-Rangliste (tools/flecken_rangliste.py)
+            if os.path.exists(fr):
+                try:
+                    for g in (json.load(open(fr)).get("gruppen") or [])[:5]:
+                        u = g.get("urteil") or {}
+                        print(f"  FLECK #{g.get('rang')} {g.get('seite')} z {g['band'][0]:.1f}-{g['band'][1]:.1f}: K {g.get('K')} <- "
+                              + kuerzen(f"{g.get('ursache')}" + (f" | {u.get('text')}" if u else ""), 150))
+                except (ValueError, KeyError, TypeError, IndexError) as ex: print(f"  FLECKEN-RANGLISTE UNLESBAR: {fr} ({ex!r})")
             break
 
 if __name__ == "__main__":
