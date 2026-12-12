@@ -403,10 +403,16 @@ def _mass_maske(G, px, X, Y, rr, ra, ri, d_min=0.8 * 87 / 1000.0, richtung=None)
             lauf_ = [l_ for l_ in np.split(dick, np.flatnonzero(np.diff(dick) > 2) + 1) if len(l_) >= 3]; dick = lauf_[0] if lauf_ else dick[:0]
         if len(dick) >= 3:
             q0, q1 = float(qs[dick[0]]), float(qs[dick[-1]] + px); Rm = 0.5 * float(wid[dick].max()); ms = mo & (q >= q0) & (q <= q1)
-            pc = float(np.median(p[ms])); qc = q1 - Rm; mx, my = qc * ax_[0] + pc * ax_[1], qc * ax_[1] - pc * ax_[0]
+            pc = float(np.median(p[ms]))
+            # 12.12.2026 Nutzerfund (Uhr Sued/Nord: Sichel im Modell nach innen offen, im Foto nach aussen): der Drehpunkt qc = q1 - Rm lag bei kurzem Mondbereich
+            # (q1 - q0 < 2 Rm) UNTERHALB von q0 -> kein Pixel auf der inneren Seite -> IMMER 'innen' (Ergebnis hing vom Drehpunkt, nicht von der Form).
+            # Jetzt: Seite mit weniger Masse = Hoehlung, gemessen an der Mitte des echten Masken-Bereichs; die Kreismitte sitzt am geschlossenen Rand
+            # (Koerper aussen -> Hoehlung innen -> Mitte q1 - Rm; Koerper innen -> Hoehlung aussen -> Mitte q0 + Rm).
+            qm = 0.5 * (q0 + q1); koerper_aussen = int((ms & (q >= qm)).sum()) > int((ms & (q < qm)).sum())
+            qc = q1 - Rm if koerper_aussen else q0 + Rm; mx, my = qc * ax_[0] + pc * ax_[1], qc * ax_[1] - pc * ax_[0]
             if ms.sum() * px * px >= 4 * d_min * d_min:
                 mond = dict(x=float(mx), y=float(my), r=Rm, w=float(np.degrees(np.arctan2(mx, my)) % 360), abstand=float(np.hypot(mx, my)), q0=q0, q1=q1,
-                            hoehlung="innen" if (ms & (q > qc)).sum() > (ms & (q < qc)).sum() else "aussen")
+                            hoehlung="innen" if koerper_aussen else "aussen")
     r4 = lambda x: round(float(x), 4)
     return dict(richtung=ri_, richtung_korrelation={"+1": round(kor[1], 3), "-1": round(kor[-1], 3)}, ra=r4(ra), ri=r4(ri),
                 band=dict(r_g0=r4(r_g0), r_g1=r4(r_g1), rand_aussen=r4(ra - r_g1), rand_innen=r4(r_g0 - ri), plateau=r4(p_m)),

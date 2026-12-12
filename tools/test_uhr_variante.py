@@ -32,13 +32,13 @@ def pruef(ok, text):
     if not ok: F += 1
 
 
-def soll_v(richtung=1, h=340.0, m=190.0):
+def soll_v(richtung=1, h=340.0, m=190.0, hoehlung="innen"):
     """Bekannte Uhr wie Schwabentor f00 (Masse aus vektor_mass am Stand 1129): ra 2,51, ri 1,61."""
     return dict(richtung=richtung, ra=2.51, ri=1.61, band=dict(rand_aussen=0.09, rand_innen=0.05),
                 ziffer=dict(r0=1.77, r1=2.36, b=0.09, wv=0.25, s=0.07),
                 zeiger=dict(stunde_w=h, sonne_r=0.2, sonne_abstand=1.3, sonne_strahlen=0, sonne_r_strahl=0.2, minute_w=m, minute_r=1.5, gegen_r=0.9,
                             pfeil_b=0.32, pfeil_l=0.4, schaft_b=0.08, nabe_r=0.13,
-                            mond=dict(x=float(np.sin(np.radians(h + 180)) * 0.95), y=float(np.cos(np.radians(h + 180)) * 0.95), r=0.3, hoehlung="innen")))
+                            mond=dict(x=float(np.sin(np.radians(h + 180)) * 0.95), y=float(np.cos(np.radians(h + 180)) * 0.95), r=0.3, hoehlung=hoehlung)))
 
 
 def npz_aus_maske(maske, px, ra, ri, pfad, polys=None):
@@ -72,6 +72,16 @@ def main():
         pruef(z["mond"] is not None and ab(z["mond"]["w"], 160) < 8 and z["mond"]["hoehlung"] == "innen", f"Mond {z['mond'] and round(z['mond']['w'], 1)} Grad, Hoehlung {z['mond'] and z['mond']['hoehlung']} (Soll 160, innen)")
         pruef(abs(W["ziffer"]["hoehe"] - 0.59) < 0.08, f"Zifferhoehe {W['ziffer']['hoehe']:.3f} m (Soll 0,59)")
         pruef(abs(max(W["ziffer"]["b"], D_MIN) - 0.09) < 0.03, f"Strichbreite {W['ziffer']['b']:.3f} m (Soll 0,09)")
+    print("1b Mond: Hoehlung aussen UND innen, Mitte folgt der Hoehlung (Nutzerfund 12.12.2026: Sichel im Modell nach innen offen, im Foto nach aussen)")
+    for hoeh in ("aussen", "innen"):
+        V = soll_v(1, hoehlung=hoeh); M, _ = maske_von(V, px); p = os.path.join(d, f"h_{hoeh}.npz"); npz_aus_maske(M, px, V["ra"], V["ri"], p)
+        mo = (UW.vektor_mass(p) or {}).get("zeiger", {}).get("mond")
+        soll = V["zeiger"]["mond"]; ab_ = lambda a, b: float(np.hypot(a["x"] - b["x"], a["y"] - b["y"]))
+        pruef(mo is not None and mo["hoehlung"] == hoeh, f"Hoehlung {hoeh}: gemessen {mo and mo['hoehlung']}")
+        pruef(mo is not None and ab_(mo, soll) < 0.12, f"Mondmitte {hoeh}: Abstand zur Soll-Mitte {mo and round(ab_(mo, soll), 3)} m (< 0,12)")
+    for n in ("uhr_fotos_f00", "uhr_fotos_f01"):      # echte Masken (Nord/Sued), Foto zeigt die Sichel nach aussen offen (Nutzer 12.12.2026)
+        mo = (UW.vektor_mass(os.path.join(HIER, "testdaten", n + ".npz")) or {}).get("zeiger", {}).get("mond")
+        pruef(mo is not None and mo["hoehlung"] == "aussen", f"{n}: Hoehlung {mo and mo['hoehlung']} (Foto: aussen)")
     print("2 Vektor-Flaeche druckbar + ein Koerper")
     V = soll_v(); M, G = maske_von(V, 0.01); D = UW.druck_pruefung(M, 0.01, D_MIN, ri=V["ri"])
     pruef(D["ok"] and D["inseln"] == 0 and D["zeiger_teile"] == 1, f"Vektor druckbar: {D}")
