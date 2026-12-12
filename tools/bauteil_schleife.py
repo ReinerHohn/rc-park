@@ -481,8 +481,16 @@ def fortschreiben(ziel, kurz_dir, stand=None, wurzel=WURZEL):
     for n in DATEN_VERKNUEPFT:
         if os.path.lexists(os.path.join(KD, n)): os.symlink(os.path.realpath(os.path.join(KD, n)), os.path.join(tmp, "daten", n))
     if os.path.isdir(os.path.join(K, "aussen")): shutil.copytree(os.path.join(K, "aussen"), os.path.join(tmp, "aussen"), symlinks=True)
+    verschwunden = []
     if os.path.exists(os.path.join(basis, "aussen.json")):          # Fingerabdruecke/Buchfuehrung der Basis-Huelle (Pfade auf den neuen Stand)
-        open(os.path.join(tmp, "aussen.json"), "w").write(open(os.path.join(basis, "aussen.json")).read().replace(basis.rstrip("/") + "/", tmp + "/"))
+        AJ = json.loads(open(os.path.join(basis, "aussen.json")).read().replace(basis.rstrip("/") + "/", tmp + "/"))
+        # 12.12.2026 (echter Fall: Basis stand_20261207_103053 hielt den Ordner .../stand_20261129_032940/.../audit als 'fest', der Ordner wurde danach entfernt ->
+        # Basis selbst nicht mehr geschlossen): 'fest'-Ziel, das nicht mehr existiert, war nie im Stand (nur Fingerabdruck) -> Eintrag weg, schliessen biegt den
+        # Verweis als 'tot' unter aussen/ ins Leere (kann nie wieder still live werden); laut gezaehlt.
+        verschwunden = sorted(p for p in (AJ.get("fest") or {}) if not os.path.lexists(p))
+        for p in verschwunden: AJ["fest"].pop(p)
+        json.dump(AJ, open(os.path.join(tmp, "aussen.json"), "w"), indent=1, ensure_ascii=False)
+        if verschwunden: print(f"ACHTUNG: {len(verschwunden)} 'fest'-Aussenziele der Basis existieren nicht mehr (Verweis wird tot unter aussen/): " + ", ".join(verschwunden[:5]))
     oj = os.path.join(tmp, "repo", "modelle", ziel, "objekt.json")
     o = json.load(open(oj)); o.pop("teilbau", None); json.dump(o, open(oj, "w"), indent=1, ensure_ascii=False)
     fehl = sorted(n for n, x in stufen.items() if x.get("fehlgeschlagen"))
@@ -490,7 +498,7 @@ def fortschreiben(ziel, kurz_dir, stand=None, wurzel=WURZEL):
     json.dump(dict(ziel=ziel, quelle=SB.get("quelle"), lauf_start=start, lauf_ende=ende, lauf_rc=TE.get("rc"), repo=SB.get("repo"), daten=SB.get("daten"), stl=SB["stl"],
                    stufen=stufen, eingefroren=time.strftime("%Y-%m-%d %H:%M:%S"), hinweis=HINWEIS + " (Eingabe-Stand, aus Kurzkette fortgeschrieben)",
                    fortgeschrieben=dict(basis=basis, basis_lauf_start=SB.get("lauf_start"), kurzkette=K, commit=commit, kurz_gruen=EK.get("gruen"), kurz_rot=rot[:20],
-                                        gerechnet=sorted(gel), fehlgeschlagen=fehl, code_stand_unbekannt=unbek)),
+                                        gerechnet=sorted(gel), fehlgeschlagen=fehl, code_stand_unbekannt=unbek, fest_verschwunden=verschwunden)),
               open(os.path.join(tmp, "stand.json"), "w"), indent=1, ensure_ascii=False)
     ab = huelle_abbildung(tmp, ziel, KD, KZ, kstl, kgen, KR)
     for q, z in ((os.path.join(K, "aussen"), os.path.join(tmp, "aussen")), (os.path.join(basis, "aussen"), os.path.join(tmp, "aussen")),

@@ -11,7 +11,8 @@ Synthetisches Mini-Repo (git) + Basis-Stand (einfrieren) + nachgebaute Kurzkette
   5. kein stiller Eingabeverlust: alle Basis-Stufen + neue Stufe im Stand, Daten aus der Kurzkette, Huelle geschlossen, kein Verweis in den Kurzketten-Ordner.
   6. startortunabhaengig: zweimal aus verschiedenem cwd -> gleiche Stufen-Eintraege.
   7. Kurzkette mit uncommittetem Code -> gerechnete Stufen code_stand None (Ergebnis gehoerte zu keinem Commit).
-  8. kurzkette.stufen_ableiten auf dem neuen Stand: fehlgeschlagene teilbare Stufe ERGAENZT."""
+  8. kurzkette.stufen_ableiten auf dem neuen Stand: fehlgeschlagene teilbare Stufe ERGAENZT.
+  9. 'fest'-Aussenziel der Basis inzwischen geloescht (echter Fall 12.12.) -> Verweis tot unter aussen/, gezaehlt, Stand geschlossen."""
 import os, sys, json, time, shutil, subprocess, io, contextlib
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 os.environ["RCPARK_PLATZ_TOR"] = "test_ersetzt"; os.environ["RCPARK_TEILBAU_RESERVE_GB"] = "0"
@@ -55,6 +56,8 @@ try:
     open(os.path.join(repo, "modelle", "stl", f"{ziel}_1-87.stl"), "wb").write(b"solid alt\nendsolid alt\n"); open(os.path.join(repo, "modelle", f"{ziel}_gen.py"), "w").write("# gen\n")
     D = os.path.join(td, "daten", ziel); os.makedirs(os.path.join(D, "fassade")); os.makedirs(os.path.join(D, "bauplan"))
     json.dump(dict(fassaden=[]), open(os.path.join(D, "fassade", "fassaden.json"), "w")); json.dump(dict(v=1), open(os.path.join(D, "bauplan", "uhren.json"), "w"))
+    EX = os.path.join(td, "extern_ordner"); os.makedirs(EX); open(os.path.join(EX, "a.txt"), "w").write("x")       # Ordner ausserhalb -> 'fest' im Basis-Stand
+    json.dump(dict(quelle=EX), open(os.path.join(Z, "bestand", "bauteile.json"), "w"))
     git(repo, "init", "-q"); git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "add", "tools"); git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "basis")
     t_s, t_e = zeit(-3600), zeit(-3000)
     voll = [dict(stufe="LAUF_START", ok=True, zeit=t_s, ab="bauen", bis="vergleich")] + [dict(stufe=n, ok=ok, rc=rc, sekunden=s) for n, rc, ok, s in
@@ -100,6 +103,7 @@ try:
     except BS.Verweigert as e: pruef("laeuft" in str(e), f"1. Kette laeuft -> VERWEIGERT ({str(e)[:60]})")
     finally: BS.kette_laeuft = alt_kl
 
+    shutil.rmtree(EX)                                   # 9. 'fest'-Ziel der Basis danach entfernt (echter Fall stand_20261129_032940/audit)
     # Arbeitsbaum NACH der Kurzkette geaendert (uncommittet, neue mtime): darf den Code-Stand nicht beeinflussen (Commit zaehlt)
     open(os.path.join(tl, "uhren_wandbild.py"), "a").write("print('arbeitsbaum')\n")
     cwd0 = os.getcwd(); os.chdir(td)
@@ -127,6 +131,7 @@ try:
     pruef("teilbau" not in oj, "5. objekt.json ohne Teilbau-Marke der Kurzkette")
     pruef(S.get("fortgeschrieben", {}).get("commit") == commit and S["fortgeschrieben"].get("basis") == sd, "5. Herkunft (Basis, Commit) in stand.json")
     pruef(BS.neuester_stand(ziel, W) == nsd, "5. neuer Stand ist der neueste")
+    pruef(S["fortgeschrieben"].get("fest_verschwunden") == [EX], f"9. verschwundenes 'fest'-Ziel der Basis gezaehlt ({S['fortgeschrieben'].get('fest_verschwunden')}), Huelle trotzdem geschlossen")
     # 6. startortunabhaengig
     W2 = os.path.join(td, "w2"); cwd0 = os.getcwd(); os.chdir("/")
     try: nsd2, _ = _still(BS.fortschreiben, ziel, K, wurzel=W2)
