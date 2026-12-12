@@ -98,8 +98,18 @@ def main():
         s3_tor()
         s4_anwenden(tmp)
         # S5 Ende-zu-Ende
-        LK.BAUEN = False                                                    # nur Fleck-Bau (FLECK_BAUEN), Kanten-Bau bleibt aus wie in der Kette
+        import subprocess
+        e_ = {k: v for k, v in os.environ.items() if k not in ("RCPARK_LUECKEN_FLECK_BAUEN", "RCPARK_LUECKEN_BAUEN")}
+        d_ = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, %r); import luecken_aus_kanten as L; print(L.FLECK_BAUEN, L.BAUEN)"
+                             % os.path.dirname(os.path.abspath(__file__))], capture_output=True, text=True, env=e_).stdout.strip()
+        pruef(d_ == "False False", f"S0 Standard ohne Schalter: Fleck-Bau und Kanten-Bau AUS (Nullkontrolle rot) - FLECK_BAUEN/BAUEN = {d_}")
+        LK.BAUEN = False                                                    # Kanten-Bau bleibt aus wie in der Kette
         kams = TL.kameras(wahr)
+        LK.FLECK_BAUEN = False
+        Ra = LK.stufe(modell, kams, None, befunde=[flecken()[0]], max_kisten=1, fleck_band=BAND, log=lambda *x: None)
+        pruef(not Ra["gebaut"] and any(b["art"] == "luecke_baubar" for b in Ra["befunde"]),
+              f"S0b Schalter aus: Fleck-Kandidat besteht die Tore, wird aber NICHT gebaut (luecke_baubar): {[b['art'] for b in Ra['befunde']]}")
+        LK.FLECK_BAUEN = True                                               # Bauweg pruefen (RCPARK_LUECKEN_FLECK_BAUEN=1)
         R0 = LK.stufe(modell, kams, None, befunde=[flecken()[1]], max_kisten=1, fleck_band=BAND, log=lambda *x: None)
         pruef(not R0["kandidaten"] and not R0["gebaut"], f"S5a Fleck unter dem Band allein -> kein Kandidat: {len(R0['kandidaten'])}")
         R = LK.stufe(modell, kams, None, befunde=flecken(), max_kisten=1, fleck_band=BAND, log=print)

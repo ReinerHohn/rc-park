@@ -93,7 +93,8 @@ WACHS_RUNDEN = 2          # hoechstens so oft wachsen (Laufzeit: je Runde eine v
 # (c) TOR GEPAART (gepaart_tor, Unterbefehl 'gepaart'): nach dem Bau Finder auf dem STL OHNE und MIT Teil (gleicher Fotosatz); Teil bleibt nur, wenn
 # die Fleck-Schwere im Kasten sinkt und kein neuer Fleck ueber dem Band entsteht - sonst 'gesperrt' + 'FORMAUFTRAG OFFEN: <Grund>' + Fotoauftrag.
 AUSWAHL_ARTEN = ("fehlt_kante",)   # Auftrag: fehlende Kante = fehlende Gestalt; versetzt/Umriss gehoeren den Bauteil-/Umriss-Stufen
-FLECK_BAUEN = os.environ.get("RCPARK_LUECKEN_FLECK_BAUEN", "1") == "1"
+# 13.12.2026 Abnahme Hauptsitzung: Standard AUS, solange tools/test_luecken_nullkontrolle.py ROT ist (Schein-Koerper auf Quaderwand) - nie still auf echten Objekten bauen
+FLECK_BAUEN = os.environ.get("RCPARK_LUECKEN_FLECK_BAUEN", "0") == "1"
 KOERPER_RAND_M = 0.3      # Koerper beruehrt den Fleck-Kasten, wenn seine Oberflaeche so nah am Kasten liegt (= Anbinde-Weite verbindung_kanten ANBINDEN_M)
 KOERPER_MIN_M = 1.0       # Zusammenhangskomponente zaehlt als KOERPER ab dieser Kisten-Diagonale (kleiner = Zierteil/Splitter, kein Anschlusspartner)
 GEPAART_RAND_M = 1.5      # gepaartes Tor: Flecken im Teil-Kasten + so viel Rand gehoeren zum Teil (= FLECK_RAND, Kiste um den Fleck)
