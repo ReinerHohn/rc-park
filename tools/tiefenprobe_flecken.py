@@ -276,8 +276,9 @@ def cmd_nachprobe(a):
         print(f"TIEFENPROBE_FLECK NICHT_MESSBAR {zaehl['nicht_messbar']} von {len(kant)} Kantenflecken: {dict(sorted(nm.items()))}", flush=True)
     sha = lambda p: hashlib.sha1(open(p, "rb").read()).hexdigest()
     # Frische per INHALT (Klasse MM71): Verbraucher (kurzkette.tiefenprobe_kurz) pruefen stl_sha1/liste_sha1 gegen IHR STL und IHRE Finder-Liste
-    L["tiefenprobe_nachprobe"] = dict(werkzeug="tools/tiefenprobe_flecken.py nachprobe", datum=time.strftime("%Y-%m-%d %H:%M"), stl=os.path.abspath(a.stl),
-                                      stl_sha1=sha(a.stl), liste=os.path.abspath(a.liste), liste_sha1=sha(a.liste),
+    L["tiefenprobe_nachprobe"] = dict(werkzeug="tools/tiefenprobe_flecken.py nachprobe", datum=time.strftime("%Y-%m-%d %H:%M:%S"),  # Sekunden: ergebnis_wiederverwendung._ZEIT normalisiert nur mit Sekunden (12.12.)
+                                       stl=os.path.abspath(a.stl),
+                                      stl_sha1=sha(a.stl), liste=os.path.abspath(a.liste), liste_sha1=__import__("abweichung_bilanz").liste_sha1(a.liste),
                                       rauschband=band, arten=list(KANTENARTEN), n=len(zeilen), zaehlung=zaehl)
     ziel = a.aus_liste or os.path.join(a.aus, "abweichungen_liste_tiefenprobe.json")
     json.dump(L, open(ziel, "w"), indent=1)

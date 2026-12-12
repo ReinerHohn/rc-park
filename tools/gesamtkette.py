@@ -2095,7 +2095,7 @@ def main():
                                                        "--aus", _tpd, "--aus_liste", _tpk], log, ok=(0,), timeout=3600)
             try:
                 _tpj = json.load(open(_tpk)); _tpkopf = _tpj.get("tiefenprobe_nachprobe") or {}
-                if rc_tp != 0 or _tpkopf.get("liste_sha1") != __import__("hashlib").sha1(open(_afa, "rb").read()).hexdigest():
+                if rc_tp != 0 or _tpkopf.get("liste_sha1") != AB_.liste_sha1(_afa):
                     raise ValueError(f"rc {rc_tp}, liste_sha1 {str(_tpkopf.get('liste_sha1'))[:12]} passt nicht zur Finder-Liste")
                 os.makedirs(os.path.dirname(_tpz), exist_ok=True); shutil.copyfile(_tpk, _tpz)
                 _tpzl = _tpkopf.get("zaehlung") or {}

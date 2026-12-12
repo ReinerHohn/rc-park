@@ -62,6 +62,21 @@ def buendel_m(d):
     return float(v)
 
 
+def liste_sha1(pfad, inhalt=None):
+    """Pruefsumme der Finder-Liste OHNE Laufordner (12.12.2026, Laufzeit Schritt 4): die Liste traegt absolute Pfade (stl/objekt/bild) mit dem
+    Laufordner; roh gehasht kann ein inhaltsgleiches Ergebnis eines Vorlaufs (tools/ergebnis_wiederverwendung.py) nie frisch sein. Laufwurzel =
+    gemeinsamer Pfad von Listendatei und ihrem Feld 'stl' -> '<LAUF>'. Ohne absolutes 'stl' oder ohne gemeinsamen Pfad (nur '/'): roh (laut nicht noetig,
+    gleiche Strenge wie vorher). Erzeuger (tiefenprobe_flecken) und alle Verbraucher (abweichung_bilanz, kurzkette, gesamtkette) nutzen NUR diese Funktion."""
+    b = inhalt if inhalt is not None else open(pfad, "rb").read()
+    try: stl = (json.loads(b) or {}).get("stl")
+    except (ValueError, AttributeError, UnicodeDecodeError): stl = None
+    if isinstance(stl, str) and os.path.isabs(stl):
+        try: w = os.path.commonpath([os.path.abspath(pfad), stl])
+        except ValueError: w = ""
+        if w and w != os.sep: b = b.replace(w.encode("utf-8"), b"<LAUF>")
+    return hashlib.sha1(b).hexdigest()
+
+
 def tiefenprobe_pfad(jpfad):
     """11.12.2026 MM79: Kopie der Finder-Liste mit Spalte 'tiefenprobe' (tools/tiefenprobe_flecken.py nachprobe als Kettenstufe) liegt NEBEN der Liste im
     eigenen Audit des Laufs: <audit>/tiefenprobe/<stamm>_tiefenprobe.json (abweichungen.json -> abweichungen_tiefenprobe.json, abweichungen_liste.json ->
@@ -76,7 +91,7 @@ def tiefenprobe_anlegen(d, inhalt, jpfad):
     if not os.path.isfile(tp): return f"TIEFENPROBE FEHLT ({tp}) - Reihenfolge nur nach Schwere"
     try: T_ = json.load(open(tp))
     except (OSError, ValueError) as e: return f"TIEFENPROBE UNLESBAR ({tp}: {type(e).__name__}) - Reihenfolge nur nach Schwere"
-    k = T_.get("tiefenprobe_nachprobe") or {}; s = hashlib.sha1(inhalt).hexdigest()
+    k = T_.get("tiefenprobe_nachprobe") or {}; s = liste_sha1(jpfad, inhalt)
     if k.get("liste_sha1") != s: return f"TIEFENPROBE VERALTET (liste_sha1 {str(k.get('liste_sha1'))[:12]} != Liste {s[:12]}) - nicht benutzt, Reihenfolge nur nach Schwere"
     B0, B1 = d.get("befunde") or [], T_.get("befunde") or []
     if len(B0) != len(B1): return f"TIEFENPROBE UNGEPAART ({len(B1)} != {len(B0)} Befunde) - nicht benutzt"

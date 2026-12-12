@@ -133,6 +133,18 @@ def main():
     pruef(z1.startswith("TIEFENPROBE VERALTET") and P1[0]["flecken"][0]["id"] == 1, f"andere Liste -> VERALTET, nur Schwere ({z1[:60]})")
     pruef(AB.tiefenprobe_anlegen(dict(befunde=[]), b"{}", os.path.join(d, "x", "abweichungen.json")).startswith("TIEFENPROBE FEHLT"), "keine Kopie -> laut FEHLT")
 
+    # 12.12.2026 Laufzeit Schritt 4: liste_sha1 ohne Laufordner (Nullpaar 143432/152822: Listen nur in stl/objekt/bild-Pfaden verschieden)
+    def _liste(lauf, fv="fv1"):
+        p = os.path.join(d, lauf, "finder", "liste", "abweichungen.json"); os.makedirs(os.path.dirname(p), exist_ok=True)
+        r = os.path.join(d, lauf)
+        json.dump(dict(stl=f"{r}/repo/modelle/stl/m.stl", objekt=f"{r}/repo/modelle/o/objekt.json", finder_version=fv,
+                       befunde=[dict(art="fehlt_kante", bild=f"{r}/finder/liste/bilder/b001.jpg")]), open(p, "w")); return p
+    a_, b_, c_ = _liste("kurz_A"), _liste("kurz_B"), _liste("kurz_C", fv="fv2")
+    pruef(AB.liste_sha1(a_) == AB.liste_sha1(b_), "liste_sha1: gleicher Inhalt in anderem Laufordner -> gleich (Uebernahme moeglich)")
+    pruef(AB.liste_sha1(a_) != AB.liste_sha1(c_), "liste_sha1: anderer Inhalt -> verschieden (keine falsche Frische)")
+    o_ = os.path.join(d, "ohne_stl.json"); open(o_, "w").write('{"befunde": []}')
+    pruef(AB.liste_sha1(o_) == hashlib.sha1(open(o_, "rb").read()).hexdigest(), "liste_sha1: ohne stl-Feld = roh (gleiche Strenge wie vorher)")
+
     shutil.rmtree(d, ignore_errors=True)
     print(f"test_kurzkette_tiefenprobe: {len(F)} Fehler"); return 1 if F else 0
 
