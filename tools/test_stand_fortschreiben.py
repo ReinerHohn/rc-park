@@ -84,6 +84,7 @@ try:
         json.dump(dict(v=2), open(os.path.join(K, "daten", "bauplan", "uhren.json"), "w"))              # Kurzkette schrieb neue Daten
         open(os.path.join(R, "modelle", "stl", f"{ziel}_1-87.stl"), "wb").write(b"solid neu\nendsolid neu\n")
         json.dump(dict(pfad=os.path.join(K, "daten", "bauplan", "uhren.json")), open(os.path.join(R, "modelle", ziel, "audit", "verweis.json"), "w"))
+        json.dump(dict(wurzel=R), open(os.path.join(R, "modelle", ziel, "audit", "bestand_tor.json"), "w"))      # Buchfuehrung 'wo lief es' (echter Fall)
         B = json.load(open(os.path.join(K, "daten", "gesamtkette_bericht.json")))
         ks = zeit(-600)
         B["schritte"] += [dict(stufe="LAUF_START", ok=True, zeit=ks, ab="bauplan", bis="bauplan", teilbau="kurzkette"), dict(stufe="fenster_ortho", ok=True, eingefroren=True, rc_voll=0)]
@@ -128,6 +129,8 @@ try:
     ok_h, zh = BS.huelle_pruefen(nsd); pruef(ok_h, f"5. Huelle geschlossen ({zh[0][:100]})")
     vj = json.load(open(os.path.join(nsd, "repo", "modelle", ziel, "audit", "verweis.json")))["pfad"]
     pruef(vj.startswith(nsd + os.sep), f"5. Verweis in den Kurzketten-Ordner auf den Stand umgeschrieben ({vj})")
+    wj = json.load(open(os.path.join(nsd, "repo", "modelle", ziel, "audit", "bestand_tor.json")))["wurzel"]
+    pruef(wj == os.path.join(nsd, "repo"), f"5. 'wurzel' der Kurzketten-Ueberlagerung auf den Stand abgebildet, kein Fingerabdruck auf die Ueberlagerung ({wj})")
     oj = json.load(open(os.path.join(nsd, "repo", "modelle", ziel, "objekt.json")))
     pruef("teilbau" not in oj, "5. objekt.json ohne Teilbau-Marke der Kurzkette")
     pruef(S.get("fortgeschrieben", {}).get("commit") == commit and S["fortgeschrieben"].get("basis") == sd, "5. Herkunft (Basis, Commit) in stand.json")

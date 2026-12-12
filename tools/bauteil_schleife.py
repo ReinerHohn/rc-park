@@ -501,7 +501,9 @@ def fortschreiben(ziel, kurz_dir, stand=None, wurzel=WURZEL):
                                         gerechnet=sorted(gel), fehlgeschlagen=fehl, code_stand_unbekannt=unbek, fest_verschwunden=verschwunden)),
               open(os.path.join(tmp, "stand.json"), "w"), indent=1, ensure_ascii=False)
     ab = huelle_abbildung(tmp, ziel, KD, KZ, kstl, kgen, KR)
-    for q, z in ((os.path.join(K, "aussen"), os.path.join(tmp, "aussen")), (os.path.join(basis, "aussen"), os.path.join(tmp, "aussen")),
+    # 12.12.2026: "wurzel": <kurz>/repo (Buchfuehrung bestand_tor.json/gesamtkette_bericht.json) ist kein git-Arbeitsbaum -> war 'fest'-Ordner mit Fingerabdruck
+    # ueber die Ueberlagerung (Verknuepfungen ins Haupt-Repo) und kippte nach dem Fortschreiben auf ROT (Kurzkette verweigert). Die Wurzel selbst auf den Stand abbilden.
+    for q, z in ((KR, os.path.join(tmp, "repo")), (os.path.join(K, "aussen"), os.path.join(tmp, "aussen")), (os.path.join(basis, "aussen"), os.path.join(tmp, "aussen")),
                  (os.path.join(basis, "daten"), os.path.join(tmp, "daten")), (os.path.join(basis, "repo", "modelle", ziel), os.path.join(tmp, "repo", "modelle", ziel)),
                  (os.path.join(basis, "repo", "modelle", "stl"), os.path.join(tmp, "repo", "modelle", "stl")),
                  (os.path.join(basis, "repo", "modelle", os.path.basename(kgen)), os.path.join(tmp, "repo", "modelle", os.path.basename(kgen)))):
