@@ -276,6 +276,11 @@ def stufen_ableiten(stand, tools, hand=()):
     ergaenzt = {n: f"Werkzeug {', '.join(werk(n))} gegen den Stand geaendert" for n in ja if not BS.passt(n, hand)}
     neu_ja, neu_nein = neue_stufen(S, karte, tools)                              # 10.12.2026 M1: Stufe NEU seit dem Stand lief nie (umgang_eckbeleg_rc None)
     ergaenzt.update({n: g for n, g in neu_ja.items() if not BS.passt(n, hand)})
+    # 12.12.2026 (bauteil_schleife.fortschreiben): im Stand FEHLGESCHLAGENE teilbare Stufe ist nie frisch - auch bei gleichem Code neu rechnen
+    for n, e in S["stufen"].items():
+        if (e.get("fehlgeschlagen") and n not in ergaenzt and not BS.passt(n, hand) and not n.startswith(("bauen", "abnahme_nach")) and n not in BS.IMMER
+                and not n.startswith(BS.IMMER_PRAEFIX) and (BS.karte_eintrag(karte, n) or e).get("gruppe") in BS.TEIL_GRUPPEN):
+            ergaenzt[n] = f"im Stand fehlgeschlagen (rc {e.get('rc')}, {e.get('quelle') or 'basis'})"
     kurz = list(hand) + sorted(ergaenzt)
     P = BS.planen(stand, "kurzkette", tools, kurz=kurz, lesend=True, cache=C)
     for n, g in sorted((P.get("gelesen") or {}).items()):
