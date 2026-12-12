@@ -102,7 +102,7 @@ def main():
         e_ = {k: v for k, v in os.environ.items() if k not in ("RCPARK_LUECKEN_FLECK_BAUEN", "RCPARK_LUECKEN_BAUEN")}
         d_ = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, %r); import luecken_aus_kanten as L; print(L.FLECK_BAUEN, L.BAUEN)"
                              % os.path.dirname(os.path.abspath(__file__))], capture_output=True, text=True, env=e_).stdout.strip()
-        pruef(d_ == "False False", f"S0 Standard ohne Schalter: Fleck-Bau und Kanten-Bau AUS (Nullkontrolle rot) - FLECK_BAUEN/BAUEN = {d_}")
+        pruef(d_ == "True False", f"S0 Standard ohne Schalter: Fleck-Bau AN (Nullkontrolle gruen, im Schnelltest), Kanten-Bau AUS - FLECK_BAUEN/BAUEN = {d_}")
         LK.BAUEN = False                                                    # Kanten-Bau bleibt aus wie in der Kette
         kams = TL.kameras(wahr)
         LK.FLECK_BAUEN = False

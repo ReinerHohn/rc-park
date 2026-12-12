@@ -630,7 +630,9 @@ def segment_info(V, a, b, stufe, rng):
     if not Bw["ok"][0]: return None
     sw = schnittwinkel(V, a, b, np.nonzero(Bw["st"][0])[0])
     if sw is not None and sw < SCHNITT_MIN_GRAD: return None
-    tx, n_tx, n_luft = textur_probe(V, a, b, np.nonzero(Bw["st"][0])[0])
+    # nur Stufe 1 (Bruecke DURCH die Luft): Stufe-2-Kanten haengen an einer angenommenen Bruecke und duerfen AUF einer Flaeche liegen
+    # (Anschlusslinie Dach/Wand, test_verbindung_kanten K1a) - dort waere die Flaechen-Erklaerung keine Widerlegung
+    tx, n_tx, n_luft = textur_probe(V, a, b, np.nonzero(Bw["st"][0])[0]) if stufe == 1 else (None, 0, 0)
     if n_luft and n_tx < max(PAARE_MIN, QUOTE_MIN * n_luft): return None                                # Luftstrecke, deren Tiefe vor der Flaeche kein Fotopaar aufloest
     if tx is not None and tx >= TEXTUR_MAX: return None
     K = gruppen_konsens(V, a, b) if ANNAHME == "gruppen" else None
@@ -663,7 +665,7 @@ def _annehmen(V, A, B, sel, stufe, rng, O=None, verworfen=None):
                      f"{int(Bw['n_gruppen'][0])} Gruppen")
             sw = schnittwinkel(V, a, b, np.nonzero(Bw["st"][0])[0]) if Bw["ok"][0] else None
             if sw is not None and sw < SCHNITT_MIN_GRAD: grund += f", Schnittwinkel der Sehebenen {sw} Grad < {SCHNITT_MIN_GRAD} (Tiefe unbestimmt)"
-            tx, n_tx, n_luft = textur_probe(V, a, b, np.nonzero(Bw["st"][0])[0]) if Bw["ok"][0] else (None, 0, 0)
+            tx, n_tx, n_luft = textur_probe(V, a, b, np.nonzero(Bw["st"][0])[0]) if Bw["ok"][0] and stufe == 1 else (None, 0, 0)
             if n_luft and n_tx < max(PAARE_MIN, QUOTE_MIN * n_luft): grund += f", Tiefe vor der Flaeche nicht aufloesbar ({n_tx} von {n_luft} Fotopaaren trennen Luft und Flaeche um >= {PARALLAXE_MIN_PX:.0f} px)"
             elif tx is not None and tx >= TEXTUR_MAX: grund += f", Flaechen-Erklaerung {tx} >= {TEXTUR_MAX} ({n_tx} Paare: Linie AUF der Flaeche dahinter, Textur)"
             if ANNAHME == "gruppen" and Bw["ok"][0]:

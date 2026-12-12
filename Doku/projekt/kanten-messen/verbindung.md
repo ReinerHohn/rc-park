@@ -22,7 +22,16 @@
   dem Finder): Finder auf STL ohne/mit Teil, gleicher Fotosatz; Teil bleibt nur, wenn die Fleck-Schwere im Kasten sinkt und kein neuer Fleck ueber dem
   Band entsteht, sonst 'gesperrt' + "FORMAUFTRAG OFFEN" + `luecken_gesperrt.json` (Kasten wird kein Kandidat mehr).
 
+- 13.12. LUFTKANTE NUR MIT AUFLOESBARER TIEFE (`verbindung_kanten.textur_probe`): Luftproben je stuetzender Ansicht k auf die Flaeche dahinter
+  zurueckprojiziert; in jeder anderen Ansicht j zaehlt eine Probe nur, wenn Luft- und Flaechenpunkt >= 10 px auseinander liegen (VERSATZ_PX + 2 TOL_PX).
+  Annahme nur, wenn die Mehrheit der Fotopaare (>= 2) so trennt UND die Flaeche die Fotokanten nicht erklaert (Anteil < 0,5). Nullkontrolle im Schnelltest.
+
 ## Versucht
+- 13.12. · Ursache Schein-Koerper gemalte Quaderwand (test_luecken_nullkontrolle) → ✓ · Stufe-1-Bruecken von der Wand 0,24-0,61 m in die Luft, gestuetzt nur
+  von 2 nahen Sehgruppen (az 40/72, 43/75, 106/134): N1/N5/N6/N7 Flaechen-Erklaerung 0,59-1,0 bzw. Parallaxe Luft/Flaeche nur 1,8-7,3 px (N7) in allen
+  Paaren - die Fotokante ist die Fuge AUF der Wand. Echtes Dach: Erklaerung 0,125, Parallaxe 5-108 px. Erst Median je Paar + Mehrheit → ✗ (echte Traufe
+  dicht an der Wand nur 20/56 Paare, Teil halbiert, gepaartes Tor sperrte) → je Probe. Q3 legte die Nullstelle auf die ECHTE Traufe der Szene mit Dach
+  (8/8 Fotos, Erklaerung 0,07) → Q3 mit Fotos ohne Dach (N3-Klasse). Schnittwinkel (12.12.) allein half nicht (Schein 38 Grad).
 - 12.12. · Attrappe Anschlussdach nur aus Finder-Fleck → ✓ · gebaut 2,96 m3, F1 0,72 -> 0,74 (18/20); gepaart: richtiges Teil Kasten-Schwere 1,18 -> 0;
   dasselbe Teil 1,2 m zu hoch -> 2 neue Flecken (S 2,46/2,01) -> gesperrt. Schnittwinkel: Kameras laengs der Kante 0 Grad, verteilt 82 Grad.
 - 08.12. · Synthetik Dach-First + Wange + Nullkontrollen + Gegenprobe eine Gruppe + Quadertextur (Treffer + Nullkontrolle) → ✓ · First z 12,19
