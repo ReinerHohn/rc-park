@@ -258,6 +258,17 @@ def verschoben(V, J):
     V = np.array(V, float, copy=True); V[:, 2] += verschiebung(V, J); return V
 
 
+def json_korrekturen(J):
+    """Angenommene Korrekturen eines hoehen_angleich.json als Menge (achse, z, dz) - Vergleichsgroesse zu bau_korrekturen."""
+    return {(str(q.get("achse")), round(float(q["z"]), 3), round(float(q["dz"]), 3)) for q in (J or {}).get("korrekturen", []) if q.get("angenommen")}
+
+
+def bau_korrekturen(elemente):
+    """Korrekturen, die der Bau wirklich angewendet hat: Belege von bauteile.hoehen_aus_json in elemente.json (rolle 'korrektur', seite, z_vorher, dz)."""
+    return {(str(e.get("seite")), round(float(e["z_vorher"]), 3), round(float(e["dz"]), 3)) for e in elemente or []
+            if ELEMENT_BELEG in str(e.get("element", "")) and e.get("z_vorher") is not None and e.get("dz") is not None}
+
+
 def zurueckrechnen(P, J, n_iter=6):
     """Umkehrung der Abbildung (Fixpunkt z_b = z - dz(t, z_b)); konvergiert, da die Steigung >= FALT_MIN."""
     Q = np.array(P, float, copy=True)
@@ -650,8 +661,12 @@ def main(argv=None):
     if os.path.exists(aus):
         try:
             J0 = json.load(open(aus)); ep = os.path.join(L["root"], L["obj"].get("elemente") or "-")
-            beleg = os.path.exists(ep) and any(ELEMENT_BELEG in str(e.get("element", "")) for e in json.load(open(ep)))
-            if beleg and any(q.get("angenommen") for q in J0.get("korrekturen", [])) and os.path.getmtime(L["stl"]) > os.path.getmtime(aus):
+            # 12.12.2026 KLASSE 'Frische per mtime' (Kurzkette 123534: fortgeschriebener Stand, JSON juenger als das STL -> 'unkorrigiert', Korrektur fiel aus dem
+            # Bau): ob der Bau die Korrekturen des JSON traegt, sagt der INHALT - die Belege in elemente.json (seite, z_vorher, dz) - nicht die Dateizeit.
+            im_bau = bau_korrekturen(json.load(open(ep))) if os.path.exists(ep) else set(); im_json = json_korrekturen(J0)
+            if im_bau and im_bau != im_json:
+                print(f"BASIS UNKLAR: Bau traegt {len(im_bau)} Hoehenkorrektur(en) {sorted(im_bau)}, {os.path.basename(aus)} nennt {sorted(im_json)} - keine Rueckrechnung, messe das STL wie gebaut (Ursache klaeren: elemente.json und JSON aus verschiedenen Laeufen?)")
+            if im_bau and im_bau == im_json:
                 PMm = L["PM"].astype(float) - rahmen; L["PM"] = (zurueckrechnen(PMm, J0) + rahmen).astype(np.float32)
                 basis = f"zurueckgerechnet aus {os.path.basename(aus)} ({sum(1 for q in J0['korrekturen'] if q.get('angenommen'))} Korrekturen im Bau)"
         except Exception as ex: print(f"HINWEIS: frueheres {aus} nicht lesbar ({type(ex).__name__}: {ex}) - messe das STL wie gebaut")
