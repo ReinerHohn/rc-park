@@ -2,7 +2,7 @@
 """Kurzfassung eines Kurzketten-Laufs (spart Tokens beim Auswerten, 11.12.2026).
 Aufruf: python3 -I tools/lauf_kurz.py <kurz_ordner>   -> ~15 Zeilen: Urteil, Bauweise, Rot, Rueckschritte, Bilder.
 Nur Lesen, keine GPU. Ersetzt das Lesen von urteil.md/kurzkette.log von Hand (Skill lauf-auswerten Schritt 2).
-Verwandt: tools/kette_urteil.py (urteil.md), tools/kurzkette.py (kurzkette_ergebnis.json), tools/flecken_rangliste.py (Top 5 FLECK-Zeilen, 12.12.2026)."""
+Verwandt: tools/kurzkette.py (erzeugt urteil.json/kurzkette_ergebnis.json), tools/kette_urteil.py (urteil.md), tools/flecken_rangliste.py (Top 5 FLECK-Zeilen, 12.12.2026), Skill lauf-auswerten."""
 import json, os, re, sys
 
 def kuerzen(s, n=220): s = " ".join(str(s).split()); return s if len(s) <= n else s[:n - 1] + "…"

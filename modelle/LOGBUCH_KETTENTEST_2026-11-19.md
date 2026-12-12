@@ -431,3 +431,6 @@ Stand Synthetik<->Realitaet, GPU-Umbau (2 Agenten), Kombi-Pod, Mindestwand aus, 
 
 ## UEBERGABE 04.12.2026 00:05
 Methodenwechsel: Fotowahl + Suche vom Foto aus gemergt (e34c2f034), Waechter eine Fotowahl, Rueckrechnung auf Fotowahl; Agenten Kantenwahl + GPU-Generator laufen: siehe `.claude/UEBERGABE.md`.
+
+## UEBERGABE 12.12.2026 19:17
+- Stand siehe `.claude/UEBERGABE.md` (Kurzkette 173145 STL unveraendert, Laufzeit zerlegt, Rangliste-Zweig fertig, Stein-Zweig WIP, KET184 Treppendach/Form vor Wand).
