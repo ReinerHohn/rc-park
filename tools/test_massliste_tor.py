@@ -42,6 +42,19 @@ def main():
         minute_neu = next((x for x in new_list if x["mass"] == "zeiger.minute_r"), None)
         pruef(minute_neu and minute_neu["status"] == "gruen", f"Uhr-Auditadapter muss c420-Fix gruen melden: {minute_neu}")
 
+    print("1b Uneinige Fotos sind keine Messung (12.12.2026, Kurzkette 152822: Pfeillaenge Nord 'gruen' bei Toleranz 1,5 m = 285 % vom Mass, Mondradius +-0,42 m)")
+    S = lambda ws: [dict(foto=f"f{i}", wert=w) for i, w in enumerate(ws)]
+    un = T.pruefe_messung("zeiger.pfeil_l", "uhr:x:0", 0.9, S([0.2, 0.54, 0.55, 1.6]), "exakt", 0.0696, "fixture")
+    pruef(un["status"] == "rot" and "uneinig" in un["grund"], f"Fotos uneinig (Toleranz > Druckmindestmass) -> rot 'uneinig', nicht gruen: {un['status']} {un['grund']}")
+    ei = T.pruefe_messung("zeiger.pfeil_l", "uhr:x:0", 0.55, S([0.53, 0.54, 0.55, 0.56]), "exakt", 0.0696, "fixture")
+    pruef(ei["status"] == "gruen", f"einige Fotos, Modell am Median -> gruen: {ei['status']} {ei['grund']}")
+    za = T.pruefe_messung("zeiger.sonne_strahlen", "uhr:x:0", 12, S([8, 12, 12, 16]), "exakt", 0.0696, "fixture")
+    pruef(za["status"] == "rot" and "uneinig" in za["grund"], f"Stueckzahl uneinig (Toleranz > 0,5 Stueck) -> rot: {za['status']} {za['grund']}")
+    zg = T.pruefe_messung("zeiger.sonne_strahlen", "uhr:x:0", 12, S([12, 12, 12, 12]), "exakt", 0.0696, "fixture")
+    pruef(zg["status"] == "gruen", f"Stueckzahl einig -> gruen: {zg['status']}")
+    sy = T.pruefe_messung("dach:z", "dach:x:0", 38.0, S([37.9, 38.0, 38.1, 38.2]), "exakt", 0.0696, "fixture", unsicherheit_m=1.0)
+    pruef(sy["status"] == "gruen", f"belegte systematische Unsicherheit (Traufecke) bleibt gueltige Toleranz: {sy['status']} {sy['grund']}")
+
     print("2 Dach-Ecken: identischer generischer Pruefer fuer exakte Punktkoordinaten")
     roof = {"ecken": [{"gueltig": True, "P": [1.0, 2.0, 3.0], "punkte_je_foto": [
         {"foto": "a", "P": [1.0, 2.0, 3.0]}, {"foto": "b", "P": [1.0, 2.0, 3.0]}, {"foto": "c", "P": [1.0, 2.0, 3.0]}]}]}

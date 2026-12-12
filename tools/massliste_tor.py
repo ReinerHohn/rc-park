@@ -42,6 +42,8 @@ def pruefe_messung(name, bauteil, modell, samples, art, druck_min_m, quelle, uns
     med = statistics.median(xs) if xs else None
     mad = statistics.median([abs(x - med) for x in xs]) if xs else None
     max_ = max(xs) if xs else None
+    stueck = bool(xs) and all(float(x).is_integer() for x in xs) and modell_num is not None and float(modell_num).is_integer() and max(xs) >= 1   # Stueckzahl statt Laenge
+    grenze_einig = 0.5 if stueck else druck_min_m
     status = "gruen"; grund = ""
     if art not in ("exakt", "untergrenze"):
         status, grund = "rot", f"unbekannte Massart {art!r}"
@@ -51,6 +53,12 @@ def pruefe_messung(name, bauteil, modell, samples, art, druck_min_m, quelle, uns
         status, grund = "rot", f"nur {len(xs)} glaubwuerdige Werte aus {len(set(x['foto'] for x in gepruefte))} Fotos (mindestens 3 erforderlich)"
     elif art == "untergrenze" and modell_num < max_ - 0.5 * druck_min_m:
         status, grund = "rot", f"Modell {modell_num:.4f} m liegt unter laengstem Fotowert {max_:.4f} m minus halbes Druckmindestmass {0.5 * druck_min_m:.4f} m"
+    # 12.12.2026 KLASSE 'Tor weitet sich mit der Uneinigkeit' (Kurzkette 152822: Pfeillaenge Nord gruen bei Toleranz 1,5 m, Mondradius +-0,42 m): streuen die
+    # Fotos weiter, als ein Unterschied im Druck sichtbar ist (Druckmindestmass; Stueckzahlen: halbes Stueck), ist das Mass NICHT GEMESSEN = rot
+    # (Oberste Regel: Fotos uneinig -> Ursache klaeren). Eine belegte systematische Unsicherheit (unsicherheit_m, z. B. Traufecke) bleibt gueltige Toleranz.
+    elif art == "exakt" and 3.0 * 1.4826 * mad > max(grenze_einig, unsicherheit_m):
+        status, grund = "rot", (f"Fotos uneinig - nicht gemessen: Streuung 3*1.4826*MAD {3.0 * 1.4826 * mad:.4f} > {grenze_einig:.4f} "
+                                f"({'halbes Stueck' if stueck else 'Druckmindestmass'}); Ursache klaeren oder Fotos nachliefern")
     elif art == "exakt" and abs(modell_num - med) > max(3.0 * 1.4826 * mad, unsicherheit_m):
         status, grund = "rot", f"Abweichung {abs(modell_num - med):.6f} m > max(3*1.4826*MAD {3.0 * 1.4826 * mad:.6f} m, systematische Unsicherheit {unsicherheit_m:.6f} m)"
     elif art == "untergrenze":
