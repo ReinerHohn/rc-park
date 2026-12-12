@@ -26,7 +26,7 @@ def druckmindestmass_m(root, h0=87.0):
     return mm * h0 / 1000.0
 
 
-def pruefe_messung(name, bauteil, modell, samples, art, druck_min_m, quelle):
+def pruefe_messung(name, bauteil, modell, samples, art, druck_min_m, quelle, unsicherheit_m=0.0):
     try: modell_num = float(modell) if modell is not None else None
     except (TypeError, ValueError): modell_num = None
     if modell_num is not None and not math.isfinite(modell_num): modell_num = None
@@ -51,8 +51,8 @@ def pruefe_messung(name, bauteil, modell, samples, art, druck_min_m, quelle):
         status, grund = "rot", f"nur {len(xs)} glaubwuerdige Werte aus {len(set(x['foto'] for x in gepruefte))} Fotos (mindestens 3 erforderlich)"
     elif art == "untergrenze" and modell_num < max_ - 0.5 * druck_min_m:
         status, grund = "rot", f"Modell {modell_num:.4f} m liegt unter laengstem Fotowert {max_:.4f} m minus halbes Druckmindestmass {0.5 * druck_min_m:.4f} m"
-    elif art == "exakt" and abs(modell_num - med) > 3.0 * 1.4826 * mad:
-        status, grund = "rot", f"Abweichung {abs(modell_num - med):.6f} m > 3*1.4826*MAD ({3.0 * 1.4826 * mad:.6f} m)"
+    elif art == "exakt" and abs(modell_num - med) > max(3.0 * 1.4826 * mad, unsicherheit_m):
+        status, grund = "rot", f"Abweichung {abs(modell_num - med):.6f} m > max(3*1.4826*MAD {3.0 * 1.4826 * mad:.6f} m, systematische Unsicherheit {unsicherheit_m:.6f} m)"
     elif art == "untergrenze":
         grund = "Modell erreicht laengsten glaubwuerdigen Fotowert innerhalb halben Druckmindestmasses"
     else:
@@ -108,10 +108,14 @@ def aus_dach(pfad, druck_min_m):
             fehler.append(dict(bauteil=bauteil, grund="3D-Punkt fehlt")); continue
         if len(per_foto) < 3:
             fehler.append(dict(bauteil=bauteil, grund=f"nur {len(per_foto)} Leave-one-photo-out Schaetzungen")); continue
+        # MAD misst nur die Streuung, nicht die Blickabhaengigkeit des Konturendes (dach_punkte): Ecken wurden auf die
+        # Ausgleichsebene gelegt, weil Verwindung < Blickabhaengigkeit -> Tor darf nicht enger sein als diese Grenze (z).
+        eb = daten.get("traufecken_ebene") or {}
+        unsich_z = float(eb.get("grenze_m") or 0.0) if eb.get("angewandt") else 0.0
         for j, achse in enumerate(("x", "y", "z")):
             samples = [dict(foto=p.get("foto", k), wert=p.get("P", [None, None, None])[j]) for k, p in enumerate(per_foto)
                        if isinstance(p.get("P"), (list, tuple)) and len(p["P"]) == 3]
-            out.append(pruefe_messung(achse, bauteil, xyz[j], samples, "exakt", druck_min_m, pfad))
+            out.append(pruefe_messung(achse, bauteil, xyz[j], samples, "exakt", druck_min_m, pfad, unsich_z if achse == "z" else 0.0))
     return out, fehler
 
 

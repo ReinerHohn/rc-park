@@ -53,6 +53,22 @@ def main():
         ms, _ = T.aus_dach(p, 0.0696)
         pruef(ms[0]["status"] == "rot", f"Dachabweichung muss nach derselben Exaktregel rot sein: {ms[0]}")
 
+    print("2b Traufecke: Ausgleichsebene -> z-Toleranz = Blickabhaengigkeit (Klasse: MAD zu eng)")
+    ecke = {"gueltig": True, "P": [1.0, 2.0, 37.965], "punkte_je_foto": [
+        {"foto": f, "P": [1.0, 2.0, z]} for f, z in (("a", 38.048), ("b", 38.050), ("c", 38.052))]}
+    for angew, erwartet in ((True, "gruen"), (False, "rot")):
+        with tempfile.TemporaryDirectory(prefix="massliste_tor_") as d:
+            p = os.path.join(d, "dach.json")
+            json.dump({"ecken": [ecke], "traufecken_ebene": {"angewandt": angew, "grenze_m": 0.105}}, open(p, "w"))
+            ms, _ = T.aus_dach(p, 0.0696)
+            z = next(m for m in ms if m["mass"] == "z")
+            pruef(z["status"] == erwartet, f"Ebene angewandt={angew}: z muss {erwartet} sein: {z['status']} {z['grund']}")
+            json.dump({"ecken": [ecke], "traufecken_ebene": {"angewandt": True, "grenze_m": 0.105}}, open(p, "w"))
+            ecke2 = copy.deepcopy(ecke); ecke2["P"][2] = 37.80
+            json.dump({"ecken": [ecke2], "traufecken_ebene": {"angewandt": True, "grenze_m": 0.105}}, open(p, "w"))
+            ms, _ = T.aus_dach(p, 0.0696)
+            pruef(next(m for m in ms if m["mass"] == "z")["status"] == "rot", "0,25 m Abweichung muss auch mit Ebene rot bleiben")
+
     print("3 Semantik: Längen-Untergrenze, Exaktmass, Fotozahl")
     pruef(T.pruefe_messung("laenge", "teil", 1.56, samples, "untergrenze", 0.0696, "probe")["status"] == "rot", "Untergrenze hat die gedeckte laengste Länge nicht gesperrt")
     pruef(T.pruefe_messung("zeitveraenderlicher_zeiger.laenge", "teil", 1.56, samples, "untergrenze", 0.0696, "probe")["status"] == "rot", "Zeitvariabilitaet darf Zeigerlaenge nicht ausnehmen")
