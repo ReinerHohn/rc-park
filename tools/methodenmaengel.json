@@ -682,6 +682,7 @@
    "quelle": "Planschritt P-J (Zweig worktree-agent-a05e80361746d9855)",
    "detektor": "tools/test_abweichung_flach_band.py",
    "grund": "weiches Band w = max(FLACH_BAND_M 0,02, Standardfehler des Medians der wolke_m je Foto), Faktor linear; Test: +-1 cm aendert die Schwere <= 25 %, ausserhalb des Bands wie bisher. Rest-Luecke: andere harte Schwellen auf Messgroessen (TOL_M, MIN_QUOTE) sind nicht systematisch auf Band geprueft"
-  }
+  },
+  {"id": "MM83", "klasse": "streifender_umriss_kein_sprung", "titel": "Finder blind fuer den Umriss eines KRUMMEN Koerpers vor einer Modellwand (Haube/Rundturm vor Turmwand): modellkanten() mass den Tiefensprung nur als Abstand des hinteren Punkts von der Tangentialebene des vorderen - bei streifender Normale ~0 -> kein mu/mi, umriss_innen/zuviel_kante sahen den Umriss nie; zu spitze Haube / Kegel statt Glocke vor Wand ohne Befund", "beleg": "KET184 12.12.2026 (Treppendach-Haube): Foto commons_orig2__054 - Haubenflanke vor der Turmwand ohne Verdeckungsumriss (alter Code), mit Fix Flanke + Rundturmkante als mu; Attrappe test_abweichung_umriss_vor_wand: E mu 0 % -> 95 %, K/F1 kein Befund -> umriss_innen", "quelle": "Auftrag FLECK_ZU_GESTALT_1212 Punkt 6 (Zweig finder-umriss-wand-1212)", "detektor": "tools/test_abweichung_umriss_vor_wand.py", "grund": "Fix: Sprung = max(hinterer Punkt hinter vorderer Ebene, vorderer Punkt vor hinterer Ebene) > TOL_M (symmetrisch, keine neue Schwelle). Rest: zu FLACHE Form ohne Farbkante (Fotoumriss auf Modellwand) bleibt ungemessen; Drehkoerper-Wandseite nur gemeldet (drehprofil_punkte.seiten_abdeckung, 'DREHKOERPER SEITE UNGEMESSEN'), nicht an der Wandebene gebaut"}
  ]
 }
