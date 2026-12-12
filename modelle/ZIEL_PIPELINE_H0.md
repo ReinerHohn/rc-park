@@ -169,3 +169,6 @@ Siehe `.claude/UEBERGABE.md` (Nachtlauf 10./11.12.: Messgeraet/Werkzeug-Block, S
 
 ## UEBERGABE 11.12.2026 14:00
 Siehe `.claude/UEBERGABE.md` (V3-Hybrid-Runde: Galerie gleich, Dachfuss verworfen, Uhr rot; Hebel Wandanzug gefunden, Agent laeuft; lokales Modell + Workflow v3-bauteil + Sparskripte eingerichtet, Workflow noch nie gelaufen). Analyse: `Doku/projekt/pipeline/analyse_nacht_1210_1211.md`.
+
+## UEBERGABE 12.12.2026 10:30
+Siehe `.claude/UEBERGABE.md` (Goal V3-Hybrid: Balkendecke BL15 Rueckschritt/verworfen, BL11 veraltet, Uhr-Zeigerlaenge in main, Massliste-Tor von Codex + Nachbesserung, Kurzkette codex1212b laeuft).
