@@ -16,7 +16,8 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - Agent `finder-umriss-wand-1212` (Worktree .claude/worktrees/agent-af4e4b47984c30b25, Kopf 0d1936aeb, gepusht, NICHT gemergt): Ursache abweichungsfinder.py:892 modellkanten Tiefensprung nur einseitig (streifender Umriss runder Körper vor Wand nie Kante) → symmetrisch; Test test_abweichung_umriss_vor_wand rot→grün; drehprofil seiten_abdeckung + „DREHKOERPER SEITE UNGEMESSEN". Gepaart 173145: 130→124 Befunde, Schwere 54,3→57,3 (Messgerät-Wechsel), Haube #8 1,30→1,58, aber KEIN neuer Befund an der oberen Haube (Foto 054 in Toleranz). Galerie Nord z 9,8 0,58→2,20 = Fehlalarm-Verdacht (b004.jpg). MM83 eingetragen.
 
 ## Läuft gerade
-- Nachtskript `/tmp/claude-29999/s/421967670645/scratchpad/nacht.sh` (Hintergrund): Kurzkette `rcpark-kurz-stein1212b` (Log `/media/oem/scan/rc-park_daten/job_logs/kurz-stein1212b.log`) → `kurzkette.py sperre` (Ausgabe `job_logs/sperre-stein1212.txt`) → bei rc 0 voller Lauf `rcpark-kette-schwabentor-stein1212` (`gesamtkette.py schwab_auto --ziel schwabentor-1122 --ab dach --bis vergleich`, Worktree `/media/oem/rcdaten/rc-park_wt/stein1212`, Zweig int-stein1212, Log `job_logs/kette-schwabentor-stein1212.log`, Ende `JOB_ENDE rc=`).
+- Voller Lauf `rcpark-kette-schwabentor-stein1212` (gestartet ~21:30, Worktree `/media/oem/rcdaten/rc-park_wt/stein1212` @1f77f00e1, `--ab dach --bis vergleich`, Log `/media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-stein1212.log`, Ende `JOB_ENDE rc=`). Start per protokolliertem RCPARK_KURZKETTE_NOTAUS (Nutzer: „Mach, was uns zum Ziel bringt."), weil die Kurzkette kurz_20261212_202819 nur die 2 geerbten Rot hatte (neu schlechter 0). daten/schwab_auto + daten/schwabentor-1122 als Symlink eingehängt, int-stein1212 in integrationszweige.txt (nur im Zweig).
+- Agent `fleck-gestalt-1212` (Punkte 1–5 FLECK_ZU_GESTALT: Verbindung zweier Körper aus Fotokanten; Nutzerfrage Treppentürmchen-Anschluss, war in V46 14.11. aus 1 Punkt + ANNAHME gebaut), ohne Kette/GPU solange Lauf aktiv.
 
 ## Nächste Schritte
 1. Ist der volle Lauf fertig: Skill `lauf-auswerten`. Zuerst Sockel Nord/Süd 0–8 m Kette | V3 | Bestand als Bild (Vorlage `/media/oem/rcdaten/tmp/stein_einigkeit/kette_gegen_v3.jpg`) an den Nutzer. Bei Gewinn ohne Rückschritt int-stein1212 nach main (3d-zweig-einpflegen). Ist die Sperre rot oder der Lauf nicht gestartet: sperre-stein1212.txt lesen.
@@ -29,6 +30,7 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - ? Massliste-Tor streng (`massliste-uneinig-1212`) · ? Mond-Zweig · ? Fotoauftrag Süd-Uhr · ? Worktree pick-par1212 löschen (braucht „Ja").
 
 ## Fehler und Lehren dieser Sitzung
+- Die zwei Dauer-Rot (Erfindung Tordurchfahrt, Massliste 2/48) sperren JEDEN vollen Lauf (Kurzkette nie grün) – zuerst entscheiden/bearbeiten. Voller Lauf im Worktree braucht Eintrag in integrationszweige.txt + Symlinks der Daten (Preflight nennt sie).
 - Vergleichsbild (Bestand 24.11.) nur per Bildunterschrift markiert → Nutzer hielt es für den neuen Stand. Lehre: Lauf/Bestand GROSS ins Bild schreiben (eigene Montage mit Kopfzeile), nie zwei lose Bilder.
 - Viel Leitungsarbeit (Merges, Prüfsummen, Sperren) ohne sichtbaren Modellgewinn → Nutzer sieht keine Annäherung an V3. Zuerst den Hebel mit sichtbarer Wirkung (Sockel) ins Modell bringen.
 - Merge von main in den Integrationszweig nach grüner Kurzkette machte eine zweite Kurzkette nötig (+28 min). Befund-Status vor der Kurzkette committen.
