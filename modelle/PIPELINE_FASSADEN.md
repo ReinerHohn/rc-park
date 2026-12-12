@@ -27,6 +27,10 @@ Die beiden neuen Stufen sind einzeln geprueft (unten), ein voller Kettendurchlau
 1. `netz_aus_dicht.py <objekt.json> <dicht>`: OpenMVS (InterfaceCOLMAP + ReconstructMesh, Standardeinstellung) -> `mesh_modell_ausschnitt.npz` im Modellrahmen.
    Nur auf der Datenplatte (das Werkzeug verweigert andere Ziele; ein Test schrieb 4,7 GB auf Root).
 2. `fassaden_kette.py <objekt.json> --netz <npz>` je Wand (LoD2-Aussenkanten aus `dach.json` oder `--wand`):
+   - Seit 12.12.2026 je Wand ein Kindprozess (`--nur_wand`, `wand_ueber_kind`) ueber `tools/ergebnis_wiederverwendung.py`: unveraenderte Wand
+     (Code fein + Befehl + Argument-Dateien + strace-Lesemenge gleich, nie mtime) -> Ergebnis bytegleich aus der Ablage, nur mit Freigabe `fassaden_wand`
+     in `tools/wiederverwendung_freigabe.json`. Zeile je Lauf `FASSADE JE WAND: n neu, m uebernommen (...)`; `FASSADEN_JE_WAND=0` = alter Ablauf. Test `tools/test_fassade_je_wand.py`.
+     Grenze: das Objekt-STL (Verdecker von steine_aus_foto) ist Eingabe jeder Wand - aendert der Vorlauf das STL vor der Wand, rechnet sie neu.
    - Fotos automatisch: `fotos_fuer_wand` (Abdeckung x Pixel je Meter x Frontalitaet).
    - `relief_einsatz.py`: Hoehenbild 5 cm aus dem Netz, ab z 0, Maske `oeffnung`.
    - `relief_putz.py`: Putz eben ueber die FOTOFARBE (wenig Saettigung + hell, Mehrheit ueber die Fotos); Eckquader behalten das Relief, Grenze gezahnt wie im Foto.

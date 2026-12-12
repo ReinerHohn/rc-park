@@ -976,6 +976,7 @@ JE_WAND_SCHALTER = "FASSADEN_JE_WAND"
 JE_WAND_FREIGABE = "fassaden_wand"
 GPU_SPERRE_ENV = "FASSADEN_GPU_SPERRE"
 KIND_JSON = "wand.json"
+WAND_ZEITLIMIT_S = 21600.0                              # Zeitlimit EINER Wand im Kindprozess (Register: ANNAHME, w06 13 min gemessen, Feinrechnung bis ~11 min je Wand)
 WAND_ALT = ("_putz", "_voll", "_foto", "_tor")          # eigene Ergebnisse eines FRUEHEREN Laufs, die vor dem Einsetzen weg muessen (wie im Wandrumpf; _fein/_misch bleiben)
 
 
@@ -1025,7 +1026,7 @@ def wand_ueber_kind(w, cmd, wd, rd, name, paare=(), env=None, freigabe_datei=Non
     shutil.rmtree(wd, ignore_errors=True); os.makedirs(wd)
     log = wd.rstrip("/") + ".log"
     if os.path.exists(log): os.remove(log)
-    kw = dict(log=log, paare=list(paare) + [("<WAUS>", wd)], env=env, timeout=6 * 3600, ok_rc=(0,), freigabe_datei=freigabe_datei, freigabe_name=JE_WAND_FREIGABE,
+    kw = dict(log=log, paare=list(paare) + [("<WAUS>", wd)], env=env, timeout=WAND_ZEITLIMIT_S, ok_rc=(0,), freigabe_datei=freigabe_datei, freigabe_name=JE_WAND_FREIGABE,
               umgebung_ohne=umgebung_ohne, lauf_name=lauf_name or os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M%S"))
     rc, info = EW.lauf(name, cmd, wd, **kw)
     J, fehler = _kind_lesen(wd)

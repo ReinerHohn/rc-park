@@ -302,7 +302,8 @@ def lauf(name, cmd, aus, log=None, paare=(), cwd=None, env=None, timeout=3600, o
          umgebung_ohne=()):
     """Stufe 'name' (Befehl cmd, schreibt nur nach aus) rechnen oder Ergebnis eines Vorlaufs uebernehmen. paare = [(platzhalter, pfad)] je Laufwurzel.
     -> (rc, info). info: wiederverwendet, grund, quelle, gespart_s, kopf, zeile. Jede Entscheidung als Zeile ins Log.
-    freigabe_name: Eintrag im Freigabe-Register, wenn mehrere Ablagen (z. B. je Wand 'fassaden_wand_<objekt>_<wand>') EINE Freigabe teilen (Standard name)."""
+    freigabe_name: Eintrag im Freigabe-Register, wenn mehrere Ablagen (z. B. je Wand 'fassaden_wand_<objekt>_<wand>') EINE Freigabe teilen (Standard name).
+    umgebung_ohne: Umgebungsvariablen ohne Wirkung aufs Ergebnis (Sperr-/Planungsvariablen, z. B. FASSADEN_GPU_SPERRE) - nicht im Kopf."""
     env = dict(os.environ if env is None else env); W = wurzeln(paare); t_p = time.time()
     def zeile(z):
         if log:

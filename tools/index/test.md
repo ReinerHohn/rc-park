@@ -1,4 +1,4 @@
-# Werkzeuge: test (618)
+# Werkzeuge: test (619)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -135,6 +135,7 @@
 - `tools/test_farbteile_neigung.py` [gen] test_farbteile_neigung.py - Schnelltest fuer tools/druck_farbteile.py: Plattentiefe folgt der OERTLICHEN Wand (18.11.2026). Synthetisch: Quader 12 x 8 x 10 m, um 2 Grad gegen die M
 - `tools/test_fase_nach_gewaende.py` [gen] test_fase_nach_gewaende.py - FASE BLEIBT OFFEN NACH GEWAENDE-BAND UND BOGENSTEINEN (Befund TOR100, 06.12.2026). Ohne Dateien, < 30 s.
 - `tools/test_fassade_fein_mischrand.py` [seg] test_fassade_fein_mischrand.py - das feine Wandbild (fassade_fein.py) hat KEINE dunklen Nahtlinien aus dem Mischrand ausgerichteter Fotos (06.12.2026, TOR104).
+- `tools/test_fassade_je_wand.py` [-] test_fassade_je_wand.py - WAECHTER Klasse "Fassadenstufe rechnet bei jeder Kette ALLE Waende neu, auch unveraenderte" (Messung 12.12.2026, voller Lauf stein1212: fassaden_kette 35 
 - `tools/test_feinmass.py` [seg] test_feinmass.py - SYNTHETISCHER BEWEIS fuer f1_fein (modelle/archiv/SPEC_ORNAMENT_FEINMASS.md). Testflaeche mit aufgesetzten Rippen (bekannte Lage, Metrik in m) wird mit der echte
 - `tools/test_feinsuche.py` [seg] test_feinsuche.py - SYNTHETISCHER BEWEIS fuer foto_feinsuche (modelle/archiv/SPEC_FEINSUCHE.md, Beweis 1). Eine Testplatte mit aufgesetzten Rippen (bekannte Lage in Weltmetern) wir
 - `tools/test_fenster_form.py` [seg] test_fenster_form.py - fester synthetischer Test: FENSTERFORM aus Bildkanten + Einzelfotos, Form-Tor, hand_vergleich prueft die Form, Druckmindesttiefe (21.11.2026 spaet).

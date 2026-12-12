@@ -1,6 +1,16 @@
 {
  "_doku": "Freigabe-Register fuer tools/ergebnis_wiederverwendung.py (Plan B1, 10.12.2026). Eine Stufe darf ihr Ergebnis aus einem Vorlauf uebernehmen NUR mit Nullpaar-Beleg: >= 2 Laeufe mit gleichem STL + gleichem erreichbarem Code (code_stand fein), Ausgaben nach Normalisierung (Laufpfad -> <LAUF>, Zeitfelder) bytegleich. Messung offline an /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261210_* (STL md5 c69d44d1), Code-Stand je Lauf aus git archive des Laufcommits (die repo-Kopie von kurz_20261210_153506 wurde NACH dem Lauf ueberschrieben, erfindung_tor.py 16:39). Neue Stufe: erst Nullpaar messen (tools/wiederverwendung_probe.py), dann eintragen.",
  "stufen": {
+  "fassaden_wand": {
+   "nullpaar": [
+    "probe_A",
+    "probe_B",
+    "probe_C"
+   ],
+   "code_fein": "b13e0049e7c4 (fassaden_kette.py Kindprozess --nur_wand, Zweig fassade-je-wand-1212)",
+   "beleg": "12.12.2026 offline an einer KOPIE von modelle/schwabentor-1122 (STL md5 59cee75b, Netz mesh_modell_ausschnitt.npz der Kette stein1212), Waende w01 (Quader-Tor + Putz + Steine + Fotosteine, steine_aus_foto auf der GPU) und w04 (Netz deckt die Wand nicht, nur Putz), --fotosteine OHNE --fein: drei frische Laeufe A/B/C je 15 Relief-Dateien + Wandeintrag bytegleich (sha1), Uebernahme D (0,3 s statt 77 s) == A bytegleich. Lesemenge je Wand ~5700-5900 Pfade (Objekt-STL, Netz, objekt.json, K-Dateien, Fotos). NICHT im Nullpaar: Feinrechnung --fein (tiefe_lokal PatchMatch + relief_mischen) - deren fused.ply kommt bei gleichem fused_schluessel ohnehin aus der tiefe_lokal-Ablage (inhaltsadressiert); erstes Nullpaar mit --fein im naechsten vollen Lauf nachtragen. Skript: Zweig fassade-je-wand-1212, Bericht.",
+   "datum": "2026-12-12"
+  },
   "abweichungsfinder_liste": {
    "nullpaar": [
     "kurz_20261210_073400",

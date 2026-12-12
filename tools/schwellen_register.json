@@ -1,6 +1,12 @@
 {
  "stand": "2026-11-29",
  "eintraege": {
+  "tools/fassaden_kette.py:WAND_ZEITLIMIT_S": {
+   "klasse": "B",
+   "wert": 21600.0,
+   "beleg": "ANNAHME 12.12.2026 (fassaden_kette je Wand): Zeitlimit einer Wand im Kindprozess; gemessen voller Lauf stein1212 laengste Wand w06 13,2 min (davon tiefe_lokal 10,7 min neu gerechnet), Feinrechnung bis ~11 min je Wand - 6 h = grosser Abstand, nur gegen Haenger",
+   "wirkung": "nur Abbruch eines haengenden Wand-Kindprozesses (rc -9 -> Absturz-Eintrag, Stufe rot), keine Gestalt"
+  },
   "tools/laufzeit_bericht.py:LEER_KERNE": {
    "klasse": "B",
    "wert": 2.0,
