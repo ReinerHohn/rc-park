@@ -187,7 +187,7 @@ def dach_block_punkte(PH, E):
     return dict(gueltig=True, grund=None, z_traufe=z_t, r_traufe=r_t, z_spitze=z_s, hoehe=round(z_s - z_t, 2), neigung_grad=round(math.degrees(math.atan2(z_s - z_t, r_t)), 1),
                 profil=P, familie=PH.get("familie"), aufsatz=PH.get("aufsatz") or [], n_ecken=Q.get("n") if Q.get("art") == "n-eck" else None, phase=Q.get("phase", 0.0),
                 querschnitt=Q, fotos=len(PH.get("fotos") or []), einig=min((q["n"] for q in PH.get("profil_punkte") or []), default=0), stuetze=None, r_schaft=E.get("r_schaft_dach"),
-                profil_punkte=PH.get("profil_punkte"), huelle_profil=E.get("dach_profil"),
+                profil_punkte=PH.get("profil_punkte"), huelle_profil=E.get("dach_profil"), seiten=PH.get("seiten"),
                 quelle="tools/drehprofil_punkte.punkte_haube: Profilpunkte je Foto aus einseitigen Silhouetten gegen Himmel (Oberkante frei), Mehrheit/MAD je Hoehe; "
                        "Querschnitt per gepaartem t-Test; Kugel direkt (abgesetzter Koerper ueber der Haube)")
 

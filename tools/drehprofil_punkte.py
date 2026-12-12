@@ -495,6 +495,22 @@ def punkte_direkt_haube(z, w, himmel, z_t0, ab_luecke=NADEL_LUECKE):
     return out
 
 
+def seiten_abdeckung(beob, sektor_grad=SEKTOR):
+    """DREHKOERPER AN DER WAND (12.12.2026, Auftrag FLECK_ZU_GESTALT Punkt 7, KET184): welche SEITEN des Drehkoerpers hat ein Foto gegen Himmel gemessen?
+    Ein Foto vom Azimut az (Achse -> Kamera, Querachse q = (sin az, -cos az) wie rund_aus_huelle) misst mit einer endlichen rechten Kante (r) die Koerperseite
+    az - 90 Grad, mit einer endlichen linken (l) die Seite az + 90 Grad; +-inf = Seite vor Wand/Bauteil (nicht messbar). Je Sektor (sektor_grad) gemessen
+    ja/nein. Ein Profil aus nur einem Teil der Seiten darf nicht stumm als voller Drehkoerper gelten - die Wandseite ist ungemessen.
+    -> dict(gemessen=[Sektoranfang Grad], ungemessen=[...], status 'rund gemessen' | 'DREHKOERPER SEITE UNGEMESSEN', fotos_je_sektor)."""
+    n = int(round(360.0 / sektor_grad)); je = {k: set() for k in range(n)}
+    for B in beob:
+        for arr, off in ((B.get("r"), -90.0), (B.get("l"), 90.0)):
+            if arr is not None and np.isfinite(np.asarray(arr, float)).any():
+                je[int(((float(B["az"]) + off) % 360.0) // sektor_grad) % n].add(B["nr"])
+    gem = [k * sektor_grad for k in range(n) if je[k]]; ung = [k * sektor_grad for k in range(n) if not je[k]]
+    return dict(gemessen=gem, ungemessen=ung, sektor_grad=sektor_grad, fotos_je_sektor={str(k * sektor_grad): sorted(v) for k, v in je.items() if v},
+                status="DREHKOERPER SEITE UNGEMESSEN" if ung else "rund gemessen")
+
+
 def punkte_haube(beob, A, z_t0, r_t0, log=None, n_kand=HAUBE_N, r_schaft=None):
     """beob: Fotos aus rund_aus_huelle (dict nr, C, az, A0, zg, l, r [+-inf = Seite nicht messbar], ppm); A Achse; z_t0/r_t0 = Huellen-Traufe (nur Suchmitte).
     -> Block 'haube_punkte' (gueltig, punkte mit Fotozahl/MAD, querschnitt, profil [z, r], aufsatz, Fotos)."""
@@ -516,6 +532,11 @@ def punkte_haube(beob, A, z_t0, r_t0, log=None, n_kand=HAUBE_N, r_schaft=None):
         if not neu: break
         weg.update(neu); D = {nr: d for nr, d in D.items() if nr not in neu}
     sek = sorted({sektor(by[nr]["az"]) for nr in D})
+    # Seiten ohne Messung (Wandseite) nicht stumm als rund ergaenzen: laut melden, Block traegt die Liste (Bau/Tor entscheidet: angelehnt oder Fotoauftrag)
+    erg["seiten"] = SA = seiten_abdeckung([by[nr] for nr in D])
+    if SA["ungemessen"]:
+        print(f"DREHKOERPER SEITE UNGEMESSEN: Sektoren {SA['ungemessen']} (je {SA['sektor_grad']:.0f} Grad, Azimut ab Achse) ohne Silhouette gegen Himmel - "
+              f"gemessen nur {SA['gemessen']}; Profil gilt nur fuer die gemessenen Seiten", flush=True)
     if len(D) < MIN_FOTOS or len(sek) < MIN_SEKTOREN or Mt["wert"] is None or Mo["wert"] is None:
         erg["grund"] = f"{len(D)} Fotos mit Traufe+Oberkante (verlangt {MIN_FOTOS}), Sektoren {sek} (verlangt {MIN_SEKTOREN})"; return erg
     dzf = {nr: round(float(d["top"] - Mo["wert"]), 3) for nr, d in D.items()}

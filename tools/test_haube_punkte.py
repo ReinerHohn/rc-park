@@ -2,6 +2,9 @@
 """test_haube_punkte.py - synthetischer Test (< 5 s) fuer drehprofil_punkte.punkte_haube (29.11.2026, Tuermchenhaube aus einseitigen Silhouetten).
 Wahre Haube (geschweift, 12-Eck, Kugel) -> je Kamera die Silhouette (drehkoerper_aus_fotos.silhouette_vorhersage), je Foto nur EINE Seite messbar (andere +-inf,
 wie vor der Turmwand). Erwartet: Profil nahe der Wahrheit (Fussradius, Hals, Schweifung geschweift b > 1), Kugel gefunden, Kegel-Gegenprobe bleibt 'kegel'.
+4./5. (12.12.2026, FLECK_ZU_GESTALT Punkt 7) DREHKOERPER AN DER WAND: Halbkegel an einer Wand durch die Achse - die Wandseite hat nie eine Silhouette gegen
+Himmel -> Block 'seiten' meldet die ungemessenen Sektoren laut ("DREHKOERPER SEITE UNGEMESSEN"), statt sie stumm rund zu ergaenzen; rundum gesehene
+Haube -> 'rund gemessen'.
 Aufruf: python3 tools/test_haube_punkte.py   rc 0 = ok."""
 import sys, os, math
 import numpy as np
@@ -56,6 +59,26 @@ def main():
     # 3. zu wenig Fotos -> ungueltig mit Grund (nie erfinden)
     E3 = DP.punkte_haube(B[:2], A, 12.0, 1.8)
     pruef(not E3["gueltig"] and E3.get("grund"), f"3. 2 Fotos -> kein Mass ({E3.get('grund')})")
+    # 4. Halbkegel an der Wand (Wand = Ebene durch die Achse, Normale +x; Koerper nur auf Azimut -90..90). Kameras nur vor der Wand. Eine Silhouettenseite misst
+    #    die Koerperseite az -+ 90 Grad (rechts/links); liegt sie hinter der Wandebene, ist der Umriss die Wandanschlusskante vor der Wand -> +-inf.
+    def satz(azs, wand):
+        rng = np.random.default_rng(3); out = []; zg = np.round(np.arange(10.5, 16.0, 0.05), 3)
+        for k, az in enumerate(azs):
+            d = rng.uniform(12, 25); h = rng.uniform(1.5, 6.0); C = np.array([A[0] + d * math.cos(math.radians(az)), A[1] + d * math.sin(math.radians(az)), h])
+            Bk = dict(nr=f"w{k}", C=C.tolist(), az=float(az), A0=np.asarray(A, float), zg=zg, ppm=100.0)
+            l, r = silhouette_vorhersage(Bk, A, np.r_[10.5, zs2], np.r_[1.6, rs2], querschnitt_einheit(None, 0.0, m=48))
+            vorn = lambda phi: abs((phi + 180.0) % 360.0 - 180.0) <= 90.0
+            if wand and not vorn(az - 90.0): r = np.where(np.isfinite(r), np.inf, r)
+            if wand and not vorn(az + 90.0): l = np.where(np.isfinite(l), -np.inf, l)
+            Bk["l"], Bk["r"] = l, r; out.append(Bk)
+        return out
+    E4 = DP.punkte_haube(satz((-75.0, -50.0, -25.0, 0.0, 25.0, 50.0, 75.0), True), A, 12.0, 1.8, r_schaft=1.6); S4 = E4.get("seiten") or {}
+    ung = S4.get("ungemessen") or []
+    pruef(S4.get("status") == "DREHKOERPER SEITE UNGEMESSEN" and bool(ung) and all(abs(((s + 22.5) + 180.0) % 360.0 - 180.0) > 90.0 for s in ung),
+          f"4. Halbkegel an Wand: Wandseite laut ungemessen ({S4.get('status')}, ungemessen {ung}, gemessen {S4.get('gemessen')})")
+    E5 = DP.punkte_haube(satz(np.arange(0.0, 360.0, 45.0) + 10.0, False), A, 12.0, 1.8, r_schaft=1.6); S5 = E5.get("seiten") or {}
+    pruef(S5.get("status") == "rund gemessen" and not S5.get("ungemessen") and E5["gueltig"] == E2["gueltig"],
+          f"5. frei stehende, rundum gesehene Haube: alle Seiten gemessen ({S5.get('status')}, ungemessen {S5.get('ungemessen')}, gueltig {E5['gueltig']})")
     print("ERGEBNIS:", "OK" if not F else f"{len(F)} FEHLER"); return 1 if F else 0
 
 

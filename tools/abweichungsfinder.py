@@ -889,7 +889,12 @@ def modellkanten(hit, depth, nrm, sprung_rel=0.03, punkte=None, verdeckung=False
             delta = punkte[b] - punkte[a]
             abstand_a = -np.einsum("...i,...i->...", delta, nrm[a])
             abstand_b = np.einsum("...i,...i->...", delta, nrm[b])
-            spr = both & (np.where(a_vorn, abstand_a, abstand_b) > TOL_M)
+            # STREIFENDER UMRISS (12.12.2026, KET184 Haube vor Turmwand): bei streifender Normale des VORDEREN Punkts (Kegel, Zylinder am Umriss) liegt
+            # der Sehstrahl fast in dessen Tangentialebene - der Wandpunkt dahinter hat dort Abstand ~0, der Sprung blieb unsichtbar (kein mu/mi ->
+            # umriss_innen/zuviel_kante blind). Gegenrichtung: Abstand des VORDEREN Punkts VOR der Ebene des HINTEREN. Auf einer zusammenhaengenden
+            # Flaeche/Kante liegen beide Punkte nahe beiden Ebenen (beide Abstaende klein), nur ein echter Spalt macht einen gross.
+            vor_b = -abstand_b; vor_a = -abstand_a                                                # vorderer Punkt vor der Ebene des hinteren
+            spr = both & (np.maximum(np.where(a_vorn, abstand_a, abstand_b), np.where(a_vorn, vor_b, vor_a)) > TOL_M)
         mi[a] |= spr & a_vorn; mi[b] |= spr & ~a_vorn
         if verdeckung: mu[a] |= spr & a_vorn; mu[b] |= spr & ~a_vorn
         kn = both & ~spr & ((nrm[a] * nrm[b]).sum(2) < ck)
