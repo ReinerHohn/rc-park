@@ -1,0 +1,522 @@
+{
+ "gipfel": [
+  {
+   "x": 3.24,
+   "y": 21.33,
+   "summe": 15.49,
+   "n_stuetz": 17,
+   "spreizung": 144.5,
+   "fotos": [
+    "eigen__IMG_20261106_113441",
+    "video_frames_LMS3Va6psfY__vf_095_2",
+    "eigen__IMG_20261106_113608",
+    "eigen__IMG_20261106_113208",
+    "dl_openverse__ov_0029",
+    "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "eigen__eigen__IMG_20261123_153313_usb0",
+    "IMG_20261126_163952",
+    "IMG_20261128_120803",
+    "commons_orig2__214",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ],
+   "holdout": {
+    "median_px": 9.39,
+    "je_foto": {
+     "dl_openverse__ov_0041": 42.03,
+     "eigen__IMG_20261106_113538": 14.01,
+     "eigen__IMG_20261106_110756": 2.39,
+     "eigen__IMG_20261106_111235_2": 4.77
+    },
+    "anteil_6px": 0.5
+   },
+   "holdout_versatz0.2": {
+    "median_px": 1.19,
+    "je_foto": {
+     "dl_openverse__ov_0041": 0.0,
+     "eigen__IMG_20261106_113538": 0.0,
+     "eigen__IMG_20261106_110756": 2.39,
+     "eigen__IMG_20261106_111235_2": 5.81
+    },
+    "anteil_6px": 1.0
+   },
+   "hit_holdout": {
+    "median_hit": 0.613,
+    "anteil_hit_min": 0.5,
+    "je_foto": {
+     "dl_openverse__ov_0041": 0.358,
+     "eigen__IMG_20261106_113538": 0.513,
+     "eigen__IMG_20261106_110756": 0.839,
+     "eigen__IMG_20261106_111235_2": 0.712
+    }
+   },
+   "hit_holdout_versatz0.2": {
+    "median_hit": 0.851,
+    "anteil_hit_min": 1.0,
+    "je_foto": {
+     "dl_openverse__ov_0041": 0.861,
+     "eigen__IMG_20261106_113538": 0.888,
+     "eigen__IMG_20261106_110756": 0.842,
+     "eigen__IMG_20261106_111235_2": 0.714
+    }
+   },
+   "abstand_stl_kontur_m": 0.05
+  },
+  {
+   "x": 3.22,
+   "y": 21.43,
+   "summe": 15.3,
+   "n_stuetz": 16,
+   "spreizung": 144.6,
+   "fotos": [
+    "video_frames_LMS3Va6psfY__vf_095_2",
+    "eigen__IMG_20261106_113608",
+    "eigen__IMG_20261106_113208",
+    "dl_openverse__ov_0029",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "eigen__eigen__IMG_20261123_153313_usb0",
+    "IMG_20261126_163952",
+    "IMG_20261128_120803",
+    "eigen__IMG_20261106_113141",
+    "commons_orig2__214",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ],
+   "holdout": {
+    "median_px": 5.97,
+    "je_foto": {
+     "dl_openverse__ov_0041": 32.23,
+     "eigen__IMG_20261106_113538": 7.16,
+     "eigen__IMG_20261106_110756": 0.0,
+     "eigen__IMG_20261106_111235_2": 4.77
+    },
+    "anteil_6px": 0.5
+   },
+   "holdout_versatz0.2": {
+    "median_px": 4.62,
+    "je_foto": {
+     "dl_openverse__ov_0041": 17.91,
+     "eigen__IMG_20261106_113538": 3.42,
+     "eigen__IMG_20261106_110756": 3.42,
+     "eigen__IMG_20261106_111235_2": 5.81
+    },
+    "anteil_6px": 0.75
+   },
+   "hit_holdout": {
+    "median_hit": 0.706,
+    "anteil_hit_min": 0.75,
+    "je_foto": {
+     "dl_openverse__ov_0041": 0.34,
+     "eigen__IMG_20261106_113538": 0.7,
+     "eigen__IMG_20261106_110756": 0.842,
+     "eigen__IMG_20261106_111235_2": 0.712
+    }
+   },
+   "hit_holdout_versatz0.2": {
+    "median_hit": 0.749,
+    "anteil_hit_min": 0.75,
+    "je_foto": {
+     "dl_openverse__ov_0041": 0.554,
+     "eigen__IMG_20261106_113538": 0.803,
+     "eigen__IMG_20261106_110756": 0.783,
+     "eigen__IMG_20261106_111235_2": 0.715
+    }
+   },
+   "abstand_stl_kontur_m": 0.079
+  },
+  {
+   "x": 3.13,
+   "y": 21.42,
+   "summe": 14.5,
+   "n_stuetz": 15,
+   "spreizung": 158.1,
+   "fotos": [
+    "eigen__IMG_20261106_113503",
+    "eigen__IMG_20261106_113441",
+    "video_frames_LMS3Va6psfY__vf_095_2",
+    "eigen__IMG_20261106_113608",
+    "eigen__IMG_20261106_113208",
+    "dl_openverse__ov_0029",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "IMG_20261126_163952",
+    "commons_orig2__214",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ],
+   "holdout": {
+    "median_px": 5.29,
+    "je_foto": {
+     "dl_openverse__ov_0041": 26.15,
+     "eigen__IMG_20261106_113538": 5.81,
+     "eigen__IMG_20261106_110756": 2.39,
+     "eigen__IMG_20261106_111235_2": 4.77
+    },
+    "anteil_6px": 0.75
+   },
+   "holdout_versatz0.2": {
+    "median_px": 5.81,
+    "je_foto": {
+     "dl_openverse__ov_0041": 28.65,
+     "eigen__IMG_20261106_113538": 4.77,
+     "eigen__IMG_20261106_110756": 5.81,
+     "eigen__IMG_20261106_111235_2": 5.81
+    },
+    "anteil_6px": 0.75
+   },
+   "hit_holdout": {
+    "median_hit": 0.672,
+    "anteil_hit_min": 0.75,
+    "je_foto": {
+     "dl_openverse__ov_0041": 0.551,
+     "eigen__IMG_20261106_113538": 0.632,
+     "eigen__IMG_20261106_110756": 0.793,
+     "eigen__IMG_20261106_111235_2": 0.712
+    }
+   },
+   "hit_holdout_versatz0.2": {
+    "median_hit": 0.725,
+    "anteil_hit_min": 0.75,
+    "je_foto": {
+     "dl_openverse__ov_0041": 0.446,
+     "eigen__IMG_20261106_113538": 0.743,
+     "eigen__IMG_20261106_110756": 0.735,
+     "eigen__IMG_20261106_111235_2": 0.715
+    }
+   },
+   "abstand_stl_kontur_m": 0.026
+  },
+  {
+   "x": 3.13,
+   "y": 21.47,
+   "summe": 14.5,
+   "n_stuetz": 17,
+   "spreizung": 158.1,
+   "fotos": [
+    "eigen__IMG_20261106_113503",
+    "eigen__IMG_20261106_113441",
+    "video_frames_LMS3Va6psfY__vf_095_2",
+    "eigen__IMG_20261106_113608",
+    "eigen__IMG_20261106_113208",
+    "dl_openverse__ov_0029",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "IMG_20261126_163952",
+    "IMG_20261128_120803",
+    "eigen__IMG_20261106_113141",
+    "commons_orig2__214",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ],
+   "holdout": {
+    "median_px": 4.1,
+    "je_foto": {
+     "dl_openverse__ov_0041": 8.72,
+     "eigen__IMG_20261106_113538": 2.39,
+     "eigen__IMG_20261106_110756": 3.42,
+     "eigen__IMG_20261106_111235_2": 4.77
+    },
+    "anteil_6px": 0.75
+   },
+   "holdout_versatz0.2": {
+    "median_px": 8.72,
+    "je_foto": {
+     "dl_openverse__ov_0041": 34.86,
+     "eigen__IMG_20261106_113538": 11.62,
+     "eigen__IMG_20261106_110756": 3.42,
+     "eigen__IMG_20261106_111235_2": 5.81
+    },
+    "anteil_6px": 0.5
+   },
+   "hit_holdout": {
+    "median_hit": 0.756,
+    "anteil_hit_min": 1.0,
+    "je_foto": {
+     "dl_openverse__ov_0041": 0.72,
+     "eigen__IMG_20261106_113538": 0.907,
+     "eigen__IMG_20261106_110756": 0.793,
+     "eigen__IMG_20261106_111235_2": 0.712
+    }
+   },
+   "hit_holdout_versatz0.2": {
+    "median_hit": 0.593,
+    "anteil_hit_min": 0.5,
+    "je_foto": {
+     "dl_openverse__ov_0041": 0.299,
+     "eigen__IMG_20261106_113538": 0.471,
+     "eigen__IMG_20261106_110756": 0.788,
+     "eigen__IMG_20261106_111235_2": 0.715
+    }
+   },
+   "abstand_stl_kontur_m": 0.076
+  },
+  {
+   "x": 3.3,
+   "y": 21.24,
+   "summe": 14.31,
+   "n_stuetz": 14,
+   "spreizung": 144.7,
+   "fotos": [
+    "eigen__IMG_20261106_113441",
+    "video_frames_LMS3Va6psfY__vf_095_2",
+    "dl_openverse__ov_0029",
+    "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "eigen__eigen__IMG_20261123_153313_usb0",
+    "IMG_20261126_163952",
+    "commons_orig2__214",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ]
+  },
+  {
+   "x": 3.42,
+   "y": 21.37,
+   "summe": 13.65,
+   "n_stuetz": 14,
+   "spreizung": 133.8,
+   "fotos": [
+    "video_frames_LMS3Va6psfY__vf_095_2",
+    "eigen__IMG_20261106_113208",
+    "dl_openverse__ov_0029",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "IMG_20261126_163952",
+    "IMG_20261128_120803",
+    "eigen__IMG_20261106_113141",
+    "commons_orig2__214",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ]
+  },
+  {
+   "x": 3.38,
+   "y": 21.18,
+   "summe": 13.49,
+   "n_stuetz": 14,
+   "spreizung": 132.2,
+   "fotos": [
+    "eigen__IMG_20261106_113441",
+    "video_frames_LMS3Va6psfY__vf_095_2",
+    "dl_openverse__ov_0029",
+    "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "IMG_20261126_163952",
+    "IMG_20261128_120803",
+    "commons_orig2__214",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ]
+  },
+  {
+   "x": 3.16,
+   "y": 21.14,
+   "summe": 13.15,
+   "n_stuetz": 13,
+   "spreizung": 158.1,
+   "fotos": [
+    "eigen__IMG_20261106_113503",
+    "eigen__IMG_20261106_113441",
+    "eigen__IMG_20261106_113608",
+    "eigen__IMG_20261106_113208",
+    "dl_openverse__ov_0029",
+    "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "IMG_20261128_120803",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "eigen__IMG_20261106_114059"
+   ]
+  },
+  {
+   "x": 3.4,
+   "y": 21.08,
+   "summe": 13.13,
+   "n_stuetz": 13,
+   "spreizung": 133.4,
+   "fotos": [
+    "eigen__IMG_20261106_113441",
+    "video_frames_LMS3Va6psfY__vf_095_2",
+    "dl_openverse__ov_0029",
+    "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "IMG_20261126_163952",
+    "IMG_20261128_120803",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ]
+  },
+  {
+   "x": 3.25,
+   "y": 21.12,
+   "summe": 13.06,
+   "n_stuetz": 13,
+   "spreizung": 130.3,
+   "fotos": [
+    "eigen__IMG_20261106_113441",
+    "eigen__IMG_20261106_113608",
+    "dl_openverse__ov_0029",
+    "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "eigen__eigen__IMG_20261123_153313_usb0",
+    "IMG_20261128_120803",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ]
+  },
+  {
+   "x": 3.6,
+   "y": 21.25,
+   "summe": 12.84,
+   "n_stuetz": 12,
+   "spreizung": 123.2,
+   "fotos": [
+    "eigen__IMG_20261106_113208",
+    "dl_openverse__ov_0029",
+    "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "IMG_20261128_120803",
+    "commons_orig2__214",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ]
+  },
+  {
+   "x": 3.58,
+   "y": 21.31,
+   "summe": 12.7,
+   "n_stuetz": 12,
+   "spreizung": 122.8,
+   "fotos": [
+    "dl_openverse__ov_0029",
+    "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+    "eigen__IMG_20261106_114115",
+    "video_frames_MmtSdI6hBgA__vf_031",
+    "IMG_20261126_164038",
+    "eigen__IMG_20261106_113550",
+    "IMG_20261128_120803",
+    "eigen__IMG_20261106_113141",
+    "commons_orig2__214",
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+    "IMG_20261126_163653_1",
+    "eigen__IMG_20261106_114059"
+   ]
+  }
+ ],
+ "n_fotos": 56,
+ "z": [
+  11.5,
+  12.5
+ ],
+ "zentrum": [
+  3.3,
+  21.45,
+  12.0
+ ],
+ "rh": 0.8,
+ "holdout": [
+  "dl_openverse__ov_0041",
+  "eigen__IMG_20261106_113538",
+  "eigen__IMG_20261106_110756",
+  "eigen__IMG_20261106_111235_2"
+ ],
+ "bestimmung": [
+  "eigen__IMG_20261106_113944",
+  "commons_orig2__082",
+  "dl_openverse__ov_0035",
+  "eigen__eigen__IMG_20261123_153637_usb0",
+  "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+  "online2_orig__od_03",
+  "IMG_20261126_155036",
+  "IMG_20261126_155303_1",
+  "online2_orig__od_04",
+  "eigen__IMG_20261106_113503",
+  "eigen__IMG_20261106_113418",
+  "eigen__IMG_20261106_113648",
+  "eigen__IMG_20261106_113441",
+  "eigen__IMG_20261106_113338_1",
+  "video_frames_LMS3Va6psfY__vf_095_2",
+  "eigen__IMG_20261106_113608",
+  "eigen__IMG_20261106_113208",
+  "dl_openverse__ov_0029",
+  "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio",
+  "eigen__IMG_20261106_114115",
+  "video_frames_MmtSdI6hBgA__vf_031",
+  "IMG_20261126_164038",
+  "eigen__IMG_20261106_113550",
+  "eigen__eigen__IMG_20261123_153313_usb0",
+  "eigen__eigen__IMG_20261123_153256_usb0",
+  "dl_openverse__ov_0038",
+  "eigen__eigen__IMG_20261123_153240_usb0",
+  "online_orig__od_02",
+  "IMG_20261126_163417_1",
+  "eigen__eigen__IMG_20261123_153201_usb0",
+  "online_orig__od_08",
+  "eigen__eigen__IMG_20261123_153652_7ce8fe24",
+  "IMG_20261128_114729",
+  "IMG_20261126_155305_1",
+  "online2_orig__od_16",
+  "IMG_20261126_163807",
+  "IMG_20261126_163834",
+  "IMG_20261126_163952",
+  "eigen__IMG_20261106_113313",
+  "IMG_20261128_120803",
+  "eigen__IMG_20261106_113141",
+  "commons_orig2__214",
+  "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+  "IMG_20261126_163653_1",
+  "eigen__IMG_20261106_114059",
+  "eigen__eigen__IMG_20261123_153420_usb0",
+  "eigen__eigen__IMG_20261123_153449_b6948424",
+  "eigen__eigen__IMG_20261123_153511_8b7bd678",
+  "dl_openverse__ov_0044",
+  "IMG_20261126_154756",
+  "eigen__eigen__IMG_20261123_153533_usb0",
+  "commons_orig2__080",
+  "eigen__eigen__IMG_20261123_153057_usb0",
+  "IMG_20261128_114728",
+  "IMG_20261126_155227",
+  "online2_orig__od_05"
+ ],
+ "stl_kontur_z": 12.0
+}
