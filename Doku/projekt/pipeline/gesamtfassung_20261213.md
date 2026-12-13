@@ -74,3 +74,16 @@ Finder-Prinzip, Fremdquellen-Trennung, Restkarte (erkennt Rückschritte, die die
 - Bericht-Wächter auf "Finder zuerst" umstellen: Vorschlag liegt als Patch bereit, Hook nur Nutzer.
 - Wand lotrecht für den Druck (entschieden 13.12.), Finder rechnet Kippung mit.
 - Treppenturm: erst Ecken-Suche (Weg 1), keine Fotos nötig (entschieden 13.12.).
+
+## 11. Verallgemeinerte Lehren vom Wochenende 12./13.12.2026
+1. **Messen vor Hypothese bauen.** Dreimal gebaut, bevor die Form gemessen war: Wand schräg (echt: senkrecht + Rücksprung), Galerie "Nische aus Malerei" (echt: Gestalt stimmt, Finder-Phantom), Anschlussdach als Gerade (echt: gebogen). Regel: erst Profil/Punkte messen lassen, dann Baustein; keine Hypothese in den Agentenauftrag schreiben (Nord-Galerie-Auftrag verleitete zur Suche nach der falschen Ursache).
+2. **Vor jedem Bau klären: ist die Gestalt falsch oder die Messung?** Unabhängige Foto-Triangulation (nicht die Quelle des Flecks) entscheidet. Sonst werden Phantome gebaut.
+3. **Zählgrösse ≠ Fortschritt.** BAUWEISE zählt Herkunft und sieht fehlende Teile nicht; nur Finder (Fleckensumme mit Rauschband + Restkarte + Bild) misst Passung.
+4. **Nullpaar zuerst.** Basis neu gebaut = identisch (Kette deterministisch) -> gepaarte Messung ist belastbar. Jede Finder-Änderung ist ein Messgerätwechsel (neues Rauschband, gleicher Commit/STL/Fotosatz).
+5. **Fairer Messplan braucht Holdout und unabhängige Grösse.** Skeptiker fand Musterleck (Kandidaten gegen dieselben Flecken entworfen und bewertet) und zirkuläre Messgrösse (interne Grösse des Geräts, das geändert wird). Interne Grössen allein zählen nichts.
+6. **Kanten ≠ Ecken.** Die Kette sucht lange Kanten; Anschlüsse brauchen Ecken/Endpunkte aus >= 3 Blickrichtungen (Treppenturm, Traufecken, Uhrzeiger). Klassenlücke, kein Einzelfall.
+7. **Tore, die Richtiges verhindern:** Kamerawahl warf gute Fotos weg (Sicht/Zuwendung, Verzeichnung beim Tiefenbild-Zugriff). Nullkontrolle schützte dagegen, dass die Stufe Phantome baut (sie baute lieber nichts).
+8. **Kamerarahmen ≠ Modellrahmen.** Rahmenkippung 0,34 Grad ist kein Anzug; Druckmodell lotrecht, Finder rechnet die Kippung mit.
+9. **Quellenwiderspruch klären statt mitteln.** Wolke +0,46 m vs Foto-Beleg 'eben' (offen: warum; Ursachen-Agent wolke-foto-ursache-1213). Regel 'Foto schlägt Wolke' erst nach Beleg.
+10. **Kosten:** Einzelagent opus ~300k Tokens je Runde, 6 Versuche ohne Modellgewinn (grob 1,3-1,5 Mio, ANNAHME). Treppenstufe der Modelle (kostenlos -> sonnet -> einmal opus, Obergrenze). Keine Zeitversprechen ohne gemessene Laufzeit.
+11. **Negative Ergebnisse sind Ergebnisse:** Dokumentiert und in zweige_entschieden.json begründet (uhr-v3, wand-anzug, wand-stufe, treppenturm-anschluss, nord-vorbau, finder-malerei a/b/c).
