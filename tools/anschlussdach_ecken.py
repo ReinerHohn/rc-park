@@ -27,12 +27,27 @@ BELEG_N = 40          # Abtastpunkte je Kante
 BELEG_MIN_PUNKTE = 12 # gueltige (im Bild) Abtastpunkte, sonst traegt das Foto fuer die Kante nichts bei
 ORI_BINS = 8          # Orientierungsfaecher der Kantenrichtung (Kante nur mit passender Gradientenrichtung)
 ECKEN = ("L", "R", "B")
+VERDECKUNG_STL = None  # Modell-STL fuer die Verdeckungswahl (Schalter: Umgebung ANSCHLUSSDACH_VERDECKUNG=1 + ANSCHLUSSDACH_VERDECKUNG_STL=<STL>, oder CLI --verdeckung <STL>); Standard AUS = byte-identisch
+_MODELL = {}
+
+
+def verdeckung_modell():
+    """trimesh des Modells fuer die Verdeckungswahl der Ecken-Peilung, oder None (Schalter AUS). Schalter AN ohne STL = laut abbrechen (kein stiller Verlust)."""
+    stl = VERDECKUNG_STL or (os.environ.get("ANSCHLUSSDACH_VERDECKUNG_STL") if os.environ.get("ANSCHLUSSDACH_VERDECKUNG") == "1" else None)
+    if not stl:
+        if os.environ.get("ANSCHLUSSDACH_VERDECKUNG") == "1": raise SystemExit("ANSCHLUSSDACH_VERDECKUNG=1 ohne ANSCHLUSSDACH_VERDECKUNG_STL")
+        return None
+    if stl not in _MODELL:
+        import fotokanten_tor as FK, trimesh
+        m_ = FK.stl_laden(stl, 87 / 1000.0); mo = trimesh.Trimesh(m_.vertices, m_.faces, process=True); mo.merge_vertices(); _MODELL[stl] = mo
+    return _MODELL[stl]
 
 
 def _fotos(od, fd, D, ecke, max_fotos, log):
     import ecken_peilung as EP
     z, rh, rz = EP.fenster_aus_hypothese(D, ecke)
-    fo = EP.fotos_laden(od, fd, z, rh, max_fotos, None, log=log, radius_z=rz)
+    mo = verdeckung_modell()
+    fo = EP.fotos_laden(od, fd, z, rh, max_fotos, None, log=log, radius_z=rz, **(dict(verdeckung=True, modell=mo) if mo is not None else {}))
     ri = None
     if ecke == "B":
         sp_ = np.array(list(D["achse"]) + [D["kegel"]["z_spitze"]], float); ri = lambda P: (sp_ - P) / np.linalg.norm(sp_ - P)
@@ -181,12 +196,19 @@ def bild(E, fotos, mp, pfad, n=3, kopf=""):
     cv2.imwrite(pfad, np.vstack([kopfz] + zeilen), [cv2.IMWRITE_JPEG_QUALITY, 88]); return True
 
 
+def zusammenfassen(J, E):
+    """Wie anschlussdach_mass.main: Kopf der Datei = erstes gueltiges Dach (bauteile.anschlussdach_spaet liest gueltig + gestalt_quelle AM KOPF); sonst nur gueltig=False."""
+    out = dict(E) if E.get("gueltig") else {}; out.update(schema=J.get("schema", 1), gueltig=bool(E.get("gueltig")), daecher=J["daecher"]); return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("anschlussdach"); ap.add_argument("--aus", required=True); ap.add_argument("--beleg", default=None)
-    ap.add_argument("--max_fotos", type=int, default=60); a = ap.parse_args(argv)
+    ap.add_argument("--max_fotos", type=int, default=60)
+    ap.add_argument("--verdeckung", default=None, help="Modell-STL: Verdeckungswahl der Ecken-Peilung (Schalter, Standard AUS; auch ANSCHLUSSDACH_VERDECKUNG=1 + ANSCHLUSSDACH_VERDECKUNG_STL)"); a = ap.parse_args(argv)
+    global VERDECKUNG_STL; VERDECKUNG_STL = a.verdeckung
     od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt)); fd = os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
     J = json.load(open(a.anschlussdach)); E = J["daecher"][0]; res = anwenden(E, od, fd, a.max_fotos)
-    J["gueltig"] = bool(E.get("gueltig")); json.dump(J, open(a.aus, "w"), indent=1, ensure_ascii=False)
+    J = zusammenfassen(J, E); json.dump(J, open(a.aus, "w"), indent=1, ensure_ascii=False)
     print(f"ANSCHLUSSDACH-ECKEN: {'GEBAUT-FAEHIG' if E.get('gueltig') else 'NICHT gebaut'}: {E.get('grund')}; Punkte {E.get('punkte')}; First {E.get('ecken', {}).get('first')}")
     if a.beleg and E.get("gueltig"):
         os.makedirs(a.beleg, exist_ok=True); fo = {}
