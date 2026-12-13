@@ -3584,6 +3584,12 @@
    "beleg": "ANNAHME 06.12. (Fleck auto12051636#3 Georgsbild): Kanten-Tiefen-Sweep entlang des Sehstrahls +-1,0 m (Schritt FLACH_M/2) deckt Laibungen/Ausladungen bis 1 m ab. Synthetik T13: Fenster Laibung 0,5 m -> Relief 116/0 eben, Malerei 78 eben/0 Relief, Band 0,4 m (T4) nur Relief",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
   },
+  "tools/abweichungsfinder.py:FARB_EBEN_DIREKT": {
+   "klasse": "B",
+   "wert": true,
+   "beleg": "ANNAHME 13.12. (Kandidat a, Workflow-Befund: Malerei-Probe gesaettigt, unklar 90-100 % bei Fleck 1/2 Schwabentor Nord). Entscheidung VORAB: Fleck-Schwere Fleck 1/2 mindestens -25 % UND Holdout (andere Probe-Flecken, martinstor-1120) gleich/besser UND unabhaengige Groesse (foto_mass --tri) belegt UND Recall nicht kleiner UND Laufzeit <= 1,5-fach. Ergebnis 13.12. siehe Bericht: unklar 90->1 %, Schwere unveraendert (Wolke 'strittig') -> NICHT gewaehlt",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
   "tools/abweichungsfinder.py:FARB_ANTEIL": {
    "klasse": "B",
    "wert": 0.8,
