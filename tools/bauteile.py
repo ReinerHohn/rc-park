@@ -2778,9 +2778,22 @@ def anschlussdach_spaet(koerper, datei):
     (tl, zl), (_, zb), (tr, zr) = J["querschnitt_wand"]
     Q = [(tl, zl), (0.0, zb), (tr, zr), (tr, zr - dmin), (tl, zl - dmin)]                        # Dachhaut an der Traufe = Druckmindestmass, Unterseite eben (ANNAHME)
     P = lambda t, z, q: (W0 + t * e - q * d + z * np.array([0, 0, 1.0])).tolist()
-    wand_q = [P(t, z, -AM.EIN) for t, z in Q]
-    fern = [P(float(np.sign(t) * min(abs(t), max(float(rk_(z)) - 0.01, dmin / 2))), z, Dw) for t, z in Q]   # an der Achsebene im Rundkoerper (seitlich auf dessen Radius)
-    teil = M.hull_points(wand_q + fern)
+    def huelle(Q_):
+        wand_q = [P(t, z, -AM.EIN) for t, z in Q_]
+        fern = [P(float(np.sign(t) * min(abs(t), max(float(rk_(z)) - 0.01, dmin / 2))), z, Dw) for t, z in Q_]   # an der Achsebene im Rundkoerper (seitlich auf dessen Radius)
+        return M.hull_points(wand_q + fern)
+    KW = J.get("kehle_wand")
+    if KW and len(KW) >= 4:                                                                       # mind. eine Seite Polylinie (gerade beide: 3 Punkte = alte Huelle)
+        # KEHLLINIE ALS POLYLINIE (Folgeauftrag 13.12.: geschweiftes Kehlblech): je Abschnitt ein konvexer Streifen (Oberkante = Abschnitt, Unterseite eben wie oben),
+        # Vereinigung der Streifen folgt der gemessenen Polylinie (eine Huelle wuerde die Schweifung ueberbruecken)
+        zu = lambda t: (zl - dmin) + (t - tl) / max(tr - tl, 1e-9) * ((zr - dmin) - (zl - dmin))
+        teil = None
+        for (t0, z0), (t1, z1) in zip(KW[:-1], KW[1:]):
+            st_ = huelle([(t0, z0), (t1, z1), (t1, min(zu(t1), z1 - dmin)), (t0, min(zu(t0), z0 - dmin))])
+            if not st_.is_empty(): teil = st_ if teil is None else teil + st_
+        teil = teil if teil is not None else M()
+    else:
+        teil = huelle(Q)
     if teil.is_empty() or teil.volume() <= 0: return koerper, [dict(seite="dach", rolle="bericht", element="Anschlussdach: Huelle leer (Guard)", quelle="bauteile.anschlussdach_spaet")]
     v0 = koerper.volume(); koerper = koerper + teil
     S = J["seiten"]

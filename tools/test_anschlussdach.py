@@ -10,6 +10,7 @@ Synthetisch (Wahrheit bekannt, Szenen wie tools/test_abweichung_anbaudach.py): W
   B1 Bau: anschlussdach_spaet fuegt Volumen zwischen Kegel und Wand an (Schnitt mit dem wahren Dach >= 60 % des gebauten), First an der Wand im Fotomass;
      ROT-Probe: ohne Stufe (Modell wie Kette bisher) fehlt dieses Volumen (Schnitt Wahrheit - Modell > 0,5 m3).
   B2 Bau mit ungueltigem JSON -> nichts gebaut, Beleg rolle bericht.
+  P1 Szene C geschweiftes Kehlblech (Bogen 0,35 m, Folgeauftrag 13.12.): Kehllinie als Polylinie, Stuetzpunkte <= 0,12 m an der Wahrheit; Bau folgt ihr.
 Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_anschlussdach.py   (GPU-Tiefenbild, ~1 min)
 """
 import sys, os, json, math, shutil
@@ -26,7 +27,7 @@ def pruef(ok, text):
     if not ok: F.append(text)
 
 
-def szene(rot_grad, wand, achse_ab, r_s, z_t, r_t, z_s, first, traufe_l, traufe_r, w, dach=True):
+def szene(rot_grad, wand, achse_ab, r_s, z_t, r_t, z_s, first, traufe_l, traufe_r, w, dach=True, bogen=0.0):
     """Turm 8 x 8 x 20 (Wand bei +y = 'wand'), Rundkoerper vor der Wand, optional Anschlussdach; alles um z gedreht (rot_grad)."""
     ay = wand + achse_ab
     T = [trimesh.creation.box(extents=[8, 8, 20])]; T[0].apply_translation([0, wand - 4.0, 10.0])
@@ -35,8 +36,16 @@ def szene(rot_grad, wand, achse_ab, r_s, z_t, r_t, z_s, first, traufe_l, traufe_
     if dach:
         rq = lambda zz: r_t * (z_s - zz) / (z_s - z_t)
         qe = lambda ww, zz: ay - math.sqrt(max(rq(zz) ** 2 - ww ** 2, 0.0)) if rq(zz) > ww else ay
-        v = [[0.0, wand - 0.05, first], [0.0, ay, first], [-w, wand - 0.05, traufe_l], [-w, qe(w, traufe_l), traufe_l], [w, wand - 0.05, traufe_r], [w, qe(w, traufe_r), traufe_r]]
-        T.append(trimesh.convex.convex_hull(np.array(v, float)))
+        if bogen == 0.0:
+            v = [[0.0, wand - 0.05, first], [0.0, ay, first], [-w, wand - 0.05, traufe_l], [-w, qe(w, traufe_l), traufe_l], [w, wand - 0.05, traufe_r], [w, qe(w, traufe_r), traufe_r]]
+            T.append(trimesh.convex.convex_hull(np.array(v, float)))
+        else:                                                              # GESCHWEIFTES Kehlblech: z(t) = Gerade - bogen * sin(pi t / w), Streifen je Abschnitt
+            for sg, tz in ((-1, traufe_l), (1, traufe_r)):
+                kz = lambda t: first + (tz - first) * t / w - bogen * math.sin(math.pi * t / w)
+                ts = np.linspace(0.0, w, 13)
+                for t0, t1 in zip(ts[:-1], ts[1:]):
+                    v = [[sg * t, y_, z_] for t in (t0, t1) for z_ in (kz(t), tz) for y_ in (wand - 0.05, qe(t, z_))]
+                    T.append(trimesh.convex.convex_hull(np.array(v, float)))
     m = trimesh.util.concatenate(T); M_ = trimesh.transformations.rotation_matrix(math.radians(rot_grad), [0, 0, 1]); m.apply_transform(M_)
     ax = (M_[:3, :3] @ [0, ay, 0])[:2]
     return m, dict(id="rund0", form="rund", angenommen=True, mass_quelle="foto_umriss", kreis=dict(x=float(ax[0]), y=float(ax[1]), r=r_s),
@@ -75,10 +84,15 @@ def main():
         # Linie zum Kegeltraufring - im Foto laeuft die Grenze Dach/Kegel dort weiter; nur die (kurze) Traufkante legt sie fest.
         def ecke(S_, w_, z_, z_b):
             a_, b_ = np.array([w_, z_]), np.array([0.0, z_b]); u_ = (b_ - a_) / np.linalg.norm(b_ - a_); p_ = np.array([S_["w"], S_["z_E"]]) - a_
+            if S_.get("form") == "polylinie":
+                # Polylinie (Folgeauftrag 13.12.): die Kehllinie pruefen die Stuetzpunkte (quer <= 0,12 m an der wahren Linie), die Ecke (nur senkrecht verfeinert,
+                # Breite aus der Geraden) liegt hoechstens LAENGS von der wahren Ecke
+                quer = [abs((np.array([abs(t_), z__]) - a_)[0] * u_[1] - (np.array([abs(t_), z__]) - a_)[1] * u_[0]) for t_, z__ in S_["kehle"][1:-1]]
+                return max(quer) <= 0.12 and float(np.linalg.norm(p_)) <= LAENGS
             return abs(p_[0] * u_[1] - p_[1] * u_[0]) <= 0.1 and abs(p_ @ u_) <= LAENGS
         pruef(rc == 0 and J.get("gueltig") and abs(J["z_B"] - 12.2) <= 0.15 and all(ecke(S[k], 1.5, 10.4, 12.2) and S[k]["n_fotos"] >= 3 for k in "LR"),
               f"S1 Szene A gemessen: rc {rc}, gueltig {J.get('gueltig')}, First {J.get('z_B')} (12,2), L {S.get('L', {}).get('w')}/{S.get('L', {}).get('z_E')}, R {S.get('R', {}).get('w')}/{S.get('R', {}).get('z_E')} (1,5/10,4), "
-              f"Fotos {[S[k]['n_fotos'] for k in S]}, Einigkeit {[S[k]['einigkeit'] for k in S]}, Tor {J.get('tor', {}).get('anteil')}; Grund {J.get('grund')}")
+              f"Form {[S[k].get('form') for k in S]} Kehle {[S[k].get('kehle') for k in S]}, Fotos {[S[k]['n_fotos'] for k in S]}, Einigkeit {[S[k]['einigkeit'] for k in S]}, Tor {J.get('tor', {}).get('anteil')}; Grund {J.get('grund')}")
         # ---------------- Nullkontrolle (Fotos ohne Anschlussdach)
         op0, kp0, stl0, aus0 = aufbau(tmp, "N", modell, modell, H, M_, pa["wand"])
         rc0, J0 = lauf(op0, kp0, stl0, aus0)
@@ -91,6 +105,25 @@ def main():
         pruef(rcB == 0 and JB.get("gueltig") and abs(JB["z_B"] - 13.0) <= 0.15 and ecke(SB["L"], 1.2, 11.0, 13.0) and ecke(SB["R"], 1.2, 11.2, 13.0),
               f"S2 Szene B (Wand gedreht 90 Grad, andere Masse): rc {rcB}, First {JB.get('z_B')} (13,0), L {SB.get('L', {}).get('w')}/{SB.get('L', {}).get('z_E')} (1,2/11,0), "
               f"R {SB.get('R', {}).get('w')}/{SB.get('R', {}).get('z_E')} (1,2/11,2); Grund {JB.get('grund')}")
+        # ---------------- P1 Szene C: GESCHWEIFTES Kehlblech (Bogen 0,35 m unter der Sehne): Polylinie muss die Schweifung treffen, die Gerade kann es nicht
+        pc = dict(pa, bogen=0.35)
+        wahrC, HC, MC = szene(**pc); opC, kpC, stlC, ausC = aufbau(tmp, "C", wahrC, modell, HC, MC, pc["wand"])
+        rcC, JC = lauf(opC, kpC, stlC, ausC); SC = JC.get("seiten") or {}
+        def kurve_fehler(S_, tz):
+            kl = S_.get("kehle") or []
+            if S_.get("form") != "polylinie" or len(kl) < 4: return None
+            return max(abs(z_ - (12.2 + (tz - 12.2) * abs(t_) / 1.5 - 0.35 * math.sin(math.pi * min(abs(t_), 1.5) / 1.5))) for t_, z_ in kl[1:-1])
+        fe = {k: kurve_fehler(SC.get(k, {}), 10.4) for k in "LR"}
+        pruef(rcC == 0 and JC.get("gueltig") and all(fe[k] is not None and fe[k] <= 0.12 for k in "LR"),
+              f"P1 Szene C geschweiftes Kehlblech: rc {rcC}, gueltig {JC.get('gueltig')}, Form {[SC.get(k, {}).get('form') for k in 'LR']}, max. Hoehenfehler der Stuetzpunkte {fe} (<= 0,12), "
+              f"Knoten {[[(kn['z'], kn['n_fotos'], kn['spreizung_grad']) for kn in (SC.get(k, {}).get('polylinie') or {}).get('knoten', [])] for k in 'LR']}, PL-Grund {[(SC.get(k, {}).get('polylinie') or {}).get('grund') for k in 'LR']}; Grund {JC.get('grund')}")
+        if JC.get("gueltig"):
+            import manifold3d as m3_
+            mfC = lambda t: m3_.Manifold(m3_.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32)))
+            kC0 = m3_.Manifold.batch_boolean([mfC(p_) for p_ in modell.split(only_watertight=False)], m3_.OpType.Add)
+            kCw = m3_.Manifold.batch_boolean([mfC(p_) for p_ in wahrC.split(only_watertight=False)], m3_.OpType.Add)
+            kC1, _ = B.anschlussdach_spaet(kC0, os.path.join(ausC, "anschlussdach.json")); neuC = kC1 - kC0; trC = (neuC ^ kCw).volume()
+            pruef(neuC.volume() > 0.3 and trC >= 0.75 * neuC.volume(), f"P1 Bau folgt der Polylinie: neu {neuC.volume():.2f} m3, davon im wahren geschweiften Dach {trC:.2f} m3 ({trC / max(neuC.volume(), 1e-9):.0%}, >= 75 %)")
         # ---------------- Bau
         def mf(t):
             return m3.Manifold(m3.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32)))
@@ -111,7 +144,7 @@ def main():
         mk = k1.to_mesh(); trimesh.Trimesh(mk.vert_properties[:, :3], mk.tri_verts, process=False).export(stl)
         rcV, JV = lauf(op, kp, stl, aus + "_v"); SV = JV.get("seiten") or {}
         pruef(rcV == 0 and JV.get("gueltig") and abs(JV["z_B"] - J["z_B"]) <= 0.1 and all(ecke(SV[k], 1.5, 10.4, 12.2) for k in "LR"),
-              f"V1 Vormodell mit Anschlussdach: rc {rcV}, First {JV.get('z_B')} (vorher {J['z_B']}), L {SV.get('L', {}).get('w')}/{SV.get('L', {}).get('z_E')}, R {SV.get('R', {}).get('w')}/{SV.get('R', {}).get('z_E')}; Grund {JV.get('grund')}")
+              f"V1 Vormodell mit Anschlussdach: rc {rcV}, First {JV.get('z_B')} (vorher {J['z_B']}), L {SV.get('L', {}).get('w')}/{SV.get('L', {}).get('z_E')}, R {SV.get('R', {}).get('w')}/{SV.get('R', {}).get('z_E')}, Form {[SV[k].get('form') for k in SV]} Kehle {[SV[k].get('kehle') for k in SV]}; Grund {JV.get('grund')}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("ALLE OK" if not F else f"{len(F)} FEHLER"); return 1 if F else 0
