@@ -227,5 +227,8 @@
  "nord-vorbau-1213-s2": "zurueckgestellt 13.12.: Tor nicht gruen, Fleck 1 ist Finder-Luecke (Malerei-Probe gesaettigt), Gestalt stimmt (Kette 1,35-1,40 m, V3 1,35 m); Bau nur kleine Teilursache (raehm_oberkante); Finder-Auftrag Malerei-Probe offen",
  "nord-vorbau-1213": "siehe nord-vorbau-1213-s2",
  "worktree-agent-ab616f1da5d9d1317": "13.12.: Worktree-Startzweig des Agenten finder-malerei (a/b/c); Entscheid mit dessen Ergebniszweigen finder-malerei-a/b/c (Finder-Aenderung nur nach Beschluss)",
- "worktree-agent-ad44f307bc3a8b67d": "13.12.: Worktree-Startzweig des Agenten ecken-peilung-1213; Entscheid mit dessen Ergebniszweig (kein Merge vorgesehen, Werkzeug wird erst nach Abnahme genutzt)"
+ "worktree-agent-ad44f307bc3a8b67d": "13.12.: Worktree-Startzweig des Agenten ecken-peilung-1213; Entscheid mit dessen Ergebniszweig (kein Merge vorgesehen, Werkzeug wird erst nach Abnahme genutzt)",
+ "finder-malerei-a": "zurueckgestellt/verworfen 13.12. 13:45: Finder-Malerei-Probe, Fleck 1/2 Schwere (4,486/2,682) bei allen Kandidaten unveraendert; Wolken-Gegenprobe haelt sie (\"strittig: Fotos eben, Wolke +0,46/+0,97 m\"), Foto-Triangulation (V3 1,35 m) stuetzt das Modell. a: unklar 1/4 % aber Holdout-Phantomrisiko (fast alles eben)",
+ "finder-malerei-b": "zurueckgestellt/verworfen 13.12. 13:45: Finder-Malerei-Probe, Fleck 1/2 Schwere (4,486/2,682) bei allen Kandidaten unveraendert; Wolken-Gegenprobe haelt sie (\"strittig: Fotos eben, Wolke +0,46/+0,97 m\"), Foto-Triangulation (V3 1,35 m) stuetzt das Modell. b: enger Sweep zerstoert den Gipfel (unklar 100 %), schlechter als Basis",
+ "finder-malerei-c": "zurueckgestellt/verworfen 13.12. 13:45: Finder-Malerei-Probe, Fleck 1/2 Schwere (4,486/2,682) bei allen Kandidaten unveraendert; Wolken-Gegenprobe haelt sie (\"strittig: Fotos eben, Wolke +0,46/+0,97 m\"), Foto-Triangulation (V3 1,35 m) stuetzt das Modell. c: dz 0,055/0,12 m bei Schritt 0,075 -> Saettigung nicht von zu kleiner Basis, wirkungslos"
 }
