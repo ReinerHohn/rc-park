@@ -34,6 +34,10 @@ SAAT_WINKEL = 8.0     # Grad: ein Startpaar braucht mind. diesen Schnittwinkel (
 MIN_PX_FENSTER = 12.0 # px Fensterradius im Foto: kleiner sieht das Foto die Ecke nicht (Kantenstuecke < Kantenbreite)
 EINDEUTIG_M = 0.6     # m: zweite Hypothese mit gleich vielen Fotos naeher als 0,5 m zaehlt als dieselbe (Gleiten laengs einer Kante: First-Alternative 0,57 m), weiter weg = mehrdeutig
 ZWEIT_ANTEIL = 0.8    # andere Ecke (> 0,5 m entfernt) mit >= 80 % der Fotos der besten: mehrdeutig, keine Wahl (Echtdaten 13.12. Ecke rechts: Stein-Putz-Kante vs Traufanschluss)
+ENDE_S0 = 0.25        # m: Kantenstueck fuer die Endpunkt-Bedingung beginnt 0,25 m vom Punkt (die Ecke selbst und ihre Nachbarkanten liegen darin nicht)
+ENDE_S1 = 1.0         # m: ... und reicht bis 1,0 m (laenger: andere Bauteile im Band)
+ENDE_BAND_PX = 6      # px (Bild auf <= 1600 px): halbe Breite des Bandes um die projizierte Kante (Richtungsfehler der Hypothese + Kalibrierrest)
+ENDE_MIN = 0.35       # Evidenz innen minus aussen (je 0..1) mind. 0,35: Mitte zwischen "Kante laeuft durch" (0) und "Kante endet" (~1,0 synthetisch)
 MAX_VERSUCHE = 60000  # Obergrenze Startpaare x Kandidaten (Laufzeit)
 
 
@@ -124,9 +128,39 @@ def im_fenster(P, zentrum, rh, rz):
     d = np.asarray(P, float) - np.asarray(zentrum, float); return (math.hypot(d[0], d[1]) / rh) ** 2 + (d[2] / rz) ** 2 <= 1.0 + 1e-9
 
 
-def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=None):
+def _grad(f):
+    """Normierter Gradient des Fotos (wie kandidaten), einmal je Foto."""
+    if "g" in f: return f["g"]
+    g = f["gray"]; h, w = g.shape; sc = min(1.0, BILD_MAX / max(h, w)); g = cv2.resize(g, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA) if sc < 1 else g
+    g = cv2.GaussianBlur(g.astype(np.float32), (0, 0), 1.0); gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+    ref = max(float(np.percentile(np.hypot(gx, gy), 95)), REF_MIN); f["g"] = (gx / ref, gy / ref, sc); return f["g"]
+
+
+def kanten_evidenz(f, A, B):
+    """Wie sehr ist die projizierte Strecke A->B (3D) im Foto EINE Kante? = (Gradientenenergie quer - laengs) / (Summe + Rauschboden) im Band, 0..1 (Textur ~0, glatt ~0, Linie ~1)."""
+    gx, gy, sc = _grad(f); ua, va, za = f["pr"](np.asarray(A, float)[None]); ub, vb, zb = f["pr"](np.asarray(B, float)[None])
+    if za[0] < 0.5 or zb[0] < 0.5: return None
+    a = np.array([ua[0], va[0]]) * sc; b = np.array([ub[0], vb[0]]) * sc; L = float(np.linalg.norm(b - a))
+    if L < 2 * ENDE_BAND_PX: return None
+    m = np.zeros(gx.shape, np.uint8); cv2.line(m, tuple(int(round(x)) for x in a), tuple(int(round(x)) for x in b), 1, 2 * ENDE_BAND_PX + 1); m = m > 0
+    if m.sum() < 10: return None
+    t = (b - a) / L; n = np.array([-t[1], t[0]]); gq = gx[m] * n[0] + gy[m] * n[1]; gl = gx[m] * t[0] + gy[m] * t[1]
+    q = float(np.sum(gq ** 2)); l = float(np.sum(gl ** 2)); return (q - l) / (q + l + 0.01 * m.sum())
+
+
+def ende_score(F, idx, P, d):
+    """Endpunkt-Bedingung: die Kante laeuft von P in Richtung d (3D, Einheitsvektor) und ENDET in P. Je Foto Evidenz(P+d*[S0,S1]) - Evidenz(P-d*[S0,S1]); Median ueber die Fotos."""
+    sc = []
+    for i in idx:
+        e_in = kanten_evidenz(F[i], P + ENDE_S0 * d, P + ENDE_S1 * d); e_out = kanten_evidenz(F[i], P - ENDE_S0 * d, P - ENDE_S1 * d)
+        if e_in is not None and e_out is not None: sc.append(e_in - e_out)
+    return (float(np.median(sc)) if len(sc) >= MIN_FOTOS else None), len(sc)
+
+
+def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=None, richtung=None):
     """fotos: Liste dict(name, K, gray) (gray = Originalbild Graustufen, Groesse wie K['bild']). radius = horizontaler Radius; radius_z (optional) = vertikaler
-    Radius (Ellipsoid, Regel fenster_aus_hypothese); ohne radius_z Kugel. -> dict (siehe Modul-Docstring)."""
+    Radius (Ellipsoid, Regel fenster_aus_hypothese); ohne radius_z Kugel. richtung (optional): Funktion P -> Einheitsvektor der Kante, die in P ENDET
+    (Endpunkt-Bedingung; loest nur Mehrdeutigkeit zwischen gleich gut gestuetzten Hypothesen, wenn genau EINE davon die Kante enden laesst). -> dict (siehe Modul-Docstring)."""
     AM = _AM(); zentrum = np.asarray(zentrum, float); F = []; tr = dict(fotos=len(fotos), mit_fenster=0, mit_kandidaten=0)
     rz = radius if radius_z is None else radius_z; rmax = max(radius, rz)
     for f in fotos:
@@ -134,7 +168,7 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
         if rp < MIN_PX_FENSTER: continue
         tr["mit_fenster"] += 1
         if len(c) == 0: continue
-        tr["mit_kandidaten"] += 1; C, d = strahl(K, c[:, 0], c[:, 1]); F.append(dict(name=f["name"], K=K, cand=c, st=st, C=C, d=d, pr=AM.projektion(K)[2], rp=rp))
+        tr["mit_kandidaten"] += 1; C, d = strahl(K, c[:, 0], c[:, 1]); F.append(dict(name=f["name"], K=K, gray=f["gray"], cand=c, st=st, C=C, d=d, pr=AM.projektion(K)[2], rp=rp))
     out = dict(gueltig=False, grund="", punkt=None, fotos=[], n_fotos=0, spreizung_grad=0.0, fehler_px_median=None, fehler_px_max=None, trichter=tr,
                suchfenster=dict(zentrum=zentrum.tolist(), radius_m=radius, radius_z_m=rz), tol_px=tol)
     if tr["mit_kandidaten"] < MIN_FOTOS:
@@ -164,7 +198,18 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
     for h in hyp:
         if np.linalg.norm(h[2] - P0) > EINDEUTIG_M and all(np.linalg.norm(h[2] - q[2]) > EINDEUTIG_M for q in alt): alt.append(h)
     zw = [h for h in alt if h[0] >= ZWEIT_ANTEIL * len(z0)]                                 # andere Ecke fast so gut gestuetzt: mehrdeutig
-    out.update(punkt=np.round(P0, 4).tolist(), n_fotos=len(z0), spreizung_grad=round(sp, 1), fehler_px_median=round(float(np.median(err)), 2), fehler_px_max=round(float(max(err)), 2),
+    ende = None
+    if richtung is not None and zw:                                                          # Endpunkt-Bedingung: genau eine der gleich guten Hypothesen laesst die Kante enden
+        cs = [(P0, z0)] + [(h[2], h[3]) for h in hyp if h[0] >= ZWEIT_ANTEIL * len(z0) and np.linalg.norm(h[2] - P0) > EINDEUTIG_M]
+        sc_ = []
+        for Pc, zc_ in cs:
+            Pc = _verfeinern(Pc, F, zc_, tol) if len(zc_) >= MIN_FOTOS else Pc
+            sc_.append((ende_score(F, [i for i, _, _ in zc_], Pc, richtung(Pc)), Pc, zc_))
+        ende = [dict(punkt=np.round(q[1], 3).tolist(), score=None if q[0][0] is None else round(q[0][0], 3), n_fotos_score=q[0][1], n_fotos=len(q[2])) for q in sc_]
+        gut = [q for q in sc_ if q[0][0] is not None and q[0][0] >= ENDE_MIN]
+        if len(gut) == 1:
+            P0 = gut[0][1]; zw = []; z0 = _zustimmung(P0, F, tol); idx = [i for i, _, _ in z0]; sp = spreizung(P0, F, idx); err = [e for _, _, e in z0]
+    out.update(ende_pruefung=ende, punkt=np.round(P0, 4).tolist(), n_fotos=len(z0), spreizung_grad=round(sp, 1), fehler_px_median=round(float(np.median(err)), 2), fehler_px_max=round(float(max(err)), 2),
                fotos=[dict(foto=F[i]["name"], kandidat_px=np.round(F[i]["cand"][j], 1).tolist(), reproj_px=round(e, 2), staerke=round(float(F[i]["st"][j]), 3),
                            richtung_grad=round(math.degrees(math.atan2(F[i]["C"][1] - P0[1], F[i]["C"][0] - P0[0])), 1)) for i, j, e in z0],
                zweitbeste=dict(n=zw[0][0], punkt=np.round(zw[0][2], 3).tolist()) if zw else None,
@@ -211,13 +256,16 @@ def fotos_laden(od, fd, zentrum, radius, max_fotos=40, protokoll=None, log=print
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--punkt", type=float, nargs=3); ap.add_argument("--radius", type=float)
     ap.add_argument("--hypothese", default=None, help="anschlussdach.json der Stufe: Fenster per Fensterregel (statt --punkt/--radius)"); ap.add_argument("--ecke", default=None, choices=["B", "L", "R"])
+    ap.add_argument("--endpunkt", action="store_true", help="nur --ecke B: Endpunkt-Bedingung (First laeuft von der Wand zur Kegelspitze, endet an der Wand)")
     ap.add_argument("--aus", default=None); ap.add_argument("--max_fotos", type=int, default=40); ap.add_argument("--protokoll", default=None); ap.add_argument("--fotos", default=None)
     a = ap.parse_args(argv); od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt))
     fd = a.fotos or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
-    rz = None
+    rz = None; ri = None
     if a.hypothese:
         D = json.load(open(a.hypothese)); D = D["daecher"][0] if "daecher" in D else D; a.punkt, a.radius, rz = fenster_aus_hypothese(D, a.ecke)
-    fo = fotos_laden(od, fd, a.punkt, a.radius, a.max_fotos, a.protokoll, radius_z=rz); out = peilen(fo, a.punkt, a.radius, radius_z=rz)
+        if a.endpunkt and a.ecke == "B":
+            sp_ = np.array(D["achse"] + [D["kegel"]["z_spitze"]], float); ri = lambda P: (sp_ - P) / np.linalg.norm(sp_ - P)
+    fo = fotos_laden(od, fd, a.punkt, a.radius, a.max_fotos, a.protokoll, radius_z=rz); out = peilen(fo, a.punkt, a.radius, radius_z=rz, richtung=ri)
     print(f"ECKEN-PEILUNG {'GUELTIG' if out['gueltig'] else 'KEINE ECKE'}: {out['grund']}; Punkt {out['punkt']}, {out['n_fotos']} Fotos, Spreizung {out['spreizung_grad']} Grad, Fehler Median/Max {out['fehler_px_median']}/{out['fehler_px_max']} px")
     if a.aus: json.dump(out, open(a.aus, "w"), indent=1, ensure_ascii=False)
     return out["rc"]

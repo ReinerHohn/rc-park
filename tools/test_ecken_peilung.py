@@ -66,4 +66,21 @@ pruefe(EP.im_fenster([3.3, 21.4, 11.9 + 0.45], zr, rh, rv) and not EP.im_fenster
 # F2 Ellipsoid in peilen: gleiche Ecke 0,8 m tiefer (falsche Kante) liegt ausserhalb r_v 0,5 -> nicht gewaehlt
 o6 = EP.peilen(fotos, P + [0.0, 0.0, 0.2], 0.6, radius_z=0.5); pruefe(o6["gueltig"] and np.linalg.norm(np.array(o6["punkt"]) - P) <= 0.15, f"F2 Ellipsoid-Fenster findet Ecke ({o6['grund']})")
 o7 = EP.peilen(fotos, P + [0.0, 0.0, 1.4], 0.6, radius_z=0.5); pruefe(not o7["gueltig"], f"F2 Ellipsoid 1,4 m ueber der Ecke: keine Ecke im Fenster ({o7['grund']})")
+# E Endpunkt-Bedingung: Kante laeuft von P nach P+5A und ENDET in P (E1), Mitte der Kante (E2), glatte Wand (E3), Textur ohne Kante (E4), zweite Geometrie (E5)
+def fz(kante, seed, tex=0.0):
+    out = []
+    for i, K in enumerate(kams):
+        im = bild(K, kante, seed + i).astype(np.float32)
+        if tex: im = np.clip(im + np.random.RandomState(99 + i).randn(*im.shape) * tex, 0, 255)
+        out.append(dict(gray=im.astype(np.uint8), pr=AM.projektion(K)[2]))
+    return out
+Fe = fz([(P, P + 5.0 * A)], 0); idx = list(range(len(kams)))
+s1, n1 = EP.ende_score(Fe, idx, P, A); pruefe(s1 is not None and s1 >= EP.ENDE_MIN, f"E1 Kante endet im Punkt: Endpunkt-Evidenz {s1} >= {EP.ENDE_MIN}")
+s2, _ = EP.ende_score(Fe, idx, P + 2.0 * A, A); pruefe(s2 is not None and s2 < EP.ENDE_MIN, f"E2 Kante laeuft durch (Mitte): Evidenz {s2} < {EP.ENDE_MIN}")
+s3, _ = EP.ende_score(fz([], 0), idx, P, A); pruefe(s3 is None or s3 < EP.ENDE_MIN, f"E3 glatte Wand: kein Endpunkt ({s3})")
+s4, _ = EP.ende_score(fz([], 0, tex=25.0), idx, P, A); pruefe(s4 is None or s4 < EP.ENDE_MIN, f"E4 starke Textur ohne Kante: kein Endpunkt ({s4})")
+s4b, _ = EP.ende_score(fz([(P, P + 5.0 * A)], 0, tex=25.0), idx, P, A); pruefe(s4b is not None and s4b >= EP.ENDE_MIN, f"E4b Kante endet im Punkt auch mit Wandtextur ({s4b})")
+P3 = np.array([-3.0, 2.0, 8.0]); Bq = np.array([0.2, -1.0, 0.5]); Bq /= np.linalg.norm(Bq); kams2 = [kamera(az, el=25.0, dist=15.0, ziel=P3) for az in (20, 90, 160, 250, 320)]
+Fz = [dict(gray=bild(K, [(P3, P3 + 4.0 * Bq)], i), pr=AM.projektion(K)[2]) for i, K in enumerate(kams2)]
+s5, _ = EP.ende_score(Fz, list(range(5)), P3, Bq); s5m, _ = EP.ende_score(Fz, list(range(5)), P3 + 2.0 * Bq, Bq); pruefe(s5 is not None and s5 >= EP.ENDE_MIN and s5m < EP.ENDE_MIN, f"E5 zweite Geometrie: Ende {s5} ja, Mitte {s5m} nein")
 print(f"test_ecken_peilung: {len(FEHLER)} Fehler"); sys.exit(1 if FEHLER else 0)
