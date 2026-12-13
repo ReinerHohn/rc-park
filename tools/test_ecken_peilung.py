@@ -58,4 +58,12 @@ eine = [dict(name=f"e{i}", K=K, gray=bild(K, [ecke[0]], i)) for i, K in enumerat
 o4 = EP.peilen(eine, P + 2.5 * A, 0.5); pruefe(not o4["gueltig"], f"N2 nur eine Kante: keine Ecke ({o4['grund']})")
 nah = [dict(name=f"n{i}", K=kamera(az), gray=bild(kamera(az), ecke, i)) for i, az in enumerate((0, 6, 12))]
 o5 = EP.peilen(nah, P, 1.5); pruefe(not o5["gueltig"], f"N3 Spreizung zu klein: ungueltig ({o5['grund']})")
+# F1 Fensterregel (rein aus der Hypothese der Stufe): Mitte Hypothesenraum, Ellipsoid, keine Marken
+D = dict(raster=dict(z_B=[12.74, 14.39], z_E=[11.4, 12.4]), wand=dict(fuss=[1.54, 21.33]), punkte=dict(L=[0.33, 21.28, 12.66], R=[3.3, 21.4, 11.4]))
+zr, rh, rv = EP.fenster_aus_hypothese(D, "R"); pruefe(abs(zr[2] - 11.9) < 1e-9 and abs(rv - 0.5) < 1e-9 and rh == AM.POLY_E_LAENGS and zr[:2] == [3.3, 21.4], f"F1 Traufecke: z Mitte z_E, r_v TRAUF_BAND, r_h Laengs ({zr}, {rh}, {rv})")
+zb, _, rb = EP.fenster_aus_hypothese(D, "B"); pruefe(abs(zb[2] - 13.565) < 1e-9 and abs(rb - 0.825) < 1e-9 and zb[:2] == [1.54, 21.33], f"F1 First: Wandfuss, z Mitte z_B ({zb}, {rb})")
+pruefe(EP.im_fenster([3.3, 21.4, 11.9 + 0.45], zr, rh, rv) and not EP.im_fenster([3.3, 21.4, 11.9 - 0.8], zr, rh, rv) and not EP.im_fenster([3.3 + 0.55, 21.4 + 0.55, 11.9], zr, rh, rv), "F1 Ellipsoid: 0,45 m hoch ja, 0,8 m tief nein, 0,78 m horizontal nein")
+# F2 Ellipsoid in peilen: gleiche Ecke 0,8 m tiefer (falsche Kante) liegt ausserhalb r_v 0,5 -> nicht gewaehlt
+o6 = EP.peilen(fotos, P + [0.0, 0.0, 0.2], 0.6, radius_z=0.5); pruefe(o6["gueltig"] and np.linalg.norm(np.array(o6["punkt"]) - P) <= 0.15, f"F2 Ellipsoid-Fenster findet Ecke ({o6['grund']})")
+o7 = EP.peilen(fotos, P + [0.0, 0.0, 1.4], 0.6, radius_z=0.5); pruefe(not o7["gueltig"], f"F2 Ellipsoid 1,4 m ueber der Ecke: keine Ecke im Fenster ({o7['grund']})")
 print(f"test_ecken_peilung: {len(FEHLER)} Fehler"); sys.exit(1 if FEHLER else 0)
