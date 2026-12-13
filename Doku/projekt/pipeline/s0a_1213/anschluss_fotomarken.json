@@ -1,0 +1,218 @@
+{
+  "kamera_bezug": "kurz_20261213_003812",
+  "automatik": "echt7",
+  "werkzeug_sha256": "ea4ad36807e57bf10ef8d423bfbd9c5e06b1201dec8485e1b6aeb0323412a536",
+  "pixelraum": "Kalibriertes Originalbild inklusive k1, Ursprung oben links",
+  "punkte": {
+    "B": {
+      "bedeutung": "First an der Wand",
+      "trianguliert_m": [
+        1.6206436582874348,
+        21.368811826588196,
+        14.145149753505121
+      ],
+      "automatisch_m": [
+        1.5402,
+        21.3292,
+        12.74
+      ],
+      "kameras": [
+        {
+          "foto": "commons_orig2__054",
+          "kameradatei_sha256": "e646d5d82ce12190b5dde7a8ead927bb06749aedcd6740b8de85f128118f379f",
+          "markiert_px": [
+            526.58,
+            1630.11
+          ],
+          "automatik_abstand_px": 104.177,
+          "triangulation_abstand_px": 7.856,
+          "triangulation_ohne_prueffoto_px": 10.03
+        },
+        {
+          "foto": "commons_orig2__188",
+          "kameradatei_sha256": "392772d557406f90c4a547edf975651dc3ec480c0526668b5474beba56bfe7a2",
+          "markiert_px": [
+            489.91,
+            687.73
+          ],
+          "automatik_abstand_px": 38.863,
+          "triangulation_abstand_px": 1.147,
+          "triangulation_ohne_prueffoto_px": 1.79
+        },
+        {
+          "foto": "IMG_20261128_113722",
+          "kameradatei_sha256": "c72914a9aac1d118a28e45d22d3513ea2d8306c705099211566cc304659a26df",
+          "markiert_px": [
+            422.24,
+            1566.27
+          ],
+          "automatik_abstand_px": 67.338,
+          "triangulation_abstand_px": 6.37,
+          "triangulation_ohne_prueffoto_px": 8.65
+        },
+        {
+          "foto": "video_frames_MmtSdI6hBgA__vf_006",
+          "kameradatei_sha256": "321d32b9834778d5e7cd37192011bd17e881b6c93f359dfa2b6a1f36079883c9",
+          "markiert_px": [
+            1136.09,
+            377.62
+          ],
+          "automatik_abstand_px": 53.8,
+          "triangulation_abstand_px": 4.601,
+          "triangulation_ohne_prueffoto_px": 6.96
+        },
+        {
+          "foto": "IMG_20261126_164134_1",
+          "kameradatei_sha256": "080d8731ba2d9f8aa61d2ac442bb0347d914811568833617acc1beb74b7b1522",
+          "markiert_px": [
+            1042.11,
+            944.08
+          ],
+          "automatik_abstand_px": 108.469,
+          "triangulation_abstand_px": 5.156,
+          "triangulation_ohne_prueffoto_px": 16.48
+        }
+      ]
+    },
+    "L": {
+      "bedeutung": "Traufe bei linkem Wandanschluss",
+      "trianguliert_m": [
+        -0.09558718305664737,
+        21.369224618841184,
+        11.990493526052399
+      ],
+      "automatisch_m": [
+        -0.3243,
+        21.2535,
+        12.3
+      ],
+      "kameras": [
+        {
+          "foto": "commons_orig2__054",
+          "kameradatei_sha256": "e646d5d82ce12190b5dde7a8ead927bb06749aedcd6740b8de85f128118f379f",
+          "markiert_px": [
+            608.43,
+            1759.22
+          ],
+          "automatik_abstand_px": 35.097,
+          "triangulation_abstand_px": 3.068,
+          "triangulation_ohne_prueffoto_px": 7.09
+        },
+        {
+          "foto": "commons_orig2__188",
+          "kameradatei_sha256": "392772d557406f90c4a547edf975651dc3ec480c0526668b5474beba56bfe7a2",
+          "markiert_px": [
+            507.22,
+            734.2
+          ],
+          "automatik_abstand_px": 10.708,
+          "triangulation_abstand_px": 2.855,
+          "triangulation_ohne_prueffoto_px": 4.31
+        },
+        {
+          "foto": "IMG_20261128_113722",
+          "kameradatei_sha256": "c72914a9aac1d118a28e45d22d3513ea2d8306c705099211566cc304659a26df",
+          "markiert_px": [
+            459.61,
+            1645.59
+          ],
+          "automatik_abstand_px": 11.69,
+          "triangulation_abstand_px": 10.185,
+          "triangulation_ohne_prueffoto_px": 12.8
+        },
+        {
+          "foto": "video_frames_MmtSdI6hBgA__vf_006",
+          "kameradatei_sha256": "321d32b9834778d5e7cd37192011bd17e881b6c93f359dfa2b6a1f36079883c9",
+          "markiert_px": [
+            1162.77,
+            447.31
+          ],
+          "automatik_abstand_px": 24.307,
+          "triangulation_abstand_px": 5.568,
+          "triangulation_ohne_prueffoto_px": 9.51
+        },
+        {
+          "foto": "eigen__eigen__IMG_20261123_153228_usb0",
+          "kameradatei_sha256": "ee8851fe6a3230e4096a1b32692025f92c9741ddfb642b9c1b8cf78ecd24711c",
+          "markiert_px": [
+            917.92,
+            584.69
+          ],
+          "automatik_abstand_px": 103.808,
+          "triangulation_abstand_px": 14.63,
+          "triangulation_ohne_prueffoto_px": 22.9
+        },
+        {
+          "foto": "eigen__IMG_20261106_114003",
+          "kameradatei_sha256": "cda2754ccff4dd4f300320336507597fb4e664ecbadbca8669e193edf492eb1a",
+          "markiert_px": [
+            1178.76,
+            2144.75
+          ],
+          "automatik_abstand_px": 56.305,
+          "triangulation_abstand_px": 19.768,
+          "triangulation_ohne_prueffoto_px": 25.46
+        }
+      ]
+    },
+    "R": {
+      "bedeutung": "Traufe bei rechtem Wandanschluss",
+      "trianguliert_m": [
+        3.4416297050989164,
+        21.574446170368855,
+        11.776463022692125
+      ],
+      "automatisch_m": [
+        3.8542,
+        21.4232,
+        11.4
+      ],
+      "kameras": [
+        {
+          "foto": "IMG_20261126_164134_1",
+          "kameradatei_sha256": "080d8731ba2d9f8aa61d2ac442bb0347d914811568833617acc1beb74b7b1522",
+          "markiert_px": [
+            1019.3,
+            1024.58
+          ],
+          "automatik_abstand_px": 31.972,
+          "triangulation_abstand_px": 1.216,
+          "triangulation_ohne_prueffoto_px": 4.02
+        },
+        {
+          "foto": "eigen__eigen__IMG_20261123_153404_b4e0a6fa",
+          "kameradatei_sha256": "0cf80e11a837ab270f4c4a9741589598211e109dc0c8bcc7e6dc99830b41bba7",
+          "markiert_px": [
+            1258.27,
+            1231.24
+          ],
+          "automatik_abstand_px": 75.256,
+          "triangulation_abstand_px": 5.6,
+          "triangulation_ohne_prueffoto_px": 7.85
+        },
+        {
+          "foto": "eigen__IMG_20261106_113538",
+          "kameradatei_sha256": "7c4ac104559c57be909edab4b61b07f808655d4e0e465546e64921d5506311d1",
+          "markiert_px": [
+            1107.53,
+            906.77
+          ],
+          "automatik_abstand_px": 71.193,
+          "triangulation_abstand_px": 6.4,
+          "triangulation_ohne_prueffoto_px": 12.87
+        },
+        {
+          "foto": "IMG_20261126_164120",
+          "kameradatei_sha256": "e7d66d5c92832e7f9ada39f5814e91bee6b4ce3a606cf57db790889896c35221",
+          "markiert_px": [
+            1364.08,
+            827.17
+          ],
+          "automatik_abstand_px": 38.462,
+          "triangulation_abstand_px": 7.981,
+          "triangulation_ohne_prueffoto_px": 10.79
+        }
+      ]
+    }
+  }
+}

@@ -2397,6 +2397,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "HNGs0anordzonen1213ram12130041",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: s0a-nordzonen-1213 (ram) wartet seit 1262 s, obwohl RAM frei 7888 MiB (Bedarf 3600), GPU belegt 1433 MiB (Bedarf 4700, Grenze 7000) - Grund: RAM-Buchung: gebucht 10700 MiB + Job 3600 MiB > Grenze 13337 MiB (kurz-uhrv3 8300 s0a-abnahme-1213 2400 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-13T01:02+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
