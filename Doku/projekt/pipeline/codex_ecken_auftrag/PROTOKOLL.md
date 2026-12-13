@@ -10,7 +10,7 @@ Quelle: Tor-Messungen der Ecken-Peilung (Zweige ecken-peilung/-zufall/-richtung/
 - Keine Handmarken aus frueheren Runden als Eingabe wiederverwenden ausser fuer Teil D als Vergleich.
 
 ## Teile
-A. NULLKONTROLLE (wichtigste Frage): Positionen aus `Doku/projekt/pipeline/ecken_zufall_1213/stellen.json` (NUR die Felder mit Ort, nicht Messwerte/Ecke-Flag):
+A. NULLKONTROLLE (wichtigste Frage): Positionen aus `git show origin/ecken-zufall-1213:Doku/projekt/pipeline/ecken_zufall_1213/stellen.json` (Datei liegt nur in diesem Zweig; NUR die Felder mit Ort lesen, nicht Messwerte/Ecke-Flag, und sonst nichts aus dem Ordner):
    je Stelle 'Ecke ja/nein' per Blick in >= 3 Fotos mit freier Sicht, mit Grund (Merkmale). 27 Stellen; wenn Zeit knapp, zuerst die Haelfte B.
 B. WEITERE ECHTE ECKEN: mindestens 10 weitere echte Ecken am Schwabentor (Fenster-/Gesims-/Dachanschluss-Ecken, verschiedene Bauteile), je in >= 4 Fotos mit >= 30 Grad Spreizung markiert und trianguliert
    (Restfehler je Foto). Ziel: mehr belegte Ecken als Pruefwert fuer die Zufallsprobe (bisher nur 6).
