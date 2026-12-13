@@ -184,3 +184,6 @@ Siehe `.claude/UEBERGABE.md` (Lauf stein1212 fertig rc 6, nicht gemergt; Plan 13
 
 ## Gesamtfassung 13.12.2026
 Projektweiter Stand, Sackgassen und Wege: `Doku/projekt/pipeline/gesamtfassung_20261213.md`.
+
+## UEBERGABE 13.12.2026 13:15
+Siehe `.claude/UEBERGABE.md` (Stand, laufender Agent finder-malerei, naechste Schritte).
