@@ -42,7 +42,7 @@ def teil_b():
 
 def bauen(d, v3=True, zeit=None):
     U = dict(u=0.0, z=10.0, d_aussen=5.0, d_innen=3.3)
-    if v3: U["v3"] = dict(u=0.0, z=10.0, d_aussen=5.0, d_innen=3.4, w_ebene=-0.15, n_fotos=12, d_aussen_mad=0.02, achsen_median=0.99)
+    if v3: U["variante"] = "v3"; U["v3"] = dict(u=0.0, z=10.0, d_aussen=5.0, d_innen=3.4, w_ebene=-0.15, n_fotos=12, d_aussen_mad=0.02, achsen_median=0.99)
     os.makedirs(os.path.join(d, "audit"), exist_ok=True); p = os.path.join(d, "audit", "uhren_auto.json")
     json.dump(dict(f00=dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], uhren=[U])), open(p, "w"))
     oj = os.path.join(d, "objekt.json"); json.dump(dict(uhr_zeit={"f00": list(zeit)}) if zeit else {}, open(oj, "w"))

@@ -7,6 +7,8 @@ feedback-baukasten-erlaubt-mit-rueckprojektion). Die Raster-Uhr (uhren_wandbild.
 Die Kette waehlt je Uhr automatisch:
   vektor  wenn  F1_vektor >= F1_raster - VEKTOR_F1_TOL (gleicher Fotosatz, gepaart ueber die gemeinsamen Fotos der Zone uhr_<fassade>)  UND  Vektor druckbar
   raster  sonst (auch ohne Messung: kein Baukasten ohne Rueckprojektion).
+  v3      13.12.2026: V3-Baukasten (U['v3'], Uhr auf gepeilter Wandebene, tools/uhr_auf_ebene.py) - dritter Messbau UHR_VARIANTE=v3, nur wenn F1_v3 >= F1 der
+          Wahl oben - VEKTOR_F1_TOL (gleiche Fotos); vorher baute der Generator V3 ungemessen (Kurzketten uhr_f00 -0,18 bis -0,21).
 DRUCKBAR (uhren_wandbild.druck_pruefung): erhabene Zeichenflaeche, Inseln < 1 mm^2, Stege < 0,8 mm (Anteil > UHR_STEG_ANTEIL), Zeiger in > 1 Teil = ROT.
 Ergebnis je Uhr in audit/uhren_auto.json: variante, f1_vektor, f1_raster, f1_fotos (Zahl gemeinsamer Fotos), f1_zonen (alle Zonen der Fassade), druck_raster,
 druck_vektor, variante_grund. Der Generator (bauteile.uhren_aus_json) liest 'variante'.
@@ -69,6 +71,22 @@ def entscheiden(f1_v, f1_r, druck_v, tol=VEKTOR_F1_TOL):
     return "raster", f"F1 Vektor {f1_v:.3f} < Raster {f1_r:.3f} - {tol}"
 
 
+def f1_gepaart_n(E, zone, namen):
+    """Mittlere Foto-F1 mehrerer Modelle ueber die Fotos, die ALLE haben. -> (dict name: f1, n) oder None."""
+    Mo = ((E.get("zonen") or {}).get(zone) or {}).get("modelle") or {}; F = [(Mo.get(n) or {}).get("f1_je_foto") or {} for n in namen]
+    ge = sorted(set.intersection(*[set(f) for f in F])) if F else []
+    if not ge: return None
+    return {n: float(np.mean([f[x] for x in ge])) for n, f in zip(namen, F)}, len(ge)
+
+
+def entscheiden_v3(f1_v3, f1_wahl, wahl, grund, tol=VEKTOR_F1_TOL):
+    """13.12.2026 (wand-stufe-1213): V3-Baukasten (Uhr auf gepeilter Wandebene) nur mit Rueckprojektion: F1_v3 >= F1 der Tor-Wahl (raster/vektor) - tol,
+    gleiche Fotos. Ohne Messung kein V3 (kein Baukasten ohne Tor). -> (variante, grund)."""
+    if f1_v3 is None or f1_wahl is None: return wahl, grund + "; V3 nicht gemessen - kein V3 ohne Tor"
+    if f1_v3 >= f1_wahl - tol: return "v3", f"F1 V3 {f1_v3:.3f} >= {wahl} {f1_wahl:.3f} - {tol}"
+    return wahl, grund + f"; V3 verworfen: F1 V3 {f1_v3:.3f} < {wahl} {f1_wahl:.3f} - {tol}"
+
+
 def alle_raster(J):
     """True, wenn der zuletzt gebaute Stand jede Uhr als Raster baut (keine UHR_VARIANTE erzwungen, 'variante' fehlt oder raster) - Bedingung fuer --stand_ist_raster."""
     if os.environ.get("UHR_VARIANTE"): return False
@@ -108,7 +126,9 @@ def messbauten(objekt, aus, daten=None, py=None, direkt=False, stand_ist_raster=
     stl = O["stl"] if os.path.isabs(O["stl"]) else os.path.join(R0, O["stl"]); py = py or sys.executable; os.makedirs(aus, exist_ok=True); st = {}
     if stand_ist_raster and os.path.exists(stl):
         st["raster"] = os.path.join(aus, "raster.stl"); shutil.copy2(stl, st["raster"]); print(f"Messbau raster: Stand auf der Platte wiederverwendet ({stl})")
-    for var in ("vektor", "raster"):                                       # raster zuletzt: danach liegt der bisherige Stand auf der Platte
+    mit_v3 = os.environ.get("OHNE_UHR_V3") != "1" and any(isinstance(U.get("v3"), dict) for F in json.load(open(os.path.join(od, "audit", "uhren_auto.json"))).values()
+                                                          if isinstance(F, dict) for U in F.get("uhren", [])) if os.path.exists(os.path.join(od, "audit", "uhren_auto.json")) else False
+    for var in (("v3",) if mit_v3 else ()) + ("vektor", "raster"):         # raster zuletzt: danach liegt der bisherige Stand auf der Platte
         if var in st: continue
         env = dict(os.environ, UHR_VARIANTE=var, RCPARK_NUR_BAUEN="1")
         # direkt (nur Messplatz ausserhalb der Kette, z. B. geteilter Pod): Generator-Befehl aus objekt.json ohne bauen_abnehmen-Tore (Platz/Sperre gelten dort fuer fremde Laeufe)
@@ -118,7 +138,8 @@ def messbauten(objekt, aus, daten=None, py=None, direkt=False, stand_ist_raster=
         if r.returncode not in (0, 1) or not os.path.exists(stl): print(f"Messbau {var} gescheitert (rc {r.returncode}), Log {aus}/bau_{var}.log"); return None
         st[var] = os.path.join(aus, f"{var}.stl"); shutil.copy2(stl, st[var])
     cmd = [py, "-W", "ignore", "-I", os.path.join(HIER, "versuche", "dreiervergleich_1128", "dreiervergleich.py"), "--objekt", objekt, "--aus", os.path.join(aus, "dv"),
-           "--stl", f"raster={st['raster']}", "--stl", f"vektor={st['vektor']}", "--sigma_ref", "raster", "--nur_zonen", "uhr_"] + (["--daten", daten] if daten else [])
+           "--stl", f"raster={st['raster']}", "--stl", f"vektor={st['vektor']}"] + (["--stl", f"v3={st['v3']}"] if "v3" in st else []) + [
+           "--sigma_ref", "raster", "--nur_zonen", "uhr_"] + (["--daten", daten] if daten else [])
     r = subprocess.run(cmd, cwd=R0, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); open(os.path.join(aus, "dreiervergleich.log"), "w").write(r.stdout)
     e = os.path.join(aus, "dv", "ergebnis.json"); print("\n".join(r.stdout.strip().splitlines()[-6:]))
     return e if r.returncode == 0 and os.path.exists(e) else None
@@ -140,7 +161,7 @@ def main():
                 zb = os.path.join(au, U["zifferblatt"]) if U.get("zifferblatt") else ""
                 if zb and os.path.exists(zb):
                     import uhren_wandbild as UW; U["vektor"] = U.get("vektor") or UW.vektor_mass(zb); D = druck_beide(zb, U["vektor"]); U["druck_raster"], U["druck_vektor"] = D.get("raster"), D.get("vektor")
-                    if (U["druck_vektor"] or {}).get("ok"): kand.append(U)
+                    if (U["druck_vektor"] or {}).get("ok") or (isinstance(U.get("v3"), dict) and os.environ.get("OHNE_UHR_V3") != "1"): kand.append(U)
         json.dump(J, open(a.uhren_json, "w"), indent=1)
         if not kand: print("keine Uhr mit druckbarem Vektor - keine Messung, Raster bleibt"); a.messen = None
         else:
@@ -172,10 +193,16 @@ def main():
                 if haupt: f1v, f1r = haupt["f1_vektor"], haupt["f1_raster"]; U["f1_fotos"] = haupt["fotos"]
                 else: fehlt += 1
                 U["f1_vektor"], U["f1_raster"] = f1v, f1r
-            if E or "variante" not in U:
+            if E or "variante" not in U or U.get("variante") == "v3":
                 U["variante"], U["variante_grund"] = entscheiden(U.get("f1_vektor"), U.get("f1_raster"), U.get("druck_vektor"))
+                f3 = fw = None
+                if E and isinstance(U.get("v3"), dict):
+                    g3 = f1_gepaart_n(E, f"uhr_{fid}", ["v3", U["variante"]])
+                    if g3: f3, fw = g3[0]["v3"], g3[0][U["variante"]]; U["f1_v3_fotos"] = g3[1]
+                U["f1_v3"] = None if f3 is None else round(f3, 4)
+                if isinstance(U.get("v3"), dict): U["variante"], U["variante_grund"] = entscheiden_v3(f3, fw, U["variante"], U["variante_grund"])
             dr, dv = U.get("druck_raster") or {}, U.get("druck_vektor") or {}
-            print(f"{fid}: Uhr u {U['u']:.2f} z {U['z']:.2f}: VARIANTE {U['variante']} ({U['variante_grund']}); F1 vektor {U.get('f1_vektor')} raster {U.get('f1_raster')} "
+            print(f"{fid}: Uhr u {U['u']:.2f} z {U['z']:.2f}: VARIANTE {U['variante']} ({U['variante_grund']}); F1 vektor {U.get('f1_vektor')} raster {U.get('f1_raster')} v3 {U.get('f1_v3')} "
                   f"({U.get('f1_fotos')} Fotos); druckbar raster {'ja' if dr.get('ok') else 'NEIN'} (Inseln {dr.get('inseln')}, Stege {dr.get('steg_anteil')}, Zeigerteile {dr.get('zeiger_teile')}), "
                   f"vektor {'ja' if dv.get('ok') else 'NEIN'} (Inseln {dv.get('inseln')}, Stege {dv.get('steg_anteil')}, Zeigerteile {dv.get('zeiger_teile')})")
     json.dump(J, open(a.uhren_json, "w"), indent=1)
@@ -193,7 +220,7 @@ def endstand(J, objekt, zuletzt, vektor_lag_zuletzt):
     if soll and soll == zuletzt:
         n = beleg_f1_nachtragen(os.path.join(os.path.dirname(os.path.abspath(objekt)), "elemente.json"), J)
         print(f"Kein Neubau: Endstand {soll} = letzter Messbau auf der Platte (Beleg f1 nachgetragen: {n} Uhr(en))"); return "kein_neubau"
-    if any(U.get("variante") == "vektor" for F in J.values() for U in F.get("uhren", [])):    # Vektor gewinnt -> Stand neu bauen (zuletzt lag Raster auf der Platte)
+    if any(U.get("variante") in ("vektor", "v3") for F in J.values() for U in F.get("uhren", [])):    # Vektor/V3 gewinnt -> Stand neu bauen (zuletzt lag Raster auf der Platte)
         print(f"Neubau mit Vektor-Uhr rc {neubau(objekt)}"); return "neubau"
     if vektor_lag_zuletzt:                                                   # alle raster, aber zuletzt lag der Vektor-Messbau auf der Platte
         print(f"Neubau Raster-Stand (Vektor-Messbau lag zuletzt) rc {neubau(objekt)}"); return "neubau"

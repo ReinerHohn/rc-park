@@ -2223,7 +2223,10 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
             # 0,40 m vor der Wand). Ohne geometrisch zugeordneten Eintrag (0) bleibt die Fassaden-ID-Zuordnung von 21.11. (Rueckfall, alte JSON).
             wz_ = float(wandversatz_fassade(kp_, o, F["n"], z=(float(U["z"]) - 0.5 * da, float(U["z"]) + 0.5 * da)))
             wv_ = {fid: wz_ if wz_ != 0.0 else wv_fid.get(fid, 0.0)}
-            if isinstance(U.get("v3"), dict) and os.environ.get("UHR_VARIANTE") not in ("raster", "vektor") and os.environ.get("OHNE_UHR_V3") != "1":
+            # 13.12.2026 (wand-stufe-1213, Kurzketten uhr_f00 -0,205/-0,197/-0,182): der V3-Baukasten lief am Rueckprojektions-Tor vorbei (UHR_VARIANTE leer -> immer V3,
+            # gemessen wurden nur Raster/Vektor). V3 nur, wenn das Tor ihn gewaehlt hat (U['variante'] == 'v3', tools/uhr_variante.py) oder der Messbau ihn erzwingt.
+            wv3_ = os.environ.get("UHR_VARIANTE") == "v3" or (not os.environ.get("UHR_VARIANTE") and U.get("variante") == "v3")
+            if isinstance(U.get("v3"), dict) and wv3_ and os.environ.get("OHNE_UHR_V3") != "1":
                 dw_ = _WA.dw(A_anzug, fid, float(U["v3"]["z"])) if A_anzug else 0.0
                 koerper, b3_ = uhr_v3_bauen(koerper, W_, U, wv_.get(fid, 0.0), zeit=uhr_zeit(datei, fid), element=f"Uhr {fid}", dw=dw_)
                 if dw_: b3_["wand_anzug_dw"] = round(dw_, 4); b3_["hinweis"] += f"; Wandanzug: Uhr {dw_:+.3f} m zurueck gebaut, wand_anzug_anwenden verzieht sie mit der Wand auf die gepeilte Ebene"
