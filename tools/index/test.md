@@ -1,4 +1,4 @@
-# Werkzeuge: test (621)
+# Werkzeuge: test (622)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -531,6 +531,7 @@
 - `tools/test_tor_elementbuch.py` [-] test_tor_elementbuch.py - Beweise fuer Uebernahmetor + Elementbuch (SPEC_S1b_TOR_ELEMENTBUCH Abschnitt 4, 2026-11-06).
 - `tools/test_tor_gemeinsame_fotos.py` [-] Test Torluecke 3 (11.11.): Foto-Gewinn nur auf GEMEINSAMEN Fotos (bauteil_kreis.angleichen). 1) synthetisch: Nachher verliert ein schlechtes Foto -> scheinbarer Gewinn muss verschw
 - `tools/test_tor_gewaende_abschluss.py` [-] test_tor_gewaende_abschluss.py - Befund TOR41 (Kette 1201c gegen Bestand, 01.12.2026): oeffnung_bogen_f01 F1 0,516 -> 0,318. Verwandt/Vorlaeufer: tools/test_kette_1122c.py (Teil B:
+- `tools/test_tor_meter.py` [seg] test_tor_meter.py - Meter-Auswertung der Ecken-Tore (13.12.2026, Plan F, Zweig tore-meter-1213). Synthetisch + Rohdaten (wenn vorhanden), < 5 s, CPU. 1 px -> m: m = px * Entfernung
 - `tools/test_tor_verschiebung.py` [seg] test_tor_verschiebung.py - BEWEIS fuer tools/tor_verschiebung.py (Nullkontrolle des Foto-Tors) auf synthetischer Wahrheit.
 - `tools/test_tor_wirkung.py` [gen] test_tor_wirkung.py [--liste] - WAECHTER 'Wirkung still abgeschaltet' (25.11.2026). Synthetisch, CPU, ~10-30 s.
 - `tools/test_tore_nan.py` [-] Fester Test (< 2 s, ohne GPU): KEIN VERGLEICHS-TOR WERTET EINEN NICHT-ENDLICHEN MESSWERT STILL ALS 'gleich'/gruen (04.12.2026, Klasse NaN). Befund (M4-Stufigkeit-Agent, Zweig workt

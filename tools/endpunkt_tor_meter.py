@@ -1,4 +1,4 @@
-"""Unabhaengiges Endpunkt-Tor (Abnahme, nicht Eingabe) MIT Meter-Ausgabe (13.12.2026, Plan F): gemessene Punkte B/L/R der Anschlussdach-Stufe gegen Codex' Fotomarken.
+"""Verwandt: tools/ecken_peilung_tor.py, tools/anschlussdach_mass.py (Projektion), Doku/projekt/pipeline/restfehler_ursache_1213. Unabhaengiges Endpunkt-Tor (Abnahme, nicht Eingabe) MIT Meter-Ausgabe (13.12.2026, Plan F): gemessene Punkte B/L/R der Anschlussdach-Stufe gegen Codex' Fotomarken.
 Kopie von /media/oem/rcdaten/tmp/anschlussdach_1213/endpunkt_tor.py (Pfade als Argumente statt fest); px-Zeile und px-Tor UNVERAENDERT (Grenze max(15, 2*leave-one-out)),
 dazu je Punkt eine Zeile in Metern am Objekt (tools/tor_meter.py, Tor <= METER_TOR).
 Aufruf: tools/py tools/endpunkt_tor_meter.py <anschlussdach.json> <fotomarken.json> <messprotokoll-ordner>. rc 0 = px-Tor alle gruen, sonst 1 (Meter-Tor ohne rc-Wirkung)."""

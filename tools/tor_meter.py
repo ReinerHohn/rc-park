@@ -1,4 +1,4 @@
-"""Meter-Auswertung fuer Pixel-Tore der Ecken-Triangulation (13.12.2026, Plan F, Zweig tore-meter-1213). ERGAENZUNG, ersetzt kein px-Tor.
+"""Verwandt: tools/ecken_peilung_tor.py, tools/anschlussdach_mass.py (Projektion), Doku/projekt/pipeline/restfehler_ursache_1213. Meter-Auswertung fuer Pixel-Tore der Ecken-Triangulation (13.12.2026, Plan F, Zweig tore-meter-1213). ERGAENZUNG, ersetzt kein px-Tor.
 Ursache: Doku/projekt/pipeline/restfehler_ursache_1213/README.md - Restfehler in px haengt am Abstand Kamera-Punkt (nah 173 px/m, fern 80 px/m), in Metern am Objekt
 streuen alle Ecken gleich (~0,08-0,13 m). Je Foto: m = px * Entfernung(Kamera, Punkt) / f_px (f_px aus der SfM-Kamera K-*.json); Median je Punkt.
 Aufruf als Bibliothek: meter_je_foto(K, P, px), meter_median(K_liste, P, px_liste), urteil(median_m). Kein eigener Lauf. Keine rc-Wirkung bestehender Werkzeuge."""

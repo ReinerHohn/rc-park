@@ -19,7 +19,7 @@
 - `tools/drehkoerper_aus_fotos.py` [seg] drehkoerper_aus_fotos.py - DREHKOERPER (Haube, Kegeldach, Rundturm-Schaft) aus FOTO-SILHOUETTEN mit den SfM-Kameras: gemeinsame Bausteine (23.11.2026).
 - `tools/durchfahrt_innen_fotos.py` [seg] durchfahrt_innen_fotos.py - INNENFORM einer Tordurchfahrt aus FOTOS, die hineinsehen (30.11.2026, Blindpruefung Befund 15: Durchfahrt als Tonnengewoelbe gebaut, Fotos 113451/113459
 - `tools/ebenen_masse.py` [-] ebenen_masse.py - MASSE eines Vorbaus aus den dichten triangulierten Fotokanten seiner Ebene (21.11.2026, Kettenstufe 'bauplan', Schritt 2 der Schleife).
-- `tools/ecken_peilung_bild.py` [seg] Bild zur Ecken-Peilung (13.12.2026): je Marken-Foto ein Ausschnitt um die Hand-Marke; GRUEN = Rueckprojektion der gepeilten Ecke, ROT = Hand-Marke (nur Tor). Aufruf: tools/py tools
+- `tools/ecken_peilung_bild.py` [seg] Bild zur Ecken-Peilung (13.12.2026): je Marken-Foto ein Ausschnitt um die Hand-Marke; GRUEN = Rueckprojektion der gepeilten Ecke, ROT = Hand-Marke (nur Tor). Verwandt: tools/ecken_
 - `tools/eingabe_zaehlung.py` [-] eingabe_zaehlung.py - STILLER EINGABEVERLUST laut machen (08.12.2026, Klasse aus TOR78 Kranz: kameras_laden verlor im Worktree still 893 von 1319 Kameras; rund_aus_umriss warf per 
 - `tools/flaechen_gegen_netz.py` [seg] flaechen_gegen_netz.py - "Geraffel"-Melder (Nutzeridee 2026-11-07): Im FOTO sind Fenster-/Wandflaechen einfarbig, im 3D-Netz sind dort Beulen. Ablauf je Foto (K-Kamera wie foto_dif
 - `tools/flaechen_mass.py` [seg] flaechen_mass.py - FLAECHENMASS (Spec modelle/archiv/SPEC_FLAECHENMASS.md, Nutzerentscheid 11.11.): Formvergleich ueber FLAECHEN statt Kanten.
