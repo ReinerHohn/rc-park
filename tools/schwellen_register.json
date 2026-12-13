@@ -5438,6 +5438,36 @@
    "wert": 5.03,
    "beleg": "Nullverteilung 13.12.2026 (ecken-zufall-1213, tools/versuche/ecken_zufall_1213/, Seed 1213): z=(n-erwartet)/streu an 13 Zufallsstellen Haelfte A max 4,94; an 4 mit Codex-Marken belegten Ecken (First/links/rechts Treppenturm, Schlitz) min 5,12 -> Mitte 5,03, VOR dem Holdout-Tor. SCHWACH: Luecke 0,18, n klein; Modell-Ecken ohne Marken (3,6/2,9) ueberlappen; a-contrario NFA trennt nicht (alle echten Ecken NFA > 1)",
    "wirkung": "nur tools/ecken_peilung.py (baut nichts, kein Kettenschritt): Ecke mit z < 5,03 = ungueltig 'Zufallsecke moeglich'"
+  },
+  "tools/ecken_peilung.py:BLICK_MAX_GRAD": {
+   "klasse": "B",
+   "wert": 80.0,
+   "beleg": "Auftrag Plan F 13.12.2026 (Nutzerauftrag Claude-Rueckgabe ecken-erkennung): Blickwinkel zur Wandnormalen < 80 Grad; ANNAHME: bei >= 80 Grad ist die Wand um weniger als 1/6 ihrer Breite sichtbar (cos 80 = 0,17), Fenster/Kante nicht beurteilbar. Messung 13.12.: 1173 von 19406 Bildkandidaten (6 %) streifend, 29 von 33 Stellen bleiben beurteilbar",
+   "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/ecken_peilung.py:RAND_PX": {
+   "klasse": "B",
+   "wert": 40,
+   "beleg": "ANNAHME 13.12.2026: Rand >= 40 px (Verzeichnung k1 bis ~15 px am Rand + Kalibrierrest ~2 px + Fenstermitte soll nicht abgeschnitten sein); nur bei Verdeckungswahl AN, sonst 0 wie vorher",
+   "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/ecken_fotowahl.py:MIN_FREI": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "Auftrag Plan F 13.12.2026: >= 5 freie Fotos je Stelle fuer ein Ja/Nein-Urteil (CLAUDE.md: Formfamilie aus >= 3 Fotos, hier 5 mit Reserve fuer Fehlurteile je Foto); Messung 13.12.: 29 von 33 Stellen erreichen es",
+   "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/ecken_fotowahl.py:MIN_SPREIZ_WAHL": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "Auftrag Plan F 13.12.2026: Blickspreizung der Auswahl >= 30 Grad (falls moeglich); unter ecken_peilung.MIN_SPREIZ 20 Grad der Peilung ist Tiefe unbestimmt, 30 gibt Reserve fuer das Auge",
+   "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/ecken_fotowahl.py:DOPPEL_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "gleiche Idee wie anschlussdach_mass.DOPPEL_M: Standorte naeher als 0,5 m zaehlen einmal (gleiche Handyposition, mehrere Fotos); ANNAHME",
+   "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
   }
  },
  "weitere": [
