@@ -3584,6 +3584,12 @@
    "beleg": "ANNAHME 06.12. (Fleck auto12051636#3 Georgsbild): Kanten-Tiefen-Sweep entlang des Sehstrahls +-1,0 m (Schritt FLACH_M/2) deckt Laibungen/Ausladungen bis 1 m ab. Synthetik T13: Fenster Laibung 0,5 m -> Relief 116/0 eben, Malerei 78 eben/0 Relief, Band 0,4 m (T4) nur Relief",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
   },
+  "tools/abweichungsfinder.py:FARB_BASIS_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 13.12. (Kandidat c): je Foto A nur die Haelfte der Partner mit der groesseren Basis. Vorab-Entscheidung: Schwere Fleck 1/2 mind. -25 %, Holdout gleich/besser. Messung 13.12.: Fleck 1/2 unklar 90/100 -> 90/100 %, dz 0,055/0,12 m -> keine Wirkung, NICHT gewaehlt",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
   "tools/abweichungsfinder.py:FARB_ANTEIL": {
    "klasse": "B",
    "wert": 0.8,
