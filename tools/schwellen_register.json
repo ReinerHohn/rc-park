@@ -5183,6 +5183,42 @@
    "beleg": "Messung 12.12.2026 (Zweig stein-einigkeit-1212, Kurzkette kurz_20261212_152822 + kaufhaus_gk, Testdaten tools/testdaten/stein_einigkeit_*.npz): Deckung der Zufallsnull je Feld aus den Daten; Abstand Quader +27..+43 Punkte (w06 Steinzone, w02 z 0-10, w03), Uhr +14 bzw. -1, Wandgemaelde +3..+6, Kaufhaus Hauptfassade -2..+10, Putz 0",
    "wirkung": "Steinurteil (Steine aus einigen Fugen decken das Feld?)",
    "herleitung": "tools/steine_aus_foto.py:mehrfoto_urteil"
+  },
+  "tools/abweichungsfinder.py:WOLKE3D_AN": {
+   "klasse": "B",
+   "wert": true,
+   "beleg": "Plan A 13.12.2026, Messung Doku/projekt/kanten-messen/wolke_foto_widerspruch_1213.md (h9: 3D-Gegenprobe an 30 strittigen Flecken, Fleck 1 0,84/0,95, Fleck 4 0,78/0,81; Foto-Triangulation stuetzt Modell). Schalter, alte 2D-Probe (wolke_m) bleibt mit --ohne_wolke3d.",
+   "wirkung": "nur Befundliste (Malerei-Probe: Hinweis/Schwere 0 bei gestuetztem 'Foto eben'), Veto/Gegenprobe, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:WOLKE3D_ABST_M": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "Plan A 13.12.2026, Messung Doku/projekt/kanten-messen/wolke_foto_widerspruch_1213.md (h9: 3D-Gegenprobe an 30 strittigen Flecken, Fleck 1 0,84/0,95, Fleck 4 0,78/0,81; Foto-Triangulation stuetzt Modell). = FLACH_M (Regelvorschlag des Berichts: Wolke <= 15 cm vom Modell); Phantomtest: 0,25 m Verschiebung wird strittig (tools/test_abweichung_wolke3d.py).",
+   "wirkung": "nur Befundliste (Malerei-Probe: Hinweis/Schwere 0 bei gestuetztem 'Foto eben'), Veto/Gegenprobe, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:WOLKE3D_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Plan A 13.12.2026, Messung Doku/projekt/kanten-messen/wolke_foto_widerspruch_1213.md (h9: 3D-Gegenprobe an 30 strittigen Flecken, Fleck 1 0,84/0,95, Fleck 4 0,78/0,81; Foto-Triangulation stuetzt Modell). Regelvorschlag: strittig nur wenn BEIDE Anteile < 0,5; 25 von 30 Flecken beidseitig >= 0,75 (Abstand zur Grenze gross).",
+   "wirkung": "nur Befundliste (Malerei-Probe: Hinweis/Schwere 0 bei gestuetztem 'Foto eben'), Veto/Gegenprobe, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:WOLKE3D_MIN_PUNKTE": {
+   "klasse": "B",
+   "wert": 1000,
+   "beleg": "Plan A 13.12.2026, Messung Doku/projekt/kanten-messen/wolke_foto_widerspruch_1213.md (h9: 3D-Gegenprobe an 30 strittigen Flecken, Fleck 1 0,84/0,95, Fleck 4 0,78/0,81; Foto-Triangulation stuetzt Modell). Regelvorschlag: gueltig bei >= 1000 Wolkenpunkten im Kasten (Fleck 58 Ost: 344 Punkte = keine Aussage, nicht eben).",
+   "wirkung": "nur Befundliste (Malerei-Probe: Hinweis/Schwere 0 bei gestuetztem 'Foto eben'), Veto/Gegenprobe, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:WOLKE3D_KASTEN_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "Plan A 13.12.2026, Messung Doku/projekt/kanten-messen/wolke_foto_widerspruch_1213.md (h9: 3D-Gegenprobe an 30 strittigen Flecken, Fleck 1 0,84/0,95, Fleck 4 0,78/0,81; Foto-Triangulation stuetzt Modell). Kastenrand +0,3 m wie in der Messung h9.",
+   "wirkung": "nur Befundliste (Malerei-Probe: Hinweis/Schwere 0 bei gestuetztem 'Foto eben'), Veto/Gegenprobe, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:WOLKE3D_RASTER_M": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 13.12.: Abtastabstand der Modellflaeche 3 cm, Fehler << WOLKE3D_ABST_M (0,15); nur Numerik, kein Messwert.",
+   "wirkung": "nur Befundliste (Malerei-Probe: Hinweis/Schwere 0 bei gestuetztem 'Foto eben'), Veto/Gegenprobe, keine Gestalt"
   }
  },
  "weitere": [

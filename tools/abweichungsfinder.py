@@ -147,6 +147,7 @@ HIMMEL_BRUECKE = 0.02  # B Himmelsbereinigung (07.12. AF3): abgeloester Block (K
 INNEN_TIEFE_REL = 0.35 # B Innen nur >= so tief waagrecht in der Grundriss-Huelle, relativ zum Inkreisradius der Huelle (Schwabentor 09.12.: Nord-Galerie
                        #   0,9-1,4 m von ~6,5 m = 0,14-0,22; Durchfahrt-Mitte ~0,9; Testturm 8 m Durchfahrt-Decke 1,8-2,6 von 4 m = 0,44-0,65)
 INNEN_VOR_M = 0.3     # B Innen-Probe: Fleckpunkt so weit zur Kamera hin versetzt (freier Raum vor der Flaeche); Treffer naeher als das zaehlen nicht
+WOLKE3D = None         # {'P': Wolke (torch/np), 'tri': Dreiecke (n,3,3)} fuer wolke3d_probe (in main gesetzt)
 VERD = None            # Fremdverdecker (wolke_verdeckung.Verdecker), in main gesetzt
 NACHBAR_BAND_M = 1.0   # B Nachbargebaeude (LoD2) mindestens so weit VOR der Modellflaeche = Modellpixel verdeckt (LoD2-Kante 0,3-0,5 m neben der Fotokante, x 2)
 NACHBAR_RAND_M = 0.5   # B Saum um die Nachbar-Verdeckung, an der Modellflaeche gemessen (LoD2-Lage +-0,5 m): Kanten am Saum sind Nachbar oder unsicher
@@ -182,6 +183,14 @@ FREMD_ANTEIL = 0.5     # B Mehrheit der triangulierten Voxel ausserhalb -> fremd
 GETRENNT_GRAD = 20.0   # B zwei Kameras sind 'getrennt', wenn ihre Strahlen zum Voxel mind. so viel Grad einschliessen (Voxel 0,4 m -> Tiefenunschaerfe ~1,2 m < FREMD_RAND_M)
 FARB_SWEEP_M = 1.0     # B MALEREI-Probe: Kanten-Tiefen-Sweep entlang des Sehstrahls +- so viel Meter (groesste gepruefte Ausladung/Laibung), Schritt FLACH_M / 2
 FARB_EBEN_DIREKT = True  # B Malerei-Probe (Kandidat a, 13.12.): Punkt ohne klaren Gipfel gilt als eben, wenn >= MIN_FOTOS sehende Partner eine richtungstreue Fotokante bei |Tiefe| <= FLACH_M zeigen und kein Relief-Gipfel vorliegt (Mehrfoto-Beleg auf der Modellebene, ohne Eindeutigkeitsgipfel)
+# 13.12.2026 (Plan A, Bericht Doku/projekt/kanten-messen/wolke_foto_widerspruch_1213.md): die 2D-Wolkenprobe wolke_m (vorderste Zelle minus Fotomedian) ist an offener Galerie
+# (Holz vor der Wand, +0,46/+0,97 m) und an glattem Stein (-0,2..-0,49) ein Messartefakt. 3D-Anteil-Test auf dem Fleckkasten ersetzt sie bei der Malerei-Probe (Veto, keine Gestalt).
+WOLKE3D_AN = True        # B Schalter: 3D-Anteil-Test statt wolke_m bei farbkante (False/--ohne_wolke3d = alte 2D-Probe)
+WOLKE3D_ABST_M = 0.15    # B Abstand Wolkenpunkt <-> Modellflaeche, innerhalb = gestuetzt (= FLACH_M, Bericht 13.12.)
+WOLKE3D_ANTEIL = 0.5     # B strittig nur, wenn BEIDE Anteile (Wolke nahe Modell, Modell nahe Wolke) darunter liegen
+WOLKE3D_MIN_PUNKTE = 1000  # B weniger Wolkenpunkte im Kasten = keine Aussage (nicht eben)
+WOLKE3D_KASTEN_M = 0.3   # B Fleckkasten + so viel Rand
+WOLKE3D_RASTER_M = 0.03  # B Modellflaeche wird mit diesem mittleren Punktabstand abgetastet (Fehler << WOLKE3D_ABST_M)
 FARB_ANTEIL = 0.8      # B fehlt_kante ist farbkante_flach, wenn >= dieser Anteil der eindeutig verorteten Linienpunkte auf der Modellflaeche liegt (|Tiefe| <= FLACH_M)
 BILDFEST_ANTEIL = 0.5  # B BILDFEST: Fleckpixel eines Videobilds liegen zu >= diesem Anteil an derselben Pixelstelle auf der Fleckmaske eines anderen Bilds derselben Quelle; ebenso Mehrheit der Gruppenfotos
 UMRISS_MEHRHEIT = 0.5  # B zuviel_umriss mit Versatz-Stimmen (Teil im Foto woanders, >= MIN_FOTOS Fotos) bleibt nur, wenn das Modell in MEHR als diesem Anteil der registrierten Fotos ueber die Silhouette ragt (sonst Kamerarest)
@@ -2477,11 +2486,48 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
             return [b] + rest
         ja, b["farbkante_probe"] = farb_probe(fl_, infos, art)
         rampe_f = rampe if wm is not None else 0.0                                          # ohne Wolke: Fotos allein entscheiden (wie bisher belegt)
-        if ja and rampe_f >= 1.0: b["farbkante"] = f"strittig: Fotos eben, Wolke {wm:+.2f} m"   # Gegenprobe widerspricht -> bleibt
+        w3 = wolke3d_probe(b["kasten"]) if (ja and WOLKE3D_AN and WOLKE3D is not None and rampe_f > 0.0) else None   # 3D-Anteil-Test statt wolke_m (13.12.)
+        if w3 is not None:
+            b["wolke3d"] = w3; z3 = f"3D-Wolke: {w3['anteil_wolke']}/{w3['anteil_modell']} ({w3['n_wolke']} Punkte)"
+            if w3["urteil"] == "gestuetzt": b.update(art="farbkante_flach", farbkante="Foto-eben bestaetigt, " + z3, schwere_roh=b["schwere"], schwere=0.0)
+            elif w3["urteil"] == "strittig": b["farbkante"] = "strittig: Fotos eben, " + z3
+            else: b["farbkante"] = f"keine Aussage ({w3['n_wolke']} Wolkenpunkte, nicht eben)"
+        elif ja and rampe_f >= 1.0: b["farbkante"] = f"strittig: Fotos eben, Wolke {wm:+.2f} m"   # Gegenprobe widerspricht -> bleibt
         elif ja and rampe_f > 0.0:                                                            # im Band: Schwere-Anteil stetig statt Sprung 0 / voll
             b.update(farbkante=f"im Band: Fotos eben, Wolke {wm:+.2f} m (Band +-{band_w:.3f}, Anteil {rampe_f:.2f})", schwere_roh=b["schwere"], schwere=round(b["schwere"] * rampe_f, 3))
         elif ja: b.update(art="farbkante_flach", farbkante="belegt", schwere_roh=b["schwere"], schwere=0.0)
     return [b]
+
+
+def wolke3d_probe(kasten, wo=None):
+    """3D-Anteil-Test (13.12.2026) im Fleckkasten + WOLKE3D_KASTEN_M: (a) Anteil der Wolkenpunkte <= WOLKE3D_ABST_M von der Modellflaeche, (b) Anteil der
+    Modellflaeche mit Wolkenpunkt <= WOLKE3D_ABST_M. urteil: 'gestuetzt' (mind. ein Anteil >= WOLKE3D_ANTEIL), 'strittig' (beide darunter), 'keine_aussage'
+    (< WOLKE3D_MIN_PUNKTE Wolkenpunkte im Kasten; NICHT eben). Nur Veto/Gegenprobe, nie Gestalt. wo = WOLKE3D-Dict (Standard globales)."""
+    from scipy.spatial import cKDTree
+    W = wo if wo is not None else WOLKE3D
+    if W is None: return None
+    lo = np.asarray(kasten[0], float) - WOLKE3D_KASTEN_M; hi = np.asarray(kasten[1], float) + WOLKE3D_KASTEN_M; d = WOLKE3D_ABST_M
+    P = W["P"]
+    if hasattr(P, "cpu"):
+        import torch
+        lo_t = torch.as_tensor(lo - d, dtype=torch.float32, device=P.device); hi_t = torch.as_tensor(hi + d, dtype=torch.float32, device=P.device)
+        m = ((P[:, :3] >= lo_t) & (P[:, :3] <= hi_t)).all(1); Pk = P[m][:, :3].cpu().numpy().astype(np.float64)
+    else:
+        Pa = np.asarray(P, float)[:, :3]; Pk = Pa[((Pa >= lo - d) & (Pa <= hi + d)).all(1)]
+    inn = ((Pk >= lo) & (Pk <= hi)).all(1); n_w = int(inn.sum())
+    out = dict(n_wolke=n_w, kasten_lo=np.round(lo, 2).tolist(), kasten_hi=np.round(hi, 2).tolist())
+    if n_w < WOLKE3D_MIN_PUNKTE: return dict(out, urteil="keine_aussage", anteil_wolke=None, anteil_modell=None)
+    T = W["tri"]; sel = (T.max(1) >= lo - d).all(1) & (T.min(1) <= hi + d).all(1); T = T[sel]
+    if not len(T): return dict(out, urteil="strittig", anteil_wolke=0.0, anteil_modell=0.0, n_modell=0)
+    ar = 0.5 * np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1)
+    n_s = int(min(400_000, max(2000, ar.sum() / WOLKE3D_RASTER_M ** 2))); rng = np.random.default_rng(1)
+    idx = rng.choice(len(T), n_s, p=ar / ar.sum()); u = rng.random((n_s, 2)); fl = u.sum(1) > 1; u[fl] = 1 - u[fl]
+    S = T[idx, 0] + u[:, :1] * (T[idx, 1] - T[idx, 0]) + u[:, 1:] * (T[idx, 2] - T[idx, 0])
+    sin = ((S >= lo) & (S <= hi)).all(1)
+    dm, _ = cKDTree(S).query(Pk[inn], distance_upper_bound=d)                              # Wolke -> Modell
+    dw = cKDTree(Pk).query(S[sin], distance_upper_bound=d)[0] if sin.any() else np.array([np.inf])   # Modell -> Wolke (Wolke mit Rand d)
+    aw = float(np.mean(np.isfinite(dm))); am = float(np.mean(np.isfinite(dw)))
+    return dict(out, urteil="strittig" if (aw < WOLKE3D_ANTEIL and am < WOLKE3D_ANTEIL) else "gestuetzt", anteil_wolke=round(aw, 3), anteil_modell=round(am, 3), n_modell=int(sin.sum()))
 
 
 def flach_rampe(wm, wl=()):
@@ -2792,6 +2838,7 @@ def main(argv=None):
     ap.add_argument("--wolke", help="Fotowolke (npy, Modellrahmen) nur fuer Fremdverdecker; Standard: wolken.json-Quelle mit rahmen 'modell'; 'aus' = keine")
     ap.add_argument("--ohne_seg", action="store_true", help="ohne SegFormer (Test/Vergleich): keine Stoerer-Maske, jede Nicht-Himmel-Flaeche gilt als Bauwerk")
     ap.add_argument("--fotobilder", action="store_true", help="je Foto Ueberlagerung aller Abweichungspixel nach <aus>/fotos/ (Sichtkontrolle)")
+    ap.add_argument("--ohne_wolke3d", action="store_true", help="alte 2D-Wolkenprobe (wolke_m) statt 3D-Anteil-Test bei der Malerei-Probe")
     ap.add_argument("--verschieben", default="0,0,0", help="Nullkontrolle: Modell um dx,dy,dz Meter verschieben")
     ap.add_argument("--elemente", help="Objektordner mit elemente.json fuer die Abdeckungskarte (Standard: Ordner der objekt.json; 'aus' = keine)")
     ap.add_argument("--daten", help="Datenordner (fassade/fassaden.json) fuer die Abdeckungskarte; Standard /media/oem/scan/rc-park_daten/<objekt>")
@@ -2857,6 +2904,9 @@ def main(argv=None):
         subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fotokanten_tor.py"), "--nur_himmel", lst, hd], check=False); os.remove(lst)
     rv = np.asarray(kams[0]["k"].get("rahmen_verschiebung") or [0, 0, 0], float); vs = np.asarray([float(x) for x in a.verschieben.split(",")])
     mesh.apply_translation(rv + vs); ray = RayMeshIntersector(mesh)
+    global WOLKE3D, WOLKE3D_AN
+    WOLKE3D_AN = WOLKE3D_AN and not a.ohne_wolke3d
+    WOLKE3D = dict(P=VERD.P, tri=np.asarray(mesh.triangles, np.float64)) if (VERD is not None and WOLKE3D_AN) else None
     global NACHBAR
     NACHBAR = None; NACHBAR_PX.clear(); NACHBAR_HIMMEL_PX.clear(); NACHBAR_UNTER_DACH.clear()
     nb_, nb_txt = nachbarn_laden(obj, a.nachbarn)
