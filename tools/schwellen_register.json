@@ -5300,6 +5300,30 @@
    ],
    "beleg": "Auftrag 13.12.: >= 3 Stuetzpunkte je Kehllinie + Traufecke",
    "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:MODELLKANTE_DECKT": {
+   "klasse": "B",
+   "wert": true,
+   "beleg": "13.12.: AN - Test K3 und Szene P1 (Kehlblech auf Kegelumriss) nur damit gruen; echt11 Ost unveraendert, West-Ecke der Geraden 1,57 -> 1,07 schlechter (offen), echt AN wie AUS ungueltig",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:PARALLEL_GRAD": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "ANNAHME 13.12.: Modellkante innerhalb 20 Grad parallel zur Hypothesenkante deckt sie (Test K3)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_E_LAENGS": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "13.12.: Traufecke laengs +-0,6 m auf der Verlaengerung des letzten Abschnitts (bekannte Grenze LAENGS 0,65)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_E_TOL": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 13.12.: Stuetze der Ecke laengs <= 0,3 m (halbe LAENGS)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
   }
  },
  "weitere": [

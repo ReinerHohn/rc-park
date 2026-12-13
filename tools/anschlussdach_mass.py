@@ -68,6 +68,10 @@ POLY_ANTEILE = (0.25, 0.5, 0.75, 1.0)   # Knoten der Kehllinie als Anteil der Tr
 POLY_REICH = 0.6     # m: Hoehenversatz je Knoten gegen die Gerade (Hand-Probe Schwabentor: Kehlblech bis ~0,4 m unter der Sehne)
 POLY_RUNDEN = 3      # hoechstens 3 Neuansaetze um die gemessene Traufecke (je +-POLY_REICH)
 POLY_MITTEL = True   # Knoten-Abschnitte: MITTLERER Gradient quer zur Kante (ohne BIAS; Szene C 13.12.: mit Summe (g - BIAS) wich die schwach beleuchtete Seite auf die Kegelkante aus)
+MODELLKANTE_DECKT = True  # Modellkante parallel zur Hypothesenkante deckt sie (nicht ausblenden). AN: ohne sie ist Szene P1 (Kehlblech auf dem Kegelumriss) rot (linke Seite 0 Fotos). Offen: echt11 West-Ecke der Geraden 1,57 -> 1,07 schlechter, Ost unveraendert; echt gesamt AN wie AUS ungueltig
+PARALLEL_GRAD = 20.0 # Grad: Modellkante gilt als parallel zur Hypothesenkante (ANNAHME, Winkelraster der Kanten)
+POLY_E_LAENGS = 0.6  # m: Traufecke laengs der Verlaengerung des letzten Abschnitts +-0,6 um die Ecke der Kette (bekannte Laengs-Grenze LAENGS 0,65)
+POLY_E_TOL = 0.3     # m: Foto stuetzt die Ecke, wenn sein Maximum laengs <= 0,3 m daneben liegt (ANNAHME: laengs schwach bestimmt, halbe LAENGS)
 POLY_TOL = 0.10      # m: Foto stuetzt einen Knoten, wenn sein eigenes Maximum hoechstens 2 Rasterschritte daneben liegt
 FACH_GRAD = 30.0     # Grad: Richtungsfach der Kamerawahl (Azimut x Hoehenwinkel), reihum je Fach ein Foto
 DOPPEL_M = 2.0        # m: zwei Fotos mit Standorten naeher als 2 m sind eine Peilung (Videofahrt/Serie), nicht zwei (Richtungsspreizung bei 15-20 m Abstand < 7 Grad)
@@ -182,9 +186,20 @@ class Foto:
         ui, vi, _ = self.raster_idx(X)
         d = self.tiefe[vi, ui]; return ok & ((zc <= d + tol) | ~np.isfinite(d) | (d <= 0))
 
-    def an_modellkante(self, X):
-        ui, vi, _ = self.raster_idx(X)
-        return self.modellkante[vi, ui]
+    def an_modellkante(self, X, nx=None, ny=None):
+        """Abtastpunkt an einer Umrisskante des Modells (Tiefensprung). Mit Bildnormale (nx, ny) der Hypothesenkante: eine Modellkante, die PARALLEL zur
+        Hypothesenkante laeuft (Tiefengradient innerhalb PARALLEL_GRAD zur Normale), DECKT sie und zaehlt NICHT als Ausblendung (Folgeauftrag 13.12.: am
+        Schwabentor liegt die Ost-Kehllinie im Foto genau auf dem Kegelumriss des Modells ohne Anschlussdach - ausgeblendet sah sie kein Foto)."""
+        ui, vi, _ = self.raster_idx(X); m = self.modellkante[vi, ui]
+        if nx is None or not m.any(): return m
+        # Richtung der Modellkante aus dem STRUKTURTENSOR der Sprungpixel (13.12.: Differenzen des Tiefenbilds saettigen an der Stufe -> immer ~45 Grad)
+        if getattr(self, "_ori", None) is None:
+            S_ = cv2.GaussianBlur(self.sprung.astype(np.float32), (0, 0), 1.5); ix = cv2.Sobel(S_, cv2.CV_32F, 1, 0, ksize=3); iy = cv2.Sobel(S_, cv2.CV_32F, 0, 1, ksize=3)
+            jxx = cv2.GaussianBlur(ix * ix, (0, 0), 4.0); jyy = cv2.GaussianBlur(iy * iy, (0, 0), 4.0); jxy = cv2.GaussianBlur(ix * iy, (0, 0), 4.0)
+            self._ori = (0.5 * np.arctan2(2 * jxy, jxx - jyy)).astype(np.float16)                    # Winkel der Kanten-NORMALE
+        ph = self._ori[vi, ui].astype(np.float32)
+        par = np.abs(np.cos(ph) * nx + np.sin(ph) * ny) >= math.cos(math.radians(PARALLEL_GRAD))
+        return m & ~par
 
     def laden(self):
         im = cv2.imread(self.pfad, cv2.IMREAD_GRAYSCALE)
@@ -224,7 +239,7 @@ class Foto:
         ua, va, _ = self.pr(A.reshape(-1, 3)); ub, vb, _ = self.pr(B.reshape(-1, 3)); ua, va = self.abb(ua, va); ub, vb = self.abb(ub, vb)
         nx, ny = -(vb - va), (ub - ua); nn = np.hypot(nx, ny) + 1e-9; nx, ny = nx / nn, ny / nn
         Xf = X.reshape(-1, 3); u, v, _ = self.pr(Xf); u, v = self.abb(u, v); hh, ww = self.gx.shape
-        ok = self.sichtbar(Xf) & ~innen(Xf) & ~self.an_modellkante(Xf) & (u >= 0) & (u < ww - 1) & (v >= 0) & (v < hh - 1)
+        ok = self.sichtbar(Xf) & ~innen(Xf) & ~self.an_modellkante(Xf, *((np.repeat(nx, n), np.repeat(ny, n)) if MODELLKANTE_DECKT else (None, None))) & (u >= 0) & (u < ww - 1) & (v >= 0) & (v < hh - 1)
         ui = np.clip(np.round(u).astype(int), 0, ww - 1); vi = np.clip(np.round(v).astype(int), 0, hh - 1)
         if self.nutzen is not None: ok &= self.nutzen[vi, ui]
         g = np.abs(self.gx[vi, ui].reshape(-1, n) * nx[:, None] + self.gy[vi, ui].reshape(-1, n) * ny[:, None]); ok = ok.reshape(-1, n)
@@ -277,7 +292,7 @@ def kehle_polylinie(fotos, P, innen, q_ende, mx, s_, zb, w, ze):
     V = V + TU; wahl = [int(np.argmax(V))]
     for k in range(nk - 2, -1, -1): wahl.insert(0, int(zur[k][wahl[0]]))
     knoten = []; grund = []
-    for k in range(nk):
+    for k in range(nk - 1):                                                                            # Zwischenknoten (Traufecke E unten eigens)
         a_ = wahl[k]
         prof = (seg[0] if k == 0 else seg[k][:, wahl[k - 1], :]) + (seg[k + 1][:, :, wahl[k + 1]] if k + 1 < nk else np.nan_to_num(trf, nan=0.0))
         ges = np.isfinite(prof[:, a_]); stz = np.zeros(len(fotos), bool)
@@ -288,13 +303,41 @@ def kehle_polylinie(fotos, P, innen, q_ende, mx, s_, zb, w, ze):
         spr = float(max((math.degrees(math.acos(float(np.clip(np.dot(a, b), -1, 1)))) for a in ra for b in ra), default=0.0))
         kn = dict(t=round(float(TT[k][a_]), 3), z=round(float(ZZ[k][a_]), 3), dz=round(float(DZ[k][a_]), 3), dw=round(float(DW[k][a_]), 3), gesehen=int(ges.sum()),
                   n_fotos=int(stz.sum()), spreizung_grad=round(spr, 1), fotos=[F.name for F, z_ in zip(fotos, stz) if z_])
-        nm_ = "E" if k + 1 == nk else f"K{k + 1}"
+        nm_ = f"K{k + 1}"
         kn["am_rand"] = bool(abs(DZ[k][a_]) >= POLY_REICH - 1e-6)
         if kn["am_rand"]: grund.append(f"{nm_} am Suchrand")
         if kn["n_fotos"] < MIN_FOTOS: grund.append(f"{nm_} nur {kn['n_fotos']} Stuetzen")
         if kn["n_fotos"] < 0.5 * kn["gesehen"]: grund.append(f"{nm_} uneinig {kn['n_fotos']}/{kn['gesehen']}")
         if spr < MIN_SPREIZ: grund.append(f"{nm_} Spreizung {spr:.0f} Grad")
         knoten.append(kn)
+    # TRAUFECKE E auf der VERLAENGERUNG des letzten Abschnitts (Folgeauftrag 13.12., Koordinator: Ecke quer <= 0,12 und laengs <= LAENGS getrennt): nur senkrecht
+    # verschoben lag sie in Szene B 0,19 m quer neben der Linie (Breite aus der Geraden). Laengs legen Abschnitt + Traufkante sie fest (Stuetze +-POLY_E_TOL).
+    p2 = np.array([TT[nk - 3][wahl[nk - 3]], ZZ[nk - 3][wahl[nk - 3]]]) if nk >= 3 else np.array([0.0, zb]); p3 = np.array([TT[nk - 2][wahl[nk - 2]], ZZ[nk - 2][wahl[nk - 2]]])
+    dv = (p3 - p2) / max(np.linalg.norm(p3 - p2), 1e-9); E0 = np.array([TT[-1][wahl[-1]], ZZ[-1][wahl[-1]]]); L0 = float(np.linalg.norm(E0 - p3))
+    av = np.arange(max(SCHRITT, L0 - POLY_E_LAENGS), L0 + POLY_E_LAENGS + 1e-9, SCHRITT); Et = p3[0] + dv[0] * av; Ez = p3[1] + dv[1] * av; na = len(av)
+    K3X = P(np.full(na, p3[0]), np.full(na, p3[1]), np.full(na, 0.02)); EX = P(Et, Ez, np.full(na, 0.02))
+    Ae2 = P(Et, Ez, np.zeros(na)); Be2 = P(Et, Ez, q_ende(np.abs(Et), Ez)); sv, ev = [], []
+    for F, m_ in zip(fotos, mx):
+        if not np.isfinite(m_): sv.append(np.full(na, np.nan)); ev.append(np.full(na, np.nan)); continue
+        sv.append(F.kante(K3X, EX, innen) if POLY_MITTEL else F.kante(K3X, EX, innen, summe=True) / m_)
+        ev.append(np.maximum(F.kante(Ae2, Be2, innen, summe=True) / m_, 0.0))
+    sv = np.stack(sv); ev = np.stack(ev)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        a_ = int(np.argmax(mittel(sv) + np.nan_to_num(np.nanmean(ev, 0), nan=0.0)))
+    prof = sv + np.nan_to_num(ev, nan=0.0); ges = np.isfinite(prof[:, a_]); stz = np.zeros(len(fotos), bool)
+    for i in np.nonzero(ges)[0]:
+        stz[i] = abs(av[int(np.argmax(np.where(np.isfinite(prof[i]), prof[i], -np.inf)))] - av[a_]) <= POLY_E_TOL + 1e-9
+    X = P(Et[a_:a_ + 1], Ez[a_:a_ + 1], np.array([0.02])).reshape(3); ra = [(F.C - X) / np.linalg.norm(F.C - X) for F, z_ in zip(fotos, stz) if z_]
+    spr = float(max((math.degrees(math.acos(float(np.clip(np.dot(a, b), -1, 1)))) for a in ra for b in ra), default=0.0))
+    kn = dict(t=round(float(Et[a_]), 3), z=round(float(Ez[a_]), 3), dz=round(float(Ez[a_] - zk[-1]), 3), dw=round(float(abs(Et[a_]) - abs(tk[-1])), 3), gesehen=int(ges.sum()),
+              n_fotos=int(stz.sum()), spreizung_grad=round(spr, 1), fotos=[F.name for F, z_ in zip(fotos, stz) if z_],
+              am_rand=bool((a_ == na - 1) or (a_ == 0 and av[0] > SCHRITT + 1e-9)))
+    if kn["am_rand"]: grund.append("E am Suchrand")
+    if kn["n_fotos"] < MIN_FOTOS: grund.append(f"E nur {kn['n_fotos']} Stuetzen")
+    if kn["n_fotos"] < 0.5 * kn["gesehen"]: grund.append(f"E uneinig {kn['n_fotos']}/{kn['gesehen']}")
+    if spr < MIN_SPREIZ: grund.append(f"E Spreizung {spr:.0f} Grad")
+    knoten.append(kn)
     pkt = [[0.0, round(zb, 3)]] + [[kn["t"], kn["z"]] for kn in knoten]
     return dict(gueltig=not grund, grund="; ".join(grund) or None, punkte=pkt, knoten=knoten, n_min=min(kn["n_fotos"] for kn in knoten),
                 fotos=sorted(set(f for kn in knoten for f in kn["fotos"])))
@@ -459,7 +502,12 @@ def kameras(od, fd, mm, rk, roi, wfuss, maxn, sicht_roi, flaechen, kehl=None, lo
         F.sicht_seiten = [float(F.sichtbar(X).mean()) if len(X) else 0.0 for X in sicht_roi]; F.sicht = max(F.sicht_seiten)   # eine Seite gut gesehen genuegt
         # MESSBAR je Seite = Anteil der Nenn-Wandanschlusslinie, den messen() auswerten kann (sichtbar, nicht an einer Umrisskante des Modells) - dieselbe
         # Bedingung wie in Foto.kante (Folgeauftrag 13.12.: IMG_20261126_164120 sieht die Ostflaeche zu 0,84, die Linie liegt aber ganz auf der Kegel-Umrisskante)
-        F.messbar = [float((F.sichtbar(X) & ~F.an_modellkante(X)).mean()) if len(X) else 0.0 for X in (kehl or sicht_roi)]
+        def _mb(X):                                                                                       # Normale der Nenn-Kehllinie im Bild (Punkte geordnet)
+            if len(X) < 2: return 0.0
+            u_, v_, _ = F.pr(X[[0, -1]]); nx_, ny_ = -(v_[1] - v_[0]), (u_[1] - u_[0]); nn_ = math.hypot(nx_, ny_) + 1e-9
+            nm_ = (np.full(len(X), nx_ / nn_), np.full(len(X), ny_ / nn_)) if MODELLKANTE_DECKT else (None, None)
+            return float((F.sichtbar(X) & ~F.an_modellkante(X, *nm_)).mean())
+        F.messbar = [_mb(X) for X in (kehl or sicht_roi)]; F._ori = None                              # Richtungsfeld freigeben (RAM bei ~200 Kandidaten)
         F.maske_pfad = os.path.join(maskdir, n + ".png") if maskdir and os.path.exists(os.path.join(maskdir, n + ".png")) else None
         if F.sicht < MIN_SICHT and max(F.messbar) < MIN_GUELTIG: continue                 # Dachflaeche ODER Kehllinie (Folgeauftrag 13.12.: ..._153404 Flaeche 0,39, Kehllinie 0,67)
         tr["frei_sehend"] += 1
