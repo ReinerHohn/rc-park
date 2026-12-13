@@ -5167,13 +5167,13 @@
   "tools/anschlussdach_mass.py:MIN_SICHT": {
    "klasse": "B",
    "wert": 0.5,
-   "beleg": "ANNAHME 13.12.: Mehrheit des Nenn-Dachdreiecks frei; 0,25 probiert -> Ecke glitt synthetisch",
+   "beleg": "ANNAHME 13.12.: Mehrheit EINER Nenn-Dachflaeche frei (Folgeauftrag 13.12.: vorher Wanddreieck hinter dem Anschlussdach, verwarf commons_orig2__054); 0,25 probiert -> Ecke glitt synthetisch",
    "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
   },
   "tools/anschlussdach_mass.py:ZUGEWANDT": {
    "klasse": "B",
    "wert": 0.15,
-   "beleg": "13.12. Echtdaten: Fotos von der Strasse unter der Traufe sehen das Anschlussdach nicht (~9 Grad Mindestblick)",
+   "beleg": "13.12.: NUR BERICHT (Folgeauftrag 13.12.: 5 der 11 Hand-Probenfotos knapp unter der Dachebene, Sinus -0,13..0,00, zeigen Traufe/Umriss)",
    "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
   },
   "tools/anschlussdach_mass.py:MIN_GUELTIG": {
@@ -5191,7 +5191,7 @@
   "tools/anschlussdach_mass.py:MIN_SPREIZ": {
    "klasse": "B",
    "wert": 20.0,
-   "beleg": "ANNAHME 13.12.: zwei Blickrichtungen fuer Tiefe; wie abweichungsfinder GETRENNT_GRAD 20",
+   "beleg": "ANNAHME 13.12.: zwei Blickrichtungen fuer Tiefe; wie abweichungsfinder GETRENNT_GRAD 20; seit Folgeauftrag raeumlicher Winkel statt Azimut",
    "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
   },
   "tools/anschlussdach_mass.py:EINIG": {
@@ -5258,6 +5258,12 @@
    "klasse": "B",
    "wert": 0.3,
    "beleg": "ANNAHME (Bau): verdecktes Eingreifen in die Wand, kleiner als jede Turmwanddicke",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:FACH_GRAD": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "ANNAHME 13.12.: Richtungsfach der Kamerawahl (Azimut x Hoehenwinkel), groesser als MIN_SPREIZ, damit reihum gewaehlte Fotos die Spreizung liefern",
    "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
   }
  },
