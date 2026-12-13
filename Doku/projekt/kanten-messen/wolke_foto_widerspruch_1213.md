@@ -34,3 +34,9 @@ Je Kasten (+0,3 m): Anteil Wolkenpunkte <= 15 cm vom Modell / Anteil Modellflaec
 
 ## Umsetzung Kennzeichnung (Zweig finder-wolke-markieren-1213, 13.12.)
 `tools/abweichungsfinder.py`: bei farbkante 'strittig' setzt der Finder NUR `wolkenprobe_unsicher: true` + `wolkenprobe_grund` (wd mit Vorzeichen, Wolkenpunkte, Probepunkte); Schwere, Ids, Ordnung unveraendert; Ausgabezeile traegt "WOLKENPROBE UNSICHER: Foto-Beleg pruefen". `abweichung_bilanz.pakete` reicht das Feld durch, `auto_schleife.auftrag_fleck` nennt "FOTO-BELEG PRUEFEN", `arbeit_waehlen` blendet nie aus. Test `tools/test_wolkenprobe_markierung.py` (im Schnelltest). Nicht gemessen: Finderlauf auf stein1212_d290.stl (Platte / hatte 2,4 GB < 3,1 GB). Hinweis: Flecken 1/4 sind nur im Code von Zweig finder-malerei-a strittig (out_a_n0), nicht im Code dieses Zweigs (out_base_n0 ohne farbkante).
+
+## Messung Zweig finder-wolke-markieren-lauf-1213 (13.12., = finder-malerei-a + a08e22b24; Sonnet-Agent, nur Messung)
+Skill geladen: klassen-absicherung, tools-pruefen. STL `stein1212_d290.stl`, 72 Fotos, Quelle `/media/oem/rcdaten/tmp/finder_malerei_1213/out_{a_n0,mk_n0,a_xv,mk_zv}` (Quelltext `src_mk`, Skripte `kette3.sh`/`kette4.sh`).
+- T1 Nullpaar a_n0 gegen mk_n0: 106 Flecken, Ids gleich, Schwere-Delta max 0,000, Summe 42,63 = 42,63. Laufzeit 185 s gegen 189 s (0,98x).
+- T2 mk_n0: 29 Flecken mit `wolkenprobe_unsicher=true` = genau die 29 mit farbkante 'strittig...' (Differenz leer in beide Richtungen); 1 und 4 tragen das Feld. 'im Band' 4, 'belegt' 2, 'versetzt' 1 ohne Feld. a_n0 hat das Feld nie. (Bezug "33 strittig/5 im Band" im Auftrag stimmt hier nicht: 29 strittig, 4 im Band; 29+4 = 33.)
+- T3 Verschiebung 0,5,0,0 (x): a_xv (eigener Bezugslauf, da a_zv mit z 0,3 verschoben war) gegen mk_zv: 92 Flecken, Summe 33,78 = 33,78, Delta max 0,000; Feld bei 25 Flecken.
