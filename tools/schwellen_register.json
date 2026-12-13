@@ -5259,6 +5259,41 @@
    "wert": 30.0,
    "beleg": "ANNAHME 13.12.: Richtungsfach der Kamerawahl (Azimut x Hoehenwinkel), groesser als MIN_SPREIZ, damit reihum gewaehlte Fotos die Spreizung liefern",
    "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_REICH": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "13.12.: Hoehenversatz je Kehllinien-Knoten; Hand-Probe Schwabentor Kehlblech bis ~0,4 m unter der Sehne, Szene C 0,35 m",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_TOL": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 13.12.: Foto stuetzt Knoten, wenn sein Maximum <= 2 Rasterschritte daneben liegt (wie Kantenbreite)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_RUNDEN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "13.12. Szene C: Ecke der Geraden 0,55 m verzogen -> bis 3 Neuansaetze je +-POLY_REICH",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_MITTEL": {
+   "klasse": "B",
+   "wert": true,
+   "beleg": "13.12. Szene C: mit Summe (g - BIAS) wich die schwach beleuchtete Seite auf die Kegelkante aus; Mittel ohne BIAS traf <= 0,06 m",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_ANTEILE": {
+   "klasse": "B",
+   "wert": [
+    0.25,
+    0.5,
+    0.75,
+    1.0
+   ],
+   "beleg": "Auftrag 13.12.: >= 3 Stuetzpunkte je Kehllinie + Traufecke",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
   }
  },
  "weitere": [
