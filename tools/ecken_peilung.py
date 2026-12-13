@@ -5,7 +5,8 @@ Eingabe: Suchfenster = 3D-Punkt + Radius (aus Modell/Hypothese, KEINE Fotomarken
 (= Gradient in ZWEI Richtungen), normiert auf das 95.-Perzentil des GANZEN Fotos (glatte Wand -> unter ECK_MIN, keine Ecke). Danach RANSAC ueber die
 Fotos: je zwei Fotos x Kandidatenpaare -> Dreieckspunkt (kleinster Abstand der Sehstrahlen, entzerrt) im Fenster; alle anderen Fotos stimmen zu,
 wenn ein Kandidat <= TOL_PX von der Projektion liegt; Verfeinerung per robustem kleinste-Quadrate-Fit der Rueckprojektionen (verzeichnet).
-Gueltig nur bei >= MIN_FOTOS Fotos mit Blickrichtungs-Spreizung >= MIN_SPREIZ Grad, Punkt im Fenster, max. Fehler <= TOL_PX und eindeutig.
+Gueltig nur bei >= MIN_FOTOS Fotos mit Blickrichtungs-Spreizung >= MIN_SPREIZ Grad, Punkt im Fenster, max. Fehler <= TOL_PX, eindeutig und Zustimmung deutlich ueber
+der Zufallserwartung (zufall_erwartung, z >= ZUFALL_Z_MIN; Nullverteilung tools/versuche/ecken_zufall_1213/).
 
 Verwandt: tools/anschlussdach_mass.py (Kantensuche je Hypothese, Projektion), tools/foto_mass.py (--tri2d Peilung), tools/ecken_peilung_tor.py + tools/ecken_peilung_bild.py (Abnahme).
 Baut NICHTS am Modell, aendert weder Finder noch Kette (Messgeraet-Wechsel ausgeschlossen). Verdeckung durch das Modell wird NICHT geprueft
@@ -38,6 +39,9 @@ ENDE_S0 = 0.25        # m: Kantenstueck fuer die Endpunkt-Bedingung beginnt 0,25
 ENDE_S1 = 1.0         # m: ... und reicht bis 1,0 m (laenger: andere Bauteile im Band)
 ENDE_BAND_PX = 6      # px (Bild auf <= 1600 px): halbe Breite des Bandes um die projizierte Kante (Richtungsfehler der Hypothese + Kalibrierrest)
 ENDE_MIN = 0.35       # Evidenz innen minus aussen (je 0..1) mind. 0,35: Mitte zwischen "Kante laeuft durch" (0) und "Kante endet" (~1,0 synthetisch)
+ZUFALL_Z_MIN = 5.03   # Zufalls-Gegenprobe (ecken-zufall-1213): Zustimmung n muss (n - erwartet) / streu >= 5,03 ueber der Zufallserwartung liegen (zufall_erwartung).
+                      # Beleg: Nullstichprobe Haelfte A (13 Zufallsstellen auf dem Modell, Seed 1213) max 4,94; mit Marken belegte Ecken B/L/R/Schlitz min 5,12 -> Mitte.
+                      # SCHWACH: Luecke nur 0,18; Modell-Ecken M0/M1 (ohne Marken) 3,6/2,9 ueberlappen; a-contrario NFA trennt NICHT (Doku ecken_zufall_1213)
 MAX_VERSUCHE = 60000  # Obergrenze Startpaare x Kandidaten (Laufzeit)
 
 
@@ -157,6 +161,19 @@ def ende_score(F, idx, P, d):
     return (float(np.median(sc)) if len(sc) >= MIN_FOTOS else None), len(sc)
 
 
+def zufall_erwartung(F, n, tol, n_saat=1):
+    """Zufallszustimmung (13.12.2026, Zweig ecken-zufall-1213): ohne Ecke liegt in Foto i ein Kandidat mit Wahrscheinlichkeit p_i = min(1, k_i * tol^2 / r_i^2)
+    zufaellig <= tol px neben der Projektion irgendeines Punkts im Fenster (k_i Kandidaten gleichverteilt auf der Fensterscheibe, Radius r_i px).
+    A-contrario (Desolneux/Moisan/Morel): die 2 Startfotos stimmen per Bau zu, die uebrigen n-2 zufaellig ~ Poisson(erwartet); es wurden n_saat Starthypothesen
+    geprueft -> NFA = n_saat * P(Poisson(erwartet) >= n-2) = erwartete Zahl gleich gut gestuetzter Zufallshypothesen. log10_nfa < ZUFALL_LOG_NFA = keine Zufallsecke.
+    -> dict(erwartet = Summe p_i, streu, z = (n - erwartet) / streu, ueberschuss = n / erwartet, n_saat, log10_nfa)."""
+    from scipy.stats import poisson
+    p = np.array([min(1.0, len(f["cand"]) * tol * tol / max(f["rp"], 1e-6) ** 2) for f in F]) if F else np.zeros(0)
+    e = float(p.sum()); s = float(math.sqrt(max((p * (1 - p)).sum(), 1e-9)))
+    lnfa = math.log10(max(n_saat, 1)) + float(poisson.logsf(n - 3, max(e, 1e-9))) / math.log(10)
+    return dict(erwartet=round(e, 2), streu=round(s, 2), z=round((n - e) / s, 2), ueberschuss=round(n / max(e, 1e-6), 2), n_saat=int(n_saat), log10_nfa=round(lnfa, 2))
+
+
 def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=None, richtung=None):
     """fotos: Liste dict(name, K, gray) (gray = Originalbild Graustufen, Groesse wie K['bild']). radius = horizontaler Radius; radius_z (optional) = vertikaler
     Radius (Ellipsoid, Regel fenster_aus_hypothese); ohne radius_z Kugel. richtung (optional): Funktion P -> Einheitsvektor der Kante, die in P ENDET
@@ -173,13 +190,14 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
                suchfenster=dict(zentrum=zentrum.tolist(), radius_m=radius, radius_z_m=rz), tol_px=tol)
     if tr["mit_kandidaten"] < MIN_FOTOS:
         out["grund"] = f"nur {tr['mit_kandidaten']} Fotos mit Eckkandidat im Fenster (< {MIN_FOTOS})"; out["rc"] = 4 if tr["mit_fenster"] < MIN_FOTOS else 3; return out
-    hyp = []; versuche = 0
+    hyp = []; versuche = 0; n_saat = 0
     for a in range(len(F)):
         for b in range(a + 1, len(F)):
             Fa, Fb = F[a], F[b]
             if len(Fa["cand"]) * len(Fb["cand"]) == 0: continue
             P, ab, wk, _, _ = _tri(Fa["C"], Fa["d"], Fb["C"], Fb["d"]); versuche += P.shape[0] * P.shape[1]
             dd = P - zentrum; ok = (wk >= SAAT_WINKEL) & ((np.hypot(dd[..., 0], dd[..., 1]) / radius) ** 2 + (dd[..., 2] / rz) ** 2 <= 1.0) & (ab < 0.5 * rmax)
+            n_saat += int(ok.sum())
             for ia, ib in zip(*np.nonzero(ok)):
                 Pp = P[ia, ib]; z = _zustimmung(Pp, F, tol)
                 if len(z) >= MIN_FOTOS: hyp.append((len(z), -sum(q[2] for q in z), Pp, z))
@@ -194,7 +212,7 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
         if len(z1) < len(z0): break
         P0, z0 = P1, z1
     idx = [i for i, _, _ in z0]; sp = spreizung(P0, F, idx); err = [e for _, _, e in z0]
-    alt = []                                                                                # verschiedene Hypothesen (> EINDEUTIG_M auseinander), beste zuerst
+    alt = []                                                                               # verschiedene Hypothesen (> EINDEUTIG_M auseinander), beste zuerst
     for h in hyp:
         if np.linalg.norm(h[2] - P0) > EINDEUTIG_M and all(np.linalg.norm(h[2] - q[2]) > EINDEUTIG_M for q in alt): alt.append(h)
     zw = [h for h in alt if h[0] >= ZWEIT_ANTEIL * len(z0)]                                 # andere Ecke fast so gut gestuetzt: mehrdeutig
@@ -209,6 +227,7 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
         gut = [q for q in sc_ if q[0][0] is not None and q[0][0] >= ENDE_MIN]
         if len(gut) == 1:
             P0 = gut[0][1]; zw = []; z0 = _zustimmung(P0, F, tol); idx = [i for i, _, _ in z0]; sp = spreizung(P0, F, idx); err = [e for _, _, e in z0]
+    out["zufall"] = zufall_erwartung(F, len(z0), tol, n_saat)
     out.update(ende_pruefung=ende, punkt=np.round(P0, 4).tolist(), n_fotos=len(z0), spreizung_grad=round(sp, 1), fehler_px_median=round(float(np.median(err)), 2), fehler_px_max=round(float(max(err)), 2),
                fotos=[dict(foto=F[i]["name"], kandidat_px=np.round(F[i]["cand"][j], 1).tolist(), reproj_px=round(e, 2), staerke=round(float(F[i]["st"][j]), 3),
                            richtung_grad=round(math.degrees(math.atan2(F[i]["C"][1] - P0[1], F[i]["C"][0] - P0[0])), 1)) for i, j, e in z0],
@@ -218,6 +237,7 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
     elif len(z0) < MIN_FOTOS: out["grund"] = f"nur {len(z0)} Fotos"
     elif sp < MIN_SPREIZ: out["grund"] = f"Blickrichtungs-Spreizung {sp:.1f} Grad < {MIN_SPREIZ}"
     elif zw: out["grund"] = f"mehrdeutig: zweite Hypothese mit {zw[0][0]} Fotos bei {np.round(zw[0][2], 2).tolist()}"
+    elif out["zufall"]["z"] < ZUFALL_Z_MIN: out["grund"] = f"Zufallsecke moeglich: Zustimmung {len(z0)} Fotos, Zufall erwartet {out['zufall']['erwartet']}, z {out['zufall']['z']} < {ZUFALL_Z_MIN}"
     else: out["gueltig"] = True; out["grund"] = "ok"
     out["rc"] = 0 if out["gueltig"] else 3; return out
 

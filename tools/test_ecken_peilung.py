@@ -2,7 +2,8 @@
 S1 Ecke zweier 3D-Kanten in 6 verzeichneten Kameras -> gueltig, Punkt <= 0,15 m, Fehler je Foto <= 4 px, Spreizung >= 20 Grad.
 S2 Fenster verschoben (Hypothese 1,0 m daneben) -> dieselbe Ecke (Suchfenster = Hypothese, nicht Wahrheit).
 N1 Nullkontrolle glatte Wand (Verlauf + Rauschen) -> keine gueltige Ecke.  N2 nur EINE Kante (kein Schnitt) -> keine gueltige Ecke.
-N3 zwei Kameras dicht beieinander (Spreizung < 20 Grad) -> ungueltig (Tiefe unbestimmt)."""
+N3 zwei Kameras dicht beieinander (Spreizung < 20 Grad) -> ungueltig (Tiefe unbestimmt).
+Z1-Z4 Zufalls-Gegenprobe (zufall_erwartung, ZUFALL_Z_MIN) - ecken-zufall-1213."""
 import sys, os, math
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -83,4 +84,18 @@ s4b, _ = EP.ende_score(fz([(P, P + 5.0 * A)], 0, tex=25.0), idx, P, A); pruefe(s
 P3 = np.array([-3.0, 2.0, 8.0]); Bq = np.array([0.2, -1.0, 0.5]); Bq /= np.linalg.norm(Bq); kams2 = [kamera(az, el=25.0, dist=15.0, ziel=P3) for az in (20, 90, 160, 250, 320)]
 Fz = [dict(gray=bild(K, [(P3, P3 + 4.0 * Bq)], i), pr=AM.projektion(K)[2]) for i, K in enumerate(kams2)]
 s5, _ = EP.ende_score(Fz, list(range(5)), P3, Bq); s5m, _ = EP.ende_score(Fz, list(range(5)), P3 + 2.0 * Bq, Bq); pruefe(s5 is not None and s5 >= EP.ENDE_MIN and s5m < EP.ENDE_MIN, f"E5 zweite Geometrie: Ende {s5} ja, Mitte {s5m} nein")
+# Z Zufalls-Gegenprobe (ecken-zufall-1213): Zufallserwartung, Gate verdrahtet, echte Ecke deutlich ueber Zufall, Zufallswand ohne gueltige Ecke
+Fz_ = [dict(cand=np.zeros((k, 2)), rp=80.0) for k in (10, 10, 5, 0)]; zf = EP.zufall_erwartung(Fz_, 6, 8.0, 100)
+pruefe(abs(zf["erwartet"] - 0.25) < 1e-6 and abs(zf["z"] - (6 - 0.25) / zf["streu"]) < 0.2 and zf["n_saat"] == 100, f"Z1 Zufallserwartung Summe k*tol^2/r^2 ({zf})")
+pruefe(o.get("zufall") is not None and o["zufall"]["z"] >= EP.ZUFALL_Z_MIN and o["gueltig"], f"Z2 echte Ecke S1: Zustimmung deutlich ueber Zufall ({o.get('zufall')})")
+_alt = EP.ZUFALL_Z_MIN; EP.ZUFALL_Z_MIN = 1e9; oz = EP.peilen(fotos, P + [0.4, -0.3, 0.2], 1.5); EP.ZUFALL_Z_MIN = _alt
+pruefe(not oz["gueltig"] and oz["grund"].startswith("Zufallsecke"), f"Z3 Gate verdrahtet: Schwelle unerreichbar -> ungueltig 'Zufallsecke' ({oz['grund'][:50]})")
+def zbild(K, seed, n=8):
+    rng = np.random.RandomState(seed); im = bild(K, [], seed).astype(np.float32); u, v, _ = AM.projektion(K)[2](P[None])
+    for _ in range(n):                                                                       # Zufallsecken je Foto unabhaengig (keine 3D-Ecke)
+        a = rng.rand() * 2 * np.pi; rr = 120 * np.sqrt(rng.rand()); x, y = u[0] + rr * np.cos(a), v[0] + rr * np.sin(a); b = rng.rand() * np.pi
+        for w in (b, b + np.pi / 2): cv2.line(im, (int(x), int(y)), (int(x + 25 * np.cos(w)), int(y + 25 * np.sin(w))), 235.0, 3, cv2.LINE_AA)
+    return cv2.GaussianBlur(np.clip(im, 0, 255), (0, 0), 1.0).astype(np.uint8)
+kz = [kamera(az) for az in np.linspace(0, 330, 12)]; oz2 = EP.peilen([dict(name=f"z{i}", K=K, gray=zbild(K, 200 + i)) for i, K in enumerate(kz)], P, 1.5)
+pruefe(not oz2["gueltig"] and oz2.get("zufall") is not None, f"Z4 glatte Wand mit Zufallsecken (12 Fotos, je 8 Winkel unabhaengig): keine gueltige Ecke ({oz2['grund'][:60]}; zufall {oz2.get('zufall')})")
 print(f"test_ecken_peilung: {len(FEHLER)} Fehler"); sys.exit(1 if FEHLER else 0)
