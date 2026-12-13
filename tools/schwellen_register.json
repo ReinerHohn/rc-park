@@ -5438,6 +5438,12 @@
    "wert": 0.35,
    "beleg": "ANNAHME 13.12.: Mitte zwischen Evidenzdifferenz 0 (Kante laeuft durch/Textur/glatt) und ~1,0-1,25 (Kante endet, synthetisch Tests E1,E4b,E5); VOR dem Echtlauf festgelegt",
    "wirkung": "nur tools/ecken_peilung.py Endpunkt-Bedingung (loest Mehrdeutigkeit nur, wenn genau eine Hypothese die Kante enden laesst); aus = Mehrdeutigkeit bleibt"
+  },
+  "tools/ecken_peilung.py:ZUFALL_Z_MIN": {
+   "klasse": "B",
+   "wert": 5.03,
+   "beleg": "Nullverteilung 13.12.2026 (ecken-zufall-1213, tools/versuche/ecken_zufall_1213/, Seed 1213): z=(n-erwartet)/streu an 13 Zufallsstellen Haelfte A max 4,94; an 4 mit Codex-Marken belegten Ecken (First/links/rechts Treppenturm, Schlitz) min 5,12 -> Mitte 5,03, VOR dem Holdout-Tor. SCHWACH: Luecke 0,18, n klein; Modell-Ecken ohne Marken (3,6/2,9) ueberlappen; a-contrario NFA trennt nicht (alle echten Ecken NFA > 1)",
+   "wirkung": "nur tools/ecken_peilung.py (baut nichts, kein Kettenschritt): Ecke mit z < 5,03 = ungueltig 'Zufallsecke moeglich'"
   }
  },
  "weitere": [
