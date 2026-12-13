@@ -180,7 +180,7 @@ CARVE_QUOTE = 0.75     # B Raumschnitt fehlt_umriss: Voxel belegt, wenn Fotos mi
 FREMD_RAND_M = 1.5     # B fehlt_umriss FREMDGEBAEUDE: triangulierte Voxel weiter als so viel ausserhalb des Modellgrundrisses (konvexe Huelle) = nicht Objekt; Vorbau/Erker bis hierher bleibt Objekt
 FREMD_ANTEIL = 0.5     # B Mehrheit der triangulierten Voxel ausserhalb -> fremd_umriss (belegt); ohne Triangulation Mehrheit aller Voxel -> Kennung fremd_unbelegt
 GETRENNT_GRAD = 20.0   # B zwei Kameras sind 'getrennt', wenn ihre Strahlen zum Voxel mind. so viel Grad einschliessen (Voxel 0,4 m -> Tiefenunschaerfe ~1,2 m < FREMD_RAND_M)
-FARB_SWEEP_M = 1.0     # B MALEREI-Probe: Kanten-Tiefen-Sweep entlang des Sehstrahls +- so viel Meter (groesste gepruefte Ausladung/Laibung), Schritt FLACH_M / 2
+FARB_SWEEP_M = 0.3     # B MALEREI-Probe (Kandidat b 13.12.: eng, war 1,0): Kanten-Tiefen-Sweep entlang des Sehstrahls +- so viel Meter; Vorbauten > 0,3 m findet koerper_vorn, Schritt FLACH_M / 2
 FARB_ANTEIL = 0.8      # B fehlt_kante ist farbkante_flach, wenn >= dieser Anteil der eindeutig verorteten Linienpunkte auf der Modellflaeche liegt (|Tiefe| <= FLACH_M)
 BILDFEST_ANTEIL = 0.5  # B BILDFEST: Fleckpixel eines Videobilds liegen zu >= diesem Anteil an derselben Pixelstelle auf der Fleckmaske eines anderen Bilds derselben Quelle; ebenso Mehrheit der Gruppenfotos
 UMRISS_MEHRHEIT = 0.5  # B zuviel_umriss mit Versatz-Stimmen (Teil im Foto woanders, >= MIN_FOTOS Fotos) bleibt nur, wenn das Modell in MEHR als diesem Anteil der registrierten Fotos ueber die Silhouette ragt (sonst Kamerarest)
