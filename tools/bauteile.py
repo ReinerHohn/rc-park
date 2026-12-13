@@ -2187,6 +2187,30 @@ def vordach_profil_z(s, c):
     return s if abs(c) < 1e-6 else (np.exp(c * s) - 1.0) / (np.exp(c) - 1.0)
 
 
+def vordach_dachhaut():
+    """Dachhaut/Traufkasten des Walm-Vordachs (eine Quelle: Standardwert dk von vordach_walm, ANNAHME dort)."""
+    import inspect
+    return inspect.signature(vordach_walm).parameters["dk"].default
+
+
+def raehm_oberkante(z_d, V_, VP_, wf, wi):
+    """Oberkante des Galerie-Raehms (Rueckgabe z, Belegtext oder ''). Der Raehm TRAEGT das Vordach:
+    - ebene Platte (V_ ohne Profil, 24.11.2026): Plattenunterseite an der Raehmflucht + 5 cm (sonst schwebt die Platte);
+    - Walm-Vordach aus Foto-Silhouetten (VP_, 13.12.2026, Lauf stein1212 Fleck 1): Raehm bis an dessen flache Unterseite z_t - Dachhaut, wenn die
+      Sweep-Traufe V_["z_traufe"] darunter liegt (STL d290ea7f: Raehm bis 16,34, Dach ab 16,54 -> 0,2-m-Schlitz mit Wand dahinter, Foto 113130 ohne Schlitz);
+    - ohne Vordach: z_d + 0,3 (bisher)."""
+    if not V_: return z_d + 0.3, ""
+    zt = float(V_["z_traufe"])
+    if not VP_:
+        wt_ = wf + 0.25
+        return zt + (V_["z_anschluss"] - 0.15 - zt) * (wt_ - wf) / max(wt_ - wi, 0.1) + 0.05, ""
+    zu = float(VP_["z_t"]) - vordach_dachhaut()
+    if zu > zt:
+        return zu, ("Raehm-Anschluss: Oberkante %.2f (Sweep-Traufe) bis an die Vordach-Unterseite %.2f (Silhouetten-Traufe %.2f - Dachhaut) verlaengert, "
+                    "Raehm traegt das Dach (Foto ohne Schlitz)" % (zt, zu, float(VP_["z_t"])))
+    return zt, ""
+
+
 def vordach_walm(W, u0, u1, w_wand, w_t, z_t, z_a, c=0.0, As=0.0, dk=0.15, einbinden=0.10, n=16, As_r=None):
     """WALM-VORDACH mit gemessenem Profil (GENERISCH, 21.11.2026; Masse aus tools/vordach_profil.py -> audit/vordach_profil.json).
     Front z = z_t + (z_a - z_t) * g(a / (w_t - w_wand)), Seiten dasselbe Profil auf den Walm-Ruecksprung As skaliert (As = 0: senkrechte Giebelseiten).
@@ -2472,10 +2496,9 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     elif Pf and QS_ and QS_.get("gemessen"): ann.append("Pfosten %.2f x %.2f m aus Fotos (Geschwister ohne eigene Messung uebernehmen den gemessenen Querschnitt, ANNAHME gleiches Holz)" % (QS_["breite"], QS_["tiefe"]))
                     elif Pf and QS_: ann.append("Pfostenbreite %s, Tiefe %.2f m (ANNAHME quadratisch)" % (", ".join(("%.2f m gemessen" % p_["breite"]) if p_.get("breite") else "%.2f m Holzquerschnitt" % QS_["breite"] for p_ in Pf), QS_["tiefe"]))
                     elif Pf: ann.append("%d Pfosten NICHT gebaut: Querschnitt nicht gemessen (Fotoauftrag Seitenansicht Galerie)" % len(Pf))
-                    zt = V_["z_traufe"] if V_ else z_d + 0.3
                     VP_ = VPJ.get((F.get("id"), gi_))
-                    if V_ and not VP_:              # 24.11.2026: ebene Platte steigt zur Wand an - an der Raehmflucht w = wf liegt ihre Unterseite ueber der Traufe; Raehm bis dorthin (+5 cm), sonst schwebt die Platte
-                        wt_ = wf + 0.25; zt = V_["z_traufe"] + (V_["z_anschluss"] - 0.15 - V_["z_traufe"]) * (wt_ - wf) / max(wt_ - wi, 0.1) + 0.05
+                    zt, zt_q = raehm_oberkante(z_d, V_, VP_, wf, wi)
+                    if zt_q: ann.append(zt_q)
                     if QS_:                         # 25.11.2026: Raehm liegt auf den Pfosten -> so tief wie der Pfosten, Seitenstuecke so breit (Holzquerschnitt statt 0,25 m)
                         tr_ = QS_["tiefe"]; br_ = QS_["breite"]
                         teile.append(KK(Kb["u0"], Kb["u1"], z_d, zt, wf - tr_, wf)); teile.append(KK(Kb["u0"], Kb["u0"] + br_, z_d, zt, wi, wf)); teile.append(KK(Kb["u1"] - br_, Kb["u1"], z_d, zt, wi, wf))
