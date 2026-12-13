@@ -5318,6 +5318,90 @@
    "wert": 0.3,
    "beleg": "ANNAHME 13.12.: Stuetze der Ecke laengs <= 0,3 m (halbe LAENGS)",
    "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/ecken_peilung.py:ECK_MIN": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "ANNAHME 13.12.: Ecken-Staerke (kleinerer Strukturtensor-Eigenwert, p95-normiert); trennt in Echtdaten NICHT allein (glatte Wand liefert Rauschmaxima) - die Mehrfoto-Zustimmung entscheidet; synthetisch Ecke 7,6 gegen Linie ~0",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:SIGMA_T": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "ANNAHME: Tensorfenster groesser als Kantenbreite (Unschaerfe 1 px + Sobel), kleiner als Eckabstand; synthetisch 0,7 px Restfehler",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:REF_MIN": {
+   "klasse": "B",
+   "wert": 40.0,
+   "beleg": "Sobel-Einheiten = 10 Grauwerte Kontrast x 4: Foto ohne Struktur hebt sein Rauschen nicht auf 1 (Test N1 rot ohne)",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:N_KAND": {
+   "klasse": "B",
+   "wert": 10,
+   "beleg": "ANNAHME: staerkste 10 Maxima je Fenster; Echtdaten 13.12.: die Hand-Eckpunkte lagen in den Top 10 (Schwabentor B/L/R)",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:BILD_MAX": {
+   "klasse": "B",
+   "wert": 1600,
+   "beleg": "wie anschlussdach_mass.Foto (Rechenzeit; Ecke bei 1600 px lokalisiert ~2-4 px im Original)",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:TOL_PX": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "ANNAHME: Echtdaten 13.12. Restfehler der Peilung Median 3,7-6,5 px, Max <= 8 px; Codex-Marken-Tor 15-22 px lockerer",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "CLAUDE.md: Formfamilie/Peilung aus >= 3 Fotos",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:MIN_SPREIZ": {
+   "klasse": "A",
+   "wert": 20.0,
+   "beleg": "Auftrag Plan F 13.12.: >= 20 Grad Blickrichtungs-Spreizung (wie anschlussdach_mass.MIN_SPREIZ)",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:SAAT_WINKEL": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "ANNAHME: Startpaar mit < 8 Grad Schnittwinkel hat unbestimmte Tiefe; Test N3 (Spreizung 11,8 Grad -> ungueltig durch MIN_SPREIZ)",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:MIN_PX_FENSTER": {
+   "klasse": "B",
+   "wert": 12.0,
+   "beleg": "ANNAHME: Fensterradius < 12 px im Foto: Kantenstuecke kuerzer als Kantenbreite+Tensorfenster",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:EINDEUTIG_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 13.12. (nachtraeglich an Echtdaten gesetzt): First-Alternative gleitet 0,57 m laengs der Kante = dieselbe Ecke; Stein-Putz-Kante vs Traufanschluss (Ecke rechts) 0,8 m = getrennt",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:ZWEIT_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "Echtdaten 13.12. Ecke rechts, Fenster 0,8 m: Falschecke 17 Fotos gegen richtige 14 (Anteil 0,82) -> mehrdeutig, keine Wahl; bei 0,5 m eindeutig",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:MAX_VERSUCHE": {
+   "klasse": "C",
+   "wert": 60000,
+   "beleg": "Laufzeitgrenze (Startpaare x Kandidaten); Echtlauf 60 Fotos ~15 s",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:KAND_REL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 13.12.: synthetisch Ecke 7,6 / Endpunkt 4,3 / Kantenrauschen <= 0,5; 0,1 machte in Echtdaten First+Schlitz mehrdeutig, 0,03-0,05 stabil in venv-seg und venv-colmap",
+   "wirkung": "nur tools/ecken_peilung.py"
   }
  },
  "weitere": [

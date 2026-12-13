@@ -1,0 +1,61 @@
+"""Test tools/ecken_peilung.py (13.12.2026, synthetisch, < 10 s, rechnet nur CPU).
+S1 Ecke zweier 3D-Kanten in 6 verzeichneten Kameras -> gueltig, Punkt <= 0,15 m, Fehler je Foto <= 4 px, Spreizung >= 20 Grad.
+S2 Fenster verschoben (Hypothese 1,0 m daneben) -> dieselbe Ecke (Suchfenster = Hypothese, nicht Wahrheit).
+N1 Nullkontrolle glatte Wand (Verlauf + Rauschen) -> keine gueltige Ecke.  N2 nur EINE Kante (kein Schnitt) -> keine gueltige Ecke.
+N3 zwei Kameras dicht beieinander (Spreizung < 20 Grad) -> ungueltig (Tiefe unbestimmt)."""
+import sys, os, math
+import numpy as np, cv2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ecken_peilung as EP
+import anschlussdach_mass as AM
+
+FEHLER = []
+def pruefe(ok, text):
+    print(("OK    " if ok else "FEHLER ") + text)
+    if not ok: FEHLER.append(text)
+
+P = np.array([2.0, -1.0, 10.0]); K1 = -0.05
+A = np.array([1.0, 0.3, -0.6]); B = np.array([-0.2, 1.0, -0.4]); A = A / np.linalg.norm(A); B = B / np.linalg.norm(B)
+
+
+def kamera(az, el=10.0, dist=20.0, ziel=P):
+    C = ziel + dist * np.array([math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(el))])
+    f = (ziel - C) / np.linalg.norm(ziel - C); r = np.cross(f, [0, 0, 1.0]); r /= np.linalg.norm(r); d = np.cross(f, r); R = np.stack([r, d, f])
+    return dict(rvec=cv2.Rodrigues(R)[0].ravel().tolist(), t=(-R @ C).tolist(), f_px=1500.0, cx=1000.0, cy=750.0, k1=K1, bild=[2000, 1500])
+
+
+def bild(K, kanten, seed=0):
+    rng = np.random.RandomState(seed); yy, xx = np.mgrid[0:1500, 0:2000]
+    im = (110 + 25 * xx / 2000.0 + rng.randn(1500, 2000) * 2).astype(np.float32)                    # glatter Verlauf + Rauschen
+    pr = AM.projektion(K)[2]
+    for a, b in kanten:
+        s = np.linspace(0, 1, 60)[:, None]; X = a * (1 - s) + b * s; u, v, _ = pr(X)
+        cv2.polylines(im, [np.stack([u, v], 1).astype(np.float32).round().astype(np.int32)], False, 235.0, 3, cv2.LINE_AA)
+    return cv2.GaussianBlur(np.clip(im, 0, 255), (0, 0), 1.0).astype(np.uint8)
+
+
+kams = [kamera(az) for az in (0, 55, 110, 170, 230, 290)]
+ecke = [(P, P + 5.0 * A), (P, P + 5.0 * B)]
+fotos = [dict(name=f"s{i}", K=K, gray=bild(K, ecke, i)) for i, K in enumerate(kams)]
+
+o = EP.peilen(fotos, P + [0.4, -0.3, 0.2], 1.5)
+pruefe(o["gueltig"], f"S1 Ecke gefunden ({o['grund']})")
+if o["punkt"]:
+    d = float(np.linalg.norm(np.array(o["punkt"]) - P)); pruefe(d <= 0.15, f"S1 Punkt {d:.3f} m von der wahren Ecke (<= 0,15)")
+    pruefe(o["n_fotos"] >= 5, f"S1 {o['n_fotos']} Fotos (>= 5 von 6)")
+    pruefe(o["spreizung_grad"] >= 20, f"S1 Spreizung {o['spreizung_grad']} Grad")
+    ds = [float(np.hypot(*(np.array(AM.projektion(K)[2](np.array(o["punkt"])[None])[:2]).ravel() - np.array(AM.projektion(K)[2](P[None])[:2]).ravel()))) for K in kams]
+    pruefe(max(ds) <= 4.0, f"S1 Rueckprojektion gegen wahre Ecke je Foto max {max(ds):.1f} px (<= 4)")
+else: pruefe(False, "S1 kein Punkt")
+
+o2 = EP.peilen(fotos, P + [1.0, 0.0, 0.0], 1.6)
+pruefe(o2["gueltig"] and np.linalg.norm(np.array(o2["punkt"]) - P) <= 0.15, f"S2 Fenster 1 m daneben findet dieselbe Ecke ({o2['grund']})")
+
+P2 = P + [6.0, 0.0, -1.0]; ecke2 = [(P2, P2 + 5.0 * A), (P2, P2 + 5.0 * B)]
+glatt = [dict(name=f"g{i}", K=K, gray=bild(K, ecke2, i)) for i, K in enumerate(kams)]   # Struktur nur AUSSERHALB des Fensters (Normierung wie im echten Foto)
+o3 = EP.peilen(glatt, P, 1.5); pruefe(not o3["gueltig"], f"N1 glatte Wand: keine Ecke ({o3['grund']})")
+eine = [dict(name=f"e{i}", K=K, gray=bild(K, [ecke[0]], i)) for i, K in enumerate(kams)]
+o4 = EP.peilen(eine, P + 2.5 * A, 0.5); pruefe(not o4["gueltig"], f"N2 nur eine Kante: keine Ecke ({o4['grund']})")
+nah = [dict(name=f"n{i}", K=kamera(az), gray=bild(kamera(az), ecke, i)) for i, az in enumerate((0, 6, 12))]
+o5 = EP.peilen(nah, P, 1.5); pruefe(not o5["gueltig"], f"N3 Spreizung zu klein: ungueltig ({o5['grund']})")
+print(f"test_ecken_peilung: {len(FEHLER)} Fehler"); sys.exit(1 if FEHLER else 0)
