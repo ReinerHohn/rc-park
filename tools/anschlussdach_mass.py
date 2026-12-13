@@ -64,6 +64,11 @@ MASKE_PX = 3          # px (Tiefenbild): Modellkante +-3 px breit - Unschaerfe (
 PASSUNG_VERSATZ = 12   # px (Ausschnitt): Gegenprobe der Passung - Modellkanten um 12 px verschoben (mehr als Unschaerfe + Kalibrierrest)
 PASSUNG_MIN = 1.15     # Fotokante an Modellkanten mind. 1,15 x so (Echtdaten 13.12.: Fremdfotos 0,73-1,05, Hand-Probenfoto commons_orig2__188 1,20) haeufig wie an den verschobenen: sonst zeigt das Foto die Stelle nicht (verdeckt/falsch kalibriert)
 BRETT = 0.10          # m: Traufbrett des Kegeldachs unter der Traufe gehoert zum Rundkoerper (kegeldach_teile baut es MINMM x SCALE = 0,07 m dick; Echtdaten 13.12.: Unterseite z 11,83)
+POLY_ANTEILE = (0.25, 0.5, 0.75, 1.0)   # Knoten der Kehllinie als Anteil der Traufbreite (letzter = Traufecke): 3 Stuetzpunkte + Ecke (Auftrag >= 3)
+POLY_REICH = 0.6     # m: Hoehenversatz je Knoten gegen die Gerade (Hand-Probe Schwabentor: Kehlblech bis ~0,4 m unter der Sehne)
+POLY_RUNDEN = 3      # hoechstens 3 Neuansaetze um die gemessene Traufecke (je +-POLY_REICH)
+POLY_MITTEL = True   # Knoten-Abschnitte: MITTLERER Gradient quer zur Kante (ohne BIAS; Szene C 13.12.: mit Summe (g - BIAS) wich die schwach beleuchtete Seite auf die Kegelkante aus)
+POLY_TOL = 0.10      # m: Foto stuetzt einen Knoten, wenn sein eigenes Maximum hoechstens 2 Rasterschritte daneben liegt
 FACH_GRAD = 30.0     # Grad: Richtungsfach der Kamerawahl (Azimut x Hoehenwinkel), reihum je Fach ein Foto
 DOPPEL_M = 2.0        # m: zwei Fotos mit Standorten naeher als 2 m sind eine Peilung (Videofahrt/Serie), nicht zwei (Richtungsspreizung bei 15-20 m Abstand < 7 Grad)
 EIN = 0.30          # m Eingreifen in die Wand (ANNAHME, Bau): verdeckte Kontaktflaeche, nur zur Vereinigung; kleiner als jede Wanddicke am Turm
@@ -229,6 +234,72 @@ class Foto:
         return np.where(cnt >= MIN_GUELTIG * n, val, np.nan).reshape(sh)
 
 
+def kehle_polylinie(fotos, P, innen, q_ende, mx, s_, zb, w, ze):
+    """KEHLLINIE (Wandanschluss) einer Seite als POLYLINIE First B (t 0, zb) -> Knoten bei t = s*w*POLY_ANTEILE (letzter = Traufecke E): je Knoten Hoehenversatz dz
+    gegen die Gerade B->E (+-POLY_REICH, Raster SCHRITT). Beleg = Summe (g - BIAS) x Laenge je Abschnitt (wie die Gerade), je Foto mit seinem Maximum der Geraden
+    normiert, Mittel ueber die sehenden Fotos (< MIN_FOTOS sehende: -1); Traufkante an E wie bei der Geraden (>= 0). Bestkette per dynamischer Programmierung.
+    JEDER KNOTEN gilt nur, wenn er aus Fotokanten trianguliert ist: Foto stuetzt den Knoten, wenn sein eigenes Profil (Nachbarknoten fest) sein Maximum
+    <= POLY_TOL neben dem gewaehlten dz hat; >= MIN_FOTOS Stuetzen, Mehrheit der sehenden, raeumliche Spreizung >= MIN_SPREIZ, dz nicht am Suchrand.
+    Folgeauftrag 13.12.2026 (Kehlblech Schwabentor geschweift: gerade Kehllinie fand in keinem Foto Stuetze)."""
+    dz = np.arange(-POLY_REICH, POLY_REICH + 1e-9, SCHRITT); fr = np.asarray(POLY_ANTEILE, float); nk = len(fr)
+    tk = s_ * w * fr; zk = zb + fr * (ze - zb)
+    # Zustaende je Knoten: alle Knoten SENKRECHT (dz, t fest), auch die Traufecke E (ihre Breite kommt aus der Geraden; laengs ist die Ecke nur auf LAENGS
+    # bestimmt). 13.12. probiert und verworfen: E in dz x dw (+-0,3: Szene B Ecke wanderte nach aussen; +-0,1: Seiten kippten zwischen gueltig/ungueltig),
+    # E quer zur Sehne (Szene C: Ecke glitt an den Suchrand).
+    DZ = [dz] * nk; DW = [np.zeros_like(dz)] * nk
+    TT = [np.full_like(DZ[k], tk[k]) + s_ * DW[k] for k in range(nk)]; ZZ = [zk[k] + DZ[k] for k in range(nk)]
+    Kn = lambda k: P(TT[k], ZZ[k], np.full_like(DZ[k], 0.02))
+    n_ = [len(x) for x in DZ]
+    BB = P(np.zeros(n_[0]), np.full(n_[0], zb), np.full(n_[0], 0.02))
+    Ae = P(TT[-1], ZZ[-1], np.zeros(n_[-1])); Be = P(TT[-1], ZZ[-1], q_ende(np.abs(TT[-1]), ZZ[-1]))
+    def kt(A_, B_, m_):
+        return F.kante(A_, B_, innen) if POLY_MITTEL else F.kante(A_, B_, innen, summe=True) / m_
+    seg = [[] for _ in range(nk)]; trf = []
+    for F, m_ in zip(fotos, mx):
+        if not np.isfinite(m_):
+            for k in range(nk): seg[k].append(np.full((n_[0],) if k == 0 else (n_[k - 1], n_[k]), np.nan))
+            trf.append(np.full(n_[-1], np.nan)); continue
+        seg[0].append(kt(BB, Kn(0), m_))
+        for k in range(1, nk):
+            A_ = np.ascontiguousarray(np.broadcast_to(Kn(k - 1)[:, None, :], (n_[k - 1], n_[k], 3))); B_ = np.ascontiguousarray(np.broadcast_to(Kn(k)[None, :, :], (n_[k - 1], n_[k], 3)))
+            seg[k].append(kt(A_, B_, m_))
+        trf.append(np.maximum(F.kante(Ae, Be, innen, summe=True) / m_, 0.0))                   # (Mittel-Mass hier probiert 13.12.: S2/V1 schlechter)
+    seg = [np.stack(x) for x in seg]; trf = np.stack(trf)
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        def mittel(X):
+            n = np.isfinite(X).sum(0); return np.where(n >= MIN_FOTOS, np.nanmean(X, 0), -1.0)
+        G = [mittel(x) for x in seg]; TU = np.nan_to_num(np.nanmean(trf, 0), nan=0.0)
+    V = G[0].copy(); zur = []
+    for k in range(1, nk):
+        M_ = V[:, None] + G[k]; zur.append(np.argmax(M_, 0)); V = M_.max(0)
+    V = V + TU; wahl = [int(np.argmax(V))]
+    for k in range(nk - 2, -1, -1): wahl.insert(0, int(zur[k][wahl[0]]))
+    knoten = []; grund = []
+    for k in range(nk):
+        a_ = wahl[k]
+        prof = (seg[0] if k == 0 else seg[k][:, wahl[k - 1], :]) + (seg[k + 1][:, :, wahl[k + 1]] if k + 1 < nk else np.nan_to_num(trf, nan=0.0))
+        ges = np.isfinite(prof[:, a_]); stz = np.zeros(len(fotos), bool)
+        for i in np.nonzero(ges)[0]:
+            j_ = int(np.argmax(np.where(np.isfinite(prof[i]), prof[i], -np.inf)))
+            stz[i] = abs(DZ[k][j_] - DZ[k][a_]) <= POLY_TOL + 1e-9
+        X = P(TT[k][a_:a_ + 1], ZZ[k][a_:a_ + 1], np.array([0.02])).reshape(3); ra = [(F.C - X) / np.linalg.norm(F.C - X) for F, z_ in zip(fotos, stz) if z_]
+        spr = float(max((math.degrees(math.acos(float(np.clip(np.dot(a, b), -1, 1)))) for a in ra for b in ra), default=0.0))
+        kn = dict(t=round(float(TT[k][a_]), 3), z=round(float(ZZ[k][a_]), 3), dz=round(float(DZ[k][a_]), 3), dw=round(float(DW[k][a_]), 3), gesehen=int(ges.sum()),
+                  n_fotos=int(stz.sum()), spreizung_grad=round(spr, 1), fotos=[F.name for F, z_ in zip(fotos, stz) if z_])
+        nm_ = "E" if k + 1 == nk else f"K{k + 1}"
+        kn["am_rand"] = bool(abs(DZ[k][a_]) >= POLY_REICH - 1e-6)
+        if kn["am_rand"]: grund.append(f"{nm_} am Suchrand")
+        if kn["n_fotos"] < MIN_FOTOS: grund.append(f"{nm_} nur {kn['n_fotos']} Stuetzen")
+        if kn["n_fotos"] < 0.5 * kn["gesehen"]: grund.append(f"{nm_} uneinig {kn['n_fotos']}/{kn['gesehen']}")
+        if spr < MIN_SPREIZ: grund.append(f"{nm_} Spreizung {spr:.0f} Grad")
+        knoten.append(kn)
+    pkt = [[0.0, round(zb, 3)]] + [[kn["t"], kn["z"]] for kn in knoten]
+    return dict(gueltig=not grund, grund="; ".join(grund) or None, punkte=pkt, knoten=knoten, n_min=min(kn["n_fotos"] for kn in knoten),
+                fotos=sorted(set(f for kn in knoten for f in kn["fotos"])))
+
+
 def messen(fotos, geo, rk_, zt, zs, rt, log=print):
     """Hypothesenraum je Seite (z_B, w, z_E) gegen alle Fotos. -> dict Ergebnis."""
     W0, d, e, Dw, ax = geo["W0"], geo["d"], geo["e"], geo["D"], geo["ax"]
@@ -242,13 +313,13 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
     gB, gW, gE = np.meshgrid(zB, wv, zE, indexing="ij"); erlaubt = gE < gB - 0.2
     def q_ende(w, z):                                                                                 # Abstand von der Wand, wo eine Kante (seitlich w, Hoehe z) den Kegel trifft
         r = rk_(z); return np.where(r > w, Dw - np.sqrt(np.maximum(r * r - w * w, 0)), Dw)
-    ER = {}; je_foto = {}; NT = {}
+    ER = {}; je_foto = {}; NT = {}; MX = {}
     for s, nm in ((-1, "L"), (1, "R")):
         A = P(s * gW, gE, np.full_like(gW, 0.02)); B = P(np.zeros_like(gW), gB, np.full_like(gW, 0.02))          # Wandanschluss 2 cm vor der Wand (q > 0 = Richtung Achse)
         w2, e2 = np.meshgrid(wv, zE, indexing="ij"); A2 = P(s * w2, e2, np.zeros_like(w2)); B2 = P(s * w2, e2, q_ende(w2, e2))   # Traufkante Wand -> Kegel
         # Kantenbeleg je Seite = Wandanschluss + Traufkante (Summen in m, ueber BIAS). Eine Strafe fuer die Verlaengerung ueber die Traufecke hinaus (13.12. probiert)
         # bestrafte die RICHTIGE Ecke: im Foto laeuft dort die Grenze Dach/Kegel weiter (Szene A, k4/k8) - die Traufkante legt die Ecke fest.
-        je = []
+        je = []; MX[nm] = []
         for F in fotos:
             fl = F.kante(A, B, innen, summe=True); tr = F.kante(A2, B2, innen, summe=True)[None].repeat(len(zB), 0)
             # NUR-TRAUFE-FOTOS (nur die Traufkante zaehlen, wenn der Wandanschluss verdeckt ist) 13.12. probiert und VERWORFEN: Szene A mit Vormodell (V1) zog die
@@ -256,7 +327,7 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
             v = fl + np.maximum(np.nan_to_num(tr, nan=0.0), 0.0)   # Traufe nie negativ: eine verdeckte Traufe (NaN) waere sonst besser als eine schwach gesehene
             v = np.where(erlaubt, v, np.nan)
             mx = np.nanmax(v) if np.isfinite(v).any() else np.nan
-            je.append(v / mx if mx and np.isfinite(mx) and mx > 0 else np.full_like(v, np.nan))
+            je.append(v / mx if mx and np.isfinite(mx) and mx > 0 else np.full_like(v, np.nan)); MX[nm].append(mx if mx and np.isfinite(mx) and mx > 0 else np.nan)
         ER[nm] = np.stack(je); je_foto[nm] = je
     rid = []
     for F in fotos:                                                                                    # First Wand -> Kegel (nur z_B)
@@ -293,11 +364,26 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
         S = dict(w=round(float(wv[iw]), 3), z_E=round(float(zE[ie]), 3), wert=round(wert, 3), median=round(med, 3), einigkeit=round(float(np.nanmean(rang)) if ges.any() else 0.0, 3), rang_je_foto={F.name: round(float(r_), 3) for F, r_ in zip(fotos, rang) if np.isfinite(r_)},
                  gesehen=int(ges.sum()), n_fotos=int(stz.sum()), fotos=[F.name for F, k in zip(fotos, stz) if k], spreizung_grad=round(spr, 1), nur_traufe=sorted(NT.get(nm, set())))
         if iw in (0, len(wv) - 1): grund.append(f"Seite {nm}: Traufbreite w {wv[iw]:.2f} am Suchrand")
-        if ie in (0, len(zE) - 1): grund.append(f"Seite {nm}: Traufhoehe z {zE[ie]:.2f} am Suchrand")
-        if S["n_fotos"] < MIN_FOTOS: grund.append(f"Seite {nm}: nur {S['n_fotos']} stuetzende Fotos (< {MIN_FOTOS})")
-        if S["n_fotos"] < 0.5 * S["gesehen"]: grund.append(f"Seite {nm}: Fotos uneinig ({S['n_fotos']} von {S['gesehen']} sehenden)")
-        if spr < MIN_SPREIZ: grund.append(f"Seite {nm}: stuetzende Fotos nur {spr:.0f} Grad gespreizt (< {MIN_SPREIZ})")
-        if S["einigkeit"] < EINIG: grund.append(f"Seite {nm}: Einigkeit {S['einigkeit']:.2f} < {EINIG} (mittlerer Rang der Bestform je Foto; Fotos sehen ihre besten Hypothesen anderswo)")
+        gg = []                                                                                         # Guards der GERADEN Kehllinie
+        if ie in (0, len(zE) - 1): gg.append(f"Seite {nm}: Traufhoehe z {zE[ie]:.2f} am Suchrand")
+        if S["n_fotos"] < MIN_FOTOS: gg.append(f"Seite {nm}: nur {S['n_fotos']} stuetzende Fotos (< {MIN_FOTOS})")
+        if S["n_fotos"] < 0.5 * S["gesehen"]: gg.append(f"Seite {nm}: Fotos uneinig ({S['n_fotos']} von {S['gesehen']} sehenden)")
+        if spr < MIN_SPREIZ: gg.append(f"Seite {nm}: stuetzende Fotos nur {spr:.0f} Grad gespreizt (< {MIN_SPREIZ})")
+        if S["einigkeit"] < EINIG: gg.append(f"Seite {nm}: Einigkeit {S['einigkeit']:.2f} < {EINIG} (mittlerer Rang der Bestform je Foto; Fotos sehen ihre besten Hypothesen anderswo)")
+        # KEHLLINIE ALS POLYLINIE (Folgeauftrag 13.12.: Kehlblech am Schwabentor geschweift, gerade Hypothese ohne Stuetze): Knoten je Punkt aus Fotokanten
+        # Ausgang: Gerade B -> E; liegt ein Knoten am Rand (Traufecke der Geraden durch die Schweifung verzogen, Szene C: 0,55 m), neu um die Polylinien-Ecke
+        ze_, w_ = float(zE[ie]), float(wv[iw])
+        for _ in range(POLY_RUNDEN):
+            PL = kehle_polylinie(fotos, P, innen, q_ende, MX[nm], s_, float(zB[ib]), w_, ze_)
+            if not any(kn_["am_rand"] for kn_ in PL["knoten"]): break
+            ze_ = PL["punkte"][-1][1]                                            # nur die Hoehe neu ansetzen (Breite bleibt die der Geraden +-POLY_W)
+        PL["runden"] = _ + 1
+        S["gerade_grund"] = gg or None; S["polylinie"] = PL
+        if PL["gueltig"]:
+            S["kehle"] = PL["punkte"]; S["z_E"] = PL["punkte"][-1][1]; S["w"] = round(abs(PL["punkte"][-1][0]), 3); S["fotos"] = PL["fotos"]; S["n_fotos"] = PL["n_min"]; S["form"] = "polylinie"
+            S["gesehen"] = min(PL["knoten"], key=lambda k_: k_["n_fotos"])["gesehen"]
+        elif not gg: S["kehle"] = [[0.0, float(zB[ib])], [s_ * float(wv[iw]), float(zE[ie])]]; S["form"] = "gerade"
+        else: grund += gg + [f"Seite {nm}: Polylinie ungueltig ({PL['grund']})"]
         seiten[nm] = S
     out.update(seiten=seiten, first_wert=None if not np.isfinite(AI[ib]) else round(float(AI[ib]), 3))
     # Rueckprojektions-Tor: Bestform gegen 4 Verschiebungen (z +-, seitlich +-) je stuetzendem Foto
@@ -305,14 +391,16 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
     def form(dz, dt):
         k = []
         for s_, nm in ((-1, "L"), (1, "R")):
-            w_, z_ = s_ * seiten[nm]["w"] + dt, seiten[nm]["z_E"] + dz
-            k += [(P(w_, z_, 0.02), P(dt, out["z_B"] + dz, 0.02)), (P(w_, z_, 0.0), P(w_, z_, float(q_ende(np.array(abs(w_)), np.array(z_)))))]
+            kl_ = seiten[nm].get("kehle") or [[0.0, out["z_B"]], [s_ * seiten[nm]["w"], seiten[nm]["z_E"]]]
+            k += [(P(a_[0] + dt, a_[1] + dz, 0.02), P(b_[0] + dt, b_[1] + dz, 0.02)) for a_, b_ in zip(kl_[:-1], kl_[1:])]   # Kehllinie (Abschnitte)
+            w_, z_ = kl_[-1][0] + dt, kl_[-1][1] + dz
+            k += [(P(w_, z_, 0.0), P(w_, z_, float(q_ende(np.array(abs(w_)), np.array(z_)))))]
         return k
     tor = []
     for F in fotos:
         if F.name not in set(seiten["L"]["fotos"]) | set(seiten["R"]["fotos"]): continue
         def wert(dz, dt):
-            v = [F.kante(a[None], b[None], innen)[0] for a, b in form(dz, dt)]; v = [x for x in v if np.isfinite(x)]; return float(np.mean(v)) if v else np.nan
+                v = [F.kante(a[None], b[None], innen)[0] for a, b in form(dz, dt)]; v = [x for x in v if np.isfinite(x)]; return float(np.mean(v)) if v else np.nan
         b0 = wert(0, 0); vs = [wert(dz, dt) for dz, dt in ((TOR_VERSATZ, 0), (-TOR_VERSATZ, 0), (0, TOR_VERSATZ), (0, -TOR_VERSATZ))]
         tor.append(dict(foto=F.name, best=round(b0, 3) if np.isfinite(b0) else None, verschoben=[round(x, 3) if np.isfinite(x) else None for x in vs],
                         schlaegt=bool(np.isfinite(b0) and all((not np.isfinite(x)) or b0 > x for x in vs))))
@@ -373,7 +461,7 @@ def kameras(od, fd, mm, rk, roi, wfuss, maxn, sicht_roi, flaechen, kehl=None, lo
         # Bedingung wie in Foto.kante (Folgeauftrag 13.12.: IMG_20261126_164120 sieht die Ostflaeche zu 0,84, die Linie liegt aber ganz auf der Kegel-Umrisskante)
         F.messbar = [float((F.sichtbar(X) & ~F.an_modellkante(X)).mean()) if len(X) else 0.0 for X in (kehl or sicht_roi)]
         F.maske_pfad = os.path.join(maskdir, n + ".png") if maskdir and os.path.exists(os.path.join(maskdir, n + ".png")) else None
-        if F.sicht < MIN_SICHT: continue
+        if F.sicht < MIN_SICHT and max(F.messbar) < MIN_GUELTIG: continue                 # Dachflaeche ODER Kehllinie (Folgeauftrag 13.12.: ..._153404 Flaeche 0,39, Kehllinie 0,67)
         tr["frei_sehend"] += 1
         if F.groesse < MIN_PX: continue
         tr["gross_genug"] += 1
@@ -387,7 +475,7 @@ def kameras(od, fd, mm, rk, roi, wfuss, maxn, sicht_roi, flaechen, kehl=None, lo
     for j in range(len(sicht_roi)):
         faecher = {}
         for g, a, F in sorted(kand, key=lambda x: (-round(x[2].messbar[j], 1), -round(x[2].sicht_seiten[j], 1), -x[0])):
-            if F.sicht_seiten[j] < MIN_SICHT or F.messbar[j] < MIN_GUELTIG: continue                    # messen() verlangt MIN_GUELTIG gueltige Abtastpunkte je Kante
+            if F.messbar[j] < MIN_GUELTIG: continue                    # messen() verlangt MIN_GUELTIG gueltige Abtastpunkte je Kante
             el = math.degrees(math.atan2(F.C[2] - zr, math.hypot(F.C[0] - wfuss[0], F.C[1] - wfuss[1])))
             faecher.setdefault((int((a + 180) // FACH_GRAD), int((el + 90) // FACH_GRAD)), []).append(F)
         n0 = len(gew); ziel = n0 + max(1, maxn // len(sicht_roi))
@@ -450,11 +538,13 @@ def main(argv=None):
             sw_ = min(E["seiten"].values(), key=lambda S_: S_["n_fotos"] / max(S_["gesehen"], 1)); n_min, g_max = sw_["n_fotos"], sw_["gesehen"]   # schwaecher belegte Seite
             E.update(punkte=dict(L=np.round(L, 4).tolist(), B=np.round(B, 4).tolist(), R=np.round(R_, 4).tolist()),
                      querschnitt_wand=[[-E["seiten"]["L"]["w"], E["seiten"]["L"]["z_E"]], [0.0, E["z_B"]], [E["seiten"]["R"]["w"], E["seiten"]["R"]["z_E"]]],
+                     kehle_wand=([list(p_) for p_ in reversed(E["seiten"]["L"]["kehle"])] + [list(p_) for p_ in E["seiten"]["R"]["kehle"][1:]])
+                     if E["gueltig"] and E["seiten"]["L"].get("kehle") and E["seiten"]["R"].get("kehle") else None,
                      gestalt_quelle=dict(id=f"anschlussdach_{H.get('id')}", werkzeug="anschlussdach_mass", art="foto", n_fotos=int(n_min), fotos_gesehen=int(g_max),
                                          fotos=sorted(set(E["seiten"]["L"]["fotos"]) | set(E["seiten"]["R"]["fotos"]))[:16]) if E["gueltig"] else None)
         E.update(rund_id=H.get("id"), achse=[x, y], wand=w, kegel=dict(z_traufe=zt, r_traufe=rt, z_spitze=zs, profil=D.get("profil")),
                  schaft_profil=[[float(p[0]), float(p[1])] for p in (H.get("profil") or []) if float(p[0]) < zt], trichter=tr,
-                 annahmen=["ANNAHME: First in der senkrechten Ebene Achse -> Wand (t = 0), nicht gemessen", "ANNAHME: Kanten gerade (Formfamilie Satteldach; geschweiftes Kehlblech nicht modelliert)",
+                 annahmen=["ANNAHME: First in der senkrechten Ebene Achse -> Wand (t = 0), nicht gemessen", "ANNAHME: Kehllinie gerade ODER Polylinie aus 4 Knoten (Seite form), Traufkante gerade",
                            f"ANNAHME (Bau): Unterseite eben zwischen den Traufen, Dachhaut >= Druckmindestmass, {EIN} m Eingreifen in die Wand (verdeckt)"],
                  quelle="tools/anschlussdach_mass.py: Hypothesenkanten (Wandanschluss, Traufe, First) gegen Bildgradienten quer zur Kante in kalibrierten Fotos, je Foto normiert")
         alle.append(E)
