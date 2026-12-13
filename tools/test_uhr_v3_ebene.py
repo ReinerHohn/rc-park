@@ -5,7 +5,7 @@ WARUM: Die Kette setzte die Uhr auf die GEBAUTE Wand (turm_massliste w, senkrech
   A Wandebene (tools/wandebenen.ebene_fit): Ebene mit Anzug aus Punkten + 30 % Ausreisser (Vorbau/Eckquader) -> a/c_z auf 1 cm genau; tri_strahlen trifft den Punkt.
   B Kreis je Foto (tools/uhr_auf_ebene.kreis_ransac): Rand mit 30 % Fremdkanten (Zeiger/Draht) -> Mitte/Radius auf 1 cm.
   C Bau: uhren_auto mit U['v3'] (w_ebene -0,15, gebaute Wand 0) -> Uhr-Kreis liegt AUF der Ebene (lage_pruefen gruen), Scheibe geschlossen (Feld vorhanden),
-    Zeiger als zeitveraenderlich, Stege >= 0,8 mm, Wand im Uhrkreis zurueck (Koerper hat dort keine Flaeche vor der Ebene + Ring).
+    Zeiger als zeitveraenderlich, Stege >= 0,8 mm; ohne Wandanzug Uhr auf der gebauten Wand, KEIN Rueckschnitt (13.12.: zweiter Randkreis).
   D ROT-Probe: dieselbe Uhr ohne v3 (alter Weg, Uhr auf der verschobenen gebauten Wand) bzw. OHNE_UHR_V3=1 -> lage_pruefen ROT (|w Kreis - w_ebene| 0,15 m).
   E Feste Zeit aus objekt.json 'uhr_zeit' (nie aus Fotos); ohne Eintrag UHR_ZEIT_STANDARD.
 Aufruf: ~/.venvs/rcpark/bin/python -W ignore -I tools/test_uhr_v3_ebene.py (tools/py). rc 0 = gruen.
@@ -55,13 +55,14 @@ def lage(belege): return UE.lage_pruefen(belege, {"f00": dict(o=[0.0, 0.0], n=[0
 
 def teil_c(d):
     k, B = bauen(d); b = [x for x in B if "Uhr" in x.get("element", "")][0]; L = lage(B)
-    pruef(L["urteil"] == "gruen", f"C Uhr-Kreis auf der gepeilten Ebene: {L['zeilen']}")
-    pruef(b.get("variante") == "v3" and abs(b["wandkonflikt_m"] - 0.15) < 1e-6, f"C V3-Baukasten, Wandkonflikt 0,15 m benannt: {b.get('hinweis', '')[:90]}")
+    # 13.12.2026 (Kurzkette kurz_20261213_010800: Rueckschnitt gab zweiten Randkreis): ohne gueltigen Wandanzug (hier keine wandebenen.json) steht die Uhr als
+    # Ganzes auf der GEBAUTEN Wand, die Wand bleibt im Uhrkreis heil. Uhr AUF der Ebene mit Anzug: tools/test_wand_anzug.py (dw -> Konflikt 0, Wand verzogen).
+    pruef(b.get("variante") == "v3" and abs(b["wandkonflikt_m"] - 0.15) < 1e-6 and "vorgezogen" in b.get("hinweis", ""), f"C V3-Baukasten, Wandkonflikt 0,15 m benannt, Uhr auf gebauter Wand: {b.get('hinweis', '')[:90]}")
     V = np.asarray(k.to_mesh().vert_properties)[:, :3]; r = np.hypot(V[:, 0], V[:, 2] - 10.0)
-    feld = (r < 1.0) & (np.abs(V[:, 1] - (-0.15 + BT.UHR_V3_FELD_M)) < 0.005)
-    pruef(feld.any(), "C Scheibe geschlossen: Innenfeld-Flaeche bei w_ebene + Feld vorhanden")
-    vor = (r < 2.4) & (np.abs(V[:, 1]) < 0.003)                                     # alte Wandflaeche (w 0) im Uhrkreis darf nicht mehr da sein (Ring oben bei -0,01)
-    pruef(not vor.any(), f"C Wand im Uhrkreis bis auf die Ebene zurueck: {int(vor.sum())} Eckpunkte der alten Wandflaeche im Kreis")
+    feld = (r < 1.0) & (np.abs(V[:, 1] - (float(b["wand_w"]) + BT.UHR_V3_FELD_M)) < 0.005)
+    pruef(feld.any(), "C Scheibe geschlossen: Innenfeld-Flaeche bei Wand + Feld vorhanden")
+    hinten = (r < 2.4) & (V[:, 1] < -0.06)                                          # kein Loch/Rueckschnitt hinter der gebauten Wand im Uhrkreis
+    pruef(not hinten.any(), f"C kein Rueckschnitt im Uhrkreis: {int(hinten.sum())} Eckpunkte hinter der Wand")
     zv = (b.get("zeitveraenderlich") or {}).get("teile") or []
     pruef(len(zv) >= 5 and all(t["r"] > 0 for t in zv), f"C Zeiger/Sonne/Mond/Feld zeitveraenderlich ({len(zv)} Kapseln)")
     pruef(BT.UHR_DRUCK_MIN_M >= 0.0696 - 1e-9, "C Mindeststeg 0,8 mm bei 1:87")

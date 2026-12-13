@@ -67,7 +67,7 @@ def anzug_je_wand(WE, T):
         S = ((WE or {}).get("seiten") or {}).get(f) or {}; E = S.get("ebene")
         if not E: r["grund"] = "keine gepeilte Ebene (" + str(S.get("fehlt") or "Seite nicht gemessen") + ")"; out[f] = r; continue
         zs = E.get("z_spanne") or [0, 0]; sp = float(zs[1]) - float(zs[0]); np_ = int(E.get("punkte_in_ebene") or 0); cz = float(E["c_z"])
-        r.update(a=float(E["a"]), c_z=cz, z_ref=float(E["z_ref"]), b_u=float(E.get("b_u") or 0.0), punkte=np_, z_spanne=[float(zs[0]), float(zs[1])], rms_m=E.get("rms_m"))
+        r.update(fotos=int(E.get("fotos_in_ebene") or 0), a=float(E["a"]), c_z=cz, z_ref=float(E["z_ref"]), b_u=float(E.get("b_u") or 0.0), punkte=np_, z_spanne=[float(zs[0]), float(zs[1])], rms_m=E.get("rms_m"))
         wk = S.get("kette_w_gebaut")
         if np_ < ANZUG_MIN_PUNKTE: r["grund"] = f"nur {np_} Punkte in der Ebene (< {ANZUG_MIN_PUNKTE})"
         elif sp < WL.ANZUG_MIN_SPANNE: r["grund"] = f"Hoehenspanne der Punkte {sp:.1f} m (z {zs[0]:.1f}-{zs[1]:.1f}) < {WL.ANZUG_MIN_SPANNE:.0f} m - nicht extrapoliert"

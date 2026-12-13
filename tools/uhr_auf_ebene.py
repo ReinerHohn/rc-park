@@ -251,6 +251,9 @@ def main(argv=None):
             if a.schreiben and r["ok"]:
                 U["v3"] = dict(u=r["u"], z=r["z"], d_aussen=r["d_aussen"], d_innen=r["d_innen"], w_ebene=r["w_ebene"], n_fotos=r["n_fotos"], d_aussen_mad=r["d_aussen_mad"],
                                achsen_median=r["achsen_median"], ring_m=r.get("ring_m"), ebene_rms=E.get("rms_m"), quelle="tools/uhr_auf_ebene.py (Randkanten je Foto auf der gepeilten Wandebene tools/wandebenen.py, Median ueber Fotos)")
+                # 13.12.2026 (Kurzkette kurz_20261213_010800: BAUWEISE 63 -> 61, beide Uhren 'katalog' - v3 trug keine gestalt_quelle): Messung als Datensatz
+                import gestalt_quelle as GQ
+                U["v3"]["gestalt_quelle"] = GQ.messung("uhr_auf_ebene", fotos=[j["foto"] for j in r.get("je_foto", [])], n_fotos=r["n_fotos"], fassade=fid, d_aussen=r["d_aussen"])
             elif a.schreiben: U.pop("v3", None)
     aus = a.aus or os.path.join(os.path.dirname(os.path.abspath(a.uhren)), "uhr_ebene.json")
     json.dump(dict(werkzeug="tools/uhr_auf_ebene.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), uhren=erg, laufzeit_s=round(time.time() - t0, 1),

@@ -42,6 +42,8 @@ FOTO_WERKZEUGE = {
     "fenster": "Fenster aus Wandbild-Kanten + Laibung (Einzelfotos)",
     "oeffnungen_bogen": "Bogenoeffnung aus Kanten des Wandbilds",
     "putz_wandbild": "Feinrelief aus triangulierten Fotokanten der Wandebene (relief_kanten_beleg)",
+    "wandebenen": "Wandebene je Seite aus NCC-gepeilten Fotopunkten (>= 3 Fotos je Punkt, trianguliert), Lage + Anzug (13.12.2026)",
+    "uhr_auf_ebene": "Turmuhr: Randkanten je Foto auf der gepeilten Wandebene (wandebenen), Median >= 3 Fotos (13.12.2026)",
     "wandlage_fotokanten": "Wandebene = lotrechter Median der Fotokanten-Sweep-Punkte (Turmkoerper turm_vektor)",
     "grundkoerper_fotokanten": "Grundriss-Hauptteil: Wandebenen (Lage/Richtung/Lot) aus dem Kanten-Sweep je Wand, Ecken = Ebenenschnitt (29.11.2026, Spec H0 R3)",
     "umgang_aus_fotos": "Umgang-Zone (Schwelle/Raehm) aus Zeilenkanten entzerrter Einzelfotos",

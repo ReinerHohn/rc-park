@@ -2102,7 +2102,7 @@ UHR_V3_RING_M = 0.10        # ANNAHME wie schwab_v3_gen Z. 143: Ziffernring 10 c
 UHR_V3_FELD_M = 0.06        # ANNAHME wie schwab_v3_gen Z. 143: Innenfeld 6 cm vor der Wandebene
 UHR_V3_RUECK_M = 0.05       # Scheibe reicht 5 cm in die Wand (schwab_v3_gen Z. 144: translate -0,05) - keine Fuge zwischen Wand und Scheibe
 UHR_DRUCK_MIN_M = 0.8 * 87 / 1000.0     # Mindeststeg 0,8 mm bei 1:87 (CLAUDE.md Druckbarkeit)
-UHR_WANDKONFLIKT_M = 0.02   # gebaute Wand mehr als 2 cm VOR der gepeilten Ebene -> Wand im Uhrkreis bis auf die Ebene zurueck (Uhr sitzt auf der echten Wandflaeche)
+UHR_WANDKONFLIKT_M = 0.02   # gebaute Wand mehr als 2 cm VOR der gepeilten Ebene -> Uhr als Ganzes auf die gebaute Wand (13.12.: kein Rueckschnitt mehr)
 UHR_ZEIT_STANDARD = (10, 10)    # ANNAHME, nur ohne Eintrag objekt.json 'uhr_zeit' (Zeigerstellung ist zeitveraenderlich, wird nie gemessen)
 
 
@@ -2132,32 +2132,36 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
     U['v3'] aus tools/uhr_auf_ebene.py: u, z, d_aussen, d_innen (Randkanten je Foto auf der Ebene, Median >= 3 Fotos), w_ebene (tools/wandebenen.py).
     Bau: GESCHLOSSENE Scheibe (Ring bis UHR_V3_RING_M, Innenfeld bis UHR_V3_FELD_M vor der Ebene, UHR_V3_RUECK_M in die Wand) + Wand.zifferblatt (Wulste, 12 Ziffern,
     Nabe, Stundenzeiger mit Sonne/Mond, Minutenzeiger) mit FESTER Zeit und Stegen >= UHR_DRUCK_MIN_M. Die Uhr ist EIN Koerper auf einer Ebene (Kreis-Guard
-    'kreis' im Beleg: hoehen_angleich darf sie nur als Ganzes verschieben). Gebaute Wand vor der Ebene (> UHR_WANDKONFLIKT_M): im Uhrkreis bis auf die Ebene
-    zurueck (RCPARK_UHR_WANDKONFLIKT=vor: stattdessen ganze Uhr auf die gebaute Wand vorziehen - Vergleichsvariante). Zeitveraenderlich (Finder misst dort nicht):
+    'kreis' im Beleg: hoehen_angleich darf sie nur als Ganzes verschieben). Gebaute Wand vor der Ebene (> UHR_WANDKONFLIKT_M, nur Wand ohne gueltigen Anzug): Uhr als Ganzes
+    auf die gebaute Wand (13.12.2026: Rueckschnitt im Uhrkreis entfernt - gab zweiten Randkreis). Zeitveraenderlich (Finder misst dort nicht):
     Zeiger/Sonne/Mond/Nabe + die von den Zeigern ueberstrichene Innenflaeche (Kugel um die Mitte bis ri - 0,25 m: Fotos zeigen je Aufnahmezeit andere Zeiger)."""
     V = U["v3"]; da = float(V["d_aussen"]); di = float(V.get("d_innen") or 0.66 * da); u, z = float(V["u"]), float(V["z"]); we = float(V["w_ebene"]) - float(dw)
     # 13.12.2026 Planschritt E (tools/wand_anzug.py): die Turmwand wird am Ende auf die gepeilte geneigte Ebene verzogen (Verschiebung dw in Uhrhoehe) - die Uhr
     # entsteht darum um dw zurueck an der lotrecht gebauten Wand und landet nach dem Verziehen auf w_ebene. Der Wandkonflikt-Rueckschnitt greift dann nicht mehr;
     # er bleibt nur fuer Waende ohne gueltigen Anzug (Guard: senkrecht) als Rueckfall.
-    konflikt = float(w_gebaut) - we; art = os.environ.get("RCPARK_UHR_WANDKONFLIKT", "schneiden"); w0 = we; hinweis = []
+    # 13.12.2026: der Wand-Rueckschnitt im Uhrkreis (Behelf U1) ist ENTFERNT - Kurzkette kurz_20261213_010800: zweiter versetzter Randkreis am Zifferblatt, Zone
+    # uhr_f00 -0,205. Ursache war die senkrechte Wand; die Wand folgt jetzt der Ebene (wand_anzug). Ohne gueltigen Anzug (Guard) und Wand > kt vor der Ebene steht
+    # die Uhr als Ganzes auf der GEBAUTEN Wand (kein Loch in der Wand) - laut im Beleg.
+    konflikt = float(w_gebaut) - we; w0 = we; hinweis = []
     ring, feld, kt, hq = uhr_v3_hoehen(V)
-    if konflikt > kt and art == "vor":
-        w0 = float(w_gebaut); hinweis.append(f"Uhr als Ganzes {konflikt:.2f} m auf die gebaute Wand vorgezogen (RCPARK_UHR_WANDKONFLIKT=vor)")
-    elif konflikt > kt:
-        koerper = koerper - W_.versetzt(we).scheibe(u, z, da, 0.0, konflikt + 0.30)
-        hinweis.append(f"gebaute Wand {konflikt:.2f} m vor der gepeilten Ebene: im Uhrkreis bis auf die Ebene zurueck (Wand-Befund wandebenen.json)")
+    if konflikt > kt:
+        w0 = float(w_gebaut); hinweis.append(f"gebaute Wand {konflikt:.2f} m vor der gepeilten Ebene (Wand ohne gueltigen Anzug): Uhr als Ganzes auf die gebaute Wand vorgezogen, kein Rueckschnitt")
     We = W_.versetzt(w0); rueck = UHR_V3_RUECK_M + max(0.0, w0 - float(w_gebaut))         # Wand hinter der Ebene: Scheibe reicht bis in die gebaute Wand (schwebt nie)
     scheibe = We.scheibe(u, z, da, -rueck, ring) - We.scheibe(u, z, di, feld, ring + 0.05)
     teile = []
     koerper = koerper + scheibe + We.zifferblatt(u, z, da, di, zeit=zeit, w_ring=ring, w_feld=feld, b_min=UHR_DRUCK_MIN_M, zeiger_teile=teile)
     mi = We.punkt(u, z, feld); teile.append(dict(a=[round(float(x_), 4) for x_ in mi], b=[round(float(x_), 4) for x_ in mi], r=round(max(0.5 * di - 0.25, 0.1), 4)))
-    gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
+    # 13.12.2026: Gestalt = Messung der Uhr auf der Ebene (V['gestalt_quelle'] aus tools/uhr_auf_ebene.py); aeltere v3-Eintraege ohne Feld: Datensatz aus ihrer
+    # Fotozahl (dieselbe Messung) - sonst zaehlte die Bilanz die Uhr als 'katalog' (Herkunftswort Baukasten), Kurzkette kurz_20261213_010800 BAUWEISE 63 -> 61.
+    gq_ = next((g for g in (V.get("gestalt_quelle"), U.get("gestalt_quelle")) if GQ.gueltig(g)[0]), None)
+    if gq_ is None and V.get("n_fotos"): gq_ = GQ.messung("uhr_auf_ebene", n_fotos=int(V["n_fotos"]), d_aussen=da, u=u, z=z)
+    gq_ = gq_ if gq_ is not None and GQ.gueltig(gq_)[0] else None
     b = dict(seite="wand", **({"gestalt_quelle": gq_} if gq_ else {}), bauweise="vektor",
              element=f"{element} (Durchmesser {da:.2f} m): Zifferblatt V3-Baukasten auf gepeilter Wandebene",
              quelle="tools/wandebenen.py (Ebene aus Fotopunkten >= 3 Fotos) + tools/uhr_auf_ebene.py (Randkanten je Foto auf der Ebene, " + str(V.get("n_fotos")) + " Fotos, Median) -> bauteile.Wand.zifferblatt",
              kreis=dict(mitte=[round(float(x_), 4) for x_ in We.punkt(u, z, 0.0)], n=[round(float(x_), 6) for x_ in We.n], r=round(0.5 * da, 4)),
              zeitveraenderlich=dict(teile=teile, art="zeiger", beleg=f"Zeiger/Sonne/Mond mit fester Zeit {zeit[0]}:{zeit[1]:02d} (objekt.json uhr_zeit, ANNAHME) und die ueberstrichene Innenflaeche - jedes Foto zeigt seine Aufnahmezeit"),
-             mitte_u=u, mitte_z=z, d_aussen=da, d_innen=di, wand_w=round(w0, 3), w_ebene=we, w_gebaut=round(float(w_gebaut), 3), wandkonflikt_m=round(konflikt, 3), variante="v3", zeit=list(zeit),
+             mitte_u=u, mitte_z=z, d_aussen=da, d_innen=di, wand_w=round(w0, 3), w_ebene=float(V["w_ebene"]), w_gebaut=round(float(w_gebaut), 3), wandkonflikt_m=round(konflikt, 3), variante="v3", zeit=list(zeit),
              n_fotos=V.get("n_fotos"), d_aussen_mad=V.get("d_aussen_mad"), achsen_median=V.get("achsen_median"),
              ring_m=ring, feld_m=feld, schwellen_herleitung=hq,
              hinweis="; ".join(hinweis + [f"Ring {ring:.3f} / Feld {feld:.3f} m vor der Ebene ({hq['UHR_V3_RING_M']['quelle']}), Ziffernform Baukasten (ANNAHME), Zeit fest {zeit[0]}:{zeit[1]:02d} (ANNAHME); Stege >= 0,8 mm"]))
@@ -2185,7 +2189,9 @@ def wand_anzug_anwenden(koerper, datei, elemente=None):
         z_ = [x for x in A["zeilen"] if x.startswith(f"WAND-ANZUG {f}:")]
         bel.append(dict(seite="wand", element=("Wand %s geneigt auf gepeilte Ebene (Anzug %+.1f mm/m)" % (f, r["c_z"] * 1000)) if r.get("ok") else f"Wand {f} senkrecht (Guard)",
                         quelle="tools/wandebenen.py (Ebene aus Fotopunkten >= 3 Fotos) -> tools/wand_anzug.py", hinweis=z_[0] if z_ else "",
-                        **(dict(anzug_m_je_m=r["c_z"], dw_z0=round(WA.dw(A, f, 0.0), 4), dw_kopf=round(WA.dw(A, f, A["zk"]), 4)) if r.get("ok") else dict(rolle="bericht"))))
+                        rolle="korrektur" if r.get("ok") else "bericht",                 # verformt vorhandene Bauteile (Wand + Angebautes), kein eigenes Bauteil (BAUWEISE-Nenner bleibt)
+                        **(dict(anzug_m_je_m=r["c_z"], dw_z0=round(WA.dw(A, f, 0.0), 4), dw_kopf=round(WA.dw(A, f, A["zk"]), 4),
+                                gestalt_quelle=GQ.messung("wandebenen", n_fotos=int(r.get("fotos") or 0), fassade=f, c_z=r["c_z"])) if r.get("ok") else {})))
     return koerper, bel
 
 

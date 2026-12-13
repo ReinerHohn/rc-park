@@ -75,8 +75,9 @@ if "dw" in B.uhr_v3_bauen.__code__.co_varnames:
     U = dict(v3=dict(u=5.0, z=20.0, d_aussen=3.0, d_innen=2.0, w_ebene=w_soll("f00", 20.0), ebene_rms=0.03, n_fotos=5))
     _, b0 = B.uhr_v3_bauen(M.extrude(CrossSection([T["ecken"]]), ZK), Wd, U, 0.0)
     _, b1 = B.uhr_v3_bauen(M.extrude(CrossSection([T["ecken"]]), ZK), Wd, U, 0.0, dw=WA.dw(A, "f00", 20.0))
-    pruef("zurueck" in b0["hinweis"], f"ohne Anzug: Uhr braucht Wand-Rueckschnitt (Konflikt {b0['wandkonflikt_m']})")
-    pruef("im Uhrkreis" not in b1["hinweis"] and abs(b1["wandkonflikt_m"]) < 1e-6, f"mit Anzug: kein Rueckschnitt (Konflikt {b1['wandkonflikt_m']})")
+    pruef(abs(b0["wand_w"]) < 1e-6 and b0["wandkonflikt_m"] > 0.1, f"ohne Anzug: Uhr nur auf der senkrechten Wand moeglich (Konflikt {b0['wandkonflikt_m']}, w {b0['wand_w']})")
+    pruef(abs(b1["wandkonflikt_m"]) < 1e-6 and abs(b1["wand_w"] + WA.dw(A, "f00", 20.0) - w_soll("f00", 20.0)) < 1e-6, f"mit Anzug: Uhr um dw zurueck, nach Verziehen auf der Ebene (Konflikt {b1['wandkonflikt_m']})")
+    pruef(bool(b1.get("gestalt_quelle")), "Uhr V3 traegt gestalt_quelle (Bilanz: vektor_fotomass statt katalog)")
 # Tor wandebenen: Vergleich gegen gebaut MIT Anzug
 import wandebenen as WEB
 pruef(hasattr(WEB, "gebaut_mit_anzug"), "wandebenen.gebaut_mit_anzug (Tor vergleicht gegen die gebaute geneigte Wand)")

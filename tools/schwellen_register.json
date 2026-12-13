@@ -5146,7 +5146,7 @@
    "klasse": "C",
    "wert": 0.02,
    "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Fallback; hergeleitet 2 x Restfehler der gepeilten Ebene (wandebenen rms, Nord 0,032 -> 0,064)",
-   "wirkung": "Wand im Uhrkreis bis auf die Ebene zurueck ja/nein",
+   "wirkung": "Uhr als Ganzes auf die gebaute Wand ja/nein (nur Wand ohne gueltigen Anzug; Rueckschnitt seit 13.12. entfernt)",
    "herleitung": "tools/bauteile.py:uhr_v3_hoehen"
   },
   "tools/uhr_auf_ebene.py:DR_M": {
