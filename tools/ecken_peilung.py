@@ -42,6 +42,12 @@ ENDE_MIN = 0.35       # Evidenz innen minus aussen (je 0..1) mind. 0,35: Mitte z
 ZUFALL_Z_MIN = 5.03   # Zufalls-Gegenprobe (ecken-zufall-1213): Zustimmung n muss (n - erwartet) / streu >= 5,03 ueber der Zufallserwartung liegen (zufall_erwartung).
                       # Beleg: Nullstichprobe Haelfte A (13 Zufallsstellen auf dem Modell, Seed 1213) max 4,94; mit Marken belegte Ecken B/L/R/Schlitz min 5,12 -> Mitte.
                       # SCHWACH: Luecke nur 0,18; Modell-Ecken M0/M1 (ohne Marken) 3,6/2,9 ueberlappen; a-contrario NFA trennt NICHT (Doku ecken_zufall_1213)
+RICHTUNG_PRUEFEN = False # (Standard AUS: nicht trennbar, Doku ecken_richtung_1213) # ecken-richtung-1213: Gueltigkeit zusaetzlich nur bei Richtungs-Konsistenz (beide Kantenrichtungen triangulieren ueber die Fotos zu 3D-Kantenrichtungen); False = alter Pfad
+RICHT_RING = (6, 20)    # px (Bild <= 1600): Ring um den Kandidaten, aus dem die Kantenrichtungen (Gradient-Hauptrichtungen) gelesen werden
+RICHT_ZWEIT = 0.15      # Energieanteil im Ring, den die zweite Richtung mind. haben muss (sonst nur EINE Kante am Kandidaten)
+RICHT_TOL_GRAD = 3.0    # Grad: eine Bildkantenebene (Kamera + Linie) passt zur 3D-Richtung, wenn asin(|n.D|) <= 3 Grad (Messung Haelfte A: tol 3 AUC 0,68 vs tol 6 AUC 0,65)
+RICHT_WINKEL_MIN = 20.0 # Grad: die zwei 3D-Kantenrichtungen einer Ecke muessen mind. so weit auseinander liegen (sonst eine Kante doppelt)
+RICHT_MIN_FOTOS = 5     # Fotos, in denen BEIDE Richtungen passen: Null A max 4 (alle Fotos, tol 3), von den echten Ecken erreicht nur L die 5 -> Schwelle trennt NICHT (T2 verfehlt)
 MAX_VERSUCHE = 60000  # Obergrenze Startpaare x Kandidaten (Laufzeit)
 
 
@@ -174,7 +180,89 @@ def zufall_erwartung(F, n, tol, n_saat=1):
     return dict(erwartet=round(e, 2), streu=round(s, 2), z=round((n - e) / s, 2), ueberschuss=round(n / max(e, 1e-6), 2), n_saat=int(n_saat), log10_nfa=round(lnfa, 2))
 
 
-def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=None, richtung=None):
+def kantenrichtungen(gray, uv):
+    """Kantenrichtungen am Eckkandidaten uv (Originalpixel): Gradient-Hauptrichtungen im Ring RICHT_RING (zwei staerkste Orientierungen >= 30 Grad auseinander, je verfeinert
+    per Doppelwinkelmittel +-12 Grad). -> Liste (Kantenwinkel rad im Bild, Energieanteil), 0-2 Eintraege; zweite nur ab RICHT_ZWEIT."""
+    h, w = gray.shape; s = min(1.0, BILD_MAX / max(h, w)); x0, y0 = uv[0] * s, uv[1] * s; R = RICHT_RING[1]; xa, ya = int(x0) - R - 2, int(y0) - R - 2
+    if xa < 0 or ya < 0 or xa + 2 * R + 5 >= w * s or ya + 2 * R + 5 >= h * s: return []
+    big = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else gray
+    g = cv2.GaussianBlur(big[ya:ya + 2 * R + 5, xa:xa + 2 * R + 5].astype(np.float32), (0, 0), 1.0)
+    gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3); yy, xx = np.mgrid[0:g.shape[0], 0:g.shape[1]]
+    rr = np.hypot(xx + xa - x0, yy + ya - y0); ring = (rr >= RICHT_RING[0]) & (rr <= R); E = (gx ** 2 + gy ** 2)[ring]
+    if E.sum() <= 0: return []
+    th = np.arctan2(gy[ring], gx[ring]) % np.pi; hist = np.bincount((np.degrees(th) // 5).astype(int) % 36, weights=E, minlength=36)
+    sm = hist + np.roll(hist, 1) + np.roll(hist, -1) + np.roll(hist, 2) + np.roll(hist, -2); i1 = int(np.argmax(sm)); idx = np.arange(36)
+    dd = np.minimum(np.abs(idx - i1), 36 - np.abs(idx - i1)); i2 = int(np.argmax(np.where(dd >= 6, sm, -1))); out = []
+    for i in (i1, i2):
+        c = math.radians(5 * i + 2.5); dth = np.abs((th - c + np.pi / 2) % np.pi - np.pi / 2); m = dth <= math.radians(12)
+        if E[m].sum() <= 0: continue
+        a = 0.5 * math.atan2(float(np.sum(E[m] * np.sin(2 * th[m]))), float(np.sum(E[m] * np.cos(2 * th[m])))); anteil = float(E[m].sum() / E.sum())
+        if i == i1 or anteil >= RICHT_ZWEIT: out.append((a + math.pi / 2, anteil))               # Kante steht senkrecht zum Gradienten
+    return out
+
+
+def kantenebene(f, uv, winkel):
+    """Ebenennormale (Kamera C + Bildlinie durch uv mit Richtung winkel) -> Einheitsvektor, oder None."""
+    t = np.array([math.cos(winkel), math.sin(winkel)]); p = np.array(uv, float)
+    C, d1 = strahl(f["K"], p[0] - 12 * t[0], p[1] - 12 * t[1]); _, d2 = strahl(f["K"], p[0] + 12 * t[0], p[1] + 12 * t[1]); n = np.cross(d1, d2); L = np.linalg.norm(n)
+    return None if L < 1e-9 else n / L
+
+
+def richtungs_konsistenz(F, z0, frei=None, tol_grad=None):
+    """Richtungs-Konsistenz (ecken-richtung-1213): je zustimmendem Foto bis zu 2 Bildkantenrichtungen am Kandidaten -> je eine Ebene durch Kamerazentrum und Kantenlinie.
+    Die 3D-Kantenrichtung ist der Schnitt der Ebenen mehrerer Fotos (RANSAC ueber Fotopaare x Ebenenwahl; Passung asin(|n.D|) <= tol). Zwei 3D-Richtungen D1, D2
+    (>= RICHT_WINKEL_MIN auseinander); die zweite nutzt je Foto die ANDERE Ebene als die erste. Mass: n_beide = Fotos, deren zwei Ebenen zu D1 UND D2 passen,
+    rms_grad = RMS der Passungswinkel (Restfehler der Passenden), n_d1/n_d2. frei = optionale Liste (je z0-Eintrag, True = Strahl unverdeckt)."""
+    tol = math.sin(math.radians(RICHT_TOL_GRAD if tol_grad is None else tol_grad)); N = []
+    for k, (i, j, _) in enumerate(z0):
+        if frei is not None and not frei[k]: continue
+        rs = kantenrichtungen(F[i]["gray"], F[i]["cand"][j]); ns = [n for n in (kantenebene(F[i], F[i]["cand"][j], a) for a, _s in rs) if n is not None]
+        if ns: N.append(ns)
+    res = dict(n_fotos_richtung=len(N), n_zwei=sum(1 for ns in N if len(ns) >= 2), n_d1=0, n_d2=0, n_beide=0, rms_grad=None, winkel_d1d2=None)
+    if len(N) < MIN_FOTOS: return res
+    def passt(ns, D, ausser=None):
+        r = [(abs(float(n @ D)), q) for q, n in enumerate(ns) if q != ausser]; return min(r) if r else (9.0, None)
+    smin = math.sin(math.radians(10)); best = None
+    for a in range(len(N)):
+        for b in range(a + 1, len(N)):
+            for na in N[a]:
+                for nb in N[b]:
+                    D = np.cross(na, nb); L = np.linalg.norm(D)
+                    if L < smin: continue
+                    D /= L; ins = [passt(ns, D) for ns in N]; c = sum(1 for r, _ in ins if r <= tol)
+                    if best is None or c > best[0]: best = (c, D, [q for r, q in ins])
+    if best is None: return res
+    c1, D1, q1 = best; res["n_d1"] = c1; best2 = None
+    for a in range(len(N)):
+        for b in range(a + 1, len(N)):
+            for na in N[a]:
+                for nb in N[b]:
+                    D = np.cross(na, nb); L = np.linalg.norm(D)
+                    if L < smin: continue
+                    D /= L; w = math.degrees(math.acos(min(1.0, abs(float(D @ D1)))))
+                    if w < RICHT_WINKEL_MIN: continue
+                    ins = []
+                    for k, ns in enumerate(N):
+                        r1, _ = passt(ns, D1); ok1 = r1 <= tol; r2, _ = passt(ns, D, ausser=q1[k] if ok1 else None); ins.append((ok1, r2 <= tol))
+                    c2 = sum(1 for _, o in ins if o); cb = sum(1 for o1, o2 in ins if o1 and o2)
+                    if best2 is None or (cb, c2) > (best2[0], best2[1]): best2 = (cb, c2, D, w)
+    if best2 is None: return res
+    cb, c2, D2, w = best2; res.update(n_d2=c2, n_beide=cb, winkel_d1d2=round(w, 1))
+    rr = [r for r in (passt(ns, D1)[0] for ns in N) if r <= tol] + [r for r in (passt(ns, D2)[0] for ns in N) if r <= tol]
+    if rr: res["rms_grad"] = round(math.degrees(math.asin(min(1.0, math.sqrt(float(np.mean(np.square(rr))))))), 2)
+    return res
+
+
+def verdeckt_frei(ri, Cs, X, tol):
+    """Verdeckungsprobe: Strahl Kamera -> Punkt X gegen das Modell (trimesh-RayMeshIntersector). frei = der Strahl trifft vor X (um mehr als tol) KEINE Modellflaeche."""
+    Cs = np.asarray(Cs, float); d = np.asarray(X, float) - Cs; L = np.linalg.norm(d, axis=1); d = d / L[:, None]; frei = np.ones(len(Cs), bool)
+    loc, ir, _ = ri.intersects_location(Cs, d, multiple_hits=False)
+    for p, i in zip(loc, ir):
+        if np.linalg.norm(p - Cs[i]) < L[i] - tol: frei[i] = False
+    return frei
+
+
+def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=None, richtung=None, modell=None):
     """fotos: Liste dict(name, K, gray) (gray = Originalbild Graustufen, Groesse wie K['bild']). radius = horizontaler Radius; radius_z (optional) = vertikaler
     Radius (Ellipsoid, Regel fenster_aus_hypothese); ohne radius_z Kugel. richtung (optional): Funktion P -> Einheitsvektor der Kante, die in P ENDET
     (Endpunkt-Bedingung; loest nur Mehrdeutigkeit zwischen gleich gut gestuetzten Hypothesen, wenn genau EINE davon die Kante enden laesst). -> dict (siehe Modul-Docstring)."""
@@ -228,6 +316,9 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
         if len(gut) == 1:
             P0 = gut[0][1]; zw = []; z0 = _zustimmung(P0, F, tol); idx = [i for i, _, _ in z0]; sp = spreizung(P0, F, idx); err = [e for _, _, e in z0]
     out["zufall"] = zufall_erwartung(F, len(z0), tol, n_saat)
+    out["richtung"] = richtungs_konsistenz(F, z0)                                                           # alle zustimmenden Fotos
+    if modell is not None:                                                                                    # Verdeckungsprobe am gefundenen Punkt (Toleranz = Fensterradius)
+        fr = verdeckt_frei(modell, [F[i]["C"] for i, _, _ in z0], P0, rmax); out["n_frei"] = int(fr.sum()); out["richtung_frei"] = richtungs_konsistenz(F, z0, frei=list(fr))
     out.update(ende_pruefung=ende, punkt=np.round(P0, 4).tolist(), n_fotos=len(z0), spreizung_grad=round(sp, 1), fehler_px_median=round(float(np.median(err)), 2), fehler_px_max=round(float(max(err)), 2),
                fotos=[dict(foto=F[i]["name"], kandidat_px=np.round(F[i]["cand"][j], 1).tolist(), reproj_px=round(e, 2), staerke=round(float(F[i]["st"][j]), 3),
                            richtung_grad=round(math.degrees(math.atan2(F[i]["C"][1] - P0[1], F[i]["C"][0] - P0[0])), 1)) for i, j, e in z0],
@@ -238,6 +329,8 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
     elif sp < MIN_SPREIZ: out["grund"] = f"Blickrichtungs-Spreizung {sp:.1f} Grad < {MIN_SPREIZ}"
     elif zw: out["grund"] = f"mehrdeutig: zweite Hypothese mit {zw[0][0]} Fotos bei {np.round(zw[0][2], 2).tolist()}"
     elif out["zufall"]["z"] < ZUFALL_Z_MIN: out["grund"] = f"Zufallsecke moeglich: Zustimmung {len(z0)} Fotos, Zufall erwartet {out['zufall']['erwartet']}, z {out['zufall']['z']} < {ZUFALL_Z_MIN}"
+    elif RICHTUNG_PRUEFEN and (out.get("richtung_frei") or out["richtung"])["n_beide"] < RICHT_MIN_FOTOS:
+        _r = out.get("richtung_frei") or out["richtung"]; out["grund"] = f"Richtungen nicht konsistent: nur {_r['n_beide']} Fotos mit beiden Kantenrichtungen zu 3D-Richtungen passend (< {RICHT_MIN_FOTOS})"
     else: out["gueltig"] = True; out["grund"] = "ok"
     out["rc"] = 0 if out["gueltig"] else 3; return out
 

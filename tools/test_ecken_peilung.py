@@ -3,7 +3,8 @@ S1 Ecke zweier 3D-Kanten in 6 verzeichneten Kameras -> gueltig, Punkt <= 0,15 m,
 S2 Fenster verschoben (Hypothese 1,0 m daneben) -> dieselbe Ecke (Suchfenster = Hypothese, nicht Wahrheit).
 N1 Nullkontrolle glatte Wand (Verlauf + Rauschen) -> keine gueltige Ecke.  N2 nur EINE Kante (kein Schnitt) -> keine gueltige Ecke.
 N3 zwei Kameras dicht beieinander (Spreizung < 20 Grad) -> ungueltig (Tiefe unbestimmt).
-Z1-Z4 Zufalls-Gegenprobe (zufall_erwartung, ZUFALL_Z_MIN) - ecken-zufall-1213."""
+Z1-Z4 Zufalls-Gegenprobe (zufall_erwartung, ZUFALL_Z_MIN) - ecken-zufall-1213.
+R1-R4 Richtungs-Konsistenz (ecken-richtung-1213): Zufallsecke aus zwei nicht zusammengehoerigen Kanten (Ecke stimmt in 3D, Kantenrichtungen je Foto beliebig) ungueltig, echte Ecke gueltig, Schalter, Verdeckung."""
 import sys, os, math
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -98,4 +99,20 @@ def zbild(K, seed, n=8):
     return cv2.GaussianBlur(np.clip(im, 0, 255), (0, 0), 1.0).astype(np.uint8)
 kz = [kamera(az) for az in np.linspace(0, 330, 12)]; oz2 = EP.peilen([dict(name=f"z{i}", K=K, gray=zbild(K, 200 + i)) for i, K in enumerate(kz)], P, 1.5)
 pruefe(not oz2["gueltig"] and oz2.get("zufall") is not None, f"Z4 glatte Wand mit Zufallsecken (12 Fotos, je 8 Winkel unabhaengig): keine gueltige Ecke ({oz2['grund'][:60]}; zufall {oz2.get('zufall')})")
+# R Richtungs-Konsistenz (ecken-richtung-1213): Ecke liegt in allen Fotos an derselben 3D-Stelle, aber die zwei Kantenrichtungen je Foto sind unabhaengig (keine 3D-Kanten dahinter)
+def rbild(K, seed):
+    rng = np.random.RandomState(seed); im = bild(K, [], seed).astype(np.float32); u, v, _ = AM.projektion(K)[2](P[None]); b = rng.rand() * np.pi; w2 = b + math.radians(40 + 100 * rng.rand())
+    for w in (b, w2): cv2.line(im, (int(u[0]), int(v[0])), (int(u[0] + 70 * math.cos(w)), int(v[0] + 70 * math.sin(w))), 235.0, 3, cv2.LINE_AA)
+    return cv2.GaussianBlur(np.clip(im, 0, 255), (0, 0), 1.0).astype(np.uint8)
+rf_ = [dict(name=f"r{i}", K=K, gray=rbild(K, 300 + i)) for i, K in enumerate(kams)]
+EP.RICHTUNG_PRUEFEN = False; orr0 = EP.peilen(rf_, P + [0.4, -0.3, 0.2], 1.5); EP.RICHTUNG_PRUEFEN = True; orr = EP.peilen(rf_, P + [0.4, -0.3, 0.2], 1.5)
+pruefe(not orr["gueltig"] and orr.get("richtung") is not None and orr["richtung"]["n_beide"] < EP.RICHT_MIN_FOTOS, f"R1 Zufallsecke (Ecke in 3D konsistent, Richtungen je Foto zufaellig): ungueltig ({orr['grund'][:70]}; {orr.get('richtung')})")
+_mf = EP.RICHT_MIN_FOTOS; EP.RICHT_MIN_FOTOS = 4; EP.RICHTUNG_PRUEFEN = True; o = EP.peilen(fotos, P + [0.4, -0.3, 0.2], 1.5); EP.RICHTUNG_PRUEFEN = False; EP.RICHT_MIN_FOTOS = _mf   # synthetisch 4 von 6 (Verzeichnung, 1 Foto ohne zweite Richtung); Messschwelle 5 gilt fuer Echtfotos
+pruefe(o["gueltig"] and o["richtung"]["n_beide"] >= 4 and o["richtung"]["n_beide"] > orr["richtung"]["n_beide"] and o["richtung"]["winkel_d1d2"] is not None, f"R2 echte Ecke S1: beide 3D-Richtungen aus >= 4 Fotos und mehr als die Zufallsecke R1 ({o['richtung']})")
+EP.RICHTUNG_PRUEFEN = False
+pruefe(not orr0["grund"].startswith("Richtungen"), f"R3 Schalter aus = alter Pfad (kein Richtungsgrund: {orr0['grund'][:60]})")
+class _Ray:                                                                                  # Attrappe: Strahlen der Kameras 0 und 1 treffen vor dem Punkt eine Flaeche
+    def intersects_location(self, C, d, multiple_hits=False): return np.array([np.asarray(C[i]) + 2.0 * d[i] for i in (0, 1)]), np.array([0, 1]), None
+Cs = [AM.projektion(K)[0].T @ -AM.projektion(K)[1] for K in kams]; fr = EP.verdeckt_frei(_Ray(), Cs, P, 0.6)
+pruefe(int((~fr).sum()) == 2 and bool(fr[2:].all()), f"R4 Verdeckungsprobe: {int((~fr).sum())} von {len(kams)} Fotos verdeckt (Kameras 0,1), Rest frei")
 print(f"test_ecken_peilung: {len(FEHLER)} Fehler"); sys.exit(1 if FEHLER else 0)

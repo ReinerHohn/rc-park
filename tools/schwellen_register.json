@@ -5438,6 +5438,30 @@
    "wert": 5.03,
    "beleg": "Nullverteilung 13.12.2026 (ecken-zufall-1213, tools/versuche/ecken_zufall_1213/, Seed 1213): z=(n-erwartet)/streu an 13 Zufallsstellen Haelfte A max 4,94; an 4 mit Codex-Marken belegten Ecken (First/links/rechts Treppenturm, Schlitz) min 5,12 -> Mitte 5,03, VOR dem Holdout-Tor. SCHWACH: Luecke 0,18, n klein; Modell-Ecken ohne Marken (3,6/2,9) ueberlappen; a-contrario NFA trennt nicht (alle echten Ecken NFA > 1)",
    "wirkung": "nur tools/ecken_peilung.py (baut nichts, kein Kettenschritt): Ecke mit z < 5,03 = ungueltig 'Zufallsecke moeglich'"
+  },
+  "tools/ecken_peilung.py:RICHT_MIN_FOTOS": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "Messung ecken-richtung-1213 (Doku/projekt/pipeline/ecken_richtung_1213/, Seed 1213, 33 Stellen wie ecken_zufall_1213): Haelfte A + 6 echte Ecken, n_beide = Fotos mit beiden Kantenrichtungen zu 3D-Richtungen passend; tol 3 Grad: Null A max 4, echte Ecken B/L/R/Schlitz/M0/M1 = 2/5/3/2/4/3, AUC 0,68 -> NICHT trennbar; Schwelle ohne Trennwirkung, Schalter RICHTUNG_PRUEFEN standardmaessig AUS",
+   "wirkung": "nur tools/ecken_peilung.py bei RICHTUNG_PRUEFEN=True: Ecke mit n_beide < 5 ungueltig 'Richtungen nicht konsistent'; Standard aus, baut nichts"
+  },
+  "tools/ecken_peilung.py:RICHT_TOL_GRAD": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Messung ecken-richtung-1213 (Doku/projekt/pipeline/ecken_richtung_1213/, Seed 1213, 33 Stellen wie ecken_zufall_1213): Haelfte A + 6 echte Ecken, n_beide = Fotos mit beiden Kantenrichtungen zu 3D-Richtungen passend; Passungstoleranz 3 Grad AUC 0,68 vs 6 Grad AUC 0,65 (n_beide alle Fotos); Restfehler der Passenden 1-2 Grad",
+   "wirkung": "nur Richtungs-Konsistenz in tools/ecken_peilung.py (Standard aus)"
+  },
+  "tools/ecken_peilung.py:RICHT_WINKEL_MIN": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "Konvention wie MIN_SPREIZ (Grad): zwei 3D-Kantenrichtungen einer Ecke muessen unterscheidbar sein (< 20 Grad = dieselbe Kante doppelt); nicht an Messung abgestimmt",
+   "wirkung": "nur Richtungs-Konsistenz (Standard aus)"
+  },
+  "tools/ecken_peilung.py:RICHT_ZWEIT": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "Energieanteil der zweiten Gradientenrichtung im Ring 6-20 px; unter 15 % (Rauschen, 5 von 36 Bins ~0,14 bei Gleichverteilung) zaehlt nur EINE Kante; nicht an Messung abgestimmt",
+   "wirkung": "nur Richtungs-Konsistenz (Standard aus)"
   }
  },
  "weitere": [
