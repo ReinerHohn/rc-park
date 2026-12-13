@@ -200,7 +200,7 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
     zw = [h for h in alt if h[0] >= ZWEIT_ANTEIL * len(z0)]                                 # andere Ecke fast so gut gestuetzt: mehrdeutig
     ende = None
     if richtung is not None and zw:                                                          # Endpunkt-Bedingung: genau eine der gleich guten Hypothesen laesst die Kante enden
-        cs = [(P0, z0)] + [(h[2], h[3]) for h in hyp if h[0] >= ZWEIT_ANTEIL * len(z0) and np.linalg.norm(h[2] - P0) > EINDEUTIG_M]
+        cs = [(P0, z0)] + [(h[2], h[3]) for h in zw]                                  # zw = verschiedene (> EINDEUTIG_M) gleich gut gestuetzte Hypothesen
         sc_ = []
         for Pc, zc_ in cs:
             Pc = _verfeinern(Pc, F, zc_, tol) if len(zc_) >= MIN_FOTOS else Pc
@@ -255,12 +255,12 @@ def fotos_laden(od, fd, zentrum, radius, max_fotos=40, protokoll=None, log=print
 
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--punkt", type=float, nargs=3); ap.add_argument("--radius", type=float)
-    ap.add_argument("--hypothese", default=None, help="anschlussdach.json der Stufe: Fenster per Fensterregel (statt --punkt/--radius)"); ap.add_argument("--ecke", default=None, choices=["B", "L", "R"])
+    ap.add_argument("--radius_z", type=float, default=None, help="vertikaler Radius (Ellipsoid) zu --punkt/--radius"); ap.add_argument("--hypothese", default=None, help="anschlussdach.json der Stufe: Fenster per Fensterregel (statt --punkt/--radius)"); ap.add_argument("--ecke", default=None, choices=["B", "L", "R"])
     ap.add_argument("--endpunkt", action="store_true", help="nur --ecke B: Endpunkt-Bedingung (First laeuft von der Wand zur Kegelspitze, endet an der Wand)")
     ap.add_argument("--aus", default=None); ap.add_argument("--max_fotos", type=int, default=40); ap.add_argument("--protokoll", default=None); ap.add_argument("--fotos", default=None)
     a = ap.parse_args(argv); od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt))
     fd = a.fotos or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
-    rz = None; ri = None
+    rz = a.radius_z; ri = None
     if a.hypothese:
         D = json.load(open(a.hypothese)); D = D["daecher"][0] if "daecher" in D else D; a.punkt, a.radius, rz = fenster_aus_hypothese(D, a.ecke)
         if a.endpunkt and a.ecke == "B":
