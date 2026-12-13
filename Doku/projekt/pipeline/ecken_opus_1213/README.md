@@ -41,5 +41,30 @@ nicht unscharf), Ausschnitt mit Pixelgitter angesehen, Blickrichtungen der gewae
 - echt_schlitz_oben / echt_schlitz_unten (Schlitzfenster im weissen Treppenturm, Ecken selbst gesucht): erwartet JA -
   Laibung dunkel gegen weissen Putz, Kantenpaar senkrecht/waagrecht.
 
-## Ergebnis
-(folgt nach der Triangulation; Vergleich mit Handmarken/Peilung erst nach eigenem Commit)
+## Ergebnis (eigenes, VOR dem Vergleich committet)
+Werkzeug: `opus_ecken.py` (liste/bild/kachel/tri auf K-*.json der Kurzkette 20261213_003812, k1-Modell wie ecken_peilung).
+Klicks: `klicks_opus.json`. Bild: `opus_punkte_ov0038.jpg` (B, R gross beschriftet; L ist von dort verdeckt).
+Gestalt-Deutung aus den Fotos: der weisse Treppenturm steht an der Eckquaderung des Hauptturms; sein Kegeldach
+stoesst an die Putzwand (Blickrichtung Az 115-166) mit einem Anschlussblech von B (oben, verschwindet unter einem
+vorstehenden Eckquader) bis R (unten an der Traufe). L liegt auf der Gegenseite an den rauen Eckquadern.
+
+- B First (oberes Ende Anschlussblech): (1,353; 21,531; 14,072) m, 5 Fotos, Spreizung 31,2 Grad, Restfehler Median 14,1 px
+  (153447 14,1 | ov_0038 20,8 | 153502 5,2 | 114011 14,1 | 153229 9,7).
+- R Traufe rechts (unteres Blechende an der Traufe): (-0,237; 21,404; 11,865) m, 7 Fotos, 42,7 Grad, Median 14,7 px
+  (153256 15,1 | 153447 14,7 | ov_0038 8,2 | 153502 5,2 | 114011 10,1 | 153229 18,3 | 153521 14,9).
+- L Traufe links (Traufband trifft Eckquader-Umriss): (2,763; 21,243; 12,197) m, 7 Fotos, NUR 23,8 Grad (Regel >= 30 VERFEHLT),
+  Median 31,0 px (ov_0041 35,0 | orig2_189 16,5 | 153406 28,8 | 114125 33,0 | 153352 31,0 | 153337 33,6 | 153341 24,0).
+  Nach eigener Regel KEINE sichere Ecke: der sichtbare Punkt ist ein Verdeckungs-T-Stoss (vorstehende Bossenquader
+  verdecken das Traufende; der Stoss wandert mit dem Blick, Rueckprojektion streut in alle Richtungen ~30 px).
+  Frontalblicke (Az 72-103) sehen L nicht (Turmkoerper davor). L wird nur unter Vorbehalt gemeldet.
+- Restfehler 14 px auch bei B/R trotz Klick am selben Merkmal (Overlay geprueft): ANNAHME Kalibrierrest der SfM-Kameras
+  (Sitzungen 06.11./23.11./Netzfoto gemischt) + Klickstreuung ~3-5 px; nicht weiter zerlegt.
+
+Nullkontrolle (Blick, je 4 Fotos, Kachel 260 px um die Projektion):
+- null_wand04: NEIN. 1 freie Sicht zeigt glatten Putz; 3 Fotos zeigen Himmel+Aeste bzw. unscharfe Streifen (Ast/keine Sicht = Ausschluss).
+- null_dach03: NEIN. Kabel/Leitung (Ausschluss), rauer Putz ohne Kantenpaar, 2 Fotos zu dunkel.
+- null_wand15: NEIN. Ein Foto zeigt Fallrohr-Bogen (nur dort, Parallaxe -> Ausschluss), 3 Fotos unscharfe Wand mit Schattenkanten.
+- echt_schlitz_oben (obere linke Laibungsecke Schlitzfenster Treppenturm, Lage grob per Strahl x Zylinder nur zur Kamerawahl):
+  JA in 4/4 (114035, 114112, 114059, 153420 unscharf).
+- echt_schlitz_unten (untere rechte Ecke desselben Schlitzes): JA in 4/4 (114112 nur knapp, Krümmung des Zylinders).
+Alle Vorab-Urteile bestaetigt (3 NEIN, 2 JA).
