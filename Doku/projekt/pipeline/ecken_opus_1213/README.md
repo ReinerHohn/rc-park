@@ -34,5 +34,12 @@ Fotowahl-Regel (vorab): je Punkt >= 5 Fotos, Punkt frei sichtbar (kein Baum/Fahr
 nicht unscharf), Ausschnitt mit Pixelgitter angesehen, Blickrichtungen der gewaehlten Kameras ueberdecken
 >= 30 Grad. Unsicherheit je Klick ehrlich nennen (Ziel ~3 px).
 
+## Nullkontrolle - VORAB-Urteil (vor dem Ansehen, nur Lage aus stellen.json, Fenster rh 0,6 / rv 0,5 m)
+- null_wand04 (-7,69; 17,06; 17,51): erwartet NEIN - Zufallsstelle auf grosser Wandflaeche in 17,5 m Hoehe, keine bekannte Oeffnung/Kante dort.
+- null_dach03 (-1,19; 10,87; 7,81): erwartet NEIN - Zufallsstelle auf einer Dachflaeche (vermutlich Gangdach/Bruecke), Flaechenmitte ohne Kantenpaar; Risiko: Dachrand im 0,6-m-Fenster.
+- null_wand15 (1,90; 9,76; 13,16): erwartet NEIN - Wandflaeche; Risiko: Fenster/Fuge/Schatten im Fenster.
+- echt_schlitz_oben / echt_schlitz_unten (Schlitzfenster im weissen Treppenturm, Ecken selbst gesucht): erwartet JA -
+  Laibung dunkel gegen weissen Putz, Kantenpaar senkrecht/waagrecht.
+
 ## Ergebnis
 (folgt nach der Triangulation; Vergleich mit Handmarken/Peilung erst nach eigenem Commit)
