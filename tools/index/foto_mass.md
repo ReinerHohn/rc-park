@@ -1,6 +1,7 @@
-# Werkzeuge: foto_mass (144)
+# Werkzeuge: foto_mass (145)
 - `tools/_test_fotodach.py` [-] _test_fotodach.py - Testhilfe (29.11.2026, Quelle als Feld): synthetische FOTO-Bloecke fuer dach_profil.json-Fixtures.
 - `tools/aenderung_foto_tor.py` [seg] aenderung_foto_tor.py - AENDERUNGS-TOR GEGEN FOTOS: jede Gestaltaenderung zwischen zwei Modellstaenden muss von den Fotos bestaetigt werden (07.12.2026, Befund TOR124, Nutzer: "War
+- `tools/anschlussdach_mass.py` [seg] anschlussdach_mass.py <objekt.json> --koerper audit/koerper_auto.json --stl <modell.stl> --aus <audit> [--id rund0] [--max_fotos 24] [--bild] ANSCHLUSSDACH zwischen dem Dach eines 
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
 - `tools/bild_cache.py` [seg] bild_cache.py - cv2.imread mit Prozess-Cache fuer grosse Bilder (05.12.2026, Laufzeit LZ1, Hausregel "doppelte Arbeit eliminieren"). Verwandt: tools/bau_cache.py, tools/stufen_cach
 - `tools/bild_klein.py` [-] bild_klein.py - Bilder fuer die Sicht eines Agenten verkleinern (11.12.2026, Tokens sparen: Bildkosten wachsen mit der Pixelzahl; fuer Foto|V3|alt|neu-Vergleiche reichen 1600 px Br

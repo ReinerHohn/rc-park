@@ -5127,6 +5127,138 @@
    "wert": 0.5,
    "beleg": "ANNAHME 12.12.: Befundhoehe darf 0,5 m ausserhalb des z-Bereichs eines Bauteils liegen und zaehlt noch als Lage-Kandidat (Fleckmitte vs. Bauteilkante)",
    "wirkung": "nur Auswertung (Ursachen-Kandidaten der Flecken-Rangliste), kein Tor, keine Gestalt"
+  },
+  "tools/anschlussdach_mass.py:SCHRITT": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 13.12.: Rasterschritt = halbe Kehlblechbreite; 1-3 cm/px in den Fotos",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:REICH": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 13.12.: Wand hoechstens 1,5 m hinter dem Traufkreis, laenger = eigenes Dach",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:W_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "13.12. Formfamilie: Traufecke am Kegeltraufring; Hand-Probe 12.12. 0,85/0,99 x r_traufe, synthetisch 0,75-0,79",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:W_MAX": {
+   "klasse": "B",
+   "wert": 1.4,
+   "beleg": "13.12. Formfamilie (wie W_MIN), obere Grenze",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:TRAUF_BAND": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "13.12.: Hand-Probe Traufe -0,12/+0,09 m an der Kegeltraufe; weiter Raum (1 m) fand auf Echtdaten Fugen/Ziegel",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:FIRST_AB": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "13.12.: First an der Wand Hand-Probe 107 %, synthetisch 77-88 % der Kegeldachhoehe",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:MIN_SICHT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 13.12.: Mehrheit des Nenn-Dachdreiecks frei; 0,25 probiert -> Ecke glitt synthetisch",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:ZUGEWANDT": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "13.12. Echtdaten: Fotos von der Strasse unter der Traufe sehen das Anschlussdach nicht (~9 Grad Mindestblick)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:MIN_GUELTIG": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 13.12.: halbe Kante sichtbar; 0,35 probiert -> verdeckte Verlaengerung kostenlos, Ecke glitt",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:STUETZE": {
+   "klasse": "B",
+   "wert": 0.95,
+   "beleg": "13.12.: Rang der Bestform in den obersten 5 % je Foto (Zufall 5 %)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:MIN_SPREIZ": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "ANNAHME 13.12.: zwei Blickrichtungen fuer Tiefe; wie abweichungsfinder GETRENNT_GRAD 20",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:EINIG": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "13.12.: mittlerer Rang >= 0,8 (Zufall 0,5); Nullkontrolle Test N1",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:BIAS": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "13.12.: Kantenbeleg ueber 50 % des 95.-Perzentils; 0,3 liess die Traufecke auf den Kegelumriss gleiten (Szene A)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:TOR_VERSATZ": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 13.12.: 5 Rasterschritte, groesser als die Kantenbreite",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:TOR_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 13.12.: Mehrheit der stuetzenden Fotos",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:SPRUNG_M": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "ANNAHME 13.12.: Tiefensprung > 0,15 m = Umrisskante (Quaderfugen 4 cm darunter)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:SPRUNG_REL": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "ANNAHME 13.12.: 1 % der Tiefe fuer schraege Waende",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:KOERPER_RAND": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "13.12. Szene A: Traufecke glitt ohne Rand auf den Kegelumriss",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:PASSUNG_MIN": {
+   "klasse": "B",
+   "wert": 1.15,
+   "beleg": "13.12. Echtdaten: nur Bericht (Fremdfotos 0,6-1,05, Probenfotos 0,6-1,2) - kein Filter",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:BRETT": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "13.12. Echtdaten: Traufbrett-Unterseite z 11,83 (kegeldach_teile MINMM x SCALE = 0,07 m)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:DOPPEL_M": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "13.12. Echtdaten: 11 von 20 Fotos aus EINEM Video; < 2 m Standortabstand = eine Peilung",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:EIN": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME (Bau): verdecktes Eingreifen in die Wand, kleiner als jede Turmwanddicke",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
   }
  },
  "weitere": [
