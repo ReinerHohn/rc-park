@@ -80,8 +80,17 @@ def main(argv=None):
     ap.add_argument("--stift", type=float, default=3.0); ap.add_argument("--spiel", type=float, default=0.15); ap.add_argument("--tiefe", type=float, default=6.0)
     ap.add_argument("--rand", type=float, default=4.0, help="Mindestabstand Bohrung zum Querschnittsrand (mm)")
     ap.add_argument("--slice", action="store_true"); ap.add_argument("--stuetzen", action="store_true"); ap.add_argument("--fuellung", default="12%")
+    ap.add_argument("--lot", help="13.12.2026 (Nutzer: Modell lotrecht fuer den Druck): audit/lot_wandneigung.json des Objekts - STL kommt im Kamerarahmen der Kette, "
+                    "wird um die Rahmenkippung lotrecht gedreht (wand_anzug.lot_drehung), Boden danach eben abgeschnitten (z >= z_min der Drehachse)")
     a = ap.parse_args(argv); os.makedirs(a.aus, exist_ok=True)
-    m0 = trimesh.load(a.stl); b = [a.bauraum[0] - 2 * a.rand_bett, a.bauraum[1] - 2 * a.rand_bett, a.bauraum[2] - a.rand_bett]
+    m0 = trimesh.load(a.stl)
+    if a.lot:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import wand_anzug as WA_
+        L_ = WA_.lot_laden(os.path.dirname(os.path.dirname(os.path.abspath(a.lot)))) if os.path.basename(a.lot) == "lot_wandneigung.json" else None
+        R3 = WA_.lot_drehung(L_); R4 = np.eye(4); R4[:3, :3] = R3; m0.apply_transform(R4)
+        m0 = m0.slice_plane([0, 0, float(m0.bounds[0][2]) + float(np.ptp(m0.vertices[:, :2], 0).max()) * float(np.linalg.norm(L_["t"]) if L_ else 0.0)], [0, 0, 1], cap=True)
+        print(f"LOTRECHT: Rahmenkippung {None if not L_ else [round(x * 100, 2) for x in L_['t']]} cm/m herausgedreht (Boden um die Kippung eben gekappt)")
+    b = [a.bauraum[0] - 2 * a.rand_bett, a.bauraum[1] - 2 * a.rand_bett, a.bauraum[2] - a.rand_bett]
     if m0.extents[2] > b[2]: sys.exit(f"Hoehe {m0.extents[2]:.1f} mm > Bauraum {b[2]:.1f} mm: zusaetzlich waagerecht schneiden (noch nicht eingebaut)")
     best = None; H = m0.convex_hull.vertices
     for w in range(0, 90):

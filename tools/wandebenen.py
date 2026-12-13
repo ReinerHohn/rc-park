@@ -419,11 +419,7 @@ def main(argv=None):
     K = kameras_laden(a.daten); bilder = Bilder(os.path.join(a.daten, "fotos")); stl = None
     aud_ = os.path.dirname(os.path.abspath(a.massliste)) if a.massliste else ""
     KANTEN = WA.kanten_laden(os.path.dirname(aud_)) if a.massliste and os.path.exists(os.path.join(aud_, "linien_auto.json")) else None
-    LOT = None
-    try:
-        if a.massliste and os.path.exists(os.path.join(aud_, "lot_wandneigung.json")): LOT = json.load(open(os.path.join(aud_, "lot_wandneigung.json")))
-        if LOT is not None and not LOT.get("t_cm_m"): LOT = None
-    except Exception: LOT = None
+    LOT = WA.lot_laden(os.path.dirname(aud_)) if a.massliste else None        # Rahmenkippung (Lot-Tor) in m/m; Profile werden im Lotrahmen gewaehlt
     if a.stl and os.path.exists(a.stl):
         import trimesh
         stl = trimesh.load(a.stl, force="mesh"); stl.apply_scale(a.stl_massstab / 1000.0)
@@ -438,11 +434,12 @@ def main(argv=None):
             U, Z, W = UZW; um = E["u_m"]; hh = {}; an = (WL.get(fid) or {}).get("anzug") or {}
             # 13.12.2026 Wandprofil (wand-stufe-1213): Modellwahl je Seite; Fotokanten (linien_auto) laufen in der Kette NACH dieser Stufe -> hier meist None = Befund,
             # die baubare Wahl trifft wand_anzug.laden zur Bauzeit mit den Kanten (gleiche Funktion). Rahmenkippung des Lot-Tors nur als Bericht (Segmente senkrecht).
-            r["profil"] = wandprofil(r.get("punkte") or [], KANTEN.get(fid, []) if KANTEN is not None else None)
-            if LOT: r["profil"]["rahmenkippung_cm_m"] = round(float(np.dot(LOT["t_cm_m"], np.asarray(w["n"], float)[:2])), 3)
+            k_ = float(np.dot(LOT["t"], np.asarray(w["n"], float)[:2])) if LOT else 0.0; z0_ = 0.5 * float((TM.get("wandkopf") or {}).get("z") or 0.0)
+            r["profil"] = wandprofil([dict(p, w=float(p["w"]) - k_ * (float(p["z"]) - z0_)) for p in (r.get("punkte") or [])], KANTEN.get(fid, []) if KANTEN is not None else None)
+            r["profil"]["rahmen"] = dict(k_m_je_m=round(k_, 6), z0=round(z0_, 2), quelle=(LOT or {}).get("quelle"), hinweis="Punkte vor der Modellwahl in den Lotrahmen gerechnet (w - k (z - z0))")
             pf = r["profil"]; print(f"{fid}: WANDPROFIL {pf.get('modell')} (Kanten {'ja' if pf['kanten_geprueft'] else 'nein'}): " + "; ".join(
                 f"{k} BIC {c.get('bic')}" + ("" if c.get("ok") else f" ({c.get('grund')})") for k, c in pf["kandidaten"].items()), flush=True)
-            A_ = dict(zk=float((TM.get("wandkopf") or {}).get("z") or 0.0), waende=WA.anzug_je_wand(dict(seiten={fid: r}), TM, KANTEN)) if TM.get("waende") else None
+            A_ = dict(zk=float((TM.get("wandkopf") or {}).get("z") or 0.0), waende=WA.anzug_je_wand(dict(seiten={fid: r}), TM, KANTEN, LOT)) if TM.get("waende") else None
             ra_ = (A_ or {}).get("waende", {}).get(fid) or {}
             r["anzug_gebaut"] = dict(aktiv=bool(ra_.get("ok")), grund=ra_.get("grund"), c_z=ra_.get("c_z") if ra_.get("ok") else 0.0)
             if os.environ.get("RCPARK_WAND_ANZUG") == "aus": A_ = None; r["anzug_gebaut"] = dict(aktiv=False, grund="RCPARK_WAND_ANZUG=aus", c_z=0.0)

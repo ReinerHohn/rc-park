@@ -71,15 +71,40 @@ def kanten_laden(od):
     return K
 
 
-def lage(r, z):
-    """Wandlage (m, Wandrahmen) der Seite r auf Hoehe z: Stufenprofil (Lage des Segments) oder Gerade a + c_z (z - z_ref)."""
+def profil_lage(r, z):
+    """Wandlage des LOTRECHTEN Profils (Lotrahmen, ohne Rahmenkippung): Stufenprofil (Lage des Segments) oder Gerade a + c_z (z - z_ref)."""
     if r.get("brueche"): return np.asarray(r["lagen"], float)[np.searchsorted(np.asarray(r["brueche"], float), np.asarray(z, float), side="right")]
     return r["a"] + r["c_z"] * (np.asarray(z, float) - r["z_ref"])
 
 
-def anzug_je_wand(WE, T, kanten=None):
+def rahmen(r, z):
+    """Anteil der RAHMENKIPPUNG an der Wandlage im Kamerarahmen der Kette: k_f (z - z0), k_f = t.n (Lot-Tor tools/lot_wandneigung.py, t in m/m), z0 = halbe
+    Wandhoehe (die Massliste w gilt als mittlere Lage). 0 ohne Lot-Messung."""
+    return r.get("rahmen_k", 0.0) * (np.asarray(z, float) - r.get("rahmen_z0", 0.0))
+
+
+def lage(r, z):
+    """Wandlage (m, Wandrahmen der Kette = Kamerarahmen) auf Hoehe z: lotrechtes Profil + Rahmenkippung."""
+    return profil_lage(r, z) + rahmen(r, z)
+
+
+def lot_laden(od):
+    """Rahmenkippung t (m/m, Richtung, in die die Spitze im Kamerarahmen wandert) aus audit/lot_wandneigung.json, oder None (fehlt / ohne Urteil / aus)."""
+    if os.environ.get("RCPARK_RAHMEN_KIPPUNG") == "aus": return None
+    p = os.path.join(od, "audit", "lot_wandneigung.json")
+    try: L = json.load(open(p))
+    except Exception: return None
+    t = L.get("t_cm_m")
+    if not t or L.get("rc") not in (0, 3): return None
+    return dict(t=[float(t[0]) / 100.0, float(t[1]) / 100.0], quelle=p, betrag_cm_m=L.get("betrag_cm_m"), sigma_cm_m=L.get("sigma_cm_m"), anzug_cm_m=L.get("anzug_cm_m"))
+
+
+def anzug_je_wand(WE, T, kanten=None, lot=None):
     """WE = Inhalt audit/wandebenen.json, T = turm_massliste (gueltig), kanten = kanten_laden() (None = {} : keine Stufe). -> {fassade: dict(ok, grund, n, c,
-    w_gebaut, a, c_z, z_ref, [brueche, lagen], modell, profil, u_lo, u_hi, ...)}. dw(z) = lage(r, z) - w_gebaut nur bei ok."""
+    w_gebaut, a, c_z, z_ref, [brueche, lagen], modell, profil, rahmen_k, u_lo, u_hi, ...)}. dw(z) = lage(r, z) - w_gebaut bei ok, sonst nur rahmen(r, z).
+    lot = lot_laden(): Peilpunkte werden VOR der Modellwahl in den Lotrahmen gerechnet (w - k_f (z - z0)) - die Rahmenkippung ist kein Anzug (Nutzer 13.12.:
+    Modell lotrecht, Kippung nicht als Wandneigung); gebaut wird im Kamerarahmen der Kette = Profil + Rahmenkippung (Fotoabgleich ohne Aenderung im selben Rahmen,
+    Druck lotrecht ueber lot_drehung)."""
     WL = _wl(); out = {}
     sys.path.insert(0, HIER)
     import wandebenen as WEB
@@ -91,6 +116,8 @@ def anzug_je_wand(WE, T, kanten=None):
         except Exception:
             r["grund"] = "Wand ohne n/c/w in der Massliste"; out[f] = r; continue
         t = np.array([-n[1], n[0]]); r.update(n=n.tolist(), c=c, w_gebaut=wg)
+        zk_ = float((T.get("wandkopf") or {}).get("z") or 0.0)
+        if lot: r.update(rahmen_k=round(float(np.dot(lot["t"], n)), 6), rahmen_z0=round(0.5 * zk_, 3))
         if len(ecken):
             auf = ecken[np.abs(ecken @ n - c) < 0.01]
             if len(auf) >= 2: r.update(u_lo=float((auf @ t).min()), u_hi=float((auf @ t).max()))
@@ -100,7 +127,9 @@ def anzug_je_wand(WE, T, kanten=None):
         r.update(fotos=int(E.get("fotos_in_ebene") or 0), a=float(E["a"]), c_z=cz, z_ref=float(E["z_ref"]), b_u=float(E.get("b_u") or 0.0), punkte=np_, z_spanne=[float(zs[0]), float(zs[1])], rms_m=E.get("rms_m"))
         wk = S.get("kette_w_gebaut"); r["modell"] = "ebene"
         if S.get("punkte") and os.environ.get("RCPARK_WAND_PROFIL") != "ebene":       # Wandprofil aus denselben Peilpunkten (Brueche nur auf Fotokanten)
-            Pr = WEB.wandprofil(S["punkte"], (kanten or {}).get(f, []))
+            k_, z0_ = r.get("rahmen_k", 0.0), r.get("rahmen_z0", 0.0)
+            P_lot = [dict(p, w=float(p["w"]) - k_ * (float(p["z"]) - z0_)) for p in S["punkte"] if all(x in p for x in ("u", "z", "w"))]
+            Pr = WEB.wandprofil(P_lot, (kanten or {}).get(f, []))
             r["profil"] = {k: v for k, v in Pr.items() if k != "kandidaten"}; r["profil_kandidaten"] = {k: {x: c.get(x) for x in ("ok", "bic", "grund", "brueche", "lagen")} for k, c in Pr["kandidaten"].items()}
             if Pr.get("modell") is None:
                 r["grund"] = "Wandprofil: " + str(Pr.get("grund")); out[f] = r; continue
@@ -122,8 +151,14 @@ def anzug_je_wand(WE, T, kanten=None):
 def dw(A, f, z):
     """Verschiebung der Wand f auf Hoehe z (m, + = aussen) gegen die lotrecht gebaute Wand; 0 ohne gueltigen Anzug."""
     r = (A or {}).get("waende", {}).get(f) if A else None
-    if not r or not r.get("ok"): return 0.0
-    return float(lage(r, float(z)) - r["w_gebaut"])
+    if not r: return 0.0
+    return float(_m(r, float(z), float(z)))
+
+
+def _m(r, z_profil, z):
+    """Verschiebung gegen die senkrecht gebaute Wand: aktives Profil (an z_profil) + Rahmenkippung (an z); Wand ohne gueltiges Profil nur Rahmenkippung."""
+    if r.get("ok"): return profil_lage(r, z_profil) + rahmen(r, z) - r["w_gebaut"]
+    return rahmen(r, z)
 
 
 def _rampe(x, voll, null):
@@ -139,12 +174,12 @@ def verschiebung(P, A, z_seg=None):
     DA = {f: P[:, :2] @ np.asarray(r["n"], float) - r["c"] for f, r in A["waende"].items() if "n" in r}      # d > 0 vor der lotrechten Wand (alle Waende, auch Guard)
     dmax = np.max(np.stack(list(DA.values())), 0) if DA else None
     for f, r in A["waende"].items():
-        if not r.get("ok"): continue
+        if not r.get("ok") and not r.get("rahmen_k"): continue
         n = np.asarray(r["n"], float); t = np.array([-n[1], n[0]]); d = DA[f]
         s = np.where(d < 0, _rampe(-d, TIEFE_VOLL_M, TIEFE_NULL_M), _rampe(d, AUSSEN_VOLL_M, AUSSEN_NULL_M)) * _rampe(dmax - d, ECK_VOLL_M, ECK_NULL_M)
         if "u_lo" in r:
             u = P[:, :2] @ t; aus = np.maximum(r["u_lo"] - u, u - r["u_hi"]); s = s * np.where(aus > 0, _rampe(aus, SEITE_VOLL_M, SEITE_NULL_M), 1.0)
-        m = lage(r, np.full_like(z, z_seg) if (z_seg is not None and r.get("brueche")) else z) - r["w_gebaut"]
+        m = _m(r, np.full_like(z, z_seg) if (z_seg is not None and r.get("brueche")) else z, z)
         D[:, 0] += s * m * n[0] * unter; D[:, 1] += s * m * n[1] * unter
     return D
 
@@ -159,7 +194,7 @@ def zurueck(P, A, schritte=4):
 
 def verziehen(koerper, A):
     """Manifold -> Manifold mit jedem Eckpunkt verschoben (manifold3d warp_batch). Ohne aktiven Anzug unveraendert."""
-    if not A or not any(r.get("ok") for r in A["waende"].values()): return koerper
+    if not A or not any(r.get("ok") or r.get("rahmen_k") for r in A["waende"].values()): return koerper
     zk = float(A["zk"]); br = sorted({float(b) for r in A["waende"].values() if r.get("ok") for b in (r.get("brueche") or []) if 0.0 < float(b) < zk})
     if not br: return koerper.warp_batch(lambda V: np.asarray(V, float) + verschiebung(V, A))
     # Stufenwand: waagrechte Schnitte an jedem Bruch, jede Scheibe mit der Lage ihres Segments verschoben, dann vereinigt -> Absatz waagrecht (kein Keil ueber Dreiecke)
@@ -175,6 +210,16 @@ def verziehen(koerper, A):
     return _M.batch_boolean(out, __import__("manifold3d").OpType.Add) if len(out) > 1 else out[0]
 
 
+def lot_drehung(lot):
+    """3x3-Drehung Kamerarahmen -> Lotrahmen (Druck lotrecht): bildet die gekippte Rahmenachse (t_x, t_y, 1) auf (0, 0, 1) ab (Rodrigues). None/ohne t -> Einheit."""
+    if not lot or not lot.get("t"): return np.eye(3)
+    a = np.array([lot["t"][0], lot["t"][1], 1.0]); a /= np.linalg.norm(a); b = np.array([0.0, 0.0, 1.0])
+    v = np.cross(a, b); s_ = np.linalg.norm(v); c_ = float(a @ b)
+    if s_ < 1e-12: return np.eye(3)
+    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + K + K @ K * ((1 - c_) / s_ ** 2)
+
+
 def laden(od, log=None):
     """Objektordner -> A = dict(zk, waende{fassade: ...}, zeilen[]) oder None (aus/ohne Massliste/ohne Peilung). Druckt je Seite eine laute Zeile."""
     pr = log or (lambda s: print(s, flush=True))
@@ -187,8 +232,9 @@ def laden(od, log=None):
     if not os.path.exists(p): pr("WAND-ANZUG: audit/wandebenen.json fehlt - alle Waende senkrecht (Stufe bauplan_wandebenen nicht gelaufen)"); return None
     try: WE = json.load(open(p))
     except Exception as e: pr(f"WAND-ANZUG: wandebenen.json nicht lesbar ({type(e).__name__}) - alle Waende senkrecht"); return None
-    KA = kanten_laden(od)
-    A = dict(zk=float(T["wandkopf"]["z"]), waende=anzug_je_wand(WE, T, KA), quelle=p, zeilen=[], kanten_quelle=os.path.join(od, "audit", "linien_auto.json") if KA else None)
+    KA = kanten_laden(od); LOT = lot_laden(od)
+    A = dict(zk=float(T["wandkopf"]["z"]), waende=anzug_je_wand(WE, T, KA, LOT), quelle=p, zeilen=[], kanten_quelle=os.path.join(od, "audit", "linien_auto.json") if KA else None, lot=LOT)
+    pr(f"WAND-RAHMEN: Rahmenkippung {'t ' + str([round(x * 100, 2) for x in LOT['t']]) + ' cm/m aus ' + LOT['quelle'] + ' - Profile im Lotrahmen gewaehlt, gebaut im Kamerarahmen' if LOT else 'keine (audit/lot_wandneigung.json fehlt/ohne Urteil oder RCPARK_RAHMEN_KIPPUNG=aus) - Profile im Kamerarahmen'}")
     if not KA: pr("WAND-PROFIL: audit/linien_auto.json fehlt/leer - keine Fotokanten, darum keine Stufe baubar (nur senkrecht/gerade)")
     nur_ = [s for s in os.environ.get("RCPARK_WAND_ANZUG_SEITEN", "").split(",") if s]    # Vergleichsvariante: nur diese Seiten neigen (gepaarte Finder-Probe je Seite)
     for f_, r in A["waende"].items():
@@ -202,9 +248,10 @@ def laden(od, log=None):
             z = (f"WAND-ANZUG {f}: aktiv, Profil {r['modell']}: " + ", ".join(f"Bruch z {s_['z']:.2f} {s_['art']} {s_['tiefe_m']:+.3f} m" for s_ in r.get("stufen") or [])
                  + f"; Lagen {[round(x, 3) for x in r['lagen']]} gegen gebaut {r['w_gebaut']:+.3f} ({r['punkte']} Punkte, z {r['z_spanne'][0]:.1f}-{r['z_spanne'][1]:.1f}); Segmente senkrecht")
         elif r.get("ok"):
-            z = f"WAND-ANZUG {f}: aktiv, Profil {r.get('modell')}, Anzug {r['c_z'] * 1000:+.1f} mm/m, Lage z0 {dw(A, f, 0.0):+.3f} / Wandkopf {dw(A, f, A['zk']):+.3f} m gegen senkrecht ({r['punkte']} Punkte, z {r['z_spanne'][0]:.1f}-{r['z_spanne'][1]:.1f}, rms {r.get('rms_m')}); Drehung b_u {r['b_u']:+.4f} nicht angewandt"
+            z = f"WAND-ANZUG {f}: aktiv, Profil {r.get('modell')} (Lotrahmen), Anzug {r['c_z'] * 1000:+.1f} mm/m, Lage z0 {dw(A, f, 0.0):+.3f} / Wandkopf {dw(A, f, A['zk']):+.3f} m gegen senkrecht ({r['punkte']} Punkte, z {r['z_spanne'][0]:.1f}-{r['z_spanne'][1]:.1f}, rms {r.get('rms_m')}); Drehung b_u {r['b_u']:+.4f} nicht angewandt"
         else:
-            z = f"WAND-ANZUG {f}: SENKRECHT wie bisher - {r.get('grund')}"
+            z = f"WAND-ANZUG {f}: SENKRECHT (lotrecht) - {r.get('grund')}"
+        if r.get("rahmen_k"): z += f"; Rahmenkippung {r['rahmen_k'] * 1000:+.2f} mm/m (Kamerarahmen, kein Anzug)"
         A["zeilen"].append(z); pr(z)
     return A
 

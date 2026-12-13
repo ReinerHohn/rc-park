@@ -249,7 +249,7 @@ def main(argv=None):
         S = (WEJ.get("seiten") or {}).get(fid) or {}; E = S.get("ebene")
         if E is not None and S.get("punkte") and TM_.get("waende"):          # Wandprofil wie der Generator es baut (gleiche Funktion, Fotokanten soweit schon da)
             try:
-                r_ = WA_.anzug_je_wand(dict(seiten={fid: S}), TM_, WA_.kanten_laden(od_)).get(fid) or {}
+                r_ = WA_.anzug_je_wand(dict(seiten={fid: S}), TM_, WA_.kanten_laden(od_), WA_.lot_laden(od_)).get(fid) or {}
                 if r_.get("modell") not in (None, "ebene") and r_.get("a") is not None: E = dict(E, profil_wand={k: v for k, v in r_.items() if k != "profil_kandidaten"})
             except Exception as e_: print(f"{fid}: Wandprofil nicht nutzbar ({type(e_).__name__}: {e_}) - Ebene", flush=True)
         wand = dict(o=F["o"], d=F.get("d"), n=F["n"]); ebenen[fid] = dict(wand=wand, ebene=E); erg[fid] = []
