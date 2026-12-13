@@ -52,7 +52,7 @@ Finder-Prinzip, Fremdquellen-Trennung, Restkarte (erkennt Rückschritte, die die
 - **E. Blick fehlt:** An manchen Stellen gibt es wirklich < 3 verschiedene Blickrichtungen (Ostseite Treppenturm).
 
 ## 8. Weitere Wege, nach erwarteter Wirkung
-0. **Finder-Malerei-Probe reparieren** (neu 13.12.): Mehrfoto-Wandbild (fassade_fein, scharf = Wandebene) oder Sweep in voller Fotoauflösung statt gesättigtem Arbeitsbild, dann gepaarte Messung mit Nullkontrolle. Würde Fleck 1 (4,42) und Fleck 2 (2,68) als Phantome entlarven; die Fotos reichen.
+0. **[VERSUCHT 13.12., verworfen] Finder-Malerei-Probe reparieren:** drei Kandidaten (Wandebene/enger Sweep/grosse Basis) senken Schwere Fleck 1/2 nicht; die WOLKEN-GEGENPROBE haelt die Flecken (Fotos sagen eben, Wolke +0,46/+0,97 m), Foto-Triangulation (V3, 5 Fotos) stuetzt das Modell. Offen: Regel 'Foto-Beleg (>= 3 richtungstreu) schlaegt Wolke' im Finder? Ausgangsidee war: Mehrfoto-Wandbild (fassade_fein, scharf = Wandebene) oder Sweep in voller Fotoauflösung statt gesättigtem Arbeitsbild, dann gepaarte Messung mit Nullkontrolle. Würde Fleck 1 (4,42) und Fleck 2 (2,68) als Phantome entlarven; die Fotos reichen.
 1. **Allgemeine Ecken-/Endpunkt-Peilung** (Ecke in >= 3 Fotos finden, RANSAC über Fotos, Rückprojektion). Löst A und damit Treppenturm, Traufecken, Uhr-Details. Prüfstein: Codex-Fotomarken (nur Abnahme).
 2. **Messgerät einfrieren + Nullpaar als Pflichtzeile** je Messung und Rauschband neu (C). Klein, macht jedes spätere Urteil belastbar.
 3. **16 Bestenliste-Regionen einmal je Region am Foto entscheiden** (Rang 1 Review 10.12.): Merge-Tor lebt wieder.
