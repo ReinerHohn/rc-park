@@ -133,8 +133,11 @@ def vormodell_ohne_anschluss(mm, geo, rk_, zt, zs, rt):
     return trimesh.util.concatenate([m2, wand]), int(weg.sum())
 
 
-def projektion(K):
-    R = cv2.Rodrigues(np.array(K["rvec"], float))[0]; t = np.array(K["t"], float); k1 = float(K.get("k1") or 0.0)
+def projektion(K, lochkamera=False):
+    """-> R, t, pr(X) = (u, v, z_kamera). Standard: VERZEICHNETE Originalbildkoordinaten (k1) - fuer Zugriffe aufs Foto. lochkamera=True: ohne Verzeichnung -
+    fuer Zugriffe auf das Tiefenbild aus render_kern.dreiecke_rastern (Lochkamera). Gegenprobe Codex 13.12. (codex-s0a-1213): mit verzeichneten Koordinaten im
+    Tiefenbild bis 4,29 Rasterpixel Versatz, 5 von 12 Sichtentscheidungen in commons_orig2__188 falsch."""
+    R = cv2.Rodrigues(np.array(K["rvec"], float))[0]; t = np.array(K["t"], float); k1 = 0.0 if lochkamera else float(K.get("k1") or 0.0)
     def pr(X):
         p = X @ R.T + t; zc = np.maximum(p[..., 2], 1e-6); xx = p[..., 0] / zc; yy = p[..., 1] / zc; f_ = 1 + k1 * (xx * xx + yy * yy)
         return K["f_px"] * xx * f_ + K["cx"], K["f_px"] * yy * f_ + K["cy"], p[..., 2]
@@ -144,7 +147,7 @@ def projektion(K):
 class Foto:
     """Ein kalibriertes Foto: Tiefenbild des Modells (Verdeckung) + normierter Gradient im Ausschnitt um den Hypothesenraum."""
     def __init__(self, name, K, pfad, mm, rk, roi):
-        self.name, self.K, self.maske_pfad, self.nutzen = name, K, None, None; self.R, self.t, self.pr = projektion(K); W, Hh = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]; self.W, self.H = float(W), float(Hh)
+        self.name, self.K, self.maske_pfad, self.nutzen = name, K, None, None; self.R, self.t, self.pr = projektion(K); self.pr0 = projektion(K, lochkamera=True)[2]; self.k1 = float(K.get("k1") or 0.0); W, Hh = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]; self.W, self.H = float(W), float(Hh)
         s = min(1.0, 1600.0 / max(self.W, self.H)); self.s = s
         self.tiefe = np.asarray(rk.dreiecke_rastern(mm, self.R, self.t, K["f_px"] * s, K["cx"] * s, K["cy"] * s, int(self.W * s), int(self.H * s), nur_tiefe=True)[0])
         # Kanten, die das MODELL schon erklaert (Tiefensprung = Umriss eines Koerpers vor einem anderen, z. B. Kegeltraufe vor der Wand): Abtastpunkte dort zaehlen
@@ -159,13 +162,23 @@ class Foto:
         uu, vv = u[self.roi_ok], v[self.roi_ok]; self.groesse = float(max(np.ptp(uu), np.ptp(vv))) if len(uu) > 1 else 0.0
         self.C = (-self.R.T @ self.t)
 
+    def raster_idx(self, X):
+        """Pixel im Tiefenbild/Modellkanten-Raster (Lochkamera, Massstab s) - nie mit verzeichneten Fotokoordinaten (siehe projektion)."""
+        u, v, zc = self.pr0(X)
+        return np.clip((u * self.s).astype(int), 0, self.tiefe.shape[1] - 1), np.clip((v * self.s).astype(int), 0, self.tiefe.shape[0] - 1), zc
+
+    def verzeichnen(self, u0, v0):
+        """Lochkamera-Pixel (Originalgroesse) -> verzeichnete Fotokoordinaten (k1, wie projektion)."""
+        K = self.K; xx = (u0 - K["cx"]) / K["f_px"]; yy = (v0 - K["cy"]) / K["f_px"]; f_ = 1 + self.k1 * (xx * xx + yy * yy)
+        return K["f_px"] * xx * f_ + K["cx"], K["f_px"] * yy * f_ + K["cy"]
+
     def sichtbar(self, X, tol=0.15):
-        u, v, zc = self.pr(X); ok = (zc > 0.5) & (u >= 0) & (u < self.W - 1) & (v >= 0) & (v < self.H - 1)
-        ui = np.clip((u * self.s).astype(int), 0, self.tiefe.shape[1] - 1); vi = np.clip((v * self.s).astype(int), 0, self.tiefe.shape[0] - 1)
+        u, v, zc = self.pr(X); ok = (zc > 0.5) & (u >= 0) & (u < self.W - 1) & (v >= 0) & (v < self.H - 1)   # im FOTO (verzeichnet)
+        ui, vi, _ = self.raster_idx(X)
         d = self.tiefe[vi, ui]; return ok & ((zc <= d + tol) | ~np.isfinite(d) | (d <= 0))
 
     def an_modellkante(self, X):
-        u, v, _ = self.pr(X); ui = np.clip((u * self.s).astype(int), 0, self.modellkante.shape[1] - 1); vi = np.clip((v * self.s).astype(int), 0, self.modellkante.shape[0] - 1)
+        ui, vi, _ = self.raster_idx(X)
         return self.modellkante[vi, ui]
 
     def laden(self):
@@ -185,7 +198,7 @@ class Foto:
         self.abb = lambda uu, vv: ((uu * sz[0] - lo[0]) * f, (vv * sz[1] - lo[1]) * f)
         # PASSUNG FOTO <-> MODELL (Echtdaten 13.12.: gewaehlte Fotos zeigten Baum, Nachbarhaus, Passanten statt des Turms - frei laut Modell, verdeckt in echt):
         # Fotokante an den Umrisskanten des Modells im Ausschnitt gegen dieselben Kanten um PASSUNG_VERSATZ px verschoben. Zu wenige Modellkanten -> keine Pruefung.
-        vy, vx = np.nonzero(self.sprung); uu, vv = self.abb(vx / self.s, vy / self.s); hh, ww = gx.shape
+        vy, vx = np.nonzero(self.sprung); uu, vv = self.abb(*self.verzeichnen(vx / self.s, vy / self.s)); hh, ww = gx.shape
         gm = cv2.dilate(np.hypot(self.gx, self.gy), np.ones((5, 5), np.uint8))
         def anteil(du, dv):
             a_, b_ = np.round(uu + du).astype(int), np.round(vv + dv).astype(int); k_ = (a_ >= 0) & (a_ < ww) & (b_ >= 0) & (b_ < hh)
