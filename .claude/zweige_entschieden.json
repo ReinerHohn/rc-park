@@ -223,5 +223,7 @@
  "worktree-wf_88669a67-912-4": "13.12.: Worktree-Startzweig des Workflows v3-bauteil (treppenturm-anschlussdach-endpunkte), keine eigene Arbeit; Entscheid mit dessen Ergebniszweig",
  "wand-stufe-1213": "zurueckgestellt 13.12. 11:50: Kurzkette 4 BLEIBT (BAUWEISE 63->63, uhr_f00 +0,004 gleich), Fleckensumme 56,84 (+1,69, im Band 5,15), ABER Restkarte gepaart +82 m2 (Band 6,2; 3-4 Umgang-Flecken z 36-38, Ursache nicht isoliert, Nullpaar fehlt) und im Bild kein Unterschied; Wand-Stufe selbst wird nirgends gebaut. E3 (Uhr-Tor) einzeln brauchbar. Naechster Schritt: Nullpaar Basis gegen Basis, dann E3 getrennt einpflegen",
  "worktree-wf_21d60b6e-2b3-4": "13.12.: Worktree-Startzweig des Workflows v3-bauteil (nord-vorbau-galerie-f00), keine eigene Arbeit; Entscheid mit dessen Ergebniszweig nord-vorbau-1213",
- "worktree-wf_21d60b6e-2b3-5": "13.12.: Worktree-Startzweig des Workflows v3-bauteil (nord-vorbau-galerie-f00), keine eigene Arbeit; Entscheid mit dessen Ergebniszweig nord-vorbau-1213"
+ "worktree-wf_21d60b6e-2b3-5": "13.12.: Worktree-Startzweig des Workflows v3-bauteil (nord-vorbau-galerie-f00), keine eigene Arbeit; Entscheid mit dessen Ergebniszweig nord-vorbau-1213",
+ "nord-vorbau-1213-s2": "zurueckgestellt 13.12.: Tor nicht gruen, Fleck 1 ist Finder-Luecke (Malerei-Probe gesaettigt), Gestalt stimmt (Kette 1,35-1,40 m, V3 1,35 m); Bau nur kleine Teilursache (raehm_oberkante); Finder-Auftrag Malerei-Probe offen",
+ "nord-vorbau-1213": "siehe nord-vorbau-1213-s2"
 }
