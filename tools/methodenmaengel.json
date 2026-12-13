@@ -682,6 +682,15 @@
    "quelle": "Planschritt P-J (Zweig worktree-agent-a05e80361746d9855)",
    "detektor": "tools/test_abweichung_flach_band.py",
    "grund": "weiches Band w = max(FLACH_BAND_M 0,02, Standardfehler des Medians der wolke_m je Foto), Faktor linear; Test: +-1 cm aendert die Schwere <= 25 %, ausserhalb des Bands wie bisher. Rest-Luecke: andere harte Schwellen auf Messgroessen (TOL_M, MIN_QUOTE) sind nicht systematisch auf Band geprueft"
+  },
+  {
+   "id": "MM83",
+   "klasse": "messfehler_zeugen",
+   "titel": "Mehrfoto-Messung (verbindung_kanten Quote/Gruppen) zaehlte jedes Foto mit freier Sicht als Zeugen - auch versetzte Kameras und zu grob aufgeloeste Kisten",
+   "beleg": "Treppendach-Bruecke Schwabentor 08.12.: 16 von 120 Ansichten 'versetzt' (Gruppe az 353), 9 unter 25 px/m; Quote 0,47 -> 0,54 (Stichprobe), alle Ansichten 0,42 -> 0,46; Zweig kamera-zeugen-1208",
+   "quelle": "Agentenbericht lueckenschluss-modellpx-1208",
+   "detektor": "tools/test_kamera_zeugen.py",
+   "grund": "Lage-Guete + Kisten-Sichtbarkeit je Ansicht vor der Bewertung; Grenze: oertlicher Versatz (113731) bleibt unerkannt"
   }
  ]
 }

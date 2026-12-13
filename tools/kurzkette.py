@@ -30,6 +30,10 @@ messpruefer, nur WARNUNG, kein Rot) und Pruefung 'erwartete Ausgaben vorhanden' 
 STL dieses Laufs -> <aus>/tiefenprobe + Kopie <aus>/repo/modelle/<ziel>/audit/tiefenprobe/abweichungen_liste_tiefenprobe.json (Spalte 'tiefenprobe', additiv).
 Frische per Inhalt (stl_sha1/liste_sha1), GPU-Budget aus gpu_budget.txt (Buchung kleiner -> CPU, laut), ROT nur bei 'nicht gelaufen'/'alle nicht messbar'/
 Finder-Liste angefasst; RCPARK_KURZKETTE_TIEFENPROBE=0 aus. Pruefstufen nach dem Bau stehen in PRUEFSTUFEN (Zeile in 'ableiten'). Test tools/test_kurzkette_tiefenprobe.py.
+(9) 08.12.2026 (bruecke-stufe-1208): Stufe bauplan_luecken laeuft in JEDEM Kurzlauf (bauteil_schleife.IMMER; gesamtkette nach dem letzten Bau, vor
+neben_details/Bestand-Tor/Bauweise-Bilanz): tools/luecken_aus_kanten.py - Teile aus UNERKLAERTEN Fotokanten (Kantenstufe sweep.npz + Finder-Flecken), alle
+Kameras, drei Stichproben, Rueckprojektions-Tor, eingebaute Nullkontrolle. Hier: luecken_kurz -> Zeile 'KURZKETTE LUECKEN: ...', Feld 'luecken',
+unsichere Kandidaten/Nullkontrolle als WARNUNG; fehlt das JSON -> 'KURZKETTE AUSGABE FEHLT: luecken'. Test tools/test_luecken_aus_kanten.py.
   kurzkette.py finder_plan <kurz_dir> -> Trockenlauf: Finder-Befehl + Buchungspruefung, rechnet nichts.
   kurzkette.py lauf [--ziel schwabentor-1122] [--stand DIR] [--repo R] [--fotos 3] [--stufen m1,m2] [--wurzel W] [--ziel_min 10]   (als Job, Skill langer-job)
   kurzkette.py sperre <repo>    -> rc 0: gruenes Ergebnis zum HEAD (und tools/ sauber), sonst rc 8 'KURZKETTE SPERRE: ...'. Ohne Ergebnis zum HEAD zaehlt das des
@@ -918,6 +922,8 @@ def ausgaben_pruefen(ctx, E):
     """08.12.2026: erwartete Ausgaben eines Kurzlaufs vorhanden? (finder_liste nur, wenn eingeschaltet; eingabeverlust mit Urteil rc 0/1; urteil.json und
     messpruefer.json in diesem Lauf geschrieben). -> Liste 'name: grund' der fehlenden."""
     aus, t0 = ctx["aus"], int(ctx["t0"]); neu = lambda p: os.path.exists(p) and os.path.getmtime(p) >= t0; fe = []
+    if "luecken" in E and E["luecken"] is None and os.environ.get("OHNE_LUECKEN_STUFE") != "1":   # Stufe laeuft in jedem Teilbau (bauteil_schleife.IMMER)
+        fe.append("luecken: audit/luecken_aus_kanten.json nicht in diesem Lauf geschrieben (Stufe bauplan_luecken lief nicht/abgestuerzt)")
     if ctx.get("finder_liste"):
         fl = (E.get("finder_liste") or {}).get("json")
         if not (fl and neu(fl)): fe.append(f"finder_liste: {(E.get('finder_liste') or {}).get('zeile') or 'Stufe lief nicht'}")
@@ -1081,6 +1087,50 @@ class AuswertungVorab:
                 f"{g.get('max_stufen')} Stufe(n), RSS-Summe {g.get('rss_summe_spitze_mb')} MB, VRAM-Summe {g.get('vram_summe_spitze_mib')} MiB -> {s.ctx['aus']}/auswertung_parallel.json")
 
 
+def luecken_gepaart_kurz(ctx, FL, lauf_fn=None):
+    """12.12.2026 FLECK -> GESTALT (Zweig fleck-gestalt-1212): GEPAARTES TOR fuer die in DIESEM Lauf gebauten Teile der Stufe bauplan_luecken. Finder mit
+    demselben Befehl wie finder_liste (fester Fotosatz) auf das STL OHNE Teile (luecken_aus_kanten.json 'stl_ohne') -> <aus>/finder_ohne_luecken; dann
+    luecken_aus_kanten.py gepaart (alt = ohne, neu = Finder-Liste dieses Laufs). Durchgefallen -> 'gesperrt' + 'FORMAUFTRAG OFFEN' (WARNUNG; der naechste
+    Bau laesst das Teil weg, luecken_gesperrt.json). Nichts gebaut -> Zeile 'nichts gebaut', rechnet nichts. Finder-Liste fehlt -> ROT (Tor nicht gelaufen).
+    -> (rot, warnungen, info)."""
+    A = os.path.join(ctx["R"], "modelle", ctx["ziel"], "audit"); pj = os.path.join(A, "luecken_aus_kanten.json"); J = _lade(pj) or {}
+    if not J.get("gebaut"): return [], [], dict(zeile="LUECKEN GEPAART: nichts gebaut - kein Tor noetig", gelaufen=False)
+    if not FL or FL.get("nicht_gelaufen") or not FL.get("json"):
+        z = "LUECKEN GEPAART NICHT GELAUFEN: Finder-Liste des Laufs fehlt - gebaute Teile ungeprueft"; return [z], [], dict(zeile=z, gelaufen=False)
+    so = J.get("stl_ohne")
+    if not so or not os.path.exists(so):
+        z = f"LUECKEN GEPAART NICHT GELAUFEN: STL ohne Teile fehlt ({so})"; return [z], [], dict(zeile=z, gelaufen=False)
+    fs = os.path.join(ctx["repo"], "modelle", ctx["ziel"], FINDER_FOTOSATZ); aus = os.path.join(ctx["aus"], "finder_ohne_luecken")
+    cmd = finder_cmd(dict(ctx, stl=so, aus=ctx["aus"]), fs); i = cmd.index("--aus"); cmd[i + 1] = aus
+    rc = lauf_fn(cmd, aus) if lauf_fn else stufe_laufen(ctx, "luecken_gepaart_finder", cmd, aus, env=finder_env(ctx))[0]
+    alt = os.path.join(aus, "liste", "abweichungen.json")
+    if rc != 0 or not os.path.exists(alt):
+        z = f"LUECKEN GEPAART NICHT GELAUFEN: Finder auf STL ohne Teile rc {rc}"; return [z], [], dict(zeile=z, gelaufen=False)
+    import luecken_aus_kanten as LKA
+    rc2 = LKA.gepaart_main(["--alt", alt, "--neu", FL["json"], "--luecken", pj]); J = _lade(pj) or {}
+    w = [b["grund"] for b in J.get("befunde") or [] if b.get("art") == "formauftrag_offen" and str(b.get("grund", "")).startswith("FORMAUFTRAG OFFEN")]
+    info = dict(gelaufen=True, rc=rc2, gepaart=J.get("gepaart"), gesperrt=len(J.get("gesperrt") or []), alt=alt, neu=FL["json"],
+                zeile=f"LUECKEN GEPAART: {len(J.get('gebaut') or [])} Teil(e) bestanden, {len(J.get('gesperrt') or [])} gesperrt (Finder ohne/mit Teil, Fotosatz {os.path.basename(fs)})")
+    return [], w, info
+
+
+def luecken_kurz(A, t0):
+    """08.12.2026 (bruecke-stufe-1208): Ergebnis der Stufe bauplan_luecken (tools/luecken_aus_kanten.py -> audit/luecken_aus_kanten.json) laut machen.
+    Kein Rot-Kriterium (der Bau ist durch drei Stichproben + Rueckprojektions-Tor + Nullkontrolle gesichert; Rueckschritte faengt das Bestand-Tor):
+    unsichere/nicht gepruefte Kandidaten, Buendel ohne Anker und eine nicht bestandene Nullkontrolle als WARNUNG (Finder-Befund, nie still).
+    -> (warnungen, dict fuer kurzkette_ergebnis 'luecken' | None, wenn nicht in diesem Lauf geschrieben)."""
+    p = os.path.join(A, "luecken_aus_kanten.json"); J = _lade(p)
+    if not J or os.path.getmtime(p) < t0: return [], None
+    nk = J.get("nullkontrolle") or {}; bf = J.get("befunde") or []
+    L = dict(json=p, gebaut=[(g.get("name"), g.get("klasse"), g.get("volumen_m3")) for g in J.get("gebaut") or []], kameras=J.get("kameras"),
+             nullkontrolle=dict(stellen=nk.get("stellen"), auswertbar=nk.get("auswertbar"), schein=nk.get("schein"), ok=nk.get("ok")),
+             befunde={a: sum(b.get("art") == a for b in bf) for a in sorted({b.get("art") for b in bf})}, eingang=J.get("eingang"))
+    L["zeile"] = (f"LUECKEN: {len(L['gebaut'])} gebaut {L['gebaut']}, Befunde {L['befunde']}, Nullkontrolle {nk.get('auswertbar')}/{nk.get('stellen')} "
+                  f"Schein {nk.get('schein')}, Kameras {(J.get('kameras') or {}).get('geladen')} von {(J.get('kameras') or {}).get('registriert')}")
+    w = [f"LUECKE {b.get('art')} {b.get('mitte', '')}: {str(b.get('grund') or '')[:160]}" for b in bf if b.get("art") in ("luecke_unsicher", "luecke_baubar", "luecken_nullkontrolle")]
+    return w, L
+
+
 def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=None):
     """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
     stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
@@ -1158,6 +1208,9 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     finally:
         ctx.pop("_vorab", None); VA_z = VA.schliessen()
     print(VA_z, flush=True)
+    LG_w, LG = [], None                                                              # 12.12.2026 Fleck -> Gestalt: gepaartes Tor der gebauten Luecken-Teile
+    if ctx.get("finder_liste"):                                                      # NACH den Nebeneinander-Spuren (eigener Finder, RAM wie finder_liste)
+        LG_rot, LG_w, LG = luecken_gepaart_kurz(ctx, FL, lauf_fn=ctx.get("luecken_gepaart_lauf_fn")); rot += LG_rot; print(f"KURZKETTE {LG['zeile']}", flush=True)
     FR = flecken_rangliste_kurz(ctx, FL, lauf_fn=ctx.get("flecken_rangliste_lauf_fn")) if ctx.get("finder_liste") else None   # 12.12.: reine Ausgabe
     if FR is not None: print(f"KURZKETTE {FR['zeile']}", flush=True)
     ML_rot, ML = massliste_tor_kurz(ctx, lauf_fn=ctx.get("massliste_tor_lauf_fn")); rot += ML_rot; print(f"KURZKETTE {ML['zeile']}", flush=True)
@@ -1166,10 +1219,12 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     RI_, ri_fehler = rot_inventar_kurz(ziel, A, P.get("daten") or aus, aus, t0)          # 04.12.2026 M2: Fehler = ROT, nie still
     if ri_fehler: rot.append(ri_fehler)
     EV_w, EV = eingabeverlust_kurz(A, t0)                                          # 08.12.2026: stille Eingabeverluste nur als WARNUNG (nach Messung ggf. Rot)
+    LK_w, LK = luecken_kurz(A, t0)                                                 # 08.12.2026: Stufe bauplan_luecken (Teile aus unerklaerten Fotokanten), WARNUNG
+    if LK: print(f"KURZKETTE {LK['zeile']}", flush=True)
     C1 = codestand(repo); cs_rot, cs_hinweis = codestand_vergleich(repo, C0, C1)      # 05.12.2026: Doku-Commit waehrend des Laufs = Hinweis, nicht ROT
     if cs_rot: rot.append(cs_rot)
     dauer = round((time.time() - t0) / 60, 1)
-    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else []) + EV_w + ([EF["warnung"]] if EF.get("warnung") else [])
+    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else []) + EV_w + ([EF["warnung"]] if EF.get("warnung") else []) + LK_w + LG_w
     E = dict(gruen=not rot, rot=rot, warnung=warn, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), ergaenzt=P.get("ergaenzt") or {}, nicht_geprueft=P.get("nicht_geprueft_text") or [], bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
@@ -1180,6 +1235,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     if TP is not None: E["tiefenprobe"] = {k_: v_ for k_, v_ in TP.items() if k_ != "cmd"}
     E["massliste_tor"] = ML
     if FR is not None: E["flecken_rangliste"] = FR
+    E["luecken"] = LK
+    if LG is not None: E["luecken_gepaart"] = {k_: v_ for k_, v_ in LG.items() if k_ != "gepaart"}
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:
         os.makedirs(os.path.join(wurzel, "ergebnisse"), exist_ok=True); json.dump(E, open(ergebnis_pfad(C0["head"], wurzel), "w"), indent=1, ensure_ascii=False)

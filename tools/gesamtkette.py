@@ -720,6 +720,12 @@ def verlauf_bauteile(z, hand, bestand_rs, B, n_start, rc):
     except Exception as e: print("verlauf_bauteile nicht geschrieben:", type(e).__name__, e, flush=True)
 
 
+def _json_oder_leer(p):
+    """JSON-Datei lesen; fehlt/kaputt -> {} (08.12.2026 bauplan_luecken: altes luecken_aus_kanten.json)."""
+    try: return json.load(open(p)) if os.path.exists(p) else {}
+    except Exception: return {}
+
+
 def notiz(B, name, ok, **k):
     B["schritte"].append(dict(stufe=name, ok=ok, **k)); __import__("json_sicher").schreiben(B["_pfad"], B); print(f"    {name}: {k}", flush=True)
 
@@ -1710,6 +1716,25 @@ def main():
             notiz(B, "bauplan", True, **erg_, hinweis="ANSEHEN: audit/innenwaende_auto.jpg (Tiefe je Fassade), audit/oeffnungen_innen.jpg, audit/rueckwand_auto.json; Generator-Belege 'Rueckwand' / 'Innenwand'")
     # --- Ende Stufe 'bauplan' ---
     if _TB and (_TB["seit_bau"] or not _TB["gebaut"]) and os.path.exists(gp_): bauen(B, "bauen_teilbau", a.ziel, log)      # Teilbau: mindestens ein Bau, und nach der letzten gerechneten Stufe
+    # 08.12.2026 LUECKEN AUS KANTEN (tools/luecken_aus_kanten.py, Zweig bruecke-stufe-1208; Doku/projekt/kanten-messen/verbindung.md): nach allen Koerper-Stufen und
+    # dem letzten Bau, VOR neben_details/Bestand-Tor/Bauweise-Bilanz. Eingang = UNERKLAERTE Fotokanten: triangulierte Kantenpunkte der Kantenstufe (<KD>/sweep.npz)
+    # abseits der Modellflaechen (Komponenten) + Finder-Flecken (abweichungen*.json); je Kandidat Strecke/Flaeche Anker->Anker auf beliebigen Modellflaechen
+    # (verbindung_kanten), ALLE Kameras, drei Stichproben, Rueckprojektions-Tor, eingebaute Nullkontrolle -> audit/luecken_aus_kanten.json -> Generator
+    # bauteile.luecken_aus_json. Gemessen am Modell OHNE alte Teile (sonst schliesst das alte Teil die Luecke): standen Teile im JSON, erst Bau mit OHNE_LUECKEN=1.
+    # rc 0 = gebaut -> Neubau; 2 = nichts gebaut (Befunde im JSON, nie still); 3 = nichts pruefbar. Teilbau: laeuft immer (bauteil_schleife.IMMER).
+    if dran("bauplan") and os.path.exists(gp_) and os.path.exists(ZJ) and os.environ.get("OHNE_LUECKEN_STUFE") != "1":
+        vj_ = os.path.join(Z, "audit", "luecken_aus_kanten.json"); alt_lk_ = bool(_json_oder_leer(vj_).get("gebaut"))
+        if alt_lk_:
+            os.environ["OHNE_LUECKEN"] = "1"
+            try:
+                if _TB: _TB["seit_bau"] = True
+                bauen(B, "bauen_ohne_luecken", a.ziel, log)
+            finally: os.environ.pop("OHNE_LUECKEN", None)
+        rc_lk = lauf(B, "bauplan_luecken", [PY, "-u", "-W", "ignore", "-I", "tools/luecken_aus_kanten.py", ZJ, "--aus", os.path.join(Z, "audit"),
+                                            "--kanten", os.path.join(KD, "sweep.npz"), "--bilder", os.path.join(Z, "audit", "luecken_bilder")], log, ok=(0, 2, 3), timeout=3 * 3600)[0]
+        if rc_lk == 0 or alt_lk_:                                            # neu gebaut ODER alte Teile entfernt -> Generator mit dem neuen JSON
+            if _TB: _TB["seit_bau"] = True
+            bauen(B, "bauen_mit_luecken", a.ziel, log)
     # 25.11.2026 FOTO-KORREKTOR JE BAUTEIL (tools/bauteil_korrektur.py; PLAN_HANDMODELL_IN_KETTE: die Hand korrigierte das gebaute Bauteil am Foto, die Kette nie):
     # je Massliste-Wert Start = Messwert, Fenster aus der Mess-Unsicherheit, Probe-Bau in Schattenkopie, foto_diff auf Zonenfotos OHNE Tor-Fotos, Annahme nur bei Gewinn
     # auf zurueckgehaltenen Fotos + Tauschtest gruen + Nullkontrolle (vertauschte Posen) ohne Gewinn. rc 0 = angenommen + eingetragen -> Neubau; 2 = keine; 3 = nichts korrigierbar.
@@ -2084,6 +2109,17 @@ def main():
                 f_.write(_afinhalt)
             print(f"ABWEICHUNGSFINDER AUDIT SHA256 {__import__('hashlib').sha256(_afinhalt).hexdigest()}", flush=True)
         except Exception as e: notiz(B, "abweichungsfinder_ergebnis", False, fehler=f"abweichungen.json fehlt (abweichungsfinder rc {rc_af}): {type(e).__name__} {e}"[:240])
+        # 12.12.2026 FLECK -> GESTALT (Zweig fleck-gestalt-1212): GEPAARTES TOR der in diesem Lauf gebauten Luecken-Teile - derselbe Finder-Befehl auf das STL
+        # OHNE Teile (luecken_aus_kanten.json 'stl_ohne'), dann luecken_aus_kanten.py gepaart. Durchgefallen -> 'gesperrt' + FORMAUFTRAG OFFEN (Notiz);
+        # der naechste Bau laesst das Teil weg (luecken_gesperrt.json). Nichts gebaut -> rechnet nichts.
+        _lkj = os.path.join(Z, "audit", "luecken_aus_kanten.json"); _lk = _json_oder_leer(_lkj)
+        if _lk.get("gebaut") and _lk.get("stl_ohne") and os.path.exists(_lk["stl_ohne"]) and os.path.exists(os.path.join(_afd, "kette", "abweichungen.json")):
+            rc_lo, _ = lauf(B, "luecken_gepaart_finder", [PY, "-W", "ignore", "-I", "tools/abweichungsfinder.py", ZJ, "--stl", _lk["stl_ohne"], "--name", "ohne_luecken",
+                                                          "--aus", _afd, "--kameras", "0"], log, ok=(0, 2), timeout=5400)
+            rc_lg, _ = lauf(B, "luecken_gepaart", [PY, "-u", "-W", "ignore", "-I", "tools/luecken_aus_kanten.py", "gepaart", "--alt", os.path.join(_afd, "ohne_luecken", "abweichungen.json"),
+                                                   "--neu", os.path.join(_afd, "kette", "abweichungen.json"), "--luecken", _lkj], log, ok=(0, 2, 5), timeout=600)
+            notiz(B, "luecken_gepaart", rc_lg == 0, rc=rc_lg, finder_ohne_rc=rc_lo, gesperrt=len(_json_oder_leer(_lkj).get("gesperrt") or []),
+                  hinweis="rc 5 = FORMAUFTRAG OFFEN (Teil gesperrt, naechster Bau ohne Teil); Zeilen im Log 'LUECKEN GEPAART'")
         # 11.12.2026 MM79 (P-J): TIEFENPROBE JE KANTENFLECK nach dem Finder (tools/tiefenprobe_flecken.py nachprobe, Nahkameras, Rauschband). NUR Arbeitsliste:
         # Eingabe audit/abweichungen.json (dieses Laufs, frisch) + STL; Ausgabe <daten>/tiefenprobe und die KOPIE audit/tiefenprobe/abweichungen_tiefenprobe.json
         # (abweichung_bilanz.tiefenprobe_pfad; Frische per liste_sha1). Finder-Liste, Schwere, finder_version unveraendert. RCPARK_TIEFENPROBE_FLECKEN=aus schaltet ab.
