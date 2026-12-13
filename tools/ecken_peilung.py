@@ -7,6 +7,7 @@ Fotos: je zwei Fotos x Kandidatenpaare -> Dreieckspunkt (kleinster Abstand der S
 wenn ein Kandidat <= TOL_PX von der Projektion liegt; Verfeinerung per robustem kleinste-Quadrate-Fit der Rueckprojektionen (verzeichnet).
 Gueltig nur bei >= MIN_FOTOS Fotos mit Blickrichtungs-Spreizung >= MIN_SPREIZ Grad, Punkt im Fenster, max. Fehler <= TOL_PX und eindeutig.
 
+Verwandt: tools/anschlussdach_mass.py (Kantensuche je Hypothese, Projektion), tools/foto_mass.py (--tri2d Peilung), tools/ecken_peilung_tor.py + tools/ecken_peilung_bild.py (Abnahme).
 Baut NICHTS am Modell, aendert weder Finder noch Kette (Messgeraet-Wechsel ausgeschlossen). Verdeckung durch das Modell wird NICHT geprueft
 (Ausreisser fangen RANSAC + Mehrfachsicht ab) - Grenze, siehe Doku.
 

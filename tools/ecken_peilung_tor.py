@@ -1,4 +1,5 @@
 """Unabhaengiges Tor fuer tools/ecken_peilung.py (13.12.2026): gepeilte Ecke gegen HAND-MARKEN anderer Person/Zeit (Codex-Marken NIE als Eingabe der Peilung, nur hier).
+Verwandt: tools/ecken_peilung.py (Werkzeug), tools/anschlussdach_mass.py (Projektion).
 Marken-JSON: {"punkte": {NAME: {"kameras": [{"foto": ..., "markiert_px": [u, v]}, ...]}}} (verzeichnete Originalpixel, wie fotomarken.json) ODER Holdout-Form
 {"punkte": {NAME: {"marken": {foto: [u, v]}}}}. Aufruf: tools/py tools/ecken_peilung_tor.py <marken.json> <protokoll-ordner> NAME=<peilung.json>[:<grenze_px>] ...
 Ausgabe je Punkt: Median/Max Abstand Rueckprojektion <-> Marke in px, GRUEN wenn Median <= Grenze (Standard 15). rc 0 alle gruen, 1 sonst."""
