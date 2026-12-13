@@ -1,0 +1,41 @@
+--- a/tools/anschlussdach_mass.py
++++ b/tools/anschlussdach_mass.py
+@@ -144,6 +144,8 @@
+ class Foto:
+     """Ein kalibriertes Foto: Tiefenbild des Modells (Verdeckung) + normierter Gradient im Ausschnitt um den Hypothesenraum."""
+     def __init__(self, name, K, pfad, mm, rk, roi):
++        # Der Rasterer liefert ein Lochkamera-Tiefenbild. self.pr projiziert ins Originalfoto.
++        self.pr_raster = projektion(dict(K, k1=0))[2]
+         self.name, self.K, self.maske_pfad, self.nutzen = name, K, None, None; self.R, self.t, self.pr = projektion(K); W, Hh = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]; self.W, self.H = float(W), float(Hh)
+         s = min(1.0, 1600.0 / max(self.W, self.H)); self.s = s
+         self.tiefe = np.asarray(rk.dreiecke_rastern(mm, self.R, self.t, K["f_px"] * s, K["cx"] * s, K["cy"] * s, int(self.W * s), int(self.H * s), nur_tiefe=True)[0])
+@@ -160,12 +162,12 @@
+         self.C = (-self.R.T @ self.t)
+
+     def sichtbar(self, X, tol=0.15):
+-        u, v, zc = self.pr(X); ok = (zc > 0.5) & (u >= 0) & (u < self.W - 1) & (v >= 0) & (v < self.H - 1)
++        u, v, zc = self.pr_raster(X); ok = (zc > 0.5) & (u >= 0) & (u < self.W - 1) & (v >= 0) & (v < self.H - 1)
+         ui = np.clip((u * self.s).astype(int), 0, self.tiefe.shape[1] - 1); vi = np.clip((v * self.s).astype(int), 0, self.tiefe.shape[0] - 1)
+         d = self.tiefe[vi, ui]; return ok & ((zc <= d + tol) | ~np.isfinite(d) | (d <= 0))
+
+     def an_modellkante(self, X):
+-        u, v, _ = self.pr(X); ui = np.clip((u * self.s).astype(int), 0, self.modellkante.shape[1] - 1); vi = np.clip((v * self.s).astype(int), 0, self.modellkante.shape[0] - 1)
++        u, v, _ = self.pr_raster(X); ui = np.clip((u * self.s).astype(int), 0, self.modellkante.shape[1] - 1); vi = np.clip((v * self.s).astype(int), 0, self.modellkante.shape[0] - 1)
+         return self.modellkante[vi, ui]
+
+     def laden(self):
+@@ -185,7 +187,13 @@
+         self.abb = lambda uu, vv: ((uu * sz[0] - lo[0]) * f, (vv * sz[1] - lo[1]) * f)
+         # PASSUNG FOTO <-> MODELL (Echtdaten 13.12.: gewaehlte Fotos zeigten Baum, Nachbarhaus, Passanten statt des Turms - frei laut Modell, verdeckt in echt):
+         # Fotokante an den Umrisskanten des Modells im Ausschnitt gegen dieselben Kanten um PASSUNG_VERSATZ px verschoben. Zu wenige Modellkanten -> keine Pruefung.
+-        vy, vx = np.nonzero(self.sprung); uu, vv = self.abb(vx / self.s, vy / self.s); hh, ww = gx.shape
++        vy, vx = np.nonzero(self.sprung)
++        f_px, cx, cy = self.K["f_px"], self.K["cx"], self.K["cy"]
++        x = (vx / self.s - cx) / f_px
++        y = (vy / self.s - cy) / f_px
++        radial = 1 + (self.K.get("k1") or 0.) * (x * x + y * y)
++        uu, vv = self.abb(cx + f_px * x * radial, cy + f_px * y * radial)
++        hh, ww = gx.shape
+         gm = cv2.dilate(np.hypot(self.gx, self.gy), np.ones((5, 5), np.uint8))
+         def anteil(du, dv):
+             a_, b_ = np.round(uu + du).astype(int), np.round(vv + dv).astype(int); k_ = (a_ >= 0) & (a_ < ww) & (b_ >= 0) & (b_ < hh)

@@ -58,7 +58,32 @@ Der Zweig `treppenturm-anschluss-1213` enthält die automatische Dachstufe in Co
 
 Rückprojektion der automatischen Hypothese auf die alten, unabhängig davon markierten Originale: Median 67,34 px beim Wandfirst (5 Fotos), 29,70 px links (6) und 54,83 px rechts (4). Beim aus den Markierungen triangulierten Wandfirst sind es 5,16 px in denselben Fotos bzw. 8,65 px, wenn jeweils das geprüfte Foto bei der Triangulation ausgelassen wird. Der lokale Verschiebetest der automatischen Hypothese kommt trotzdem auf 80 %. Ihr direkter First-Kantenwert ist leer. Die Stufe verwirft den Bauvorschlag korrekt. Für neue Bauteile sollte ein im Foto markierter **unabhängiger Endpunkt** Teil der Prüfung sein, wenn konkurrierende Kanten im selben Suchbereich liegen.
 
-Die Kamerawahl und der Kantentest greifen bei der Prüfung der Sichtbarkeit im Modell auf ein Lochkamera-Tiefenbild zu. Im Stand vom 13.12., 03:26 Uhr verwenden sie dafür die verzeichneten Originalbildkoordinaten. Gegenprobe am triangulierten First: zwölf Abtastpunkte in jeder der fünf registrierten Ansichten, identisches STL, jeweils nur die Projektion für den Maskenzugriff gewechselt. In Commons 188 beträgt der Versatz bis 4,29 Rasterpixel und fünf von zwölf Einzelentscheidungen wechseln; acht statt korrekt fünf Punkte gelten als sichtbar und frei von Modellkanten. In den übrigen vier Ansichten wechselt keine. Damit ist der Koordinatenfehler nachgewiesen. Sein Einfluss auf die endgültige Firsthöhe ist noch offen. Der vollständige Variantenlauf wurde vom Platzwächter vor dem Start angehalten (Root 2,9 GB frei, Mindestwert 3 GB). [Fotomarken mit Kameraprüfsummen und Rückprojektionsfehlern](anschluss_fotomarken.json)
+Die Kamerawahl und der Kantentest greifen bei der Prüfung der Sichtbarkeit im Modell auf ein Lochkamera-Tiefenbild zu. Im Stand vom 13.12., 03:26 Uhr verwenden sie dafür die verzeichneten Originalbildkoordinaten. Gegenprobe am triangulierten First: zwölf Abtastpunkte in jeder der fünf registrierten Ansichten, identisches STL, jeweils nur die Projektion für den Maskenzugriff gewechselt. In Commons 188 beträgt der Versatz bis 4,29 Rasterpixel und fünf von zwölf Einzelentscheidungen wechseln; acht statt korrekt fünf Punkte gelten als sichtbar und frei von Modellkanten. In den übrigen vier Ansichten wechselt keine. Damit ist der Koordinatenfehler nachgewiesen. [Fotomarken mit Kameraprüfsummen und Rückprojektionsfehlern](anschluss_fotomarken.json)
+
+### Auswirkung auf die Geometrie
+
+Beide Varianten verwenden das STL und die 1.319 verfügbaren kalibrierten Fotos aus dem Kurzlauf `kurz_20261213_003812`. Der Ausgangsstand von `tools/anschlussdach_mass.py` hat SHA-256 `ea4ad36807e57bf10ef8d423bfbd9c5e06b1201dec8485e1b6aeb0323412a536`. Die [versuchsweise Korrektur](rasterkoordinaten.patch) liest Tiefe und Modellkanten in Lochkamerakoordinaten und projiziert gerasterte Modellkanten mit der kalibrierten radialen Verzeichnung ins Originalfoto. Suchbereich, Bauform und Schwellen bleiben für den Vergleich gleich.
+
+- **Mit automatischer Fotoauswahl** wählt die bisherige Variante 19 Fotos und findet den Wandfirst bei 12,89 m. Die korrigierte Variante wählt 18 Fotos und findet ihn bei 14,14 m. Die unabhängige Triangulation ergibt 14,145 m. Der Medianabstand zu den fünf Firstmarken sinkt von 60,49 auf 4,29 Pixel im Originalbild.
+- **Mit festgehaltenen 19 Fotos** ergeben beide Varianten 12,89 m. In diesem Versuch ist die erneute Auswahl der Fotos für die Verbesserung am First entscheidend.
+- **An den Traufen** sinkt der Medianabstand links von 41,81 auf 21,78 Pixel (sechs markierte Fotos). Rechts steigt er von 47,72 auf 77,22 Pixel (vier markierte Fotos). Links stützt ein Foto die neue Hypothese, rechts zwei mit nur einem Grad Richtungsunterschied. Beide Varianten fallen durch die Bauteilprüfung. Es gibt keine Freigabe für eine neue STL.
+
+![Wandfirst in drei Originalfotos. Grün markiert den Referenzpunkt, Blau die bisherige Messung, Orange die korrigierte Messung.](raster_firstvergleich.jpg)
+
+Für weitere Anschlüsse sollten Kamerawahl und Geometriesuche getrennt geprüft werden. Der Lauf mit einer festen Fotoliste zeigt, welcher Effekt von der Auswahl kommt. Unabhängige Markierungen an beiden Enden jeder Anschlusskante decken auf, wenn ein besserer First eine schlechtere Traufe verdeckt. Für die rechte Traufe bleibt offen, welche vorhandenen Ansichten aus unterschiedlichen Richtungen die Wandkante tatsächlich zeigen.
+
+### Herkunft der Referenzpunkte
+
+Für jede Ansicht ist in der Handprobe ein Bildpunkt am fachlich gewählten Anschluss gesetzt. Ein robuster Ausgleich minimiert den Rückprojektionsfehler über alle Ansichten des jeweiligen Punktes. Die Gegenprüfung lässt reihum ein Foto aus und misst den Abstand im ausgelassenen Foto. Die Daten stammen aus der Handprobe vom 12. Dezember.
+
+- **First** (8,65 px Median im ausgelassenen Foto) – `commons_orig2__054`, `commons_orig2__188`, `IMG_20261128_113722`, `video_frames_MmtSdI6hBgA__vf_006`, `IMG_20261126_164134_1`.
+- **Linke Traufe** (11,16 px Median im ausgelassenen Foto) – `commons_orig2__054`, `commons_orig2__188`, `IMG_20261128_113722`, `video_frames_MmtSdI6hBgA__vf_006`, `eigen__eigen__IMG_20261123_153228_usb0`, `eigen__IMG_20261106_114003`.
+- **Rechte Traufe** (9,32 px Median im ausgelassenen Foto) – `IMG_20261126_164134_1`, `eigen__eigen__IMG_20261123_153404_b4e0a6fa`, `eigen__IMG_20261106_113538`, `IMG_20261126_164120`.
+
+
+Rechts bezeichnet die Marke den sichtbaren Endpunkt der Dachtraufe an der Wand. Die Handprobe gibt die Identität dieser Kante vor. Ihr geringer Rückprojektionsfehler belegt die geometrische Übereinstimmung der vier Marken. Eine automatische Entscheidung zwischen der Dachkante und der tieferen Stein-Putz-Kante wurde damit nicht geprüft.
+
+Der Kameratest mit der Korrektur lässt beide bekannten Referenzfotos durch die Sichtprüfung. Die nachgeschaltete Auswahl behält eines davon. Der Test prüft die Sichtprüfung, die Bauteilfreigabe bleibt offen.
 
 ## Abnahme S0a
 
