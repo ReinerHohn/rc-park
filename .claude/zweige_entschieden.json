@@ -277,5 +277,7 @@
  "tore-meter-1213": "13.12.: Meter-Tor (tools/tor_meter.py, 0,12 m Arbeitswert, nicht unabhaengig) als Ergaenzung zu px-Toren, Neuberechnung: Claude B/R + Codex L rot->gruen, Peilung First/links + T2 Ecke L gruen->rot (ferne Fotos), Claude L/T2 R/rechte Traufe bleiben rot; nicht gemergt, Messgeraet-Wechsel braucht gepaarte Pruefung + Nutzerentscheid",
  "ecken-verdeckung-1213": "13.12.: Verdeckungspruefung in Fotowahl der Peilung (Schalter AUS, T1 byte-identisch); Schalter AN: rechte Traufe 56,4 -> 6,8 px (Falschecke weg), B 6,3, L 8,0; 29 von 33 Stellen >=5 freie Fotos; nicht gemergt, Verdrahtung in Kette erst nach Nutzerentscheid + gepaarter Messung",
  "kanten-waehler-1213": "13.12.: Agent automatischer Kanten-Waehler unter Peilungskandidaten; Entscheid nach T1-T3",
- "worktree-agent-abd0ae19a174ad4e9": "13.12.: Worktree-Startzweig des Agenten kanten-waehler-1213 (automatischer Kanten-Waehler unter Peilungskandidaten); Entscheid mit Ergebniszweig nach T1-T3"
+ "worktree-agent-abd0ae19a174ad4e9": "13.12.: Worktree-Startzweig des Agenten kanten-waehler-1213 (automatischer Kanten-Waehler unter Peilungskandidaten); Entscheid mit Ergebniszweig nach T1-T3",
+ "worktree-agent-a0eaccf72015e0d6a": "13.12.: Worktree-Startzweig des Agenten verdeckung-kette-1213 (Verdeckung in Anschlussdach-Ecken verdrahten, gepaart messen, Standard AN nur bei belegter Verbesserung); Entscheid mit Ergebniszweig",
+ "verdeckung-kette-1213": "13.12.: Integrationsagent Verdeckung+Anschlussdach-Ecken, gepaarte Messung; Entscheid nach T1-T4"
 }
