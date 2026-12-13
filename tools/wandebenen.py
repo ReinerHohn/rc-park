@@ -25,6 +25,8 @@ rc 0 = geschrieben (Seiten ohne Ebene stehen mit 'fehlt' drin), rc 2 = Eingaben 
 """
 import os, sys, json, glob, math, time, argparse
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # 13.12.2026: wand_anzug (Lauf mit -I - ohne diese Zeile stuerzte die Stufe ab)
+import wand_anzug as WA
 
 HOEHEN = (10, 20, 30, 35)
 MIN_FOTOS = 3          # Peilung je Punkt >= 3 Fotos (CLAUDE.md Formfamilie/Peilung)
@@ -239,7 +241,6 @@ def seite_messen(fid, wand, daten, K, bilder, log=print):
 def gebaut_mit_anzug(A, fid, w_gebaut, z):
     """Wandlage, die der Generator auf Hoehe z BAUT (13.12.2026 Planschritt E): lotrechte Massliste + Verschiebung der Wand aus tools/wand_anzug.py (gleiche
     Guard-Funktion wie bauteile.wand_anzug_anwenden); Seite ohne gueltigen Anzug = senkrecht w_gebaut."""
-    import wand_anzug as WA
     return float(w_gebaut) + WA.dw(A, fid, z)
 
 
@@ -273,7 +274,6 @@ def main(argv=None):
         r = seite_messen(fid, w, a.daten, K, bilder); E = r.pop("_E", None); UZW = r.pop("_UZW", None); r["kette_w_gebaut"] = float(w["w"]); r["kette_w_quelle"] = w.get("w_quelle")
         if E is not None:
             U, Z, W = UZW; um = E["u_m"]; hh = {}; an = (WL.get(fid) or {}).get("anzug") or {}
-            import wand_anzug as WA                                                       # 13.12.2026 Planschritt E: der Generator baut die Wand mit Anzug (Guard je Seite)
             A_ = dict(zk=float((TM.get("wandkopf") or {}).get("z") or 0.0), waende=WA.anzug_je_wand(dict(seiten={fid: r}), TM)) if TM.get("waende") else None
             ra_ = (A_ or {}).get("waende", {}).get(fid) or {}
             r["anzug_gebaut"] = dict(aktiv=bool(ra_.get("ok")), grund=ra_.get("grund"), c_z=ra_.get("c_z") if ra_.get("ok") else 0.0)

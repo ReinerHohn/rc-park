@@ -1,4 +1,4 @@
-# Werkzeuge: fassade_relief (74)
+# Werkzeuge: fassade_relief (75)
 - `tools/aufwand_log.py` [-] aufwand_log.py - Aufwand eines Rechenjobs MITSCHREIBEN, damit spaeter bewertet werden kann, ob er sich gelohnt hat (Nutzerwunsch 3.11.: Sweetspot fuer 'schnell durch die Stadt, moe
 - `tools/bogen_anpassen.py` [seg] bogen_anpassen.py - Bogenmasse (u0, u1, Kaempfer zk, Scheitel zs) je Bogen an die Fotokanten mehrerer kalibrierter Fotos anpassen (5.11., Nutzer: "die vier Boegen muessen stimmen")
 - `tools/bogen_fit.py` [-] bogen_fit.py - robuster Kreisbogen-Fit je Bogen an die Laibungslinie (bogen_unterkante.py -> unterkante.json), Kontur ZUERST messen, danach benennen. Schritte: obere Huellkurve (Pe
@@ -68,6 +68,7 @@
 - `tools/steine_generieren.py` [seg] steine_generieren.py <relief.npz> <aus.npz> --zone u0 u1 z0 z1 [--zone ...] [--unten 0.0] [--seed 1] - Loecher eines Relief-Einsatzes mit GENERIERTEN Quadern fuellen.
 - `tools/uhren_wandbild.py` [seg] uhren_wandbild.py - Turmuhren aus dem Wandbild finden und vermessen (21.11.2026, Kettenstufe 'bauplan').
 - `tools/verdecker_eigenwand.py` [gen] verdecker_eigenwand.py - Verdecker-Netz fuer die Fotostufe OHNE das Relief der Wand, die gerade neu abgeleitet wird (TOR88, 05.12.2026). Problem: tools/steine_aus_foto.py (Stufe fa
+- `tools/wand_anzug.py` [-] wand_anzug.py - TURMWAND AUF DIE GEPEILTE EBENE (Lage + Anzug je Seite) und ALLES, WAS AN DER WAND HAENGT, MIT (13.12.2026, Planschritt E, Befund ABW67).
 - `tools/wand_dicke_tor.py` [col] wand_dicke_tor.py <objekt.json> --seiten <pipe/sfm/seiten_modelle.json> --ausrichtung <messprotokoll/SFM-AUSRICHTUNG-<obj>.json> [--aus audit/wand_dicke.json]
 - `tools/wand_ortho.py` [seg] wand_ortho.py - Foto auf eine senkrechte Wandebene entzerren (u/z-Raster) und Wandpunkte zurueck in Originalpixel rechnen (Hilfe fuer foto_mass.py-Picks).
 - `tools/wandbild_daten.py` [seg] wandbild_daten.py - Kodierung "keine Daten" in Wandbildern (ortho_<fid>.png, ortho_<fid>_einzeln/*.png, ortho_<fid>_fein.png).

@@ -18,6 +18,10 @@ wandlage_fotokanten.ANZUG_MIN_SPANNE, |c_z| <= wandlage_fotokanten.ANZUG_MAX (ta
 nur Punkte bis z 10 -> senkrecht (nie extrapoliert). Drehung im Grundriss (b_u der Ebene) wird NICHT angewandt (Ecken bleiben Silhouetten-geprueft) - Bericht.
 Quelle der Gestalt = Fotopunkte (wandebenen.json); dichte Wolke/LoD2/DOM1 kommen nicht vor. Abschalten (Vergleich): RCPARK_WAND_ANZUG=aus.
 
+Verwandt: tools/wandebenen.py (Peilung, Quelle), tools/turm_vektor.py (lotrechter Turmkoerper, Absatz je Wand), tools/wandlage_fotokanten.py (Anzug nur fuer die
+Messflaeche, ABW106), fassaden_kette.koerper_flaeche_neigung (Relief folgt einer im Grundriss gedrehten Wand).
+Vorlaeufer: keiner am Koerper (ABW106/107: Koerperwand blieb lotrecht, Anzug nur Messflaeche).
+
 Aufruf (Bericht):  tools/py tools/wand_anzug.py <objektordner>      -> Zeile je Seite (aktiv/senkrecht + Grund), rc 0
 Im Generator:      A = wand_anzug.laden(objektordner); koerper = wand_anzug.verziehen(koerper, A)   (bauteile.wand_anzug_anwenden)
 Test: tools/test_wand_anzug.py (synthetisch: geneigte Ebene gemessen, Wand senkrecht gebaut -> rot; verzogen -> gruen; Ecke, Anbau, Dach, Guard).

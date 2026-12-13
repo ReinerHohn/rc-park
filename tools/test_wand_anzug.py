@@ -84,5 +84,9 @@ if hasattr(WEB, "gebaut_mit_anzug"):
     g = WEB.gebaut_mit_anzug(A, "f00", 0.0, 28.0); pruef(abs(g - w_soll("f00", 28.0)) < 1e-6, f"gebaut_mit_anzug f00 z28 {g:.3f}")
     g = WEB.gebaut_mit_anzug(A, "f02", 0.0, 28.0); pruef(abs(g) < 1e-9, "gebaut_mit_anzug f02 (Guard) = senkrecht")
 
+# Stufe laeuft in der Kette mit -I (kein tools/ im Pfad): Absturz beim Import = ROT (13.12. Probe mit echten Daten: ModuleNotFoundError wand_anzug)
+import subprocess
+r_ = subprocess.run([sys.executable, "-I", os.path.join(T_, "wandebenen.py"), "--daten", tempfile.mkdtemp(), "--aus", os.path.join(tempfile.mkdtemp(), "x.json")], capture_output=True, text=True, cwd="/")
+pruef(r_.returncode == 2 and "Traceback" not in r_.stderr, f"wandebenen.py mit -I startet (rc {r_.returncode}, Eingabe fehlt = 2){' ' + r_.stderr[-200:] if r_.returncode != 2 else ''}")
 print("test_wand_anzug:", "GRUEN" if not fehler else f"ROT ({len(fehler)})")
 sys.exit(1 if fehler else 0)
