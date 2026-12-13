@@ -1,0 +1,386 @@
+{
+ "B_aus": {
+  "n_kand": 6,
+  "gewaehlt": 0,
+  "marken_kandidat": 0,
+  "stimmenfavorit": 0,
+  "abstand_gewaehlt_m": 0.232,
+  "abstand_gewaehlt_px": 9.0,
+  "abstand_marken_kandidat_m": 0.232,
+  "rang_waehler_marken_kandidat": 1,
+  "rang_stimmen_marken_kandidat": 1,
+  "rang_waehler_stimmenfavorit": 1,
+  "T1": false,
+  "marken_kandidat_innerhalb_015": false,
+  "rang_marken_kandidat_leave_one_out": {
+   "nur K1": 1,
+   "nur K2": 5,
+   "nur K3": 3,
+   "nur K4": 1,
+   "ohne K1": 4,
+   "ohne K2": 1,
+   "ohne K3": 1,
+   "ohne K4": 1
+  },
+  "kriterien_gewaehlt": {
+   "k1": 0.8,
+   "k2": 0.083,
+   "k3": 0.647,
+   "k4": 1.0,
+   "wertung": 0.6325,
+   "stimmen_peilung": 11
+  },
+  "kriterien_marken_kandidat": {
+   "k1": 0.8,
+   "k2": 0.083,
+   "k3": 0.647,
+   "k4": 1.0,
+   "wertung": 0.6325,
+   "stimmen_peilung": 11
+  },
+  "kriterien_stimmenfavorit": {
+   "k1": 0.8,
+   "k2": 0.083,
+   "k3": 0.647,
+   "k4": 1.0,
+   "wertung": 0.6325,
+   "stimmen_peilung": 11
+  }
+ },
+ "B_an": {
+  "n_kand": 6,
+  "gewaehlt": 0,
+  "marken_kandidat": 0,
+  "stimmenfavorit": 0,
+  "abstand_gewaehlt_m": 0.303,
+  "abstand_gewaehlt_px": 4.6,
+  "abstand_marken_kandidat_m": 0.303,
+  "rang_waehler_marken_kandidat": 1,
+  "rang_stimmen_marken_kandidat": 1,
+  "rang_waehler_stimmenfavorit": 1,
+  "T1": false,
+  "marken_kandidat_innerhalb_015": false,
+  "rang_marken_kandidat_leave_one_out": {
+   "nur K1": 1,
+   "nur K2": 1,
+   "nur K3": 1,
+   "nur K4": 1,
+   "ohne K1": 1,
+   "ohne K2": 1,
+   "ohne K3": 1,
+   "ohne K4": 1
+  },
+  "kriterien_gewaehlt": {
+   "k1": 0.565,
+   "k2": 1.0,
+   "k3": 0.8,
+   "k4": 1.0,
+   "wertung": 0.8413,
+   "stimmen_peilung": 14
+  },
+  "kriterien_marken_kandidat": {
+   "k1": 0.565,
+   "k2": 1.0,
+   "k3": 0.8,
+   "k4": 1.0,
+   "wertung": 0.8413,
+   "stimmen_peilung": 14
+  },
+  "kriterien_stimmenfavorit": {
+   "k1": 0.565,
+   "k2": 1.0,
+   "k3": 0.8,
+   "k4": 1.0,
+   "wertung": 0.8413,
+   "stimmen_peilung": 14
+  }
+ },
+ "L_aus": {
+  "n_kand": 4,
+  "gewaehlt": 0,
+  "marken_kandidat": 0,
+  "stimmenfavorit": 0,
+  "abstand_gewaehlt_m": 0.163,
+  "abstand_gewaehlt_px": 8.6,
+  "abstand_marken_kandidat_m": 0.163,
+  "rang_waehler_marken_kandidat": 1,
+  "rang_stimmen_marken_kandidat": 1,
+  "rang_waehler_stimmenfavorit": 1,
+  "T1": false,
+  "marken_kandidat_innerhalb_015": false,
+  "rang_marken_kandidat_leave_one_out": {
+   "nur K1": 1,
+   "nur K2": 1,
+   "nur K3": 1,
+   "nur K4": 1,
+   "ohne K1": 1,
+   "ohne K2": 1,
+   "ohne K3": 1,
+   "ohne K4": 1
+  },
+  "kriterien_gewaehlt": {
+   "k1": 0.909,
+   "k2": 0.19,
+   "k3": 0.79,
+   "k4": 1.0,
+   "wertung": 0.7222,
+   "stimmen_peilung": 15
+  },
+  "kriterien_marken_kandidat": {
+   "k1": 0.909,
+   "k2": 0.19,
+   "k3": 0.79,
+   "k4": 1.0,
+   "wertung": 0.7222,
+   "stimmen_peilung": 15
+  },
+  "kriterien_stimmenfavorit": {
+   "k1": 0.909,
+   "k2": 0.19,
+   "k3": 0.79,
+   "k4": 1.0,
+   "wertung": 0.7222,
+   "stimmen_peilung": 15
+  }
+ },
+ "L_an": {
+  "n_kand": 4,
+  "gewaehlt": 0,
+  "marken_kandidat": 0,
+  "stimmenfavorit": 0,
+  "abstand_gewaehlt_m": 0.161,
+  "abstand_gewaehlt_px": 8.8,
+  "abstand_marken_kandidat_m": 0.161,
+  "rang_waehler_marken_kandidat": 1,
+  "rang_stimmen_marken_kandidat": 1,
+  "rang_waehler_stimmenfavorit": 1,
+  "T1": false,
+  "marken_kandidat_innerhalb_015": false,
+  "rang_marken_kandidat_leave_one_out": {
+   "nur K1": 1,
+   "nur K2": 1,
+   "nur K3": 1,
+   "nur K4": 1,
+   "ohne K1": 1,
+   "ohne K2": 1,
+   "ohne K3": 1,
+   "ohne K4": 1
+  },
+  "kriterien_gewaehlt": {
+   "k1": 0.609,
+   "k2": 1.0,
+   "k3": 0.791,
+   "k4": 1.0,
+   "wertung": 0.8499,
+   "stimmen_peilung": 16
+  },
+  "kriterien_marken_kandidat": {
+   "k1": 0.609,
+   "k2": 1.0,
+   "k3": 0.791,
+   "k4": 1.0,
+   "wertung": 0.8499,
+   "stimmen_peilung": 16
+  },
+  "kriterien_stimmenfavorit": {
+   "k1": 0.609,
+   "k2": 1.0,
+   "k3": 0.791,
+   "k4": 1.0,
+   "wertung": 0.8499,
+   "stimmen_peilung": 16
+  }
+ },
+ "R_aus": {
+  "n_kand": 6,
+  "gewaehlt": 1,
+  "marken_kandidat": 1,
+  "stimmenfavorit": 0,
+  "abstand_gewaehlt_m": 0.126,
+  "abstand_gewaehlt_px": 7.8,
+  "abstand_marken_kandidat_m": 0.126,
+  "rang_waehler_marken_kandidat": 1,
+  "rang_stimmen_marken_kandidat": 2,
+  "rang_waehler_stimmenfavorit": 2,
+  "T1": true,
+  "marken_kandidat_innerhalb_015": true,
+  "rang_marken_kandidat_leave_one_out": {
+   "nur K1": 3,
+   "nur K2": 2,
+   "nur K3": 1,
+   "nur K4": 2,
+   "ohne K1": 1,
+   "ohne K2": 1,
+   "ohne K3": 2,
+   "ohne K4": 1
+  },
+  "kriterien_gewaehlt": {
+   "k1": 0.444,
+   "k2": 0.3,
+   "k3": 0.836,
+   "k4": 1.0,
+   "wertung": 0.6451,
+   "stimmen_peilung": 14
+  },
+  "kriterien_marken_kandidat": {
+   "k1": 0.444,
+   "k2": 0.3,
+   "k3": 0.836,
+   "k4": 1.0,
+   "wertung": 0.6451,
+   "stimmen_peilung": 14
+  },
+  "kriterien_stimmenfavorit": {
+   "k1": 0.444,
+   "k2": 0.3,
+   "k3": 0.793,
+   "k4": 1.0,
+   "wertung": 0.6343,
+   "stimmen_peilung": 17
+  }
+ },
+ "R_an": {
+  "n_kand": 6,
+  "gewaehlt": 0,
+  "marken_kandidat": 1,
+  "stimmenfavorit": 0,
+  "abstand_gewaehlt_m": 0.777,
+  "abstand_gewaehlt_px": 141.7,
+  "abstand_marken_kandidat_m": 0.116,
+  "rang_waehler_marken_kandidat": 2,
+  "rang_stimmen_marken_kandidat": 2,
+  "rang_waehler_stimmenfavorit": 1,
+  "T1": false,
+  "marken_kandidat_innerhalb_015": true,
+  "rang_marken_kandidat_leave_one_out": {
+   "nur K1": 2,
+   "nur K2": 1,
+   "nur K3": 3,
+   "nur K4": 2,
+   "ohne K1": 2,
+   "ohne K2": 2,
+   "ohne K3": 1,
+   "ohne K4": 2
+  },
+  "kriterien_gewaehlt": {
+   "k1": 0.526,
+   "k2": 0.95,
+   "k3": 0.799,
+   "k4": 1.0,
+   "wertung": 0.8189,
+   "stimmen_peilung": 36
+  },
+  "kriterien_marken_kandidat": {
+   "k1": 0.517,
+   "k2": 1.0,
+   "k3": 0.65,
+   "k4": 1.0,
+   "wertung": 0.7916,
+   "stimmen_peilung": 30
+  },
+  "kriterien_stimmenfavorit": {
+   "k1": 0.526,
+   "k2": 0.95,
+   "k3": 0.799,
+   "k4": 1.0,
+   "wertung": 0.8189,
+   "stimmen_peilung": 36
+  }
+ },
+ "SCHLITZ_aus": {
+  "n_kand": 6,
+  "gewaehlt": 0,
+  "marken_kandidat": 0,
+  "stimmenfavorit": 0,
+  "abstand_gewaehlt_m": 0.16,
+  "abstand_gewaehlt_px": 5.7,
+  "abstand_marken_kandidat_m": 0.16,
+  "rang_waehler_marken_kandidat": 1,
+  "rang_stimmen_marken_kandidat": 1,
+  "rang_waehler_stimmenfavorit": 1,
+  "T1": false,
+  "marken_kandidat_innerhalb_015": false,
+  "rang_marken_kandidat_leave_one_out": {
+   "nur K1": 1,
+   "nur K2": 2,
+   "nur K3": 1,
+   "nur K4": 1,
+   "ohne K1": 1,
+   "ohne K2": 1,
+   "ohne K3": 1,
+   "ohne K4": 1
+  },
+  "kriterien_gewaehlt": {
+   "k1": 0.333,
+   "k2": 0.368,
+   "k3": 0.844,
+   "k4": 1.0,
+   "wertung": 0.6365,
+   "stimmen_peilung": 14
+  },
+  "kriterien_marken_kandidat": {
+   "k1": 0.333,
+   "k2": 0.368,
+   "k3": 0.844,
+   "k4": 1.0,
+   "wertung": 0.6365,
+   "stimmen_peilung": 14
+  },
+  "kriterien_stimmenfavorit": {
+   "k1": 0.333,
+   "k2": 0.368,
+   "k3": 0.844,
+   "k4": 1.0,
+   "wertung": 0.6365,
+   "stimmen_peilung": 14
+  }
+ },
+ "SCHLITZ_an": {
+  "n_kand": 6,
+  "gewaehlt": 0,
+  "marken_kandidat": 0,
+  "stimmenfavorit": 0,
+  "abstand_gewaehlt_m": 0.161,
+  "abstand_gewaehlt_px": 6.0,
+  "abstand_marken_kandidat_m": 0.161,
+  "rang_waehler_marken_kandidat": 1,
+  "rang_stimmen_marken_kandidat": 1,
+  "rang_waehler_stimmenfavorit": 1,
+  "T1": false,
+  "marken_kandidat_innerhalb_015": false,
+  "rang_marken_kandidat_leave_one_out": {
+   "nur K1": 1,
+   "nur K2": 2,
+   "nur K3": 1,
+   "nur K4": 1,
+   "ohne K1": 1,
+   "ohne K2": 1,
+   "ohne K3": 1,
+   "ohne K4": 1
+  },
+  "kriterien_gewaehlt": {
+   "k1": 0.246,
+   "k2": 0.983,
+   "k3": 0.84,
+   "k4": 1.0,
+   "wertung": 0.7671,
+   "stimmen_peilung": 25
+  },
+  "kriterien_marken_kandidat": {
+   "k1": 0.246,
+   "k2": 0.983,
+   "k3": 0.84,
+   "k4": 1.0,
+   "wertung": 0.7671,
+   "stimmen_peilung": 25
+  },
+  "kriterien_stimmenfavorit": {
+   "k1": 0.246,
+   "k2": 0.983,
+   "k3": 0.84,
+   "k4": 1.0,
+   "wertung": 0.7671,
+   "stimmen_peilung": 25
+  }
+ }
+}

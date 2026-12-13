@@ -1,4 +1,4 @@
-# Werkzeuge: kanten_linien (72)
+# Werkzeuge: kanten_linien (73)
 - `tools/bauart_kanten.py` [seg] bauart_kanten.py - ERWARTETE KANTEN JE BAUSTEIN ("Kantenwahl aus der Bauart", Methodenwechsel Nutzer 03.12.2026 22:00, Schritt 2). Synonyme: Bauart-Kantenliste, Kantenwahl, erwarte
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
@@ -37,6 +37,7 @@
 - `tools/kanten_tor.py` [seg] kanten_tor.py - Beleg-Tor auf KANTEN (neutral, keine Bauteiltypen): jede 3D-Kante einer Wiederholung wird getrennt gegen (a) nur die Wolke (Wolke + Tiefen-Sweep, Kantenpunkte im Sc
 - `tools/kanten_triangulation.py` [seg] 3D-Linien direkt aus den Fotos (ohne Wolkenpunkte als Voraussetzung): 2D-Linien (LSD auf Grau, Lab-a, Lab-b) je Foto; je Fotopaar spannt jede 2D-Linie eine Ebene durch die Kamera a
 - `tools/kanten_vote_quellen.py` [seg] Kantenabstimmung mit GETRENNTEN Quellen (SAM-Grenze, Grau-Canny, Farb-Sweep) fuer die Median-Fusion (kanten_fusion.py). CPU: Kantenbilder je Foto parallel (ProcessPool, Fenster von
+- `tools/kanten_waehler.py` [seg] Kanten-Waehler (13.12.2026, Plan F, Zweig kanten-waehler-1213): waehlt unter den Kandidaten einer Ecken-Peilung den gemeinten Eckpunkt OHNE Klick. Verwandt: tools/ecken_peilung.py 
 - `tools/kanten_zeigen.py` [seg] kanten_zeigen.py - 3D-Linien (kanten_3d.json) ueber ein Foto projizieren. Aufruf: kanten_zeigen.py kanten_3d.json dicht_dir ausrichtung foto out.jpg
 - `tools/kantenstufe.py` [gen] kantenstufe.py - KANTENSTUFE der Gesamtkette (KERNMETHODE, Nutzer 15.11.2026): Fotokanten + SfM-Kameras -> 3D-Kanten um die Modellflaeche -> Bewertung. Allgemein fuer jedes Objekt 
 - `tools/koerper_kantenliste.py` [-] koerper_kantenliste.py - Koerper (v11) als Kantenliste mit Kopplungsgruppen fuer das kantenneutrale Tor (tools/kanten_tor.py) und Rueckweg der Korrekturen.

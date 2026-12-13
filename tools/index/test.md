@@ -1,4 +1,4 @@
-# Werkzeuge: test (622)
+# Werkzeuge: test (623)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -267,6 +267,7 @@
 - `tools/test_kanten_feld3d.py` [seg] test_kanten_feld3d.py - S10 Teil B Bewertung (1): Synth-Szene mit BEKANNTEN 3D-Kanten (analytisch gerendert: Arkadenwand mit 4 Rundboegen, Gesims-Platte mit wanderndem Schatten, ro
 - `tools/test_kanten_pipelines.py` [seg] test_kanten_pipelines.py - synthetischer Beweis der vier Kantenkarten-Pipelines (S10 Teil A) mit BEKANNTEN Kanten.
 - `tools/test_kanten_tiefenprobe_nah.py` [gen] test_kanten_tiefenprobe_nah.py - Synthetik fuer tools/kanten_tiefenprobe_nah.py (11.12.2026, Finder-Luecke Sued-Torbogen, P-J). Ohne GPU (CPU erzwungen). Szene: Wand 0,8 m dick (Vo
+- `tools/test_kanten_waehler.py` [seg] Test tools/kanten_waehler.py (13.12.2026, synthetisch, CPU, < 30 s). Verwandt: tools/test_ecken_peilung.py (gleiche synthetische Kameras). W1 Zwei-Kanten-Test: Bildausschnitt mit E
 - `tools/test_kantenstufe_kreis.py` [seg] test_kantenstufe_kreis.py - WAECHTER gegen den Kreis in der KERNMETHODE (CPU, ohne Daten, ~1 min; 22.11.2026).
 - `tools/test_kantenstufe_normalen.py` [gen] test_kantenstufe_normalen.py - Waechter fuer die Aussenrichtung der Normalen eines OFFENEN Messkoerpers (kantenstufe.normalen_aussen; CPU, < 10 s; 29.11.2026).
 - `tools/test_kantenstufe_rang_wand.py` [gen] test_kantenstufe_rang_wand.py - Waechter fuer den Kamerarang nach Wandabdeckung (--rang wand) in tools/kantenstufe.py (CPU, ohne Daten, < 15 s; 29.11.2026).

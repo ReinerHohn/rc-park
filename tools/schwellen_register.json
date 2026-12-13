@@ -5492,6 +5492,59 @@
    "wert": 0.5,
    "beleg": "gleiche Idee wie anschlussdach_mass.DOPPEL_M: Standorte naeher als 0,5 m zaehlen einmal (gleiche Handyposition, mehrere Fotos); ANNAHME",
    "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/kanten_waehler.py:FENSTER_PX": {
+   "klasse": "B",
+   "wert": 8,
+   "beleg": "Auftrag 13.12.: Fenster 16 px (Halbfenster 8 px) im Bild auf <= 1600 px. Hinweis: aus denselben vier Punkten abgeleitet = Arbeitswert, nicht unabhaengig belegt (Codex-Marken B/L/R/Schlitz sind zugleich der Pruefstein; vorab festgelegt in Doku/projekt/pipeline/kanten_waehler_1213/regel_waehler.md vor dem Vergleich)",
+   "wirkung": "nur tools/kanten_waehler.py (Auswahl unter Peilungs-Kandidaten, Rang/Wertung); baut nichts am Modell, kein Kettenschritt, ersetzt keine Tore"
+  },
+  "tools/kanten_waehler.py:WINKEL_MIN": {
+   "klasse": "A",
+   "wert": 30.0,
+   "beleg": "Auftrag 13.12.: Winkel zwischen den zwei Kantenrichtungen >= 30 Grad. Hinweis: aus denselben vier Punkten abgeleitet = Arbeitswert, nicht unabhaengig belegt (Codex-Marken B/L/R/Schlitz sind zugleich der Pruefstein; vorab festgelegt in Doku/projekt/pipeline/kanten_waehler_1213/regel_waehler.md vor dem Vergleich)",
+   "wirkung": "nur tools/kanten_waehler.py (Auswahl unter Peilungs-Kandidaten, Rang/Wertung); baut nichts am Modell, kein Kettenschritt, ersetzt keine Tore"
+  },
+  "tools/kanten_waehler.py:ZWEIT_ENERGIE": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "uebernommen von ecken_peilung.RICHT_ZWEIT (Gleichverteilung 5 von 36 Bins ~0,14); nicht an Messung abgestimmt. Hinweis: aus denselben vier Punkten abgeleitet = Arbeitswert, nicht unabhaengig belegt (Codex-Marken B/L/R/Schlitz sind zugleich der Pruefstein; vorab festgelegt in Doku/projekt/pipeline/kanten_waehler_1213/regel_waehler.md vor dem Vergleich)",
+   "wirkung": "nur tools/kanten_waehler.py (Auswahl unter Peilungs-Kandidaten, Rang/Wertung); baut nichts am Modell, kein Kettenschritt, ersetzt keine Tore"
+  },
+  "tools/kanten_waehler.py:BETRAG_MIN": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 13.12.: Gradientenbetrag (p95-normiert) ab 0,3 zaehlt als Kantenpixel; synthetisch Ecke 75 Grad / 35 % Zweitenergie, Linie lam2 0,002. Hinweis: aus denselben vier Punkten abgeleitet = Arbeitswert, nicht unabhaengig belegt (Codex-Marken B/L/R/Schlitz sind zugleich der Pruefstein; vorab festgelegt in Doku/projekt/pipeline/kanten_waehler_1213/regel_waehler.md vor dem Vergleich)",
+   "wirkung": "nur tools/kanten_waehler.py (Auswahl unter Peilungs-Kandidaten, Rang/Wertung); baut nichts am Modell, kein Kettenschritt, ersetzt keine Tore"
+  },
+  "tools/kanten_waehler.py:SPREIZ_SOLL": {
+   "klasse": "A",
+   "wert": 30.0,
+   "beleg": "Auftrag 13.12.: Foto-Spreizung >= 30 Grad (K4 = min(1, Spreizung/30)). Hinweis: aus denselben vier Punkten abgeleitet = Arbeitswert, nicht unabhaengig belegt (Codex-Marken B/L/R/Schlitz sind zugleich der Pruefstein; vorab festgelegt in Doku/projekt/pipeline/kanten_waehler_1213/regel_waehler.md vor dem Vergleich)",
+   "wirkung": "nur tools/kanten_waehler.py (Auswahl unter Peilungs-Kandidaten, Rang/Wertung); baut nichts am Modell, kein Kettenschritt, ersetzt keine Tore"
+  },
+  "tools/kanten_waehler.py:VERDECK_TOL_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "wie tools/versuche/ecken_zufall_1213/nullverteilung.sicht (0,3 m: Strahl trifft die Wand bis dahin vor dem Punkt = noch frei). Hinweis: aus denselben vier Punkten abgeleitet = Arbeitswert, nicht unabhaengig belegt (Codex-Marken B/L/R/Schlitz sind zugleich der Pruefstein; vorab festgelegt in Doku/projekt/pipeline/kanten_waehler_1213/regel_waehler.md vor dem Vergleich)",
+   "wirkung": "nur tools/kanten_waehler.py (Auswahl unter Peilungs-Kandidaten, Rang/Wertung); baut nichts am Modell, kein Kettenschritt, ersetzt keine Tore"
+  },
+  "tools/kanten_waehler.py:GEWICHTE": {
+   "klasse": "B",
+   "wert": [
+    0.25,
+    0.25,
+    0.25,
+    0.25
+   ],
+   "beleg": "Gleichgewichtung K1..K4, VORAB festgelegt (regel_waehler.md) und nie an den Marken getunt (Leave-one-out gemeldet). Hinweis: aus denselben vier Punkten abgeleitet = Arbeitswert, nicht unabhaengig belegt (kein Gewicht wurde angepasst; die Gleichgewichtung ist die einzige Setzung ohne Daten).",
+   "wirkung": "nur tools/kanten_waehler.py (Rang/Wertung unter Peilungs-Kandidaten); baut nichts am Modell"
+  },
+  "tools/tor_meter.py:METER_TOR": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "ANNAHME/Arbeitswert 13.12.2026 (Zweig tore-meter-1213): obere Grenze der gemessenen Punkt-Unschaerfe der Ecken-Triangulation 0,078-0,13 m (Doku/projekt/pipeline/restfehler_ursache_1213: Codex 0,078, Opus 0,085-0,094, Codex-Fernfotos bis 0,13 m). Die Schwelle stammt aus DENSELBEN Daten, gegen die sie hier bewertet wird = nicht unabhaengig; ein unabhaengiger Beleg waere ein zweiter Standpunkt-Satz (neue Fotos/Klicks anderer Person an anderen Standpunkten).",
+   "wirkung": "nur Meter-Zeile/Meter-Urteil in tools/ecken_peilung_tor.py und tools/endpunkt_tor_meter.py (Ergaenzung, kein Einfluss auf rc und kein Kettenschritt); px-Tore unveraendert"
   }
  },
  "weitere": [
