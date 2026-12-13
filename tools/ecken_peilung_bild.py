@@ -1,4 +1,5 @@
 """Bild zur Ecken-Peilung (13.12.2026): je Marken-Foto ein Ausschnitt um die Hand-Marke; GRUEN = Rueckprojektion der gepeilten Ecke, ROT = Hand-Marke (nur Tor).
+Verwandt: tools/ecken_peilung.py, tools/ecken_peilung_tor.py (gleiche Marken-JSON).
 Aufruf: tools/py tools/ecken_peilung_bild.py <marken.json> <protokoll> <fotoordner> <aus.jpg> NAME=<peilung.json> [...]   (eine Zeile je Name, Spalten = Marken-Fotos)"""
 import sys, os, json, glob
 import numpy as np, cv2
