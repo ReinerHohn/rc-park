@@ -156,6 +156,10 @@ def auftrag_fleck(p, objekt, lauf, bauweise_vorher, wt, zweig, bilder=(), konver
                                           for f in fl[:8]),
         *(["TEILFLECK: Der Finder hat einen Sammelfleck in Teile je Kante/Flaeche zerlegt; dieses Paket ist NUR der genannte Teil (Lage, Kasten, Kantenrichtung). "
            "Die anderen Teile sind eigene Pakete - nicht mitbearbeiten."] if any(f.get("teil_von") for f in fl) else []),
+        *(["FOTO-BELEG PRUEFEN: Wolkenprobe unsicher (Fleck " + ", ".join(f"#{f['id']}" for f in fl if f.get("wolkenprobe_unsicher")) + "): "
+           + "; ".join(f.get("wolkenprobe_grund") or "" for f in fl if f.get("wolkenprobe_unsicher"))[:400]
+           + ". Der Fleck ist NICHT ausgeblendet; zuerst am Foto entscheiden (Doku/projekt/kanten-messen/wolke_foto_widerspruch_1213.md)."]
+          if any(f.get("wolkenprobe_unsicher") for f in fl) else []),
         f"Fotos ({p['n_fotos']}, haeufigste zuerst): " + ", ".join(p["fotos"][:15]),
         "Detailbilder (Foto | Modell | Differenz): " + (", ".join(bilder) if bilder else "keine (nur Befunde mit Rang <= --bilder haben ein Bild)"),
         "Ziel: Ursache als KLASSE in der Kette finden (welche Kettenstufe/welcher generische Baustein erzeugt die Abweichung oder laesst die Geometrie aus) und "

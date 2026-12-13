@@ -2474,7 +2474,14 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
             return [b] + rest
         ja, b["farbkante_probe"] = farb_probe(fl_, infos, art)
         rampe_f = rampe if wm is not None else 0.0                                          # ohne Wolke: Fotos allein entscheiden (wie bisher belegt)
-        if ja and rampe_f >= 1.0: b["farbkante"] = f"strittig: Fotos eben, Wolke {wm:+.2f} m"   # Gegenprobe widerspricht -> bleibt
+        if ja and rampe_f >= 1.0:
+            b["farbkante"] = f"strittig: Fotos eben, Wolke {wm:+.2f} m"   # Gegenprobe widerspricht -> bleibt
+            # 13.12.: NUR Kennzeichnung (Schwere/Id/Ordnung unveraendert): die Wolkenprobe 'vorderste Zelle minus Fotomedian' ist an offener Konstruktion (wd +) und
+            # glattem Stein (wd -) ein Messartefakt (Doku/projekt/kanten-messen/wolke_foto_widerspruch_1213.md) -> Foto-Beleg pruefen, nie ausblenden.
+            fp_ = b.get("farbkante_probe") or {}
+            b["wolkenprobe_unsicher"] = True
+            b["wolkenprobe_grund"] = (f"Wolkenprobe widerspricht Foto-eben: wd {wm:+.2f} m ({'Vorzeichen +: offene Konstruktion/Lueckenrest moeglich' if wm > 0 else 'Vorzeichen -: glatter Stein/Tiefenrest moeglich'}), "
+                                      f"Wolkenpunkte {len(wl)}, Probepunkte {fp_.get('punkte')}, Bauteilart offen -> Foto-Beleg pruefen")
         elif ja and rampe_f > 0.0:                                                            # im Band: Schwere-Anteil stetig statt Sprung 0 / voll
             b.update(farbkante=f"im Band: Fotos eben, Wolke {wm:+.2f} m (Band +-{band_w:.3f}, Anteil {rampe_f:.2f})", schwere_roh=b["schwere"], schwere=round(b["schwere"] * rampe_f, 3))
         elif ja: b.update(art="farbkante_flach", farbkante="belegt", schwere_roh=b["schwere"], schwere=0.0)
@@ -2983,7 +2990,8 @@ def main(argv=None):
     print(f"ABWEICHUNGEN {a.name}: {len(befunde)} Befunde {zaehl}, {time.time() - t0:.0f} s -> {os.path.join(aus, 'abweichungen.json')}", flush=True)
     for z_ in out["zeitveraenderlich"]: print(f"  ZEITVERAENDERLICH nicht gemessen: {z_['element'][:60]} - {z_['teile']} Teile, {z_['fotos']} Fotos, {z_['px']} Modellpixel", flush=True)
     for b in [b for b in befunde if b["art"] != "ungeprueft"][:15]:
-        print(f"  #{b['id']:3d} {b['art']:13s} {b['seite']:5s} z{b['mitte'][2]:5.1f} S {b['schwere']:.3f} {b['n_fotos']}/{b['n_sichtbar']} Fotos, {b['flaeche_m2']} m2, abw {b['abweichung_m']} m, teil {b['teilgroesse_m']} m" + (f" | Teil {b['teil_nr']}/{b['sammel']['n_teile']} von {b['teil_von']} {b.get('richtung_art')} {b['anteil']:.0%}" if b.get("teil_von") else ""), flush=True)
+        print(f"  #{b['id']:3d} {b['art']:13s} {b['seite']:5s} z{b['mitte'][2]:5.1f} S {b['schwere']:.3f} {b['n_fotos']}/{b['n_sichtbar']} Fotos, {b['flaeche_m2']} m2, abw {b['abweichung_m']} m, teil {b['teilgroesse_m']} m" + (f" | Teil {b['teil_nr']}/{b['sammel']['n_teile']} von {b['teil_von']} {b.get('richtung_art')} {b['anteil']:.0%}" if b.get("teil_von") else "")
+              + (" | WOLKENPROBE UNSICHER: Foto-Beleg pruefen" if b.get("wolkenprobe_unsicher") else ""), flush=True)
     return 0
 
 
