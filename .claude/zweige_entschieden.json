@@ -276,5 +276,6 @@
  "worktree-agent-a11cfd9dd8546faa3": "13.12.: Meter-Tor (tools/tor_meter.py, 0,12 m Arbeitswert, nicht unabhaengig) als Ergaenzung zu px-Toren, Neuberechnung: Claude B/R + Codex L rot->gruen, Peilung First/links + T2 Ecke L gruen->rot (ferne Fotos), Claude L/T2 R/rechte Traufe bleiben rot; nicht gemergt, Messgeraet-Wechsel braucht gepaarte Pruefung + Nutzerentscheid",
  "tore-meter-1213": "13.12.: Meter-Tor (tools/tor_meter.py, 0,12 m Arbeitswert, nicht unabhaengig) als Ergaenzung zu px-Toren, Neuberechnung: Claude B/R + Codex L rot->gruen, Peilung First/links + T2 Ecke L gruen->rot (ferne Fotos), Claude L/T2 R/rechte Traufe bleiben rot; nicht gemergt, Messgeraet-Wechsel braucht gepaarte Pruefung + Nutzerentscheid",
  "ecken-verdeckung-1213": "13.12.: Verdeckungspruefung in Fotowahl (Schalter AUS), Agent wegen Login-Abbruch fortgesetzt; Entscheid nach T1-T3",
- "kanten-waehler-1213": "13.12.: Agent automatischer Kanten-Waehler unter Peilungskandidaten; Entscheid nach T1-T3"
+ "kanten-waehler-1213": "13.12.: Agent automatischer Kanten-Waehler unter Peilungskandidaten; Entscheid nach T1-T3",
+ "worktree-agent-abd0ae19a174ad4e9": "13.12.: Worktree-Startzweig des Agenten kanten-waehler-1213 (automatischer Kanten-Waehler unter Peilungskandidaten); Entscheid mit Ergebniszweig nach T1-T3"
 }
