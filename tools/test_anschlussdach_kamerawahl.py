@@ -38,8 +38,27 @@ def k2_verzeichnung():
     return ok
 
 
+def k3_deckt():
+    """K3 (Folgeauftrag 13.12.): eine Modell-Umrisskante, die PARALLEL auf der Hypothesenkante liegt, DECKT sie (Abtastpunkte zaehlen); quer kreuzend bleibt sie
+    ausgeblendet. Kamera im Ursprung, Quader bei z 5 (linke Kante x 1,25 -> senkrechte Umrisslinie im Bild); Hypothesenkante senkrecht genau auf dem Umriss
+    (hinter dem Quader bei z 10, x 2,5). Alt: ausgeblendet (Kante unsichtbar - so sah am Schwabentor kein Foto die Ost-Kehllinie neben dem Kegelumriss)."""
+    import numpy as np, trimesh, render_kern as rk
+    AM = modul()
+    box = trimesh.creation.box(extents=(0.5, 2.0, 0.02)); box.apply_translation((1.5, 0.0, 5.0))
+    K = dict(rvec=[0.0, 0.0, 0.0], t=[0.0, 0.0, 0.0], f_px=1000.0, cx=1000.0, cy=750.0, k1=0.0, bild=[2000, 1500])
+    X = np.stack([np.full(9, 2.5), np.linspace(-0.6, 0.6, 9), np.full(9, 10.0)], 1)
+    F = AM.Foto("k3", K, None, box, rk, X)
+    try:
+        par = F.an_modellkante(X, np.ones(9), np.zeros(9)); quer = F.an_modellkante(X, np.zeros(9), np.ones(9))
+    except TypeError:
+        par = quer = F.an_modellkante(X)                                                                 # alter Stand ohne Richtung
+    ok = (not par.any()) and quer.mean() >= 0.8
+    print(("ok  " if ok else "ROT ") + f" K3 parallele Modellkante deckt die Hypothesenkante: ausgeblendet parallel {par.mean():.2f} (soll 0), quer {quer.mean():.2f} (soll >= 0,8)")
+    return ok
+
+
 def main():
-    k2 = k2_verzeichnung()
+    k2 = k2_verzeichnung() & k3_deckt()
     od = os.path.join(BASIS, "modelle/schwabentor-1122"); stl = os.path.join(BASIS, "modelle/stl/schwabentor-1122_1-87.stl"); kz = os.path.join(od, "audit/koerper_auto.json")
     ks = [os.path.join(od, "messprotokoll", f"K-{n}.json") for n in FOTOS]
     if not all(os.path.exists(p) for p in [stl, kz] + ks):

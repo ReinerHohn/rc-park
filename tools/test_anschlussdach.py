@@ -22,8 +22,9 @@ import anschlussdach_mass as AM
 LAENGS = 0.65  # m: GEMESSENE Grenze der Stufe 13.12. (Traufecke gleitet auf der Kehlblechlinie: Laeufe 0,28 / 0,46 / 0,60 m), im Bericht/Doku genannt - nicht lockern ohne Ursache
 
 F = []
+ECK = []   # Ecken-Abstaende quer/laengs je Pruefung (Ausgabe)
 def pruef(ok, text):
-    print(("ok   " if ok else "FEHLER ") + text, flush=True)
+    print(("ok   " if ok else "FEHLER ") + text + (f" [{'; '.join(ECK)}]" if ECK else ""), flush=True); ECK.clear()
     if not ok: F.append(text)
 
 
@@ -84,12 +85,14 @@ def main():
         # Linie zum Kegeltraufring - im Foto laeuft die Grenze Dach/Kegel dort weiter; nur die (kurze) Traufkante legt sie fest.
         def ecke(S_, w_, z_, z_b):
             a_, b_ = np.array([w_, z_]), np.array([0.0, z_b]); u_ = (b_ - a_) / np.linalg.norm(b_ - a_); p_ = np.array([S_["w"], S_["z_E"]]) - a_
+            q_e, l_e = abs(p_[0] * u_[1] - p_[1] * u_[0]), abs(p_ @ u_)
             if S_.get("form") == "polylinie":
-                # Polylinie (Folgeauftrag 13.12.): die Kehllinie pruefen die Stuetzpunkte (quer <= 0,12 m an der wahren Linie), die Ecke (nur senkrecht verfeinert,
-                # Breite aus der Geraden) liegt hoechstens LAENGS von der wahren Ecke
+                # Polylinie (Folgeauftrag 13.12., Koordinator: Ecke getrennt pruefen): Stuetzpunkte und Ecke quer zur wahren Linie <= 0,12 m, Ecke laengs <= LAENGS
                 quer = [abs((np.array([abs(t_), z__]) - a_)[0] * u_[1] - (np.array([abs(t_), z__]) - a_)[1] * u_[0]) for t_, z__ in S_["kehle"][1:-1]]
-                return max(quer) <= 0.12 and float(np.linalg.norm(p_)) <= LAENGS
-            return abs(p_[0] * u_[1] - p_[1] * u_[0]) <= 0.1 and abs(p_ @ u_) <= LAENGS
+                ECK.append(f"Ecke quer {q_e:.2f} laengs {l_e:.2f} Stuetzpunkte quer max {max(quer):.2f}")
+                return max(quer) <= 0.12 and q_e <= 0.12 and l_e <= LAENGS
+            ECK.append(f"Ecke quer {q_e:.2f} laengs {l_e:.2f} (gerade)")
+            return q_e <= 0.1 and l_e <= LAENGS
         pruef(rc == 0 and J.get("gueltig") and abs(J["z_B"] - 12.2) <= 0.15 and all(ecke(S[k], 1.5, 10.4, 12.2) and S[k]["n_fotos"] >= 3 for k in "LR"),
               f"S1 Szene A gemessen: rc {rc}, gueltig {J.get('gueltig')}, First {J.get('z_B')} (12,2), L {S.get('L', {}).get('w')}/{S.get('L', {}).get('z_E')}, R {S.get('R', {}).get('w')}/{S.get('R', {}).get('z_E')} (1,5/10,4), "
               f"Form {[S[k].get('form') for k in S]} Kehle {[S[k].get('kehle') for k in S]}, Fotos {[S[k]['n_fotos'] for k in S]}, Einigkeit {[S[k]['einigkeit'] for k in S]}, Tor {J.get('tor', {}).get('anteil')}; Grund {J.get('grund')}")
