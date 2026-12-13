@@ -181,6 +181,7 @@ FREMD_RAND_M = 1.5     # B fehlt_umriss FREMDGEBAEUDE: triangulierte Voxel weite
 FREMD_ANTEIL = 0.5     # B Mehrheit der triangulierten Voxel ausserhalb -> fremd_umriss (belegt); ohne Triangulation Mehrheit aller Voxel -> Kennung fremd_unbelegt
 GETRENNT_GRAD = 20.0   # B zwei Kameras sind 'getrennt', wenn ihre Strahlen zum Voxel mind. so viel Grad einschliessen (Voxel 0,4 m -> Tiefenunschaerfe ~1,2 m < FREMD_RAND_M)
 FARB_SWEEP_M = 1.0     # B MALEREI-Probe: Kanten-Tiefen-Sweep entlang des Sehstrahls +- so viel Meter (groesste gepruefte Ausladung/Laibung), Schritt FLACH_M / 2
+FARB_EBEN_DIREKT = True  # B Malerei-Probe (Kandidat a, 13.12.): Punkt ohne klaren Gipfel gilt als eben, wenn >= MIN_FOTOS sehende Partner eine richtungstreue Fotokante bei |Tiefe| <= FLACH_M zeigen und kein Relief-Gipfel vorliegt (Mehrfoto-Beleg auf der Modellebene, ohne Eindeutigkeitsgipfel)
 FARB_ANTEIL = 0.8      # B fehlt_kante ist farbkante_flach, wenn >= dieser Anteil der eindeutig verorteten Linienpunkte auf der Modellflaeche liegt (|Tiefe| <= FLACH_M)
 BILDFEST_ANTEIL = 0.5  # B BILDFEST: Fleckpixel eines Videobilds liegen zu >= diesem Anteil an derselben Pixelstelle auf der Fleckmaske eines anderen Bilds derselben Quelle; ebenso Mehrheit der Gruppenfotos
 UMRISS_MEHRHEIT = 0.5  # B zuviel_umriss mit Versatz-Stimmen (Teil im Foto woanders, >= MIN_FOTOS Fotos) bleibt nur, wenn das Modell in MEHR als diesem Anteil der registrierten Fotos ueber die Silhouette ragt (sonst Kamerarest)
@@ -1847,7 +1848,7 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     # Treffer streuen ueber die Tiefe und bleiben unklar, Malerei bildet den Gipfel bei 0, eine Laibung bei ihrer Tiefe (test_abweichung_farbprobe.py).
     nD = len(D); breite = int(round(FLACH_M / schritt))                                     # Stimme +- FLACH_M (Kamerarauschen in der Laufmitte)
     H_ = np.zeros((len(pts), len(D)), np.int32); n_sep = np.zeros(len(pts), np.int32); fotos = sorted(set(nra.tolist()))
-    n_sieht = np.zeros(len(pts), np.int32); n_zeigt = np.zeros(len(pts), np.int32)              # einmalig-Beleg (kt): sehende / zeigende Partner
+    n_sieht = np.zeros(len(pts), np.int32); n_zeigt = np.zeros(len(pts), np.int32); n_ebz = np.zeros(len(pts), np.int32)              # einmalig-Beleg (kt): sehende / zeigende Partner
     E_ = np.zeros(len(pts)); V_ = np.zeros(len(pts))                                          # Zufallserwartung je Tiefe: Summe der Stimmanteile der Partner
     HB_ = np.zeros((len(pts), len(D)))                                                         # Summe der Lauf-Halbbreiten (m) je Stimme = Tiefenunschaerfe
     for a in fotos:
@@ -1870,6 +1871,7 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
                 c_ = np.arange(len(ia)) * nD + nD // 2; tf = infos[b].get("tiefe")
                 sieht = ok[c_] & ((np.asarray(tf[v[c_], u[c_]], np.float32) >= z[c_] - FLACH_M) if tf is not None else True)
                 n_sieht[ia] += sieht; n_zeigt[ia] += sieht & hit.any(1)
+                n_ebz[ia] += sieht & hit[:, nD // 2 - 1: nD // 2 + 2].any(1)      # Kante bei |Tiefe| <= FLACH_M (Schritt FLACH_M/2 -> +-2 Schritte)
             else:
                 dt = _maske_dt(infos[b], art)
                 if dt is None: continue
@@ -1897,6 +1899,7 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     # Toleranz (tol_med_px 5-8 px) und kleiner Basis loesen 0,3 m nicht auf - ihr Gipfel bei +-0,3..0,6 m ist Kamerarauschen, keine Form (bleibt unklar)
     sig = HB_[np.arange(len(pts)), ip] / np.maximum(c1, 1) / np.sqrt(np.maximum(c1, 1))
     eben = klar & (np.abs(D[ip]) <= FLACH_M + 1e-9); rel = klar & (np.abs(D[ip]) >= np.maximum(2 * FLACH_M, KT_K * sig) - 1e-9)
+    if kt_beleg and FARB_EBEN_DIREKT: eben = eben | ((n_ebz >= MIN_FOTOS) & ~rel)
     ne, nrl = int(eben.sum()), int(rel.sum()); fe = len(set(nra[eben].tolist()))
     n_hin, n_vor = int((rel & (D[ip] > 0)).sum()), int((rel & (D[ip] < 0)).sum()); anteil = ne / max(1, ne + nrl)
     # URTEIL wie bisher (Gegenprobe test_abweichungsfinder T13: ein Fenster hat seinen Rand AUF der Wand - eben - und die Laibung ist aus den Fotos oft
