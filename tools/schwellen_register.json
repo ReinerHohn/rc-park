@@ -5408,7 +5408,7 @@
    "wert": "Ellipsoid: x,y der Stufen-Hypothese (Traufecke: Eckpunkt der Stufe, First: Wandfuss), z = Mitte des Hypothesenraums (z_E bzw. z_B), r_vertikal = dessen halbe Breite (TRAUF_BAND 0,5), r_horizontal = anschlussdach_mass.POLY_E_LAENGS (0,6)",
    "beleg": "ANNAHME 13.12. (VOR dem Tor gegen die Marken festgelegt, Commit vor dem Lauf): keine neue Zahl, alle Werte aus den Hypothesenraeumen/Unsicherheiten der Stufe anschlussdach_mass (TRAUF_BAND Hand-Probe -0,12/+0,09 m, POLY_E_LAENGS Laengs-Grenze); ersetzt die nach Sicht der Echtdaten gewaehlten Fenster (R: r 0,5 m + z 11,9)",
    "wirkung": "nur tools/ecken_peilung.py fenster_aus_hypothese; ungueltig = keine Ecke, Grund im JSON"
-  ,
+  },
   "tools/ecken_peilung.py:ENDE_S0": {
    "klasse": "B",
    "wert": 0.25,
@@ -5433,7 +5433,6 @@
    "beleg": "ANNAHME 13.12.: Mitte zwischen Evidenzdifferenz 0 (Kante laeuft durch/Textur/glatt) und ~1,0-1,25 (Kante endet, synthetisch Tests E1,E4b,E5); VOR dem Echtlauf festgelegt",
    "wirkung": "nur tools/ecken_peilung.py Endpunkt-Bedingung (loest Mehrdeutigkeit nur, wenn genau eine Hypothese die Kante enden laesst); aus = Mehrdeutigkeit bleibt"
   }
- }
  },
  "weitere": [
   {
