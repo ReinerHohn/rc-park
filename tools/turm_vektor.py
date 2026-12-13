@@ -646,7 +646,7 @@ def grundkoerper(objekt_json, T):
     return k, belege, haupt
 
 
-def dach_teile(T):
+def dach_teile(T, anzug=None):
     """Traufkasten + Zeltdach-Ringe (Liste Manifold), Ringe (fuer Laterne/Dachkopf), z oben, Belege. Traufkasten = Huelle aus Traufecken (oben), Traufecken - Stirn
     und Wandkopf-Umriss (Untersicht schraeg vom Wandkopf zur Stirn, wie traufe_aus_fotos ohne gemessene Untersicht)."""
     from manifold3d import Manifold as M
@@ -655,7 +655,11 @@ def dach_teile(T):
     # (Untersicht ~waagerecht), kein Keil Wandkopf -> Stirn. Hier kein eigener Eingriff (Wandprisma und Kasten muessen denselben Wandkopf haben, sonst 2 Koerper).
     kopf = [[x, y, zw] for x, y in ecken_bei(T, zw)]
     unten = [[p[0], p[1], p[2] - s] for p in RG[0]]
-    teile = [M.hull_points(RG[0].tolist() + unten + kopf)]
+    if anzug:                                                       # 13.12.2026 Planschritt E: wand_anzug verzieht am Ende alles bis Wandkopf - absolut gemessene Traufpunkte
+        import wand_anzug as WA_                                    # darunter vorher zurueckrechnen, damit sie danach wieder auf ihrer Messung stehen (Wandkopf-Ecken wandern mit der Wand)
+        unten = WA_.zurueck(unten, anzug).tolist(); r0_ = WA_.zurueck(RG[0], anzug).tolist()
+    else: r0_ = RG[0].tolist()
+    teile = [M.hull_points(r0_ + unten + kopf)]
     LG = T.get("laufgang") or {}; aus_lg = []
     if LG.get("tiefe") and LG.get("decke") and len(LG["tiefe"]) == len(T["ecken"]):
         import bauteile as B_

@@ -12,6 +12,8 @@ Ablauf je Seite (Fassade o/n aus turm_massliste.json, Kameras = SfM der Kette):
  3. Triangulation wie tools/foto_mass.py --tri (kleinste Quadrate der Strahlen), Strahl-Ausreisser > RES_M weg, gueltig erst mit >= MIN_FOTOS Fotos.
  4. Ebene w = a + b (u - u_m) + c (z - z_ref) robust (RANSAC TOL_EBENE_M, dann kleinste Quadrate), Restfehler, Jackknife ueber Punkte.
  5. Abgleich gegen gebaute Wand je Hoehe z 10/20/30/35: turm_massliste w, Anzug (wandlage_fotokanten.json) und optional die STL (Strahl von aussen).
+    13.12.2026 Planschritt E: der Generator neigt die Wand auf diese Ebene (tools/wand_anzug.py, Guard je Seite) - Urteil ohne --stl gegen 'w_gebaut_mit_anzug',
+    mit --stl gegen die STL (echte Pruefung des Baus).
 Quelle der Gestalt = Fotopunkte (NCC-Peilung in >= 3 Fotos, SfM-Kameras); dichte Wolke/LoD2/DOM1 kommen nicht vor. Sweep-Punkte sind nur Kandidaten (Suchstart).
 Verwandt: tools/foto_mass.py (--tri/--tri2d, gleiche Strahlmathematik), tools/wandlage_fotokanten.py (Kanten-Tiefen-Sweep der Kette, Anzug), Zweig
 worktree-agent-aec302c47b5aa58ea tools/wandebenen_abgleich.py (Eckpeilung von Hand gepickt, Jackknife bis 1 m - darum hier Flaechenpunkte, automatisch).
@@ -234,6 +236,13 @@ def seite_messen(fid, wand, daten, K, bilder, log=print):
     return out
 
 
+def gebaut_mit_anzug(A, fid, w_gebaut, z):
+    """Wandlage, die der Generator auf Hoehe z BAUT (13.12.2026 Planschritt E): lotrechte Massliste + Verschiebung der Wand aus tools/wand_anzug.py (gleiche
+    Guard-Funktion wie bauteile.wand_anzug_anwenden); Seite ohne gueltigen Anzug = senkrecht w_gebaut."""
+    import wand_anzug as WA
+    return float(w_gebaut) + WA.dw(A, fid, z)
+
+
 def urteil(d, unsich, tol=0.15):
     if d is None: return "unbekannt"
     return "gruen" if abs(d) <= tol else ("rot" if abs(d) > tol + (unsich or 0.0) else "gelb")
@@ -246,7 +255,8 @@ def main(argv=None):
     a = ap.parse_args(argv); t0 = time.time(); ebp = os.path.join(a.daten, "ebenen", "ebenen.json")
     if not os.path.exists(ebp): print("FEHLT Eingabe", ebp); return 2
     # Waende = Wandebenen der Kette (daten/ebenen/ebenen.json, art 'wand': Rahmen o/d/n); 'gebaut' = turm_massliste w (falls vorhanden), sonst ebenen w
-    gebaut = {w["fassade"]: float(w["w"]) for w in (json.load(open(a.massliste)).get("waende", []) if a.massliste and os.path.exists(a.massliste) else [])}
+    TM = json.load(open(a.massliste)) if a.massliste and os.path.exists(a.massliste) else {}
+    gebaut = {w["fassade"]: float(w["w"]) for w in TM.get("waende", []) if w.get("w") is not None}
     ML = dict(waende=[dict(fassade=e["fassade"], o=e["o"], n=e["n"], w=gebaut.get(e["fassade"], float(e.get("w") or 0.0)), w_quelle="turm_massliste" if e["fassade"] in gebaut else "ebenen.json")
                       for e in json.load(open(ebp))["ebenen"] if e.get("art") == "wand"])
     WL = {w["fassade"]: w for w in (json.load(open(a.wandlage)).get("waende", []) if a.wandlage and os.path.exists(a.wandlage) else [])}
@@ -263,6 +273,11 @@ def main(argv=None):
         r = seite_messen(fid, w, a.daten, K, bilder); E = r.pop("_E", None); UZW = r.pop("_UZW", None); r["kette_w_gebaut"] = float(w["w"]); r["kette_w_quelle"] = w.get("w_quelle")
         if E is not None:
             U, Z, W = UZW; um = E["u_m"]; hh = {}; an = (WL.get(fid) or {}).get("anzug") or {}
+            import wand_anzug as WA                                                       # 13.12.2026 Planschritt E: der Generator baut die Wand mit Anzug (Guard je Seite)
+            A_ = dict(zk=float((TM.get("wandkopf") or {}).get("z") or 0.0), waende=WA.anzug_je_wand(dict(seiten={fid: r}), TM)) if TM.get("waende") else None
+            ra_ = (A_ or {}).get("waende", {}).get(fid) or {}
+            r["anzug_gebaut"] = dict(aktiv=bool(ra_.get("ok")), grund=ra_.get("grund"), c_z=ra_.get("c_z") if ra_.get("ok") else 0.0)
+            if os.environ.get("RCPARK_WAND_ANZUG") == "aus": A_ = None; r["anzug_gebaut"] = dict(aktiv=False, grund="RCPARK_WAND_ANZUG=aus", c_z=0.0)
             for z in HOEHEN:
                 we = ebene_w(E, um, z); jk = jackknife(U, Z, W, E, um, z); wa = (an["a"] + an["c_z"] * (z - an["z_ref"])) if "a" in an else None
                 ws = None
@@ -270,16 +285,19 @@ def main(argv=None):
                     us_ = r["ebene"]["u_spanne"]; v = [x for x in stl_w(stl, a.stl_massstab, w, np.linspace(us_[0], us_[1], 41), z) if x is not None]   # ganze Wandbreite: Median nicht vom Uhr-/Fensterfeld bestimmt
                     ws = float(np.median(v)) if v else None
                 beob = r["ebene"]["z_spanne"][0] - 1.0 <= z <= r["ebene"]["z_spanne"][1] + 1.0
+                wg_ = gebaut_mit_anzug(A_, fid, float(w["w"]), z) if A_ else float(w["w"])
                 hh[str(z)] = dict(w_ebene=round(we, 3), unsicherheit_jackknife=None if jk is None else round(jk, 3), w_gebaut_massliste=round(float(w["w"]), 3),
+                                  w_gebaut_mit_anzug=round(wg_, 3), d_ebene_minus_gebaut_mit_anzug=round(we - wg_, 3),
                                   w_anzug_sweep=None if wa is None else round(wa, 3), w_stl_median=None if ws is None else round(ws, 3),
                                   d_ebene_minus_gebaut=round(we - float(w["w"]), 3), d_ebene_minus_stl=None if ws is None else round(we - ws, 3),
-                                  beobachtet=beob, urteil=urteil(we - (ws if ws is not None else float(w["w"])), jk) if beob else "extrapoliert")
+                                  beobachtet=beob, urteil=urteil(we - (ws if ws is not None else wg_), jk) if beob else "extrapoliert",
+                                  urteil_gegen="STL" if ws is not None else ("Massliste + Anzug (wand_anzug)" if abs(wg_ - float(w["w"])) > 1e-9 else "Massliste senkrecht"))
             r["hoehen"] = hh
         out["seiten"][fid] = r
         e = r.get("ebene") or {}
         print(f"{fid}: {r.get('punkte_gueltig', 0)}/{r.get('kandidaten', 0)} Punkte, Ebene rms {e.get('rms_m')} m, {e.get('punkte_in_ebene')} Punkte / {e.get('fotos_in_ebene')} Fotos" + (f"  FEHLT {r['fehlt']}" if r.get("fehlt") else ""), flush=True)
         for z, h in (r.get("hoehen") or {}).items():
-            print(f"   z{z:>3}: Ebene {h['w_ebene']:+.3f} +-{h['unsicherheit_jackknife']} | gebaut {h['w_gebaut_massliste']:+.3f} | STL {h['w_stl_median']} | Anzug {h['w_anzug_sweep']} | {h['urteil']}", flush=True)
+            print(f"   z{z:>3}: Ebene {h['w_ebene']:+.3f} +-{h['unsicherheit_jackknife']} | gebaut {h['w_gebaut_massliste']:+.3f} (mit Anzug {h['w_gebaut_mit_anzug']:+.3f}) | STL {h['w_stl_median']} | Anzug {h['w_anzug_sweep']} | {h['urteil']}", flush=True)
     out["laufzeit_s"] = round(time.time() - t0, 1)
     os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True); json.dump(out, open(a.aus, "w"), indent=1, ensure_ascii=False)
     print("geschrieben", a.aus, f"{out['laufzeit_s']} s"); return 0

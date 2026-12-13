@@ -5215,6 +5215,72 @@
    "wert": 0.06,
    "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Punkt gehoert zur Ebene bis 6 cm (Steinrelief/Fugen 2-5 cm); gemessene rms 2,4-3,2 cm",
    "wirkung": "Ebenenfit (Mass, kein Bau-Schalter)"
+  },
+  "tools/wand_anzug.py:ANZUG_MIN_PUNKTE": {
+   "klasse": "B",
+   "wert": 12,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): unter 12 Punkten in der Ebene bestimmen 2-3 Ausreisser die Steigung (RANSAC TOL 6 cm, Spanne >= 12 m); Schwabentor f02 17 Punkte faellt ueber die Spanne",
+   "wirkung": "Guard Wand geneigt/senkrecht"
+  },
+  "tools/wand_anzug.py:TIEFE_VOLL_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Laibungen/Nischen <= 1,0 m, hohle Wand 0,10 m, Torbogen-Gewaende - folgen voll der Wand",
+   "wirkung": "Reichweite der Verschiebung hinter der Wand"
+  },
+  "tools/wand_anzug.py:TIEFE_NULL_M": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Durchfahrt-Inneres/Gegenwand bleiben; Rampe 1,5 m haelt Dreiecke glatt",
+   "wirkung": "Ende der Verschiebung hinter der Wand"
+  },
+  "tools/wand_anzug.py:AUSSEN_VOLL_M": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Vorbau/Erker/Galerie Ausladung <= 2 m folgen voll",
+   "wirkung": "Reichweite vor der Wand"
+  },
+  "tools/wand_anzug.py:AUSSEN_NULL_M": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Nachbarteile (Rundkoerper, Gelaende) bleiben",
+   "wirkung": "Ende vor der Wand"
+  },
+  "tools/wand_anzug.py:SEITE_VOLL_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Eckquader/Ortsteine Vorsprung <= 0,3 m folgen voll",
+   "wirkung": "seitliche Reichweite ueber die Ecke"
+  },
+  "tools/wand_anzug.py:SEITE_NULL_M": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Teile > 2 m neben der Ecke gehoeren nicht zur Wand",
+   "wirkung": "seitliches Ende"
+  },
+  "tools/wand_anzug.py:ECK_VOLL_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Eckzone: Punkt hoechstens 0,6 m tiefer hinter Wand g als hinter der eigenen Wand folgt g (Eckquader 0,3-0,6 m breit)",
+   "wirkung": "Eckzone voll"
+  },
+  "tools/wand_anzug.py:ECK_NULL_M": {
+   "klasse": "B",
+   "wert": 1.2,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Fenster > 1,2 m neben der Ecke wandern nicht seitlich mit der Nachbarwand (Test Fenster 2 m)",
+   "wirkung": "Eckzone Ende"
+  },
+  "tools/wand_anzug.py:KOPF_EPS_M": {
+   "klasse": "B",
+   "wert": 0.001,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Rundung: Wandkopf-Eckpunkte gehoeren zur Wand",
+   "wirkung": "Grenze Wand/Dach"
+  },
+  "tools/wand_anzug.py:GEBAUT_TOL_M": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Peilung gegen andere Massliste = Altstand (w auf 3 Stellen gerundet)",
+   "wirkung": "Guard Altstand"
   }
  },
  "weitere": [

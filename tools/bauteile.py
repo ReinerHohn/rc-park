@@ -1532,7 +1532,8 @@ def dach_aus_profil(koerper, datei):
     SF = D.get("spitze_foto") or {}; ab = spitze_ab(SF); bel_sp = []
     if TVM is not None and TVM.get("dach"):
         with GQ.im_schritt("turm_vektor_dach", os.path.dirname(os.path.dirname(os.path.abspath(datei)))):
-            teile, rings_, z_ob, bel_fl = TV.dach_teile(TVM)
+            import wand_anzug as WA_
+            teile, rings_, z_ob, bel_fl = TV.dach_teile(TVM, anzug=WA_.laden(os.path.dirname(os.path.dirname(os.path.abspath(datei))), log=lambda s_: None))
         fl_ = (0, rings_, z_ob); oben = [list(map(float, q)) for q in rings_[-1]]; z_r0 = float(min(q[2] for q in rings_[0])); bel_tr, kaesten_tr = [], []
         return _dach_aufsatz(koerper, teile, fl_, oben, SF, D, R, P, z0, z_r0, bel_sp, bel_tr, bel_fl, kaesten_tr, ab, quelle_dach="tools/turm_vektor.py (Rezept V3: Traufkasten + Zeltdach-Ringe aus triangulierten Traufecken)")
     if ab is not None: P = [p for p in P if p[0] + dz <= ab + 1e-6] or P[:1]       # 21.11.2026: ueber 'ab' kommt die Laterne/Spitze aus den Foto-Silhouetten (tools/spitze_aus_umriss.py), die Wolke ist dort duenn
@@ -2126,7 +2127,7 @@ def uhr_v3_hoehen(V):
     return ring, feld, kt, hq
 
 
-def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"):
+def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr", dw=0.0):
     """TURMUHR NACH V3 AUF DER GEPEILTEN WANDEBENE (13.12.2026, Planschritt U1; V3 = modelle/schwab_v3_gen.py Z. 141-149 / 227-228).
     U['v3'] aus tools/uhr_auf_ebene.py: u, z, d_aussen, d_innen (Randkanten je Foto auf der Ebene, Median >= 3 Fotos), w_ebene (tools/wandebenen.py).
     Bau: GESCHLOSSENE Scheibe (Ring bis UHR_V3_RING_M, Innenfeld bis UHR_V3_FELD_M vor der Ebene, UHR_V3_RUECK_M in die Wand) + Wand.zifferblatt (Wulste, 12 Ziffern,
@@ -2134,7 +2135,10 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
     'kreis' im Beleg: hoehen_angleich darf sie nur als Ganzes verschieben). Gebaute Wand vor der Ebene (> UHR_WANDKONFLIKT_M): im Uhrkreis bis auf die Ebene
     zurueck (RCPARK_UHR_WANDKONFLIKT=vor: stattdessen ganze Uhr auf die gebaute Wand vorziehen - Vergleichsvariante). Zeitveraenderlich (Finder misst dort nicht):
     Zeiger/Sonne/Mond/Nabe + die von den Zeigern ueberstrichene Innenflaeche (Kugel um die Mitte bis ri - 0,25 m: Fotos zeigen je Aufnahmezeit andere Zeiger)."""
-    V = U["v3"]; da = float(V["d_aussen"]); di = float(V.get("d_innen") or 0.66 * da); u, z = float(V["u"]), float(V["z"]); we = float(V["w_ebene"])
+    V = U["v3"]; da = float(V["d_aussen"]); di = float(V.get("d_innen") or 0.66 * da); u, z = float(V["u"]), float(V["z"]); we = float(V["w_ebene"]) - float(dw)
+    # 13.12.2026 Planschritt E (tools/wand_anzug.py): die Turmwand wird am Ende auf die gepeilte geneigte Ebene verzogen (Verschiebung dw in Uhrhoehe) - die Uhr
+    # entsteht darum um dw zurueck an der lotrecht gebauten Wand und landet nach dem Verziehen auf w_ebene. Der Wandkonflikt-Rueckschnitt greift dann nicht mehr;
+    # er bleibt nur fuer Waende ohne gueltigen Anzug (Guard: senkrecht) als Rueckfall.
     konflikt = float(w_gebaut) - we; art = os.environ.get("RCPARK_UHR_WANDKONFLIKT", "schneiden"); w0 = we; hinweis = []
     ring, feld, kt, hq = uhr_v3_hoehen(V)
     if konflikt > kt and art == "vor":
@@ -2160,6 +2164,31 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
     return koerper, b
 
 
+def wand_anzug_anwenden(koerper, datei, elemente=None):
+    """13.12.2026 Planschritt E (Befund ABW67, Tor wandebenen ROT): LETZTER Bauschritt - jede Turmwand auf ihre GEPEILTE Ebene (Lage + Anzug je Seite,
+    audit/wandebenen.json aus tools/wandebenen.py) und alles, was an ihr haengt, mit (tools/wand_anzug.py, eine Abbildung fuer den ganzen Koerper).
+    datei = audit/wandebenen.json des Objekts. elemente = Belegliste des Generators: Kreis-Mitten und zeitveraenderliche Teile (Uhr) werden mitverschoben.
+    Guard je Seite in wand_anzug.anzug_je_wand (sonst senkrecht + laute Zeile). -> (koerper, belege)"""
+    import wand_anzug as WA
+    A = WA.laden(os.path.dirname(os.path.dirname(os.path.abspath(datei))))
+    if not A: return koerper, [dict(seite="wand", rolle="bericht", element="Wandanzug: alle Waende senkrecht (keine gueltige Peilung/Massliste)", quelle="tools/wand_anzug.py")]
+    koerper = WA.verziehen(koerper, A)
+    def _p(x): return [round(float(v), 4) for v in (np.asarray(x, float) + WA.verschiebung(np.asarray(x, float)[None, :], A)[0])]
+    for e in (elemente or []) + KREISE_GEBAUT:
+        if isinstance(e.get("kreis"), dict) and "mitte" in e["kreis"]: e["kreis"]["mitte"] = _p(e["kreis"]["mitte"])
+        if "mitte" in e and isinstance(e.get("mitte"), list) and len(e["mitte"]) == 3: e["mitte"] = _p(e["mitte"])
+        for t_ in ((e.get("zeitveraenderlich") or {}).get("teile") or []):
+            for k_ in ("a", "b"):
+                if k_ in t_: t_[k_] = _p(t_[k_])
+    bel = []
+    for f, r in A["waende"].items():
+        z_ = [x for x in A["zeilen"] if x.startswith(f"WAND-ANZUG {f}:")]
+        bel.append(dict(seite="wand", element=("Wand %s geneigt auf gepeilte Ebene (Anzug %+.1f mm/m)" % (f, r["c_z"] * 1000)) if r.get("ok") else f"Wand {f} senkrecht (Guard)",
+                        quelle="tools/wandebenen.py (Ebene aus Fotopunkten >= 3 Fotos) -> tools/wand_anzug.py", hinweis=z_[0] if z_ else "",
+                        **(dict(anzug_m_je_m=r["c_z"], dw_z0=round(WA.dw(A, f, 0.0), 4), dw_kopf=round(WA.dw(A, f, A["zk"]), 4)) if r.get("ok") else dict(rolle="bericht"))))
+    return koerper, bel
+
+
 def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):      # 21.11.2026: Katalog-Ziffern/Zeiger aus (Nutzer: kein Baukasten) - nur die gemessenen Kreise
     """Turmuhren aus tools/uhren_wandbild.py (audit/uhren_auto.json, Kettenstufe 'bauplan', 21.11.2026; vorher nur Hand-Generator schwab_v3/martinstor_v4).
     Gemessen: Mitte, Aussen- und (falls belegt) Innendurchmesser im feinen Wandbild. Ring bis w_ring vor der Wandebene, Innenfeld bis w_feld (ANNAHME 10 / 6 cm wie schwab_v3);
@@ -2174,6 +2203,8 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
         for K_ in json.load(open(kp_)).get("korrekturen", []):
             if K_.get("art") == "wandversatz" and K_.get("angenommen") is not False: wv_[K_.get("fassade")] = min(wv_.get(K_.get("fassade"), 0.0), float(K_["w_soll"]))
     wv_fid = dict(wv_)
+    import wand_anzug as _WA                                                       # 13.12.2026 Planschritt E: Verschiebung der Wand je Hoehe (gleiche Quelle wie wand_anzug_anwenden)
+    A_anzug = _WA.laden(os.path.dirname(os.path.dirname(os.path.abspath(datei))), log=lambda s_: None)
     for fid, F in json.load(open(datei)).items():
         o = np.array(F["o"], float); W_ = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float))
         for U in F.get("uhren", []):
@@ -2184,7 +2215,9 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
             wz_ = float(wandversatz_fassade(kp_, o, F["n"], z=(float(U["z"]) - 0.5 * da, float(U["z"]) + 0.5 * da)))
             wv_ = {fid: wz_ if wz_ != 0.0 else wv_fid.get(fid, 0.0)}
             if isinstance(U.get("v3"), dict) and os.environ.get("UHR_VARIANTE") not in ("raster", "vektor") and os.environ.get("OHNE_UHR_V3") != "1":
-                koerper, b3_ = uhr_v3_bauen(koerper, W_, U, wv_.get(fid, 0.0), zeit=uhr_zeit(datei, fid), element=f"Uhr {fid}")
+                dw_ = _WA.dw(A_anzug, fid, float(U["v3"]["z"])) if A_anzug else 0.0
+                koerper, b3_ = uhr_v3_bauen(koerper, W_, U, wv_.get(fid, 0.0), zeit=uhr_zeit(datei, fid), element=f"Uhr {fid}", dw=dw_)
+                if dw_: b3_["wand_anzug_dw"] = round(dw_, 4); b3_["hinweis"] += f"; Wandanzug: Uhr {dw_:+.3f} m zurueck gebaut, wand_anzug_anwenden verzieht sie mit der Wand auf die gepeilte Ebene"
                 belege.append(b3_); KREISE_GEBAUT.append(dict(b3_["kreis"], element=b3_["element"][:60])); continue
             zb_ = os.path.join(os.path.dirname(datei), U["zifferblatt"]) if U.get("zifferblatt") else ""
             if zb_ and os.path.exists(zb_) and os.environ.get("OHNE_ZIFFERBLATT") != "1":
