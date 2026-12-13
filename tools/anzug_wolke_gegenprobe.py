@@ -8,6 +8,8 @@ der geglaetteten Abstandsverteilung (Wandmodus) -> dw(z) = Modus - w_gebaut; Nei
 Dasselbe wird fuer die Peilpunkte (audit/wandebenen.json, in_ebene) je Band gemessen -> Vergleich Hoehenverlauf Wolke gegen Peilung.
 Aufruf: tools/py tools/anzug_wolke_gegenprobe.py --wolke X.npy --massliste turm_massliste.json --wandebenen wandebenen.json [--aus out.json] [--bild out.png]
 rc 0 = geschrieben, rc 2 = Eingaben fehlen. Kein Urteil, nur Messung.
+Verwandt: tools/lot_wandneigung.py (Wandmodus je Hoehenband aus der Wolke, Rahmenkippung), tools/wandebenen.py (Foto-Peilung + wandprofil, Quelle der Gestalt).
+Vorlaeufer: keiner (Gegenprobe nachgetragen im Zweig wand-stufe-1213).
 """
 import os, sys, json, argparse
 import numpy as np
