@@ -134,6 +134,13 @@ def laden(od, log=None):
     try: WE = json.load(open(p))
     except Exception as e: pr(f"WAND-ANZUG: wandebenen.json nicht lesbar ({type(e).__name__}) - alle Waende senkrecht"); return None
     A = dict(zk=float(T["wandkopf"]["z"]), waende=anzug_je_wand(WE, T), quelle=p, zeilen=[])
+    nur_ = [s for s in os.environ.get("RCPARK_WAND_ANZUG_SEITEN", "").split(",") if s]    # Vergleichsvariante: nur diese Seiten neigen (gepaarte Finder-Probe je Seite)
+    for f_, r in A["waende"].items():
+        if nur_ and f_ not in nur_ and r.get("ok"): r.update(ok=False, grund=f"RCPARK_WAND_ANZUG_SEITEN={','.join(nur_)} (Vergleichsvariante)")
+    if os.environ.get("RCPARK_WAND_ANZUG") == "neigung":                  # Vergleichsvariante: nur die Neigung, Lage der Massliste bleibt auf Hoehe z_ref (Punktmitte)
+        for r in A["waende"].values():
+            if r.get("ok"): r["a"] = r["w_gebaut"]
+        pr("WAND-ANZUG: Variante 'neigung' (RCPARK_WAND_ANZUG=neigung) - Lage der Massliste bei z_ref, nur Anzug")
     for f, r in A["waende"].items():
         if r.get("ok"):
             z = f"WAND-ANZUG {f}: aktiv, Anzug {r['c_z'] * 1000:+.1f} mm/m, Lage z0 {dw(A, f, 0.0):+.3f} / Wandkopf {dw(A, f, A['zk']):+.3f} m gegen senkrecht ({r['punkte']} Punkte, z {r['z_spanne'][0]:.1f}-{r['z_spanne'][1]:.1f}, rms {r.get('rms_m')}); Drehung b_u {r['b_u']:+.4f} nicht angewandt"
