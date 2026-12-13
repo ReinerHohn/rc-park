@@ -228,5 +228,6 @@
  "worktree-agent-a41a732c3be457b51": "13.12.: keine Commits ueber origin/main (bereits enthalten bzw. Worktree-Startpunkt; Arbeit der Agenten liegt auf eigenen Zweigen anzug-ursache/wand-anzug/treppenturm-anschluss-1213)",
  "worktree-agent-adc9b8f0a91504f53": "13.12.: keine Commits ueber origin/main (bereits enthalten bzw. Worktree-Startpunkt; Arbeit der Agenten liegt auf eigenen Zweigen anzug-ursache/wand-anzug/treppenturm-anschluss-1213)",
  "worktree-agent-af5f0e29153a7abf8": "13.12.: keine Commits ueber origin/main (bereits enthalten bzw. Worktree-Startpunkt; Arbeit der Agenten liegt auf eigenen Zweigen anzug-ursache/wand-anzug/treppenturm-anschluss-1213)",
- "fleck-probe-1213": "13.12.: nur Pruefzweig (c63214065 + fleck-gestalt-1212) fuer Kurzkette kurz_20261213_013705; Entscheid mit fleck-gestalt-1212 (zurueckgestellt, 0 Luecken gebaut)"
+ "fleck-probe-1213": "13.12.: nur Pruefzweig (c63214065 + fleck-gestalt-1212) fuer Kurzkette kurz_20261213_013705; Entscheid mit fleck-gestalt-1212 (zurueckgestellt, 0 Luecken gebaut)",
+ "worktree-agent-a1991ce5dfdb8330a": "13.12.: Worktree-Startzweig des Agenten wand-stufe-1213 (keine eigene Arbeit ueber origin/main); Entscheid mit wand-stufe-1213"
 }
