@@ -1,4 +1,4 @@
-# Werkzeuge: pruefung_abnahme (59)
+# Werkzeuge: pruefung_abnahme (60)
 - `tools/bestand_tor.py` [gen] bestand_tor.py - BESTAND-TOR: nie schlechter als der beste bisherige Kettenstand (24.11.2026, HART; Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell" / "sichere
 - `tools/bestenliste_tor.py` [seg] bestenliste_tor.py - BESTENLISTEN-TOR: jeder Lauf (voll UND Kurzkette) gegen den BESTEN bekannten Stand je Region, nicht nur gegen den Vorlauf (07.12.2026, Befunde TOR125/TOR126, C
 - `tools/breite_quellenvergleich.py` [-] breite_quellenvergleich.py - Helmbreite quer (E-W) je Hoehe aus DERSELBEN Silhouetten-Schaetzung (hybrid_abgleich.silhouette_quer) fuer Strassenwolke, Generator-STL, Drohnenwolke g
@@ -49,6 +49,7 @@
 - `tools/seiten_blick_tor.py` [col] seiten_blick_tor.py <sparse-modell> <seiten.json> [--min 5] [--winkel 60] [--aus bericht.json]
 - `tools/stadtmesh_vergleich.py` [seg] stadtmesh_vergleich.py - Stadtmesh (Pruefreferenz, Typ 19) und aktuelles Modell-STL aus derselben Richtung rendern (Auftrag G4, Schritt 5).
 - `tools/stufigkeit_tor.py` [gen] stufigkeit_tor.py - STUFIGKEITS-TOR je Bauteilzone (25.11.2026, Nutzer HART: "Lerne generell - IN DER KETTE - nichts manuell"; modelle/ERKENNTNISSE.md 25.11. "Hoehenfeld als Gestal
+- `tools/tor_meter.py` [seg] Verwandt: tools/ecken_peilung_tor.py, tools/anschlussdach_mass.py (Projektion), Doku/projekt/pipeline/restfehler_ursache_1213. Meter-Auswertung fuer Pixel-Tore der Ecken-Triangulat
 - `tools/tor_verschiebung.py` [gen] tor_verschiebung.py - NULLKONTROLLE fuer das Foto-Tor ("F1 nachher > vorher"), Rippen-Befund 11.11. (rippen_diag/BERICHT.md).
 - `tools/turm_vektor.py` [gen] turm_vektor.py - TURMKOERPER ALS VEKTOR NACH DEM REZEPT DES HANDMODELLS V3 (30.11.2026, Nutzer: "ich dachte das machen wir seit gestern").
 - `tools/umgang_eckbeleg.py` [-] umgang_eckbeleg.py - Kettenstufe bauplan_umgang_eckbeleg (10.12.2026, TOR132 Fortsetzung): FOTOBELEG JE UMGANG-ECKE fuer den Eckpfeiler.

@@ -37,7 +37,15 @@ rc 0 = gemessen + gueltig, rc 3 = kein Rundkoerper/keine Wand/Guard (nichts zu b
 Test: tools/test_anschlussdach.py (synthetisch: Rundkoerper an Wand mit/ohne Anschlussdach im Foto).
 """
 import sys, os, json, glob, math, argparse
-import numpy as np, cv2
+import numpy as np
+
+
+class _LazyCv2:
+    """cv2 erst beim ersten Zugriff laden: der Generator-Python (~/.venvs/rcpark, numpy 2.x) kann cv2 nicht importieren, braucht aber nur r_koerper/EIN
+    (bauteile.anschlussdach_spaet). Die Messung (cv2) laeuft ohnehin im seg-venv. Test tools/test_anschlussdach_spaet_import.py."""
+    def __getattr__(self, n):
+        import cv2 as _c; return getattr(_c, n)
+cv2 = _LazyCv2()
 
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
 

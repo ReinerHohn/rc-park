@@ -5536,6 +5536,12 @@
    "wert": 0.25,
    "beleg": "gleich anschlussdach_mass.TOR_VERSATZ (5 Rasterschritte, groesser als die Kantenbreite): Nulllinie der Gegenprobe",
    "wirkung": "nur Foto-Beleg des Anschlussdachs"
+  },
+  "tools/tor_meter.py:METER_TOR": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "Arbeitswert 13.12.: obere Grenze der gemessenen Punkt-Unschaerfe 0,078-0,13 m aus denselben Daten (restfehler_ursache_1213); keine unabhaengige Schwelle",
+   "wirkung": "nur Meter-Auswertung der Pixel-Tore der Ecken-Triangulation (tools/tor_meter.py), ergaenzt das px-Tor, keine rc-Wirkung bestehender Werkzeuge"
   }
  },
  "weitere": [
