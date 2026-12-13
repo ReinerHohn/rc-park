@@ -20,7 +20,7 @@ Verfahren (Analyse durch Synthese mit Fotokanten, keine Wolke, kein LoD2):
     gemessene Kegeltraufe. Kanten: Wandanschluss (Kehlblech) Traufe->First auf der Wand, Traufkante Wand -> Kegel, First Wand -> Kegel.
     ANNAHME: First in der senkrechten Ebene Achse -> Wand (t = 0); Kanten gerade.
  4. KAMERAWAHL automatisch (Trichter im Log + eingabe_zaehlung): Bilddatei (auch Zusatzfotos), Buendel-Guete nicht 'schlecht', Raum im Bild, Nenn-Dachflaeche
-    zugewandt, Nenn-Dachdreieck >= MIN_SICHT nicht vom Modell verdeckt, Raum >= MIN_PX; je 30-Grad-Fach reihum die groessten, Standorte < DOPPEL_M = eine Peilung.
+    (zugewandt nur Bericht), eine Nenn-Dachflaeche >= MIN_SICHT nicht vom Modell verdeckt, Raum >= MIN_PX; je 30-Grad-Fach reihum die groessten, Standorte < DOPPEL_M = eine Peilung.
     Stoermaske (foto_stoermaske roh) wo vorhanden; Passung Foto/Modell nur Bericht.
  5. MESSUNG je Foto: Bildgradient QUER zur projizierten Hypothesenkante (|g . n|, je Foto auf sein 95. Perzentil normiert), SUMME (g - BIAS) x Laenge ueber die
     sichtbaren Punkte (nicht im/am Rundkoerper, nicht an Umrisskanten des Modells). Je Foto auf sein Maximum normiert, Mittel ueber die Fotos; Bestwert je
@@ -48,8 +48,8 @@ W_MIN, W_MAX = 0.5, 1.4   # x Traufradius: Traufe an der Wand seitlich (Formfami
 TRAUF_BAND = 0.5      # m: Traufe an der Wand hoechstens 0,5 m ueber/unter der gemessenen Kegeltraufe (Hand-Probe: -0,12 / +0,09 m)
 FIRST_AB = 0.4        # First an der Wand mind. bei 40 % der Kegeldachhoehe (Hand-Probe: 107 %, synthetisch 88 % / 77 %)
 MIN_PX = 40           # px: Hypothesenraum im Foto kleiner -> Kehlblech/Traufe (je ~5 cm) unter 1 px, nicht messbar
-MIN_SICHT = 0.5       # Anteil der Pruefpunkte (Echtdaten 13.12. mit 0,25 probiert: mehr Fotos, aber Traufecke glitt synthetisch weiter auf der Kehlblechlinie) im Nenn-Dachdreieck auf der Wand (ausserhalb des Kegels) nicht vom Modell verdeckt: darunter sieht das Foto die Stelle nicht
-ZUGEWANDT = 0.15      # Sinus des Blickwinkels auf eine Nenn-Dachflaeche (~9 Grad): flacher/von unten ist die Dachflaeche nicht zu sehen (Kegel davor)
+MIN_SICHT = 0.5       # Anteil der Pruefpunkte EINER Nenn-Dachflaeche (seit Folgeauftrag 13.12.; vorher Wanddreieck) (Echtdaten 13.12. mit 0,25 probiert: mehr Fotos, aber Traufecke glitt synthetisch weiter auf der Kehlblechlinie) im Nenn-Dachdreieck auf der Wand (ausserhalb des Kegels) nicht vom Modell verdeckt: darunter sieht das Foto die Stelle nicht
+ZUGEWANDT = 0.15      # NUR BERICHT (Trichterzeile dach_zugewandt) - Sinus des Blickwinkels auf eine Nenn-Dachflaeche (~9 Grad): flacher/von unten ist die Dachflaeche nicht zu sehen (Kegel davor)
 MIN_GUELTIG = 0.5     # Anteil gueltiger (0,35 probiert 13.12.: verdeckte Verlaengerung kostet nichts, Ecke glitt)  Abtastpunkte je Kante, sonst traegt die Kante in diesem Foto nichts bei
 MIN_FOTOS = 3         # Formfamilie aus >= 3 Fotos (CLAUDE.md, gestalt_quelle.MIN_FOTOS)
 STUETZE = 0.95        # Foto stuetzt die Form (Peilung), wenn sie unter seinen obersten 5 % aller Hypothesen liegt (Zufall: 5 %; 3 von 6 Fotos zufaellig p < 0,3 %)
@@ -64,6 +64,7 @@ MASKE_PX = 3          # px (Tiefenbild): Modellkante +-3 px breit - Unschaerfe (
 PASSUNG_VERSATZ = 12   # px (Ausschnitt): Gegenprobe der Passung - Modellkanten um 12 px verschoben (mehr als Unschaerfe + Kalibrierrest)
 PASSUNG_MIN = 1.15     # Fotokante an Modellkanten mind. 1,15 x so (Echtdaten 13.12.: Fremdfotos 0,73-1,05, Hand-Probenfoto commons_orig2__188 1,20) haeufig wie an den verschobenen: sonst zeigt das Foto die Stelle nicht (verdeckt/falsch kalibriert)
 BRETT = 0.10          # m: Traufbrett des Kegeldachs unter der Traufe gehoert zum Rundkoerper (kegeldach_teile baut es MINMM x SCALE = 0,07 m dick; Echtdaten 13.12.: Unterseite z 11,83)
+FACH_GRAD = 30.0     # Grad: Richtungsfach der Kamerawahl (Azimut x Hoehenwinkel), reihum je Fach ein Foto
 DOPPEL_M = 2.0        # m: zwei Fotos mit Standorten naeher als 2 m sind eine Peilung (Videofahrt/Serie), nicht zwei (Richtungsspreizung bei 15-20 m Abstand < 7 Grad)
 EIN = 0.30          # m Eingreifen in die Wand (ANNAHME, Bau): verdeckte Kontaktflaeche, nur zur Vereinigung; kleiner als jede Wanddicke am Turm
 AUFLOESUNG = 500      # px laengste Seite des Fotoausschnitts (Ausschnitt etwas groesser als der Hypothesenraum)
@@ -228,7 +229,7 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
     gB, gW, gE = np.meshgrid(zB, wv, zE, indexing="ij"); erlaubt = gE < gB - 0.2
     def q_ende(w, z):                                                                                 # Abstand von der Wand, wo eine Kante (seitlich w, Hoehe z) den Kegel trifft
         r = rk_(z); return np.where(r > w, Dw - np.sqrt(np.maximum(r * r - w * w, 0)), Dw)
-    ER = {}; je_foto = {}
+    ER = {}; je_foto = {}; NT = {}
     for s, nm in ((-1, "L"), (1, "R")):
         A = P(s * gW, gE, np.full_like(gW, 0.02)); B = P(np.zeros_like(gW), gB, np.full_like(gW, 0.02))          # Wandanschluss 2 cm vor der Wand (q > 0 = Richtung Achse)
         w2, e2 = np.meshgrid(wv, zE, indexing="ij"); A2 = P(s * w2, e2, np.zeros_like(w2)); B2 = P(s * w2, e2, q_ende(w2, e2))   # Traufkante Wand -> Kegel
@@ -237,7 +238,10 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
         je = []
         for F in fotos:
             fl = F.kante(A, B, innen, summe=True); tr = F.kante(A2, B2, innen, summe=True)[None].repeat(len(zB), 0)
-            v = fl + np.maximum(np.nan_to_num(tr, nan=0.0), 0.0); v = np.where(erlaubt, v, np.nan)   # Traufe nie negativ: eine verdeckte Traufe (NaN) waere sonst besser als eine schwach gesehene
+            # NUR-TRAUFE-FOTOS (nur die Traufkante zaehlen, wenn der Wandanschluss verdeckt ist) 13.12. probiert und VERWORFEN: Szene A mit Vormodell (V1) zog die
+            # Traufe rechts an den Suchrand. Stattdessen waehlt kameras() nur Fotos, deren Nenn-Wandanschlusslinie messbar ist (F.messbar). NT bleibt leer (Bericht).
+            v = fl + np.maximum(np.nan_to_num(tr, nan=0.0), 0.0)   # Traufe nie negativ: eine verdeckte Traufe (NaN) waere sonst besser als eine schwach gesehene
+            v = np.where(erlaubt, v, np.nan)
             mx = np.nanmax(v) if np.isfinite(v).any() else np.nan
             je.append(v / mx if mx and np.isfinite(mx) and mx > 0 else np.full_like(v, np.nan))
         ER[nm] = np.stack(je); je_foto[nm] = je
@@ -248,6 +252,7 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
         rid.append(v / mx if mx and np.isfinite(mx) and mx > 0 else np.full_like(v, np.nan))
     RI = np.stack(rid)
     def agg(X):
+        # 13.12. probiert und verworfen: ungesehen = 0 Beleg (Summe / Fotos der Seite) - Szene A Traufe R glitt auf 2,2/9,75, echt unveraendert First am Suchrand
         n = np.isfinite(X).sum(0); return np.where(n >= MIN_FOTOS, np.nanmean(np.where(np.isfinite(X), X, np.nan), 0) if X.size else np.nan, np.nan), n
     import warnings
     with warnings.catch_warnings():
@@ -261,17 +266,19 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
     grund = []
     if ib in (0, len(zB) - 1): grund.append(f"First z {zB[ib]:.2f} am Suchrand")
     seiten = {}
-    for nm, AA, XX in (("L", AL, ER["L"]), ("R", AR, ER["R"])):
+    for s_, nm, AA, XX in ((-1, "L", AL, ER["L"]), (1, "R", AR, ER["R"])):
         sl = AA[ib]; j = np.nanargmax(sl); iw, ie = np.unravel_index(j, sl.shape); wert = float(sl[iw, ie]); med = float(np.nanmedian(AA))
         st = XX[:, ib, iw, ie]; ges = np.isfinite(st)
         # Rang der Bestform in JEDEM Foto (Anteil seiner Hypothesen mit kleinerem Beleg): echte Fotos haben ihr Maximum oft an Textur/Fugen, die Bestform liegt aber
         # in ihren obersten Prozent (Echtdaten 13.12.: First/Breite nahe der Hand-Probe, kein Foto >= 0,8 des eigenen Maximums). Zufall: Rang ~ gleichverteilt.
         rang = np.array([float((XX[i][np.isfinite(XX[i])] < st[i]).mean()) if ges[i] else np.nan for i in range(len(st))])
         stz = ges & (np.nan_to_num(rang) >= STUETZE)
-        az_ = [math.degrees(math.atan2(F.C[1] - W0[1], F.C[0] - W0[0])) for F, k in zip(fotos, stz) if k]
-        spr = float(max((abs((a - b + 180) % 360 - 180) for a in az_ for b in az_), default=0.0))
+        # RAEUMLICHER Winkel zwischen den Sehstrahlen zur Traufecke (Folgeauftrag 13.12.: vorher nur Azimut - ein hoher, ferner Standort und ein Strassenfoto aus
+        # gleicher Himmelsrichtung triangulieren gut, zaehlten aber 0 Grad)
+        Xe = P(s_ * float(wv[iw]) / 2, (float(zE[ie]) + float(zB[ib])) / 2, 0.3).reshape(3); ra_ = [(F.C - Xe) / np.linalg.norm(F.C - Xe) for F, k in zip(fotos, stz) if k]
+        spr = float(max((math.degrees(math.acos(float(np.clip(np.dot(a, b), -1, 1)))) for a in ra_ for b in ra_), default=0.0))
         S = dict(w=round(float(wv[iw]), 3), z_E=round(float(zE[ie]), 3), wert=round(wert, 3), median=round(med, 3), einigkeit=round(float(np.nanmean(rang)) if ges.any() else 0.0, 3), rang_je_foto={F.name: round(float(r_), 3) for F, r_ in zip(fotos, rang) if np.isfinite(r_)},
-                 gesehen=int(ges.sum()), n_fotos=int(stz.sum()), fotos=[F.name for F, k in zip(fotos, stz) if k], spreizung_grad=round(spr, 1))
+                 gesehen=int(ges.sum()), n_fotos=int(stz.sum()), fotos=[F.name for F, k in zip(fotos, stz) if k], spreizung_grad=round(spr, 1), nur_traufe=sorted(NT.get(nm, set())))
         if iw in (0, len(wv) - 1): grund.append(f"Seite {nm}: Traufbreite w {wv[iw]:.2f} am Suchrand")
         if ie in (0, len(zE) - 1): grund.append(f"Seite {nm}: Traufhoehe z {zE[ie]:.2f} am Suchrand")
         if S["n_fotos"] < MIN_FOTOS: grund.append(f"Seite {nm}: nur {S['n_fotos']} stuetzende Fotos (< {MIN_FOTOS})")
@@ -281,7 +288,13 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
         seiten[nm] = S
     out.update(seiten=seiten, first_wert=None if not np.isfinite(AI[ib]) else round(float(AI[ib]), 3))
     # Rueckprojektions-Tor: Bestform gegen 4 Verschiebungen (z +-, seitlich +-) je stuetzendem Foto
-    form = lambda dz, dt: [(P(-seiten["L"]["w"] + dt, seiten["L"]["z_E"] + dz, 0.02), P(dt, out["z_B"] + dz, 0.02)), (P(seiten["R"]["w"] + dt, seiten["R"]["z_E"] + dz, 0.02), P(dt, out["z_B"] + dz, 0.02))]
+    # Kanten: Wandanschluss je Seite + Traufkante je Seite (Nur-Traufe-Fotos werden an ihrer Traufe geprueft, Folgeauftrag 13.12.)
+    def form(dz, dt):
+        k = []
+        for s_, nm in ((-1, "L"), (1, "R")):
+            w_, z_ = s_ * seiten[nm]["w"] + dt, seiten[nm]["z_E"] + dz
+            k += [(P(w_, z_, 0.02), P(dt, out["z_B"] + dz, 0.02)), (P(w_, z_, 0.0), P(w_, z_, float(q_ende(np.array(abs(w_)), np.array(z_)))))]
+        return k
     tor = []
     for F in fotos:
         if F.name not in set(seiten["L"]["fotos"]) | set(seiten["R"]["fotos"]): continue
@@ -294,13 +307,28 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
     out["tor"] = dict(anteil=round(ant, 3), schwelle=TOR_ANTEIL, fotos=tor, gruen=bool(ant >= TOR_ANTEIL))
     if ant < TOR_ANTEIL: grund.append(f"Rueckprojektions-Tor: Bestform schlaegt die Verschiebung um {TOR_VERSATZ} m nur in {ant:.0%} der stuetzenden Fotos (< {TOR_ANTEIL:.0%})")
     out.update(gueltig=not grund, grund="; ".join(grund) or None)
-    log(f"ANSCHLUSSDACH: First z {out['z_B']:.2f}, L w {seiten['L']['w']:.2f} z {seiten['L']['z_E']:.2f} ({seiten['L']['n_fotos']}/{seiten['L']['gesehen']} Fotos, Einigkeit {seiten['L']['einigkeit']}), "
-        f"R w {seiten['R']['w']:.2f} z {seiten['R']['z_E']:.2f} ({seiten['R']['n_fotos']}/{seiten['R']['gesehen']}, Einigkeit {seiten['R']['einigkeit']}), Tor {ant:.0%} -> "
+    log(f"ANSCHLUSSDACH: First z {out['z_B']:.2f}, L w {seiten['L']['w']:.2f} z {seiten['L']['z_E']:.2f} ({seiten['L']['n_fotos']}/{seiten['L']['gesehen']} Fotos, {len(seiten['L']['nur_traufe'])} nur Traufe, Einigkeit {seiten['L']['einigkeit']}), "
+        f"R w {seiten['R']['w']:.2f} z {seiten['R']['z_E']:.2f} ({seiten['R']['n_fotos']}/{seiten['R']['gesehen']}, {len(seiten['R']['nur_traufe'])} nur Traufe, Einigkeit {seiten['R']['einigkeit']}), Tor {ant:.0%} -> "
         + ("GUELTIG" if not grund else "NICHT GUELTIG: " + out["grund"]))
     return out
 
 
-def kameras(od, fd, mm, rk, roi, wfuss, maxn, sicht_roi, flaechen, log=print):
+def sicht_punkte(W0, d, e, Dw, ax, rk_, zt, zs, rt):
+    """Pruefpunkte auf den beiden NENN-DACHFLAECHEN (First an der Wand t=0 z_spitze -> Traufe t=+-r_traufe z_traufe, von der Wand bis zum Kegel), je Seite ein Array.
+    Folgeauftrag 13.12.: vorher lag die Sichtpruefung auf dem WANDDREIECK HINTER dem Anschlussdach - das verdeckt im Modell ohne Anschlussdach der Kegel selbst
+    (commons_orig2__054: Wanddreieck 0,44 sichtbar -> verworfen, Dachflaechen 0,56; das Foto lieferte der Hand-Probe First und Traufe)."""
+    out = []
+    for s_ in (-1, 1):
+        pts = []
+        for q in np.linspace(0.02, 0.95, 8) * Dw:
+            for f in np.linspace(0.0, 1.0, 9):
+                z_ = zs - (zs - zt) * f + 0.03; X = W0 + s_ * f * rt * e - q * d + np.array([0, 0, z_])
+                if math.hypot(X[0] - ax[0], X[1] - ax[1]) >= rk_(z_) + KOERPER_RAND: pts.append(X)
+        out.append(np.array(pts).reshape(-1, 3))
+    return out
+
+
+def kameras(od, fd, mm, rk, roi, wfuss, maxn, sicht_roi, flaechen, kehl=None, log=print):
     import fassade_ein_foto as FE, pfade
     try:
         import foto_stoermaske as FS; maskdir = os.path.join(FS.CACHE, os.path.basename(od), FS.ROH)
@@ -321,9 +349,16 @@ def kameras(od, fd, mm, rk, roi, wfuss, maxn, sicht_roi, flaechen, log=print):
         tr["im_bild"] += 1
         # Dachflaeche zugewandt (Echtdaten 13.12.: 24 gewaehlte Fotos meist von der Strasse UNTER der Traufe - dort verdeckt der Kegel das Anschlussdach):
         # Blick auf mind. eine der zwei Nenn-Dachflaechen (First Spitze an der Wand -> Traufe +-r_traufe) unter >= ZUGEWANDT (Sinus des Blickwinkels)
-        if max(float(np.dot(C - M_, n_) / max(np.linalg.norm(C - M_), 1e-9)) for M_, n_ in flaechen) < ZUGEWANDT: continue
-        tr["dach_zugewandt"] = tr.get("dach_zugewandt", 0) + 1
-        F = Foto(n, K, p[0], mm, rk, roi); F.sicht = float(F.sichtbar(sicht_roi).mean()) if len(sicht_roi) else 0.0
+        # NUR BERICHT seit Folgeauftrag 13.12.: 5 der 11 Hand-Probenfotos (eigen__IMG_20261106_113538/114003, ..._153404/153228, IMG_20261126_164120) stehen
+        # nah am Turm UNTER der Dachebene (Sinus -0,13..0,00) und zeigen trotzdem Traufe + Umriss des Anschlussdachs; die Verdeckung durch den Kegel prueft die
+        # Sicht auf die Dachflaechen (Tiefenbild) unten selbst.
+        zw = max(float(np.dot(C - M_, n_) / max(np.linalg.norm(C - M_), 1e-9)) for M_, n_ in flaechen)
+        if zw >= ZUGEWANDT: tr["dach_zugewandt"] = tr.get("dach_zugewandt", 0) + 1
+        F = Foto(n, K, p[0], mm, rk, roi); F.zugewandt = zw
+        F.sicht_seiten = [float(F.sichtbar(X).mean()) if len(X) else 0.0 for X in sicht_roi]; F.sicht = max(F.sicht_seiten)   # eine Seite gut gesehen genuegt
+        # MESSBAR je Seite = Anteil der Nenn-Wandanschlusslinie, den messen() auswerten kann (sichtbar, nicht an einer Umrisskante des Modells) - dieselbe
+        # Bedingung wie in Foto.kante (Folgeauftrag 13.12.: IMG_20261126_164120 sieht die Ostflaeche zu 0,84, die Linie liegt aber ganz auf der Kegel-Umrisskante)
+        F.messbar = [float((F.sichtbar(X) & ~F.an_modellkante(X)).mean()) if len(X) else 0.0 for X in (kehl or sicht_roi)]
         F.maske_pfad = os.path.join(maskdir, n + ".png") if maskdir and os.path.exists(os.path.join(maskdir, n + ".png")) else None
         if F.sicht < MIN_SICHT: continue
         tr["frei_sehend"] += 1
@@ -332,18 +367,27 @@ def kameras(od, fd, mm, rk, roi, wfuss, maxn, sicht_roi, flaechen, log=print):
         if not F.laden(): weg_passung.append(f"{n} {F.passung}"); continue
         tr["passt_zum_modell"] = tr.get("passt_zum_modell", 0) + 1
         F.tiefe = F.tiefe.astype(np.float32); kand.append((F.groesse, math.degrees(math.atan2(C[1] - wfuss[1], C[0] - wfuss[0])), F))
-    faecher = {}
-    for g, a, F in sorted(kand, key=lambda x: -x[0]): faecher.setdefault(int((a + 180) // 30), []).append(F)
-    gew = []
-    dop = 0
-    while len(gew) < maxn and any(faecher.values()):
-        for k in sorted(faecher):
-            while faecher[k] and len(gew) < maxn:
-                F = faecher[k].pop(0)
-                # fast gleicher Standort wie ein gewaehltes Foto (Videobilder einer Fahrt, Serienbilder): zaehlt nicht als weitere Peilung (Echtdaten 13.12.: 11 von 20 Fotos
-                # aus EINEM Video, unscharf, ueberstimmten die scharfen Fotos)
-                if any(np.linalg.norm(F.C - G.C) < DOPPEL_M for G in gew): dop += 1; continue
-                gew.append(F); break
+    # JE SEITE eigene Auswahl (Folgeauftrag 13.12.: gemeinsame Auswahl nach Bildgroesse fuellte sich mit nahen Strassenfotos einer Seite - die andere Seite
+    # hatte am Ende 3-4 sehende Fotos, die Hand-Probenfotos commons_orig2__188, IMG_20261128_113722 fehlten). Faecher nach Azimut UND Hoehenwinkel (ein hoher,
+    # ferner Standort ist eine eigene Richtung), im Fach zuerst die besser sehenden, dann die groesseren.
+    zr = float(np.mean(roi[:, 2])); gew = []; dop = 0
+    for j in range(len(sicht_roi)):
+        faecher = {}
+        for g, a, F in sorted(kand, key=lambda x: (-round(x[2].messbar[j], 1), -round(x[2].sicht_seiten[j], 1), -x[0])):
+            if F.sicht_seiten[j] < MIN_SICHT or F.messbar[j] < MIN_GUELTIG: continue                    # messen() verlangt MIN_GUELTIG gueltige Abtastpunkte je Kante
+            el = math.degrees(math.atan2(F.C[2] - zr, math.hypot(F.C[0] - wfuss[0], F.C[1] - wfuss[1])))
+            faecher.setdefault((int((a + 180) // FACH_GRAD), int((el + 90) // FACH_GRAD)), []).append(F)
+        n0 = len(gew); ziel = n0 + max(1, maxn // len(sicht_roi))
+        while len(gew) < ziel and any(faecher.values()):
+            for k in sorted(faecher):
+                while faecher[k] and len(gew) < ziel:
+                    F = faecher[k].pop(0)
+                    if any(F is G for G in gew): continue                                          # schon fuer die andere Seite gewaehlt
+                    # fast gleicher Standort wie ein gewaehltes Foto (Videobilder einer Fahrt, Serienbilder): zaehlt nicht als weitere Peilung (Echtdaten 13.12.: 11 von
+                    # 20 Fotos aus EINEM Video, unscharf, ueberstimmten die scharfen Fotos)
+                    if any(np.linalg.norm(F.C - G.C) < DOPPEL_M for G in gew): dop += 1; continue
+                    gew.append(F); break
+        tr[f"gewaehlt_seite{j}"] = len(gew) - n0
     tr["doppelte_standorte"] = dop
     tr["gewaehlt"] = len(gew); tr["mit_stoermaske"] = sum(1 for F in gew if F.maske_pfad)
     log("KAMERAWAHL (Trichter): " + ", ".join(f"{k} {v}" for k, v in tr.items()) + (f"; Passung Foto/Modell zu klein: {weg_passung[:8]}" if weg_passung else ""))
@@ -373,14 +417,13 @@ def main(argv=None):
         roi = np.concatenate([W0 + tt.ravel()[:, None] * e - 0.02 * d + zz.ravel()[:, None] * [0, 0, 1.0],
                               W0 + tt.ravel()[:, None] * e - 0.5 * Dw * d + zz.ravel()[:, None] * [0, 0, 1.0]])
         roi = roi[np.hypot(roi[:, 0] - x, roi[:, 1] - y) >= rk_(roi[:, 2]) + 0.02]
-        ts, zs_ = np.meshgrid(np.linspace(-rt, rt, 11), np.linspace(zt, zs, 9))                    # Nenn-Dachdreieck auf der Wand (Sichtpruefung der Kamerawahl)
-        sr = W0 + ts.ravel()[:, None] * e - 0.02 * d + zs_.ravel()[:, None] * [0, 0, 1.0]
-        sr = sr[(zs_.ravel() <= zs - (zs - zt) * np.abs(ts.ravel()) / rt) & (np.hypot(sr[:, 0] - x, sr[:, 1] - y) >= rk_(sr[:, 2]) + KOERPER_RAND)]
+        sr = sicht_punkte(W0, d, e, Dw, (x, y), rk_, zt, zs, rt)                                    # Nenn-Dachflaechen je Seite (Sichtpruefung der Kamerawahl)
+        kl = [sp_[np.abs(np.dot(sp_ - W0, -d) - 0.02 * Dw) < 1e-6] for sp_ in sr]                    # davon die Nenn-Wandanschlusslinie (erste Reihe vor der Wand)
         nz = np.array([0, 0, 1.0]); flaechen = [(W0 + s * e * rt / 2 - 0.3 * d + nz * (zt + zs) / 2, (s * e * (zs - zt) + nz * rt) / math.hypot(zs - zt, rt)) for s in (-1, 1)]
         mm_m, n_weg = vormodell_ohne_anschluss(mm, geo, rk_, zt, zs, rt)
         print(f"ANSCHLUSSDACH {H.get('id')}: Achse ({x:.2f}, {y:.2f}), Dach Traufe z {zt:.2f} r {rt:.2f} Spitze {zs:.2f}; Wand {Dw:.2f} m Richtung ({d[0]:+.2f}, {d[1]:+.2f}), Fuss {np.round(W0[:2], 2).tolist()}"
               + (f"; Vormodell: {n_weg} Dreiecke eines frueheren Anschlussdachs ausgeblendet, Wand als Ebene geschlossen" if n_weg else ""))
-        fotos, tr = kameras(od, fd, mm_m, rk, roi, W0, a.max_fotos, sr, flaechen)
+        fotos, tr = kameras(od, fd, mm_m, rk, roi, W0, a.max_fotos, sr, flaechen, kl)
         try:
             import eingabe_zaehlung as EZ
             EZ.lade(tr["mit_foto"], tr["gewaehlt"], f"anschlussdach_{H.get('id')}", schwelle=1.0, audit=a.aus, was="Kameras (gewaehlt von kalibrierten Fotos)", grund="Trichter im Bild / frei sehend / gross genug / Richtungsfaecher", leer_rot=False, art="vorfilter")
