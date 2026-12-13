@@ -21,6 +21,7 @@ import os, sys, json, math, time, argparse
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wandebenen as WE
+import wand_anzug as WA_
 
 MIN_FOTOS = 3          # Masse aus >= 3 Fotos (CLAUDE.md)
 SPRUNG_MIN = 18.0      # Blaukanal-Sprung an der Kante (Grauwerte 0-255) - weisse Wand gegen dunklen Ring ~80, Rauschen ~5
@@ -61,7 +62,10 @@ def achsverhaeltnis(P):
 class Ebene:
     def __init__(self, wand, E):
         self.o = np.array(wand["o"], float); self.n = np.array(wand["n"], float); self.d = np.array(wand.get("d") or [-self.n[1], self.n[0]], float); self.E = E
-    def w(self, u, z): return self.E["a"] + self.E["b_u"] * (u - self.E["u_m"]) + self.E["c_z"] * (z - self.E["z_ref"])
+    def w(self, u, z):
+        Pr = self.E.get("profil_wand")                   # 13.12.2026 wand-stufe-1213: gebautes Wandprofil (wand_anzug.lage) statt Ebene, sonst Ebene wie bisher
+        if Pr: return WA_.lage(Pr, z) + Pr.get("profil", {}).get("b_u", 0.0) * (np.asarray(u, float) - Pr.get("profil", {}).get("u_m", 0.0))
+        return self.E["a"] + self.E["b_u"] * (u - self.E["u_m"]) + self.E["c_z"] * (z - self.E["z_ref"])
     def X(self, u, z, dw=0.0):
         u = np.asarray(u, float); z = np.asarray(z, float); w = self.w(u, z) + dw
         return np.stack([self.o[0] + u * self.d[0] + w * self.n[0], self.o[1] + u * self.d[1] + w * self.n[1], z], -1)
@@ -238,9 +242,16 @@ def main(argv=None):
     if not (os.path.exists(a.uhren) and os.path.exists(a.ebenen)): print("FEHLT", a.uhren, a.ebenen); return 2
     UH = json.load(open(a.uhren)); WEJ = json.load(open(a.ebenen)); K = WE.kameras_laden(a.daten); fd = os.path.join(a.daten, "fotos")
     erg = {}; ebenen = {}
+    od_ = os.path.dirname(os.path.dirname(os.path.abspath(a.ebenen))); tm_ = os.path.join(od_, "audit", "turm_massliste.json")
+    TM_ = json.load(open(tm_)) if os.path.exists(tm_) else {}
     for fid, F in UH.items():
         if not isinstance(F, dict) or not F.get("uhren"): continue
         S = (WEJ.get("seiten") or {}).get(fid) or {}; E = S.get("ebene")
+        if E is not None and S.get("punkte") and TM_.get("waende"):          # Wandprofil wie der Generator es baut (gleiche Funktion, Fotokanten soweit schon da)
+            try:
+                r_ = WA_.anzug_je_wand(dict(seiten={fid: S}), TM_, WA_.kanten_laden(od_)).get(fid) or {}
+                if r_.get("modell") not in (None, "ebene") and r_.get("a") is not None: E = dict(E, profil_wand={k: v for k, v in r_.items() if k != "profil_kandidaten"})
+            except Exception as e_: print(f"{fid}: Wandprofil nicht nutzbar ({type(e_).__name__}: {e_}) - Ebene", flush=True)
         wand = dict(o=F["o"], d=F.get("d"), n=F["n"]); ebenen[fid] = dict(wand=wand, ebene=E); erg[fid] = []
         for U in F["uhren"]:
             if E is None: erg[fid].append(dict(ok=False, grund=f"keine gepeilte Wandebene {fid}: {S.get('fehlt') or 'fehlt in wandebenen.json'}")); continue

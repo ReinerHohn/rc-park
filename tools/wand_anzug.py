@@ -17,6 +17,12 @@ GUARD je Seite (sonst senkrecht wie bisher + laute Zeile): Ebene vorhanden, >= A
 wandlage_fotokanten.ANZUG_MIN_SPANNE, |c_z| <= wandlage_fotokanten.ANZUG_MAX (tan 2 Grad), gebaute Wand der Peilung = Massliste (sonst Altstand). Ost f02 hat
 nur Punkte bis z 10 -> senkrecht (nie extrapoliert). Drehung im Grundriss (b_u der Ebene) wird NICHT angewandt (Ecken bleiben Silhouetten-geprueft) - Bericht.
 Quelle der Gestalt = Fotopunkte (wandebenen.json); dichte Wolke/LoD2/DOM1 kommen nicht vor. Abschalten (Vergleich): RCPARK_WAND_ANZUG=aus.
+13.12.2026 WANDPROFIL statt Gerade (Zweig wand-stufe-1213): stehen die Peilpunkte in wandebenen.json, waehlt wandebenen.wandprofil je Seite senkrecht | gerade |
+1 Stufe | 2 Stufen (MSAC-BIC, Occam-Fenster, Guards je Segment) - Brueche NUR auf horizontalen Fotokanten der Seite (audit/linien_auto.json: Gesims/Band, >= 3 Fotos,
+Oberkante), Punkte auf dem Band zaehlen nicht. Stufenwand: verziehen() schneidet den Koerper an jedem Bruch waagrecht (split_by_plane), verschiebt jede Scheibe mit der
+Lage ihres Segments und vereinigt -> Ruecksprung als waagrechter Absatz; Fenster/Uhr/Gesimse/Eckquader/Ortsteine folgen dem Segment, in dem sie liegen (ein Teil
+genau ueber dem Bruch wird mitgeschnitten - Bericht). Segmente sind senkrecht: eine Rahmenkippung (tools/lot_wandneigung.py) wird nicht als Anzug gebaut, das Modell
+bleibt im Kamerarahmen der Kette. Ohne Punkte (alte JSON) gilt die Ebene wie bisher. Vergleich: RCPARK_WAND_PROFIL=ebene (alte Gerade aus der Ebene).
 
 Verwandt: tools/wandebenen.py (Peilung, Quelle), tools/turm_vektor.py (lotrechter Turmkoerper, Absatz je Wand), tools/wandlage_fotokanten.py (Anzug nur fuer die
 Messflaeche, ABW106), fassaden_kette.koerper_flaeche_neigung (Relief folgt einer im Grundriss gedrehten Wand).
@@ -49,10 +55,34 @@ def _wl():
     return WL
 
 
-def anzug_je_wand(WE, T):
-    """WE = Inhalt audit/wandebenen.json, T = turm_massliste (gueltig). -> {fassade: dict(ok, grund, n, c, w_gebaut, a, c_z, z_ref, u_lo, u_hi, ...)}.
-    dw(z) = (a + c_z (z - z_ref)) - w_gebaut nur bei ok."""
+def kanten_laden(od):
+    """Horizontale Fotokanten je Seite aus audit/linien_auto.json (Gesims/Band/Verdachung/Stufe: z0, z1, u0, u1, fotos). Datei fehlt -> {} (= keine Stufe baubar)."""
+    p = os.path.join(od, "audit", "linien_auto.json"); K = {}
+    if not os.path.exists(p): return K
+    try: F = json.load(open(p)).get("fassaden") or {}
+    except Exception: return K
+    for f, v in F.items():
+        L = v if isinstance(v, list) else ((v or {}).get("bauteile") or [])
+        K[f] = [dict(z0=float(t["z0"]), z1=float(t["z1"]), u0=t.get("u0"), u1=t.get("u1"), fotos=int(t.get("fotos") or 0), typ=t.get("typ") or t.get("art"))
+                for t in L if isinstance(t, dict) and t.get("z0") is not None and t.get("z1") is not None]
+        for k in K[f]:
+            if k["u0"] is None: k.pop("u0")
+            if k["u1"] is None: k.pop("u1")
+    return K
+
+
+def lage(r, z):
+    """Wandlage (m, Wandrahmen) der Seite r auf Hoehe z: Stufenprofil (Lage des Segments) oder Gerade a + c_z (z - z_ref)."""
+    if r.get("brueche"): return np.asarray(r["lagen"], float)[np.searchsorted(np.asarray(r["brueche"], float), np.asarray(z, float), side="right")]
+    return r["a"] + r["c_z"] * (np.asarray(z, float) - r["z_ref"])
+
+
+def anzug_je_wand(WE, T, kanten=None):
+    """WE = Inhalt audit/wandebenen.json, T = turm_massliste (gueltig), kanten = kanten_laden() (None = {} : keine Stufe). -> {fassade: dict(ok, grund, n, c,
+    w_gebaut, a, c_z, z_ref, [brueche, lagen], modell, profil, u_lo, u_hi, ...)}. dw(z) = lage(r, z) - w_gebaut nur bei ok."""
     WL = _wl(); out = {}
+    sys.path.insert(0, HIER)
+    import wandebenen as WEB
     ecken = np.asarray(T.get("ecken") or [], float)
     for w in T.get("waende") or []:
         f = w.get("fassade"); r = dict(fassade=f, ok=False, grund=None)
@@ -68,7 +98,18 @@ def anzug_je_wand(WE, T):
         if not E: r["grund"] = "keine gepeilte Ebene (" + str(S.get("fehlt") or "Seite nicht gemessen") + ")"; out[f] = r; continue
         zs = E.get("z_spanne") or [0, 0]; sp = float(zs[1]) - float(zs[0]); np_ = int(E.get("punkte_in_ebene") or 0); cz = float(E["c_z"])
         r.update(fotos=int(E.get("fotos_in_ebene") or 0), a=float(E["a"]), c_z=cz, z_ref=float(E["z_ref"]), b_u=float(E.get("b_u") or 0.0), punkte=np_, z_spanne=[float(zs[0]), float(zs[1])], rms_m=E.get("rms_m"))
-        wk = S.get("kette_w_gebaut")
+        wk = S.get("kette_w_gebaut"); r["modell"] = "ebene"
+        if S.get("punkte") and os.environ.get("RCPARK_WAND_PROFIL") != "ebene":       # Wandprofil aus denselben Peilpunkten (Brueche nur auf Fotokanten)
+            Pr = WEB.wandprofil(S["punkte"], (kanten or {}).get(f, []))
+            r["profil"] = {k: v for k, v in Pr.items() if k != "kandidaten"}; r["profil_kandidaten"] = {k: {x: c.get(x) for x in ("ok", "bic", "grund", "brueche", "lagen")} for k, c in Pr["kandidaten"].items()}
+            if Pr.get("modell") is None:
+                r["grund"] = "Wandprofil: " + str(Pr.get("grund")); out[f] = r; continue
+            r["modell"] = Pr["modell"]; zs = Pr.get("z_spanne_in_toleranz") or [0.0, 0.0]          # nur Punkte, die das Profil tragen (Ausreisser spannen nichts auf)
+            np_ = int(Pr.get("punkte_in_toleranz") or 0); sp = float(zs[1]) - float(zs[0])
+            r.update(punkte=np_, z_spanne=[float(zs[0]), float(zs[1])], z_ref=0.0, fotos=int(Pr.get("fotos_in_toleranz") or 0), rms_m=Pr.get("rms_msac_m"), b_u=float(Pr.get("b_u") or 0.0))
+            if Pr.get("brueche"): r.update(brueche=list(Pr["brueche"]), lagen=list(Pr["lagen"]), a=float(Pr["lagen"][0]), c_z=0.0, stufen=Pr.get("stufen"))
+            else: r.update(a=float(Pr["a"]), c_z=float(Pr["c_z"])); r.pop("brueche", None); r.pop("lagen", None)
+            cz = float(r["c_z"])
         if np_ < ANZUG_MIN_PUNKTE: r["grund"] = f"nur {np_} Punkte in der Ebene (< {ANZUG_MIN_PUNKTE})"
         elif sp < WL.ANZUG_MIN_SPANNE: r["grund"] = f"Hoehenspanne der Punkte {sp:.1f} m (z {zs[0]:.1f}-{zs[1]:.1f}) < {WL.ANZUG_MIN_SPANNE:.0f} m - nicht extrapoliert"
         elif abs(cz) > WL.ANZUG_MAX: r["grund"] = f"|Anzug| {abs(cz):.4f} m/m > {WL.ANZUG_MAX} (steiler = Fehlmessung)"
@@ -82,15 +123,16 @@ def dw(A, f, z):
     """Verschiebung der Wand f auf Hoehe z (m, + = aussen) gegen die lotrecht gebaute Wand; 0 ohne gueltigen Anzug."""
     r = (A or {}).get("waende", {}).get(f) if A else None
     if not r or not r.get("ok"): return 0.0
-    return float(r["a"] + r["c_z"] * (float(z) - r["z_ref"]) - r["w_gebaut"])
+    return float(lage(r, float(z)) - r["w_gebaut"])
 
 
 def _rampe(x, voll, null):
     return np.clip((null - x) / max(null - voll, 1e-9), 0.0, 1.0)
 
 
-def verschiebung(P, A):
-    """P (N,3) -> Verschiebung (N,3) nach der Abbildung im Modulkopf (Wandkopf A['zk'])."""
+def verschiebung(P, A, z_seg=None):
+    """P (N,3) -> Verschiebung (N,3) nach der Abbildung im Modulkopf (Wandkopf A['zk']). z_seg: Hoehe, an der Stufenwaende ausgewertet werden (eine Scheibe
+    zwischen zwei Bruechen in verziehen(); Punkte genau auf dem Bruch gehoeren so zu IHRER Scheibe), sonst die Hoehe jedes Punktes."""
     P = np.atleast_2d(np.asarray(P, float)); D = np.zeros_like(P)
     if not A: return D
     zk = float(A["zk"]); unter = P[:, 2] <= zk + KOPF_EPS_M; z = np.clip(P[:, 2], 0.0, zk)
@@ -102,7 +144,7 @@ def verschiebung(P, A):
         s = np.where(d < 0, _rampe(-d, TIEFE_VOLL_M, TIEFE_NULL_M), _rampe(d, AUSSEN_VOLL_M, AUSSEN_NULL_M)) * _rampe(dmax - d, ECK_VOLL_M, ECK_NULL_M)
         if "u_lo" in r:
             u = P[:, :2] @ t; aus = np.maximum(r["u_lo"] - u, u - r["u_hi"]); s = s * np.where(aus > 0, _rampe(aus, SEITE_VOLL_M, SEITE_NULL_M), 1.0)
-        m = r["a"] + r["c_z"] * (z - r["z_ref"]) - r["w_gebaut"]
+        m = lage(r, np.full_like(z, z_seg) if (z_seg is not None and r.get("brueche")) else z) - r["w_gebaut"]
         D[:, 0] += s * m * n[0] * unter; D[:, 1] += s * m * n[1] * unter
     return D
 
@@ -118,7 +160,19 @@ def zurueck(P, A, schritte=4):
 def verziehen(koerper, A):
     """Manifold -> Manifold mit jedem Eckpunkt verschoben (manifold3d warp_batch). Ohne aktiven Anzug unveraendert."""
     if not A or not any(r.get("ok") for r in A["waende"].values()): return koerper
-    return koerper.warp_batch(lambda V: np.asarray(V, float) + verschiebung(V, A))
+    zk = float(A["zk"]); br = sorted({float(b) for r in A["waende"].values() if r.get("ok") for b in (r.get("brueche") or []) if 0.0 < float(b) < zk})
+    if not br: return koerper.warp_batch(lambda V: np.asarray(V, float) + verschiebung(V, A))
+    # Stufenwand: waagrechte Schnitte an jedem Bruch, jede Scheibe mit der Lage ihres Segments verschoben, dann vereinigt -> Absatz waagrecht (kein Keil ueber Dreiecke)
+    from manifold3d import Manifold as _M
+    teile = []; rest = koerper; grenzen = [-1e9] + br + [1e9]
+    for b in br:
+        oben, unten = rest.split_by_plane((0.0, 0.0, 1.0), b); teile.append(unten); rest = oben
+    teile.append(rest); out = []
+    for k, t in enumerate(teile):
+        if t.is_empty(): continue
+        zm = 0.5 * (max(grenzen[k], 0.0) + min(grenzen[k + 1], zk))
+        out.append(t.warp_batch(lambda V, zm=zm: np.asarray(V, float) + verschiebung(V, A, z_seg=zm)))
+    return _M.batch_boolean(out, __import__("manifold3d").OpType.Add) if len(out) > 1 else out[0]
 
 
 def laden(od, log=None):
@@ -133,7 +187,9 @@ def laden(od, log=None):
     if not os.path.exists(p): pr("WAND-ANZUG: audit/wandebenen.json fehlt - alle Waende senkrecht (Stufe bauplan_wandebenen nicht gelaufen)"); return None
     try: WE = json.load(open(p))
     except Exception as e: pr(f"WAND-ANZUG: wandebenen.json nicht lesbar ({type(e).__name__}) - alle Waende senkrecht"); return None
-    A = dict(zk=float(T["wandkopf"]["z"]), waende=anzug_je_wand(WE, T), quelle=p, zeilen=[])
+    KA = kanten_laden(od)
+    A = dict(zk=float(T["wandkopf"]["z"]), waende=anzug_je_wand(WE, T, KA), quelle=p, zeilen=[], kanten_quelle=os.path.join(od, "audit", "linien_auto.json") if KA else None)
+    if not KA: pr("WAND-PROFIL: audit/linien_auto.json fehlt/leer - keine Fotokanten, darum keine Stufe baubar (nur senkrecht/gerade)")
     nur_ = [s for s in os.environ.get("RCPARK_WAND_ANZUG_SEITEN", "").split(",") if s]    # Vergleichsvariante: nur diese Seiten neigen (gepaarte Finder-Probe je Seite)
     for f_, r in A["waende"].items():
         if nur_ and f_ not in nur_ and r.get("ok"): r.update(ok=False, grund=f"RCPARK_WAND_ANZUG_SEITEN={','.join(nur_)} (Vergleichsvariante)")
@@ -142,8 +198,11 @@ def laden(od, log=None):
             if r.get("ok"): r["a"] = r["w_gebaut"]
         pr("WAND-ANZUG: Variante 'neigung' (RCPARK_WAND_ANZUG=neigung) - Lage der Massliste bei z_ref, nur Anzug")
     for f, r in A["waende"].items():
-        if r.get("ok"):
-            z = f"WAND-ANZUG {f}: aktiv, Anzug {r['c_z'] * 1000:+.1f} mm/m, Lage z0 {dw(A, f, 0.0):+.3f} / Wandkopf {dw(A, f, A['zk']):+.3f} m gegen senkrecht ({r['punkte']} Punkte, z {r['z_spanne'][0]:.1f}-{r['z_spanne'][1]:.1f}, rms {r.get('rms_m')}); Drehung b_u {r['b_u']:+.4f} nicht angewandt"
+        if r.get("ok") and r.get("brueche"):
+            z = (f"WAND-ANZUG {f}: aktiv, Profil {r['modell']}: " + ", ".join(f"Bruch z {s_['z']:.2f} {s_['art']} {s_['tiefe_m']:+.3f} m" for s_ in r.get("stufen") or [])
+                 + f"; Lagen {[round(x, 3) for x in r['lagen']]} gegen gebaut {r['w_gebaut']:+.3f} ({r['punkte']} Punkte, z {r['z_spanne'][0]:.1f}-{r['z_spanne'][1]:.1f}); Segmente senkrecht")
+        elif r.get("ok"):
+            z = f"WAND-ANZUG {f}: aktiv, Profil {r.get('modell')}, Anzug {r['c_z'] * 1000:+.1f} mm/m, Lage z0 {dw(A, f, 0.0):+.3f} / Wandkopf {dw(A, f, A['zk']):+.3f} m gegen senkrecht ({r['punkte']} Punkte, z {r['z_spanne'][0]:.1f}-{r['z_spanne'][1]:.1f}, rms {r.get('rms_m')}); Drehung b_u {r['b_u']:+.4f} nicht angewandt"
         else:
             z = f"WAND-ANZUG {f}: SENKRECHT wie bisher - {r.get('grund')}"
         A["zeilen"].append(z); pr(z)

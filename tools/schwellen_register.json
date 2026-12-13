@@ -5281,6 +5281,78 @@
    "wert": 0.002,
    "beleg": "13.12.2026 Planschritt E (Wandanzug, ABW67): Peilung gegen andere Massliste = Altstand (w auf 3 Stellen gerundet)",
    "wirkung": "Guard Altstand"
+  },
+  "tools/wandebenen.py:PROFIL_BIC_FENSTER": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "13.12.2026 wand-stufe-1213 (Wandprofil statt Gerade, Ursache anzug-ursache-1213): Kass/Raftery 1995: Delta BIC >= 6 = starker Beleg; Occam-Fenster - komplexeres Wandprofil nur bei starkem Beleg. Schwabentor: f00 Gerade nur 3,6 vor senkrecht -> senkrecht",
+   "wirkung": "Modellwahl Wandprofil (Bau)"
+  },
+  "tools/wandebenen.py:PROFIL_MIN_SEG": {
+   "klasse": "B",
+   "wert": 8,
+   "beleg": "13.12.2026 wand-stufe-1213 (Wandprofil statt Gerade, Ursache anzug-ursache-1213): Punkte in Toleranz je Stufensegment (2-3 Ausreisser bestimmen sonst die Lage); synthetisch 140 Punkte/2 Segmente sicher",
+   "wirkung": "Guard Stufe"
+  },
+  "tools/wandebenen.py:PROFIL_SEG_SPANNE_M": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "13.12.2026 wand-stufe-1213 (Wandprofil statt Gerade, Ursache anzug-ursache-1213): Segment muss >= 2 m Wandhoehe tragen (Sturz/Gesims allein ist kein Wandabschnitt); Raster f00 2 Stufen Segment 1,2 m verworfen",
+   "wirkung": "Guard Stufe"
+  },
+  "tools/wandebenen.py:STUFE_MIN_M": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "13.12.2026 wand-stufe-1213 (Wandprofil statt Gerade, Ursache anzug-ursache-1213): Mindestmass 0,8 mm bei 1:87 (CLAUDE.md druckbar) = kleinster baubarer Absatz",
+   "wirkung": "Guard Stufe"
+  },
+  "tools/wandebenen.py:STUFE_SIGMA": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "13.12.2026 wand-stufe-1213 (Wandprofil statt Gerade, Ursache anzug-ursache-1213): Sprung > 2 Standardfehler der beiden Segmentlagen (~95 %)",
+   "wirkung": "Guard Stufe"
+  },
+  "tools/wandebenen.py:PROFIL_RASTER_M": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "13.12.2026 wand-stufe-1213 (Wandprofil statt Gerade, Ursache anzug-ursache-1213): Bruch-Suchraster ohne Fotokanten, nur Befund (baubar=False)",
+   "wirkung": "nur Bericht"
+  },
+  "tools/wandebenen.py:PROFIL_PRUEF_RASTER_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "13.12.2026 wand-stufe-1213 (Wandprofil statt Gerade, Ursache anzug-ursache-1213): Gegenprobe Kanten-Bruch gegen freie Suche; 0,5 m < Segment-Mindestspanne 2 m, Laufzeit im Generator < 1 s",
+   "wirkung": "Guard Stufe"
+  },
+  "tools/wandebenen.py:PROFIL_KANTE_RAND_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "13.12.2026 wand-stufe-1213 (Wandprofil statt Gerade, Ursache anzug-ursache-1213): Punkte bis 10 cm um ein Band/Gesims (linien_auto) liegen auf dem Vorsprung, nicht auf der Wand",
+   "wirkung": "Punktauswahl Wandprofil"
+  },
+  "tools/anzug_wolke_gegenprobe.py:HOEHE_BAND": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "13.12.2026 anzug-ursache-1213 (nachgetragen in wand-stufe-1213): 2-m-Hoehenbaender der Wolken-Gegenprobe (nur Messwerkzeug)",
+   "wirkung": "nur Bericht"
+  },
+  "tools/anzug_wolke_gegenprobe.py:PAAR_DZ": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "13.12.2026 anzug-ursache-1213 (nachgetragen in wand-stufe-1213): Theil-Sen-Paare >= 6 m Hoehenabstand (nur Messwerkzeug)",
+   "wirkung": "nur Bericht"
+  },
+  "tools/anzug_wolke_gegenprobe.py:STREIFEN": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "13.12.2026 anzug-ursache-1213 (nachgetragen in wand-stufe-1213): Wolkenstreifen +-0,8 m um die Wand (nur Messwerkzeug)",
+   "wirkung": "nur Bericht"
+  },
+  "tools/anzug_wolke_gegenprobe.py:U_RAND": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "13.12.2026 anzug-ursache-1213 (nachgetragen in wand-stufe-1213): 0,8 m Wandrand (Eckquader) weg (nur Messwerkzeug)",
+   "wirkung": "nur Bericht"
   }
  },
  "weitere": [

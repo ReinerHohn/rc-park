@@ -2187,10 +2187,13 @@ def wand_anzug_anwenden(koerper, datei, elemente=None):
     bel = []
     for f, r in A["waende"].items():
         z_ = [x for x in A["zeilen"] if x.startswith(f"WAND-ANZUG {f}:")]
-        bel.append(dict(seite="wand", element=("Wand %s geneigt auf gepeilte Ebene (Anzug %+.1f mm/m)" % (f, r["c_z"] * 1000)) if r.get("ok") else f"Wand {f} senkrecht (Guard)",
+        el_ = (("Wand %s gestuft auf gepeiltes Wandprofil (%s, Brueche z %s auf Fotokanten)" % (f, r.get("modell"), ", ".join("%.2f" % b for b in r["brueche"]))) if r.get("brueche")
+               else ("Wand %s auf gepeiltes Wandprofil (%s, Anzug %+.1f mm/m)" % (f, r.get("modell"), r["c_z"] * 1000))) if r.get("ok") else f"Wand {f} senkrecht (Guard)"
+        bel.append(dict(seite="wand", element=el_,
                         quelle="tools/wandebenen.py (Ebene aus Fotopunkten >= 3 Fotos) -> tools/wand_anzug.py", hinweis=z_[0] if z_ else "",
                         rolle="korrektur" if r.get("ok") else "bericht",                 # verformt vorhandene Bauteile (Wand + Angebautes), kein eigenes Bauteil (BAUWEISE-Nenner bleibt)
-                        **(dict(anzug_m_je_m=r["c_z"], dw_z0=round(WA.dw(A, f, 0.0), 4), dw_kopf=round(WA.dw(A, f, A["zk"]), 4),
+                        **(dict(anzug_m_je_m=r["c_z"], dw_z0=round(WA.dw(A, f, 0.0), 4), dw_kopf=round(WA.dw(A, f, A["zk"]), 4), wandprofil=r.get("modell"),
+                                stufen=r.get("stufen"),
                                 gestalt_quelle=GQ.messung("wandebenen", n_fotos=int(r.get("fotos") or 0), fassade=f, c_z=r["c_z"])) if r.get("ok") else {})))
     return koerper, bel
 

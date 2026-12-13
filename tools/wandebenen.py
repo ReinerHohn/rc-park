@@ -14,6 +14,8 @@ Ablauf je Seite (Fassade o/n aus turm_massliste.json, Kameras = SfM der Kette):
  5. Abgleich gegen gebaute Wand je Hoehe z 10/20/30/35: turm_massliste w, Anzug (wandlage_fotokanten.json) und optional die STL (Strahl von aussen).
     13.12.2026 Planschritt E: der Generator neigt die Wand auf diese Ebene (tools/wand_anzug.py, Guard je Seite) - Urteil ohne --stl gegen 'w_gebaut_mit_anzug',
     mit --stl gegen die STL (echte Pruefung des Baus).
+ 6. 13.12.2026 (wand-stufe-1213) WANDPROFIL je Seite: wandprofil() waehlt senkrecht | gerade | 1 Stufe | 2 Stufen (Block vor wandprofil); hier ohne Fotokanten = Befund,
+    baubar entscheidet wand_anzug.laden mit audit/linien_auto.json (Brueche nur auf Fotokanten). Rahmenkippung (audit/lot_wandneigung.json) nur als Bericht t.n.
 Quelle der Gestalt = Fotopunkte (NCC-Peilung in >= 3 Fotos, SfM-Kameras); dichte Wolke/LoD2/DOM1 kommen nicht vor. Sweep-Punkte sind nur Kandidaten (Suchstart).
 Verwandt: tools/foto_mass.py (--tri/--tri2d, gleiche Strahlmathematik), tools/wandlage_fotokanten.py (Kanten-Tiefen-Sweep der Kette, Anzug), Zweig
 worktree-agent-aec302c47b5aa58ea tools/wandebenen_abgleich.py (Eckpeilung von Hand gepickt, Jackknife bis 1 m - darum hier Flaechenpunkte, automatisch).
@@ -104,6 +106,159 @@ def ebene_fit(U, Z, W, tol=TOL_EBENE_M, z_ref=None, u_m=None, iters=400, seed=0)
 
 
 def ebene_w(E, u, z): return E["a"] + E["b"] * (u - E["u_m"]) + E["c"] * (z - E["z_ref"])
+
+
+# ---- WANDPROFIL je Seite (13.12.2026, Zweig wand-stufe-1213, Ursache anzug-ursache-1213: Peilung/Wolke zeigen an Nord/West eher eine STUFE als eine Gerade) ----
+# Modelle (Komplexitaet aufsteigend): senkrecht (1 Lage) | gerade (Lage + Anzug) | 1 Stufe (2 Lagen + Bruch) | 2 Stufen (3 Lagen + 2 Brueche); je Modell gemeinsames b_u
+# (Drehung im Grundriss, nur Fit). Kosten robust (MSAC: sum min(r^2, TOL^2), alle Punkte, vergleichbar zwischen Modellen), BIC = n ln(K/n) + k ln n.
+# Wahl: OCCAM-FENSTER - das EINFACHSTE gueltige Modell, dessen BIC hoechstens PROFIL_BIC_FENSTER ueber dem besten liegt (komplexer nur bei starkem Beleg).
+# Stufen sind senkrechte Segmente (keine Neigung je Segment): eine Rahmenkippung (Lot-Tor) wird so NICHT als Anzug gebaut; das Modell bleibt im Kamerarahmen
+# (Fotos sehen denselben Rahmen). Stufe gueltig nur: je Segment >= PROFIL_MIN_SEG Punkte in Toleranz, >= MIN_FOTOS verschiedene Fotos, Hoehenspanne >=
+# PROFIL_SEG_SPANNE_M; Sprung >= STUFE_MIN_M (0,8 mm H0, druckbarer Absatz) und > STUFE_SIGMA x Standardfehler. OBERSTE REGEL: mit 'kanten' (horizontale
+# Fotokanten der Seite aus linien_auto: Gesims/Band/Stufe, >= 3 Fotos) liegen Brueche NUR auf diesen Kanten (Oberkante z1 = Ruecksprung ueber dem Gesims), und
+# Punkte auf dem Band selbst (Vorsprung, kein Wandpunkt) zaehlen nicht; ohne 'kanten' (None) Raster-Suche = nur Befund ('kanten_ungeprueft'), wird nie gebaut.
+PROFIL_BIC_FENSTER = 6.0      # Kass/Raftery 1995: Delta BIC >= 6 = starker Beleg; darunter gewinnt das einfachere Modell
+PROFIL_MIN_SEG = 8            # Punkte in Toleranz je Segment (je >= 3 Fotos gepeilt)
+PROFIL_SEG_SPANNE_M = 2.0     # Hoehenspanne der Segment-Punkte (ein Fenstersturz/Gesims allein ist kein Wandabschnitt)
+STUFE_MIN_M = 0.8 * 87 / 1000.0   # 0,0696 m: kleinster druckbarer Absatz (Mindestmass 0,8 mm bei 1:87)
+STUFE_SIGMA = 2.0             # Sprung > 2 Standardfehler (Lagen der beiden Segmente)
+PROFIL_RASTER_M = 0.25        # Bruch-Suchraster ohne Fotokanten (nur Befund)
+PROFIL_PRUEF_RASTER_M = 0.5   # Gegenprobe des Kanten-Bruchs gegen die freie Suche (groeber: Laufzeit im Generator; 0,5 m < Segment-Mindestspanne 2 m)
+PROFIL_KANTE_RAND_M = 0.10    # Punkte bis 10 cm um ein Band/Gesims gehoeren zum Vorsprung, nicht zur Wand
+PROFIL_KOMPLEX = ("senkrecht", "gerade", "1 Stufe", "2 Stufen")
+
+
+def _lage(r, tol):
+    m = float(np.median(r))
+    for _ in range(4):
+        i = np.abs(r - m) <= tol
+        if not i.any(): break
+        m = float(r[i].mean())
+    return m
+
+
+def _seg_info(z, r, fotos, m, tol):
+    i = np.abs(r - m) <= tol; fs = set()
+    for k in np.where(i)[0]: fs.update(fotos[k])
+    sd = float(np.std(r[i])) if i.sum() > 1 else tol
+    return dict(w=round(m, 4), punkte=int(i.sum()), fotos=len(fs), z_spanne=[round(float(z[i].min()), 2), round(float(z[i].max()), 2)] if i.any() else None,
+                se_m=round(sd / math.sqrt(max(int(i.sum()), 1)), 4), rms_m=round(sd, 4))
+
+
+def _stufen_fit(z, w, brueche, tol):
+    """Lagen je Segment fuer feste Brueche -> (Kosten, Lagen, Vorhersage)."""
+    s = np.searchsorted(np.asarray(brueche, float), z, side="right"); L = []
+    for k in range(len(brueche) + 1):
+        m = s == k; L.append(_lage(w[m], tol) if m.any() else float("nan"))
+    pr = np.asarray(L)[s]; return float(np.minimum((w - pr) ** 2, tol * tol).sum()), L, pr
+
+
+def _modell_fit(name, z, w, ub, tol, kand):
+    """Ein Modell fuer gegebene w (b_u schon abgezogen). -> (Kosten, k, par, Vorhersage) oder None."""
+    if name == "senkrecht":
+        m = _lage(w, tol); pr = np.full_like(w, m); return float(np.minimum((w - pr) ** 2, tol * tol).sum()), 1, dict(a=m, c_z=0.0), pr
+    if name == "gerade":
+        i, j = np.triu_indices(len(z), 1); dz = z[j] - z[i]; ok = dz > 4.0
+        if ok.sum() < 3: return None
+        c = float(np.median((w[j] - w[i])[ok] / dz[ok])); a = _lage(w - c * z, tol); pr = a + c * z
+        return float(np.minimum((w - pr) ** 2, tol * tol).sum()), 2, dict(a=a, c_z=c), pr
+    nb = 1 if name == "1 Stufe" else 2; best = None
+    combos = [(b,) for b in kand] if nb == 1 else [(b1, b2) for ii, b1 in enumerate(kand) for b2 in kand[ii + 1:]]
+    for br in combos:
+        s = np.searchsorted(np.asarray(br, float), z, side="right")
+        if min((s == k).sum() for k in range(nb + 1)) < PROFIL_MIN_SEG: continue
+        K, L, pr = _stufen_fit(z, w, br, tol)
+        if min((np.abs(w[s == k] - L[k]) <= tol).sum() for k in range(nb + 1)) < PROFIL_MIN_SEG: continue
+        if best is None or K < best[0]: best = (K, 2 * nb + 1, dict(brueche=list(br), lagen=L), pr)
+    return best
+
+
+def profil_lage(Pr, z):
+    """Wandlage w(z) des Profils an der Punktmitte u_m (ohne b_u)."""
+    z = np.asarray(z, float)
+    if Pr.get("brueche"): return np.asarray(Pr["lagen"], float)[np.searchsorted(np.asarray(Pr["brueche"], float), z, side="right")]
+    return Pr["a"] + Pr["c_z"] * z
+
+
+def lage_rahmen(r, z): return WA.lage(r, z)     # Lage des gebauten Profils (wand_anzug, gleiche Funktion) - Abgleich z 10/20/30/35
+
+
+def profil_w(Pr, u, z): return profil_lage(Pr, z) + Pr.get("b_u", 0.0) * (np.asarray(u, float) - Pr.get("u_m", 0.0))
+
+
+def wandprofil(punkte, kanten=None, tol=TOL_EBENE_M, min_fotos=MIN_FOTOS):
+    """Punkte [{u, z, w, fotos}] einer Seite -> Wandprofil (Modellwahl gerade | 1 Stufe | 2 Stufen, plus senkrecht) wie im Block oben.
+    kanten = Liste horizontaler Fotokanten der Seite [{z0, z1, u0, u1, fotos, typ}] oder None (nur Befund). -> dict (JSON-faehig)."""
+    P = [p for p in punkte if all(k in p for k in ("u", "z", "w"))]; raus = 0
+    if kanten is not None:
+        K_ = [k for k in kanten if int(k.get("fotos") or 0) >= min_fotos]; Q = []
+        for p in P:
+            auf = any(k["z0"] - PROFIL_KANTE_RAND_M <= p["z"] <= k["z1"] + PROFIL_KANTE_RAND_M and k.get("u0", -1e9) - 0.3 <= p["u"] <= k.get("u1", 1e9) + 0.3 for k in K_)
+            if auf: raus += 1
+            else: Q.append(p)
+        P = Q
+    out = dict(werkzeug="tools/wandebenen.py:wandprofil", punkte=len(P), punkte_auf_kanten_weg=raus, kanten_geprueft=kanten is not None, kandidaten={},
+               kriterium=f"MSAC-BIC (TOL {tol} m), Occam-Fenster {PROFIL_BIC_FENSTER}; Stufe: >= {PROFIL_MIN_SEG} Punkte/>= {min_fotos} Fotos/>= {PROFIL_SEG_SPANNE_M} m je Segment, "
+                         f"Sprung >= {STUFE_MIN_M:.4f} m und > {STUFE_SIGMA} SE" + ("; Brueche nur auf Fotokanten (Oberkante)" if kanten is not None else "; Raster-Suche ohne Fotokanten (nur Befund)"))
+    if len(P) < 2 * PROFIL_MIN_SEG: out.update(modell=None, grund=f"nur {len(P)} Punkte"); return out
+    z = np.array([p["z"] for p in P], float); w0 = np.array([p["w"] for p in P], float); u_m = float(np.median([p["u"] for p in P])); u = np.array([p["u"] for p in P], float) - u_m
+    fotos = [set(p.get("fotos") or []) for p in P]; n = len(z)
+    if kanten is not None:
+        kand = sorted({round(float(k["z1"]), 3) for k in kanten if int(k.get("fotos") or 0) >= min_fotos and z.min() < float(k["z1"]) < z.max()})
+    else:
+        kand = list(np.arange(math.ceil(z.min() / PROFIL_RASTER_M) * PROFIL_RASTER_M, z.max(), PROFIL_RASTER_M))
+    out["bruch_kandidaten"] = len(kand)
+    for name in PROFIL_KOMPLEX:
+        b = 0.0; r = None
+        for _ in range(4):                                                       # gemeinsames b_u (Drehung im Grundriss) mit dem Modell abwechselnd
+            r = _modell_fit(name, z, w0 - b * u, None, tol, kand)
+            if r is None: break
+            res = w0 - r[3]; i = np.abs(res - b * u) <= tol
+            if i.sum() >= 3 and np.ptp(u[i]) > 1.0: b = float(np.polyfit(u[i], res[i], 1)[0])
+        if r is None: out["kandidaten"][name] = dict(ok=False, grund="keine Bruchstelle mit genug Punkten je Segment" if "Stufe" in name else "zu wenig Hoehenpaare"); continue
+        K, k, par, pr = r; w = w0 - b * u; bic = n * math.log(max(K, 1e-12) / n) + (k + 1) * math.log(n)
+        c = dict(ok=True, bic=round(bic, 2), rms_msac_m=round(math.sqrt(K / n), 4), b_u=round(b, 5), u_m=round(u_m, 3))
+        inl = np.abs(w - pr) <= tol
+        c.update(punkte_in_toleranz=int(inl.sum()), z_spanne_in_toleranz=[round(float(z[inl].min()), 2), round(float(z[inl].max()), 2)] if inl.any() else None,
+                 fotos_in_toleranz=len({x for q in np.where(inl)[0] for x in fotos[q]}))
+        if "brueche" in par and kanten is not None:
+            # Bruch auf der Fotokante muss auch der Ort sein, den die PUNKTE wollen: freie Raster-Suche (gleiches b_u) darf nicht deutlich besser sein,
+            # sonst liegt der Sprung woanders (Kante zufaellig in der Naehe einer echten Stufe) -> keine Stufe an dieser Kante
+            rr = _modell_fit(name, z, w, None, tol, list(np.arange(math.ceil(z.min() / PROFIL_PRUEF_RASTER_M) * PROFIL_PRUEF_RASTER_M, z.max(), PROFIL_PRUEF_RASTER_M)) + list(kand))
+            if rr is not None and n * (math.log(max(K, 1e-12)) - math.log(max(rr[0], 1e-12))) > PROFIL_BIC_FENSTER:
+                c.update(ok=False, grund=f"Punkte wollen den Bruch anderswo (frei z {[round(float(x), 2) for x in rr[2]['brueche']]}, Delta {n * (math.log(K) - math.log(rr[0])):.1f} > {PROFIL_BIC_FENSTER})")
+        if "brueche" in par:
+            s = np.searchsorted(np.asarray(par["brueche"], float), z, side="right")
+            seg = [_seg_info(z[s == j], w[s == j], [fotos[q] for q in np.where(s == j)[0]], par["lagen"][j], tol) for j in range(len(par["lagen"]))]
+            st = []
+            for j, zb in enumerate(par["brueche"]):
+                d = seg[j + 1]["w"] - seg[j]["w"]; se = math.hypot(seg[j]["se_m"], seg[j + 1]["se_m"])
+                st.append(dict(z=round(float(zb), 3), tiefe_m=round(d, 4), se_m=round(se, 4), art="Ruecksprung" if d < 0 else "Vorsprung"))
+            c.update(brueche=[round(float(x), 3) for x in par["brueche"]], lagen=[round(float(x), 4) for x in par["lagen"]], segmente=seg, stufen=st)
+            for j, sg in enumerate(seg):
+                if not c["ok"]: break
+                zs_ = sg["z_spanne"] or [0, 0]
+                if sg["punkte"] < PROFIL_MIN_SEG: c.update(ok=False, grund=f"Segment {j}: {sg['punkte']} Punkte < {PROFIL_MIN_SEG}")
+                elif sg["fotos"] < min_fotos: c.update(ok=False, grund=f"Segment {j}: {sg['fotos']} Fotos < {min_fotos}")
+                elif zs_[1] - zs_[0] < PROFIL_SEG_SPANNE_M: c.update(ok=False, grund=f"Segment {j}: Hoehenspanne {zs_[1] - zs_[0]:.1f} m < {PROFIL_SEG_SPANNE_M}")
+                if not c["ok"]: break
+            for s_ in st:
+                if not c["ok"]: break
+                if abs(s_["tiefe_m"]) < STUFE_MIN_M: c.update(ok=False, grund=f"Sprung z {s_['z']}: {s_['tiefe_m']:+.3f} m < {STUFE_MIN_M:.3f} (nicht druckbar)")
+                elif abs(s_["tiefe_m"]) <= STUFE_SIGMA * s_["se_m"]: c.update(ok=False, grund=f"Sprung z {s_['z']}: {s_['tiefe_m']:+.3f} m im Rauschen ({STUFE_SIGMA} x SE {s_['se_m']})")
+        else:
+            c.update(a=round(par["a"], 4), c_z=round(par["c_z"], 6))
+        out["kandidaten"][name] = c
+    ok = {nm: c for nm, c in out["kandidaten"].items() if c.get("ok")}
+    if not ok: out.update(modell=None, grund="kein Modell gueltig"); return out
+    best = min(c["bic"] for c in ok.values()); wahl = next(nm for nm in PROFIL_KOMPLEX if nm in ok and ok[nm]["bic"] <= best + PROFIL_BIC_FENSTER)
+    C = ok[wahl]; out.update(modell=wahl, bic_bestes=round(best, 2), bic_vorsprung_vor_naechst_einfacherem=None, b_u=C["b_u"], u_m=C["u_m"])
+    einf = [ok[nm]["bic"] for nm in PROFIL_KOMPLEX[:PROFIL_KOMPLEX.index(wahl)] if nm in ok]
+    if einf: out["bic_vorsprung_vor_naechst_einfacherem"] = round(min(einf) - C["bic"], 2)
+    for k_ in ("a", "c_z", "brueche", "lagen", "segmente", "stufen", "punkte_in_toleranz", "z_spanne_in_toleranz", "fotos_in_toleranz", "rms_msac_m"):
+        if k_ in C: out[k_] = C[k_]
+    out["baubar"] = bool(kanten is not None or not C.get("brueche"))            # Stufen ohne Fotokanten-Pruefung nie bauen
+    return out
 
 
 def jackknife(U, Z, W, E, u, z):
@@ -262,6 +417,13 @@ def main(argv=None):
                       for e in json.load(open(ebp))["ebenen"] if e.get("art") == "wand"])
     WL = {w["fassade"]: w for w in (json.load(open(a.wandlage)).get("waende", []) if a.wandlage and os.path.exists(a.wandlage) else [])}
     K = kameras_laden(a.daten); bilder = Bilder(os.path.join(a.daten, "fotos")); stl = None
+    aud_ = os.path.dirname(os.path.abspath(a.massliste)) if a.massliste else ""
+    KANTEN = WA.kanten_laden(os.path.dirname(aud_)) if a.massliste and os.path.exists(os.path.join(aud_, "linien_auto.json")) else None
+    LOT = None
+    try:
+        if a.massliste and os.path.exists(os.path.join(aud_, "lot_wandneigung.json")): LOT = json.load(open(os.path.join(aud_, "lot_wandneigung.json")))
+        if LOT is not None and not LOT.get("t_cm_m"): LOT = None
+    except Exception: LOT = None
     if a.stl and os.path.exists(a.stl):
         import trimesh
         stl = trimesh.load(a.stl, force="mesh"); stl.apply_scale(a.stl_massstab / 1000.0)
@@ -274,12 +436,19 @@ def main(argv=None):
         r = seite_messen(fid, w, a.daten, K, bilder); E = r.pop("_E", None); UZW = r.pop("_UZW", None); r["kette_w_gebaut"] = float(w["w"]); r["kette_w_quelle"] = w.get("w_quelle")
         if E is not None:
             U, Z, W = UZW; um = E["u_m"]; hh = {}; an = (WL.get(fid) or {}).get("anzug") or {}
-            A_ = dict(zk=float((TM.get("wandkopf") or {}).get("z") or 0.0), waende=WA.anzug_je_wand(dict(seiten={fid: r}), TM)) if TM.get("waende") else None
+            # 13.12.2026 Wandprofil (wand-stufe-1213): Modellwahl je Seite; Fotokanten (linien_auto) laufen in der Kette NACH dieser Stufe -> hier meist None = Befund,
+            # die baubare Wahl trifft wand_anzug.laden zur Bauzeit mit den Kanten (gleiche Funktion). Rahmenkippung des Lot-Tors nur als Bericht (Segmente senkrecht).
+            r["profil"] = wandprofil(r.get("punkte") or [], KANTEN.get(fid, []) if KANTEN is not None else None)
+            if LOT: r["profil"]["rahmenkippung_cm_m"] = round(float(np.dot(LOT["t_cm_m"], np.asarray(w["n"], float)[:2])), 3)
+            pf = r["profil"]; print(f"{fid}: WANDPROFIL {pf.get('modell')} (Kanten {'ja' if pf['kanten_geprueft'] else 'nein'}): " + "; ".join(
+                f"{k} BIC {c.get('bic')}" + ("" if c.get("ok") else f" ({c.get('grund')})") for k, c in pf["kandidaten"].items()), flush=True)
+            A_ = dict(zk=float((TM.get("wandkopf") or {}).get("z") or 0.0), waende=WA.anzug_je_wand(dict(seiten={fid: r}), TM, KANTEN)) if TM.get("waende") else None
             ra_ = (A_ or {}).get("waende", {}).get(fid) or {}
             r["anzug_gebaut"] = dict(aktiv=bool(ra_.get("ok")), grund=ra_.get("grund"), c_z=ra_.get("c_z") if ra_.get("ok") else 0.0)
             if os.environ.get("RCPARK_WAND_ANZUG") == "aus": A_ = None; r["anzug_gebaut"] = dict(aktiv=False, grund="RCPARK_WAND_ANZUG=aus", c_z=0.0)
+            pr_ok = (A_ or {}).get("waende", {}).get(fid) or {}
             for z in HOEHEN:
-                we = ebene_w(E, um, z); jk = jackknife(U, Z, W, E, um, z); wa = (an["a"] + an["c_z"] * (z - an["z_ref"])) if "a" in an else None
+                we = float(lage_rahmen(pr_ok, z)) if pr_ok.get("modell") not in (None, "ebene") and pr_ok.get("a") is not None else ebene_w(E, um, z); jk = jackknife(U, Z, W, E, um, z); wa = (an["a"] + an["c_z"] * (z - an["z_ref"])) if "a" in an else None
                 ws = None
                 if stl is not None:
                     us_ = r["ebene"]["u_spanne"]; v = [x for x in stl_w(stl, a.stl_massstab, w, np.linspace(us_[0], us_[1], 41), z) if x is not None]   # ganze Wandbreite: Median nicht vom Uhr-/Fensterfeld bestimmt
