@@ -1,0 +1,7 @@
+
+## 13.12.2026 Planschritt A, Stufe 1 (Diagnose, keine Codeaenderung): Fleck 1/2 Nord-Vorbau im Lauf stein1212
+Quelle: Finder 4c541f2ce05c, STL d290ea7f (`/media/oem/rcdaten/tmp/viewer_1212/stein1212.stl`, H0-mm, m = mm/11,494). Skill geladen: v3-rezept, bauteil-runde.
+- Gemessen am STL (max-x je 0,5-m-Zelle, y 10,5..19, z 11..17,5): Die Felder zwischen den Pfosten (z 12,2..15,9) liegen auf Wandniveau x 3,25..3,44, Pfosten/Holz bei x 4,7..4,8, Raehm z ~16,0. Die "vertieften Kastenfelder" sind die flache Wand hinter dem offenen Pfostengeruest (tafeln=False). Die Kette baut KEINE Nischen aus der Malerei. KET103 (Verdachung f01) ist ein anderer Ort.
+- Fleck 1 (`kasten` x 3,31..4,91 y 10,14..18,94 z 12,17..16,17) deckt das Pfostenfeld-Volumen. Eigene Sonde des Finders: `farbkante_probe` eben 38 / relief 29 / unklar 533, anteil_eben 0,57, bildfest 0, teil_arten fehlt_kante + umriss_innen. ANNAHME (nicht bewiesen): Farbkanten der Wandmalerei auf der flachen Wand zaehlen als fehlt_kante/umriss_innen; dem Finder fehlt eine Klasse Malerei (Farbkante auf Wandebene, Tiefe = Wandniveau). Naechster Test: Finder-Lauf mit Farbkanten-Maske aus farbkante_probe.eben auf Fleck 1, erwartet Schwere deutlich < 4,42.
+- Fleck 2 (z 11..12, x 3,3..4,9) ist Holm/Schwelle; `klassen` zeigt fremdobjekt nur n 2 Schwere 0: die Fahne ist dort nicht als Fremdobjekt geklasst. Nicht untersucht.
+- KET101: keine Aenderung (Balkenkoepfe bleiben verworfen, < 3 getrennte Blicke).
