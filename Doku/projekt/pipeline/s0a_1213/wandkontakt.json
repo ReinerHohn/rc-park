@@ -1,0 +1,81 @@
+{
+  "hoehe_rechts_m": 11.8521,
+  "uebergriff_m": 0.3,
+  "versuchsdach_geschlossen": true,
+  "dachvolumen_m3": 7.3832495053467815,
+  "massstab_m_pro_stl_mm": 0.087,
+  "staende": [
+    {
+      "stand": "Kurzkette 13.12.",
+      "stl_sha256": "e585520f9373351332f783e24d3c0a67f69b2d45b0b2890c764577d131f03e45",
+      "punkte": {
+        "L": {
+          "abstand_kontur_m": 0.1547380472876018,
+          "naechste_kontur_xy": [
+            -0.11193113578522856,
+            21.264588989331816
+          ],
+          "abstand_uebergriff_kontur_m": 0.0,
+          "uebergriff_schneidet_kontur": true,
+          "erster_treffer_vorwaerts_m": 0.15473804774398986
+        },
+        "B": {
+          "abstand_kontur_m": 0.018790013865425833,
+          "naechste_kontur_xy": [
+            1.5393649015019577,
+            21.34797144724206
+          ],
+          "abstand_uebergriff_kontur_m": 0.0,
+          "uebergriff_schneidet_kontur": true,
+          "erster_treffer_vorwaerts_m": 0.07303881994062207
+        },
+        "R": {
+          "abstand_kontur_m": 0.2477344945926064,
+          "naechste_kontur_xy": [
+            3.14992211151123,
+            21.394518127441405
+          ],
+          "abstand_uebergriff_kontur_m": 0.19897262065301471,
+          "uebergriff_schneidet_kontur": false,
+          "erster_treffer_vorwaerts_m": 1.7437718100020536
+        }
+      }
+    },
+    {
+      "stand": "stein1212",
+      "stl_sha256": "330f7b8bfb8b9b49ca56a9a527559d303b968db6f722ee03e06559b48141139d",
+      "punkte": {
+        "L": {
+          "abstand_kontur_m": 0.1547380472876018,
+          "naechste_kontur_xy": [
+            -0.11193113578522856,
+            21.264588989331816
+          ],
+          "abstand_uebergriff_kontur_m": 0.0,
+          "uebergriff_schneidet_kontur": true,
+          "erster_treffer_vorwaerts_m": 0.15473804774398986
+        },
+        "B": {
+          "abstand_kontur_m": 0.018790013865425833,
+          "naechste_kontur_xy": [
+            1.5393649015019577,
+            21.34797144724206
+          ],
+          "abstand_uebergriff_kontur_m": 0.0,
+          "uebergriff_schneidet_kontur": true,
+          "erster_treffer_vorwaerts_m": 0.07303881994062207
+        },
+        "R": {
+          "abstand_kontur_m": 0.2477344945926064,
+          "naechste_kontur_xy": [
+            3.14992211151123,
+            21.394518127441405
+          ],
+          "abstand_uebergriff_kontur_m": 0.19897262065301471,
+          "uebergriff_schneidet_kontur": false,
+          "erster_treffer_vorwaerts_m": 1.7437718100020536
+        }
+      }
+    }
+  ]
+}
