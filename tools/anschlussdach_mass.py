@@ -1,0 +1,428 @@
+#!/usr/bin/env python3
+"""anschlussdach_mass.py <objekt.json> --koerper audit/koerper_auto.json --stl <modell.stl> --aus <audit> [--id rund0] [--max_fotos 24] [--bild]
+ANSCHLUSSDACH zwischen dem Dach eines RUNDKOERPERS (Kegel/Haube) und der WAND, an die er stoesst, aus FOTOKANTEN messen (13.12.2026, KET185/KET184,
+Abweichungsfinder stein1212 Fleck 4 'fehlt_kante' [0,5 21,3 12,6] S 2,31; Plan F 'Treppenturm-Anschluss').
+
+Warum: Treppentuerme, Rundtuerme und Erker sitzen oft an einer Wand; ihr Kegeldach laeuft dort als kleines Satteldach (First vom Kegel zur Wand, zwei Traufen,
+Kehlblech an der Wand) in die Wand. Die Kette baute nur Kegel + Wand (seit 28.11. entfernte lod2_teil_durch_rund den LoD2-Kasten samt Anschluss). Eine Hand-Probe
+(12.12., /media/oem/rcdaten/tmp/treppenanschluss_1212: First, Traufen und Wandanschluss von Hand in 11 Fotos gepeilt) senkte den Wandkanten-Abstand in 4 Fotos von
+10,2/2,3/6,1/21,1 auf 1,9/1,3/2,9/4,0 px. Diese Stufe macht daraus eine AUTOMATISCHE, generische Messung (gilt fuer jeden Rundkoerper mit Foto-Dach an einer Wand).
+
+Verwandt: tools/rund_aus_umriss.py (liefert den Rundkoerper), tools/zylinder_oeffnung_mass.py (gleiches Muster Messung -> JSON -> bauteile *_spaet),
+tools/dach_punkte.py, tools/kantenstufe.py (Fotokanten mit SfM-Kameras); Vorlaeufer: Hand-Probe /media/oem/rcdaten/tmp/treppenanschluss_1212.
+
+Verfahren (Analyse durch Synthese mit Fotokanten, keine Wolke, kein LoD2):
+ 1. Rundkoerper aus koerper_auto.json (rund_aus_umriss: Achse, Schaft- und Dachprofil aus Foto-Umrissen; nur angenommen + mass_quelle foto_umriss + Dach gueltig).
+ 2. WAND: Strahlen von der Achse waagrecht rundum (zuerst UEBER der Spitze, sonst in Dachhoehe) gegen das Kettenmodell (Grundkoerper aus Fotokanten); die naechste
+    senkrechte, zur Achse gewandte Flaeche = Wand (Fusspunkt W0, Richtung d Achse->Wand, quer e). Keine Wand innerhalb r_traufe + REICH -> rc 3. Ein Anschlussdach
+    eines frueheren Laufs im Vormodell wird ausgeblendet (vormodell_ohne_anschluss, Wand als Ebene geschlossen) - sonst pendelt die Stufe.
+ 3. HYPOTHESEN je Seite s (links/rechts), Formfamilie "Kegeldach zur Wand ausgezogen": First an der Wand z_B, Traufe an der Wand (t = s*w, z_E) im Raum um die
+    gemessene Kegeltraufe. Kanten: Wandanschluss (Kehlblech) Traufe->First auf der Wand, Traufkante Wand -> Kegel, First Wand -> Kegel.
+    ANNAHME: First in der senkrechten Ebene Achse -> Wand (t = 0); Kanten gerade.
+ 4. KAMERAWAHL automatisch (Trichter im Log + eingabe_zaehlung): Bilddatei (auch Zusatzfotos), Buendel-Guete nicht 'schlecht', Raum im Bild, Nenn-Dachflaeche
+    zugewandt, Nenn-Dachdreieck >= MIN_SICHT nicht vom Modell verdeckt, Raum >= MIN_PX; je 30-Grad-Fach reihum die groessten, Standorte < DOPPEL_M = eine Peilung.
+    Stoermaske (foto_stoermaske roh) wo vorhanden; Passung Foto/Modell nur Bericht.
+ 5. MESSUNG je Foto: Bildgradient QUER zur projizierten Hypothesenkante (|g . n|, je Foto auf sein 95. Perzentil normiert), SUMME (g - BIAS) x Laenge ueber die
+    sichtbaren Punkte (nicht im/am Rundkoerper, nicht an Umrisskanten des Modells). Je Foto auf sein Maximum normiert, Mittel ueber die Fotos; Bestwert je
+    First-Hoehe: links + rechts + First.
+ 6. GUARDS (sonst nicht bauen, Grund im JSON): je Seite >= MIN_FOTOS stuetzende Fotos (Bestform unter den obersten 5 % der Hypothesen des Fotos = Peilung),
+    Mehrheit der sehenden Fotos, Richtungsspreizung >= MIN_SPREIZ Grad, Einigkeit (mittlerer Rang) >= EINIG, Bestwert nicht am Suchrand.
+    GRENZE (13.12., Test LAENGS): die Traufecke gleitet bis ~0,6 m auf der Kehlblechlinie (nur die kurze Traufkante legt sie fest).
+ 7. RUECKPROJEKTIONS-TOR: je stuetzendem Foto Kantenwert der Bestform gegen dieselbe Form 0,25 m verschoben (4 Richtungen); Anteil 'Bestform schlaegt jede
+    Verschiebung' >= TOR_ANTEIL.
+Ausgabe: <aus>/anschlussdach.json {gueltig, grund, rund_id, achse, wand{fuss,d,e,abstand}, punkte{B,L,R} (Welt m), querschnitt_wand [[t,z]...], seiten{n_fotos,
+gesehen, spreizung, einigkeit}, tor, gestalt_quelle, annahmen, trichter}; Bau: bauteile.anschlussdach_spaet (Vektor-Koerper: Querschnitt an der Wand -> geklemmt an den
+Kegel; Unterseite/Eingreifen in die Wand = ANNAHME). Bild <aus>/anschlussdach.jpg mit --bild.
+rc 0 = gemessen + gueltig, rc 3 = kein Rundkoerper/keine Wand/Guard (nichts zu bauen), rc 4 = zu wenig Fotos.
+Test: tools/test_anschlussdach.py (synthetisch: Rundkoerper an Wand mit/ohne Anschlussdach im Foto).
+"""
+import sys, os, json, glob, math, argparse
+import numpy as np, cv2
+
+H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
+
+# ---- Schwellen (Grund je Zeile; Register tools/schwellen_register.json) ------------------------------------------------------------------------
+SCHRITT = 0.05        # m Rasterschritt der Hypothesen: halbe Kehlblechbreite; feiner bringt bei 1-3 cm/px keine Aufloesung
+REICH = 1.5           # m: Wand hoechstens so weit hinter dem Traufkreis - ein Anschlussdach laenger als 1,5 m ist ein eigenes Dach (Satteldach-Stufe)
+W_MIN, W_MAX = 0.5, 1.4   # x Traufradius: Traufe an der Wand seitlich (Formfamilie: Traufecke am Kegeltraufring; Hand-Probe 12.12.: 0,85 / 0,99 x r_traufe; synthetisch 0,75-0,79)
+TRAUF_BAND = 0.5      # m: Traufe an der Wand hoechstens 0,5 m ueber/unter der gemessenen Kegeltraufe (Hand-Probe: -0,12 / +0,09 m)
+FIRST_AB = 0.4        # First an der Wand mind. bei 40 % der Kegeldachhoehe (Hand-Probe: 107 %, synthetisch 88 % / 77 %)
+MIN_PX = 40           # px: Hypothesenraum im Foto kleiner -> Kehlblech/Traufe (je ~5 cm) unter 1 px, nicht messbar
+MIN_SICHT = 0.5       # Anteil der Pruefpunkte (Echtdaten 13.12. mit 0,25 probiert: mehr Fotos, aber Traufecke glitt synthetisch weiter auf der Kehlblechlinie) im Nenn-Dachdreieck auf der Wand (ausserhalb des Kegels) nicht vom Modell verdeckt: darunter sieht das Foto die Stelle nicht
+ZUGEWANDT = 0.15      # Sinus des Blickwinkels auf eine Nenn-Dachflaeche (~9 Grad): flacher/von unten ist die Dachflaeche nicht zu sehen (Kegel davor)
+MIN_GUELTIG = 0.5     # Anteil gueltiger (0,35 probiert 13.12.: verdeckte Verlaengerung kostet nichts, Ecke glitt)  Abtastpunkte je Kante, sonst traegt die Kante in diesem Foto nichts bei
+MIN_FOTOS = 3         # Formfamilie aus >= 3 Fotos (CLAUDE.md, gestalt_quelle.MIN_FOTOS)
+STUETZE = 0.95        # Foto stuetzt die Form (Peilung), wenn sie unter seinen obersten 5 % aller Hypothesen liegt (Zufall: 5 %; 3 von 6 Fotos zufaellig p < 0,3 %)
+MIN_SPREIZ = 20.0     # Grad: stuetzende Fotos aus mind. zwei Richtungen, sonst ist die Tiefe der Kante nicht trianguliert (Linie gleitet auf dem Sehstrahl)
+EINIG = 0.8           # mittlerer Rang der Bestform ueber die sehenden Fotos >= 0,8 (Zufall 0,5): die Fotos sind sich einig, nicht nur einzelne (Nullkontrolle Test N1)
+BIAS = 0.5            # Kantenbeleg zaehlt erst ueber 30 % des 95.-Perzentil-Gradienten des Ausschnitts (Putz/Fugenrauschen liegt darunter, echte Kante ~1)
+TOR_VERSATZ = 0.25    # m Verschiebung der Bestform im Tor (5 Rasterschritte, groesser als die Kantenbreite)
+TOR_ANTEIL = 0.6      # Anteil stuetzender Fotos, in denen die Bestform jede Verschiebung schlaegt
+SPRUNG_M, SPRUNG_REL = 0.15, 0.01   # Tiefensprung im Modell-Tiefenbild = Modellkante (Umriss): > 0,15 m bzw. 1 % der Tiefe (Quaderfugen 4 cm, schraege Waende darunter)
+KOERPER_RAND = 0.15  # m: Punkte naeher als 15 cm am Rundkoerper zaehlen nicht (dort liegt dessen Umriss; Traufecke glitt sonst auf den Kegelumriss, Szene A 13.12.)
+MASKE_PX = 3          # px (Tiefenbild): Modellkante +-3 px breit - Unschaerfe (Gauss 1 px) + Sobel (1 px) + Kalibrierrest ~1 px
+PASSUNG_VERSATZ = 12   # px (Ausschnitt): Gegenprobe der Passung - Modellkanten um 12 px verschoben (mehr als Unschaerfe + Kalibrierrest)
+PASSUNG_MIN = 1.15     # Fotokante an Modellkanten mind. 1,15 x so (Echtdaten 13.12.: Fremdfotos 0,73-1,05, Hand-Probenfoto commons_orig2__188 1,20) haeufig wie an den verschobenen: sonst zeigt das Foto die Stelle nicht (verdeckt/falsch kalibriert)
+BRETT = 0.10          # m: Traufbrett des Kegeldachs unter der Traufe gehoert zum Rundkoerper (kegeldach_teile baut es MINMM x SCALE = 0,07 m dick; Echtdaten 13.12.: Unterseite z 11,83)
+DOPPEL_M = 2.0        # m: zwei Fotos mit Standorten naeher als 2 m sind eine Peilung (Videofahrt/Serie), nicht zwei (Richtungsspreizung bei 15-20 m Abstand < 7 Grad)
+EIN = 0.30          # m Eingreifen in die Wand (ANNAHME, Bau): verdeckte Kontaktflaeche, nur zur Vereinigung; kleiner als jede Wanddicke am Turm
+AUFLOESUNG = 500      # px laengste Seite des Fotoausschnitts (Ausschnitt etwas groesser als der Hypothesenraum)
+N_KANTE = 12          # Abtastpunkte je Kante
+
+
+def rund_kandidaten(K, rid=None):
+    hs = K["haufen"].values() if isinstance(K.get("haufen"), dict) else K.get("haufen") or []
+    return [h for h in hs if h.get("form") == "rund" and h.get("kreis") and h.get("mass_quelle") == "foto_umriss" and h.get("angenommen") is not False
+            and (h.get("dach") or {}).get("gueltig") and (rid is None or h.get("id") == rid)]
+
+
+def r_koerper(H):
+    """Radius des Rundkoerpers als Funktion von z (Schaftprofil unter der Traufe, Dachprofil darueber, 0 ueber der Spitze)."""
+    D = H["dach"]; zt, zs = float(D["z_traufe"]), float(D["z_spitze"])
+    PD = np.array(D.get("profil") or [[zt, D["r_traufe"]], [zs, 0.0]], float)
+    PS = np.array([[float(p[0]), float(p[1])] for p in (H.get("profil") or []) if float(p[0]) < zt] or [[0.0, float(H["kreis"]["r"])]], float)
+    def r(z):
+        z = np.asarray(z, float)
+        rs = np.interp(z, PS[:, 0], PS[:, 1]); rs = np.where(z >= zt - BRETT, np.maximum(rs, float(PD[0, 1])), rs)          # Traufbrett unter der Traufe (bauteile.kegeldach_teile, Druckmass 7 cm)
+        return np.where(z >= zt, np.interp(z, PD[:, 0], PD[:, 1], right=0.0), rs)
+    return r
+
+
+def wand_suchen(mm, x, y, H, rk_):
+    """Wand = naechste senkrechte, zur Achse gewandte Modellflaeche ausserhalb des Rundkoerpers. Strahlen von der Achse rundum, ZUERST ueber dem Dach (Spitze + 0,6 /
+    + 1,2 m: dort steht die Wand, an die ein Anschlussdach stoesst, frei - auch wenn das Vormodell schon ein Anschlussdach traegt), sonst zwischen Traufe und Spitze."""
+    D = H["dach"]; zt, zs, rt = float(D["z_traufe"]), float(D["z_spitze"]), float(D["r_traufe"])
+    az = np.radians(np.arange(0, 360, 1.0)); best = None
+    nf = np.asarray(mm.face_normals, float)
+    for z in (zs + 0.6, zs + 1.2, zt + 0.3 * (zs - zt), zt + 0.5 * (zs - zt), zt + 0.7 * (zs - zt)):
+        O = np.tile([x, y, z], (len(az), 1)); Dv = np.c_[np.cos(az), np.sin(az), np.zeros_like(az)]
+        loc, ir, it = mm.ray.intersects_location(O, Dv, multiple_hits=True)
+        if not len(loc): continue
+        n_ = nf[it]; nxy = np.linalg.norm(n_[:, :2], axis=1) + 1e-9
+        dist = np.linalg.norm(loc[:, :2] - [x, y], axis=1)
+        ok = (dist > float(rk_(z)) + 0.05) & (np.abs(n_[:, 2]) < 0.5) & ((n_[:, :2] * Dv[ir, :2]).sum(1) / nxy < -0.3)   # senkrecht, zur Achse gewandt
+        for i in np.unique(ir[ok]):
+            m = ok & (ir == i); j = np.argmin(np.where(m, dist, np.inf))
+            if dist[j] <= rt + REICH and (best is None or dist[j] < best[0]): best = (float(dist[j]), i, int(it[j]), z)
+        if best is not None and z > zs: break                                                     # Wand ueber dem Dach gefunden
+    if best is None: return None
+    dist, i, tri, z = best; n = np.asarray(mm.face_normals[tri], float); n2 = n[:2] / max(np.linalg.norm(n[:2]), 1e-9)
+    d = -n2 if np.dot(-n2, [math.cos(az[i]), math.sin(az[i])]) > 0 else np.array([math.cos(az[i]), math.sin(az[i])])   # d zeigt von der Achse zur Wand (Wandnormale nach innen)
+    Dw = float(np.dot(np.array([math.cos(az[i]), math.sin(az[i])]) * dist, d))                                       # senkrechter Abstand Achse -> Wandebene
+    return dict(d=d.tolist(), e=[-float(d[1]), float(d[0])], abstand=round(Dw, 4), fuss=[float(x + d[0] * Dw), float(y + d[1] * Dw)], z_strahl=round(z, 3))
+
+
+def vormodell_ohne_anschluss(mm, geo, rk_, zt, zs, rt):
+    """Messung unabhaengig vom Vormodell (Klasse 'Stufe misst ihr eigenes Vormodell', rund_aus_umriss 23.11.): traegt das Modell schon ein Anschlussdach (frueherer Lauf),
+    verdeckte es Kehlblech/Traufe und die Stufe baute im naechsten Lauf nichts (Pendeln). Dreiecke vor der Wand (> 6 cm Richtung Achse) im Hypothesenraum und
+    ausserhalb des Rundkoerpers werden ausgeblendet; die Wand dahinter wird als Ebene (Rechteck) geschlossen, damit kein Tiefensprung eine Scheinkante macht.
+    -> (Netz, Zahl ausgeblendeter Dreiecke)."""
+    import trimesh
+    W0, d, e, Dw, ax = geo["W0"], geo["d"], geo["e"], geo["D"], geo["ax"]
+    c = np.asarray(mm.triangles).reshape(-1, 3); rel = c - W0; q = -(rel @ d); t = rel @ e                 # alle drei Ecken im Raum (auf/vor der Wand), Schwerpunkt > 6 cm vor der Wand
+    weg = ((q > -0.02) & (q < Dw + 0.1) & (np.abs(t) <= W_MAX * rt + 0.2) & (c[:, 2] >= zt - 1.1) & (c[:, 2] <= zs + 0.6)
+           & (np.hypot(c[:, 0] - ax[0], c[:, 1] - ax[1]) > rk_(c[:, 2]) - 0.05)).reshape(-1, 3).all(1)                # Ecken auf/ausserhalb des Rundkoerpers
+    m_ = np.asarray(mm.triangles_center)
+    weg &= (q.reshape(-1, 3).mean(1) > 0.06) & (np.hypot(m_[:, 0] - ax[0], m_[:, 1] - ax[1]) > rk_(m_[:, 2]) + 0.03)   # Schwerpunkt vor der Wand, ausserhalb des Kegels
+    if not weg.any(): return mm, 0
+    m2 = mm.copy(); m2.update_faces(~weg); m2.remove_unreferenced_vertices()
+    tw, zw = W_MAX * rt + 0.3, (zt - 1.2, zs + 0.7); nz = np.array([0, 0, 1.0])
+    V = [W0 + a_ * tw * e + z_ * nz for a_ in (-1, 1) for z_ in zw]
+    wand = trimesh.Trimesh(np.array(V), [[0, 1, 3], [0, 3, 2]], process=False)
+    return trimesh.util.concatenate([m2, wand]), int(weg.sum())
+
+
+def projektion(K):
+    R = cv2.Rodrigues(np.array(K["rvec"], float))[0]; t = np.array(K["t"], float); k1 = float(K.get("k1") or 0.0)
+    def pr(X):
+        p = X @ R.T + t; zc = np.maximum(p[..., 2], 1e-6); xx = p[..., 0] / zc; yy = p[..., 1] / zc; f_ = 1 + k1 * (xx * xx + yy * yy)
+        return K["f_px"] * xx * f_ + K["cx"], K["f_px"] * yy * f_ + K["cy"], p[..., 2]
+    return R, t, pr
+
+
+class Foto:
+    """Ein kalibriertes Foto: Tiefenbild des Modells (Verdeckung) + normierter Gradient im Ausschnitt um den Hypothesenraum."""
+    def __init__(self, name, K, pfad, mm, rk, roi):
+        self.name, self.K, self.maske_pfad, self.nutzen = name, K, None, None; self.R, self.t, self.pr = projektion(K); W, Hh = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]; self.W, self.H = float(W), float(Hh)
+        s = min(1.0, 1600.0 / max(self.W, self.H)); self.s = s
+        self.tiefe = np.asarray(rk.dreiecke_rastern(mm, self.R, self.t, K["f_px"] * s, K["cx"] * s, K["cy"] * s, int(self.W * s), int(self.H * s), nur_tiefe=True)[0])
+        # Kanten, die das MODELL schon erklaert (Tiefensprung = Umriss eines Koerpers vor einem anderen, z. B. Kegeltraufe vor der Wand): Abtastpunkte dort zaehlen
+        # weder fuer noch gegen eine Hypothese (Szene B 13.12.: Traufecke sitzt auf dem Kegeltraufring, dessen Umriss bestrafte sonst die richtige Ecke)
+        t_ = np.where(np.isfinite(self.tiefe) & (self.tiefe > 0), self.tiefe, 1e6).astype(np.float32); sp = np.zeros(t_.shape, bool)
+        for dy, dx in ((0, 1), (1, 0)):
+            a_, b_ = t_[:t_.shape[0] - dy, :t_.shape[1] - dx], t_[dy:, dx:]; j_ = np.abs(a_ - b_) > np.maximum(SPRUNG_M, SPRUNG_REL * np.minimum(a_, b_))
+            sp[:t_.shape[0] - dy, :t_.shape[1] - dx] |= j_; sp[dy:, dx:] |= j_
+        self.modellkante = cv2.dilate(sp.astype(np.uint8), np.ones((2 * MASKE_PX + 1,) * 2, np.uint8)) > 0; self.sprung = sp; self.passung = None
+        u, v, zc = self.pr(roi); self.roi_ok = (zc > 0.5) & (u >= 0) & (u < self.W) & (v >= 0) & (v < self.H)
+        self.pfad = pfad; self.roi = roi; self.sicht = float(self.sichtbar(roi).mean()) if len(roi) else 0.0
+        uu, vv = u[self.roi_ok], v[self.roi_ok]; self.groesse = float(max(np.ptp(uu), np.ptp(vv))) if len(uu) > 1 else 0.0
+        self.C = (-self.R.T @ self.t)
+
+    def sichtbar(self, X, tol=0.15):
+        u, v, zc = self.pr(X); ok = (zc > 0.5) & (u >= 0) & (u < self.W - 1) & (v >= 0) & (v < self.H - 1)
+        ui = np.clip((u * self.s).astype(int), 0, self.tiefe.shape[1] - 1); vi = np.clip((v * self.s).astype(int), 0, self.tiefe.shape[0] - 1)
+        d = self.tiefe[vi, ui]; return ok & ((zc <= d + tol) | ~np.isfinite(d) | (d <= 0))
+
+    def an_modellkante(self, X):
+        u, v, _ = self.pr(X); ui = np.clip((u * self.s).astype(int), 0, self.modellkante.shape[1] - 1); vi = np.clip((v * self.s).astype(int), 0, self.modellkante.shape[0] - 1)
+        return self.modellkante[vi, ui]
+
+    def laden(self):
+        im = cv2.imread(self.pfad, cv2.IMREAD_GRAYSCALE)
+        if im is None: return False
+        sz = np.array([im.shape[1] / self.W, im.shape[0] / self.H]); u, v, _ = self.pr(self.roi); u, v = u[self.roi_ok] * sz[0], v[self.roi_ok] * sz[1]
+        m = 0.15 * max(np.ptp(u), np.ptp(v)) + 10; lo = np.maximum([0, 0], [u.min() - m, v.min() - m]).astype(int); hi = np.minimum(im.shape[::-1], [u.max() + m, v.max() + m]).astype(int)
+        if (hi - lo).min() < 8: return False
+        c = im[lo[1]:hi[1], lo[0]:hi[0]].astype(np.float32); f = min(1.0, AUFLOESUNG / max(c.shape)); c = cv2.resize(c, None, fx=f, fy=f, interpolation=cv2.INTER_AREA) if f < 1 else c
+        c = cv2.GaussianBlur(c, (0, 0), 1.0); gx = cv2.Sobel(c, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(c, cv2.CV_32F, 0, 1, ksize=3)
+        sk = float(np.percentile(np.hypot(gx, gy), 95)) + 1e-6; self.gx, self.gy = gx / sk, gy / sk; self.nutzen = None
+        mp_ = getattr(self, "maske_pfad", None)
+        if mp_:                                                                                         # Stoermaske (foto_stoermaske roh, 255 = benutzen): Menschen/Schilder/Pflanzen zaehlen nicht
+            mk = cv2.imread(mp_, cv2.IMREAD_GRAYSCALE)
+            if mk is not None and mk.shape == im.shape:
+                mk = mk[lo[1]:hi[1], lo[0]:hi[0]]; self.nutzen = (cv2.resize(mk, (gx.shape[1], gx.shape[0]), interpolation=cv2.INTER_NEAREST) > 127)
+        self.abb = lambda uu, vv: ((uu * sz[0] - lo[0]) * f, (vv * sz[1] - lo[1]) * f)
+        # PASSUNG FOTO <-> MODELL (Echtdaten 13.12.: gewaehlte Fotos zeigten Baum, Nachbarhaus, Passanten statt des Turms - frei laut Modell, verdeckt in echt):
+        # Fotokante an den Umrisskanten des Modells im Ausschnitt gegen dieselben Kanten um PASSUNG_VERSATZ px verschoben. Zu wenige Modellkanten -> keine Pruefung.
+        vy, vx = np.nonzero(self.sprung); uu, vv = self.abb(vx / self.s, vy / self.s); hh, ww = gx.shape
+        gm = cv2.dilate(np.hypot(self.gx, self.gy), np.ones((5, 5), np.uint8))
+        def anteil(du, dv):
+            a_, b_ = np.round(uu + du).astype(int), np.round(vv + dv).astype(int); k_ = (a_ >= 0) & (a_ < ww) & (b_ >= 0) & (b_ < hh)
+            return (float((gm[b_[k_], a_[k_]] > BIAS).mean()) if k_.sum() >= 20 else None), int(k_.sum())
+        p0, n0 = anteil(0, 0)
+        if p0 is not None:
+            ps = [x for x in (anteil(PASSUNG_VERSATZ, PASSUNG_VERSATZ)[0], anteil(-PASSUNG_VERSATZ, -PASSUNG_VERSATZ)[0], anteil(PASSUNG_VERSATZ, -PASSUNG_VERSATZ)[0]) if x is not None]
+            self.passung = round(p0 / max(np.mean(ps) if ps else 0.0, 0.05), 3)
+            if self.passung < PASSUNG_MIN: self.passung_schwach = True        # nur Bericht: Hand-Probenfotos (IMG_20261128_113714/731) lagen bei 0,6-1,0 - als Filter verwarf es gute Fotos
+        return True
+
+    def kante(self, A, B, innen, n=N_KANTE, summe=False):
+        """Mittlerer Gradient quer zur Kante A->B (Arrays (..., 3)), nur sichtbare Punkte ausserhalb des Rundkoerpers. -> Array (...) mit NaN, wo < MIN_GUELTIG.
+        summe=True: Kantenbeleg in m = Summe (g - BIAS) x Abtastlaenge ueber die gueltigen Punkte (laengere Kante auf echter Kante gewinnt, Verlaengerung ins Leere verliert;
+        mit dem Mittel gleitet ein Endpunkt auf der Kante, Szene B 13.12.)."""
+        a = np.linspace(0.05, 0.95, n)[:, None]; sh = A.shape[:-1]
+        X = A.reshape(-1, 1, 3) * (1 - a) + B.reshape(-1, 1, 3) * a                                   # (N, n, 3)
+        ua, va, _ = self.pr(A.reshape(-1, 3)); ub, vb, _ = self.pr(B.reshape(-1, 3)); ua, va = self.abb(ua, va); ub, vb = self.abb(ub, vb)
+        nx, ny = -(vb - va), (ub - ua); nn = np.hypot(nx, ny) + 1e-9; nx, ny = nx / nn, ny / nn
+        Xf = X.reshape(-1, 3); u, v, _ = self.pr(Xf); u, v = self.abb(u, v); hh, ww = self.gx.shape
+        ok = self.sichtbar(Xf) & ~innen(Xf) & ~self.an_modellkante(Xf) & (u >= 0) & (u < ww - 1) & (v >= 0) & (v < hh - 1)
+        ui = np.clip(np.round(u).astype(int), 0, ww - 1); vi = np.clip(np.round(v).astype(int), 0, hh - 1)
+        if self.nutzen is not None: ok &= self.nutzen[vi, ui]
+        g = np.abs(self.gx[vi, ui].reshape(-1, n) * nx[:, None] + self.gy[vi, ui].reshape(-1, n) * ny[:, None]); ok = ok.reshape(-1, n)
+        cnt = ok.sum(1)
+        if summe: val = np.where(ok, g - BIAS, 0).sum(1) * np.linalg.norm((B - A).reshape(-1, 3), axis=1) / n
+        else: val = np.where(ok, g, 0).sum(1) / np.maximum(cnt, 1)
+        return np.where(cnt >= MIN_GUELTIG * n, val, np.nan).reshape(sh)
+
+
+def messen(fotos, geo, rk_, zt, zs, rt, log=print):
+    """Hypothesenraum je Seite (z_B, w, z_E) gegen alle Fotos. -> dict Ergebnis."""
+    W0, d, e, Dw, ax = geo["W0"], geo["d"], geo["e"], geo["D"], geo["ax"]
+    P = lambda t, z, q: W0[None] + np.asarray(t)[..., None] * e + (-np.asarray(q))[..., None] * d + np.asarray(z)[..., None] * np.array([0, 0, 1.0])
+    def innen(X):
+        return np.hypot(X[:, 0] - ax[0], X[:, 1] - ax[1]) < rk_(X[:, 2]) + KOERPER_RAND
+    # FORMFAMILIE "Kegeldach zur Wand ausgezogen" (Anschlussdach setzt das gemessene Kegeldach fort): Traufe an der Wand nahe der Kegeltraufe (+-TRAUF_BAND), seitlich
+    # W_MIN..W_MAX x Traufradius, First zwischen FIRST_AB der Dachhoehe und Spitze + 0,4 m. Raum aus dem gemessenen Kegel, nicht fest (Echtdaten 13.12.: im weiten Raum
+    # lagen die Bestwerte schlecht sichtbarer Seiten auf Fugen/Ziegeln, z_E bis 1 m unter der Traufe)
+    zB = np.arange(zt + FIRST_AB * (zs - zt), zs + 0.4 + 1e-9, SCHRITT); wv = np.arange(W_MIN * rt, W_MAX * rt + 1e-9, SCHRITT); zE = np.arange(zt - TRAUF_BAND, zt + TRAUF_BAND + 1e-9, SCHRITT)
+    gB, gW, gE = np.meshgrid(zB, wv, zE, indexing="ij"); erlaubt = gE < gB - 0.2
+    def q_ende(w, z):                                                                                 # Abstand von der Wand, wo eine Kante (seitlich w, Hoehe z) den Kegel trifft
+        r = rk_(z); return np.where(r > w, Dw - np.sqrt(np.maximum(r * r - w * w, 0)), Dw)
+    ER = {}; je_foto = {}
+    for s, nm in ((-1, "L"), (1, "R")):
+        A = P(s * gW, gE, np.full_like(gW, 0.02)); B = P(np.zeros_like(gW), gB, np.full_like(gW, 0.02))          # Wandanschluss 2 cm vor der Wand (q > 0 = Richtung Achse)
+        w2, e2 = np.meshgrid(wv, zE, indexing="ij"); A2 = P(s * w2, e2, np.zeros_like(w2)); B2 = P(s * w2, e2, q_ende(w2, e2))   # Traufkante Wand -> Kegel
+        # Kantenbeleg je Seite = Wandanschluss + Traufkante (Summen in m, ueber BIAS). Eine Strafe fuer die Verlaengerung ueber die Traufecke hinaus (13.12. probiert)
+        # bestrafte die RICHTIGE Ecke: im Foto laeuft dort die Grenze Dach/Kegel weiter (Szene A, k4/k8) - die Traufkante legt die Ecke fest.
+        je = []
+        for F in fotos:
+            fl = F.kante(A, B, innen, summe=True); tr = F.kante(A2, B2, innen, summe=True)[None].repeat(len(zB), 0)
+            v = fl + np.maximum(np.nan_to_num(tr, nan=0.0), 0.0); v = np.where(erlaubt, v, np.nan)   # Traufe nie negativ: eine verdeckte Traufe (NaN) waere sonst besser als eine schwach gesehene
+            mx = np.nanmax(v) if np.isfinite(v).any() else np.nan
+            je.append(v / mx if mx and np.isfinite(mx) and mx > 0 else np.full_like(v, np.nan))
+        ER[nm] = np.stack(je); je_foto[nm] = je
+    rid = []
+    for F in fotos:                                                                                    # First Wand -> Kegel (nur z_B)
+        A = P(np.zeros_like(zB), zB, np.zeros_like(zB)); B = P(np.zeros_like(zB), zB, q_ende(np.zeros_like(zB), zB))
+        v = F.kante(A, B, innen); mx = np.nanmax(v) if np.isfinite(v).any() else np.nan
+        rid.append(v / mx if mx and np.isfinite(mx) and mx > 0 else np.full_like(v, np.nan))
+    RI = np.stack(rid)
+    def agg(X):
+        n = np.isfinite(X).sum(0); return np.where(n >= MIN_FOTOS, np.nanmean(np.where(np.isfinite(X), X, np.nan), 0) if X.size else np.nan, np.nan), n
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        AL, nL = agg(ER["L"]); AR, nR = agg(ER["R"]); AI, _ = agg(RI)
+        bestL = np.nanmax(AL.reshape(len(zB), -1), 1); bestR = np.nanmax(AR.reshape(len(zB), -1), 1)
+        tot = np.nan_to_num(bestL, nan=-9) + np.nan_to_num(bestR, nan=-9) + np.nan_to_num(AI, nan=0.0)
+    if not np.isfinite(bestL).any() or not np.isfinite(bestR).any():
+        return dict(gueltig=False, grund=f"zu wenig Fotos je Seite (>= {MIN_FOTOS} mit gueltigen Kanten)")
+    ib = int(np.argmax(tot)); out = dict(z_B=round(float(zB[ib]), 3), raster=dict(z_B=[float(zB[0]), float(zB[-1])], w=[float(wv[0]), float(wv[-1])], z_E=[float(zE[0]), float(zE[-1])], schritt=SCHRITT))
+    grund = []
+    if ib in (0, len(zB) - 1): grund.append(f"First z {zB[ib]:.2f} am Suchrand")
+    seiten = {}
+    for nm, AA, XX in (("L", AL, ER["L"]), ("R", AR, ER["R"])):
+        sl = AA[ib]; j = np.nanargmax(sl); iw, ie = np.unravel_index(j, sl.shape); wert = float(sl[iw, ie]); med = float(np.nanmedian(AA))
+        st = XX[:, ib, iw, ie]; ges = np.isfinite(st)
+        # Rang der Bestform in JEDEM Foto (Anteil seiner Hypothesen mit kleinerem Beleg): echte Fotos haben ihr Maximum oft an Textur/Fugen, die Bestform liegt aber
+        # in ihren obersten Prozent (Echtdaten 13.12.: First/Breite nahe der Hand-Probe, kein Foto >= 0,8 des eigenen Maximums). Zufall: Rang ~ gleichverteilt.
+        rang = np.array([float((XX[i][np.isfinite(XX[i])] < st[i]).mean()) if ges[i] else np.nan for i in range(len(st))])
+        stz = ges & (np.nan_to_num(rang) >= STUETZE)
+        az_ = [math.degrees(math.atan2(F.C[1] - W0[1], F.C[0] - W0[0])) for F, k in zip(fotos, stz) if k]
+        spr = float(max((abs((a - b + 180) % 360 - 180) for a in az_ for b in az_), default=0.0))
+        S = dict(w=round(float(wv[iw]), 3), z_E=round(float(zE[ie]), 3), wert=round(wert, 3), median=round(med, 3), einigkeit=round(float(np.nanmean(rang)) if ges.any() else 0.0, 3), rang_je_foto={F.name: round(float(r_), 3) for F, r_ in zip(fotos, rang) if np.isfinite(r_)},
+                 gesehen=int(ges.sum()), n_fotos=int(stz.sum()), fotos=[F.name for F, k in zip(fotos, stz) if k], spreizung_grad=round(spr, 1))
+        if iw in (0, len(wv) - 1): grund.append(f"Seite {nm}: Traufbreite w {wv[iw]:.2f} am Suchrand")
+        if ie in (0, len(zE) - 1): grund.append(f"Seite {nm}: Traufhoehe z {zE[ie]:.2f} am Suchrand")
+        if S["n_fotos"] < MIN_FOTOS: grund.append(f"Seite {nm}: nur {S['n_fotos']} stuetzende Fotos (< {MIN_FOTOS})")
+        if S["n_fotos"] < 0.5 * S["gesehen"]: grund.append(f"Seite {nm}: Fotos uneinig ({S['n_fotos']} von {S['gesehen']} sehenden)")
+        if spr < MIN_SPREIZ: grund.append(f"Seite {nm}: stuetzende Fotos nur {spr:.0f} Grad gespreizt (< {MIN_SPREIZ})")
+        if S["einigkeit"] < EINIG: grund.append(f"Seite {nm}: Einigkeit {S['einigkeit']:.2f} < {EINIG} (mittlerer Rang der Bestform je Foto; Fotos sehen ihre besten Hypothesen anderswo)")
+        seiten[nm] = S
+    out.update(seiten=seiten, first_wert=None if not np.isfinite(AI[ib]) else round(float(AI[ib]), 3))
+    # Rueckprojektions-Tor: Bestform gegen 4 Verschiebungen (z +-, seitlich +-) je stuetzendem Foto
+    form = lambda dz, dt: [(P(-seiten["L"]["w"] + dt, seiten["L"]["z_E"] + dz, 0.02), P(dt, out["z_B"] + dz, 0.02)), (P(seiten["R"]["w"] + dt, seiten["R"]["z_E"] + dz, 0.02), P(dt, out["z_B"] + dz, 0.02))]
+    tor = []
+    for F in fotos:
+        if F.name not in set(seiten["L"]["fotos"]) | set(seiten["R"]["fotos"]): continue
+        def wert(dz, dt):
+            v = [F.kante(a[None], b[None], innen)[0] for a, b in form(dz, dt)]; v = [x for x in v if np.isfinite(x)]; return float(np.mean(v)) if v else np.nan
+        b0 = wert(0, 0); vs = [wert(dz, dt) for dz, dt in ((TOR_VERSATZ, 0), (-TOR_VERSATZ, 0), (0, TOR_VERSATZ), (0, -TOR_VERSATZ))]
+        tor.append(dict(foto=F.name, best=round(b0, 3) if np.isfinite(b0) else None, verschoben=[round(x, 3) if np.isfinite(x) else None for x in vs],
+                        schlaegt=bool(np.isfinite(b0) and all((not np.isfinite(x)) or b0 > x for x in vs))))
+    ant = float(np.mean([t_["schlaegt"] for t_ in tor])) if tor else 0.0
+    out["tor"] = dict(anteil=round(ant, 3), schwelle=TOR_ANTEIL, fotos=tor, gruen=bool(ant >= TOR_ANTEIL))
+    if ant < TOR_ANTEIL: grund.append(f"Rueckprojektions-Tor: Bestform schlaegt die Verschiebung um {TOR_VERSATZ} m nur in {ant:.0%} der stuetzenden Fotos (< {TOR_ANTEIL:.0%})")
+    out.update(gueltig=not grund, grund="; ".join(grund) or None)
+    log(f"ANSCHLUSSDACH: First z {out['z_B']:.2f}, L w {seiten['L']['w']:.2f} z {seiten['L']['z_E']:.2f} ({seiten['L']['n_fotos']}/{seiten['L']['gesehen']} Fotos, Einigkeit {seiten['L']['einigkeit']}), "
+        f"R w {seiten['R']['w']:.2f} z {seiten['R']['z_E']:.2f} ({seiten['R']['n_fotos']}/{seiten['R']['gesehen']}, Einigkeit {seiten['R']['einigkeit']}), Tor {ant:.0%} -> "
+        + ("GUELTIG" if not grund else "NICHT GUELTIG: " + out["grund"]))
+    return out
+
+
+def kameras(od, fd, mm, rk, roi, wfuss, maxn, sicht_roi, flaechen, log=print):
+    import fassade_ein_foto as FE, pfade
+    try:
+        import foto_stoermaske as FS; maskdir = os.path.join(FS.CACHE, os.path.basename(od), FS.ROH)
+    except Exception: maskdir = None
+    mp = os.path.join(od, "messprotokoll"); tr = dict(k_dateien=0, mit_foto=0, sfm_nicht_schlecht=0, im_bild=0, dach_zugewandt=0, frei_sehend=0, gross_genug=0, passt_zum_modell=0, gewaehlt=0, mit_stoermaske=0); kand = []; weg_passung = []
+    for kf in sorted(glob.glob(os.path.join(mp, "K-*.json"))):
+        n = os.path.basename(kf)[2:-5]; tr["k_dateien"] += 1
+        K = FE.kamera(kf)
+        if K is None: continue
+        # Bilddatei wie foto_stoermaske.foto_datei: <nr>.<ext>, <nr>_*, sonst K.bild_datei (Zusatzfotos; Echtdaten 13.12.: 3 der 11 Hand-Probenfotos sind Zusatzfotos)
+        p = sorted(glob.glob(os.path.join(fd, glob.escape(n) + ".*"))) or sorted(glob.glob(os.path.join(fd, glob.escape(n) + "_*"))) or list(pfade.foto_aus_k(K) or [])
+        if not p: continue
+        tr["mit_foto"] += 1
+        if str((K.get("sfm_guete") or {}).get("klasse")) == "schlecht": continue                      # Buendel-Guete schlecht (Echtdaten 13.12.: commons_orig2__007 zeigt ein Nachbarhaus)
+        tr["sfm_nicht_schlecht"] = tr.get("sfm_nicht_schlecht", 0) + 1
+        R, t, pr = projektion(K); C = -R.T @ t; u, v, zc = pr(roi); W, H = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]
+        if ((zc > 0.5) & (u >= 0) & (u < W) & (v >= 0) & (v < H)).mean() < 0.8: continue
+        tr["im_bild"] += 1
+        # Dachflaeche zugewandt (Echtdaten 13.12.: 24 gewaehlte Fotos meist von der Strasse UNTER der Traufe - dort verdeckt der Kegel das Anschlussdach):
+        # Blick auf mind. eine der zwei Nenn-Dachflaechen (First Spitze an der Wand -> Traufe +-r_traufe) unter >= ZUGEWANDT (Sinus des Blickwinkels)
+        if max(float(np.dot(C - M_, n_) / max(np.linalg.norm(C - M_), 1e-9)) for M_, n_ in flaechen) < ZUGEWANDT: continue
+        tr["dach_zugewandt"] = tr.get("dach_zugewandt", 0) + 1
+        F = Foto(n, K, p[0], mm, rk, roi); F.sicht = float(F.sichtbar(sicht_roi).mean()) if len(sicht_roi) else 0.0
+        F.maske_pfad = os.path.join(maskdir, n + ".png") if maskdir and os.path.exists(os.path.join(maskdir, n + ".png")) else None
+        if F.sicht < MIN_SICHT: continue
+        tr["frei_sehend"] += 1
+        if F.groesse < MIN_PX: continue
+        tr["gross_genug"] += 1
+        if not F.laden(): weg_passung.append(f"{n} {F.passung}"); continue
+        tr["passt_zum_modell"] = tr.get("passt_zum_modell", 0) + 1
+        F.tiefe = F.tiefe.astype(np.float32); kand.append((F.groesse, math.degrees(math.atan2(C[1] - wfuss[1], C[0] - wfuss[0])), F))
+    faecher = {}
+    for g, a, F in sorted(kand, key=lambda x: -x[0]): faecher.setdefault(int((a + 180) // 30), []).append(F)
+    gew = []
+    dop = 0
+    while len(gew) < maxn and any(faecher.values()):
+        for k in sorted(faecher):
+            while faecher[k] and len(gew) < maxn:
+                F = faecher[k].pop(0)
+                # fast gleicher Standort wie ein gewaehltes Foto (Videobilder einer Fahrt, Serienbilder): zaehlt nicht als weitere Peilung (Echtdaten 13.12.: 11 von 20 Fotos
+                # aus EINEM Video, unscharf, ueberstimmten die scharfen Fotos)
+                if any(np.linalg.norm(F.C - G.C) < DOPPEL_M for G in gew): dop += 1; continue
+                gew.append(F); break
+    tr["doppelte_standorte"] = dop
+    tr["gewaehlt"] = len(gew); tr["mit_stoermaske"] = sum(1 for F in gew if F.maske_pfad)
+    log("KAMERAWAHL (Trichter): " + ", ".join(f"{k} {v}" for k, v in tr.items()) + (f"; Passung Foto/Modell zu klein: {weg_passung[:8]}" if weg_passung else ""))
+    return gew, tr
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--koerper", required=True); ap.add_argument("--stl", required=True); ap.add_argument("--aus", required=True)
+    ap.add_argument("--id", default=None); ap.add_argument("--max_fotos", type=int, default=24); ap.add_argument("--bild", action="store_true")
+    a = ap.parse_args(argv)
+    os.makedirs(a.aus, exist_ok=True); ziel = os.path.join(a.aus, "anschlussdach.json")
+    if os.path.exists(ziel): os.remove(ziel)                                                        # kein Altstand eines frueheren Laufs
+    od = os.path.dirname(os.path.abspath(a.objekt)); root = os.path.dirname(os.path.dirname(od)); obj = json.load(open(a.objekt)); fd = os.path.join(root, obj["fotos_dir"])
+    kd = rund_kandidaten(json.load(open(a.koerper)), a.id)
+    if not kd: print("ANSCHLUSSDACH: kein Rundkoerper mit Foto-Umriss und gueltigem Dach - nichts zu messen"); return 3
+    import trimesh, render_kern as rk
+    mm = trimesh.load(a.stl, force="mesh"); mm.apply_scale(float(obj.get("stl_massstab", 87)) / 1000.0)
+    alle = []; rc = 3
+    for H in kd:
+        x, y = float(H["kreis"]["x"]), float(H["kreis"]["y"]); D = H["dach"]; zt, zs, rt = float(D["z_traufe"]), float(D["z_spitze"]), float(D["r_traufe"]); rk_ = r_koerper(H)
+        w = wand_suchen(mm, x, y, H, rk_)
+        if w is None:
+            print(f"ANSCHLUSSDACH {H.get('id')}: keine Wand innerhalb r_traufe + {REICH} m - freistehend, nichts zu bauen"); alle.append(dict(rund_id=H.get("id"), gueltig=False, grund="keine Wand")); continue
+        d = np.array(w["d"] + [0.0]); e = np.array(w["e"] + [0.0]); W0 = np.array(w["fuss"] + [0.0]); Dw = w["abstand"]
+        geo = dict(W0=W0, d=d, e=e, D=Dw, ax=(x, y))
+        tt, zz = np.meshgrid(np.linspace(-W_MAX * rt, W_MAX * rt, 9), np.linspace(zt - 1.0, zs + 0.4, 7))
+        roi = np.concatenate([W0 + tt.ravel()[:, None] * e - 0.02 * d + zz.ravel()[:, None] * [0, 0, 1.0],
+                              W0 + tt.ravel()[:, None] * e - 0.5 * Dw * d + zz.ravel()[:, None] * [0, 0, 1.0]])
+        roi = roi[np.hypot(roi[:, 0] - x, roi[:, 1] - y) >= rk_(roi[:, 2]) + 0.02]
+        ts, zs_ = np.meshgrid(np.linspace(-rt, rt, 11), np.linspace(zt, zs, 9))                    # Nenn-Dachdreieck auf der Wand (Sichtpruefung der Kamerawahl)
+        sr = W0 + ts.ravel()[:, None] * e - 0.02 * d + zs_.ravel()[:, None] * [0, 0, 1.0]
+        sr = sr[(zs_.ravel() <= zs - (zs - zt) * np.abs(ts.ravel()) / rt) & (np.hypot(sr[:, 0] - x, sr[:, 1] - y) >= rk_(sr[:, 2]) + KOERPER_RAND)]
+        nz = np.array([0, 0, 1.0]); flaechen = [(W0 + s * e * rt / 2 - 0.3 * d + nz * (zt + zs) / 2, (s * e * (zs - zt) + nz * rt) / math.hypot(zs - zt, rt)) for s in (-1, 1)]
+        mm_m, n_weg = vormodell_ohne_anschluss(mm, geo, rk_, zt, zs, rt)
+        print(f"ANSCHLUSSDACH {H.get('id')}: Achse ({x:.2f}, {y:.2f}), Dach Traufe z {zt:.2f} r {rt:.2f} Spitze {zs:.2f}; Wand {Dw:.2f} m Richtung ({d[0]:+.2f}, {d[1]:+.2f}), Fuss {np.round(W0[:2], 2).tolist()}"
+              + (f"; Vormodell: {n_weg} Dreiecke eines frueheren Anschlussdachs ausgeblendet, Wand als Ebene geschlossen" if n_weg else ""))
+        fotos, tr = kameras(od, fd, mm_m, rk, roi, W0, a.max_fotos, sr, flaechen)
+        try:
+            import eingabe_zaehlung as EZ
+            EZ.lade(tr["mit_foto"], tr["gewaehlt"], f"anschlussdach_{H.get('id')}", schwelle=1.0, audit=a.aus, was="Kameras (gewaehlt von kalibrierten Fotos)", grund="Trichter im Bild / frei sehend / gross genug / Richtungsfaecher", leer_rot=False, art="vorfilter")
+        except Exception as ex: print("eingabe_zaehlung:", ex)
+        fotos = [F for F in fotos if hasattr(F, "gx")]
+        if len(fotos) < MIN_FOTOS:
+            alle.append(dict(rund_id=H.get("id"), gueltig=False, grund=f"nur {len(fotos)} Fotos sehen die Stelle", trichter=tr)); rc = max(rc, 4) if rc != 0 else 0; continue
+        E = messen(fotos, geo, rk_, zt, zs, rt)
+        if "seiten" in E:
+            L = W0 - 0.0 * d + (-E["seiten"]["L"]["w"]) * e + [0, 0, E["seiten"]["L"]["z_E"]]; R_ = W0 + E["seiten"]["R"]["w"] * e + [0, 0, E["seiten"]["R"]["z_E"]]; B = W0 + [0, 0, E["z_B"]]
+            sw_ = min(E["seiten"].values(), key=lambda S_: S_["n_fotos"] / max(S_["gesehen"], 1)); n_min, g_max = sw_["n_fotos"], sw_["gesehen"]   # schwaecher belegte Seite
+            E.update(punkte=dict(L=np.round(L, 4).tolist(), B=np.round(B, 4).tolist(), R=np.round(R_, 4).tolist()),
+                     querschnitt_wand=[[-E["seiten"]["L"]["w"], E["seiten"]["L"]["z_E"]], [0.0, E["z_B"]], [E["seiten"]["R"]["w"], E["seiten"]["R"]["z_E"]]],
+                     gestalt_quelle=dict(id=f"anschlussdach_{H.get('id')}", werkzeug="anschlussdach_mass", art="foto", n_fotos=int(n_min), fotos_gesehen=int(g_max),
+                                         fotos=sorted(set(E["seiten"]["L"]["fotos"]) | set(E["seiten"]["R"]["fotos"]))[:16]) if E["gueltig"] else None)
+        E.update(rund_id=H.get("id"), achse=[x, y], wand=w, kegel=dict(z_traufe=zt, r_traufe=rt, z_spitze=zs, profil=D.get("profil")),
+                 schaft_profil=[[float(p[0]), float(p[1])] for p in (H.get("profil") or []) if float(p[0]) < zt], trichter=tr,
+                 annahmen=["ANNAHME: First in der senkrechten Ebene Achse -> Wand (t = 0), nicht gemessen", "ANNAHME: Kanten gerade (Formfamilie Satteldach; geschweiftes Kehlblech nicht modelliert)",
+                           f"ANNAHME (Bau): Unterseite eben zwischen den Traufen, Dachhaut >= Druckmindestmass, {EIN} m Eingreifen in die Wand (verdeckt)"],
+                 quelle="tools/anschlussdach_mass.py: Hypothesenkanten (Wandanschluss, Traufe, First) gegen Bildgradienten quer zur Kante in kalibrierten Fotos, je Foto normiert")
+        alle.append(E)
+        if E.get("gueltig"): rc = 0
+        if a.bild and "punkte" in E: bild(fotos, E, geo, os.path.join(a.aus, f"anschlussdach_{H.get('id')}.jpg"))
+    gl = [E for E in alle if E.get("gueltig")]
+    out = dict(gl[0] if gl else {}); out.update(schema=1, gueltig=bool(gl), daecher=alle)
+    json.dump(out, open(ziel, "w"), indent=1, ensure_ascii=False); print("->", ziel, "rc", rc)
+    return rc
+
+
+def bild(fotos, E, geo, pfad, n=8):
+    W0, d, e = geo["W0"], geo["d"], geo["e"]; L, B, R = (np.array(E["punkte"][k]) for k in "LBR"); ka = []
+    for F in fotos[:n]:
+        im = cv2.imread(F.pfad); sz = np.array([im.shape[1] / F.W, im.shape[0] / F.H]); u, v, _ = F.pr(F.roi); u, v = u[F.roi_ok] * sz[0], v[F.roi_ok] * sz[1]
+        lo = np.maximum(0, [u.min() - 30, v.min() - 30]).astype(int); hi = np.minimum(im.shape[1::-1], [u.max() + 30, v.max() + 30]).astype(int); c = im[lo[1]:hi[1], lo[0]:hi[0]].copy()
+        f = 300.0 / max(c.shape[:2]); c = cv2.resize(c, None, fx=f, fy=f)
+        for a_, b_ in ((L, B), (B, R)):
+            pa = np.array(F.pr(a_[None])[:2]).ravel() * sz; pb = np.array(F.pr(b_[None])[:2]).ravel() * sz
+            cv2.line(c, tuple(((pa - lo) * f).astype(int)), tuple(((pb - lo) * f).astype(int)), (0, 220, 255), 1)
+        t_ = np.zeros((300, 300, 3), np.uint8); t_[:c.shape[0], :c.shape[1]] = c[:300, :300]; cv2.putText(t_, F.name[:28], (3, 12), cv2.FONT_HERSHEY_SIMPLEX, 0.35, (255, 255, 255), 1); ka.append(t_)
+    while len(ka) % 4: ka.append(np.zeros((300, 300, 3), np.uint8))
+    cv2.imwrite(pfad, np.vstack([np.hstack(ka[i:i + 4]) for i in range(0, len(ka), 4)]))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

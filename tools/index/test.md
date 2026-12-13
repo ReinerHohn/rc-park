@@ -1,4 +1,4 @@
-# Werkzeuge: test (618)
+# Werkzeuge: test (619)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -29,6 +29,7 @@
 - `tools/test_aenderung_foto_tor.py` [-] test_aenderung_foto_tor.py - Abstimmung des Aenderungs-Tors (tools/aenderung_foto_tor.py, Befund TOR124 Vordach flach, 07.12.2026). Prueft die reine Abstimmung regionen() mit kuens
 - `tools/test_anbau_wandlage_absatz.py` [gen] test_anbau_wandlage_absatz.py - synthetischer Test (07.12.2026, Befund ABW108 Schwabentor-1122: Turmkoerper ueber z 28,5 gestuft (ABW107), aber Reliefplatten, Uhr und - ueber die R
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
+- `tools/test_anschlussdach.py` [seg] test_anschlussdach.py - Kettenstufe ANSCHLUSSDACH zwischen Rundkoerper-Dach und Wand (tools/anschlussdach_mass.py + bauteile.anschlussdach_spaet), 13.12.2026.
 - `tools/test_arbeitsordner.py` [-] test_arbeitsordner.py - Fehlerklasse "Werkzeug legt grosse Zwischendateien im System-/tmp (Root) ab und raeumt bei Abbruch/Fehler/Ende nicht auf" (29.11.2026: /tmp/endmodell_zonen_
 - `tools/test_ausrichtung_zusatz.py` [-] Mini-Test (< 2 s, ohne pycolmap) tools/ausrichtung_zusatz.py + gesamtkette.kanten_mit_zusatz (28.11.2026: registrierte Handyfotos gingen nur in die dichte Wolke, nicht in die Kante
 - `tools/test_auto_schleife.py` [-] test_auto_schleife.py - Merge-Tor, Klassenwahl, Auftrag, Worktree-Pfad, STOP und Trockenlauf von tools/auto_schleife.py (04.12.2026). Keine echte Kette/Kurzkette, kein echtes claud
