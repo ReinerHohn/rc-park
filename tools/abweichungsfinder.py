@@ -181,6 +181,7 @@ FREMD_RAND_M = 1.5     # B fehlt_umriss FREMDGEBAEUDE: triangulierte Voxel weite
 FREMD_ANTEIL = 0.5     # B Mehrheit der triangulierten Voxel ausserhalb -> fremd_umriss (belegt); ohne Triangulation Mehrheit aller Voxel -> Kennung fremd_unbelegt
 GETRENNT_GRAD = 20.0   # B zwei Kameras sind 'getrennt', wenn ihre Strahlen zum Voxel mind. so viel Grad einschliessen (Voxel 0,4 m -> Tiefenunschaerfe ~1,2 m < FREMD_RAND_M)
 FARB_SWEEP_M = 1.0     # B MALEREI-Probe: Kanten-Tiefen-Sweep entlang des Sehstrahls +- so viel Meter (groesste gepruefte Ausladung/Laibung), Schritt FLACH_M / 2
+FARB_BASIS_ANTEIL = 0.5  # B Malerei-Probe (Kandidat c, 13.12.): je Foto A nur die Partner B mit der groesseren Basis (Anteil der nach Basis sortierten Partner, mind. MIN_FOTOS); Tiefenaufloesung dz = z^2/(f*b) je Fleck im Protokoll
 FARB_ANTEIL = 0.8      # B fehlt_kante ist farbkante_flach, wenn >= dieser Anteil der eindeutig verorteten Linienpunkte auf der Modellflaeche liegt (|Tiefe| <= FLACH_M)
 BILDFEST_ANTEIL = 0.5  # B BILDFEST: Fleckpixel eines Videobilds liegen zu >= diesem Anteil an derselben Pixelstelle auf der Fleckmaske eines anderen Bilds derselben Quelle; ebenso Mehrheit der Gruppenfotos
 UMRISS_MEHRHEIT = 0.5  # B zuviel_umriss mit Versatz-Stimmen (Teil im Foto woanders, >= MIN_FOTOS Fotos) bleibt nur, wenn das Modell in MEHR als diesem Anteil der registrierten Fotos ueber die Silhouette ragt (sonst Kamerarest)
@@ -1845,20 +1846,24 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     # Befunden des Laufs. Jetzt TIEFENGIPFEL ueber die Partner: je Punkt Zahl der trennenden Partner mit Treffer je Tiefe (+- 1 Schritt); verortet nur bei
     # klarem Gipfel (>= MIN_FOTOS - 1 Partner, KT_K Sigma ueber der Zufallserwartung, Nebengipfel >= 2 x FLACH_M daneben <= KT_EINDEUTIG x Gipfel) - zufaellige
     # Treffer streuen ueber die Tiefe und bleiben unklar, Malerei bildet den Gipfel bei 0, eine Laibung bei ihrer Tiefe (test_abweichung_farbprobe.py).
-    nD = len(D); breite = int(round(FLACH_M / schritt))                                     # Stimme +- FLACH_M (Kamerarauschen in der Laufmitte)
+    dz_log = []; nD = len(D); breite = int(round(FLACH_M / schritt))                                     # Stimme +- FLACH_M (Kamerarauschen in der Laufmitte)
     H_ = np.zeros((len(pts), len(D)), np.int32); n_sep = np.zeros(len(pts), np.int32); fotos = sorted(set(nra.tolist()))
     n_sieht = np.zeros(len(pts), np.int32); n_zeigt = np.zeros(len(pts), np.int32)              # einmalig-Beleg (kt): sehende / zeigende Partner
     E_ = np.zeros(len(pts)); V_ = np.zeros(len(pts))                                          # Zufallserwartung je Tiefe: Summe der Stimmanteile der Partner
     HB_ = np.zeros((len(pts), len(D)))                                                         # Summe der Lauf-Halbbreiten (m) je Stimme = Tiefenunschaerfe
     for a in fotos:
         ia = np.flatnonzero(nra == a); A = infos[a]; C = -A["R"].T @ A["t"]
+        bas = {b_: float(np.linalg.norm(C + infos[b_]["R"].T @ infos[b_]["t"])) for b_ in fotos if b_ != a}
+        bs = sorted(bas, key=lambda k_: -bas[k_]); bs = set(bs[: max(MIN_FOTOS, int(math.ceil(FARB_BASIS_ANTEIL * len(bs))))])
+        zz = float(np.median(np.linalg.norm(pts[ia] - C, axis=1))); bm = float(np.median([bas[k_] for k_ in bs])) if bs else 0.0
+        dz_log.append(zz * zz / max(1e-9, float(A["f"]) * bm))
         d = pts[ia] - C; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
         X = (pts[ia][:, None, :] + D[None, :, None] * d[:, None, :]).reshape(-1, 3)
         if kt_beleg:
             e_ = ric[ia]; e_ok = np.isfinite(e_).all(1); e_ = np.where(e_ok[:, None], e_, 0.0)
             X2 = (X.reshape(len(ia), nD, 3) + 0.3 * e_[:, None, :]).reshape(-1, 3); e_rep = np.repeat(e_ok, nD)
         for b in fotos:
-            if b == a: continue
+            if b == a or b not in bs: continue
             if kt_beleg:
                 bits = _kt_bits(infos[b]); u, v, z, ok = _projektion(X, infos[b])
                 uf, vf, _ = _kt_proj(X, infos[b]); u2, v2, _ = _kt_proj(X2, infos[b])
@@ -1909,7 +1914,7 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     einmalig = (n_sieht >= MIN_FOTOS - 1) & (n_zeigt < MIN_FOTOS - 1) & ~eben & ~rel if kt_beleg else np.zeros(len(pts), bool); n_einm = int(einmalig.sum())
     ja = fe >= MIN_FOTOS and ne >= MIN_QUOTE * (len(pts) - n_einm) and anteil >= FARB_ANTEIL
     return ja, dict(punkte=int(len(pts)), beleg="kt" if kt_beleg else "maske", eben=ne, relief=nrl, relief_hinter=n_hin, relief_vor=n_vor, unklar=int(len(pts) - ne - nrl),
-                    einmalig=n_einm, anteil_eben=round(anteil, 2), fotos_eben=fe)
+                    einmalig=n_einm, dz_med_m=round(float(np.median(dz_log)), 3) if dz_log else None, anteil_eben=round(anteil, 2), fotos_eben=fe)
 
 
 def _kt_bits(inf):
