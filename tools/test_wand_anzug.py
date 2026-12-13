@@ -4,7 +4,7 @@ Prueft (13.12.2026, Planschritt E, ABW67): Wandflaeche auf der Ebene je Hoehe, E
 Anbau (Gesims-Kasten) haelt seinen Abstand zur Wand, Fenster neben der Ecke wandert nicht seitlich, Dachpunkt (zurueck) bleibt auf seiner Messung,
 Guard (kurze Hoehenspanne -> senkrecht + laute Zeile), Manifold gueltig; Uhr-Rueckschnitt faellt weg (bauteile.uhr_v3_bauen mit dw);
 Tor wandebenen vergleicht gegen die GEBAUTE Wand mit Anzug (gebaut_mit_anzug). rc 0 = gruen."""
-import os, sys, json, tempfile
+import os, sys, json
 import numpy as np
 T_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T_)
 from manifold3d import Manifold as M, CrossSection
@@ -39,11 +39,15 @@ dach_soll = np.array([[5.9, 0.0, ZK - 0.05]])                     # absolut geme
 dach = WA.zurueck(dach_soll, A)
 
 def wand_x(m, y, z):
-    """x der aeussersten Flaeche bei (y, z) (Strahl von +x)."""
-    import trimesh
-    tm = trimesh.Trimesh(*[np.asarray(v) for v in (m.to_mesh().vert_properties[:, :3], m.to_mesh().tri_verts)])
-    loc, _, _ = tm.ray.intersects_location([[20.0, y, z]], [[-1.0, 0.0, 0.0]])
-    return float(loc[:, 0].max()) if len(loc) else None
+    """x der aeussersten Flaeche bei (y, z) (Strahl von +x; eigene Dreiecks-Probe, ohne rtree)."""
+    me = m.to_mesh(); V = np.asarray(me.vert_properties)[:, :3]; T3 = V[np.asarray(me.tri_verts)]
+    a, b, c = T3[:, 0, 1:], T3[:, 1, 1:], T3[:, 2, 1:]; p = np.array([y, z])
+    v0, v1, v2 = b - a, c - a, p - a; den = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]; ok = np.abs(den) > 1e-12
+    l1 = np.where(ok, (v2[:, 0] * v1[:, 1] - v1[:, 0] * v2[:, 1]) / np.where(ok, den, 1), -1); l2 = np.where(ok, (v0[:, 0] * v2[:, 1] - v2[:, 0] * v0[:, 1]) / np.where(ok, den, 1), -1)
+    hit = ok & (l1 >= 0) & (l2 >= 0) & (l1 + l2 <= 1)
+    if not hit.any(): return None
+    x = T3[hit, 0, 0] + l1[hit] * (T3[hit, 1, 0] - T3[hit, 0, 0]) + l2[hit] * (T3[hit, 2, 0] - T3[hit, 0, 0])
+    return float(x.max())
 
 # ROT-Fall: Wand senkrecht gebaut, Ebene gemessen geneigt
 d_alt = max(abs(wand_x(koerper, 0.0, z) - (5.0 + w_soll("f00", z))) for z in (5.0, 15.0, 28.0))
@@ -87,7 +91,8 @@ if hasattr(WEB, "gebaut_mit_anzug"):
 
 # Stufe laeuft in der Kette mit -I (kein tools/ im Pfad): Absturz beim Import = ROT (13.12. Probe mit echten Daten: ModuleNotFoundError wand_anzug)
 import subprocess
-r_ = subprocess.run([sys.executable, "-I", os.path.join(T_, "wandebenen.py"), "--daten", tempfile.mkdtemp(), "--aus", os.path.join(tempfile.mkdtemp(), "x.json")], capture_output=True, text=True, cwd="/")
+from pfade import temp_ordner
+r_ = subprocess.run([sys.executable, "-I", os.path.join(T_, "wandebenen.py"), "--daten", temp_ordner("wa_"), "--aus", os.path.join(temp_ordner("wa_"), "x.json")], capture_output=True, text=True, cwd="/")
 pruef(r_.returncode == 2 and "Traceback" not in r_.stderr, f"wandebenen.py mit -I startet (rc {r_.returncode}, Eingabe fehlt = 2){' ' + r_.stderr[-200:] if r_.returncode != 2 else ''}")
 print("test_wand_anzug:", "GRUEN" if not fehler else f"ROT ({len(fehler)})")
 sys.exit(1 if fehler else 0)
