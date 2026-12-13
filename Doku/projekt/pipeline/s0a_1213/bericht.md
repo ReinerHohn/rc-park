@@ -97,6 +97,17 @@ Die [interaktive Fotoprüfung](traufwahl.html) zeigt zunächst die unmarkierten 
 
 Für die Hybridmethode ergibt sich ein begrenzter menschlicher Eingriff: Meldet die Peilung mehrere plausible Ecken, bleiben die Alternativen erhalten. Ein sichtbarer Endpunkt kann sie mit einem Klick unterscheiden. Die Rückprojektion in andere Ansichten und die nachfolgende Prüfung des gebauten Bauteils bleiben eigene Schritte. Dieser Versuch hat nur den rechten Endpunkt geprüft.
 
+### Übertragung und gezielte zweite Ansicht
+
+Gleicher Einzelklick-Test am Schlitzfenster, am Wandfirst und an der linken Traufe. Sind die beiden nächsten Kandidaten im ersten Foto kaum zu unterscheiden, lässt sich die nächste Ansicht geometrisch auswählen. Die versuchsweise Zweiklick-Regel nimmt unter den übrigen markierten Ansichten das Foto, in dem diese zwei Projektionen relativ zur Bilddiagonalen am weitesten auseinanderliegen. Zur Auswahl des zweiten Fotos dienen nur 3D-Punkte und Kameras. Erst danach wird dessen Marke gelesen. Beide Marken bestimmen gemeinsam den Sieger unter allen Kandidaten über die Summe der auf die Bilddiagonale bezogenen Pixelabstände.
+
+- **Rechte Traufe**. Einzelwahl je Startfoto 2, 2, 2, 2. Mit zwei Marken ergibt sich für alle Startfotos Kandidat 2. Medianfehler an den verbleibenden Marken je Versuch 4.8 bis 10.6 Pixel.
+- **Schlitzfenster**. Einzelwahl je Startfoto 1, 1, 1. Mit zwei Marken ergibt sich für alle Startfotos Kandidat 1. Medianfehler an den verbleibenden Marken je Versuch 5.6 bis 6.9 Pixel.
+- **First**. Einzelwahl je Startfoto 5, 5, 1, 1, 1. Mit zwei Marken ergibt sich für alle Startfotos Kandidat 1. Medianfehler an den verbleibenden Marken je Versuch 7.6 bis 9.7 Pixel.
+- **Linke Traufe**. Einzelwahl je Startfoto 2, 2, 2, 1, 1, 1. Mit zwei Marken ergibt sich für alle Startfotos Kandidat 1. Medianfehler an den verbleibenden Marken je Versuch 7.1 bis 11.7 Pixel.
+
+Diese Auswertung verwendet vorhandene Markierungen. Sie belegt die Wiederholbarkeit der Auswahl im bekannten Datensatz. Am Schlitzfenster bleibt bei zwei benutzten Marken je Versuch eine Kontrollmarke übrig. Die Ein-Klick-Oberfläche für die rechte Traufe und der [reproduzierbare Zwei-Klick-Vergleich](klickvergleich.py) sind getrennte Versuche. Eingaben: `n_R08.json`, `n_SCHLITZ.json`, `n_B.json`, `n_L.json` und `marken_alle.json` aus `/media/oem/rcdaten/tmp/anschlussdach_1213/ecken_peilung`; Kameras aus `kurz_20261213_003812`.
+
 ## Abnahme S0a
 
 Beide vollständigen Schnelltests liefen auf demselben Werkzeugstand (626 Prüfungen). Vorlauf 10 Fehler, Abnahme 8 Fehler, jeweils eine Prüfung übersprungen. Alle acht roten Prüfungen der Abnahme waren bereits im Vorlauf rot. Zwei zeit- bzw. ablaufabhängige Vorlauffehler traten beim zweiten Lauf nicht mehr auf. Diese Differenz belegt keine Reparatur an der Kette. Der Wissensbaum meldet 0 Lücken. Die Merge-Empfehlung bleibt **nein**.
