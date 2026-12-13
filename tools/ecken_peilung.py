@@ -335,10 +335,59 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
     out["rc"] = 0 if out["gueltig"] else 3; return out
 
 
-def fotos_laden(od, fd, zentrum, radius, max_fotos=40, protokoll=None, log=print, radius_z=None):
-    """Kalibrierte Fotos, die das Suchfenster sehen (im Bild, Bundle-Guete nicht schlecht), je Richtungsfach (Azimut x Hoehe) reihum, Standorte < DOPPEL_M zaehlen einmal."""
+VERDECKUNG_FOTOWAHL = False  # Schalter (Standard AUS bis zur Abnahme, bestehende Tore bleiben unveraendert); an: fotos_laden(verdeckung=True, modell=<trimesh>) bzw. CLI --verdeckung <STL>
+BLICK_MAX_GRAD = 80.0        # Grad: Blickwinkel Sehstrahl <-> Wandnormale hoechstens (streifend: Wand um >= 80 Grad schief gesehen, Kante/Fenster nicht beurteilbar; Auftrag Plan F 13.12.)
+RAND_PX = 40                 # px Mindestabstand des Fensterpunkts zum Bildrand bei eingeschalteter Verdeckungswahl (Verzeichnung k1 + Kalibrierrest; Fenster selbst darf hinausragen)
+
+
+def ray_modell(mesh):
+    """trimesh-RayMeshIntersector fuer das Modell (Weltrahmen)."""
+    from trimesh.ray.ray_triangle import RayMeshIntersector
+    try:
+        from trimesh.ray.ray_pyembree import RayMeshIntersector as _E; return _E(mesh)
+    except Exception: return RayMeshIntersector(mesh)
+
+
+def verdeckt_frei(ri, Cs, X, tol):
+    """Verdeckungsprobe (Vorbild Zweig ecken-richtung-1213, f7f5dd311): Strahl Kamera -> Punkt X gegen das Modell. frei = der Strahl trifft vor X (um mehr als tol) KEINE Modellflaeche."""
+    Cs = np.asarray(Cs, float); d = np.asarray(X, float) - Cs; L = np.linalg.norm(d, axis=1); d = d / L[:, None]; frei = np.ones(len(Cs), bool)
+    loc, ir, _ = ri.intersects_location(Cs, d, multiple_hits=False)
+    for p, i in zip(loc, ir):
+        if np.linalg.norm(p - Cs[i]) < L[i] - tol: frei[i] = False
+    return frei
+
+
+def flaechennormale(mesh, X):
+    """Normale der dem Punkt X naechsten Modellflaeche (Wandnormale; ANNAHME: Fensterzentrum liegt naeher an der gemeinten Wand als an jeder anderen)."""
+    import trimesh
+    _, _, tid = trimesh.proximity.closest_point(mesh, np.asarray(X, float)[None]); return np.asarray(mesh.face_normals[tid[0]], float)
+
+
+def sicht_frei(ri, Cs, X, normale, tol, max_grad=None):
+    """Je Kamera '' (sieht den Punkt frei) | 'verdeckt' (Strahl trifft vorher das Modell) | 'streifend' (Blickwinkel zur Wandnormalen >= max_grad, Standard BLICK_MAX_GRAD)."""
+    max_grad = BLICK_MAX_GRAD if max_grad is None else max_grad; Cs = np.asarray(Cs, float); X = np.asarray(X, float)
+    fr = verdeckt_frei(ri, Cs, X, tol); out = []
+    for C, f in zip(Cs, fr):
+        if not f: out.append("verdeckt"); continue
+        if normale is not None:
+            v = C - X; c = abs(float(np.dot(v, normale))) / (np.linalg.norm(v) * np.linalg.norm(normale) + 1e-12)
+            if math.degrees(math.acos(min(1.0, c))) >= max_grad: out.append("streifend"); continue
+        out.append("")
+    return out
+
+
+def im_bild(u, v, W, H, rand=0):
+    """Punkt (u, v) liegt im Bild mit Rand rand (px)."""
+    return rand <= u < W - rand and rand <= v < H - rand
+
+
+def sicht_kandidaten(od, fd, zentrum, radius, protokoll=None, radius_z=None, verdeckung=None, modell=None, normale=None, log=print):
+    """Kalibrierte Fotos, die das Suchfenster sehen: -> (Liste (rp, az, el, C, name, K, pfad), Zaehler dict(k_dateien, im_bild, frei, verdeckt, streifend)).
+    verdeckung (None = Schalter VERDECKUNG_FOTOWAHL): zusaetzlich Bildrand RAND_PX, Strahl Kamera -> Fensterzentrum gegen das Modell (modell = trimesh) und Blickwinkel < BLICK_MAX_GRAD."""
     import fassade_ein_foto as FE, pfade
     AM = _AM(); mp = protokoll or os.path.join(od, "messprotokoll"); zentrum = np.asarray(zentrum, float); kand = []; n_k = 0
+    an = VERDECKUNG_FOTOWAHL if verdeckung is None else verdeckung; rand = RAND_PX if an else 0
+    if an and modell is None: raise ValueError("Verdeckungswahl an, aber kein Modell (trimesh) uebergeben")
     for kf in sorted(glob.glob(os.path.join(mp, "K-*.json"))):
         n = os.path.basename(kf)[2:-5]; n_k += 1; K = FE.kamera(kf)
         if K is None: continue
@@ -346,9 +395,22 @@ def fotos_laden(od, fd, zentrum, radius, max_fotos=40, protokoll=None, log=print
         if not p or str((K.get("sfm_guete") or {}).get("klasse")) == "schlecht": continue
         R, t, pr = AM.projektion(K); u, v, zc = pr(zentrum[None]); W, H = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]
         rp = K["f_px"] * max(radius, radius_z or 0) / max(float(zc[0]), 1e-6)
-        if zc[0] < 0.5 or rp < MIN_PX_FENSTER or not (0 <= u[0] < W and 0 <= v[0] < H): continue
+        if zc[0] < 0.5 or rp < MIN_PX_FENSTER or not im_bild(u[0], v[0], W, H, rand): continue
         C = -R.T @ t; az = math.degrees(math.atan2(C[1] - zentrum[1], C[0] - zentrum[0])); el = math.degrees(math.atan2(C[2] - zentrum[2], math.hypot(*(C[:2] - zentrum[:2]))))
         kand.append((rp, az, el, C, n, K, p[0]))
+    z = dict(k_dateien=n_k, im_bild=len(kand), frei=len(kand), verdeckt=0, streifend=0)
+    if an and kand:
+        if normale is None: normale = flaechennormale(modell, zentrum)
+        g = sicht_frei(ray_modell(modell), [k[3] for k in kand], zentrum, normale, max(radius, radius_z or 0))
+        z.update(verdeckt=g.count("verdeckt"), streifend=g.count("streifend")); kand = [k for k, gg in zip(kand, g) if gg == ""]; z["frei"] = len(kand)
+        log(f"ECKEN-PEILUNG Sichtwahl (Verdeckung AN): im Bild {z['im_bild']} -> frei sehend {z['frei']} (verdeckt {z['verdeckt']}, streifend {z['streifend']})")
+    return kand, z
+
+
+def fotos_laden(od, fd, zentrum, radius, max_fotos=40, protokoll=None, log=print, radius_z=None, verdeckung=None, modell=None, normale=None):
+    """Kalibrierte Fotos, die das Suchfenster sehen (im Bild, Bundle-Guete nicht schlecht), je Richtungsfach (Azimut x Hoehe) reihum, Standorte < DOPPEL_M zaehlen einmal.
+    Mit verdeckung=True (Standard Schalter AUS): nur Fotos, die den Punkt frei sehen (siehe sicht_kandidaten)."""
+    AM = _AM(); kand, z = sicht_kandidaten(od, fd, zentrum, radius, protokoll, radius_z, verdeckung, modell, normale, log); n_k = z["k_dateien"]
     faecher = {}
     for rp, az, el, C, n, K, p in sorted(kand, key=lambda x: -x[0]): faecher.setdefault((int((az + 180) // AM.FACH_GRAD), int((el + 90) // AM.FACH_GRAD)), []).append((C, n, K, p))
     gew = []
@@ -371,6 +433,7 @@ def main(argv=None):
     ap.add_argument("--radius_z", type=float, default=None, help="vertikaler Radius (Ellipsoid) zu --punkt/--radius"); ap.add_argument("--hypothese", default=None, help="anschlussdach.json der Stufe: Fenster per Fensterregel (statt --punkt/--radius)"); ap.add_argument("--ecke", default=None, choices=["B", "L", "R"])
     ap.add_argument("--endpunkt", action="store_true", help="nur --ecke B: Endpunkt-Bedingung (First laeuft von der Wand zur Kegelspitze, endet an der Wand)")
     ap.add_argument("--aus", default=None); ap.add_argument("--max_fotos", type=int, default=40); ap.add_argument("--protokoll", default=None); ap.add_argument("--fotos", default=None)
+    ap.add_argument("--verdeckung", default=None, help="Modell-STL (Massstab 1:87 wie fotokanten_tor.stl_laden): Fotowahl mit Verdeckungs-/Blickwinkel-/Randpruefung (Schalter, Standard AUS)")
     a = ap.parse_args(argv); od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt))
     fd = a.fotos or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
     rz = a.radius_z; ri = None
@@ -378,7 +441,10 @@ def main(argv=None):
         D = json.load(open(a.hypothese)); D = D["daecher"][0] if "daecher" in D else D; a.punkt, a.radius, rz = fenster_aus_hypothese(D, a.ecke)
         if a.endpunkt and a.ecke == "B":
             sp_ = np.array(D["achse"] + [D["kegel"]["z_spitze"]], float); ri = lambda P: (sp_ - P) / np.linalg.norm(sp_ - P)
-    fo = fotos_laden(od, fd, a.punkt, a.radius, a.max_fotos, a.protokoll, radius_z=rz); out = peilen(fo, a.punkt, a.radius, radius_z=rz, richtung=ri)
+    mo = None
+    if a.verdeckung:
+        import fotokanten_tor as FK, trimesh; m_ = FK.stl_laden(a.verdeckung, 87 / 1000.0); mo = trimesh.Trimesh(m_.vertices, m_.faces, process=True); mo.merge_vertices()
+    fo = fotos_laden(od, fd, a.punkt, a.radius, a.max_fotos, a.protokoll, radius_z=rz, verdeckung=bool(a.verdeckung), modell=mo); out = peilen(fo, a.punkt, a.radius, radius_z=rz, richtung=ri)
     print(f"ECKEN-PEILUNG {'GUELTIG' if out['gueltig'] else 'KEINE ECKE'}: {out['grund']}; Punkt {out['punkt']}, {out['n_fotos']} Fotos, Spreizung {out['spreizung_grad']} Grad, Fehler Median/Max {out['fehler_px_median']}/{out['fehler_px_max']} px")
     if a.aus: json.dump(out, open(a.aus, "w"), indent=1, ensure_ascii=False)
     return out["rc"]
