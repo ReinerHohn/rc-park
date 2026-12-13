@@ -1,0 +1,68 @@
+"""Fotowahl je Stelle fuer Ecken-Erkenner (Claude/Codex) - 13.12.2026, Plan F. Damit beide DIESELBEN, frei sehenden Fotos beurteilen.
+Je Stelle (stellen_blind.json: id, zentrum, rh, rv) die Fotos der Kurzkette, die den Fensterpunkt im Bild (mit Rand) sehen, deren Sehstrahl vom Modell-STL nicht
+vor dem Punkt geschnitten wird (ecken_peilung.sicht_frei) und deren Blickwinkel zur Wandnormalen < 80 Grad ist. Daraus eine Auswahl mit grosser Blickspreizung.
+Aufruf: tools/py tools/ecken_fotowahl.py <objekt.json> <stellen_blind.json> <stl> --aus <fotowahl.json> [--protokoll <ordner>] [--nur S01,S02] [--n 8]
+  Beispiel Kurzkette 20261213_003812: objekt.json/messprotokoll/STL liegen unter /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261213_003812/repo/modelle/...
+Verwandt: tools/ecken_peilung.py (sicht_frei, Verdeckungspruefung), tools/ecken_peilung_tor.py. Vorlaeufer: Zweig ecken-richtung-1213 (verdeckt_frei).
+Ausgabe-JSON: {"stellen": {ID: {n_im_bild, n_frei, n_verdeckt, n_streifend, fotos: [{name, az, el, blick_grad_zur_normale, abstand_m}], spreizung_grad, beurteilbar, grund}}, "kopf": Zaehlung}.
+beurteilbar = >= MIN_FREI freie Fotos UND Auswahl-Spreizung >= MIN_SPREIZ_WAHL Grad. Peilung/Kette/Finder werden nicht beruehrt. rc 0."""
+import sys, os, json, math, argparse
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ecken_peilung as EP
+
+MIN_FREI = 5          # Fotos je Stelle mind. (Auftrag Plan F 13.12.: >= 5 freie Fotos; CLAUDE.md Formfamilie aus >= 3, hier 5 fuer Ja/Nein-Urteil mit Reserve)
+MIN_SPREIZ_WAHL = 30.0  # Grad Blickspreizung der Auswahl (groesster Winkel zweier Sehstrahlen am Punkt), "falls moeglich" - sonst Grund im JSON
+DOPPEL_M = 0.5        # m: Standorte naeher als das zaehlen einmal (gleiche Idee wie anschlussdach_mass.DOPPEL_M)
+
+
+def _winkel(a, b): return math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(a, b))))))
+
+
+def auswahl(kand, X, n=8):
+    """Aus freien Kandidaten (rp, az, el, C, name, K, pfad) bis zu n Fotos mit grosser Blickspreizung (Standorte >= DOPPEL_M auseinander): erst das Paar mit dem groessten
+    Winkel, dann je Schritt das Foto mit dem groessten kleinsten Winkel zu den gewaehlten. -> (Liste Kandidaten, Spreizung Grad)."""
+    k = []
+    for c in sorted(kand, key=lambda c: -c[0]):                                          # staerkste Abbildung zuerst, Doppelstandorte einmal
+        if all(np.linalg.norm(c[3] - o[3]) >= DOPPEL_M for o in k): k.append(c)
+    if len(k) < 2: return k, 0.0
+    D = [(c[3] - X) / np.linalg.norm(c[3] - X) for c in k]; kk = k[:80]; best = (-1, 0, 1)
+    for i in range(len(kk)):
+        for j in range(i + 1, len(kk)):
+            w = _winkel(D[i], D[j])
+            if w > best[0]: best = (w, i, j)
+    gew = [best[1], best[2]]
+    while len(gew) < min(n, len(kk)):
+        s = max((i for i in range(len(kk)) if i not in gew), key=lambda i: min(_winkel(D[i], D[g]) for g in gew)); gew.append(s)
+    return [kk[i] for i in gew], round(max(_winkel(D[a], D[b]) for a in gew for b in gew), 1)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("stellen"); ap.add_argument("stl"); ap.add_argument("--aus", required=True)
+    ap.add_argument("--protokoll", default=None); ap.add_argument("--fotos", default=None); ap.add_argument("--nur", default=None); ap.add_argument("--n", type=int, default=8)
+    a = ap.parse_args(argv); od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt))
+    fd = a.fotos or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
+    import fotokanten_tor as FK, trimesh
+    m_ = FK.stl_laden(a.stl, 87 / 1000.0); mesh = trimesh.Trimesh(m_.vertices, m_.faces, process=True); mesh.merge_vertices()
+    nur = set(a.nur.split(",")) if a.nur else None; out = {}; stumm = lambda *x: None
+    for s in json.load(open(a.stellen))["stellen"]:
+        if nur and s["id"] not in nur: continue
+        X = np.array(s["zentrum"], float); N = EP.flaechennormale(mesh, X)
+        _, z0 = EP.sicht_kandidaten(od, fd, X, s["rh"], a.protokoll, s["rv"], verdeckung=False, log=stumm)
+        kand, z = EP.sicht_kandidaten(od, fd, X, s["rh"], a.protokoll, s["rv"], verdeckung=True, modell=mesh, normale=N, log=stumm)
+        wahl, sp = auswahl(kand, X, a.n); grund = "ok"
+        if z["frei"] < MIN_FREI: grund = f"nur {z['frei']} frei sehende Fotos (< {MIN_FREI}); im Bild ohne Verdeckungspruefung {z0['im_bild']}"
+        elif sp < MIN_SPREIZ_WAHL: grund = f"Blickspreizung {sp} Grad < {MIN_SPREIZ_WAHL} (nur so weit moeglich)"
+        fo = [dict(name=c[4], az=round(c[1], 1), el=round(c[2], 1), abstand_m=round(float(np.linalg.norm(c[3] - X)), 1),
+                   blick_grad_zur_normale=round(math.degrees(math.acos(min(1.0, abs(float(np.dot(c[3] - X, N))) / np.linalg.norm(c[3] - X)))), 1)) for c in wahl]
+        out[s["id"]] = dict(n_im_bild_ohne_pruefung=z0["im_bild"], n_im_bild=z["im_bild"], n_frei=z["frei"], n_verdeckt=z["verdeckt"], n_streifend=z["streifend"], normale=np.round(N, 3).tolist(),
+                            fotos=fo, spreizung_grad=sp, beurteilbar=bool(z["frei"] >= MIN_FREI and sp >= MIN_SPREIZ_WAHL), beurteilbar_ohne_pruefung=bool(z0["im_bild"] >= MIN_FREI), grund=grund)
+    n = len(out); kopf = dict(stellen=n, mit_5_frei=sum(1 for v in out.values() if v["n_frei"] >= MIN_FREI), ohne_pruefung_5=sum(1 for v in out.values() if v["n_im_bild_ohne_pruefung"] >= MIN_FREI),
+                              beurteilbar=sum(1 for v in out.values() if v["beurteilbar"]))
+    json.dump(dict(kopf=kopf, stellen=out), open(a.aus, "w"), indent=1, ensure_ascii=False)
+    print(f"ECKEN-FOTOWAHL {n} Stellen: >= {MIN_FREI} Fotos im Bild OHNE Verdeckungspruefung {kopf['ohne_pruefung_5']}, >= {MIN_FREI} FREI sehende {kopf['mit_5_frei']}, beurteilbar (auch Spreizung >= {MIN_SPREIZ_WAHL:.0f} Grad) {kopf['beurteilbar']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
