@@ -68,3 +68,14 @@ Nullkontrolle (Blick, je 4 Fotos, Kachel 260 px um die Projektion):
   JA in 4/4 (114035, 114112, 114059, 153420 unscharf).
 - echt_schlitz_unten (untere rechte Ecke desselben Schlitzes): JA in 4/4 (114112 nur knapp, Krümmung des Zylinders).
 Alle Vorab-Urteile bestaetigt (3 NEIN, 2 JA).
+
+## Vergleich (NACH Commit a2d184a4e gelesen: origin/codex-s0a-1213 anschluss_fotomarken.json; `vergleich.py`, `vergleich.json`)
+FEHLER ZUERST: meine Bezeichnung links/rechts ist gegen die Handmarken VERTAUSCHT (ich habe aus Blick Az 140 benannt).
+Mit Tausch (`klicks_opus_LR_getauscht.json`) gilt, px = Rueckprojektion meines Punktes in die Markenfotos gegen die Marke:
+- B First: 3D 0,32 m zur Handmarke; px Median 6,9 (8,0 / 1,1 / 6,9 / 6,5 / 27,1) -> T1 GRUEN (<= 17,3).
+- Hand-L (= mein R, Blechende Putzseite): 3D 0,19 m; px Median 9,2 (6,4/5,4/12,0/4,0/18,2/11,9) -> T1 GRUEN (<= 22,3).
+- Hand-R (= mein L, Eckquaderseite): 3D 0,86 m; px Median 59,6 (16,4/62,4/82,7/56,9) -> T1 ROT (> 18,6).
+  Genau der Punkt, den mein Auge vorab als unsicheren Verdeckungs-T-Stoss gemeldet hat (Median 31 px, Spreizung 23,8 Grad).
+- Automatik der Markendatei (`automatisch_m`): Abstand meiner Punkte B 1,36 m / Hand-L 0,47 m / Hand-R 1,36 m.
+- T2 Nullkontrolle GRUEN (3/3 NEIN, 2/2 JA); T3 GRUEN (Regel-Commit 6adc70919 20:01, Vergleich nach 20:10).
+- Aufwand: ca. 80 Werkzeugaufrufe gesamt (davon ~25 Bild-Ansichten), ~10 min Rechenzeit, kein GPU.
