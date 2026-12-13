@@ -5524,6 +5524,18 @@
    "wert": 0.5,
    "beleg": "gleiche Idee wie anschlussdach_mass.DOPPEL_M: Standorte naeher als 0,5 m zaehlen einmal (gleiche Handyposition, mehrere Fotos); ANNAHME",
    "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/anschlussdach_ecken.py:BELEG_PX": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "Auftrag T2 (13.12.2026, vorab gesetzt): Fotokante <= 6 Originalpixel von der projizierten Kante = getroffen; Gegenprobe: Versatz-Nulllinien (BELEG_VERSATZ) im selben Foto",
+   "wirkung": "nur Foto-Beleg des Anschlussdachs (Bericht/Bild); baut nichts"
+  },
+  "tools/anschlussdach_ecken.py:BELEG_VERSATZ": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "gleich anschlussdach_mass.TOR_VERSATZ (5 Rasterschritte, groesser als die Kantenbreite): Nulllinie der Gegenprobe",
+   "wirkung": "nur Foto-Beleg des Anschlussdachs"
   }
  },
  "weitere": [

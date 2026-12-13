@@ -546,6 +546,7 @@ def kameras(od, fd, mm, rk, roi, wfuss, maxn, sicht_roi, flaechen, kehl=None, lo
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--koerper", required=True); ap.add_argument("--stl", required=True); ap.add_argument("--aus", required=True)
     ap.add_argument("--id", default=None); ap.add_argument("--max_fotos", type=int, default=24); ap.add_argument("--bild", action="store_true")
+    ap.add_argument("--ecken", action="store_true", help="Endpunkte L/R/B aus der Ecken-Peilung (tools/anschlussdach_ecken.py); Standard AUS, auch ANSCHLUSSDACH_ECKEN=1")
     a = ap.parse_args(argv)
     os.makedirs(a.aus, exist_ok=True); ziel = os.path.join(a.aus, "anschlussdach.json")
     if os.path.exists(ziel): os.remove(ziel)                                                        # kein Altstand eines frueheren Laufs
@@ -595,6 +596,9 @@ def main(argv=None):
                  annahmen=["ANNAHME: First in der senkrechten Ebene Achse -> Wand (t = 0), nicht gemessen", "ANNAHME: Kehllinie gerade ODER Polylinie aus 4 Knoten (Seite form), Traufkante gerade",
                            f"ANNAHME (Bau): Unterseite eben zwischen den Traufen, Dachhaut >= Druckmindestmass, {EIN} m Eingreifen in die Wand (verdeckt)"],
                  quelle="tools/anschlussdach_mass.py: Hypothesenkanten (Wandanschluss, Traufe, First) gegen Bildgradienten quer zur Kante in kalibrierten Fotos, je Foto normiert")
+        if (a.ecken or os.environ.get("ANSCHLUSSDACH_ECKEN") == "1") and "wand" in E:                  # SCHALTER (Standard AUS bis zur Nutzerabnahme, Branch anschlussdach-ecken-1213)
+            import anschlussdach_ecken as AE
+            AE.anwenden(E, od, fd, log=print); print("ANSCHLUSSDACH ECKEN-PEILUNG:", "gueltig" if E.get("gueltig") else "nicht gebaut", "-", E.get("grund"))
         alle.append(E)
         if E.get("gueltig"): rc = 0
         if a.bild and "punkte" in E: bild(fotos, E, geo, os.path.join(a.aus, f"anschlussdach_{H.get('id')}.jpg"))
