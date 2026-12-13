@@ -74,4 +74,15 @@ K = kamera(40, Z); pr = AM.projektion(K)[2]; A = Z + [-1.0, 0.0, 0.0]; Bq = Z + 
 im = np.full((1500, 2000), 120, np.uint8); u, v, _ = pr(np.stack([A, Bq])); cv2.line(im, (int(u[0]), int(v[0])), (int(u[1]), int(v[1])), 230, 3)
 s, dts = AE._kantenkarten(im); d0 = AE._abstaende(pr, s, dts, A, Bq); d1 = AE._abstaende(pr, s, dts, A + [0.0, 0.0, 0.5], Bq + [0.0, 0.0, 0.5])
 pruefe(len(d0) > 12 and np.median(d0) <= 4.0 and len(d1) > 12 and np.median(d1) > 6.0, f"B1 Beleg: auf der Kante Median {np.median(d0):.1f} px, 0,5 m daneben {np.median(d1) if len(d1) else None} px")
+# Z1 CLI-Kopf (13.12.): die Datei muss gueltig + gestalt_quelle AM KOPF tragen, sonst baut bauteile.anschlussdach_spaet nichts (STL byte-gleich zur Basis)
+E = hyp(); AE.anwenden(E, "", "", peil=lambda k, E_: ({"L": pg([-1.3, 10.1, 10.55]), "R": pg([1.6, 9.95, 10.3]), "B": pg([0.0, 10.0, 12.0])}[k], []))
+J = AE.zusammenfassen({"schema": 1, "daecher": [E]}, E)
+pruefe(J.get("gueltig") is True and bool(J.get("gestalt_quelle")) and AE.zusammenfassen({"daecher": [E]}, dict(gueltig=False)).get("gestalt_quelle") is None, "Z1 Dateikopf gueltig + gestalt_quelle (ungueltig: nichts)")
+# V1 Verdeckungs-Schalter Standard AUS: ohne Umgebung kein Modell, AN ohne STL bricht laut ab
+os.environ.pop("ANSCHLUSSDACH_VERDECKUNG", None); AE.VERDECKUNG_STL = None
+ok_aus = AE.verdeckung_modell() is None; os.environ["ANSCHLUSSDACH_VERDECKUNG"] = "1"; os.environ.pop("ANSCHLUSSDACH_VERDECKUNG_STL", None)
+try: AE.verdeckung_modell(); laut = False
+except SystemExit: laut = True
+os.environ.pop("ANSCHLUSSDACH_VERDECKUNG", None)
+pruefe(ok_aus and laut, "V1 Verdeckung Standard AUS (kein Modell); AN ohne STL = lauter Abbruch")
 print("ALLE OK" if not FEHLER else f"{len(FEHLER)} FEHLER"); sys.exit(1 if FEHLER else 0)
