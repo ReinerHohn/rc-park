@@ -3,6 +3,7 @@
 Aufruf: python3 tools/wand_eckstein_tor.py <objekt.json> <wand_eckstein.json> <marken.json> <anschlussdach.json (m60)> [--aus tor_t2.json]
 L bleibt unveraendert (Kontur nur an der rechten Ecke bestimmt, px_auf_kontur = px_roh). Fotokontur = Kette der staerksten Gipfel (n_stuetz >= N_STUETZ, Summe >= 0,9 x Maximum), nach x sortiert. Die rohe Peilung R wird auf diese Kette projiziert
 (naechster Punkt im Plan, z unveraendert) und in die Foto-Marken-Ansichten projiziert (Median px). Grenzen: R 18,6 px; L 22,3; First 17,3 (Vorgabe).
+Verwandt: tools/wand_eckstein.py (Messung), tools/ecken_peilung_tor.py (Codex-Tor der Ecken-Peilung).
 rc 0 = T2 erfuellt, 3 = nicht."""
 import sys, os, json, argparse
 import numpy as np

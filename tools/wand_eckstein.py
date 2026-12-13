@@ -10,6 +10,7 @@ Verfahren (Mehrfoto-Sweep, wie Wandprofil-Stufe, aber je Plan-Punkt statt je Wan
   `abstand_zur_kante`: Pruefung in anderen (Holdout-)Fotos: Abstand der projizierten Linie zur naechsten passenden Kante in px (und mit Versatz-Gegenprobe).
 Schwellen stehen VOR den Echtdaten fest (Register tools/schwellen_register.json). Fotos fuer Bestimmung und Pruefung sind getrennt (Aufruf: main()).
 Aufruf: python3 tools/wand_eckstein.py <objekt.json> --stl <stl> --zentrum x y z [--rh 0.8] [--z0 11.5] [--z1 12.5] --aus DIR [--max_fotos 60]
+Verwandt: tools/ecken_peilung.py (Ecken-Peilung, gleiche Kameras/Fotowahl), tools/wand_anzug.py (Wandebene), tools/anschlussdach_ecken.py (Beleg-Messgeraet).
 rc 0 = Gipfel gefunden, 3 = keine gueltige Kante."""
 import sys, os, json, math, argparse
 import numpy as np, cv2
