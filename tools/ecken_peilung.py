@@ -11,7 +11,7 @@ Verwandt: tools/anschlussdach_mass.py (Kantensuche je Hypothese, Projektion), to
 Baut NICHTS am Modell, aendert weder Finder noch Kette (Messgeraet-Wechsel ausgeschlossen). Verdeckung durch das Modell wird NICHT geprueft
 (Ausreisser fangen RANSAC + Mehrfachsicht ab) - Grenze, siehe Doku.
 
-Aufruf: tools/py tools/ecken_peilung.py <objekt.json> --punkt X Y Z --radius R [--aus peilung.json] [--max_fotos 40] [--protokoll DIR] [--fotos DIR]
+Aufruf: tools/py tools/ecken_peilung.py <objekt.json> (--punkt X Y Z --radius R | --hypothese anschlussdach.json --ecke B|L|R) [--aus peilung.json] [--max_fotos 40] [--protokoll DIR] [--fotos DIR]
    --protokoll: Ordner mit K-*.json (Standard <objekt-ordner>/messprotokoll); --fotos: Fotoordner (Standard objekt.json fotos_dir)
 rc: 0 gueltige Ecke, 3 keine gueltige Ecke (Ausgabe-JSON nennt den Grund), 4 weniger als MIN_FOTOS sehende Fotos.
 """
@@ -107,17 +107,36 @@ def spreizung(P, F, idx):
     d = np.array(d); return float(np.degrees(np.arccos(np.clip(d @ d.T, -1, 1))).max()) if len(d) > 1 else 0.0
 
 
-def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None):
-    """fotos: Liste dict(name, K, gray) (gray = Originalbild Graustufen, Groesse wie K['bild']). -> dict (siehe Modul-Docstring)."""
+def fenster_aus_hypothese(D, ecke):
+    """FENSTERREGEL (13.12.2026, VOR dem Tor gegen die Marken festgelegt, Register tools/schwellen_register.json 'FENSTERREGEL'): Suchfenster einer Ecke der
+    Anschlussdach-Stufe (D = daecher[0] aus anschlussdach.json, Hypothese der Stufe, KEINE Hand-/Codex-Marken) -> (zentrum, r_horizontal, r_vertikal).
+    Traufecke 'L'/'R': x,y = Eckpunkt D['punkte'][ecke] der Stufe (Kantenmessung), z = Mitte des Hypothesenraums z_E = Kegel-Traufhoehe, r_vertikal = TRAUF_BAND
+    (halbe Breite des Hypothesenraums z_E); 'B' (First an der Wand): x,y = Wandfuss (ANNAHME der Stufe: First in der Ebene Achse -> Wand), z = Mitte des
+    Hypothesenraums z_B, r_vertikal = dessen halbe Breite. r_horizontal = POLY_E_LAENGS (Laengs-Unsicherheit der Eckmessung der Stufe, nicht aus dem Tor).
+    Ellipsoid: horizontal r_h, vertikal r_v. Keine Zahl dieser Regel stammt aus Marken oder aus der Sicht auf die Echtdaten-Peilung."""
+    AM = _AM(); r = D["raster"]; rh = AM.POLY_E_LAENGS
+    if ecke == "B":
+        zb = r["z_B"]; return [D["wand"]["fuss"][0], D["wand"]["fuss"][1], 0.5 * (zb[0] + zb[1])], rh, 0.5 * (zb[1] - zb[0])
+    ze = r["z_E"]; return [D["punkte"][ecke][0], D["punkte"][ecke][1], 0.5 * (ze[0] + ze[1])], rh, 0.5 * (ze[1] - ze[0])
+
+
+def im_fenster(P, zentrum, rh, rz):
+    d = np.asarray(P, float) - np.asarray(zentrum, float); return (math.hypot(d[0], d[1]) / rh) ** 2 + (d[2] / rz) ** 2 <= 1.0 + 1e-9
+
+
+def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=None):
+    """fotos: Liste dict(name, K, gray) (gray = Originalbild Graustufen, Groesse wie K['bild']). radius = horizontaler Radius; radius_z (optional) = vertikaler
+    Radius (Ellipsoid, Regel fenster_aus_hypothese); ohne radius_z Kugel. -> dict (siehe Modul-Docstring)."""
     AM = _AM(); zentrum = np.asarray(zentrum, float); F = []; tr = dict(fotos=len(fotos), mit_fenster=0, mit_kandidaten=0)
+    rz = radius if radius_z is None else radius_z; rmax = max(radius, rz)
     for f in fotos:
-        K = f["K"]; c, st, rp = kandidaten(f["gray"], K, zentrum, radius)
+        K = f["K"]; c, st, rp = kandidaten(f["gray"], K, zentrum, rmax)
         if rp < MIN_PX_FENSTER: continue
         tr["mit_fenster"] += 1
         if len(c) == 0: continue
         tr["mit_kandidaten"] += 1; C, d = strahl(K, c[:, 0], c[:, 1]); F.append(dict(name=f["name"], K=K, cand=c, st=st, C=C, d=d, pr=AM.projektion(K)[2], rp=rp))
     out = dict(gueltig=False, grund="", punkt=None, fotos=[], n_fotos=0, spreizung_grad=0.0, fehler_px_median=None, fehler_px_max=None, trichter=tr,
-               suchfenster=dict(zentrum=zentrum.tolist(), radius_m=radius), tol_px=tol)
+               suchfenster=dict(zentrum=zentrum.tolist(), radius_m=radius, radius_z_m=rz), tol_px=tol)
     if tr["mit_kandidaten"] < MIN_FOTOS:
         out["grund"] = f"nur {tr['mit_kandidaten']} Fotos mit Eckkandidat im Fenster (< {MIN_FOTOS})"; out["rc"] = 4 if tr["mit_fenster"] < MIN_FOTOS else 3; return out
     hyp = []; versuche = 0
@@ -126,7 +145,7 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None):
             Fa, Fb = F[a], F[b]
             if len(Fa["cand"]) * len(Fb["cand"]) == 0: continue
             P, ab, wk, _, _ = _tri(Fa["C"], Fa["d"], Fb["C"], Fb["d"]); versuche += P.shape[0] * P.shape[1]
-            ok = (wk >= SAAT_WINKEL) & (np.linalg.norm(P - zentrum, axis=-1) <= radius) & (ab < 0.5 * radius)
+            dd = P - zentrum; ok = (wk >= SAAT_WINKEL) & ((np.hypot(dd[..., 0], dd[..., 1]) / radius) ** 2 + (dd[..., 2] / rz) ** 2 <= 1.0) & (ab < 0.5 * rmax)
             for ia, ib in zip(*np.nonzero(ok)):
                 Pp = P[ia, ib]; z = _zustimmung(Pp, F, tol)
                 if len(z) >= MIN_FOTOS: hyp.append((len(z), -sum(q[2] for q in z), Pp, z))
@@ -150,7 +169,7 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None):
                            richtung_grad=round(math.degrees(math.atan2(F[i]["C"][1] - P0[1], F[i]["C"][0] - P0[0])), 1)) for i, j, e in z0],
                zweitbeste=dict(n=zw[0][0], punkt=np.round(zw[0][2], 3).tolist()) if zw else None,
                alternativen=[dict(n=h[0], punkt=np.round(h[2], 3).tolist(), fehler_px_mittel=round(-h[1] / h[0], 2)) for h in alt[:5]])
-    if np.linalg.norm(P0 - zentrum) > radius: out["grund"] = "Punkt ausserhalb des Suchfensters"
+    if not im_fenster(P0, zentrum, radius, rz): out["grund"] = "Punkt ausserhalb des Suchfensters"
     elif len(z0) < MIN_FOTOS: out["grund"] = f"nur {len(z0)} Fotos"
     elif sp < MIN_SPREIZ: out["grund"] = f"Blickrichtungs-Spreizung {sp:.1f} Grad < {MIN_SPREIZ}"
     elif zw: out["grund"] = f"mehrdeutig: zweite Hypothese mit {zw[0][0]} Fotos bei {np.round(zw[0][2], 2).tolist()}"
@@ -158,7 +177,7 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None):
     out["rc"] = 0 if out["gueltig"] else 3; return out
 
 
-def fotos_laden(od, fd, zentrum, radius, max_fotos=40, protokoll=None, log=print):
+def fotos_laden(od, fd, zentrum, radius, max_fotos=40, protokoll=None, log=print, radius_z=None):
     """Kalibrierte Fotos, die das Suchfenster sehen (im Bild, Bundle-Guete nicht schlecht), je Richtungsfach (Azimut x Hoehe) reihum, Standorte < DOPPEL_M zaehlen einmal."""
     import fassade_ein_foto as FE, pfade
     AM = _AM(); mp = protokoll or os.path.join(od, "messprotokoll"); zentrum = np.asarray(zentrum, float); kand = []; n_k = 0
@@ -168,7 +187,7 @@ def fotos_laden(od, fd, zentrum, radius, max_fotos=40, protokoll=None, log=print
         p = sorted(glob.glob(os.path.join(fd, glob.escape(n) + ".*"))) or sorted(glob.glob(os.path.join(fd, glob.escape(n) + "_*"))) or list(pfade.foto_aus_k(K) or [])
         if not p or str((K.get("sfm_guete") or {}).get("klasse")) == "schlecht": continue
         R, t, pr = AM.projektion(K); u, v, zc = pr(zentrum[None]); W, H = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]
-        rp = K["f_px"] * radius / max(float(zc[0]), 1e-6)
+        rp = K["f_px"] * max(radius, radius_z or 0) / max(float(zc[0]), 1e-6)
         if zc[0] < 0.5 or rp < MIN_PX_FENSTER or not (0 <= u[0] < W and 0 <= v[0] < H): continue
         C = -R.T @ t; az = math.degrees(math.atan2(C[1] - zentrum[1], C[0] - zentrum[0])); el = math.degrees(math.atan2(C[2] - zentrum[2], math.hypot(*(C[:2] - zentrum[:2]))))
         kand.append((rp, az, el, C, n, K, p[0]))
@@ -190,11 +209,15 @@ def fotos_laden(od, fd, zentrum, radius, max_fotos=40, protokoll=None, log=print
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--punkt", type=float, nargs=3, required=True); ap.add_argument("--radius", type=float, required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--punkt", type=float, nargs=3); ap.add_argument("--radius", type=float)
+    ap.add_argument("--hypothese", default=None, help="anschlussdach.json der Stufe: Fenster per Fensterregel (statt --punkt/--radius)"); ap.add_argument("--ecke", default=None, choices=["B", "L", "R"])
     ap.add_argument("--aus", default=None); ap.add_argument("--max_fotos", type=int, default=40); ap.add_argument("--protokoll", default=None); ap.add_argument("--fotos", default=None)
     a = ap.parse_args(argv); od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt))
     fd = a.fotos or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
-    fo = fotos_laden(od, fd, a.punkt, a.radius, a.max_fotos, a.protokoll); out = peilen(fo, a.punkt, a.radius)
+    rz = None
+    if a.hypothese:
+        D = json.load(open(a.hypothese)); D = D["daecher"][0] if "daecher" in D else D; a.punkt, a.radius, rz = fenster_aus_hypothese(D, a.ecke)
+    fo = fotos_laden(od, fd, a.punkt, a.radius, a.max_fotos, a.protokoll, radius_z=rz); out = peilen(fo, a.punkt, a.radius, radius_z=rz)
     print(f"ECKEN-PEILUNG {'GUELTIG' if out['gueltig'] else 'KEINE ECKE'}: {out['grund']}; Punkt {out['punkt']}, {out['n_fotos']} Fotos, Spreizung {out['spreizung_grad']} Grad, Fehler Median/Max {out['fehler_px_median']}/{out['fehler_px_max']} px")
     if a.aus: json.dump(out, open(a.aus, "w"), indent=1, ensure_ascii=False)
     return out["rc"]

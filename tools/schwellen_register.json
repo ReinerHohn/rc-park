@@ -5408,6 +5408,12 @@
    "wert": 0.05,
    "beleg": "ANNAHME 13.12.: synthetisch Ecke 7,6 / Endpunkt 4,3 / Kantenrauschen <= 0,5; 0,1 machte in Echtdaten First+Schlitz mehrdeutig, 0,03-0,05 stabil in venv-seg und venv-colmap",
    "wirkung": "nur tools/ecken_peilung.py"
+  },
+  "tools/ecken_peilung.py:FENSTERREGEL": {
+   "klasse": "B",
+   "wert": "Ellipsoid: x,y der Stufen-Hypothese (Traufecke: Eckpunkt der Stufe, First: Wandfuss), z = Mitte des Hypothesenraums (z_E bzw. z_B), r_vertikal = dessen halbe Breite (TRAUF_BAND 0,5), r_horizontal = anschlussdach_mass.POLY_E_LAENGS (0,6)",
+   "beleg": "ANNAHME 13.12. (VOR dem Tor gegen die Marken festgelegt, Commit vor dem Lauf): keine neue Zahl, alle Werte aus den Hypothesenraeumen/Unsicherheiten der Stufe anschlussdach_mass (TRAUF_BAND Hand-Probe -0,12/+0,09 m, POLY_E_LAENGS Laengs-Grenze); ersetzt die nach Sicht der Echtdaten gewaehlten Fenster (R: r 0,5 m + z 11,9)",
+   "wirkung": "nur tools/ecken_peilung.py fenster_aus_hypothese; ungueltig = keine Ecke, Grund im JSON"
   }
  },
  "weitere": [
