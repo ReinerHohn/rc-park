@@ -1,0 +1,82 @@
+{
+  "eingabe": "/media/oem/rcdaten/tmp/anschlussdach_1213/ecken_peilung/n_R08.json",
+  "sha256": "1d5857a156f64fddcdc809543fb8f33e195f6c386250e86d0633be5993a43f9b",
+  "punkte_m": [
+    [
+      3.0689,
+      21.2579,
+      11.1635
+    ],
+    [
+      3.374,
+      21.504,
+      11.856
+    ],
+    [
+      3.7,
+      22.014,
+      11.597
+    ],
+    [
+      3.103,
+      20.965,
+      11.843
+    ],
+    [
+      2.669,
+      21.425,
+      11.843
+    ],
+    [
+      2.98,
+      21.763,
+      12.489
+    ]
+  ],
+  "stuetzfotos": [
+    17,
+    14,
+    10,
+    9,
+    9,
+    9
+  ],
+  "einzelklick": [
+    {
+      "foto": "IMG_20261126_164134_1",
+      "kandidat": 2,
+      "abstand_px": 6.08,
+      "zweitbester_abstand_px": 37.46,
+      "median_andere_drei_px": 6.84
+    },
+    {
+      "foto": "eigen__eigen__IMG_20261123_153404_b4e0a6fa",
+      "kandidat": 2,
+      "abstand_px": 2.74,
+      "zweitbester_abstand_px": 80.81,
+      "median_andere_drei_px": 6.84
+    },
+    {
+      "foto": "eigen__IMG_20261106_113538",
+      "kandidat": 2,
+      "abstand_px": 6.84,
+      "zweitbester_abstand_px": 84.38,
+      "median_andere_drei_px": 6.08
+    },
+    {
+      "foto": "IMG_20261126_164120",
+      "kandidat": 2,
+      "abstand_px": 15.02,
+      "zweitbester_abstand_px": 36.99,
+      "median_andere_drei_px": 6.08
+    }
+  ],
+  "median_je_kandidat_px": [
+    144.23,
+    6.46,
+    69.35,
+    102.97,
+    104.54,
+    66.11
+  ]
+}

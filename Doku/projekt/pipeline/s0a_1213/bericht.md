@@ -85,6 +85,18 @@ Rechts bezeichnet die Marke den sichtbaren Endpunkt der Dachtraufe an der Wand. 
 
 Der Kameratest mit der Korrektur lässt beide bekannten Referenzfotos durch die Sichtprüfung. Die nachgeschaltete Auswahl behält eines davon. Der Test prüft die Sichtprüfung, die Bauteilfreigabe bleibt offen.
 
+### Rechte Traufe mit einer menschlichen Auswahl prüfen
+
+Die Eckenpeilung vom Zweig `ecken-peilung-1213` liefert im Suchradius 0,8 m sechs unterschiedliche 3D-Punkte (`n_R08.json`). Die stärkste Hypothese hat 17 Fotostimmen und liegt an der tieferen Stein-Putz-Kante. Die zweite hat 14 Fotostimmen. Für diese Gegenprobe bleiben alle sechs Kandidaten und das ursprüngliche Suchfenster fest.
+
+Pro Versuch durfte genau eine der vier vorhandenen Traufmarken einen Kandidaten wählen. Dazu wurden alle sechs Punkte mit der jeweiligen kalibrierten Kamera ins Originalbild projiziert. Es gewinnt der kleinste Abstand zur Marke im betreffenden Foto. Alle vier Einzelversuche wählen die zweite Hypothese. Der Medianabstand in den jeweils drei übrigen Fotos beträgt 6,08 bis 6,84 Pixel. Über alle vier Marken beträgt der Median 6,46 Pixel für die zweite Hypothese und 144,23 Pixel für die erste. Die vier Marken prüfen die Identität des Endpunkts. Das Verfahren setzt voraus, dass die richtige Ecke in der Kandidatenliste vorkommt. Die Aufnahmen stammen aus dem bekannten Schwabentor-Datensatz.
+
+![Rechte Traufe in vier Ansichten, beide konkurrierenden Punkte und Referenzklick](traufwahl.jpg)
+
+Die [interaktive Fotoprüfung](traufwahl.html) zeigt zunächst die unmarkierten Originalausschnitte. Ein Tipp wählt den im Bild nächsten 3D-Punkt und projiziert ihn zur Kontrolle in alle Ansichten. Die Auswahl lässt sich mit Originalpixel, Kameraprüfsumme, Quellenprüfsumme und 3D-Punkt als JSON speichern. Im Firefox-Test wurden alle vier Bilder geladen, jeder Einzelklick geprüft, der exportierte Datensatz gelesen und die Auswahl zurückgesetzt. [Kandidaten und Abstände je Foto](traufwahl_messung.json)
+
+Für die Hybridmethode ergibt sich ein begrenzter menschlicher Eingriff: Meldet die Peilung mehrere plausible Ecken, bleiben die Alternativen erhalten. Ein sichtbarer Endpunkt kann sie mit einem Klick unterscheiden. Die Rückprojektion in andere Ansichten und die nachfolgende Prüfung des gebauten Bauteils bleiben eigene Schritte. Dieser Versuch hat nur den rechten Endpunkt geprüft.
+
 ## Abnahme S0a
 
 Beide vollständigen Schnelltests liefen auf demselben Werkzeugstand (626 Prüfungen). Vorlauf 10 Fehler, Abnahme 8 Fehler, jeweils eine Prüfung übersprungen. Alle acht roten Prüfungen der Abnahme waren bereits im Vorlauf rot. Zwei zeit- bzw. ablaufabhängige Vorlauffehler traten beim zweiten Lauf nicht mehr auf. Diese Differenz belegt keine Reparatur an der Kette. Der Wissensbaum meldet 0 Lücken. Die Merge-Empfehlung bleibt **nein**.
