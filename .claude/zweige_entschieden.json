@@ -270,5 +270,6 @@
  "claude-ecken-rueckgabe-1213": "13.12.: Claude-Teil des Workflows ecken-erkennung (Rueckgabe A/B/C, nur Doku/Bilder); nicht mergen, Vergleich mit Codex-Rueckgabe folgt (stufe vergleich). Ergebnis: A 22 nein/5 nicht beurteilbar/0 ja (Ids verrieten Klasse, Blindheit teilweise), B nur 2 von 9 Ecken (Fenster unter Uhr), Traufecken 10-45 px",
  "codex-ecken-rueckgabe-1213": "13.12.: Rueckgabezweig fuer Codex (Auftrag PROTOKOLL.md); Entscheid nach Eingang und Vergleich",
  "worktree-wf_c655a59a-955-3": "13.12.: Workflow-Startzweig des Claude-Teils von ecken-erkennung (Ergebniszweig claude-ecken-rueckgabe-1213, nur Doku/Bilder); nicht mergen, Entscheid nach Vergleich mit Codex",
- "worktree-agent-af5eb1c6419caab51": "13.12.: Worktree-Startzweig des Agenten ecken-verdeckung-1213 (Verdeckungspruefung in Fotowahl der Peilung, Schalter AUS, plus Hilfswerkzeug ecken_fotowahl); Entscheid mit dessen Ergebniszweig nach 3 Toren"
+ "worktree-agent-af5eb1c6419caab51": "13.12.: Worktree-Startzweig des Agenten ecken-verdeckung-1213 (Verdeckungspruefung in Fotowahl der Peilung, Schalter AUS, plus Hilfswerkzeug ecken_fotowahl); Entscheid mit dessen Ergebniszweig nach 3 Toren",
+ "worktree-agent-ae2f2d3a53698080e": "13.12.: Worktree-Startzweig des Agenten restfehler-ursache-1213 (Ursache der ~14 px Triangulations-Restfehler H1-H4, nur Messung); Entscheid mit dessen Ergebniszweig"
 }
