@@ -12,7 +12,7 @@ Verwandt: tools/anschlussdach_mass.py (Kantensuche je Hypothese, Projektion), to
 Baut NICHTS am Modell, aendert weder Finder noch Kette (Messgeraet-Wechsel ausgeschlossen). Verdeckung durch das Modell wird NICHT geprueft
 (Ausreisser fangen RANSAC + Mehrfachsicht ab) - Grenze, siehe Doku.
 
-Aufruf: tools/py tools/ecken_peilung.py <objekt.json> (--punkt X Y Z --radius R | --hypothese anschlussdach.json --ecke B|L|R) [--aus peilung.json] [--max_fotos 40] [--protokoll DIR] [--fotos DIR]
+Aufruf: tools/py tools/ecken_peilung.py <objekt.json> (--punkt X Y Z --radius R | --hypothese anschlussdach.json --ecke B|L|R) [--nachzentrieren] [--aus peilung.json] [--max_fotos 40] [--protokoll DIR] [--fotos DIR]
    --protokoll: Ordner mit K-*.json (Standard <objekt-ordner>/messprotokoll); --fotos: Fotoordner (Standard objekt.json fotos_dir)
 rc: 0 gueltige Ecke, 3 keine gueltige Ecke (Ausgabe-JSON nennt den Grund), 4 weniger als MIN_FOTOS sehende Fotos.
 """
@@ -42,6 +42,9 @@ ENDE_MIN = 0.35       # Evidenz innen minus aussen (je 0..1) mind. 0,35: Mitte z
 ZUFALL_Z_MIN = 5.03   # Zufalls-Gegenprobe (ecken-zufall-1213): Zustimmung n muss (n - erwartet) / streu >= 5,03 ueber der Zufallserwartung liegen (zufall_erwartung).
                       # Beleg: Nullstichprobe Haelfte A (13 Zufallsstellen auf dem Modell, Seed 1213) max 4,94; mit Marken belegte Ecken B/L/R/Schlitz min 5,12 -> Mitte.
                       # SCHWACH: Luecke nur 0,18; Modell-Ecken M0/M1 (ohne Marken) 3,6/2,9 ueberlappen; a-contrario NFA trennt NICHT (Doku ecken_zufall_1213)
+NACHZENTRIEREN = os.environ.get("ECKEN_NACHZENTRIEREN") == "1"  # Schalter (Standard AUS; CLI --nachzentrieren): zweiter Durchgang mit Fenstermitte auf dem gepeilten Punkt (Zweig peilung-nachzentrieren-1214)
+NACHZ_AUSSEN_MAX = 1.5  # Ellipsoid-Norm des ersten Punkts (1 = Fensterrand): nur bis 1,5 x Radius wird nachzentriert (weiter weg ist es eine andere Ecke, Zufallstreffer)
+NACHZ_ABST_M = 0.1      # m: der zweite Durchgang muss denselben Punkt liefern (< 0,1 m), sonst ungueltig (kein dritter Durchgang)
 MAX_VERSUCHE = 60000  # Obergrenze Startpaare x Kandidaten (Laufzeit)
 
 
@@ -174,7 +177,7 @@ def zufall_erwartung(F, n, tol, n_saat=1):
     return dict(erwartet=round(e, 2), streu=round(s, 2), z=round((n - e) / s, 2), ueberschuss=round(n / max(e, 1e-6), 2), n_saat=int(n_saat), log10_nfa=round(lnfa, 2))
 
 
-def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=None, richtung=None):
+def _peilen_durchgang(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=None, richtung=None):
     """fotos: Liste dict(name, K, gray) (gray = Originalbild Graustufen, Groesse wie K['bild']). radius = horizontaler Radius; radius_z (optional) = vertikaler
     Radius (Ellipsoid, Regel fenster_aus_hypothese); ohne radius_z Kugel. richtung (optional): Funktion P -> Einheitsvektor der Kante, die in P ENDET
     (Endpunkt-Bedingung; loest nur Mehrdeutigkeit zwischen gleich gut gestuetzten Hypothesen, wenn genau EINE davon die Kante enden laesst). -> dict (siehe Modul-Docstring)."""
@@ -240,6 +243,32 @@ def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=Non
     elif out["zufall"]["z"] < ZUFALL_Z_MIN: out["grund"] = f"Zufallsecke moeglich: Zustimmung {len(z0)} Fotos, Zufall erwartet {out['zufall']['erwartet']}, z {out['zufall']['z']} < {ZUFALL_Z_MIN}"
     else: out["gueltig"] = True; out["grund"] = "ok"
     out["rc"] = 0 if out["gueltig"] else 3; return out
+
+
+def fenster_norm(P, zentrum, rh, rz):
+    """Ellipsoid-Norm des Punkts im Fenster (<= 1 = im Fenster, wie im_fenster)."""
+    d = np.asarray(P, float) - np.asarray(zentrum, float); return math.sqrt((math.hypot(d[0], d[1]) / rh) ** 2 + (d[2] / rz) ** 2)
+
+
+def peilen(fotos, zentrum, radius, tol=TOL_PX, log=lambda *a: None, radius_z=None, richtung=None, nachzentrieren=None):
+    """Peilung (_peilen_durchgang). nachzentrieren (None = Schalter NACHZENTRIEREN, Standard AUS -> Ausgabe unveraendert): liegt der gepeilte Punkt AUSSERHALB des Fensters,
+    aber innerhalb NACHZ_AUSSEN_MAX x Radius, wird ein zweiter Durchgang mit der Fenstermitte auf dem gepeilten Punkt gerechnet; das Ergebnis gilt NUR, wenn der zweite Durchgang
+    dasselbe Fenster-Kriterium samt ZUFALL_Z_MIN erfuellt (gueltig) UND denselben Punkt liefert (< NACHZ_ABST_M). Sonst bleibt es ungueltig (kein dritter Durchgang)."""
+    an = NACHZENTRIEREN if nachzentrieren is None else nachzentrieren
+    out = _peilen_durchgang(fotos, zentrum, radius, tol, log, radius_z, richtung)
+    if not an: return out
+    rz = radius if radius_z is None else radius_z; nz = dict(angewandt=False, erster_durchgang=dict(gueltig=out["gueltig"], grund=out["grund"], punkt=out["punkt"], n_fotos=out["n_fotos"]))
+    out["nachzentrieren"] = nz
+    if out["gueltig"] or out["punkt"] is None or not out["grund"].startswith("Punkt ausserhalb"): nz["grund"] = "nicht noetig/nicht moeglich (Punkt fehlt oder nicht ausserhalb des Fensters)"; return out
+    norm = fenster_norm(out["punkt"], zentrum, radius, rz); nz["norm"] = round(norm, 3)
+    if norm > NACHZ_AUSSEN_MAX: nz["grund"] = f"Punkt {norm:.2f} x Radius entfernt (> {NACHZ_AUSSEN_MAX}): kein Nachzentrieren"; return out
+    nz["angewandt"] = True; o2 = _peilen_durchgang(fotos, out["punkt"], radius, tol, log, radius_z, richtung)
+    nz["zweiter_durchgang"] = dict(gueltig=o2["gueltig"], grund=o2["grund"], punkt=o2["punkt"], n_fotos=o2["n_fotos"], zufall=o2.get("zufall"))
+    if o2["punkt"] is None: nz["grund"] = "zweiter Durchgang ohne Punkt"; return out
+    ab = float(np.linalg.norm(np.array(o2["punkt"]) - np.array(out["punkt"]))); nz["abstand_m"] = round(ab, 3)
+    if not o2["gueltig"]: nz["grund"] = f"zweiter Durchgang ungueltig ({o2['grund'][:60]})"; return out
+    if ab >= NACHZ_ABST_M: nz["grund"] = f"zweiter Durchgang liefert anderen Punkt ({ab:.2f} m >= {NACHZ_ABST_M})"; return out
+    nz["grund"] = "ok: zweiter Durchgang bestaetigt denselben Punkt"; o2["nachzentrieren"] = nz; o2["suchfenster_erster_durchgang"] = out["suchfenster"]; return o2
 
 
 VERDECKUNG_FOTOWAHL = False  # Schalter (Standard AUS bis zur Abnahme, bestehende Tore bleiben unveraendert); an: fotos_laden(verdeckung=True, modell=<trimesh>) bzw. CLI --verdeckung <STL>
@@ -339,6 +368,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--punkt", type=float, nargs=3); ap.add_argument("--radius", type=float)
     ap.add_argument("--radius_z", type=float, default=None, help="vertikaler Radius (Ellipsoid) zu --punkt/--radius"); ap.add_argument("--hypothese", default=None, help="anschlussdach.json der Stufe: Fenster per Fensterregel (statt --punkt/--radius)"); ap.add_argument("--ecke", default=None, choices=["B", "L", "R"])
     ap.add_argument("--endpunkt", action="store_true", help="nur --ecke B: Endpunkt-Bedingung (First laeuft von der Wand zur Kegelspitze, endet an der Wand)")
+    ap.add_argument("--nachzentrieren", action="store_true", help="Schalter: zweiter Durchgang mit Fenstermitte auf dem gepeilten Punkt (Standard AUS, auch ECKEN_NACHZENTRIEREN=1)")
     ap.add_argument("--aus", default=None); ap.add_argument("--max_fotos", type=int, default=40); ap.add_argument("--protokoll", default=None); ap.add_argument("--fotos", default=None)
     ap.add_argument("--verdeckung", default=None, help="Modell-STL (Massstab 1:87 wie fotokanten_tor.stl_laden): Fotowahl mit Verdeckungs-/Blickwinkel-/Randpruefung (Schalter, Standard AUS)")
     a = ap.parse_args(argv); od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt))
@@ -351,7 +381,7 @@ def main(argv=None):
     mo = None
     if a.verdeckung:
         import fotokanten_tor as FK, trimesh; m_ = FK.stl_laden(a.verdeckung, 87 / 1000.0); mo = trimesh.Trimesh(m_.vertices, m_.faces, process=True); mo.merge_vertices()
-    fo = fotos_laden(od, fd, a.punkt, a.radius, a.max_fotos, a.protokoll, radius_z=rz, verdeckung=bool(a.verdeckung), modell=mo); out = peilen(fo, a.punkt, a.radius, radius_z=rz, richtung=ri)
+    fo = fotos_laden(od, fd, a.punkt, a.radius, a.max_fotos, a.protokoll, radius_z=rz, verdeckung=bool(a.verdeckung), modell=mo); out = peilen(fo, a.punkt, a.radius, radius_z=rz, richtung=ri, nachzentrieren=True if a.nachzentrieren else None)
     print(f"ECKEN-PEILUNG {'GUELTIG' if out['gueltig'] else 'KEINE ECKE'}: {out['grund']}; Punkt {out['punkt']}, {out['n_fotos']} Fotos, Spreizung {out['spreizung_grad']} Grad, Fehler Median/Max {out['fehler_px_median']}/{out['fehler_px_max']} px")
     if a.aus: json.dump(out, open(a.aus, "w"), indent=1, ensure_ascii=False)
     return out["rc"]

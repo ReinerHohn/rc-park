@@ -1,4 +1,4 @@
-# Werkzeuge: test (628)
+# Werkzeuge: test (629)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -123,6 +123,7 @@
 - `tools/test_eck_reproj.py` [col] Test seiten_eck_koppeln REPROJ (23.11.2026): Kopplungsweg pycolmap.align_reconstructions_via_reprojections, dieselben Tore wie der Punkt-Weg. (1) Synthetisch (pycolmap.synthesize_d
 - `tools/test_eck_teilkameras.py` [-] Test seiten_eck_koppeln, Stand 23.11.2026 (Befund 1122t: Teil 1 'Massstab nicht belegt', Haelften 2,3 %): (1) KAMERA-PROBE: flache Wand + gespiegelter Teil - die Punkte allein best
 - `tools/test_ecken_fotowahl.py` [gen] Test Verdeckungspruefung der Ecken-Fotowahl (tools/ecken_peilung.py sicht_frei, 13.12.2026, synthetisch, < 5 s, CPU; braucht trimesh -> tools/py). V1 Wand verdeckt den Punkt (Kamer
+- `tools/test_ecken_nachzentrieren.py` [-] Test Schalter NACHZENTRIEREN der Ecken-Peilung (14.12.2026, Zweig peilung-nachzentrieren-1214, synthetisch, < 15 s, CPU). Verwandt: tools/ecken_peilung.py (peilen, NACHZENTRIEREN),
 - `tools/test_ecken_peilung.py` [seg] Test tools/ecken_peilung.py (13.12.2026, synthetisch, < 10 s, rechnet nur CPU). S1 Ecke zweier 3D-Kanten in 6 verzeichneten Kameras -> gueltig, Punkt <= 0,15 m, Fehler je Foto <= 4
 - `tools/test_ecken_zonen.py` [-] test_ecken_zonen.py - bestand_tor.ecken_zonen (29.11.2026, Grundkoerper aus Fotokanten R3): Gebaeudeecke als eigene Foto-Zone, < 5 s, nur CPU.
 - `tools/test_eine_fotowahl.py` [-] test_eine_fotowahl.py - WAECHTER "eine Fotowahl" (03.12.2026, Nutzer: "Warum haben wir es nicht schon lange drin? Ich dachte, das ist die Methode"). Lehre: Bis 03.12. hatte jede St

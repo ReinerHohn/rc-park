@@ -5542,6 +5542,18 @@
    "wert": 0.12,
    "beleg": "Arbeitswert 13.12.: obere Grenze der gemessenen Punkt-Unschaerfe 0,078-0,13 m aus denselben Daten (restfehler_ursache_1213); Arbeitswert, nicht unabhaengig (ein zweiter Standpunkt-Satz waere der unabhaengige Beleg)",
    "wirkung": "nur Meter-Auswertung der Pixel-Tore der Ecken-Triangulation (tools/tor_meter.py), ergaenzt das px-Tor, keine rc-Wirkung bestehender Werkzeuge"
+  },
+  "tools/ecken_peilung.py:NACHZ_AUSSEN_MAX": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "Zweig peilung-kette-ursache-1214: gepeilte Ecke L lag 0,60 m (Ellipsoid-Norm knapp > 1) von der Fenstermitte; Nachzentrieren nur bis 1,5 x Radius (darueber ist es eine andere Ecke/Zufallstreffer). Arbeitswert, aus denselben Daten (Messung 14.12.) = Arbeitswert, nicht unabhaengig belegt",
+   "wirkung": "nur tools/ecken_peilung.py, Schalter NACHZENTRIEREN (Standard AUS): aus = Ausgabe unveraendert"
+  },
+  "tools/ecken_peilung.py:NACHZ_ABST_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Zweig peilung-nachzentrieren-1214: zweiter Durchgang muss denselben Punkt (< 0,1 m) liefern; 0,1 m = Kalibrier-/Lokalisierungsrest (Restfehler gueltiger Peilungen 0,02-0,03 m, Tor 0,12). Arbeitswert, aus denselben Daten = Arbeitswert",
+   "wirkung": "nur tools/ecken_peilung.py, Schalter NACHZENTRIEREN (Standard AUS): aus = Ausgabe unveraendert"
   }
  },
  "weitere": [
