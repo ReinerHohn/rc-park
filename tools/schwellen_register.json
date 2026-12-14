@@ -5537,6 +5537,12 @@
    "beleg": "gleich anschlussdach_mass.TOR_VERSATZ (5 Rasterschritte, groesser als die Kantenbreite): Nulllinie der Gegenprobe",
    "wirkung": "nur Foto-Beleg des Anschlussdachs"
   },
+  "tools/anschlussdach_ecken.py:WAHL_RADIUS_M": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "gleich Suchfenster der Peilung (n_R08.json suchfenster.radius_m 0.8); Fenster der Eckkandidaten um den per Klick gewaehlten Punkt fuer die Stuetzungszaehlung (regel_fotozahl.md). Gegenprobe 14.12.: um 0,6 m verschobene Punkte werden noch von 5-9 von 60 Fotos 'gestuetzt' (Zufallsniveau), gewaehlter Punkt 16 von 60",
+   "wirkung": "nur Zaehlung der stuetzenden Fotos einer gewaehlten Ecke bei Schalter ANSCHLUSSDACH_ECKEN_WAHL (Standard AUS); keine Wirkung bei AUS"
+  },
   "tools/tor_meter.py:METER_TOR": {
    "klasse": "B",
    "wert": 0.12,
