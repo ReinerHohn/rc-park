@@ -1,4 +1,4 @@
-# Werkzeuge: test (630)
+# Werkzeuge: test (631)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -125,6 +125,7 @@
 - `tools/test_ecken_fotowahl.py` [gen] Test Verdeckungspruefung der Ecken-Fotowahl (tools/ecken_peilung.py sicht_frei, 13.12.2026, synthetisch, < 5 s, CPU; braucht trimesh -> tools/py). V1 Wand verdeckt den Punkt (Kamer
 - `tools/test_ecken_klickseite.py` [seg] Test Klickseite Ecken (14.12.2026, synthetisch, ohne Fotos aus dem Archiv, < 10 s, CPU; braucht cv2/numpy -> tools/py). K1 Kandidatenprojektion stimmt mit dem Kameramodell (cv2.pro
 - `tools/test_ecken_peilung.py` [seg] Test tools/ecken_peilung.py (13.12.2026, synthetisch, < 10 s, rechnet nur CPU). S1 Ecke zweier 3D-Kanten in 6 verzeichneten Kameras -> gueltig, Punkt <= 0,15 m, Fehler je Foto <= 4
+- `tools/test_ecken_wahl_stufe.py` [seg] test_ecken_wahl_stufe.py - Schalter ANSCHLUSSDACH_ECKEN_WAHL der Anschlussdach-Stufe (14.12.2026): gewaehlte Ecken (Klickseite) ersetzen die Peilung. Synthetisch (< 5 s). rc 0 alle
 - `tools/test_ecken_zonen.py` [-] test_ecken_zonen.py - bestand_tor.ecken_zonen (29.11.2026, Grundkoerper aus Fotokanten R3): Gebaeudeecke als eigene Foto-Zone, < 5 s, nur CPU.
 - `tools/test_eine_fotowahl.py` [-] test_eine_fotowahl.py - WAECHTER "eine Fotowahl" (03.12.2026, Nutzer: "Warum haben wir es nicht schon lange drin? Ich dachte, das ist die Methode"). Lehre: Bis 03.12. hatte jede St
 - `tools/test_eingabe_zaehlung.py` [-] test_eingabe_zaehlung.py - Klasse STILLER EINGABEVERLUST (08.12.2026, TOR78 Kranz: kameras_laden verlor im Worktree still 893 von 1319 Kameras; Messung Kurzkette 1208: dach_punkte 

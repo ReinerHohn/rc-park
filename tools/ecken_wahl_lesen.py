@@ -2,7 +2,7 @@
 """ecken_wahl_lesen.py <export.json> --aus <ecken_gewaehlt.json> - Rueckweg der Klickseite (tools/ecken_klickseite.py, 14.12.2026).
 Liest den Export der Klickseite (Format ecken_wahl_v1), prueft ihn (Format, Punkt = 3 endliche Zahlen, >= 1 Klick mit Foto-Pruefsumme, Kandidat >= 1) und schreibt
 eine Ecken-Datei {"quelle", "ecken": {NAME: {"punkt": [x,y,z], "gewaehlt": true, "kandidat": n, "verfahren", "klicks", "zeit"}}} fuer die Anschlussdach-Stufe.
-NUR die Datei; die Stufe (tools/anschlussdach_ecken.py) liest sie noch NICHT (kein Einbau, Nutzerabnahme offen).
+Die Stufe (tools/anschlussdach_ecken.py) liest sie mit Schalter ANSCHLUSSDACH_ECKEN_WAHL=<pfad> / --ecken_wahl (Standard AUS, Doku/projekt/pipeline/ecken_gewaehlt_stufe_1214/README.md).
 rc 0 geschrieben, 2 Export unbrauchbar (nichts geschrieben).
 Verwandt: tools/ecken_klickseite.py, tools/anschlussdach_ecken.py, tools/test_ecken_klickseite.py"""
 import sys, os, json, math, argparse
