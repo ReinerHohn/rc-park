@@ -2397,6 +2397,18 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "GPU-bauplan_durchfahrt_innen",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'bauplan_durchfahrt_innen' rechnet laut GPU-Wache 3x auf der CPU ohne GPU (zuletzt: 2026-12-12T02:11:57 WARNUNG GPU-WACHE: rcpark-kurz-sammel1212a stufe=bauplan_durchfahrt_innen werkzeug=durchfahrt_innen_fotos.py rechnet auf 7 CPU-Kernen ohne G) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-13T11:37+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent gpu-durchfahrt-innen-1214 (14.12.): Ursache der weiter warnenden GPU-Wache trotz Port WER180",
+   "verlauf": [
+    "2026-12-14T11:52+01:00 offen->in_arbeit Agent gpu-durchfahrt-innen-1214 (14.12.): Ursache der weiter warnenden GPU-Wache trotz Port WER180"
+   ]
   }
  ]
 }
