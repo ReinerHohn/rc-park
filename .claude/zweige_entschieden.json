@@ -343,5 +343,6 @@
  "rundturm-1214": "14.12.: G3 fertig (f2ca13a72, 2b41824e1): WER153 Rundzone ohne Nachbarwand + aenderung_foto_tor Absturz; Basis int-integration-1214k, NICHT gemergt bis voller Schnelltest 0 und TOR72-Messlauf (GPU)",
  "worktree-agent-a0fe358f0a2164ccb": "14.12.: Tokenauswertung fertig, nur Text (tokens_auswertung_1214.md), kein Code, kein Ergebniszweig",
  "worktree-agent-afe4b358e3165ca34": "14.12.: G5 fertig (159636524, 92ae90073, 150e63a83; enthaelt uhr-v3-1213): KET126-Fix, gestalt_quelle, Messzone; Finder Nord-Uhr 0,90->2,45 (Rueckschritt, Ursache offen); NICHT gemergt",
- "uhren-1214": "14.12.: G5 fertig (159636524, 92ae90073, 150e63a83; enthaelt uhr-v3-1213): KET126-Fix, gestalt_quelle, Messzone; Finder Nord-Uhr 0,90->2,45 (Rueckschritt, Ursache offen); NICHT gemergt"
+ "uhren-1214": "14.12.: G5 fertig (159636524, 92ae90073, 150e63a83; enthaelt uhr-v3-1213): KET126-Fix, gestalt_quelle, Messzone; Finder Nord-Uhr 0,90->2,45 (Rueckschritt, Ursache offen); NICHT gemergt",
+ "worktree-agent-ab05d4ec67f6abd60": "14.12.: Worktree-Startzweig Agent Uhr-Kurzkette sauber + Finder-Rueckschritt Nord-Uhr (G5, Zweig uhren-1214 weitergefuehrt); Entscheid mit Ergebnis"
 }
