@@ -278,11 +278,12 @@ def main():
     hm = np.full((H, W), -9, np.float32); np.maximum.at(hm, (iv[g], iu[g]), dd[g].astype(np.float32)); loch = hm < -5; roh = float(loch.mean())
     fl = cv2.dilate(hm, np.ones((3, 3), np.uint8)); hm[loch] = fl[loch]; loch = hm < -5
     yy, xx = np.mgrid[0:H, 0:W]; G = np.c_[xx[~loch], yy[~loch], np.ones((~loch).sum())]; ko = np.linalg.lstsq(G, hm[~loch], rcond=None)[0]
-    rel = hm - (ko[0] * xx + ko[1] * yy + ko[2]); rel -= np.median(rel[~loch]); rel[loch] = 0.0; q5, q95 = np.percentile(rel[~loch], [5, 95]); rel = np.clip(rel, a.klemme[0], a.klemme[1])
+    rel = hm - (ko[0] * xx + ko[1] * yy + ko[2]); rel -= np.median(rel[~loch]); rel[loch] = 0.0; q5, q95 = np.percentile(rel[~loch], [5, 95]); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import projektion_verlust as _pv; _kl = _pv.klemm_statistik(rel, ~loch, a.klemme); rel = np.clip(rel, a.klemme[0], a.klemme[1])
     oeffnung = loch & cv2.morphologyEx(cv2.dilate(hinten.astype(np.uint8), np.ones((5, 5), np.uint8)), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)).astype(bool)   # Loch UND Netz dahinter = Oeffnung (15.11.: steine_generieren laesst sie aus)
     os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True)
     np.savez_compressed(a.aus, rel=rel.astype(np.float32), a=A, t=t, n=n, u0=u0, z0=z0, px=px, oeffnung=oeffnung, lochanteil=float(loch.mean()), lochanteil_roh=roh, hub_p5_p95=float(q95 - q5), ebene_abstand_m=float(ko[2]),
                         trend_je_m=np.array([ko[0] / px, -ko[1] / px]))
+    _pv.schreiben(a.aus, "relief_einsatz", dict(trend_cm_je_m=[round(float(ko[0] / px * 100), 2), round(float(-ko[1] / px * 100), 2)], trend_hub_m=round(float(abs(ko[0]) * W + abs(ko[1]) * H), 4), offset_m=round(float(ko[2]), 4), **_kl))   # nur Protokoll
     lx = np.gradient(rel, px, axis=1); lz = np.gradient(rel, px, axis=0); s = np.clip(0.7 - 0.5 * lx + 0.7 * lz, 0, 1); im = cv2.cvtColor((s * 255).astype(np.uint8), cv2.COLOR_GRAY2BGR); im[loch] = (0, 0, 255)
     cv2.imwrite(os.path.splitext(a.aus)[0] + ".jpg", cv2.resize(im, None, fx=3, fy=3, interpolation=cv2.INTER_NEAREST))
     print(f"{os.path.basename(a.aus)}: {W}x{H} Zellen a {px*100:.0f} cm, Loecher {loch.mean()*100:.2f} % (roh {roh*100:.1f} %), Hub p5-p95 {(q95-q5)*100:.1f} cm = {(q95-q5)*1000/87:.2f} mm bei 1:87, "
