@@ -3,13 +3,14 @@
 
 Verwandt: tools/projektion_verlust.py, tools/projektion_verlust_lesen.py, tools/relief_einsatz.py, tools/fassaden_kette.py, Doku/projekt/pipeline/projektion_verlust_1214/README.md
 """
-import os, sys, json, subprocess, tempfile, hashlib, numpy as np
+import os, sys, json, subprocess, hashlib, numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 fehler = []
 def pruef(b, m):
     if not b: fehler.append(m); print("FEHLER", m)
 
-td = tempfile.mkdtemp()
+import pfade
+td = pfade.temp_ordner('projverlust_')
 # Wand y=0 (Normale -y... aussen bei y=-1), geneigte Ebene (5 cm/m in u) + Beule 30 cm (ueber Klemme 0,15) + Vertiefung -20 cm
 g = np.arange(0, 4.001, 0.05); V = []; F = []
 def punkt(u, z):
