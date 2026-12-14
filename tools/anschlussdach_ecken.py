@@ -117,18 +117,65 @@ def stuetzung_je_foto(punkt, fo, radius=WAHL_RADIUS_M):
     return out
 
 
+ZUFALL_N_PUNKTE = 200   # Zufallspunkte der Klickwahl-Zufallsprobe (Auftrag 14.12.2026: mind. 200)
+ZUFALL_SEED = 1214      # fester Seed (deterministisch)
+ZUFALL_STREU_MIN = 1.0  # Foto: Untergrenze der Streuung der Zufallszaehlung (sonst z -> unendlich bei lauter Nullen)
+ZUFALL_KUGEL_FAKTOR = 0.5     # Zufallspunkte in Kugel = 0,5 x WAHL_RADIUS_M (0,4 m): Kandidatenfenster = WAHL_RADIUS_M (wie die Zaehlung am gewaehlten Punkt, gleiche Kandidaten, n bleibt 16) und bleibt bei Punkt + METER_TOR (0,12 m) innerhalb; ein groesseres Fenster kuerzte N_KAND und senkte n von 16 auf 8 (Messung 14.12.)
+
+
+def zufallspunkte(punkt, n=None, seed=None, radius=WAHL_RADIUS_M, ausschluss_m=None):
+    """n gleichverteilte Punkte in der Kugel (radius, m) um punkt; Punkte innerhalb ausschluss_m (Standard tor_meter.METER_TOR) um punkt entfallen (werden nachgezogen). Fester Seed -> deterministisch."""
+    import tor_meter as TM
+    n = ZUFALL_N_PUNKTE if n is None else n; ausschluss_m = TM.METER_TOR if ausschluss_m is None else ausschluss_m
+    rng = np.random.default_rng(ZUFALL_SEED if seed is None else seed); out = []; punkt = np.asarray(punkt, float)
+    while len(out) < n:
+        q = rng.uniform(-radius, radius, (4 * n, 3)); q = q[(np.linalg.norm(q, axis=1) <= radius) & (np.linalg.norm(q, axis=1) > ausschluss_m)]; out.extend(q.tolist())
+    return punkt + np.array(out[:n])
+
+
+def zufall_urteil(n, zaehler):
+    """n = Zahl stuetzender Fotos am gewaehlten Punkt, zaehler = Zahlen stuetzender Fotos an den Zufallspunkten. z = (n - Mittel) / Streu wie ecken_peilung.zufall_erwartung (Streu >= ZUFALL_STREU_MIN);
+    ok = z >= ecken_peilung.ZUFALL_Z_MIN. -> dict(n, erwartet, streu, z, z_min, n_punkte, max_zufall, ok)."""
+    import ecken_peilung as EP
+    a = np.asarray(zaehler, float); e = float(a.mean()); s = max(float(a.std()), ZUFALL_STREU_MIN); z = (n - e) / s
+    return dict(n=int(n), erwartet=round(e, 2), streu=round(s, 2), z=round(float(z), 2), z_min=EP.ZUFALL_Z_MIN, n_punkte=int(len(a)), max_zufall=int(a.max()), ok=bool(z >= EP.ZUFALL_Z_MIN))
+
+
+def zufall_zaehlung(punkt, fo, radius=WAHL_RADIUS_M, n=None, seed=None, tol_m=None):
+    """Fotos fo [{name, K, gray}] -> (n_am_punkt, [Zahl stuetzender Fotos je Zufallspunkt]). Gleiches Lineal wie stuetzende_fotos (Eckkandidat <= METER_TOR in m am Objekt), Kandidaten
+    einmal je Foto im Fenster radius (Zufallspunkte nur in der inneren Kugel); Punkt hinter der Kamera: Foto zaehlt fuer diesen Punkt nicht mit (wie stuetzung_je_foto). Der gewaehlte Punkt wird mit demselben Verfahren gezaehlt."""
+    import ecken_peilung as EP, tor_meter as TM
+    tol = TM.METER_TOR if tol_m is None else tol_m; pr_ = EP._AM().projektion; punkt = np.asarray(punkt, float)
+    Q = np.vstack([punkt[None], zufallspunkte(punkt, n, seed, radius * ZUFALL_KUGEL_FAKTOR)]); zaehl = np.zeros(len(Q), int)
+    for f in fo or []:
+        K = f["K"]; u, v, zc = pr_(K)[2](Q)
+        c, _st, _rp = EP.kandidaten(f["gray"], K, punkt, radius)
+        if len(c) == 0: continue
+        d = np.sqrt(((c[None, :, 0] - np.asarray(u)[:, None]) ** 2 + (c[None, :, 1] - np.asarray(v)[:, None]) ** 2)).min(1)
+        dist = np.linalg.norm(TM.kamera_zentrum(K)[None] - Q, axis=1); m = d * dist / float(K["f_px"]); zaehl += ((m <= tol) & (np.asarray(zc) >= 0.5)).astype(int)
+    return int(zaehl[0]), [int(x) for x in zaehl[1:]]
+
+
 def _stuetz_standard(od, fd, max_fotos, log):
     """Standard-Fotoquelle der Stuetzungszaehlung: Fotos im Fenster um den gewaehlten Punkt (gleiche Sicht-/Verdeckungswahl wie die Peilung). Ohne od: None (nicht pruefbar)."""
     if not od: return None
     import ecken_peilung as EP
-    def fn(ecke, punkt):
-        mo = verdeckung_modell()
-        fo = EP.fotos_laden(od, fd, punkt, WAHL_RADIUS_M, max_fotos, None, log=log, radius_z=WAHL_RADIUS_M, **(dict(verdeckung=True, modell=mo) if mo is not None else {}))
-        return stuetzung_je_foto(punkt, fo)
+    cache = {}
+    def laden(punkt):
+        k = tuple(round(float(x), 6) for x in punkt)
+        if k not in cache:
+            mo = verdeckung_modell()
+            cache[k] = EP.fotos_laden(od, fd, punkt, WAHL_RADIUS_M, max_fotos, None, log=log, radius_z=WAHL_RADIUS_M, **(dict(verdeckung=True, modell=mo) if mo is not None else {}))
+        return cache[k]
+    def fn(ecke, punkt): return stuetzung_je_foto(punkt, laden(punkt))
+    fn.zufall = lambda ecke, punkt: zufall_zaehlung(punkt, laden(punkt))   # (n, [Zahlen an Zufallspunkten]) auf denselben Fotos
     return fn
 
 
-def _wahl_ecke(k, w, kamera_fn, je_foto=None):
+ZUFALL_HART = False   # True: Zufallsprobe z < ZUFALL_Z_MIN macht die gewaehlte Ecke ungueltig; False (Standard): nur Warnung 'zufall_warnung' (Befund 14.12.: trennt nicht sicher, regel_zufall.md)
+
+
+def _wahl_ecke(k, w, kamera_fn, je_foto=None, zufall=None):
     """Peilungs-Ersatz (gleiche Felder wie ecken_peilung.peilen) fuer eine per Klick gewaehlte Ecke. n_fotos = Zahl der Fotos, die den gewaehlten Punkt stuetzen (stuetzende_fotos,
     neu gerechnet, NICHT die Klick- oder Stimmenzahl); Klickfotos separat (klick_fotos). gueltig nur bei >= gestalt_quelle.MIN_FOTOS stuetzenden Fotos; je_foto None = nicht pruefbar = ungueltig."""
     from gestalt_quelle import MIN_FOTOS
@@ -137,7 +184,14 @@ def _wahl_ecke(k, w, kamera_fn, je_foto=None):
     else:
         stz = stuetzende_fotos(je_foto); n = stz["n_fotos"]; ok = n >= MIN_FOTOS
         grund = "klickwahl" if ok else f"gewaehlter Punkt nur von {n} Fotos gestuetzt (< {MIN_FOTOS}; Restfehler <= {stz['tol_m']} m, {stz['n_geprueft']} Fotos geprueft)"
-    return dict(gueltig=ok, grund=grund, punkt=[float(x) for x in w["punkt"]], n_fotos=n, spreizung_grad=None, fehler_px_median=rf["median_px"] if rf else None, zufall=None, klick_fotos=kf,
+    zf = None; warn = None
+    if zufall is not None:      # (n am Punkt, Zahlen an Zufallspunkten) -> z wie ecken_peilung (ZUFALL_Z_MIN)
+        zf = zufall_urteil(*zufall)
+        if not zf["ok"]:
+            msg = f"Zufallsprobe: z {zf['z']} < {zf['z_min']} (am Punkt {zf['n']} Fotos, Zufall erwartet {zf['erwartet']} +- {zf['streu']}, max {zf['max_zufall']} bei {zf['n_punkte']} Zufallspunkten)"
+            if ZUFALL_HART and ok: ok = False; grund = msg
+            elif ok: warn = msg
+    return dict(gueltig=ok, grund=grund, punkt=[float(x) for x in w["punkt"]], n_fotos=n, spreizung_grad=None, fehler_px_median=rf["median_px"] if rf else None, zufall=zf, zufall_warnung=warn, klick_fotos=kf,
                 fotos=[dict(foto=x["foto"]) for x in (stz["fotos"] if stz else [])], quelle="klickwahl", kandidat=w.get("kandidat"), restfehler_m=rf["median_m"] if rf else None, restfehler=rf, stuetzung=stz)
 
 
@@ -145,7 +199,7 @@ def ohne_projektion_an(flag=None):
     return bool(flag) or OHNE_PROJEKTION or os.environ.get("ANSCHLUSSDACH_OHNE_PROJEKTION") == "1"
 
 
-def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None, ecken_wahl=None, kamera_fn=None, stuetz_fn=None):
+def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None, ecken_wahl=None, kamera_fn=None, stuetz_fn=None, zufall_fn=None):
     """E = ein Dach-Dict der Stufe (daecher[i]) - wird veraendert. peil(ecke, E) -> (peilung, fotos) ist fuer Tests austauschbar.
     -> dict ecke -> (peilung, fotos). Ergebnis in E['ecken']; E['gueltig'] nur bei L und R gueltig (+ Querschnitt/Tor-Felder)."""
     if not all(k in E for k in ("wand", "raster", "punkte", "kegel", "achse")):
@@ -162,7 +216,8 @@ def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None
                 f_ = os.path.join(od, "messprotokoll", f"K-{foto}.json")
                 return FE.kamera(f_) if od and os.path.exists(f_) else None
     if gew and stuetz_fn is None: stuetz_fn = _stuetz_standard(od, fd, max_fotos, log)
-    res = {k: ((_wahl_ecke(k, gew[k], kamera_fn, stuetz_fn(k, gew[k]["punkt"]) if stuetz_fn else None), []) if k in gew else peil(k, E)) for k in ECKEN}; P = {k: res[k][0] for k in ECKEN}
+    zufall_fn = zufall_fn or getattr(stuetz_fn, "zufall", None)   # ohne Zufallsquelle (Test-Lambdas): Zufallsprobe nicht gerechnet (zufall None)
+    res = {k: ((_wahl_ecke(k, gew[k], kamera_fn, stuetz_fn(k, gew[k]["punkt"]) if stuetz_fn else None, zufall_fn(k, gew[k]["punkt"]) if zufall_fn else None), []) if k in gew else peil(k, E)) for k in ECKEN}; P = {k: res[k][0] for k in ECKEN}
     W0 = np.array(E["wand"]["fuss"] + [0.0]); e = np.array(E["wand"]["e"] + [0.0])
     info = dict(angewandt=True, schalter="ANSCHLUSSDACH_ECKEN", quelle="tools/ecken_peilung.py (Fensterregel + peilen, ZUFALL_Z_MIN)", ecke={})
     for k in ECKEN: info["ecke"][k] = dict(gueltig=bool(P[k].get("gueltig")), grund=P[k].get("grund"), punkt=P[k].get("punkt"), n_fotos=P[k].get("n_fotos"),
@@ -174,7 +229,7 @@ def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None
             if k in gew or not P[k].get("gueltig") or not P[k].get("punkt"): continue
             ms = [TM.meter_je_foto(K_, P[k]["punkt"], f_["reproj_px"])[0] for f_ in P[k].get("fotos", []) if f_.get("reproj_px") is not None for K_ in [kamera_fn(f_.get("foto"))] if K_ is not None]
             info["ecke"][k]["restfehler_m"] = round(float(np.median(ms)), 4) if ms else None
-        for k in gew: info["ecke"][k].update(kandidat=P[k]["kandidat"], restfehler_m=P[k]["restfehler_m"], restfehler=P[k]["restfehler"], klick_fotos=P[k]["klick_fotos"], stuetzung=P[k]["stuetzung"])
+        for k in gew: info["ecke"][k].update(kandidat=P[k]["kandidat"], restfehler_m=P[k]["restfehler_m"], restfehler=P[k]["restfehler"], klick_fotos=P[k]["klick_fotos"], stuetzung=P[k]["stuetzung"], zufall_warnung=P[k]["zufall_warnung"])
         info["wahl"] = dict(quelle="klickwahl", schalter="ANSCHLUSSDACH_ECKEN_WAHL", ecken=sorted(gew), restfehler_m={k: P[k]["restfehler_m"] for k in sorted(gew)}, hinweis="Ecke per Klick gewaehlt: gueltig nur mit >= 3 Fotos, die den Punkt stuetzen (Eckkandidat <= METER_TOR); Restfehler = Rueckprojektion des Punkts in die Klick-Fotos in m")
         for k in sorted(gew): log(f"ECKEN-WAHL Ecke {k}: quelle klickwahl, Kandidat {P[k]['kandidat']}, Punkt {P[k]['punkt']}, Restfehler {P[k]['restfehler_m']} m ({P[k]['fehler_px_median']} px)")
     E["ecken"] = info
