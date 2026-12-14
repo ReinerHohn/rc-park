@@ -1,0 +1,40 @@
+{
+ "kamera_bezug": "kurz_20261213_003812",
+ "R": {
+  "bedeutung": "Traufe bei rechtem Wandanschluss",
+  "kameras": [
+   {
+    "foto": "IMG_20261126_164134_1",
+    "kameradatei_sha256": "080d8731ba2d9f8aa61d2ac442bb0347d914811568833617acc1beb74b7b1522",
+    "markiert_px": [
+     1019.3,
+     1024.58
+    ]
+   },
+   {
+    "foto": "eigen__eigen__IMG_20261123_153404_b4e0a6fa",
+    "kameradatei_sha256": "0cf80e11a837ab270f4c4a9741589598211e109dc0c8bcc7e6dc99830b41bba7",
+    "markiert_px": [
+     1258.27,
+     1231.24
+    ]
+   },
+   {
+    "foto": "eigen__IMG_20261106_113538",
+    "kameradatei_sha256": "7c4ac104559c57be909edab4b61b07f808655d4e0e465546e64921d5506311d1",
+    "markiert_px": [
+     1107.53,
+     906.77
+    ]
+   },
+   {
+    "foto": "IMG_20261126_164120",
+    "kameradatei_sha256": "e7d66d5c92832e7f9ada39f5814e91bee6b4ce3a606cf57db790889896c35221",
+    "markiert_px": [
+     1364.08,
+     827.17
+    ]
+   }
+  ]
+ }
+}
