@@ -1,0 +1,84 @@
+{
+ "alt": {
+  "B": {
+   "punkt": [
+    1.54,
+    21.329,
+    14.14
+   ],
+   "px_median": 4.3,
+   "meter_median": 0.126,
+   "entfernung_m": 37.7,
+   "n_marken": 5,
+   "abstand_marken_triang_m": 0.09,
+   "tiefe_hinter_wand_m": 0.0
+  },
+  "L": {
+   "punkt": [
+    -0.112,
+    21.262,
+    11.837
+   ],
+   "px_median": 13.1,
+   "meter_median": 0.199,
+   "entfernung_m": 33.2,
+   "n_marken": 6,
+   "abstand_marken_triang_m": 0.188,
+   "tiefe_hinter_wand_m": -0.0
+  },
+  "R": {
+   "punkt": [
+    3.378,
+    21.404,
+    11.852
+   ],
+   "px_median": 26.1,
+   "meter_median": 0.147,
+   "entfernung_m": 13.6,
+   "n_marken": 4,
+   "abstand_marken_triang_m": 0.197,
+   "tiefe_hinter_wand_m": 0.0
+  }
+ },
+ "neu": {
+  "B": {
+   "punkt": [
+    1.54,
+    21.329,
+    14.14
+   ],
+   "px_median": 4.3,
+   "meter_median": 0.126,
+   "entfernung_m": 37.7,
+   "n_marken": 5,
+   "abstand_marken_triang_m": 0.09,
+   "tiefe_hinter_wand_m": 0.0
+  },
+  "L": {
+   "punkt": [
+    -0.118,
+    21.419,
+    11.837
+   ],
+   "px_median": 7.3,
+   "meter_median": 0.133,
+   "entfernung_m": 33.2,
+   "n_marken": 6,
+   "abstand_marken_triang_m": 0.163,
+   "tiefe_hinter_wand_m": -0.157
+  },
+  "R": {
+   "punkt": [
+    3.374,
+    21.501,
+    11.852
+   ],
+   "px_median": 7.0,
+   "meter_median": 0.048,
+   "entfernung_m": 13.6,
+   "n_marken": 4,
+   "abstand_marken_triang_m": 0.126,
+   "tiefe_hinter_wand_m": -0.097
+  }
+ }
+}
