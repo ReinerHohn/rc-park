@@ -48,7 +48,8 @@ const TAFEL = [
 const modell = rolle => TAFEL[sparstufe()][rolle]
 log(`Sparstufe ${sparstufe()} (${['normal', 'sparsam', 'minimal'][sparstufe()]})${budget && budget.total ? `, Token-Ziel ${budget.total}, Rest ${Math.round(budget.remaining())}` : ', kein Token-Ziel gesetzt'}`)
 
-const GRUND = `Projekt RC-Park (/home/oem/git/rc-park), Objekt ${OBJ}, Datum ${HEUTE}. Ziel: ${OBJ} druckfertig in Miniatur-Wunderland-Qualitaet aus Fotos; ` +
+const TOKENREGEL = 'TOKENREGEL (gemessen 14.12.: Bash-Ausgaben sind 90 % der Werkzeugzeichen, Subagenten 76 % der Output-Tokens): ' + 'Quelltext NIE ganz lesen - erst grep -n/rg, dann sed -n <=80 Zeilen oder Read mit offset/limit; Ausgaben immer mit head/tail/cut -c1-200 kuerzen; ' + 'keine ganzen Logs/JSON ausgeben, Auszug per python -I; Bericht kurz (Fehlerliste, Zweig, Pfade, Zahlen), keine Wiederholung des Auftrags; ' + 'Opus nur fuer echte Entscheidungen/Geometrie-Urteile, Routine auf sonnet/haiku. Skill tokens-sparen. ';
+const GRUND = TOKENREGEL + `Projekt RC-Park (/home/oem/git/rc-park), Objekt ${OBJ}, Datum ${HEUTE}. Ziel: ${OBJ} druckfertig in Miniatur-Wunderland-Qualitaet aus Fotos; ` +
   'Messgroesse = Flecken-Schwere des Abweichungsfinders ausserhalb des Rauschbands plus Nebeneinander-Bild. ' +
   'Nur MASCHINELLE Quellen verwenden (Register, Kettenlogs, abweichungen.json, git). Die Liste beobachtungen_offen in masstabelle.json und jede verdeckte Abnahmeliste NICHT lesen und nicht zitieren. ' +
   'Zahlen nur, wenn du sie in diesem Lauf selbst gelesen hast; sonst "ANNAHME: ...". Ausgaben kuerzen (cut/head).'

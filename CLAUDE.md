@@ -59,6 +59,7 @@ Skill `v3-rezept` (Bauweise gegen V3, Punkte aus guten Fotos, Bauart-Baustein, V
 - Rippen/Baender/Leisten/Staebe -> `linien-features`.
 - Vorbauten/Erker, Ebenen, Abweichungsschleife, "Kette soll den Handstand erreichen" -> `modelle/METHODE_EBENEN_BAUPLAN.md`.
 - Teilbau je Bauteil -> `3d-teilbau-runde`. Neue Fotos/Handy am USB -> `3d-foto-eingang`. Agentenbericht pruefen -> `3d-agent-abnahme`, danach mergen -> `3d-zweig-einpflegen` (Gruppe `~/git/claude-mds/claude/skills-3d-erzeugung`). Jeder Agentenauftrag nennt den passenden Skill beim Namen und verlangt im Bericht die Zeile "Skill geladen: <name>".
+- Tokens sparen / Agentenbrief / Workflow-Prompt -> Skill `tokens-sparen` (global, Repo claude-mds; Messung 14.12.: Bash-Ausgaben 90 %, Subagenten 76 %, Opus 39 %). Die Workflows tragen die TOKENREGEL schon im Prompt.
 - Drucken -> `druck`.
 - Lehren: `modelle/REZEPT_GEBAEUDE_AUS_FOTOS.md` (Lehren-Register). Platten: Memory reference-laufwerke-uuid.
 
