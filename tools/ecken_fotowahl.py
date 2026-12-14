@@ -16,6 +16,54 @@ MIN_SPREIZ_WAHL = 30.0  # Grad Blickspreizung der Auswahl (groesster Winkel zwei
 DOPPEL_M = 0.5        # m: Standorte naeher als das zaehlen einmal (gleiche Idee wie anschlussdach_mass.DOPPEL_M)
 
 
+WAENDE_MIN = 2        # Web-/Verfeinerungsposen (kamera_verfeinern): mind. so viele Wandebenen mit >= WAND_INLIER_MIN Inliern; an nur einer Ebene sind Abstand und Brennweite nicht trennbar. Arbeitswert (Register)
+WAND_INLIER_MIN = 50  # Inlier je Wandebene, ab denen die Ebene die Pose mitbelegt. Arbeitswert (Register)
+REST_MAX_PX = 4.0     # Restfehler (rest_px_median) einer Verfeinerungspose in Originalpixeln; 75-%-Quantil der 86 Verfeinerungsposen im Pool 3,95 px. Arbeitswert (Register)
+BEOB_MIN = 150        # SfM-Beobachtungen ohne Guteklasse (Handy-Zusatz); unter 150 gilt 'schlecht' (kamera_kanten_guete.py). Arbeitswert (Register)
+
+
+def herkunft(name):
+    """Herkunft aus dem Namenspraefix: eigen (Handy/Eigenfoto), web (commons/openverse/dl_/online/netz), video, sonst eigen (IMG_...). Nie allein Ausschlussgrund."""
+    n = name.lower()
+    if n.startswith("video"): return "video"
+    if n.startswith(("commons", "dl_", "openverse", "online", "netz")): return "web"
+    return "eigen"
+
+
+def pose_guete(K):
+    """Posenguete aus der K-Datei -> (ok, Grund oder '', Werte). Belegt wird die Pose, nicht die Herkunft:
+    SfM-Klasse 'schlecht' raus; Buendelpose (gut/grob) und Zusatz mit >= BEOB_MIN Beobachtungen ok; Verfeinerungspose (rest_px_median) nur mit >= WAENDE_MIN belegten
+    Wandebenen und Restfehler <= REST_MAX_PX; ganz ohne Beleg raus (Regel 08.12. 'unbewertet = keine belegte Pose')."""
+    sg = K.get("sfm_guete") or {}; kl = sg.get("klasse"); w = dict(klasse=kl, n_beob=sg.get("n_beob"), rest_px=K.get("rest_px_median"))
+    if str(kl) == "schlecht": w["art"] = "SfM-Guete schlecht"; return False, "SfM-Guete schlecht", w
+    if kl in ("gut", "grob"): return True, "", w
+    if K.get("rest_px_median") is not None:
+        wd = [int(v) for v in (K.get("inlier_je_wand") or {}).values()]; w["waende"] = sum(1 for v in wd if v >= WAND_INLIER_MIN); w["inlier"] = sum(wd)
+        if w["waende"] < WAENDE_MIN: w["art"] = f"Pose nur an {w['waende']} Wand belegt"; return False, f"Pose nur an {w['waende']} Wand belegt (Inlier je Wand {sorted(wd, reverse=True)[:3]})", w
+        if float(K["rest_px_median"]) > REST_MAX_PX: w["art"] = f"Restfehler > {REST_MAX_PX} px"; return False, f"Restfehler {float(K['rest_px_median']):.1f} px > {REST_MAX_PX}", w
+        return True, "", w
+    if (sg.get("n_beob") or 0) >= BEOB_MIN: return True, "", w
+    w["art"] = "ohne Posenbeleg (weder Klasse noch >= 150 Beobachtungen)"; return False, "ohne Posenbeleg", w
+
+
+def pose_filter(kand):
+    """Kandidaten (rp, az, el, C, name, K, pfad) nach Posenguete -> (behalten, verworfen [(name, Grund, Herkunft, Werte)])."""
+    ok, weg = [], []
+    for c in kand:
+        g, grund, w = pose_guete(c[5])
+        if g: ok.append(c)
+        else: weg.append((c[4], grund, herkunft(c[4]), w))
+    return ok, weg
+
+
+def filter_zeile(weg):
+    """Sichtbare Kopfzeile der Seite: 'Filter: N Fotos wegen Pose/Herkunft verworfen' + Gruende (nie still, auch bei 0)."""
+    if not weg: return "Filter: 0 Fotos wegen Pose/Herkunft verworfen"
+    kurz = {}
+    for n, g, h, w in weg: kurz.setdefault(f"{h}: {w.get('art') or g}", []).append(n)
+    return f"Filter: {len(weg)} Fotos wegen Pose/Herkunft verworfen (" + "; ".join(f"{len(v)} x {k}" for k, v in kurz.items()) + ")"
+
+
 def _winkel(a, b): return math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(a, b))))))
 
 

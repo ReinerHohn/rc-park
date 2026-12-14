@@ -5638,6 +5638,30 @@
    "wert": 30.0,
    "beleg": "Auftrag 14.12.2026 (Zufallspunkte >= 30 px von jedem Kandidaten, wie Gegenprobe regel_klick.md T2)",
    "wirkung": "nur Kantenpruefung der Peil-Kandidaten (Messgeraet, Bericht); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_fotowahl.py:WAENDE_MIN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "Arbeitswert 14.12.: Pool 86 Verfeinerungsposen (kamera_verfeinern) der Kurzkette 20261213_003812: commons_orig2__082 (Ampel im Ausschnitt) hat Inlier je Wand 2662/15/14/12/4 = nur 1 Wand >= 50; gut belegte Web-Fotos (dl_commons__013/014/002) 3-4 Waende; an einer Ebene sind Abstand und Brennweite nicht trennbar",
+   "wirkung": "nur Fotowahl der Klickseite (Foto mit unbelegter Pose wird nicht gezeigt, Verlust steht im Seitenkopf), keine Gestalt"
+  },
+  "tools/ecken_fotowahl.py:WAND_INLIER_MIN": {
+   "klasse": "B",
+   "wert": 50,
+   "beleg": "Arbeitswert 14.12.: Rauschgrenze Inlier je Wandebene (082: 15/14/12/4 Streuer vs 2662 Hauptwand; Tor-Messung Pool 14.12.)",
+   "wirkung": "nur Fotowahl der Klickseite (Foto mit unbelegter Pose wird nicht gezeigt, Verlust steht im Seitenkopf), keine Gestalt"
+  },
+  "tools/ecken_fotowahl.py:REST_MAX_PX": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "Arbeitswert 14.12.: rest_px_median der 86 Verfeinerungsposen: Median 2,4 px, 75-%-Quantil 3,95 px, Maximum 9,3 px; 4,0 trennt das obere Viertel ab (Messung tools/py Skript Pool, Bericht fotowahl-qualitaet-1214)",
+   "wirkung": "nur Fotowahl der Klickseite (Foto mit unbelegter Pose wird nicht gezeigt, Verlust steht im Seitenkopf), keine Gestalt"
+  },
+  "tools/ecken_fotowahl.py:BEOB_MIN": {
+   "klasse": "B",
+   "wert": 150,
+   "beleg": "Uebernommen aus tools/kamera_kanten_guete.py ZULASSBAR-Beschreibung / kamera_sfm_guete --min-beob 150 ('schlecht' unter 150 Beobachtungen); Handy-Zusatzkameras ohne Klasse haben Median 1935 Beobachtungen",
+   "wirkung": "nur Fotowahl der Klickseite (Foto mit unbelegter Pose wird nicht gezeigt, Verlust steht im Seitenkopf), keine Gestalt"
   }
  },
  "weitere": [
