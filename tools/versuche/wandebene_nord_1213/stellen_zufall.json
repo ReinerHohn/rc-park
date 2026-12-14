@@ -1,0 +1,563 @@
+{
+ "regel": "(vor der Messung festgelegt, nicht nach Sicht der Fotos):\n  Modell = STL der Kurzkette 20261213_003812 (Weltrahmen, zentrierung 'achse'), Dreiecke nach Flaeche gewichtet, Seed SEED.\n  Schicht 'wand': |n_z| < 0,3 (lotrechte Wand), Schicht 'dach': n_z >= 0,3. Je Schicht N_WAND bzw. N_DACH Punkte, z >= Z_MIN.\n  Ausschluss: Abstand zur naechsten Modell-Kante (Diederwinkel >= KANTE_GRAD) < KANTE_ABSTAND (Fenster 0,6 m + Rand) und < ECKE_ABSTAND zu einer echten Ecke.\n  Haelfte: Ziehungsreihenfolge je Schicht abwechselnd A (Herleitung der Schwelle) / B (Holdout, nur Tor T1). Die alte rote Stelle (2,93/23,87/8,79) = Holdout extra.\n  Echte Ecken: B/L/R per Fensterregel aus der Hypothese echt13, Schlitzfenster (Kugel 1,0 m wie Vorgaenger), plus N_MODELL_ECKEN Modell-Ecken:\n  Eckpunkte, an denen >= 3 Modellkanten (Diederwinkel >= KANTE_GRAD, Laenge >= ECK_KANTE_M) mit 3 linear unabhaengigen Richtungen zusammenlaufen, Seed SEED.\n  Fenster Null/Modell-Ecke: Ellipsoid 0,6 / 0,5 (Fensterregel-Zahlen POLY_E_LAENGS / TRAUF_BAND).",
+ "seed": 1213,
+ "stl": "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261213_003812/repo/modelle/stl/schwabentor-1122_1-87.stl",
+ "kanten": 266424,
+ "modell_ecken_kandidaten": 16,
+ "stellen": [
+  {
+   "id": "echt_B",
+   "art": "echt",
+   "quelle": "Fensterregel Hypothese echt13",
+   "zentrum": [
+    1.5401544481847484,
+    21.329201139455186,
+    13.565000000000012
+   ],
+   "rh": 0.6,
+   "rv": 0.8250000000000117
+  },
+  {
+   "id": "echt_L",
+   "art": "echt",
+   "quelle": "Fensterregel Hypothese echt13",
+   "zentrum": [
+    0.3322,
+    21.2801,
+    11.900000000000007
+   ],
+   "rh": 0.6,
+   "rv": 0.5000000000000071
+  },
+  {
+   "id": "echt_R",
+   "art": "echt",
+   "quelle": "Fensterregel Hypothese echt13",
+   "zentrum": [
+    3.3047,
+    21.4009,
+    11.900000000000007
+   ],
+   "rh": 0.6,
+   "rv": 0.5000000000000071
+  },
+  {
+   "id": "echt_SCHLITZ",
+   "art": "echt",
+   "quelle": "Schaft-Modell (Vorgaenger ecken-peilung-1213)",
+   "zentrum": [
+    3.44,
+    22.54,
+    10.7
+   ],
+   "rh": 1.0,
+   "rv": 1.0
+  },
+  {
+   "id": "echt_M0",
+   "art": "echt",
+   "quelle": "Modell-Ecke Vertex 187770 (>=3 Kanten >= 0.8 m, 16 Kandidaten)",
+   "zentrum": [
+    2.259,
+    10.833,
+    36.288
+   ],
+   "rh": 0.6,
+   "rv": 0.5
+  },
+  {
+   "id": "echt_M1",
+   "art": "echt",
+   "quelle": "Modell-Ecke Vertex 20790 (>=3 Kanten >= 0.8 m, 16 Kandidaten)",
+   "zentrum": [
+    -6.271,
+    10.694,
+    37.517
+   ],
+   "rh": 0.6,
+   "rv": 0.5
+  },
+  {
+   "id": "null_wand00",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "A",
+   "zentrum": [
+    -1.958,
+    17.729,
+    3.463
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.044,
+    -0.999,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand01",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "B",
+   "zentrum": [
+    -3.867,
+    17.646,
+    3.988
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.044,
+    -0.999,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand02",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "A",
+   "zentrum": [
+    -4.732,
+    21.077,
+    21.927
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.04,
+    0.999,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand03",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "B",
+   "zentrum": [
+    -2.56,
+    17.703,
+    6.044
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.044,
+    -0.999,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand04",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "A",
+   "zentrum": [
+    -7.688,
+    17.058,
+    17.512
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.999,
+    0.044,
+    -0.0
+   ]
+  },
+  {
+   "id": "null_wand05",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "B",
+   "zentrum": [
+    -3.287,
+    12.919,
+    5.004
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.044,
+    0.999,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand06",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "A",
+   "zentrum": [
+    -4.444,
+    9.471,
+    26.273
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.028,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand07",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "B",
+   "zentrum": [
+    -0.122,
+    9.594,
+    5.86
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.028,
+    -1.0,
+    -0.0
+   ]
+  },
+  {
+   "id": "null_wand08",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "A",
+   "zentrum": [
+    1.632,
+    13.134,
+    2.462
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.044,
+    0.999,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand09",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "B",
+   "zentrum": [
+    -4.769,
+    12.854,
+    4.153
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.044,
+    0.999,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand10",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "A",
+   "zentrum": [
+    0.393,
+    24.078,
+    2.014
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.641,
+    0.768,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand11",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "B",
+   "zentrum": [
+    -7.747,
+    16.018,
+    14.557
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.999,
+    -0.044,
+    -0.0
+   ]
+  },
+  {
+   "id": "null_wand12",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "A",
+   "zentrum": [
+    -2.912,
+    9.514,
+    6.724
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.028,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand13",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "B",
+   "zentrum": [
+    -3.133,
+    21.142,
+    32.535
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.041,
+    0.999,
+    -0.0
+   ]
+  },
+  {
+   "id": "null_wand14",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "A",
+   "zentrum": [
+    0.628,
+    9.615,
+    9.564
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.028,
+    -1.0,
+    -0.0
+   ]
+  },
+  {
+   "id": "null_wand15",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "B",
+   "zentrum": [
+    1.899,
+    9.756,
+    13.158
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.028,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand16",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "A",
+   "zentrum": [
+    1.662,
+    21.334,
+    31.522
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.041,
+    0.999,
+    0.0
+   ]
+  },
+  {
+   "id": "null_wand17",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "B",
+   "zentrum": [
+    -3.42,
+    17.665,
+    3.27
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.044,
+    -0.999,
+    0.0
+   ]
+  },
+  {
+   "id": "null_dach00",
+   "art": "null",
+   "schicht": "dach",
+   "haelfte": "A",
+   "zentrum": [
+    -5.851,
+    15.28,
+    41.198
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.845,
+    -0.032,
+    0.533
+   ]
+  },
+  {
+   "id": "null_dach01",
+   "art": "null",
+   "schicht": "dach",
+   "haelfte": "B",
+   "zentrum": [
+    -4.643,
+    19.357,
+    40.704
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.045,
+    0.833,
+    0.551
+   ]
+  },
+  {
+   "id": "null_dach02",
+   "art": "null",
+   "schicht": "dach",
+   "haelfte": "A",
+   "zentrum": [
+    -1.649,
+    18.34,
+    42.483
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.045,
+    0.833,
+    0.551
+   ]
+  },
+  {
+   "id": "null_dach03",
+   "art": "null",
+   "schicht": "dach",
+   "haelfte": "B",
+   "zentrum": [
+    -1.19,
+    10.865,
+    7.813
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.0,
+    -0.0,
+    1.0
+   ]
+  },
+  {
+   "id": "null_dach04",
+   "art": "null",
+   "schicht": "dach",
+   "haelfte": "A",
+   "zentrum": [
+    3.001,
+    17.026,
+    39.209
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.729,
+    0.024,
+    0.684
+   ]
+  },
+  {
+   "id": "null_dach05",
+   "art": "null",
+   "schicht": "dach",
+   "haelfte": "B",
+   "zentrum": [
+    -0.774,
+    15.292,
+    44.758
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    0.845,
+    0.024,
+    0.533
+   ]
+  },
+  {
+   "id": "null_dach06",
+   "art": "null",
+   "schicht": "dach",
+   "haelfte": "A",
+   "zentrum": [
+    -2.021,
+    16.841,
+    44.718
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.044,
+    0.833,
+    0.551
+   ]
+  },
+  {
+   "id": "null_dach07",
+   "art": "null",
+   "schicht": "dach",
+   "haelfte": "B",
+   "zentrum": [
+    -5.945,
+    15.077,
+    41.038
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "normale": [
+    -0.845,
+    -0.032,
+    0.533
+   ]
+  },
+  {
+   "id": "null_rot_alt",
+   "art": "null",
+   "schicht": "wand",
+   "haelfte": "B",
+   "zentrum": [
+    2.93,
+    23.87,
+    8.79
+   ],
+   "rh": 0.6,
+   "rv": 0.5,
+   "quelle": "rote Stelle Vorgaenger (nur Holdout)"
+  }
+ ]
+}

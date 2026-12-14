@@ -1,0 +1,425 @@
+{
+ "n_kandidaten": 36,
+ "n_gueltig": 11,
+ "n_verworfen": 25,
+ "verworfen": [
+  {
+   "id": "wand00",
+   "grund": "Punkt ausserhalb des Suchfensters",
+   "n": 7,
+   "spr": 70.7,
+   "m": 0.054
+  },
+  {
+   "id": "wand02",
+   "grund": "mehrdeutig: zweite Hypothese mit 7 Fotos bei [0.67, 20.94, 12.83]",
+   "n": 7,
+   "spr": 33.8,
+   "m": 0.062
+  },
+  {
+   "id": "wand06",
+   "grund": "mehrdeutig: zweite Hypothese mit 17 Fotos bei [1.51, 21.4, 15.96]",
+   "n": 18,
+   "spr": 77.6,
+   "m": 0.036
+  },
+  {
+   "id": "wand07",
+   "grund": "mehrdeutig: zweite Hypothese mit 18 Fotos bei [1.48, 21.44, 15.89]",
+   "n": 19,
+   "spr": 99.1,
+   "m": 0.039
+  },
+  {
+   "id": "wand08",
+   "grund": "Punkt ausserhalb des Suchfensters",
+   "n": 16,
+   "spr": 157.5,
+   "m": 0.051
+  },
+  {
+   "id": "wand12",
+   "grund": "mehrdeutig: zweite Hypothese mit 14 Fotos bei [1.18, 21.39, 16.52]",
+   "n": 17,
+   "spr": 95.5,
+   "m": 0.037
+  },
+  {
+   "id": "wand14",
+   "grund": "mehrdeutig: zweite Hypothese mit 14 Fotos bei [1.54, 21.54, 14.65]",
+   "n": 16,
+   "spr": 108.2,
+   "m": 0.074
+  },
+  {
+   "id": "wand15",
+   "grund": "mehrdeutig: zweite Hypothese mit 14 Fotos bei [2.09, 21.48, 15.62]",
+   "n": 15,
+   "spr": 88.9,
+   "m": 0.043
+  },
+  {
+   "id": "wand16",
+   "grund": "mehrdeutig: zweite Hypothese mit 12 Fotos bei [1.83, 21.38, 16.6]",
+   "n": 15,
+   "spr": 99.0,
+   "m": 0.031
+  },
+  {
+   "id": "wand17",
+   "grund": "Zufallsecke moeglich: Zustimmung 8 Fotos, Zufall erwartet 3.23, z 3.37 < 5.03",
+   "n": 8,
+   "spr": 98.7,
+   "m": 0.094
+  },
+  {
+   "id": "wand18",
+   "grund": "Punkt ausserhalb des Suchfensters",
+   "n": 11,
+   "spr": 98.0,
+   "m": 0.085
+  },
+  {
+   "id": "wand20",
+   "grund": "mehrdeutig: zweite Hypothese mit 11 Fotos bei [2.7, 21.7, 15.92]",
+   "n": 12,
+   "spr": 96.7,
+   "m": 0.028
+  },
+  {
+   "id": "wand21",
+   "grund": "Punkt ausserhalb des Suchfensters",
+   "n": 12,
+   "spr": 97.3,
+   "m": 0.076
+  },
+  {
+   "id": "wand22",
+   "grund": "mehrdeutig: zweite Hypothese mit 9 Fotos bei [2.64, 21.61, 15.5]",
+   "n": 9,
+   "spr": 98.8,
+   "m": 0.068
+  },
+  {
+   "id": "wand24",
+   "grund": "mehrdeutig: zweite Hypothese mit 12 Fotos bei [2.66, 21.64, 14.27]",
+   "n": 15,
+   "spr": 147.0,
+   "m": 0.069
+  },
+  {
+   "id": "wand26",
+   "grund": "mehrdeutig: zweite Hypothese mit 14 Fotos bei [2.91, 21.46, 14.72]",
+   "n": 15,
+   "spr": 146.0,
+   "m": 0.075
+  },
+  {
+   "id": "wand27",
+   "grund": "mehrdeutig: zweite Hypothese mit 20 Fotos bei [3.07, 21.4, 12.68]",
+   "n": 22,
+   "spr": 82.3,
+   "m": 0.073
+  },
+  {
+   "id": "wand29",
+   "grund": "mehrdeutig: zweite Hypothese mit 16 Fotos bei [2.92, 21.56, 13.69]",
+   "n": 16,
+   "spr": 143.9,
+   "m": 0.038
+  },
+  {
+   "id": "wand30",
+   "grund": "mehrdeutig: zweite Hypothese mit 14 Fotos bei [2.99, 21.46, 14.75]",
+   "n": 15,
+   "spr": 144.4,
+   "m": 0.019
+  },
+  {
+   "id": "wand31",
+   "grund": "mehrdeutig: zweite Hypothese mit 15 Fotos bei [3.05, 20.86, 15.17]",
+   "n": 15,
+   "spr": 137.9,
+   "m": 0.031
+  },
+  {
+   "id": "wand33",
+   "grund": "mehrdeutig: zweite Hypothese mit 17 Fotos bei [3.01, 20.94, 15.68]",
+   "n": 20,
+   "spr": 134.8,
+   "m": 0.049
+  },
+  {
+   "id": "wand35",
+   "grund": "mehrdeutig: zweite Hypothese mit 18 Fotos bei [3.03, 21.29, 10.43]",
+   "n": 19,
+   "spr": 104.0,
+   "m": 0.013
+  },
+  {
+   "id": "wand04",
+   "grund": "Duplikat eines anderen Fensters (< 0,1 m)",
+   "n": 18,
+   "spr": 77.6,
+   "m": 0.036
+  },
+  {
+   "id": "wand13",
+   "grund": "Duplikat eines anderen Fensters (< 0,1 m)",
+   "n": 19,
+   "spr": 97.5,
+   "m": 0.033
+  },
+  {
+   "id": "wand25",
+   "grund": "Duplikat eines anderen Fensters (< 0,1 m)",
+   "n": 21,
+   "spr": 143.0,
+   "m": 0.048
+  }
+ ],
+ "fotos_je_punkt": {
+  "wand01": 19,
+  "wand03": 18,
+  "wand05": 14,
+  "wand09": 17,
+  "wand10": 14,
+  "wand11": 17,
+  "wand19": 15,
+  "wand23": 15,
+  "wand28": 20,
+  "wand32": 18,
+  "wand34": 18
+ },
+ "fehler_m": {
+  "wand01": 0.032,
+  "wand03": 0.036,
+  "wand05": 0.031,
+  "wand09": 0.053,
+  "wand10": 0.04,
+  "wand11": 0.031,
+  "wand19": 0.054,
+  "wand23": 0.042,
+  "wand28": 0.04,
+  "wand32": 0.052,
+  "wand34": 0.056
+ },
+ "urteil_wand": {
+  "n_punkte": 8,
+  "streuung_fit_m": 0.023,
+  "streuung_vs_modell_m": 0.033,
+  "streuung_m": 0.033,
+  "abstand_modellwand_m": 0.032,
+  "grenze_m": 0.066,
+  "trauf_abstand_zur_ebene_m": {
+   "echt_L_peilung": 0.016,
+   "echt_R_peilung": 0.202,
+   "codex_B": -0.021,
+   "codex_L": -0.031,
+   "codex_R": 0.273
+  },
+  "urteil": "U3",
+  "grund": "Ebene = Modellwand, aber nur 2 (< 3) Traufecken gleichen Vorzeichens > 0,05 m (Wetterdach/First fehlen)"
+ },
+ "ebene": {
+  "a": 21.19536706402882,
+  "b_x": -0.026944352841097752,
+  "c_z": 0.01686345372325228,
+  "inlier": [
+   "wand01",
+   "wand03",
+   "wand09",
+   "wand10",
+   "wand11",
+   "wand23",
+   "wand32",
+   "wand34"
+  ],
+  "ausreisser": [
+   "wand05",
+   "wand19",
+   "wand28"
+  ]
+ },
+ "trauf_peilung": {
+  "echt_B": {
+   "gueltig": false,
+   "punkt": [
+    1.4001,
+    21.3583,
+    14.0509
+   ],
+   "grund": "Punkt ausserhalb des Suchfensters"
+  },
+  "echt_L": {
+   "gueltig": true,
+   "punkt": [
+    -0.1129,
+    21.4138,
+    11.8367
+   ],
+   "grund": "ok"
+  },
+  "echt_R": {
+   "gueltig": true,
+   "punkt": [
+    3.3526,
+    21.5067,
+    11.8346
+   ],
+   "grund": "ok"
+  }
+ },
+ "trauf_ohne_codex": {
+  "n_punkte": 8,
+  "streuung_fit_m": 0.023,
+  "streuung_vs_modell_m": 0.033,
+  "streuung_m": 0.033,
+  "abstand_modellwand_m": 0.032,
+  "grenze_m": 0.066,
+  "trauf_abstand_zur_ebene_m": {
+   "echt_L_peilung": 0.016,
+   "echt_R_peilung": 0.202
+  },
+  "urteil": "U3",
+  "grund": "Ebene = Modellwand, aber nur 1 (< 3) Traufecken gleichen Vorzeichens > 0,05 m (Wetterdach/First fehlen)"
+ },
+ "zusatz": {
+  "wandpunkte_x": [
+   -0.18,
+   3.09
+  ],
+  "wandpunkte_z": [
+   8.66,
+   16.29
+  ],
+  "y_median_lotrecht": 21.388,
+  "ebene_y_bei_3_0_14": 21.351,
+  "ebene_y_bei_3_3_12": 21.309,
+  "modell_y_bei_3_0_14": 21.4232961783283,
+  "modell_y_bei_3_3_12": 9.795649987813476,
+  "neigung_x_grad": -1.54,
+  "d_je_punkt": {
+   "wand01": [
+    -0.18,
+    8.66,
+    0.04,
+    true
+   ],
+   "wand03": [
+    0.84,
+    15.84,
+    0.097,
+    true
+   ],
+   "wand05": [
+    0.95,
+    14.93,
+    0.199,
+    false
+   ],
+   "wand09": [
+    1.38,
+    14.06,
+    0.032,
+    true
+   ],
+   "wand10": [
+    1.41,
+    15.14,
+    0.032,
+    true
+   ],
+   "wand11": [
+    1.49,
+    15.89,
+    0.069,
+    true
+   ],
+   "wand19": [
+    2.77,
+    15.97,
+    0.236,
+    false
+   ],
+   "wand23": [
+    3.09,
+    15.92,
+    0.024,
+    true
+   ],
+   "wand28": [
+    3.01,
+    13.59,
+    0.019,
+    false
+   ],
+   "wand32": [
+    3.05,
+    16.16,
+    -0.106,
+    true
+   ],
+   "wand34": [
+    3.0,
+    16.29,
+    -0.038,
+    true
+   ]
+  },
+  "hinweis_ebene": "Stufenebene y(x) = 21,403 + 0,04*(x-3,3) (ANNAHME: Neigung 0,04 aus Modell-Nordwandnormale; Strahl am Modell bei x -0,1 bestaetigt y 21,265)",
+  "projektion_ohne_mit": {
+   "L_peilung": {
+    "ohne_m": 0.147,
+    "mit_m": 0.0,
+    "zur_fotoebene_m": 0.016
+   },
+   "R_peilung": {
+    "ohne_m": 0.102,
+    "mit_m": 0.0,
+    "zur_fotoebene_m": 0.202
+   },
+   "L_codex": {
+    "ohne_m": 0.102,
+    "mit_m": 0.0,
+    "zur_fotoebene_m": -0.031
+   },
+   "R_codex": {
+    "ohne_m": 0.165,
+    "mit_m": 0.0,
+    "zur_fotoebene_m": 0.273
+   }
+  }
+ },
+ "T2_dachpunkte": {
+  "n": 6,
+  "n_gueltig": 0,
+  "verworfen": [
+   [
+    "dach2_0",
+    "Zufallsecke moeglich: Zustimmung 9 Fotos, Zufall erwartet 2."
+   ],
+   [
+    "dach2_1",
+    "mehrdeutig: zweite Hypothese mit 16 Fotos bei [3.19, 21.29, "
+   ],
+   [
+    "dach2_2",
+    "Punkt ausserhalb des Suchfensters"
+   ],
+   [
+    "dach2_3",
+    "mehrdeutig: zweite Hypothese mit 10 Fotos bei [4.99, 15.0, 1"
+   ],
+   [
+    "dach2_4",
+    "Punkt ausserhalb des Suchfensters"
+   ],
+   [
+    "dach2_5",
+    "mehrdeutig: zweite Hypothese mit 10 Fotos bei [3.98, 13.44, "
+   ]
+  ]
+ }
+}
