@@ -1004,9 +1004,14 @@
    "text": "RUECKSCHRITT Lauf 1204b2 (Kette, Commit da835f8ab): fenster_tuer_f04 F1 0,727->0,556 (+ _3); in 1204a (c9540850d) nicht rot. TOR55 (Merge d30dcc6b7 Portal mit Profil) als gebaut gefuehrt, volle Kette verschlechtert; Bild audit/neben_detail_fenster_tuer_f04.jpg: Portal-Ohren/Steinrahmen fehlen, Element jetzt 'Zylinder-Oeffnung tuer an rund0 durch ebenes Portal' statt 'Tuer im Rundkoerper (Vektor)'",
    "erstellt": "2026-12-04T16:34+01:00",
    "status": "widerlegt",
-   "beleg": "modelle/schwabentor-1122/bestand/beweis_tor75_f04_alt_neu_1204.jpg, Zweig ursache-tor75",
+   "beleg": "Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214",
    "verlauf": [
-    "2026-12-04T17:25+01:00 offen->widerlegt modelle/schwabentor-1122/bestand/beweis_tor75_f04_alt_neu_1204.jpg, Zweig ursache-tor75"
+    "2026-12-04T17:25+01:00 offen->widerlegt modelle/schwabentor-1122/bestand/beweis_tor75_f04_alt_neu_1204.jpg, Zweig ursache-tor75",
+    "2026-12-14T17:08+01:00 widerlegt->widerlegt Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214"
+   ],
+   "kennungen": [
+    "fenster_tuer_f04",
+    "fenster_tuer_f04_3"
    ]
   },
   {
@@ -1589,13 +1594,18 @@
    "text": "RUECKSCHRITT [schwabentor-1122] fenster_tuer_f04 F1 0.727->0.522 (neu in main1207b, nicht in main1206d)",
    "erstellt": "2026-12-07T09:58+01:00",
    "status": "widerlegt",
-   "beleg": "Kein Rueckschritt: Lauf kurz_20261209_121041 bestand_tor fenster_tuer_f04 0,756 -> 0,545 Urteil 'gleich' (d -0,211, Schwelle -0,251); Niveau 1206a/b/c 0,546-0,569, Bezugswert 0,708/0,727 von main1206d war Ausreisser (offener Kasten mit Keil). Foto-Beleg modelle/schwabentor-1122/bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg (Foto IMG_20261106_113536: Tuer zurueckgesetzt im Rahmen = neuer Stand).",
+   "beleg": "Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214",
    "verlauf": [
     "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
-    "2026-12-09T13:37+01:00 geduldet->widerlegt Kein Rueckschritt: Lauf kurz_20261209_121041 bestand_tor fenster_tuer_f04 0,756 -> 0,545 Urteil 'gleich' (d -0,211, Schwelle -0,251); Niveau 1206a/b/c 0,546-0,569, Bezugswert 0,708/0,727 von main1206d war Ausreisser (offener Kasten mit Keil). Foto-Beleg modelle/schwabentor-1122/bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg (Foto IMG_20261106_113536: Tuer zurueckgesetzt im Rahmen = neuer Stand)."
+    "2026-12-09T13:37+01:00 geduldet->widerlegt Kein Rueckschritt: Lauf kurz_20261209_121041 bestand_tor fenster_tuer_f04 0,756 -> 0,545 Urteil 'gleich' (d -0,211, Schwelle -0,251); Niveau 1206a/b/c 0,546-0,569, Bezugswert 0,708/0,727 von main1206d war Ausreisser (offener Kasten mit Keil). Foto-Beleg modelle/schwabentor-1122/bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg (Foto IMG_20261106_113536: Tuer zurueckgesetzt im Rahmen = neuer Stand).",
+    "2026-12-14T17:08+01:00 widerlegt->widerlegt Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214"
    ],
    "bis": "2026-12-07",
-   "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+   "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
+   "kennungen": [
+    "fenster_tuer_f04",
+    "fenster_tuer_f04_3"
+   ]
   },
   {
    "id": "TOR122",
@@ -1671,9 +1681,15 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT fenster_tuer_f04 F1 0.727->0.523 in Kurzkette int1207e (kurz_20261207_155624), geerbt oder neu ungeprueft",
    "erstellt": "2026-12-07T16:27+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214",
+   "verlauf": [
+    "2026-12-14T17:08+01:00 offen->widerlegt Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214"
+   ],
+   "kennungen": [
+    "fenster_tuer_f04",
+    "fenster_tuer_f04_3"
+   ]
   },
   {
    "id": "TOR125",
