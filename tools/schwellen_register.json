@@ -5614,6 +5614,30 @@
    "wert": 2.0,
    "beleg": "ANNAHME 14.12.: zweitbester Bildabstand < 2 x bester = unklar -> zweites Foto; Codex-Einzelklicks hatten Verhaeltnis 2,5 bis 30 (alle klar), Gegenfall Klick zwischen zwei Kandidaten = 1,0",
    "wirkung": "nur Klickseite (verlangt zweites Foto), keine Gestalt"
+  },
+  "tools/ecken_kantenpruefung.py:Z_MIN": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Arbeitswert 14.12.2026 (Plan G1): Vergleich Positiv R Kandidat 2 (Z 3,5 / 2,26 in 2 von 4 Seitenfotos) gegen 200 Zufallspunkte im Ausschnitt (Seed 1214): 6,5 % 'ja' (Ziel <= 10 %); nur 1 Positiv, ANNAHME bis mehr gewaehlte Ecken vorliegen; Zahlen Doku/projekt/pipeline/ecken_klickseite_1214/kantenpruefung.json",
+   "wirkung": "nur Kantenpruefung der Peil-Kandidaten (Messgeraet, Bericht); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_kantenpruefung.py:KOH_MIN": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "Arbeitswert 14.12.2026 (Plan G1): Vergleich Positiv R Kandidat 2 (Z 3,5 / 2,26 in 2 von 4 Seitenfotos) gegen 200 Zufallspunkte im Ausschnitt (Seed 1214): 6,5 % 'ja' (Ziel <= 10 %); nur 1 Positiv, ANNAHME bis mehr gewaehlte Ecken vorliegen; Zahlen Doku/projekt/pipeline/ecken_klickseite_1214/kantenpruefung.json",
+   "wirkung": "nur Kantenpruefung der Peil-Kandidaten (Messgeraet, Bericht); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_kantenpruefung.py:STAERKE_MIN": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "Rueckfall nur wenn kein Zufallsbezug vorliegt (synthetischer Test: Kante 6,0 / Wand 0,2 Grauwerte je Pixel); ANNAHME",
+   "wirkung": "nur Kantenpruefung der Peil-Kandidaten (Messgeraet, Bericht); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_kantenpruefung.py:ZUFALL_ABSTAND_PX": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "Auftrag 14.12.2026 (Zufallspunkte >= 30 px von jedem Kandidaten, wie Gegenprobe regel_klick.md T2)",
+   "wirkung": "nur Kantenpruefung der Peil-Kandidaten (Messgeraet, Bericht); baut nichts am Modell, kein Kettentor"
   }
  },
  "weitere": [
