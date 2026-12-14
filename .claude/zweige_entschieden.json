@@ -326,5 +326,7 @@
  "worktree-agent-a85f7cf80927d8532": "14.12.: gemergt nach int-stein1212b: Hauptliste nur Fotos mit Lagebeleg, Notfall-Liste eingeklappt; Seiten L8/B8/R9; B weiter nicht belegt (First-Ecke)",
  "fotowahl-lage-1214": "14.12.: gemergt nach int-stein1212b: Hauptliste nur Fotos mit Lagebeleg, Notfall-Liste eingeklappt; Seiten L8/B8/R9; B weiter nicht belegt (First-Ecke)",
  "ecke-b-diagnose-1214": "14.12.: Agent Ecke-B-Diagnose (Fotolage First) laeuft; Entscheid mit Bericht",
- "worktree-agent-a3c8c709c7b930f0d": "14.12.: Agent Ecke-B-Diagnose (Fotolage First) laeuft; Entscheid mit Bericht"
+ "worktree-agent-a3c8c709c7b930f0d": "14.12.: Agent Ecke-B-Diagnose (Fotolage First) laeuft; Entscheid mit Bericht",
+ "worktree-agent-a6c108ec98aab5544": "14.12.: Worktree-Startzweig Agent west-bestand-1214 (f03 Phantom streichen, f04 Zonenwert auf Fotostand, mit Freigabe-Zitat); Entscheid mit Ergebniszweig",
+ "west-bestand-1214": "14.12.: Agent west-bestand laeuft; Entscheid mit Bericht"
 }
