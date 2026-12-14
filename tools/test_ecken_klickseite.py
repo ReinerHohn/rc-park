@@ -66,7 +66,7 @@ try:
     for n, K in enumerate(Ks):
         pfad = os.path.join(tmp, f"foto{n}.jpg"); rng = np.random.RandomState(n)
         cv2.imwrite(pfad, (rng.rand(1500, 2000, 3) * 255).astype(np.uint8)); fotos.append(dict(name=f"foto{n}", K=K, pfad=pfad, kamera_sha256=f"k{n}" * 16))
-    ecke = dict(name="T", kandidaten=[dict(punkt=p.tolist(), stimmen=s) for p, s in zip(KAND, (17, 14, 10, 9))], fotos=fotos)
+    ecke = dict(name="T", beschreibung=dict(kurz="Testecke", satz="Testecke: nur im Test"), kandidaten=[dict(punkt=p.tolist(), stimmen=s) for p, s in zip(KAND, (17, 14, 10, 9))], fotos=fotos)
     seite = os.path.join(tmp, "seite.html")
     info = KS.seite_bauen([ecke], seite, kamera_bezug="synthetisch")
     gr = os.path.getsize(seite); html = open(seite, encoding="utf-8").read()

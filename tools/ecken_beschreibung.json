@@ -1,0 +1,9 @@
+{
+ "stand": "2026-12-14",
+ "hinweis": "Je Ecke eine Kurzbezeichnung und ein Satz in Worten; die Klickseite (tools/ecken_klickseite.py) zeigt ihn gross ganz oben. Neue Ecke = neuer Eintrag (ohne Eintrag baut die Seite nicht).",
+ "ecken": {
+  "L": {"kurz": "linke Traufe", "satz": "linke Traufe: Punkt, an dem die untere Dachkante des Anschlussdachs links die Wand beruehrt"},
+  "R": {"kurz": "rechte Traufe", "satz": "rechte Traufe: Punkt, an dem die untere Dachkante des Anschlussdachs rechts die Wand beruehrt"},
+  "B": {"kurz": "First", "satz": "First: hoechster Punkt, an dem die zwei Dachflaechen oben an der Wand zusammenlaufen"}
+ }
+}
