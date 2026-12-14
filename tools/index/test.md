@@ -1,4 +1,4 @@
-# Werkzeuge: test (634)
+# Werkzeuge: test (636)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -108,6 +108,7 @@
 - `tools/test_drehprofil_punkte.py` [-] test_drehprofil_punkte.py - DREHPROFIL ALS PUNKTE (V3-Rezept) fuer Laterne/Haube: tools/drehprofil_punkte.py + bauteile.laterne_aus_block (29.11.2026). Ohne Dateien, < 10 s.
 - `tools/test_druck_duenn.py` [gen] test_druck_duenn.py - DRUCKBARKEIT Hohlwand + Spitze (30.11.2026, Blindpruefer Befund 6 und 17), synthetisch, venv-seg (manifold3d, trimesh, shapely).
 - `tools/test_durchfahrt_dichte.py` [-] test_durchfahrt_dichte.py - Rueckwand-Pruefung in tools/durchfahrt_pruefen.py DICHTEUNABHAENGIG (28.11.2026). Synthetisch < 10 s, Realfall ~1 min (liest nur).
+- `tools/test_durchfahrt_gpu_rueckfall.py` [-] test_durchfahrt_gpu_rueckfall.py - 14.12.2026 (Befund GPU-bauplan_durchfahrt_innen, Klasse 'CPU-Stufe ohne GPU').
 - `tools/test_durchfahrt_innen.py` [gen] test_durchfahrt_innen.py - Innenform einer Tordurchfahrt: Bogen nur an den Stirnen, innen flache Decke + gerade Waende (26.11.2026). Ohne Dateien, < 30 s.
 - `tools/test_durchfahrt_innen_gpu.py` [seg] test_durchfahrt_innen_gpu.py - WER180 (11.12.2026): Sweep-Kern von tools/durchfahrt_innen_fotos.py auf der GPU BITGLEICH zum CPU-Weg, Fotospeicher.
 - `tools/test_durchfahrt_kamerawahl.py` [seg] test_durchfahrt_kamerawahl.py - KAMERAWAHL DER DURCHFAHRT NACH SICHT AUF DIE INNENWAND (M1, 10.12.2026). Ohne Dateien, ohne GPU, < 60 s.
@@ -122,6 +123,7 @@
 - `tools/test_ebenen_stapel_schleife.py` [-] test_ebenen_stapel_schleife.py - fester synthetischer Test (27.11.2026, K7: Schichtstapel + Abweichungsschleife in der Kette hinter RCPARK_EBENEN_SCHLEIFE=1). Rot ohne die K7-Aende
 - `tools/test_eck_reproj.py` [col] Test seiten_eck_koppeln REPROJ (23.11.2026): Kopplungsweg pycolmap.align_reconstructions_via_reprojections, dieselben Tore wie der Punkt-Weg. (1) Synthetisch (pycolmap.synthesize_d
 - `tools/test_eck_teilkameras.py` [-] Test seiten_eck_koppeln, Stand 23.11.2026 (Befund 1122t: Teil 1 'Massstab nicht belegt', Haelften 2,3 %): (1) KAMERA-PROBE: flache Wand + gespiegelter Teil - die Punkte allein best
+- `tools/test_ecken_beispiel.py` [seg] Test Beispiel/Schema/Taste "nicht erkennbar"/Kantenpruefung der Klickseite (14.12.2026, Plan G1; synthetisch, < 15 s; braucht cv2 -> tools/py). B1 jede Ecken-Art hat ein SVG-Schema
 - `tools/test_ecken_fotowahl.py` [gen] Test Verdeckungspruefung der Ecken-Fotowahl (tools/ecken_peilung.py sicht_frei, 13.12.2026, synthetisch, < 5 s, CPU; braucht trimesh -> tools/py). V1 Wand verdeckt den Punkt (Kamer
 - `tools/test_ecken_fotozahl.py` [-] test_ecken_fotozahl.py - Fotozahl der per Klick gewaehlten Ecke (n_fotos = unabhaengige Fotos, die den gewaehlten Punkt mit Restfehler <= METER_TOR stuetzen, NICHT die Klickzahl) u
 - `tools/test_ecken_klickseite.py` [seg] Test Klickseite Ecken (14.12.2026, synthetisch, ohne Fotos aus dem Archiv, < 10 s, CPU; braucht cv2/numpy -> tools/py). K1 Kandidatenprojektion stimmt mit dem Kameramodell (cv2.pro
