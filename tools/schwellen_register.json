@@ -5549,6 +5549,36 @@
    "beleg": "Codex 6,46 px / 144 px, Arbeitswert (Median Bildabstand richtiger / falscher Kandidat, Zweig codex-s0a-1213, traufwahl_messung.json); Einzelklicks 2,7-15 px richtig, naechster falscher >= 37 px",
    "wirkung": "nur Klickseite (Wahl eines Peilungs-Kandidaten per Mausklick); baut nichts am Modell, kein Kettentor; weiter entfernt = \"kein Kandidat\""
   },
+  "tools/ecken_klickseite.py:HALB_MIN_PX": {
+   "klasse": "B",
+   "wert": 160,
+   "beleg": "Arbeitswert 14.12. (Auftrag Nutzer-Befund 'Ausschnitte ohne Umgebung'): Mindest-Halbbreite des Ausschnitts in Originalpixeln = Fenster >= 320 px; Test tools/test_ecken_lesbar.py L3",
+   "wirkung": "nur Darstellung der Klickseite, keine Gestalt"
+  },
+  "tools/ecken_klickseite.py:GRUEN_MAX": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Arbeitswert 14.12.: Gruenanteil (HSV H 25-85, S>=90, V>=50) im Ausschnitt; Laub-Ausschnitte der bekannten Problemfotos (od_02 an L und B) 0,27 / 0,48, Wand-/Putz-/Steinausschnitte der 40 staerksten Fotos je Ecke <= 0,011 (tools/test_ecken_lesbar.py L4, Messung im Bericht)",
+   "wirkung": "nur Fotowahl der Klickseite (Foto mit Vegetation wird nicht gezeigt), keine Gestalt"
+  },
+  "tools/ecken_klickseite.py:STRUKTUR_MIN": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "Arbeitswert 14.12.: Laplace-Varianz (Grau, <= 400 px); glatter Putz der bekannten Problemfotos 6-15 (L 113058, 114059; B 163313, 155036), brauchbare Ausschnitte >= 21,9 bis ueber 1500; Grenze liegt in der Luecke 15-19",
+   "wirkung": "nur Fotowahl der Klickseite (Ausschnitt ohne erkennbare Struktur wird nicht gezeigt), keine Gestalt"
+  },
+  "tools/ecken_klickseite.py:FILTER_MAX": {
+   "klasse": "B",
+   "wert": 80,
+   "beleg": "ANNAHME 14.12. (Laufzeit): nur die 80 am staerksten abgebildeten Fotos werden auf Vegetation/Struktur geprueft; Lauf je Ecke ~5 s",
+   "wirkung": "nur Fotowahl der Klickseite"
+  },
+  "tools/ecken_klickseite.py:UEBERSICHT_RADIUS_M": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "ANNAHME 14.12.: Radius in m um die Ecke, der im Uebersichtsfoto ganz im Bild liegen soll (Torgroesse); nur Auswahl des Uebersichtsfotos",
+   "wirkung": "nur Darstellung der Klickseite"
+  },
   "tools/ecken_klickseite.py:UNKLAR_FAKTOR": {
    "klasse": "B",
    "wert": 2.0,

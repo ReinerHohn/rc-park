@@ -3,6 +3,7 @@
 Liest den Export der Klickseite (Format ecken_wahl_v1), prueft ihn (Format, Punkt = 3 endliche Zahlen, >= 1 Klick mit Foto-Pruefsumme, Kandidat >= 1) und schreibt
 eine Ecken-Datei {"quelle", "ecken": {NAME: {"punkt": [x,y,z], "gewaehlt": true, "kandidat": n, "verfahren", "klicks", "zeit"}}} fuer die Anschlussdach-Stufe.
 Die Stufe (tools/anschlussdach_ecken.py) liest sie mit Schalter ANSCHLUSSDACH_ECKEN_WAHL=<pfad> / --ecken_wahl (Standard AUS, Doku/projekt/pipeline/ecken_gewaehlt_stufe_1214/README.md).
+Optional verworfen_fotos [{ecke, foto, foto_sha256}] (Taste "Foto taugt nicht") wird geprueft und durchgereicht (Ausgabe: verworfen_fotos); fehlt das Feld, ist es leer.
 rc 0 geschrieben, 2 Export unbrauchbar (nichts geschrieben).
 Verwandt: tools/ecken_klickseite.py, tools/anschlussdach_ecken.py, tools/test_ecken_klickseite.py"""
 import sys, os, json, math, argparse
@@ -21,6 +22,8 @@ def pruefen(d):
         if not (isinstance(w.get("kandidat"), int) and w["kandidat"] >= 1): f.append(f"Ecke {n}: kandidat fehlt")
         kl = w.get("klicks")
         if not (isinstance(kl, list) and kl and all(k.get("foto") and k.get("foto_sha256") and isinstance(k.get("pixel_orig"), list) and len(k["pixel_orig"]) == 2 for k in kl)): f.append(f"Ecke {n}: Klick/Foto-Pruefsumme fehlt")
+    v = d.get("verworfen_fotos", [])
+    if not isinstance(v, list) or not all(isinstance(x, dict) and x.get("ecke") and x.get("foto") for x in v): f.append("verworfen_fotos: Liste von {ecke, foto} erwartet")
     return f
 
 
@@ -32,8 +35,8 @@ def main(argv=None):
     if f: print("ECKEN-WAHL FEHLER:", "; ".join(f)); return 2
     ecken = {w["ecke"]: dict(punkt=[float(x) for x in w["punkt_m"]], gewaehlt=True, kandidat=w["kandidat"], verfahren=w.get("verfahren"), zeit=w.get("zeit"), klicks=w["klicks"]) for w in d["wahlen"]}
     json.dump(dict(quelle=dict(werkzeug="tools/ecken_wahl_lesen.py", export=os.path.basename(a.export), seite_id=d.get("seite_id"), kamera_bezug=d.get("kamera_bezug"), format=FORMAT),
-                   ecken=ecken, keine_wahl=d.get("keine_wahl") or []), open(a.aus, "w"), indent=1, ensure_ascii=False)
-    print(f"ECKEN-WAHL {len(ecken)} Ecke(n) gewaehlt -> {a.aus}; ohne Wahl: {d.get('keine_wahl') or '-'}"); return 0
+                   ecken=ecken, keine_wahl=d.get("keine_wahl") or [], verworfen_fotos=d.get("verworfen_fotos") or []), open(a.aus, "w"), indent=1, ensure_ascii=False)
+    print(f"ECKEN-WAHL {len(ecken)} Ecke(n) gewaehlt -> {a.aus}; ohne Wahl: {d.get('keine_wahl') or '-'}; Fotos 'taugt nicht': {len(d.get('verworfen_fotos') or [])}"); return 0
 
 
 if __name__ == "__main__":
