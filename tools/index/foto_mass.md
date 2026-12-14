@@ -1,4 +1,4 @@
-# Werkzeuge: foto_mass (148)
+# Werkzeuge: foto_mass (149)
 - `tools/_test_fotodach.py` [-] _test_fotodach.py - Testhilfe (29.11.2026, Quelle als Feld): synthetische FOTO-Bloecke fuer dach_profil.json-Fixtures.
 - `tools/aenderung_foto_tor.py` [seg] aenderung_foto_tor.py - AENDERUNGS-TOR GEGEN FOTOS: jede Gestaltaenderung zwischen zwei Modellstaenden muss von den Fotos bestaetigt werden (07.12.2026, Befund TOR124, Nutzer: "War
 - `tools/anschluss_bild_r.py` [seg] anschluss_bild_r.py ALT.json NEU.json --marken fotomarken.json --mp messprotokoll --fotos FOTODIR --aus bild.jpg [--ecke R] Foto-Rueckprojektion der Dachkante (Traufkante + Ecke) a
@@ -20,6 +20,7 @@
 - `tools/drehkoerper_aus_fotos.py` [seg] drehkoerper_aus_fotos.py - DREHKOERPER (Haube, Kegeldach, Rundturm-Schaft) aus FOTO-SILHOUETTEN mit den SfM-Kameras: gemeinsame Bausteine (23.11.2026).
 - `tools/durchfahrt_innen_fotos.py` [seg] durchfahrt_innen_fotos.py - INNENFORM einer Tordurchfahrt aus FOTOS, die hineinsehen (30.11.2026, Blindpruefung Befund 15: Durchfahrt als Tonnengewoelbe gebaut, Fotos 113451/113459
 - `tools/ebenen_masse.py` [-] ebenen_masse.py - MASSE eines Vorbaus aus den dichten triangulierten Fotokanten seiner Ebene (21.11.2026, Kettenstufe 'bauplan', Schritt 2 der Schleife).
+- `tools/ecken_beispiel_bild.py` [seg] ecken_beispiel_bild.py - Beispielbild "So sieht die gemeinte Stelle aus" aus einem Seitenfoto mit gewaehltem Kandidaten (14.12.2026, Plan G1). Schneidet aus dem Foto (SfM-Kamera, v
 - `tools/ecken_fotowahl.py` [gen] Fotowahl je Stelle fuer Ecken-Erkenner (Claude/Codex) - 13.12.2026, Plan F. Damit beide DIESELBEN, frei sehenden Fotos beurteilen. Je Stelle (stellen_blind.json: id, zentrum, rh, r
 - `tools/ecken_peilung_bild.py` [seg] Bild zur Ecken-Peilung (13.12.2026): je Marken-Foto ein Ausschnitt um die Hand-Marke; GRUEN = Rueckprojektion der gepeilten Ecke, ROT = Hand-Marke (nur Tor). Verwandt: tools/ecken_
 - `tools/eingabe_zaehlung.py` [-] eingabe_zaehlung.py - STILLER EINGABEVERLUST laut machen (08.12.2026, Klasse aus TOR78 Kranz: kameras_laden verlor im Worktree still 893 von 1319 Kameras; rund_aus_umriss warf per 

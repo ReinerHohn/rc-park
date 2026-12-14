@@ -11,7 +11,7 @@
     "art": "traufe",
     "ecke": "R",
     "bild": "ecken_beispiele/traufe_R.jpg",
-    "beleg": "R Kandidat 2 (14 Stimmen), Codex-Marken in 4 Fotos (Doku/projekt/pipeline/ecken_klickseite_1214/realtest_ergebnis.json), Foto dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051, kurz_20261213_003812"
+    "beleg": "R Kandidat 2 (14 Stimmen), Codex-Marken in 4 Fotos (Doku/projekt/pipeline/ecken_klickseite_1214/realtest_ergebnis.json), Foto dl_openverse__ov_0041, kurz_20261213_003812"
    }
   },
   "R": {
@@ -23,7 +23,7 @@
     "art": "traufe",
     "ecke": "R",
     "bild": "ecken_beispiele/traufe_R.jpg",
-    "beleg": "R Kandidat 2 (14 Stimmen), Codex-Marken in 4 Fotos (Doku/projekt/pipeline/ecken_klickseite_1214/realtest_ergebnis.json), Foto dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051, kurz_20261213_003812"
+    "beleg": "R Kandidat 2 (14 Stimmen), Codex-Marken in 4 Fotos (Doku/projekt/pipeline/ecken_klickseite_1214/realtest_ergebnis.json), Foto dl_openverse__ov_0041, kurz_20261213_003812"
    }
   },
   "B": {
@@ -39,7 +39,7 @@
   }
  },
  "schemata": {
-  "traufe": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 250\" style=\"width:100%;max-width:340px;height:auto;display:block;background:#fff;border:1px solid #bbb;border-radius:8px\" role=\"img\" aria-label=\"Schema Traufe: Seitenansicht, Dachkante stoesst an die Wand\" font-family=\"sans-serif\"><rect x=\"170\" y=\"40\" width=\"160\" height=\"160\" fill=\"#bbb\"/><polygon points=\"10,160 170,80 170,135 10,215\" fill=\"#b97a6a\"/><line x1=\"10\" y1=\"215\" x2=\"170\" y2=\"135\" stroke=\"#6b3a2e\" stroke-width=\"7\"/><line x1=\"170\" y1=\"200\" x2=\"330\" y2=\"200\" stroke=\"#666\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><line x1=\"320\" y1=\"45\" x2=\"320\" y2=\"195\" stroke=\"#666\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><text x=\"10\" y=\"26\" font-size=\"18\" font-weight=\"bold\" fill=\"#d00\">diesen Punkt antippen</text><line x1=\"110\" y1=\"34\" x2=\"154\" y2=\"116\" stroke=\"#d00\" stroke-width=\"4\"/><polygon points=\"160,125 143,113 158,106\" fill=\"#d00\"/><circle cx=\"170\" cy=\"135\" r=\"20\" fill=\"none\" stroke=\"#d00\" stroke-width=\"5\"/><text x=\"180\" y=\"72\" font-size=\"18\" fill=\"#555\">nicht: Putzrand</text><text x=\"100\" y=\"228\" font-size=\"18\" fill=\"#555\">nicht: untere Mauerkante</text><text x=\"10\" y=\"244\" font-size=\"16\" fill=\"#333\">Dach (braun) beruehrt die graue Wand</text></svg>",
+  "traufe": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 250\" style=\"width:100%;max-width:340px;height:auto;display:block;background:#fff;border:1px solid #bbb;border-radius:8px\" role=\"img\" aria-label=\"Schema Traufe: Seitenansicht, Dachkante stoesst an die Wand\" font-family=\"sans-serif\"><rect x=\"170\" y=\"40\" width=\"160\" height=\"160\" fill=\"#bbb\"/><polygon points=\"10,160 170,80 170,135 10,215\" fill=\"#b97a6a\"/><line x1=\"10\" y1=\"215\" x2=\"170\" y2=\"135\" stroke=\"#6b3a2e\" stroke-width=\"7\"/><line x1=\"170\" y1=\"200\" x2=\"330\" y2=\"200\" stroke=\"#666\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><line x1=\"320\" y1=\"45\" x2=\"320\" y2=\"195\" stroke=\"#666\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><text x=\"10\" y=\"26\" font-size=\"18\" font-weight=\"bold\" fill=\"#d00\">diesen Punkt antippen</text><line x1=\"110\" y1=\"34\" x2=\"154\" y2=\"116\" stroke=\"#d00\" stroke-width=\"4\"/><polygon points=\"160,125 143,113 158,106\" fill=\"#d00\"/><circle cx=\"170\" cy=\"135\" r=\"20\" fill=\"none\" stroke=\"#d00\" stroke-width=\"5\"/><text x=\"180\" y=\"72\" font-size=\"18\" fill=\"#555\">nicht: Putzrand</text><text x=\"100\" y=\"222\" font-size=\"18\" fill=\"#555\">nicht: untere Mauerkante</text><text x=\"10\" y=\"244\" font-size=\"16\" fill=\"#333\">Dach (braun) beruehrt die graue Wand</text></svg>",
   "first": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 250\" style=\"width:100%;max-width:340px;height:auto;display:block;background:#fff;border:1px solid #bbb;border-radius:8px\" role=\"img\" aria-label=\"Schema First: zwei Dachflaechen als Dreieck an der Wand, Spitze oben\" font-family=\"sans-serif\"><rect x=\"20\" y=\"125\" width=\"300\" height=\"85\" fill=\"#bbb\"/><polygon points=\"170,55 50,125 170,125\" fill=\"#b97a6a\"/><polygon points=\"170,55 290,125 170,125\" fill=\"#d7a090\"/><line x1=\"170\" y1=\"55\" x2=\"170\" y2=\"125\" stroke=\"#6b3a2e\" stroke-width=\"3\"/><line x1=\"20\" y1=\"125\" x2=\"320\" y2=\"125\" stroke=\"#666\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><text x=\"10\" y=\"26\" font-size=\"18\" font-weight=\"bold\" fill=\"#d00\">diesen Punkt antippen</text><line x1=\"110\" y1=\"34\" x2=\"152\" y2=\"52\" stroke=\"#d00\" stroke-width=\"4\"/><polygon points=\"160,55 142,56 149,42\" fill=\"#d00\"/><circle cx=\"170\" cy=\"55\" r=\"20\" fill=\"none\" stroke=\"#d00\" stroke-width=\"5\"/><text x=\"30\" y=\"160\" font-size=\"18\" fill=\"#555\">nicht: Dachrand unten</text><text x=\"30\" y=\"190\" font-size=\"18\" fill=\"#555\">nicht: Mauerwerk</text><text x=\"10\" y=\"236\" font-size=\"16\" fill=\"#333\">Spitze = hoechster Punkt der Dachflaechen</text></svg>"
  }
 }
