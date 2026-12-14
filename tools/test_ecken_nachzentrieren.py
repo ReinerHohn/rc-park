@@ -15,6 +15,7 @@ def pruefe(ok, text):
     if not ok: FEHLER.append(text)
 
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_ecken_peilung.py")).read().split("o = EP.peilen(fotos")[0]
+P = A = B = EP = AM = bild = kams = fotos = None   # (durch exec aus dem Basistest gesetzt; Zeile nur fuer die statische Namenspruefung)
 exec(src.replace("FEHLER = []", "").replace("def pruefe(ok, text):", "def _unused(ok, text):"))   # Kameras, Bild, Fotos, P, EP, AM aus dem Basistest
 
 Z = P - np.array([0.615, 0.0, 0.0]); R_, RZ = 0.6, 0.5
