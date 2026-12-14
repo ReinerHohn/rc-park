@@ -323,10 +323,13 @@
  "fotowahl-sicht-1214": "14.12.: gemergt nach int-stein1212b: Sichtpruefung per Auto-STL vor Lagebeleg; Seiten L9/B9/R10; Luecke: Winter-Geaest (L vf_017) und R vf_221/vf_002 bleiben",
  "worktree-agent-af5da36c6a7c95d13": "14.12.: gemergt nach int-stein1212b: Aufloesungs- und Geaestmass (Schwelle 9,5 px ANNAHME); Seiten L10/B10/R11 noch nicht veroeffentlicht (Nutzer tippt L9/B9/R10)",
  "fotowahl-aufloesung-1214": "14.12.: gemergt nach int-stein1212b: Aufloesungs- und Geaestmass (Schwelle 9,5 px ANNAHME); Seiten L10/B10/R11 noch nicht veroeffentlicht (Nutzer tippt L9/B9/R10)",
- "worktree-agent-a6c678727c6464b82": "14.12.: Worktree-Startzweig Agent S03 fleck-stoerung-1214 (Finder: Stoerfleck vs Modellfehler eichen); Entscheid mit Ergebniszweig",
- "fleck-stoerung-1214": "14.12.: Agent S03 laeuft; Entscheid mit Bericht",
+ "worktree-agent-a6c678727c6464b82": "14.12.: S03 fertig (be71cf4d0): Spalten stoerung + Summe schwere_modellfehler + Tiefenprobe nach Streuung, Tests gruen; NICHT gemergt, braucht gepaarte Messung + Nullpaar (Finder-Hash wechselt)",
+ "fleck-stoerung-1214": "14.12.: S03 fertig (be71cf4d0): Spalten stoerung + Summe schwere_modellfehler + Tiefenprobe nach Streuung, Tests gruen; NICHT gemergt, braucht gepaarte Messung + Nullpaar (Finder-Hash wechselt)",
  "worktree-agent-a19098cae8f42e6d4": "14.12.: gemergt nach int-stein1212b: 5 von 26 Register-Altlasten mit Beleg geschlossen (KET76, GPU-dach_veto, GPU-gen, GPU-kamera_kanten_guete, GPU-probe2); 21 offen",
  "register-1214": "14.12.: gemergt nach int-stein1212b: 5 von 26 Register-Altlasten mit Beleg geschlossen (KET76, GPU-dach_veto, GPU-gen, GPU-kamera_kanten_guete, GPU-probe2); 21 offen",
  "int-integration-1214k": "14.12.: Kurzkette mit/ohne Klickwahl gemessen (beide rc 5 durch geerbte Tore; mit: Anschlussdach gueltig, Finder 123 vs 130 Flecken); nur Doku-Commit, nicht gemergt, Ergebnis im Bericht",
- "worktree-agent-ae153d45aa0e3ce4a": "14.12.: Kurzkette mit/ohne Klickwahl gemessen (beide rc 5 durch geerbte Tore; mit: Anschlussdach gueltig, Finder 123 vs 130 Flecken); nur Doku-Commit, nicht gemergt, Ergebnis im Bericht"
+ "worktree-agent-ae153d45aa0e3ce4a": "14.12.: Kurzkette mit/ohne Klickwahl gemessen (beide rc 5 durch geerbte Tore; mit: Anschlussdach gueltig, Finder 123 vs 130 Flecken); nur Doku-Commit, nicht gemergt, Ergebnis im Bericht",
+ "worktree-agent-a3aeb479f5d3221e3": "14.12.: Worktree-Startzweig Agent G3 rundturm-1214 (Rundturm Kegel-Wand-Anschluss); Entscheid mit Ergebniszweig",
+ "rundturm-1214": "14.12.: Agent G3 laeuft; Entscheid mit Bericht",
+ "worktree-agent-a0fe358f0a2164ccb": "14.12.: Worktree-Startzweig Agent Tokenauswertung (nur lesen, kein Code); kein Ergebniszweig erwartet"
 }
