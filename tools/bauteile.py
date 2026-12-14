@@ -2778,8 +2778,12 @@ def anschlussdach_spaet(koerper, datei):
     (tl, zl), (_, zb), (tr, zr) = J["querschnitt_wand"]
     Q = [(tl, zl), (0.0, zb), (tr, zr), (tr, zr - dmin), (tl, zl - dmin)]                        # Dachhaut an der Traufe = Druckmindestmass, Unterseite eben (ANNAHME)
     P = lambda t, z, q: (W0 + t * e - q * d + z * np.array([0, 0, 1.0])).tolist()
+    TE = J.get("tiefe_ecken")                                                                     # nur mit Schalter ANSCHLUSSDACH_OHNE_PROJEKTION: Tiefe der Ecken je Wandnormale d (m), sonst None = unveraendert
     def huelle(Q_):
         wand_q = [P(t, z, -AM.EIN) for t, z in Q_]
+        if TE:                                                                                    # Wandkontakt am triangulierten Eckpunkt (ANNAHME): Dachfuss je Ecke auf der Tiefe s der Peilung (+ = hinter der Wand: zusaetzlich EIN eingreifen; - = vor der Wand: Fuss endet am Eckpunkt)
+            sk = lambda t: float(TE["L"] if t < 0 else TE["R"] if t > 0 else TE["B"])
+            wand_q = [P(t, z, -(sk(t) + (AM.EIN if sk(t) > 0 else 0.0)) if abs(sk(t)) > 1e-6 else -AM.EIN) for t, z in Q_]
         fern = [P(float(np.sign(t) * min(abs(t), max(float(rk_(z)) - 0.01, dmin / 2))), z, Dw) for t, z in Q_]   # an der Achsebene im Rundkoerper (seitlich auf dessen Radius)
         return M.hull_points(wand_q + fern)
     KW = J.get("kehle_wand")

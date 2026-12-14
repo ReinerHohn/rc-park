@@ -1,4 +1,4 @@
-# Werkzeuge: test (627)
+# Werkzeuge: test (628)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -32,6 +32,7 @@
 - `tools/test_anschlussdach.py` [seg] test_anschlussdach.py - Kettenstufe ANSCHLUSSDACH zwischen Rundkoerper-Dach und Wand (tools/anschlussdach_mass.py + bauteile.anschlussdach_spaet), 13.12.2026.
 - `tools/test_anschlussdach_ecken.py` [seg] test_anschlussdach_ecken.py - Anschlussdach-Endpunkte aus der Ecken-Peilung (tools/anschlussdach_ecken.py, 13.12.2026, Branch anschlussdach-ecken-1213), synthetisch, CPU, < 20 s. E
 - `tools/test_anschlussdach_kamerawahl.py` [gen] test_anschlussdach_kamerawahl.py - KAMERAWAHL der Anschlussdach-Stufe verwirft keine guten Fotos (Folgeauftrag 13.12.2026, Klasse 'stiller Eingabeverlust / Kamerawahl ohne Sicht', 
+- `tools/test_anschlussdach_ohne_projektion.py` [gen] test_anschlussdach_ohne_projektion.py - Schalter ANSCHLUSSDACH_OHNE_PROJEKTION (14.12.2026, Zweig anschluss-ohne-projektion-1214), synthetisch, CPU, < 20 s. P1 Schalter AUS: Traufe
 - `tools/test_anschlussdach_spaet_import.py` [gen] test_anschlussdach_spaet_import.py - Klasse 'Stufe laeuft nie': bauteile.anschlussdach_spaet importiert tools/anschlussdach_mass.py; das darf im Generator-Python (~/.venvs/rcpark, 
 - `tools/test_arbeitsordner.py` [-] test_arbeitsordner.py - Fehlerklasse "Werkzeug legt grosse Zwischendateien im System-/tmp (Root) ab und raeumt bei Abbruch/Fehler/Ende nicht auf" (29.11.2026: /tmp/endmodell_zonen_
 - `tools/test_ausrichtung_zusatz.py` [-] Mini-Test (< 2 s, ohne pycolmap) tools/ausrichtung_zusatz.py + gesamtkette.kanten_mit_zusatz (28.11.2026: registrierte Handyfotos gingen nur in die dichte Wolke, nicht in die Kante

@@ -27,6 +27,7 @@ BELEG_N = 40          # Abtastpunkte je Kante
 BELEG_MIN_PUNKTE = 12 # gueltige (im Bild) Abtastpunkte, sonst traegt das Foto fuer die Kante nichts bei
 ORI_BINS = 8          # Orientierungsfaecher der Kantenrichtung (Kante nur mit passender Gradientenrichtung)
 ECKEN = ("L", "R", "B")
+OHNE_PROJEKTION = False  # SCHALTER (14.12.2026, Zweig anschluss-ohne-projektion-1214), Standard AUS: Traufecken/First mit TRIANGULIERTER Tiefe statt auf die Modellwand projiziert (Env ANSCHLUSSDACH_OHNE_PROJEKTION=1, CLI --ohne_projektion)
 VERDECKUNG_STL = None  # Modell-STL fuer die Verdeckungswahl (Schalter: Umgebung ANSCHLUSSDACH_VERDECKUNG=1 + ANSCHLUSSDACH_VERDECKUNG_STL=<STL>, oder CLI --verdeckung <STL>); Standard AUS = byte-identisch
 _MODELL = {}
 
@@ -61,7 +62,11 @@ def peilen_ecke(od, fd, D, ecke, max_fotos=24, log=print):
     return EP.peilen(fo, z, rh, radius_z=rz, richtung=ri), fo
 
 
-def anwenden(E, od, fd, max_fotos=24, log=print, peil=None):
+def ohne_projektion_an(flag=None):
+    return bool(flag) or OHNE_PROJEKTION or os.environ.get("ANSCHLUSSDACH_OHNE_PROJEKTION") == "1"
+
+
+def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None):
     """E = ein Dach-Dict der Stufe (daecher[i]) - wird veraendert. peil(ecke, E) -> (peilung, fotos) ist fuer Tests austauschbar.
     -> dict ecke -> (peilung, fotos). Ergebnis in E['ecken']; E['gueltig'] nur bei L und R gueltig (+ Querschnitt/Tor-Felder)."""
     if not all(k in E for k in ("wand", "raster", "punkte", "kegel", "achse")):
@@ -96,12 +101,21 @@ def anwenden(E, od, fd, max_fotos=24, log=print, peil=None):
                                                                             einigkeit="Peilung", spreizung_grad=P[k].get("spreizung_grad"), form="ecken_peilung", fotos=[f["foto"] for f in P[k].get("fotos", [])])
     E["z_B"] = round(zb, 4)
     pt = lambda t, z: np.round(W0 + t * e + [0, 0, z], 4).tolist()
-    E["punkte"] = dict(L=pt(tl, zl), B=pt(0.0, zb), R=pt(tr, zr)); E["querschnitt_wand"] = [[tl, zl], [0.0, zb], [tr, zr]]; E["kehle_wand"] = None      # gerade Kehllinie (Polylinie der Stufe passt nicht zu verschobenen Ecken)
+    if ohne_projektion_an(ohne_projektion):
+        # Tiefe der gepeilten Ecken je Wandnormale d (m, + = hinter der Modellwand, in Richtung d); B nur wenn gepeilt, sonst 0 (Stufe-Fallback hat keine Tiefe)
+        d_ = np.array(E["wand"]["d"] + [0.0]); sL = float(np.dot(np.array(P["L"]["punkt"]) - W0, d_)); sR = float(np.dot(np.array(P["R"]["punkt"]) - W0, d_))
+        sB = float(np.dot(np.array(P["B"]["punkt"]) - W0, d_)) if fq == "peilung" else 0.0
+        E["tiefe_ecken"] = dict(L=round(sL, 4), B=round(sB, 4), R=round(sR, 4))
+        E["punkte"] = dict(L=np.round(np.array(pt(tl, zl)) + sL * d_, 4).tolist(), B=np.round(np.array(pt(0.0, zb)) + sB * d_, 4).tolist(), R=np.round(np.array(pt(tr, zr)) + sR * d_, 4).tolist())
+        info["ohne_projektion"] = dict(schalter="ANSCHLUSSDACH_OHNE_PROJEKTION", tiefe_ecken=E["tiefe_ecken"])
+    else: E["punkte"] = dict(L=pt(tl, zl), B=pt(0.0, zb), R=pt(tr, zr))
+    E["querschnitt_wand"] = [[tl, zl], [0.0, zb], [tr, zr]]; E["querschnitt_wand"] = [[tl, zl], [0.0, zb], [tr, zr]]; E["kehle_wand"] = None      # gerade Kehllinie (Polylinie der Stufe passt nicht zu verschobenen Ecken)
     nL, nR = P["L"]["n_fotos"], P["R"]["n_fotos"]; fn = sorted({f["foto"] for k in "LR" for f in P[k].get("fotos", [])})
     E["gestalt_quelle"] = dict(id=f"anschlussdach_ecken_{E.get('rund_id')}", werkzeug="anschlussdach_mass", art="foto", n_fotos=int(min(nL, nR)), fotos_gesehen=int(min(nL, nR)), fotos=fn[:16],
                                ecken_quelle=f"ecken_peilung L {nL} / R {nR}" + (f" / B {P['B']['n_fotos']}" if fq == "peilung" else " / First Stufe-Fallback"))
     E["gueltig"] = True; E["grund"] = None
     E.setdefault("annahmen", []).append("ANNAHME: Ecken L/R aus der Ecken-Peilung (VORSCHLAG, Zufallsgegenprobe schwach) auf die Wandebene projiziert; Dach gerade Kehllinie")
+    if E.get("tiefe_ecken"): E["annahmen"].append("ANNAHME (ohne Projektion): Dachfuss reicht bis zum triangulierten Eckpunkt (Tiefe je Wandnormale), Wandkontakt am Eckpunkt; Kante Ecke-Ecke gerade; Tiefe der Peilung = Fotomessung, Streuung ~0,02-0,05 m")
     if fq != "peilung": E["annahmen"].append("ANNAHME: First z_B aus der Stufe (Peilung des Firsts mehrdeutig)")
     return res
 
@@ -203,11 +217,11 @@ def zusammenfassen(J, E):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("anschlussdach"); ap.add_argument("--aus", required=True); ap.add_argument("--beleg", default=None)
-    ap.add_argument("--max_fotos", type=int, default=60)
+    ap.add_argument("--max_fotos", type=int, default=60); ap.add_argument("--ohne_projektion", action="store_true", help="Ecken mit trianguliertem 3D-Punkt (Tiefe) statt auf die Modellwand projiziert; Standard AUS")
     ap.add_argument("--verdeckung", default=None, help="Modell-STL: Verdeckungswahl der Ecken-Peilung (Schalter, Standard AUS; auch ANSCHLUSSDACH_VERDECKUNG=1 + ANSCHLUSSDACH_VERDECKUNG_STL)"); a = ap.parse_args(argv)
     global VERDECKUNG_STL; VERDECKUNG_STL = a.verdeckung
     od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt)); fd = os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
-    J = json.load(open(a.anschlussdach)); E = J["daecher"][0]; res = anwenden(E, od, fd, a.max_fotos)
+    J = json.load(open(a.anschlussdach)); E = J["daecher"][0]; res = anwenden(E, od, fd, a.max_fotos, ohne_projektion=a.ohne_projektion)
     J = zusammenfassen(J, E); json.dump(J, open(a.aus, "w"), indent=1, ensure_ascii=False)
     print(f"ANSCHLUSSDACH-ECKEN: {'GEBAUT-FAEHIG' if E.get('gueltig') else 'NICHT gebaut'}: {E.get('grund')}; Punkte {E.get('punkte')}; First {E.get('ecken', {}).get('first')}")
     if a.beleg and E.get("gueltig"):
