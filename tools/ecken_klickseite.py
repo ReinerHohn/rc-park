@@ -97,6 +97,14 @@ def _sha(pfad):
     return hashlib.sha256(open(pfad, "rb").read()).hexdigest()
 
 
+def relevanz_zeile(rel_weg):
+    """Sichtbare Kopfzeile: 'Relevanzfilter: N verworfen (k x Grund; ...)' + Namen (nie still, auch bei 0)."""
+    if not rel_weg: return "Relevanzfilter: 0 verworfen"
+    g = {}
+    for w in rel_weg: g.setdefault(w["grund"].split(" (")[0], []).append(w["name"])
+    return f"Relevanzfilter: {len(rel_weg)} verworfen (" + "; ".join(f"{len(v)} x {k}" for k, v in g.items()) + "): " + ", ".join(w["name"][:28] for w in rel_weg[:6]) + (" ..." if len(rel_weg) > 6 else "")
+
+
 def fotos_aus_namen(protokoll, fd, namen):
     out = []
     for n in namen:
@@ -110,7 +118,7 @@ def fotos_aus_namen(protokoll, fd, namen):
 def sichtfotos_je_ecke(objekt, punkte, n=4, stl=None, protokoll=None, fotos_dir=None, log=print):
     """Freie Sicht + groesste Blickspreizung (tools/ecken_peilung.sicht_kandidaten, tools/ecken_fotowahl.auswahl) fuer die Kandidatengruppe; OHNE STL zusaetzlich Vegetations-/Strukturfilter
     am Ausschnitt (foto_taugt). -> (Fotos, info dict(trichter, verworfen_filter, uebersicht))."""
-    import ecken_peilung as EP, ecken_fotowahl as EF
+    import ecken_peilung as EP, ecken_fotowahl as EF, ecken_kantenpruefung as KP
     od = os.path.dirname(os.path.abspath(objekt)); obj = json.load(open(objekt)); fd = fotos_dir or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
     P = np.array(punkte, float); X = P.mean(0); radius = float(np.linalg.norm(P - X, axis=1).max()) + 0.3; mp = protokoll or os.path.join(od, "messprotokoll")
     modell = None
@@ -119,18 +127,22 @@ def sichtfotos_je_ecke(objekt, punkte, n=4, stl=None, protokoll=None, fotos_dir=
         m_ = FK.stl_laden(stl, 87 / 1000.0); modell = trimesh.Trimesh(m_.vertices, m_.faces, process=True); modell.merge_vertices()
     kand, z = EP.sicht_kandidaten(od, fd, X, radius, mp, radius, verdeckung=bool(stl), modell=modell, log=lambda *a: None)
     kand, weg_pose = EF.pose_filter(kand)      # Posenguete/Herkunft zuerst (billig, K-Datei), dann Ausschnittsfilter; Verluste stehen im Seitenkopf
-    ok_k, weg = [], []
+    ok_k, weg, rel_weg, rang = [], [], [], []
     for c in sorted(kand, key=lambda c: -c[0])[:FILTER_MAX]:   # Filter am Ausschnitt (auch mit STL: Laub/Putz verdeckt nicht im Modell)
-        uv = projiziere(c[5], P); ok, grund, m = foto_taugt(ausschnitt_bild(c[5], c[6], uv)[0])
-        (ok_k if ok else weg).append(c if ok else (c[4], grund, round(m["gruen"], 3), round(m["struktur"], 1)))
-    wahl, sp = EF.auswahl(ok_k, X, n)
-    z.update(pose=len(weg_pose), vegetation=sum(1 for w in weg if w[1] == "Vegetation"), ohne_struktur=sum(1 for w in weg if w[1] == "ohne Struktur"), nach_filter=len(ok_k), gewaehlt=len(wahl))
-    log(f"KLICKSEITE Fotowahl: im Bild {z['im_bild']}, frei {z['frei']}, {EF.filter_zeile(weg_pose)}, Vegetation verworfen {z['vegetation']}, ohne Struktur verworfen {z['ohne_struktur']} -> {z['nach_filter']} brauchbar -> gewaehlt {len(wahl)}, Blickspreizung {sp} Grad")
+        uv = projiziere(c[5], P); crop, (x0, y0, _, _), _, sf = ausschnitt_bild(c[5], c[6], uv); ok, grund, m = foto_taugt(crop)
+        if not ok: weg.append((c[4], grund, round(m["gruen"], 3), round(m["struktur"], 1))); continue
+        rm = KP.relevanz_mass(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), [((u - x0) * sf, (v - y0) * sf) for u, v in uv], sf); ok, grund = KP.relevanz_urteil(rm)
+        if not ok: rel_weg.append(dict(name=c[4], grund=grund, hell=round(rm["hell"]), spreizung=round(rm["spreizung"]), staerke=round(rm["staerke_mittel"], 1), zweit=round(rm["zweit_mittel"], 1))); continue
+        ok_k.append(c); rang.append((c, rm["rang"]))
+    wahl, sp = EF.auswahl_relevanz(rang, X, n)                    # hoechste Relevanz zuerst, Blickwinkel >= 20 Grad zu den schon gewaehlten
+    zeile = relevanz_zeile(rel_weg)
+    z.update(pose=len(weg_pose), vegetation=sum(1 for w in weg if w[1] == "Vegetation"), ohne_struktur=sum(1 for w in weg if w[1] == "ohne Struktur"), relevanz_verworfen=len(rel_weg), nach_filter=len(ok_k), gewaehlt=len(wahl))
+    log(f"KLICKSEITE Fotowahl: im Bild {z['im_bild']}, frei {z['frei']}, {EF.filter_zeile(weg_pose)}, Vegetation verworfen {z['vegetation']}, ohne Struktur verworfen {z['ohne_struktur']}, {zeile} -> {z['nach_filter']} brauchbar -> gewaehlt {len(wahl)}, Blickspreizung {sp} Grad")
     fotos = [dict(name=c[4], K=c[5], pfad=c[6], kamera_sha256=_sha(os.path.join(mp, f"K-{c[4]}.json"))) for c in wahl]
     hm = None
     if wahl:
         c0 = wahl[0]; uv0 = projiziere(c0[5], P); x0, y0, x1, y1 = fenster(uv0, *(c0[5].get("bild") or [2 * c0[5]["cx"], 2 * c0[5]["cy"]])[:2]); hm = (x1 - x0) / 2.0 * _tiefe(c0[5], X) / c0[5]["f_px"]
-    return fotos, dict(trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=EF.filter_zeile(weg_pose), uebersicht=uebersicht_bauen(ok_k or kand, X, P, hm or 1.0))
+    return fotos, dict(trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=EF.filter_zeile(weg_pose) + " | " + zeile, verworfen_relevanz=rel_weg, uebersicht=uebersicht_bauen(ok_k or kand, X, P, hm or 1.0))
 
 
 # ---------- Ausschnittsfenster, Filter, Beschreibung, Uebersicht ----------
@@ -225,7 +237,7 @@ def daten_bauen(ecken, kamera_bezug, gross, qualitaet):
         for f in e["fotos"]:
             uv = projiziere(f["K"], P); a, (W, H) = _ausschnitt(f, uv, gross, qualitaet)
             fl.append(dict(name=f["name"], uv=uv.tolist(), foto_sha256=_sha(f["pfad"]), kamera_sha256=f.get("kamera_sha256", ""), diag=math.hypot(W, H), **a))
-        D["ecken"].append(dict(name=e["name"], beschreibung=e["beschreibung"], uebersicht=e.get("uebersicht"), verworfen_filter=e.get("verworfen_filter") or [], filter_zeile=e.get("filter_zeile") or "", verworfen_pose=e.get("verworfen_pose") or [],
+        D["ecken"].append(dict(name=e["name"], beschreibung=e["beschreibung"], uebersicht=e.get("uebersicht"), verworfen_filter=e.get("verworfen_filter") or [], filter_zeile=e.get("filter_zeile") or "", verworfen_pose=e.get("verworfen_pose") or [], verworfen_relevanz=e.get("verworfen_relevanz") or [],
                                kandidaten=[dict(punkt=k["punkt"], stimmen=k.get("stimmen", 0)) for k in e["kandidaten"]], fotos=fl))
     return D
 
@@ -360,7 +372,7 @@ def main(argv=None):
             fl, info = sichtfotos_je_ecke(a.objekt, [k["punkt"] for k in e["kandidaten"]], a.n, a.stl, mp, a.fotos)
             if a.fotoliste:
                 obj = json.load(open(a.objekt)); fd = a.fotos or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"]); fl = fotos_aus_namen(mp, fd, a.fotoliste.split(","))
-            ecken.append(dict(name=n, kandidaten=e["kandidaten"], fotos=fl, uebersicht=info.get("uebersicht"), verworfen_filter=info.get("verworfen_filter"), filter_zeile=info.get("filter_zeile"), verworfen_pose=info.get("verworfen_pose")))
+            ecken.append(dict(name=n, kandidaten=e["kandidaten"], fotos=fl, uebersicht=info.get("uebersicht"), verworfen_filter=info.get("verworfen_filter"), filter_zeile=info.get("filter_zeile"), verworfen_pose=info.get("verworfen_pose"), verworfen_relevanz=info.get("verworfen_relevanz")))
         r = seite_bauen(ecken, a.aus, a.kamera_bezug or os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(od)))), json.load(open(a.selbsttest)) if a.selbsttest else None)
     except (ValueError, FileNotFoundError) as x:
         print("KLICKSEITE FEHLER:", x); return 2
