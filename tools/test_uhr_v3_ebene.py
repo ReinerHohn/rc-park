@@ -65,6 +65,8 @@ def teil_c(d):
     zv = (b.get("zeitveraenderlich") or {}).get("teile") or []
     pruef(len(zv) >= 5 and all(t["r"] > 0 for t in zv), f"C Zeiger/Sonne/Mond/Feld zeitveraenderlich ({len(zv)} Kapseln)")
     pruef(BT.UHR_DRUCK_MIN_M >= 0.0696 - 1e-9, "C Mindeststeg 0,8 mm bei 1:87")
+    import bauweise_bilanz as BB, gestalt_quelle as GQ_      # Kurzkette 14.12. 200809: V3-Uhr ohne gestalt_quelle = 'katalog' (BAUWEISE 63 -> 61)
+    kl, gr = BB.klasse(b); pruef(GQ_.gueltig(b.get("gestalt_quelle"))[0] and kl == "vektor_fotomass", f"C V3-Uhr traegt gestalt_quelle aus den Fotos der Ebenen-Messung, Bauweise {kl} ({gr[:70]})")
     pruef(tuple(b["zeit"]) == BT.UHR_ZEIT_STANDARD, f"E ohne objekt.json uhr_zeit: Standardzeit {b['zeit']}")
     k2, B2 = bauen(d, zeit=(12, 30)); b2 = [x for x in B2 if "Uhr" in x.get("element", "")][0]
     pruef(tuple(b2["zeit"]) == (12, 30), f"E feste Zeit aus objekt.json: {b2['zeit']}")

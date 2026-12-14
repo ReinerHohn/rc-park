@@ -27,6 +27,7 @@ MEHRHEIT_SEHEND = 0.5  # 06.12.2026 (Fleck auto12051636#2 'Kasten ueber der Uhr'
 VETO_QUELLEN = {"wolke", "dichte_wolke", "lod2", "dom1", "laser", "sichthuelle", "vormodell"}      # nie Gestalt, nur Veto / Obergrenze / Hoehe / Gegenprobe
 # Foto-Messwerkzeuge (Gestalt aus Fotokanten/Sweep/Wandbild/Silhouetten-Kanten). Neues Werkzeug = hier eintragen (mit Kurzbeschreibung), sonst ist seine Messung keine gestalt_quelle.
 FOTO_WERKZEUGE = {
+    "uhr_auf_ebene": "Turmuhr: Randkreis je Foto auf der aus Fotopunkten gepeilten Wandebene (tools/wandebenen.py), Median >= 3 Fotos (14.12.2026, V3-Schritt 1)",
     "dachflaeche_aus_umriss": "Dachflaeche als Polygonzug je Foto (Analyse durch Synthese)",
     "dach_punkte": "Zeltdach aus triangulierten Traufecken + Gratprofil",
     "traufe_aus_fotos": "Kanten-Tiefen-Sweep waagrechter Traufkanten",

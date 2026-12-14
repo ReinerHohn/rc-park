@@ -2148,6 +2148,9 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
     koerper = koerper + scheibe + We.zifferblatt(u, z, da, di, zeit=zeit, w_ring=ring, w_feld=feld, b_min=UHR_DRUCK_MIN_M, zeiger_teile=teile)
     mi = We.punkt(u, z, feld); teile.append(dict(a=[round(float(x_), 4) for x_ in mi], b=[round(float(x_), 4) for x_ in mi], r=round(max(0.5 * di - 0.25, 0.1), 4)))
     gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
+    if gq_ is None and isinstance(V.get("n_fotos"), int):         # 14.12.2026 (Kurzkette 200809: V3-Uhr 'katalog', BAUWEISE 63 -> 61): Mitte/Durchmesser/Ebene SIND Fotomessung (uhr_auf_ebene, >= 3 Fotos)
+        gq_ = GQ.messung("uhr_auf_ebene", n_fotos=V["n_fotos"], u=round(u, 3), z=round(z, 3), d_aussen=round(da, 3), w_ebene=round(we, 3), mad=V.get("d_aussen_mad"))
+        if not GQ.gueltig(gq_)[0]: gq_ = None
     b = dict(seite="wand", **({"gestalt_quelle": gq_} if gq_ else {}), bauweise="vektor",
              element=f"{element} (Durchmesser {da:.2f} m): Zifferblatt V3-Baukasten auf gepeilter Wandebene",
              quelle="tools/wandebenen.py (Ebene aus Fotopunkten >= 3 Fotos) + tools/uhr_auf_ebene.py (Randkanten je Foto auf der Ebene, " + str(V.get("n_fotos")) + " Fotos, Median) -> bauteile.Wand.zifferblatt",

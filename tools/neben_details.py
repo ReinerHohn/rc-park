@@ -238,7 +238,7 @@ def zonen_bauteile(audit, rahmen):
         if not fr: continue
         nm = _kurz(zz["name"]) + "_" + zz["fassade"]
         out.append(dict(name=nm, art="fassade", fassade=zz["fassade"], o=fr["o"], d=fr["d"], n=fr["n"], u0=zz["u0"], u1=zz["u1"], z0=zz["z0"], z1=zz["z1"],
-                        w0=-0.3, w1=None, profil=bool(PROFIL_NAMEN.search(zz["name"])), quelle=zz["name"], **_zonen_quelle(audit, zz)))
+                        w0=min(-0.3, float(zz["w_ebene"]) - 0.3) if isinstance(zz.get("w_ebene"), (int, float)) else -0.3, w1=None, profil=bool(PROFIL_NAMEN.search(zz["name"])), quelle=zz["name"], **_zonen_quelle(audit, zz)))
         if zz.get("kreis"): out[-1]["kreis"] = zz["kreis"]                         # belegte runde Kontur (Uhr) - ecken_im_kasten prueft dagegen
     return out
 

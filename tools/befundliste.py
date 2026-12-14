@@ -318,6 +318,7 @@ def bauteil_zonen(audit):
                 # ist der Erkennerkasten (OWLv2), die Ecken ausserhalb des Kreises sind Wand
                 if all(isinstance(x.get(a), (int, float)) for a in ("u", "z", "d_aussen")) and x["d_aussen"] > 0:
                     Z[-1]["kreis"] = [float(x["u"]), float(x["z"]), 0.5 * float(x["d_aussen"])]
+                    if isinstance(x.get("v3"), dict) and isinstance(x["v3"].get("w_ebene"), (int, float)): Z[-1]["w_ebene"] = float(x["v3"]["w_ebene"])   # 14.12.2026: Lage auf der gepeilten Wandebene (test_uhr_zone_tiefe)
                 return
             for a, v in x.items():
                 if str(a) in VERWERF_SCHLUESSEL and isinstance(v, list): continue      # Liste verworfener Kandidaten (nicht: Fotonamen eines gebauten Teils, die haben keinen Kasten)
