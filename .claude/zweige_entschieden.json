@@ -308,5 +308,6 @@
  "worktree-agent-aa1d6a39ab2af3256": "14.12.: gemergt nach int-stein1212b: Relevanzmass (Kante mehrskalig, Zweitstaerke, Helligkeit, Spreizung); Kontaktbild L5/B5/R6 zeigt Eckregion in ~9-11 von 12; B4#3 Steinkante nicht trennbar, L5#4 Kabel ohne Eckbezug; Schnelltest 4 Basis-Rot",
  "fotowahl-relevanz-1214": "14.12.: gemergt nach int-stein1212b: Relevanzmass (Kante mehrskalig, Zweitstaerke, Helligkeit, Spreizung); Kontaktbild L5/B5/R6 zeigt Eckregion in ~9-11 von 12; B4#3 Steinkante nicht trennbar, L5#4 Kabel ohne Eckbezug; Schnelltest 4 Basis-Rot",
  "worktree-agent-a2872ab6360b01da0": "14.12.: Worktree-Startzweig Agent freier-punkt-1214 (Klickseite: eigenen Punkt setzen, Triangulation); Entscheid mit Ergebniszweig",
- "worktree-agent-a1da713a083037584": "14.12.: Worktree-Startzweig Agent linienschnitt-1214 (Kandidaten per Linienschnitt Dach/Wand); Entscheid mit Ergebniszweig"
+ "worktree-agent-a1da713a083037584": "14.12.: gemergt nach int-stein1212b: Linienschnitt-Kandidaten Dach/Wand (L plausibel 4 Fotos 0,027 m, R unsicher 3 Fotos, B falsch: Kabel/Fallrohr); Schalter AUS",
+ "linienschnitt-1214": "14.12.: gemergt nach int-stein1212b: Linienschnitt-Kandidaten Dach/Wand (L plausibel 4 Fotos 0,027 m, R unsicher 3 Fotos, B falsch: Kabel/Fallrohr); Schalter AUS"
 }

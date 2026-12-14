@@ -49,3 +49,7 @@ Tore vorab: `regel_beispiel.md`. Test: `tools/test_ecken_beispiel.py` (im Schnel
 - **Kalibrierung (Kontaktbild L4/B4/R5, Mittel ueber 3 Skalen; Staerke / Zweitstaerke / Helligkeit / Spreizung):** Positive: L4#5 3,7 / 1,7 / 149 / 95; R5#2 6,2 / 4,4 / 146 / 127; R5#4 10,6 / 2,7 / 125 / 229. Negative: L4#2 0,5 / 0,4 / 221 / 11; L4#3 0,6 / 0,5 / 44 / 42; B4#4 0,5 / 0,3 / 151 / 115; B4#5 (dl_commons__025) 0,5 / 0,4 / 205 / 65; R5#3 (dl_commons__025) 1,9 / 1,2 / 87 / 127; R5#5 0,9 / 0,7 / 183 / 28. NICHT trennbar: B4#3 (`eigen__IMG_20261106_113141`, Staerke 8,0 / 4,2): am Kandidatenpunkt liegt eine echte Steinkante (Stein | Putz), nur keine Traufe; das Mass erkennt Kanten, nicht die Eckart. Ergebnis neu: L5/B5/R6 in rcdaten/tmp/klickseite_1214/, Kontaktbild kontakt_fotowahl_L5_B5_R6.jpg.
 - **Grenzen:** 3 Positive/6 Negative, absolute Grauwertgradienten (kontrastabhaengig); R5#3 liegt mit Staerke 1,9 nur knapp unter der Schwelle 2,5. Das Mass sagt "Struktur am Punkt", nicht "dies ist die gesuchte Ecke" (Stein neben Stein mit Kabel, L5#4, besteht es).
 
+
+
+## Kandidatenquelle Linienschnitt (14.12., Schalter AUS)
+Kantenkontakt Dach-Wand als Schnitt zweier Fotolinien statt auffaelligster Ecke: `regel_linienschnitt.md`, Werkzeug `tools/ecken_linienschnitt.py`.
