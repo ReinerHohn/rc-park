@@ -28,6 +28,7 @@ VETO_QUELLEN = {"wolke", "dichte_wolke", "lod2", "dom1", "laser", "sichthuelle",
 # Foto-Messwerkzeuge (Gestalt aus Fotokanten/Sweep/Wandbild/Silhouetten-Kanten). Neues Werkzeug = hier eintragen (mit Kurzbeschreibung), sonst ist seine Messung keine gestalt_quelle.
 FOTO_WERKZEUGE = {
     "dachflaeche_aus_umriss": "Dachflaeche als Polygonzug je Foto (Analyse durch Synthese)",
+    "anschlussdach_mass": "Anschlussdach Rundkoerper-Dach -> Wand: Wandanschluss/Traufe/First als Hypothesenkanten gegen Bildgradienten, >= 3 Fotos je Seite (13.12.2026)",
     "dach_punkte": "Zeltdach aus triangulierten Traufecken + Gratprofil",
     "traufe_aus_fotos": "Kanten-Tiefen-Sweep waagrechter Traufkanten",
     "traufband_kanten": "waagrechte Traufband-Kanten je Wand, Konsens + Triangulation aller Kameras (06.12.2026)",

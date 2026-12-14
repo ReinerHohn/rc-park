@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""anschlussdach_ecken.py <objekt.json> <anschlussdach.json> --aus <neu.json> [--beleg DIR] [--max_fotos 60]
+ANSCHLUSSDACH-ENDPUNKTE aus der ECKEN-PEILUNG (13.12.2026, Plan F, Branch anschlussdach-ecken-1213). SCHALTER, Standard AUS: anschlussdach_mass.py --ecken
+oder Umgebung ANSCHLUSSDACH_ECKEN=1 (bis zur Nutzerabnahme nicht in der Kette).
+
+Verfahren (keine Hand-/Codex-Marken als Eingabe; die sind nur Tor): Fensterregel `ecken_peilung.fenster_aus_hypothese` (aus der Hypothese der Stufe) je Ecke
+L (Ost-Traufecke links), R (rechts), B (First an der Wand) -> `ecken_peilung.peilen` (>= 3 Fotos, Spreizung >= 20 Grad, eindeutig, ZUFALL_Z_MIN).
+ * L UND R gueltig -> Endpunkte aus der Peilung (auf die Wandebene projiziert), Querschnitt/Gestalt neu, gueltig = True.
+ * B gueltig -> First aus der Peilung. B 'mehrdeutig'/ungueltig -> FALLBACK: First z_B der Stufe selbst (Wand-Laengsgrenze, Bestform der Hypothesenkanten),
+   als solcher markiert (first_quelle = 'stufe_fallback', ANNAHME); fehlt auch der, nicht bauen.
+ * sonst: gueltig = False, Grund + Fotoauftrag (wie bisher 'nicht gebaut').
+Die Peilung ist ein VORSCHLAG (Zufallsgegenprobe nur SCHWACH, AUC 0,79); der Beweis des Ergebnisses ist `beleg()`: Rueckprojektion des gebauten Dachs
+(Kehllinie L-B-R, Traufkanten) in >= 3 Fotos gegen Fotokanten (Canny + Orientierung, Median px, Anteil <= 6 px) gegen Versatz-Nulllinien, plus Bild.
+Grenze: Verdeckung durch das Modell wird in beleg() NICHT geprueft (Fotos = Peilungs-Fotos, die die Ecken sehen).
+Verwandt: tools/ecken_peilung.py (Peilung), tools/anschlussdach_mass.py (Stufe, Schalter --ecken), tools/ecken_peilung_tor.py (Codex-Tor), bauteile.anschlussdach_spaet (Bau).
+rc 0 gebaut/gueltig, 3 nicht gebaut.
+"""
+import sys, os, json, math, argparse
+import numpy as np, cv2
+
+H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
+
+BELEG_PX = 6.0        # px (Originalbild): Fotokante <= 6 px von der projizierten Kante zaehlt als getroffen (Auftrag T2)
+BELEG_VERSATZ = 0.25  # m: Versatz-Nulllinie (4 Richtungen in der Wandebene t/z), wie anschlussdach_mass.TOR_VERSATZ
+BELEG_MIN_FOTOS = 3   # Kantenpassung in >= 3 Fotos je Kante (Auftrag T2)
+BELEG_N = 40          # Abtastpunkte je Kante
+BELEG_MIN_PUNKTE = 12 # gueltige (im Bild) Abtastpunkte, sonst traegt das Foto fuer die Kante nichts bei
+ORI_BINS = 8          # Orientierungsfaecher der Kantenrichtung (Kante nur mit passender Gradientenrichtung)
+ECKEN = ("L", "R", "B")
+VERDECKUNG_STL = None  # Modell-STL fuer die Verdeckungswahl (Schalter: Umgebung ANSCHLUSSDACH_VERDECKUNG=1 + ANSCHLUSSDACH_VERDECKUNG_STL=<STL>, oder CLI --verdeckung <STL>); Standard AUS = byte-identisch
+_MODELL = {}
+
+
+def verdeckung_modell():
+    """trimesh des Modells fuer die Verdeckungswahl der Ecken-Peilung, oder None (Schalter AUS). Schalter AN ohne STL = laut abbrechen (kein stiller Verlust)."""
+    stl = VERDECKUNG_STL or (os.environ.get("ANSCHLUSSDACH_VERDECKUNG_STL") if os.environ.get("ANSCHLUSSDACH_VERDECKUNG") == "1" else None)
+    if not stl:
+        if os.environ.get("ANSCHLUSSDACH_VERDECKUNG") == "1": raise SystemExit("ANSCHLUSSDACH_VERDECKUNG=1 ohne ANSCHLUSSDACH_VERDECKUNG_STL")
+        return None
+    if stl not in _MODELL:
+        import fotokanten_tor as FK, trimesh
+        m_ = FK.stl_laden(stl, 87 / 1000.0); mo = trimesh.Trimesh(m_.vertices, m_.faces, process=True); mo.merge_vertices(); _MODELL[stl] = mo
+    return _MODELL[stl]
+
+
+def _fotos(od, fd, D, ecke, max_fotos, log):
+    import ecken_peilung as EP
+    z, rh, rz = EP.fenster_aus_hypothese(D, ecke)
+    mo = verdeckung_modell()
+    fo = EP.fotos_laden(od, fd, z, rh, max_fotos, None, log=log, radius_z=rz, **(dict(verdeckung=True, modell=mo) if mo is not None else {}))
+    ri = None
+    if ecke == "B":
+        sp_ = np.array(list(D["achse"]) + [D["kegel"]["z_spitze"]], float); ri = lambda P: (sp_ - P) / np.linalg.norm(sp_ - P)
+    return z, rh, rz, fo, ri
+
+
+def peilen_ecke(od, fd, D, ecke, max_fotos=24, log=print):
+    """-> (peilung-dict, fotos). Je Ecke nach Fensterregel."""
+    import ecken_peilung as EP
+    z, rh, rz, fo, ri = _fotos(od, fd, D, ecke, max_fotos, log)
+    return EP.peilen(fo, z, rh, radius_z=rz, richtung=ri), fo
+
+
+def anwenden(E, od, fd, max_fotos=24, log=print, peil=None):
+    """E = ein Dach-Dict der Stufe (daecher[i]) - wird veraendert. peil(ecke, E) -> (peilung, fotos) ist fuer Tests austauschbar.
+    -> dict ecke -> (peilung, fotos). Ergebnis in E['ecken']; E['gueltig'] nur bei L und R gueltig (+ Querschnitt/Tor-Felder)."""
+    if not all(k in E for k in ("wand", "raster", "punkte", "kegel", "achse")):
+        E["ecken"] = dict(angewandt=False, grund="keine Hypothese der Stufe (Wand/Raster/Punkte fehlen)"); return {}
+    peil = peil or (lambda ecke, E_: peilen_ecke(od, fd, E_, ecke, max_fotos, log))
+    res = {k: peil(k, E) for k in ECKEN}; P = {k: res[k][0] for k in ECKEN}
+    W0 = np.array(E["wand"]["fuss"] + [0.0]); e = np.array(E["wand"]["e"] + [0.0])
+    info = dict(angewandt=True, schalter="ANSCHLUSSDACH_ECKEN", quelle="tools/ecken_peilung.py (Fensterregel + peilen, ZUFALL_Z_MIN)", ecke={})
+    for k in ECKEN: info["ecke"][k] = dict(gueltig=bool(P[k].get("gueltig")), grund=P[k].get("grund"), punkt=P[k].get("punkt"), n_fotos=P[k].get("n_fotos"),
+                                            spreizung_grad=P[k].get("spreizung_grad"), fehler_px_median=P[k].get("fehler_px_median"), zufall=P[k].get("zufall"))
+    E["ecken"] = info
+    gr = [f"Ecke {k}: {P[k].get('grund')}" for k in "LR" if not P[k].get("gueltig")]
+    if gr:
+        E["gueltig"] = False; E["grund"] = "Ecken-Peilung nicht gueltig: " + "; ".join(gr); E["gestalt_quelle"] = None
+        E["fotoauftrag"] = ("mind. 3 scharfe Fotos der Ost-Traufecken (links/rechts) des Treppenturm-Anschlussdachs aus verschiedenen Richtungen (>= 20 Grad), frontal/nah, frei von Stoerern; "
+                            "danach tools/anschlussdach_ecken.py"); return res
+    tl = float(np.dot(np.array(P["L"]["punkt"]) - W0, e)); tr = float(np.dot(np.array(P["R"]["punkt"]) - W0, e)); zl = float(P["L"]["punkt"][2]); zr = float(P["R"]["punkt"][2])
+    if not (tl < -0.3 and tr > 0.3):
+        E["gueltig"] = False; E["grund"] = f"Ecken-Peilung: L/R liegen nicht beidseits der Achse an der Wand (t_L {tl:.2f}, t_R {tr:.2f})"; E["gestalt_quelle"] = None; return res
+    if P["B"].get("gueltig"):
+        zb = float(P["B"]["punkt"][2]); fq = "peilung"
+    else:
+        zb = E.get("z_B"); fq = "stufe_fallback"
+        if zb is None: E["gueltig"] = False; E["grund"] = "First weder gepeilt noch aus der Stufe"; E["gestalt_quelle"] = None; return res
+        zb = float(zb)
+        info["first"] = dict(quelle="stufe_fallback", grund=P["B"].get("grund"), hinweis="ANNAHME: First z_B = Bestform der Stufe (Hypothesenkanten, in der Ebene Achse -> Wand); NICHT gepeilt (Peilung mehrdeutig)")
+    info.setdefault("first", dict(quelle=fq))["quelle"] = fq
+    stufe_vorher = dict(punkte=E.get("punkte"), z_B=E.get("z_B"), seiten={k: dict(w=E["seiten"][k]["w"], z_E=E["seiten"][k]["z_E"]) for k in "LR" if k in (E.get("seiten") or {})}, gueltig=E.get("gueltig"))
+    info["stufe_vorher"] = stufe_vorher
+    for k, t, z in (("L", tl, zl), ("R", tr, zr)):
+        E.setdefault("seiten", {}).setdefault(k, {}); E["seiten"][k].update(w=round(abs(t), 4), z_E=round(z, 4), n_fotos=int(P[k]["n_fotos"]), gesehen=int((P[k].get("trichter") or {}).get("mit_kandidaten") or P[k]["n_fotos"]),
+                                                                            einigkeit="Peilung", spreizung_grad=P[k].get("spreizung_grad"), form="ecken_peilung", fotos=[f["foto"] for f in P[k].get("fotos", [])])
+    E["z_B"] = round(zb, 4)
+    pt = lambda t, z: np.round(W0 + t * e + [0, 0, z], 4).tolist()
+    E["punkte"] = dict(L=pt(tl, zl), B=pt(0.0, zb), R=pt(tr, zr)); E["querschnitt_wand"] = [[tl, zl], [0.0, zb], [tr, zr]]; E["kehle_wand"] = None      # gerade Kehllinie (Polylinie der Stufe passt nicht zu verschobenen Ecken)
+    nL, nR = P["L"]["n_fotos"], P["R"]["n_fotos"]; fn = sorted({f["foto"] for k in "LR" for f in P[k].get("fotos", [])})
+    E["gestalt_quelle"] = dict(id=f"anschlussdach_ecken_{E.get('rund_id')}", werkzeug="anschlussdach_mass", art="foto", n_fotos=int(min(nL, nR)), fotos_gesehen=int(min(nL, nR)), fotos=fn[:16],
+                               ecken_quelle=f"ecken_peilung L {nL} / R {nR}" + (f" / B {P['B']['n_fotos']}" if fq == "peilung" else " / First Stufe-Fallback"))
+    E["gueltig"] = True; E["grund"] = None
+    E.setdefault("annahmen", []).append("ANNAHME: Ecken L/R aus der Ecken-Peilung (VORSCHLAG, Zufallsgegenprobe schwach) auf die Wandebene projiziert; Dach gerade Kehllinie")
+    if fq != "peilung": E["annahmen"].append("ANNAHME: First z_B aus der Stufe (Peilung des Firsts mehrdeutig)")
+    return res
+
+
+# ----------------------------------------------------------------------------------------------- Foto-Beleg (T2)
+def _kantenkarten(gray):
+    s = min(1.0, 1600.0 / max(gray.shape)); g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else gray
+    gb = cv2.GaussianBlur(g, (0, 0), 1.2); gx = cv2.Sobel(gb, cv2.CV_32F, 1, 0); gy = cv2.Sobel(gb, cv2.CV_32F, 0, 1); mag = np.hypot(gx, gy)
+    ce = cv2.Canny(gb, 0.4 * float(np.percentile(mag, 95)) / 4 + 10, 0.4 * float(np.percentile(mag, 95)) / 2 + 20) > 0
+    ang = np.mod(np.degrees(np.arctan2(gy, gx)) + 90.0, 180.0)              # Kantenrichtung (senkrecht zum Gradienten)
+    dts = []
+    for b in range(ORI_BINS):
+        c = b * 180.0 / ORI_BINS; dd = np.abs(((ang - c) + 90.0) % 180.0 - 90.0); m = ce & (dd <= 180.0 / ORI_BINS)       # +-22,5 Grad um die Bin-Mitte
+        dts.append(cv2.distanceTransform((~m).astype(np.uint8), cv2.DIST_L2, 3))
+    return s, dts
+
+
+def _abstaende(pr, s, dts, A, B, n=BELEG_N):
+    """Abtastpunkte der 3D-Strecke A-B -> Abstaende (Originalpixel) zur naechsten Fotokante gleicher Richtung; Punkte ausserhalb des Bildes entfallen."""
+    X = A[None] + np.linspace(0, 1, n)[:, None] * (B - A)[None]; u, v, zc = pr(X); h, w = dts[0].shape
+    if (zc <= 0.5).any(): return np.array([])
+    du, dv = u[-1] - u[0], v[-1] - v[0]
+    if math.hypot(du, dv) < 20: return np.array([])
+    b = int(round(math.degrees(math.atan2(dv, du)) % 180.0 / (180.0 / ORI_BINS))) % ORI_BINS
+    xs, ys = np.round(u * s).astype(int), np.round(v * s).astype(int); ok = (xs >= 0) & (xs < w) & (ys >= 0) & (ys < h)
+    return dts[b][ys[ok], xs[ok]] / s
+
+
+def kanten_3d(E):
+    """Die belegten Kanten des gebauten Anschlussdachs (Welt): Kehle L-B, Kehle B-R (Wandebene), Traufkante L und R (waagrecht von der Ecke zum Kegel)."""
+    W0 = np.array(E["wand"]["fuss"] + [0.0]); d = np.array(E["wand"]["d"] + [0.0]); Dw = float(E["wand"]["abstand"]); L, B, R = (np.array(E["punkte"][k], float) for k in "LBR")
+    ax = np.array(E["achse"] + [0.0]); rt = float(E["kegel"]["r_traufe"]); out = dict(kehle_LB=(L, B), kehle_BR=(B, R))
+    for k, Pk in (("traufe_L", L), ("traufe_R", R)):                   # entlang -d (zur Achse) bis der Abstand zur Achse r_traufe erreicht (Kegel an der Traufe)
+        a = Pk - W0; q = np.array([Pk[0], Pk[1], 0.0]) - ax; dd = -d; bq = float(q @ dd); cq = float(q @ q) - rt * rt; disc = bq * bq - cq
+        s = (-bq - math.sqrt(disc)) if disc > 0 else 0.5 * Dw
+        s = min(max(s, 0.1), 1.2 * Dw); out[k] = (Pk, Pk + s * dd)
+    return out
+
+
+def beleg(E, fotos, mp, log=print, bild_pfad=None):
+    """fotos: dict name -> gray (Originalbild); mp: messprotokoll-Ordner. -> dict (je Kante: Median px, Anteil <= BELEG_PX, Fotos; Versatz-Nulllinien als Gegenprobe)."""
+    import anschlussdach_mass as AM, fassade_ein_foto as FE
+    kt = kanten_3d(E); W0 = np.array(E["wand"]["fuss"] + [0.0]); e = np.array(E["wand"]["e"] + [0.0]); res = {}; karten = {}; Ks = {}
+    ver = [(dt, dz) for dt, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    for n, g in fotos.items():
+        K = FE.kamera(os.path.join(mp, f"K-{n}.json"))
+        if K is None or g is None: continue
+        Ks[n] = K; karten[n] = _kantenkarten(g)
+    for kn, (A, B) in kt.items():
+        je = {}; nul = []
+        for n, K in Ks.items():
+            pr = AM.projektion(K)[2]; s, dts = karten[n]; d0 = _abstaende(pr, s, dts, A, B)
+            if len(d0) < BELEG_MIN_PUNKTE: continue
+            dn = []
+            for dt, dz in ver:
+                sh = BELEG_VERSATZ * (dt * e + dz * np.array([0, 0, 1.0])); dn.append(_abstaende(pr, s, dts, A + sh, B + sh))
+            dn = np.concatenate([x for x in dn if len(x)]) if any(len(x) for x in dn) else np.array([])
+            je[n] = dict(median_px=round(float(np.median(d0)), 2), anteil=round(float((d0 <= BELEG_PX).mean()), 3), n=int(len(d0)),
+                         nulllinie_median_px=round(float(np.median(dn)), 2) if len(dn) else None, nulllinie_anteil=round(float((dn <= BELEG_PX).mean()), 3) if len(dn) else None)
+        if je:
+            m = [v["median_px"] for v in je.values()]; a = [v["anteil"] for v in je.values()]; nm = [v["nulllinie_median_px"] for v in je.values() if v["nulllinie_median_px"] is not None]
+            na = [v["nulllinie_anteil"] for v in je.values() if v["nulllinie_anteil"] is not None]
+            res[kn] = dict(fotos=je, n_fotos=len(je), median_px=round(float(np.median(m)), 2), anteil_leq=round(float(np.mean(a)), 3), nulllinie_median_px=round(float(np.median(nm)), 2) if nm else None,
+                           nulllinie_anteil=round(float(np.mean(na)), 3) if na else None, fotos_median_leq=int(sum(1 for x in m if x <= BELEG_PX)))
+        else: res[kn] = dict(fotos={}, n_fotos=0)
+    return res
+
+
+def bild(E, fotos, mp, pfad, n=3, kopf=""):
+    """Foto | Modell-Overlay je Foto (links Rohausschnitt, rechts mit projizierter Kehllinie L-B-R rot, Traufkanten gelb, Ecken beschriftet); die n Fotos mit dem groessten Dachausschnitt."""
+    import anschlussdach_mass as AM, fassade_ein_foto as FE
+    kt = kanten_3d(E); pts = np.array([E["punkte"][k] for k in "LBR"], float); zeilen = []; rang = []
+    for nme, g in fotos.items():
+        K = FE.kamera(os.path.join(mp, f"K-{nme}.json"))
+        if K is None or g is None: continue
+        u, v, zc = AM.projektion(K)[2](pts)
+        if (zc < 0.5).any(): continue
+        rang.append((float(np.hypot(u[0] - u[2], v[0] - v[2])), nme, K, g, u, v))
+    for _, nme, K, g, u, v in sorted(rang, key=lambda x: -x[0])[:n]:
+        pr = AM.projektion(K)[2]; rr = max(60, int(0.35 * math.hypot(u[0] - u[2], v[0] - v[2]))); x0, x1 = int(min(u) - rr), int(max(u) + rr); y0, y1 = int(min(v) - 2 * rr), int(max(v) + 2 * rr)
+        x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, g.shape[1]), min(y1, g.shape[0])
+        if x1 - x0 < 30 or y1 - y0 < 30: continue
+        c = cv2.cvtColor(g[y0:y1, x0:x1], cv2.COLOR_GRAY2BGR); o = c.copy(); sc = 640.0 / c.shape[1]
+        def P_(X): uu, vv, _ = pr(np.array([X])); return int((uu[0] - x0)), int((vv[0] - y0))
+        for kn, (A, B) in kt.items(): cv2.line(o, P_(A), P_(B), (0, 0, 255) if kn.startswith("kehle") else (0, 215, 255), max(1, int(2 / sc)))
+        for k, X in zip("LBR", pts): cv2.circle(o, P_(X), max(3, int(5 / sc)), (0, 255, 0), -1); cv2.putText(o, k, (P_(X)[0] + 6, P_(X)[1] - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.9 / sc, (0, 255, 0), max(1, int(2 / sc)))
+        z = np.hstack([cv2.resize(c, None, fx=sc, fy=sc), cv2.resize(o, None, fx=sc, fy=sc)]); cv2.putText(z, f"Foto {nme[-34:]}", (6, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 1); zeilen.append(z)
+    if not zeilen: return False
+    w = max(z.shape[1] for z in zeilen); zeilen = [cv2.copyMakeBorder(z, 0, 0, 0, w - z.shape[1], cv2.BORDER_CONSTANT) for z in zeilen]
+    kopfz = np.zeros((54, w, 3), np.uint8); cv2.putText(kopfz, "FOTO (links) | MODELL-OVERLAY (rechts): Kehllinie rot, Traufkanten gelb, Ecken L/B/R gruen", (6, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
+    cv2.putText(kopfz, kopf[:150], (6, 42), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 200, 255), 1)
+    cv2.imwrite(pfad, np.vstack([kopfz] + zeilen), [cv2.IMWRITE_JPEG_QUALITY, 88]); return True
+
+
+def zusammenfassen(J, E):
+    """Wie anschlussdach_mass.main: Kopf der Datei = erstes gueltiges Dach (bauteile.anschlussdach_spaet liest gueltig + gestalt_quelle AM KOPF); sonst nur gueltig=False."""
+    out = dict(E) if E.get("gueltig") else {}; out.update(schema=J.get("schema", 1), gueltig=bool(E.get("gueltig")), daecher=J["daecher"]); return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("anschlussdach"); ap.add_argument("--aus", required=True); ap.add_argument("--beleg", default=None)
+    ap.add_argument("--max_fotos", type=int, default=60)
+    ap.add_argument("--verdeckung", default=None, help="Modell-STL: Verdeckungswahl der Ecken-Peilung (Schalter, Standard AUS; auch ANSCHLUSSDACH_VERDECKUNG=1 + ANSCHLUSSDACH_VERDECKUNG_STL)"); a = ap.parse_args(argv)
+    global VERDECKUNG_STL; VERDECKUNG_STL = a.verdeckung
+    od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt)); fd = os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
+    J = json.load(open(a.anschlussdach)); E = J["daecher"][0]; res = anwenden(E, od, fd, a.max_fotos)
+    J = zusammenfassen(J, E); json.dump(J, open(a.aus, "w"), indent=1, ensure_ascii=False)
+    print(f"ANSCHLUSSDACH-ECKEN: {'GEBAUT-FAEHIG' if E.get('gueltig') else 'NICHT gebaut'}: {E.get('grund')}; Punkte {E.get('punkte')}; First {E.get('ecken', {}).get('first')}")
+    if a.beleg and E.get("gueltig"):
+        os.makedirs(a.beleg, exist_ok=True); fo = {}
+        for k in ECKEN:
+            for f in res[k][1]: fo[f["name"]] = f["gray"]
+        namen = sorted({f["foto"] for k in "LR" for f in res[k][0].get("fotos", [])}); fo = {n: fo[n] for n in namen if n in fo}
+        B = beleg(E, fo, os.path.join(od, "messprotokoll")); json.dump(B, open(os.path.join(a.beleg, "beleg.json"), "w"), indent=1, ensure_ascii=False)
+        for kn, v in B.items(): print(f"BELEG {kn}: {v.get('n_fotos')} Fotos, Median {v.get('median_px')} px, Anteil <= {BELEG_PX:.0f} px {v.get('anteil_leq')}, Nulllinie Median {v.get('nulllinie_median_px')} / Anteil {v.get('nulllinie_anteil')}")
+        bild(E, fo, os.path.join(od, "messprotokoll"), os.path.join(a.beleg, "foto_overlay.jpg"), kopf=f"Ecken-Peilung VORSCHLAG; First: {E['ecken']['first']['quelle']}")
+    return 0 if E.get("gueltig") else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())

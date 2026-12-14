@@ -1,0 +1,27 @@
+{
+ "beschreibung": "Holdout: Schlitzfenster-Ecke oben links am weissen Rundturm (Schwabentor). Hand-Marken 13.12.2026 (Agent ecken-peilung-1213) im Foto gesetzt (Gitterbild, +-3 px), NICHT Eingabe der Peilung.",
+ "punkte": {
+  "SCHLITZ": {
+   "bedeutung": "Schlitzfenster oben links",
+   "trianguliert_m": [
+    3.136,
+    22.838,
+    10.301
+   ],
+   "marken": {
+    "IMG_20261126_164134_1": [
+     1165.0,
+     1150.0
+    ],
+    "eigen__IMG_20261106_113538": [
+     1445.0,
+     1127.0
+    ],
+    "IMG_20261126_164120": [
+     1611.0,
+     929.0
+    ]
+   }
+  }
+ }
+}

@@ -5177,6 +5177,371 @@
    "beleg": "Messung 12.12.2026 (Zweig stein-einigkeit-1212, Kurzkette kurz_20261212_152822 + kaufhaus_gk, Testdaten tools/testdaten/stein_einigkeit_*.npz): Deckung der Zufallsnull je Feld aus den Daten; Abstand Quader +27..+43 Punkte (w06 Steinzone, w02 z 0-10, w03), Uhr +14 bzw. -1, Wandgemaelde +3..+6, Kaufhaus Hauptfassade -2..+10, Putz 0",
    "wirkung": "Steinurteil (Steine aus einigen Fugen decken das Feld?)",
    "herleitung": "tools/steine_aus_foto.py:mehrfoto_urteil"
+  },
+  "tools/anschlussdach_mass.py:SCHRITT": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 13.12.: Rasterschritt = halbe Kehlblechbreite; 1-3 cm/px in den Fotos",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:REICH": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 13.12.: Wand hoechstens 1,5 m hinter dem Traufkreis, laenger = eigenes Dach",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:W_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "13.12. Formfamilie: Traufecke am Kegeltraufring; Hand-Probe 12.12. 0,85/0,99 x r_traufe, synthetisch 0,75-0,79",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:W_MAX": {
+   "klasse": "B",
+   "wert": 1.4,
+   "beleg": "13.12. Formfamilie (wie W_MIN), obere Grenze",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:TRAUF_BAND": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "13.12.: Hand-Probe Traufe -0,12/+0,09 m an der Kegeltraufe; weiter Raum (1 m) fand auf Echtdaten Fugen/Ziegel",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:FIRST_AB": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "13.12.: First an der Wand Hand-Probe 107 %, synthetisch 77-88 % der Kegeldachhoehe",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:MIN_SICHT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 13.12.: Mehrheit EINER Nenn-Dachflaeche frei (Folgeauftrag 13.12.: vorher Wanddreieck hinter dem Anschlussdach, verwarf commons_orig2__054); 0,25 probiert -> Ecke glitt synthetisch",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:ZUGEWANDT": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "13.12.: NUR BERICHT (Folgeauftrag 13.12.: 5 der 11 Hand-Probenfotos knapp unter der Dachebene, Sinus -0,13..0,00, zeigen Traufe/Umriss)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:MIN_GUELTIG": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 13.12.: halbe Kante sichtbar; 0,35 probiert -> verdeckte Verlaengerung kostenlos, Ecke glitt",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:STUETZE": {
+   "klasse": "B",
+   "wert": 0.95,
+   "beleg": "13.12.: Rang der Bestform in den obersten 5 % je Foto (Zufall 5 %)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:MIN_SPREIZ": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "ANNAHME 13.12.: zwei Blickrichtungen fuer Tiefe; wie abweichungsfinder GETRENNT_GRAD 20; seit Folgeauftrag raeumlicher Winkel statt Azimut",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:EINIG": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "13.12.: mittlerer Rang >= 0,8 (Zufall 0,5); Nullkontrolle Test N1",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:BIAS": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "13.12.: Kantenbeleg ueber 50 % des 95.-Perzentils; 0,3 liess die Traufecke auf den Kegelumriss gleiten (Szene A)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:TOR_VERSATZ": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 13.12.: 5 Rasterschritte, groesser als die Kantenbreite",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:TOR_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 13.12.: Mehrheit der stuetzenden Fotos",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:SPRUNG_M": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "ANNAHME 13.12.: Tiefensprung > 0,15 m = Umrisskante (Quaderfugen 4 cm darunter)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:SPRUNG_REL": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "ANNAHME 13.12.: 1 % der Tiefe fuer schraege Waende",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:KOERPER_RAND": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "13.12. Szene A: Traufecke glitt ohne Rand auf den Kegelumriss",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:PASSUNG_MIN": {
+   "klasse": "B",
+   "wert": 1.15,
+   "beleg": "13.12. Echtdaten: nur Bericht (Fremdfotos 0,6-1,05, Probenfotos 0,6-1,2) - kein Filter",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:BRETT": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "13.12. Echtdaten: Traufbrett-Unterseite z 11,83 (kegeldach_teile MINMM x SCALE = 0,07 m)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:DOPPEL_M": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "13.12. Echtdaten: 11 von 20 Fotos aus EINEM Video; < 2 m Standortabstand = eine Peilung",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:EIN": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME (Bau): verdecktes Eingreifen in die Wand, kleiner als jede Turmwanddicke",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:FACH_GRAD": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "ANNAHME 13.12.: Richtungsfach der Kamerawahl (Azimut x Hoehenwinkel), groesser als MIN_SPREIZ, damit reihum gewaehlte Fotos die Spreizung liefern",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_REICH": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "13.12.: Hoehenversatz je Kehllinien-Knoten; Hand-Probe Schwabentor Kehlblech bis ~0,4 m unter der Sehne, Szene C 0,35 m",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_TOL": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 13.12.: Foto stuetzt Knoten, wenn sein Maximum <= 2 Rasterschritte daneben liegt (wie Kantenbreite)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_RUNDEN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "13.12. Szene C: Ecke der Geraden 0,55 m verzogen -> bis 3 Neuansaetze je +-POLY_REICH",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_MITTEL": {
+   "klasse": "B",
+   "wert": true,
+   "beleg": "13.12. Szene C: mit Summe (g - BIAS) wich die schwach beleuchtete Seite auf die Kegelkante aus; Mittel ohne BIAS traf <= 0,06 m",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_ANTEILE": {
+   "klasse": "B",
+   "wert": [
+    0.25,
+    0.5,
+    0.75,
+    1.0
+   ],
+   "beleg": "Auftrag 13.12.: >= 3 Stuetzpunkte je Kehllinie + Traufecke",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:MODELLKANTE_DECKT": {
+   "klasse": "B",
+   "wert": true,
+   "beleg": "13.12.: AN - Test K3 und Szene P1 (Kehlblech auf Kegelumriss) nur damit gruen; echt11 Ost unveraendert, West-Ecke der Geraden 1,57 -> 1,07 schlechter (offen), echt AN wie AUS ungueltig",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:PARALLEL_GRAD": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "ANNAHME 13.12.: Modellkante innerhalb 20 Grad parallel zur Hypothesenkante deckt sie (Test K3)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_E_LAENGS": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "13.12.: Traufecke laengs +-0,6 m auf der Verlaengerung des letzten Abschnitts (bekannte Grenze LAENGS 0,65)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/anschlussdach_mass.py:POLY_E_TOL": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 13.12.: Stuetze der Ecke laengs <= 0,3 m (halbe LAENGS)",
+   "wirkung": "nur die Messung tools/anschlussdach_mass.py (Anschlussdach Rundkoerper -> Wand); ungueltig = nichts gebaut (Beleg + Grund)"
+  },
+  "tools/ecken_peilung.py:ECK_MIN": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "ANNAHME 13.12.: Ecken-Staerke (kleinerer Strukturtensor-Eigenwert, p95-normiert); trennt in Echtdaten NICHT allein (glatte Wand liefert Rauschmaxima) - die Mehrfoto-Zustimmung entscheidet; synthetisch Ecke 7,6 gegen Linie ~0",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:SIGMA_T": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "ANNAHME: Tensorfenster groesser als Kantenbreite (Unschaerfe 1 px + Sobel), kleiner als Eckabstand; synthetisch 0,7 px Restfehler",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:REF_MIN": {
+   "klasse": "B",
+   "wert": 40.0,
+   "beleg": "Sobel-Einheiten = 10 Grauwerte Kontrast x 4: Foto ohne Struktur hebt sein Rauschen nicht auf 1 (Test N1 rot ohne)",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:N_KAND": {
+   "klasse": "B",
+   "wert": 10,
+   "beleg": "ANNAHME: staerkste 10 Maxima je Fenster; Echtdaten 13.12.: die Hand-Eckpunkte lagen in den Top 10 (Schwabentor B/L/R)",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:BILD_MAX": {
+   "klasse": "B",
+   "wert": 1600,
+   "beleg": "wie anschlussdach_mass.Foto (Rechenzeit; Ecke bei 1600 px lokalisiert ~2-4 px im Original)",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:TOL_PX": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "ANNAHME: Echtdaten 13.12. Restfehler der Peilung Median 3,7-6,5 px, Max <= 8 px; Codex-Marken-Tor 15-22 px lockerer",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "CLAUDE.md: Formfamilie/Peilung aus >= 3 Fotos",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:MIN_SPREIZ": {
+   "klasse": "A",
+   "wert": 20.0,
+   "beleg": "Auftrag Plan F 13.12.: >= 20 Grad Blickrichtungs-Spreizung (wie anschlussdach_mass.MIN_SPREIZ)",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:SAAT_WINKEL": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "ANNAHME: Startpaar mit < 8 Grad Schnittwinkel hat unbestimmte Tiefe; Test N3 (Spreizung 11,8 Grad -> ungueltig durch MIN_SPREIZ)",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:MIN_PX_FENSTER": {
+   "klasse": "B",
+   "wert": 12.0,
+   "beleg": "ANNAHME: Fensterradius < 12 px im Foto: Kantenstuecke kuerzer als Kantenbreite+Tensorfenster",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:EINDEUTIG_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 13.12. (nachtraeglich an Echtdaten gesetzt): First-Alternative gleitet 0,57 m laengs der Kante = dieselbe Ecke; Stein-Putz-Kante vs Traufanschluss (Ecke rechts) 0,8 m = getrennt",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:ZWEIT_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "Echtdaten 13.12. Ecke rechts, Fenster 0,8 m: Falschecke 17 Fotos gegen richtige 14 (Anteil 0,82) -> mehrdeutig, keine Wahl; bei 0,5 m eindeutig",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:MAX_VERSUCHE": {
+   "klasse": "C",
+   "wert": 60000,
+   "beleg": "Laufzeitgrenze (Startpaare x Kandidaten); Echtlauf 60 Fotos ~15 s",
+   "wirkung": "nur tools/ecken_peilung.py (Ecken-Peilung, baut nichts am Modell, kein Kettenschritt); ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:KAND_REL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 13.12.: synthetisch Ecke 7,6 / Endpunkt 4,3 / Kantenrauschen <= 0,5; 0,1 machte in Echtdaten First+Schlitz mehrdeutig, 0,03-0,05 stabil in venv-seg und venv-colmap",
+   "wirkung": "nur tools/ecken_peilung.py"
+  },
+  "tools/ecken_peilung.py:FENSTERREGEL": {
+   "klasse": "B",
+   "wert": "Ellipsoid: x,y der Stufen-Hypothese (Traufecke: Eckpunkt der Stufe, First: Wandfuss), z = Mitte des Hypothesenraums (z_E bzw. z_B), r_vertikal = dessen halbe Breite (TRAUF_BAND 0,5), r_horizontal = anschlussdach_mass.POLY_E_LAENGS (0,6)",
+   "beleg": "ANNAHME 13.12. (VOR dem Tor gegen die Marken festgelegt, Commit vor dem Lauf): keine neue Zahl, alle Werte aus den Hypothesenraeumen/Unsicherheiten der Stufe anschlussdach_mass (TRAUF_BAND Hand-Probe -0,12/+0,09 m, POLY_E_LAENGS Laengs-Grenze); ersetzt die nach Sicht der Echtdaten gewaehlten Fenster (R: r 0,5 m + z 11,9)",
+   "wirkung": "nur tools/ecken_peilung.py fenster_aus_hypothese; ungueltig = keine Ecke, Grund im JSON"
+  },
+  "tools/ecken_peilung.py:ENDE_S0": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 13.12.: Kantenstueck 0,25-1,0 m beidseits des Punktes; ohne Sicht auf die Echtdaten-First festgelegt (Ecke selbst und Nachbarkanten ausgeschlossen)",
+   "wirkung": "nur tools/ecken_peilung.py Endpunkt-Bedingung (loest Mehrdeutigkeit nur, wenn genau eine Hypothese die Kante enden laesst); aus = Mehrdeutigkeit bleibt"
+  },
+  "tools/ecken_peilung.py:ENDE_S1": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 13.12.: s. ENDE_S0; laenger als 1 m liegen andere Bauteile im Band",
+   "wirkung": "nur tools/ecken_peilung.py Endpunkt-Bedingung (loest Mehrdeutigkeit nur, wenn genau eine Hypothese die Kante enden laesst); aus = Mehrdeutigkeit bleibt"
+  },
+  "tools/ecken_peilung.py:ENDE_BAND_PX": {
+   "klasse": "B",
+   "wert": 6,
+   "beleg": "ANNAHME 13.12.: halbe Bandbreite = Richtungsfehler der Kegelspitzen-Richtung + Kalibrierrest; synthetisch Test E1-E4",
+   "wirkung": "nur tools/ecken_peilung.py Endpunkt-Bedingung (loest Mehrdeutigkeit nur, wenn genau eine Hypothese die Kante enden laesst); aus = Mehrdeutigkeit bleibt"
+  },
+  "tools/ecken_peilung.py:ENDE_MIN": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "ANNAHME 13.12.: Mitte zwischen Evidenzdifferenz 0 (Kante laeuft durch/Textur/glatt) und ~1,0-1,25 (Kante endet, synthetisch Tests E1,E4b,E5); VOR dem Echtlauf festgelegt",
+   "wirkung": "nur tools/ecken_peilung.py Endpunkt-Bedingung (loest Mehrdeutigkeit nur, wenn genau eine Hypothese die Kante enden laesst); aus = Mehrdeutigkeit bleibt"
+  },
+  "tools/ecken_peilung.py:ZUFALL_Z_MIN": {
+   "klasse": "B",
+   "wert": 5.03,
+   "beleg": "Nullverteilung 13.12.2026 (ecken-zufall-1213, tools/versuche/ecken_zufall_1213/, Seed 1213): z=(n-erwartet)/streu an 13 Zufallsstellen Haelfte A max 4,94; an 4 mit Codex-Marken belegten Ecken (First/links/rechts Treppenturm, Schlitz) min 5,12 -> Mitte 5,03, VOR dem Holdout-Tor. SCHWACH: Luecke 0,18, n klein; Modell-Ecken ohne Marken (3,6/2,9) ueberlappen; a-contrario NFA trennt nicht (alle echten Ecken NFA > 1)",
+   "wirkung": "nur tools/ecken_peilung.py (baut nichts, kein Kettenschritt): Ecke mit z < 5,03 = ungueltig 'Zufallsecke moeglich'"
+  },
+  "tools/ecken_peilung.py:BLICK_MAX_GRAD": {
+   "klasse": "B",
+   "wert": 80.0,
+   "beleg": "Auftrag Plan F 13.12.2026 (Nutzerauftrag Claude-Rueckgabe ecken-erkennung): Blickwinkel zur Wandnormalen < 80 Grad; ANNAHME: bei >= 80 Grad ist die Wand um weniger als 1/6 ihrer Breite sichtbar (cos 80 = 0,17), Fenster/Kante nicht beurteilbar. Messung 13.12.: 1173 von 19406 Bildkandidaten (6 %) streifend, 29 von 33 Stellen bleiben beurteilbar",
+   "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/ecken_peilung.py:RAND_PX": {
+   "klasse": "B",
+   "wert": 40,
+   "beleg": "ANNAHME 13.12.2026: Rand >= 40 px (Verzeichnung k1 bis ~15 px am Rand + Kalibrierrest ~2 px + Fenstermitte soll nicht abgeschnitten sein); nur bei Verdeckungswahl AN, sonst 0 wie vorher",
+   "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/ecken_fotowahl.py:MIN_FREI": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "Auftrag Plan F 13.12.2026: >= 5 freie Fotos je Stelle fuer ein Ja/Nein-Urteil (CLAUDE.md: Formfamilie aus >= 3 Fotos, hier 5 mit Reserve fuer Fehlurteile je Foto); Messung 13.12.: 29 von 33 Stellen erreichen es",
+   "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/ecken_fotowahl.py:MIN_SPREIZ_WAHL": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "Auftrag Plan F 13.12.2026: Blickspreizung der Auswahl >= 30 Grad (falls moeglich); unter ecken_peilung.MIN_SPREIZ 20 Grad der Peilung ist Tiefe unbestimmt, 30 gibt Reserve fuer das Auge",
+   "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/ecken_fotowahl.py:DOPPEL_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "gleiche Idee wie anschlussdach_mass.DOPPEL_M: Standorte naeher als 0,5 m zaehlen einmal (gleiche Handyposition, mehrere Fotos); ANNAHME",
+   "wirkung": "nur Fotowahl fuer Ecken-Erkenner/Peilung (tools/ecken_peilung.py sicht_kandidaten, tools/ecken_fotowahl.py); baut nichts am Modell, kein Kettenschritt; Schalter VERDECKUNG_FOTOWAHL Standard AUS"
+  },
+  "tools/anschlussdach_ecken.py:BELEG_PX": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "Auftrag T2 (13.12.2026, vorab gesetzt): Fotokante <= 6 Originalpixel von der projizierten Kante = getroffen; Gegenprobe: Versatz-Nulllinien (BELEG_VERSATZ) im selben Foto",
+   "wirkung": "nur Foto-Beleg des Anschlussdachs (Bericht/Bild); baut nichts"
+  },
+  "tools/anschlussdach_ecken.py:BELEG_VERSATZ": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "gleich anschlussdach_mass.TOR_VERSATZ (5 Rasterschritte, groesser als die Kantenbreite): Nulllinie der Gegenprobe",
+   "wirkung": "nur Foto-Beleg des Anschlussdachs"
+  },
+  "tools/tor_meter.py:METER_TOR": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "Arbeitswert 13.12.: obere Grenze der gemessenen Punkt-Unschaerfe 0,078-0,13 m aus denselben Daten (restfehler_ursache_1213); keine unabhaengige Schwelle",
+   "wirkung": "nur Meter-Auswertung der Pixel-Tore der Ecken-Triangulation (tools/tor_meter.py), ergaenzt das px-Tor, keine rc-Wirkung bestehender Werkzeuge"
   }
  },
  "weitere": [

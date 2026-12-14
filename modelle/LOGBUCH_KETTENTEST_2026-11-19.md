@@ -434,3 +434,6 @@ Methodenwechsel: Fotowahl + Suche vom Foto aus gemergt (e34c2f034), Waechter ein
 
 ## UEBERGABE 12.12.2026 19:17
 - Stand siehe `.claude/UEBERGABE.md` (Kurzkette 173145 STL unveraendert, Laufzeit zerlegt, Rangliste-Zweig fertig, Stein-Zweig WIP, KET184 Treppendach/Form vor Wand).
+
+## UEBERGABE 12.12.2026 20:55
+Siehe `.claude/UEBERGABE.md` (Rangliste + liste_sha1 in main, Stein-Zweig Nachtlauf, Finder-Umriss-Zweig fertig aber Haube weiter ungemeldet).
