@@ -401,7 +401,7 @@ def main(argv=None):
                fotos_mit_aenderung=sum(1 for x in F if x["voxel"]), nicht=gruende,
                lineal_ungepaart=sum(1 for x in F if x.get("lineal_ungepaart")),                  # S2: muss 0 sein (gleiches kam_px je Foto)
                konstanten=dict(TOL_M=TOL_M, BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, STIMME_M=STIMME_M, QUOTE=round(QUOTE, 3), MIN_AENDER_PX=MIN_AENDER_PX),
-               regionen=R_, je_foto=[{k: v for k, v in x.items() if k != "voxel"} for x in F], laufzeit_s=round(time.time() - t0, 1))
+               regionen=R_, je_foto=[{k: v for k, v in x.items() if k not in ("voxel", "voxel_fein")} for x in F], laufzeit_s=round(time.time() - t0, 1))
     json.dump(erg, open(os.path.join(a.aus, "aenderung_foto_tor.json"), "w"), indent=1)
     if erg["lineal_ungepaart"]: print(f"WARNUNG LINEAL UNGEPAART: {erg['lineal_ungepaart']} Fotos mit verschiedenem kam_px alt/neu - Vergleich dort nicht gepaart", flush=True)
     for i, r in enumerate(R_[:20]):
