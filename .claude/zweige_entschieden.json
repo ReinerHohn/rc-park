@@ -335,5 +335,6 @@
  "fotowahl-aufloesung-1214": "14.12.: gemergt nach int-stein1212b: Aufloesungs- und Geaestmass (Schwelle 9,5 px ANNAHME); Seiten L10/B10/R11 noch nicht veroeffentlicht (Nutzer tippt L9/B9/R10)",
  "worktree-agent-a6c678727c6464b82": "14.12.: Worktree-Startzweig Agent S03 fleck-stoerung-1214 (Finder: Stoerfleck vs Modellfehler eichen); Entscheid mit Ergebniszweig",
  "fleck-stoerung-1214": "14.12.: Agent S03 laeuft; Entscheid mit Bericht",
- "worktree-agent-a19098cae8f42e6d4": "14.12.: Worktree-Startzweig Agent S02 register-1214 (Altlasten mit Beleg schliessen); Entscheid mit Ergebniszweig"
+ "worktree-agent-a19098cae8f42e6d4": "14.12.: gemergt nach int-stein1212b: 5 von 26 Register-Altlasten mit Beleg geschlossen (KET76, GPU-dach_veto, GPU-gen, GPU-kamera_kanten_guete, GPU-probe2); 21 offen",
+ "register-1214": "14.12.: gemergt nach int-stein1212b: 5 von 26 Register-Altlasten mit Beleg geschlossen (KET76, GPU-dach_veto, GPU-gen, GPU-kamera_kanten_guete, GPU-probe2); 21 offen"
 }
