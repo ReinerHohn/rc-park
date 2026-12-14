@@ -18,7 +18,7 @@ der Fotowahl auch ohne STL (foto_taugt), Taste "Foto taugt nicht" (Export: verwo
 Aufruf: tools/py tools/ecken_klickseite.py --kandidaten n_R08.json --ecke R --objekt <objekt.json> [--protokoll DIR] [--fotos DIR] [--fotoliste a,b,c] [--n 4]
         [--stl modell.stl] [--kamera_bezug kurz_...] [--selbsttest klicks.json] --aus <seite.html>
 rc 0 Seite geschrieben, 2 Eingabefehler (zu wenig Fotos/Kandidaten).
-Verwandt: tools/ecken_peilung.py, tools/ecken_fotowahl.py, tools/ecken_wahl_lesen.py, tools/ecken_beschreibung.json, tools/test_ecken_klickseite.py, tools/test_ecken_lesbar.py, Doku/projekt/pipeline/ecken_klickseite_1214/README.md"""
+Verwandt: tools/ecken_peilung.py, tools/ecken_fotowahl.py, tools/ecken_wahl_lesen.py, tools/ecken_beschreibung.json, tools/test_ecken_klickseite.py, tools/test_ecken_lesbar.py, tools/test_ecken_fotowahl_pose.py, Doku/projekt/pipeline/ecken_klickseite_1214/README.md"""
 import sys, os, json, math, base64, hashlib, glob, argparse
 import numpy as np, cv2
 
@@ -118,18 +118,19 @@ def sichtfotos_je_ecke(objekt, punkte, n=4, stl=None, protokoll=None, fotos_dir=
         import fotokanten_tor as FK, trimesh
         m_ = FK.stl_laden(stl, 87 / 1000.0); modell = trimesh.Trimesh(m_.vertices, m_.faces, process=True); modell.merge_vertices()
     kand, z = EP.sicht_kandidaten(od, fd, X, radius, mp, radius, verdeckung=bool(stl), modell=modell, log=lambda *a: None)
+    kand, weg_pose = EF.pose_filter(kand)      # Posenguete/Herkunft zuerst (billig, K-Datei), dann Ausschnittsfilter; Verluste stehen im Seitenkopf
     ok_k, weg = [], []
     for c in sorted(kand, key=lambda c: -c[0])[:FILTER_MAX]:   # Filter am Ausschnitt (auch mit STL: Laub/Putz verdeckt nicht im Modell)
         uv = projiziere(c[5], P); ok, grund, m = foto_taugt(ausschnitt_bild(c[5], c[6], uv)[0])
         (ok_k if ok else weg).append(c if ok else (c[4], grund, round(m["gruen"], 3), round(m["struktur"], 1)))
     wahl, sp = EF.auswahl(ok_k, X, n)
-    z.update(vegetation=sum(1 for w in weg if w[1] == "Vegetation"), ohne_struktur=sum(1 for w in weg if w[1] == "ohne Struktur"), nach_filter=len(ok_k), gewaehlt=len(wahl))
-    log(f"KLICKSEITE Fotowahl: im Bild {z['im_bild']}, frei {z['frei']}, Vegetation verworfen {z['vegetation']}, ohne Struktur verworfen {z['ohne_struktur']} -> {z['nach_filter']} brauchbar -> gewaehlt {len(wahl)}, Blickspreizung {sp} Grad")
+    z.update(pose=len(weg_pose), vegetation=sum(1 for w in weg if w[1] == "Vegetation"), ohne_struktur=sum(1 for w in weg if w[1] == "ohne Struktur"), nach_filter=len(ok_k), gewaehlt=len(wahl))
+    log(f"KLICKSEITE Fotowahl: im Bild {z['im_bild']}, frei {z['frei']}, {EF.filter_zeile(weg_pose)}, Vegetation verworfen {z['vegetation']}, ohne Struktur verworfen {z['ohne_struktur']} -> {z['nach_filter']} brauchbar -> gewaehlt {len(wahl)}, Blickspreizung {sp} Grad")
     fotos = [dict(name=c[4], K=c[5], pfad=c[6], kamera_sha256=_sha(os.path.join(mp, f"K-{c[4]}.json"))) for c in wahl]
     hm = None
     if wahl:
         c0 = wahl[0]; uv0 = projiziere(c0[5], P); x0, y0, x1, y1 = fenster(uv0, *(c0[5].get("bild") or [2 * c0[5]["cx"], 2 * c0[5]["cy"]])[:2]); hm = (x1 - x0) / 2.0 * _tiefe(c0[5], X) / c0[5]["f_px"]
-    return fotos, dict(trichter=z, verworfen_filter=weg, uebersicht=uebersicht_bauen(ok_k or kand, X, P, hm or 1.0))
+    return fotos, dict(trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=EF.filter_zeile(weg_pose), uebersicht=uebersicht_bauen(ok_k or kand, X, P, hm or 1.0))
 
 
 # ---------- Ausschnittsfenster, Filter, Beschreibung, Uebersicht ----------
@@ -224,7 +225,7 @@ def daten_bauen(ecken, kamera_bezug, gross, qualitaet):
         for f in e["fotos"]:
             uv = projiziere(f["K"], P); a, (W, H) = _ausschnitt(f, uv, gross, qualitaet)
             fl.append(dict(name=f["name"], uv=uv.tolist(), foto_sha256=_sha(f["pfad"]), kamera_sha256=f.get("kamera_sha256", ""), diag=math.hypot(W, H), **a))
-        D["ecken"].append(dict(name=e["name"], beschreibung=e["beschreibung"], uebersicht=e.get("uebersicht"), verworfen_filter=e.get("verworfen_filter") or [],
+        D["ecken"].append(dict(name=e["name"], beschreibung=e["beschreibung"], uebersicht=e.get("uebersicht"), verworfen_filter=e.get("verworfen_filter") or [], filter_zeile=e.get("filter_zeile") or "", verworfen_pose=e.get("verworfen_pose") or [],
                                kandidaten=[dict(punkt=k["punkt"], stimmen=k.get("stimmen", 0)) for k in e["kandidaten"]], fotos=fl))
     return D
 
@@ -311,7 +312,7 @@ function klick(ei,fi,px){const e=D.ecken[ei],st=S[ei],UV=e.fotos.map(f=>f.uv),di
 function verwirf(ei,fi){const st=S[ei];st.verw[fi]=!st.verw[fi];if(st.verw[fi]&&(st.klicks.some(k=>k.fi===fi)||st.ziel===fi)){st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='Foto '+(fi+1)+' ausgeblendet; deine Wahl wurde zurueckgesetzt - bitte in einem anderen Foto neu tippen.'}else st.msg=st.verw[fi]?'Foto '+(fi+1)+' ausgeblendet (taugt nicht).':'';zeichne(ei)}
 function neu(ei){const st=S[ei];st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='';zeichne(ei)}
 function aufbau(){const w=document.getElementById('ecken');D.ecken.forEach((e,ei)=>{const sec=el('div','ecke');sec.appendChild(el('h2','','Ecke '+e.name+' - '+e.beschreibung.kurz+' ('+e.kandidaten.length+' Kandidaten)'));
- const bs=el('div','besch');bs.id='besch_'+e.name;bs.textContent='Gesucht: '+e.beschreibung.satz;bs.appendChild(el('small','','Wenn du die Ecke im Foto nicht erkennst: bei dem Foto die Taste "Foto taugt nicht" druecken.'));sec.appendChild(bs);
+ const bs=el('div','besch');bs.id='besch_'+e.name;bs.textContent='Gesucht: '+e.beschreibung.satz;if(e.filter_zeile){const fz=el('small','filterzeile',e.filter_zeile+((e.verworfen_pose||[]).length?': '+e.verworfen_pose.map(v=>v.name+' ('+v.herkunft+', '+v.grund+')').join(', '):''));fz.id='filter_'+e.name;bs.appendChild(fz)}bs.appendChild(el('small','','Wenn du die Ecke im Foto nicht erkennst: bei dem Foto die Taste "Foto taugt nicht" druecken.'));sec.appendChild(bs);
  if(e.beschreibung.schema_svg){const sv=el('div','schema');sv.id='schema_'+e.name;sv.innerHTML=e.beschreibung.schema_svg;sec.appendChild(sv)}
  if(e.beschreibung.beispiel){const bsp=e.beschreibung.beispiel,bx=el('div','beispiel');bx.id='beispiel_'+e.name;
   if(bsp.b64){const bi=new Image();bi.src='data:image/jpeg;base64,'+bsp.b64;bi.alt='Beispielbild';bx.appendChild(el('div','titel','Beispiel (Ecke '+bsp.ecke+', eindeutig gewaehlt):'));bx.appendChild(bi)}else bx.appendChild(el('div','titel',bsp.hinweis||'noch kein Beispiel'));sec.appendChild(bx)}
@@ -359,7 +360,7 @@ def main(argv=None):
             fl, info = sichtfotos_je_ecke(a.objekt, [k["punkt"] for k in e["kandidaten"]], a.n, a.stl, mp, a.fotos)
             if a.fotoliste:
                 obj = json.load(open(a.objekt)); fd = a.fotos or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"]); fl = fotos_aus_namen(mp, fd, a.fotoliste.split(","))
-            ecken.append(dict(name=n, kandidaten=e["kandidaten"], fotos=fl, uebersicht=info.get("uebersicht"), verworfen_filter=info.get("verworfen_filter")))
+            ecken.append(dict(name=n, kandidaten=e["kandidaten"], fotos=fl, uebersicht=info.get("uebersicht"), verworfen_filter=info.get("verworfen_filter"), filter_zeile=info.get("filter_zeile"), verworfen_pose=info.get("verworfen_pose")))
         r = seite_bauen(ecken, a.aus, a.kamera_bezug or os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(od)))), json.load(open(a.selbsttest)) if a.selbsttest else None)
     except (ValueError, FileNotFoundError) as x:
         print("KLICKSEITE FEHLER:", x); return 2
