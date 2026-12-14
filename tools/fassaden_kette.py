@@ -244,6 +244,11 @@ def relief_roh(r0, r2, px, putz_band=0.05, steinzone=None):
     tief = float(Zr["rel"][da].min()) if da.any() else 0.0; vor = round(0.01 - tief, 3)
     loch = (Zr["rel"] == 0.0) & wand & ~Zr["oeffnung"]; neu = np.where(wand, Zr["rel"] + vor, 0.0); neu[Zr["oeffnung"] & wand] = 0.01      # Oeffnung = tiefster Ruecksprung; grosse Loecher = mittlere Wandflaeche; ausserhalb der Wand nichts
     Zr["rel"] = neu.astype(np.float32); Zr["loch"] = loch; Zr["generiert_anteil"] = 0.0; np.savez_compressed(r2, **Zr)
+    try:                                                                  # 14.12.2026 nur Protokoll (Klassen-Audit): Trend/Lage, die dieses Relief schon verloren hat (aus r0) + Vorstand
+        sys.path.insert(0, HIER); import projektion_verlust as _pv; tr_ = np.asarray(Zr["trend_je_m"], float) * 100 if "trend_je_m" in Zr else np.zeros(2)
+        _pv.schreiben(r2, "relief_roh", dict(trend_cm_je_m=[round(float(tr_[0]), 2), round(float(tr_[1]), 2)], trend_hub_m=round(float(abs(tr_[0]) / 100 * W_ * px + abs(tr_[1]) / 100 * H_ * px), 4),
+                      offset_m=round(float(Zr["ebene_abstand_m"]) if "ebene_abstand_m" in Zr else 0.0, 4), vorstand_m=vor))
+    except Exception as e_: print(f"PROJEKTIONSVERLUST relief_roh Protokollfehler {e_!r}")
     lx = np.gradient(neu, px, axis=1); lz = np.gradient(neu, px, axis=0); im_ = cv2.cvtColor((np.clip(0.7 - 0.5 * lx + 0.7 * lz, 0, 1) * 255).astype(np.uint8), cv2.COLOR_GRAY2BGR); im_[loch] = (0, 0, 255); im_[Zr["oeffnung"] & wand] = (120, 60, 0); im_[~wand] = (90, 90, 90)
     cv2.imwrite(r2[:-4] + ".jpg", cv2.resize(im_, None, fx=3, fy=3, interpolation=cv2.INTER_NEAREST))      # rot = Loch in der Wand (bleibt glatt), blau = Oeffnung (Ruecksprung), dunkelgrau = keine Wand (Dach, Himmel, Nachbar)
     return dict(gefuellt=round(gef, 3), generiert=0.0, vorstand=vor, ohne_trend=True, putz_eben=round(eben, 3), putz_band=putz_band)
