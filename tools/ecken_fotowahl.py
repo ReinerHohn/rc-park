@@ -14,7 +14,7 @@ import ecken_peilung as EP
 MIN_FREI = 5          # Fotos je Stelle mind. (Auftrag Plan F 13.12.: >= 5 freie Fotos; CLAUDE.md Formfamilie aus >= 3, hier 5 fuer Ja/Nein-Urteil mit Reserve)
 MIN_SPREIZ_WAHL = 30.0  # Grad Blickspreizung der Auswahl (groesster Winkel zweier Sehstrahlen am Punkt), "falls moeglich" - sonst Grund im JSON
 SPREIZ_RELEVANZ_GRAD = 20.0  # Relevanzwahl: Mindestwinkel zweier gewaehlter Sehstrahlen am Punkt (Auftrag 14.12.); Arbeitswert (Register)
-POOL_LAGE = 16       # Lagebeleg wird fuer so viele Fotos (beste Relevanz zuerst) geprueft; Auftrag 14.12.2026 '12-16 Fotos bewerten'. Arbeitswert (Register)
+POOL_LAGE = 16       # Stufengroesse des Lagebeleg-Pools (freie Fotos nach Relevanz, je Stufe so viele; Halt sobald N_LAGE_MAX belegte mit Spreizung da). Auftrag 14.12.2026 "12-16 Fotos"; Laufzeit je Foto ~1 s. Arbeitswert (Register)
 N_LAGE_MAX = 5       # bis zu so viele belegte Fotos in der Hauptliste der Klickseite (Auftrag 14.12.2026). Arbeitswert (Register)
 WEITERE_MAX = 4      # so viele Fotos ohne Lagebeleg hoechstens in der eingeklappten Notfall-Liste. Arbeitswert (Register)
 MIN_BELEGT = 2       # weniger belegte Fotos -> roter Hinweis, Notfall-Liste freigegeben (zwei Fotos = kleinste Triangulation/Zwei-Klick-Basis, frei_min_fotos)
@@ -102,17 +102,32 @@ def auswahl_relevanz(kand_rang, X, n=4, spreiz_min=SPREIZ_RELEVANZ_GRAD):
     return gew, round(max([_winkel(a, b) for a in D for b in D] or [0.0]), 1)
 
 
-def auswahl_lage(kand_rang, lagen, X, n=N_LAGE_MAX, pool=POOL_LAGE, weitere_max=WEITERE_MAX, min_belegt=MIN_BELEGT):
-    """Fotowahl mit Lagebeleg (14.12.2026): kand_rang = [(Kandidat, Rang)]; lagen = {name: lagebeleg-dict} ODER Funktion Kandidat -> dict (nur fuer die ersten `pool` nach Rang
-    aufgerufen). Hauptliste = bis zu n BELEGTE Fotos (lage.ok) nach Rang mit Blickspreizung >= SPREIZ_RELEVANZ_GRAD (auswahl_relevanz); unbelegte nie dort, sondern als `weitere`
-    (hoechstens weitere_max, gleiche Spreizung). < min_belegt Fotos -> notfall True + roter Hinweis (die weiteren duerfen dann genutzt werden). Nie still: Zaehlung + Kopfzeile.
-    -> dict(wahl, weitere, spreizung, n_geprueft, n_belegt, n_unbelegt, notfall, hinweis, zeile, lagen {name: dict})."""
-    top = sorted(kand_rang, key=lambda x: -x[1])[:pool]; hol = lagen if callable(lagen) else (lambda c, _l=lagen: _l[c[4]])
-    lg = {c[4]: hol(c) for c, _ in top}; bel = [(c, r) for c, r in top if lg[c[4]]["ok"]]; unb = [(c, r) for c, r in top if not lg[c[4]]["ok"]]
-    wahl, sp = auswahl_relevanz(bel, X, n); weitere, _ = auswahl_relevanz(unb, X, weitere_max); notfall = len(wahl) < min_belegt
-    hinweis = "Zu wenige Fotos mit belegter Lage - Ecke kann auf dieser Seite nicht sicher gewaehlt werden" if notfall else ""
-    zeile = f"Lagebeleg: {len(bel)} von {len(top)} geprueften Fotos belegt, {len(unb)} verworfen (nur eingeklappt unter 'Weitere Fotos'), {len(wahl)} gezeigt"
-    return dict(wahl=wahl, weitere=weitere, spreizung=sp, n_geprueft=len(top), n_belegt=len(bel), n_unbelegt=len(unb), notfall=notfall, hinweis=hinweis, zeile=zeile, lagen=lg)
+def auswahl_lage(kand_rang, lagen, X, n=N_LAGE_MAX, pool=POOL_LAGE, weitere_max=WEITERE_MAX, min_belegt=MIN_BELEGT, sicht=None):
+    """Fotowahl mit Sichtpruefung VOR dem Lagebeleg (14.12.2026): kand_rang = [(Kandidat, Rang)]; sicht = {name: ''|'verdeckt'|'streifend'} (ecken_peilung.sicht_frei; None = nicht geprueft);
+    Fotos mit sicht != '' sind aus dem Pool (kein Lagebeleg, nie Hauptliste/weitere; Zaehlung n_verdeckt). lagen = {name: lagebeleg-dict} ODER Funktion Kandidat -> dict.
+    Pool = alle freien Fotos, gestaffelt in Stufen zu `pool` nach Rang; nach jeder Stufe Halt, sobald n BELEGTE Fotos (lage.ok) mit Blickspreizung >= SPREIZ_RELEVANZ_GRAD (auswahl_relevanz)
+    gefunden sind. Unbelegte nie in der Hauptliste, sondern als `weitere` (hoechstens weitere_max). < min_belegt Fotos -> notfall True + roter Hinweis; ist die Ursache die Blickspreizung
+    (>= min_belegt belegte, aber < min_belegt mit 20 Grad Abstand), nennt der Hinweis die groesste erreichbare Spreizung. Nie still: Zaehlung + Kopfzeile.
+    -> dict(wahl, weitere, spreizung, n_geprueft, n_belegt, n_unbelegt, n_verdeckt, n_frei, notfall, hinweis, zeile, lagen {name: dict})."""
+    rang = sorted(kand_rang, key=lambda x: -x[1]); sicht = sicht or {}; hol = lagen if callable(lagen) else (lambda c, _l=lagen: _l[c[4]])
+    verd = [c for c, _ in rang if sicht.get(c[4], "")]; frei = [(c, r) for c, r in rang if not sicht.get(c[4], "")]
+    lg, bel, unb, wahl, sp = {}, [], [], [], 0.0
+    for i in range(0, len(frei), max(1, pool)):
+        for c, r in frei[i:i + max(1, pool)]:
+            lg[c[4]] = hol(c); (bel if lg[c[4]]["ok"] else unb).append((c, r))
+        wahl, sp = auswahl_relevanz(bel, X, n)
+        if len(wahl) >= n: break
+    weitere, _ = auswahl_relevanz(unb, X, weitere_max); notfall = len(wahl) < min_belegt; hinweis = ""
+    if notfall:
+        hinweis = "Zu wenige Fotos mit belegter Lage - Ecke kann auf dieser Seite nicht sicher gewaehlt werden"
+        if len(bel) >= min_belegt:
+            _, sp_max = auswahl_relevanz(bel, X, len(bel), spreiz_min=0.0)
+            hinweis += f" (Blickspreizung >= {SPREIZ_RELEVANZ_GRAD:.0f} Grad nicht erreichbar: {len(bel)} belegte freie Fotos, groesste Spreizung {sp_max} Grad)"
+    zeile = (f"Lagebeleg: {len(bel)} von {len(lg)} geprueften freien Fotos belegt, {len(unb)} verworfen (nur eingeklappt unter 'Weitere Fotos'), {len(wahl)} gezeigt"
+             + (f"; Sichtkontrolle der Auswahl: {len(verd)} verdeckte/streifende Fotos ausgeschlossen" if sicht else "; Sicht NICHT geprueft")
+             + (f"; nur {len(wahl)} von {len(bel)} belegten gezeigt: die Blickspreizung >= {SPREIZ_RELEVANZ_GRAD:.0f} Grad schliesst die uebrigen aus (groesste Spreizung aller belegten {auswahl_relevanz(bel, X, len(bel), spreiz_min=0.0)[1]} Grad)" if len(wahl) < min(n, len(bel)) else "")
+             + (f"; {len(frei) - len(lg)} freie Fotos nicht mehr geprueft ({len(wahl)} belegte mit Spreizung gefunden)" if len(frei) > len(lg) else ""))
+    return dict(wahl=wahl, weitere=weitere, spreizung=sp, n_geprueft=len(lg), n_belegt=len(bel), n_unbelegt=len(unb), n_verdeckt=len(verd), n_frei=len(frei), notfall=notfall, hinweis=hinweis, zeile=zeile, lagen=lg)
 
 
 def main(argv=None):

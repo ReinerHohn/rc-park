@@ -32,7 +32,7 @@ EXPORT_FORMAT = "ecken_wahl_v1"
 HALB_MIN_PX = 160      # Originalpixel: Mindest-Halbbreite des Ausschnitts (Umgebung der Ecke sichtbar); Arbeitswert (Register)
 GRUEN_MAX = 0.05       # Gruenanteil (HSV H 25-85 gelbgruen bis gruen, S>=90, V>=50) des Ausschnitts, darueber = Laub/Vegetation, Foto wird nicht gewaehlt; Arbeitswert (Register)
 STRUKTUR_MIN = 20.0    # Laplace-Varianz (Grau, Ausschnitt auf <= 400 px) darunter = fast ohne Struktur (reiner Putz/Himmel), Foto wird nicht gewaehlt; Arbeitswert (Register)
-FILTER_MAX = 80        # so viele Fotos (staerkste Abbildung zuerst) werden auf Vegetation/Struktur geprueft; der Rest bleibt unbewertet und wird nicht gewaehlt (Laufzeit); Arbeitswert
+FILTER_MAX = 300       # so viele freie Fotos (staerkste Abbildung zuerst) werden auf Vegetation/Struktur/Relevanz geprueft = praktisch alle (Ecke B: 101 frei; 14.12.: vorher 80 schnitt 21 ab); Laufzeit ~0,06 s je Foto; Arbeitswert (Register)
 UEBERSICHT_MAX = 880   # px laengste Seite des Uebersichtsbilds (Auftrag: < 900 px)
 UEBERSICHT_RADIUS_M = 6.0   # ANNAHME: Torgroesse, die im Uebersichtsfoto ganz im Bild sein soll (m)
 BESCHREIBUNG = os.path.join(HIER, "ecken_beschreibung.json")
@@ -154,6 +154,19 @@ def sicht_zeile(mit_stl, z):
     return f"Sichtpruefung AN: im Bild {z.get('im_bild')}, frei {z.get('frei')}, verdeckt {z.get('verdeckt')}, streifend {z.get('streifend')}"
 
 
+def stl_finden(objekt):
+    """STL des Kamerastands aus dem Verweis `stl` in objekt.json (relativ zum Repo-Stamm = zwei Ordner ueber objekt.json; absolut erlaubt). -> Pfad oder None (nie raten, nie hartkodiert)."""
+    od = os.path.dirname(os.path.abspath(objekt)); rel = (json.load(open(objekt)) or {}).get("stl")
+    if not rel: return None
+    p = rel if os.path.isabs(rel) else os.path.join(os.path.dirname(os.path.dirname(od)), rel)
+    return p if os.path.isfile(p) else None
+
+
+def sicht_hinweis(stl):
+    """Roter Seitenkopf-Hinweis, wenn die Sichtpruefung fehlt (14.12.2026): leer mit STL."""
+    return "" if stl else "Sichtpruefung AUS: kein Modell (STL) gefunden/angegeben - Fotos, vor denen Turm/Galerie die Ecke verdeckt, werden NICHT ausgeschlossen. Seite nur mit Vorsicht benutzen."
+
+
 def sichtfotos_je_ecke(objekt, punkte, n=5, stl=None, protokoll=None, fotos_dir=None, log=print):
     """Freie Sicht + groesste Blickspreizung (tools/ecken_peilung.sicht_kandidaten, tools/ecken_fotowahl.auswahl) fuer die Kandidatengruppe; OHNE STL zusaetzlich Vegetations-/Strukturfilter
     am Ausschnitt (foto_taugt). -> (Fotos, info dict(trichter, verworfen_filter, uebersicht))."""
@@ -173,7 +186,10 @@ def sichtfotos_je_ecke(objekt, punkte, n=5, stl=None, protokoll=None, fotos_dir=
         rm = KP.relevanz_mass(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), [((u - x0) * sf, (v - y0) * sf) for u, v in uv], sf); ok, grund = KP.relevanz_urteil(rm)
         if not ok: rel_weg.append(dict(name=c[4], grund=grund, hell=round(rm["hell"]), spreizung=round(rm["spreizung"]), staerke=round(rm["staerke_mittel"], 1), zweit=round(rm["zweit_mittel"], 1))); continue
         ok_k.append(c); rang.append((c, rm["rang"]))
-    E = EF.auswahl_lage(rang, lambda c: lagebeleg(c[5], c[6], P), X, n)   # Pool nach Relevanz, nur Fotos MIT Lagebeleg in die Hauptliste (14.12.2026), Rest eingeklappt/Notfall
+    sicht = None
+    if modell is not None and rang:                                  # Sichtpruefung VOR dem Lagebeleg, unabhaengig von der Vorauswahl nochmals je Foto (Toleranz = Kandidatenkreis wie sicht_kandidaten)
+        g = EP.sicht_frei(EP.ray_modell(modell), [c[3] for c, _ in rang], X, EP.flaechennormale(modell, X), radius); sicht = {c[4]: gg for (c, _), gg in zip(rang, g)}
+    E = EF.auswahl_lage(rang, lambda c: lagebeleg(c[5], c[6], P), X, n, sicht=sicht)   # Pool = alle freien Fotos nach Relevanz (gestaffelt), nur MIT Lagebeleg in die Hauptliste, Rest eingeklappt/Notfall
     wahl, sp = E["wahl"], E["spreizung"]
     zeile = relevanz_zeile(rel_weg)
     z.update(sicht_geprueft=bool(stl), pose=len(weg_pose), vegetation=sum(1 for w in weg if w[1] == "Vegetation"), ohne_struktur=sum(1 for w in weg if w[1] == "ohne Struktur"), relevanz_verworfen=len(rel_weg), nach_filter=len(ok_k), gewaehlt=len(wahl), lage_geprueft=E["n_geprueft"], lage_belegt=E["n_belegt"], lage_unbelegt=E["n_unbelegt"], weitere=len(E["weitere"]))
@@ -183,7 +199,7 @@ def sichtfotos_je_ecke(objekt, punkte, n=5, stl=None, protokoll=None, fotos_dir=
     hm = None
     if fotos:
         c0 = (wahl or E["weitere"])[0]; uv0 = projiziere(c0[5], P); x0, y0, x1, y1 = fenster(uv0, *(c0[5].get("bild") or [2 * c0[5]["cx"], 2 * c0[5]["cy"]])[:2]); hm = (x1 - x0) / 2.0 * _tiefe(c0[5], X) / c0[5]["f_px"]
-    return fotos, dict(trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=sicht_zeile(bool(stl), z) + " | " + EF.filter_zeile(weg_pose) + " | " + zeile, verworfen_relevanz=rel_weg, uebersicht=None, fenster_m=hm, lagen=E["lagen"], notfall=E["notfall"], hinweis=E["hinweis"], lage_zeile=E["zeile"])
+    return fotos, dict(trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=sicht_zeile(bool(stl), z) + " | " + EF.filter_zeile(weg_pose) + " | " + zeile, verworfen_relevanz=rel_weg, uebersicht=None, fenster_m=hm, lagen=E["lagen"], notfall=E["notfall"], hinweis=E["hinweis"], lage_zeile=E["zeile"], sicht_hinweis=sicht_hinweis(stl))
 
 
 # ---------- Ausschnittsfenster, Filter, Beschreibung, Uebersicht ----------
@@ -325,7 +341,7 @@ def daten_bauen(ecken, kamera_bezug, gross, qualitaet):
         for f in e["fotos"]:
             uv = projiziere(f["K"], P); a, (W, H) = _ausschnitt(f, uv, gross, qualitaet)
             fl.append(dict(name=f["name"], K=f["K"], R=cv2.Rodrigues(np.array(f["K"]["rvec"], float))[0].tolist(), uv=uv.tolist(), foto_sha256=_sha(f["pfad"]), kamera_sha256=f.get("kamera_sha256", ""), diag=math.hypot(W, H), lage=(e.get("lagen") or {}).get(f["name"]), weitere=bool(f.get("weitere")), **a))
-        D["ecken"].append(dict(name=e["name"], beschreibung=e["beschreibung"], uebersicht=e.get("uebersicht"), verworfen_filter=e.get("verworfen_filter") or [], filter_zeile=e.get("filter_zeile") or "", verworfen_pose=e.get("verworfen_pose") or [], verworfen_relevanz=e.get("verworfen_relevanz") or [], notfall=bool(e.get("notfall")), hinweis=e.get("hinweis") or "", lage_zeile=e.get("lage_zeile") or "",
+        D["ecken"].append(dict(name=e["name"], beschreibung=e["beschreibung"], uebersicht=e.get("uebersicht"), verworfen_filter=e.get("verworfen_filter") or [], filter_zeile=e.get("filter_zeile") or "", verworfen_pose=e.get("verworfen_pose") or [], verworfen_relevanz=e.get("verworfen_relevanz") or [], notfall=bool(e.get("notfall")), hinweis=e.get("hinweis") or "", sicht_hinweis=e.get("sicht_hinweis") or "", lage_zeile=e.get("lage_zeile") or "",
                                kandidaten=[dict(punkt=k["punkt"], stimmen=k.get("stimmen", 0)) for k in e["kandidaten"]], fotos=fl))
     return D
 
@@ -455,6 +471,7 @@ function neu(ei){const st=S[ei];st.fk=[];st.fres=null;st.klicks=[];st.wahl=null;
 function aufbau(){const w=document.getElementById('ecken');D.ecken.forEach((e,ei)=>{const sec=el('div','ecke');sec.appendChild(el('h2','','Ecke '+e.name+' - '+e.beschreibung.kurz+' ('+e.kandidaten.length+' Kandidaten)'));
  const bs=el('div','besch');bs.id='besch_'+e.name;bs.textContent='Gesucht: '+e.beschreibung.satz;if(e.filter_zeile){const fz=el('small','filterzeile',e.filter_zeile+((e.verworfen_pose||[]).length?': '+e.verworfen_pose.map(v=>v.name+' ('+v.herkunft+', '+v.grund+')').join(', '):''));fz.id='filter_'+e.name;bs.appendChild(fz)}bs.appendChild(el('small','','Wenn du die Ecke im Foto nicht erkennst: bei dem Foto die Taste "Foto taugt nicht" druecken.'));
  if(e.lage_zeile){const lz=el('small','filterzeile',e.lage_zeile);lz.id='lage_'+e.name;bs.appendChild(lz)}
+ if(e.sicht_hinweis){const sh=el('div','msg',e.sicht_hinweis);sh.id='sicht_hinweis_'+e.name;sh.style.color='#b00020';sh.style.fontWeight='bold';bs.appendChild(sh)}
  if(e.hinweis){const hw=el('div','msg',e.hinweis);hw.id='hinweis_'+e.name;hw.style.color='#b00020';hw.style.fontWeight='bold';bs.appendChild(hw)}
  sec.appendChild(bs);
  if(e.beschreibung.schema_svg){const sv=el('div','schema');sv.id='schema_'+e.name;sv.innerHTML=e.beschreibung.schema_svg;sec.appendChild(sv)}
@@ -501,20 +518,21 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--kandidaten", required=True); ap.add_argument("--ecke", default=None); ap.add_argument("--objekt", required=True)
     ap.add_argument("--protokoll", default=None); ap.add_argument("--fotos", default=None); ap.add_argument("--fotoliste", default=None)
-    ap.add_argument("--n", type=int, default=5); ap.add_argument("--stl", default=None); ap.add_argument("--kamera_bezug", default="")
+    ap.add_argument("--n", type=int, default=5); ap.add_argument("--stl", default=None, help="STL fuer die Sichtpruefung; ohne Angabe wird das STL aus objekt.json (Verweis stl) gesucht"); ap.add_argument("--ohne_sicht", action="store_true", help="Sichtpruefung bewusst AUS (roter Hinweis im Seitenkopf)"); ap.add_argument("--kamera_bezug", default="")
     ap.add_argument("--selbsttest", default=None, help="JSON [{ecke, klicks:[{foto: Index, px:[u,v]}]}] fuer den Browser-Selbsttest (#selbsttest)"); ap.add_argument("--aus", required=True)
     a = ap.parse_args(argv); od = os.path.dirname(os.path.abspath(a.objekt)); mp = a.protokoll or os.path.join(od, "messprotokoll")
+    stl = None if a.ohne_sicht else (a.stl or stl_finden(a.objekt)); print(f"KLICKSEITE Sichtpruefung: {'STL ' + stl if stl else 'AUS (kein STL, ' + ('--ohne_sicht' if a.ohne_sicht else 'kein Verweis stl in objekt.json oder Datei fehlt') + ')'}")
     ks = kandidaten_lesen(a.kandidaten, a.ecke); ecken = []
     try:
         for n in ks: beschreibung_lesen(n)                                   # fehlende Beschreibung = Fehler vor der Rechnung
         for n, e in ks.items():
-            fl, info = sichtfotos_je_ecke(a.objekt, [k["punkt"] for k in e["kandidaten"]], a.n, a.stl, mp, a.fotos)
+            fl, info = sichtfotos_je_ecke(a.objekt, [k["punkt"] for k in e["kandidaten"]], a.n, stl, mp, a.fotos)
             if a.fotoliste:
                 obj = json.load(open(a.objekt)); fd = a.fotos or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"]); fl = fotos_aus_namen(mp, fd, a.fotoliste.split(","))
             ueb, lagen = uebersicht_fuer_seite(fl, [k["punkt"] for k in e["kandidaten"]], info.get("lagen"))
             if a.fotoliste:                                                    # eigene Fotoliste: Lagebeleg und Notfall aus genau diesen Fotos
                 nb = sum(1 for f in fl if lagen[f["name"]]["ok"]); info.update(notfall=nb < 2, hinweis="Zu wenige Fotos mit belegter Lage - Ecke kann auf dieser Seite nicht sicher gewaehlt werden" if nb < 2 else "", lage_zeile=f"Lagebeleg: {nb} von {len(fl)} Fotos der Fotoliste belegt, {len(fl) - nb} ohne Beleg")
-            ecken.append(dict(name=n, kandidaten=e["kandidaten"], fotos=fl, uebersicht=ueb, lagen=lagen, verworfen_filter=info.get("verworfen_filter"), filter_zeile=info.get("filter_zeile"), verworfen_pose=info.get("verworfen_pose"), verworfen_relevanz=info.get("verworfen_relevanz"), notfall=info.get("notfall"), hinweis=info.get("hinweis"), lage_zeile=info.get("lage_zeile")))
+            ecken.append(dict(name=n, kandidaten=e["kandidaten"], fotos=fl, uebersicht=ueb, lagen=lagen, verworfen_filter=info.get("verworfen_filter"), filter_zeile=info.get("filter_zeile"), verworfen_pose=info.get("verworfen_pose"), verworfen_relevanz=info.get("verworfen_relevanz"), notfall=info.get("notfall"), hinweis=info.get("hinweis"), sicht_hinweis=info.get("sicht_hinweis"), lage_zeile=info.get("lage_zeile")))
         r = seite_bauen(ecken, a.aus, a.kamera_bezug or os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(od)))), json.load(open(a.selbsttest)) if a.selbsttest else None)
     except (ValueError, FileNotFoundError) as x:
         print("KLICKSEITE FEHLER:", x); return 2

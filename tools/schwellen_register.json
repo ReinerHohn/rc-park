@@ -5599,8 +5599,8 @@
   },
   "tools/ecken_klickseite.py:FILTER_MAX": {
    "klasse": "B",
-   "wert": 80,
-   "beleg": "ANNAHME 14.12. (Laufzeit): nur die 80 am staerksten abgebildeten Fotos werden auf Vegetation/Struktur geprueft; Lauf je Ecke ~5 s",
+   "wert": 300,
+   "beleg": "14.12. Sichtwahl: Pool = alle freien Fotos; Ecke B hat 101 freie, 80 schnitt 21 ab; Messung ~5 s je 80 Fotos (Laufzeit); Obergrenze nur als Laufzeitdeckel, Arbeitswert",
    "wirkung": "nur Fotowahl der Klickseite"
   },
   "tools/ecken_klickseite.py:UEBERSICHT_RADIUS_M": {
@@ -5696,7 +5696,7 @@
   "tools/ecken_fotowahl.py:POOL_LAGE": {
    "klasse": "B",
    "wert": 16,
-   "beleg": "Auftrag Nutzer/Plan G1 14.12.2026: 12-16 Fotos auf Lagebeleg bewerten (L7: nur 2 von 4 belegt); Arbeitswert, Laufzeit je Foto ~1 s",
+   "beleg": "Stufengroesse des gestaffelten Lagebeleg-Pools (Auftrag 14.12.2026 12-16 Fotos, L7: nur 2 von 4 belegt); seit 14.12. Sichtwahl alle freien Fotos stufenweise bis N_LAGE_MAX belegte mit Spreizung (B: Pool 16 fand 5 von 23); Arbeitswert, Laufzeit je Foto ~1 s",
    "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
   },
   "tools/ecken_fotowahl.py:N_LAGE_MAX": {
