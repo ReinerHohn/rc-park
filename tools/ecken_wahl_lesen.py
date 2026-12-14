@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""ecken_wahl_lesen.py <export.json> --aus <ecken_gewaehlt.json> - Rueckweg der Klickseite (tools/ecken_klickseite.py, 14.12.2026).
+Liest den Export der Klickseite (Format ecken_wahl_v1), prueft ihn (Format, Punkt = 3 endliche Zahlen, >= 1 Klick mit Foto-Pruefsumme, Kandidat >= 1) und schreibt
+eine Ecken-Datei {"quelle", "ecken": {NAME: {"punkt": [x,y,z], "gewaehlt": true, "kandidat": n, "verfahren", "klicks", "zeit"}}} fuer die Anschlussdach-Stufe.
+NUR die Datei; die Stufe (tools/anschlussdach_ecken.py) liest sie noch NICHT (kein Einbau, Nutzerabnahme offen).
+rc 0 geschrieben, 2 Export unbrauchbar (nichts geschrieben).
+Verwandt: tools/ecken_klickseite.py, tools/anschlussdach_ecken.py, tools/test_ecken_klickseite.py"""
+import sys, os, json, math, argparse
+
+FORMAT = "ecken_wahl_v1"
+
+
+def pruefen(d):
+    """-> Liste Fehlertexte (leer = gut)."""
+    f = []
+    if not isinstance(d, dict) or d.get("format") != FORMAT: return [f"Format ist nicht {FORMAT}"]
+    if not isinstance(d.get("wahlen"), list): return ["wahlen fehlt"]
+    for w in d["wahlen"]:
+        n = w.get("ecke", "?"); p = w.get("punkt_m")
+        if not (isinstance(p, list) and len(p) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in p)): f.append(f"Ecke {n}: punkt_m ist kein 3D-Punkt")
+        if not (isinstance(w.get("kandidat"), int) and w["kandidat"] >= 1): f.append(f"Ecke {n}: kandidat fehlt")
+        kl = w.get("klicks")
+        if not (isinstance(kl, list) and kl and all(k.get("foto") and k.get("foto_sha256") and isinstance(k.get("pixel_orig"), list) and len(k["pixel_orig"]) == 2 for k in kl)): f.append(f"Ecke {n}: Klick/Foto-Pruefsumme fehlt")
+    return f
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(); ap.add_argument("export"); ap.add_argument("--aus", required=True); a = ap.parse_args(argv)
+    try: d = json.load(open(a.export))
+    except (OSError, ValueError) as x: print("ECKEN-WAHL FEHLER: nicht lesbar:", x); return 2
+    f = pruefen(d)
+    if f: print("ECKEN-WAHL FEHLER:", "; ".join(f)); return 2
+    ecken = {w["ecke"]: dict(punkt=[float(x) for x in w["punkt_m"]], gewaehlt=True, kandidat=w["kandidat"], verfahren=w.get("verfahren"), zeit=w.get("zeit"), klicks=w["klicks"]) for w in d["wahlen"]}
+    json.dump(dict(quelle=dict(werkzeug="tools/ecken_wahl_lesen.py", export=os.path.basename(a.export), seite_id=d.get("seite_id"), kamera_bezug=d.get("kamera_bezug"), format=FORMAT),
+                   ecken=ecken, keine_wahl=d.get("keine_wahl") or []), open(a.aus, "w"), indent=1, ensure_ascii=False)
+    print(f"ECKEN-WAHL {len(ecken)} Ecke(n) gewaehlt -> {a.aus}; ohne Wahl: {d.get('keine_wahl') or '-'}"); return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
