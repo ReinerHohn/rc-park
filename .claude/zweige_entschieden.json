@@ -331,5 +331,7 @@
  "worktree-agent-ae153d45aa0e3ce4a": "14.12.: Kurzkette mit/ohne Klickwahl gemessen (beide rc 5 durch geerbte Tore; mit: Anschlussdach gueltig, Finder 123 vs 130 Flecken); nur Doku-Commit, nicht gemergt, Ergebnis im Bericht",
  "worktree-agent-a3aeb479f5d3221e3": "14.12.: Worktree-Startzweig Agent G3 rundturm-1214 (Rundturm Kegel-Wand-Anschluss); Entscheid mit Ergebniszweig",
  "rundturm-1214": "14.12.: Agent G3 laeuft; Entscheid mit Bericht",
- "worktree-agent-a0fe358f0a2164ccb": "14.12.: Worktree-Startzweig Agent Tokenauswertung (nur lesen, kein Code); kein Ergebniszweig erwartet"
+ "worktree-agent-a0fe358f0a2164ccb": "14.12.: Tokenauswertung fertig, nur Text (tokens_auswertung_1214.md), kein Code, kein Ergebniszweig",
+ "worktree-agent-afe4b358e3165ca34": "14.12.: Worktree-Startzweig Agent G5 uhren-1214 (Uhr nach V3-Rezept, KET126); Entscheid mit Ergebniszweig",
+ "uhren-1214": "14.12.: Agent G5 laeuft; Entscheid mit Bericht"
 }
