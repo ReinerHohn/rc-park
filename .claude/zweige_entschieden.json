@@ -315,8 +315,8 @@
  "worktree-agent-a19bfedc409f2be48": "14.12.: gemergt nach int-stein1212b: Uebersichtsfoto nur mit Lagebeleg aus Seitenfotos (Ursache: Foto 113428 mit grober Pose, L ~600 px daneben); Seiten L7/B7/R8",
  "worktree-agent-a85f7cf80927d8532": "14.12.: gemergt nach int-stein1212b: Hauptliste nur Fotos mit Lagebeleg, Notfall-Liste eingeklappt; Seiten L8/B8/R9; B weiter nicht belegt (First-Ecke)",
  "fotowahl-lage-1214": "14.12.: gemergt nach int-stein1212b: Hauptliste nur Fotos mit Lagebeleg, Notfall-Liste eingeklappt; Seiten L8/B8/R9; B weiter nicht belegt (First-Ecke)",
- "ecke-b-diagnose-1214": "14.12.: Agent Ecke-B-Diagnose (Fotolage First) laeuft; Entscheid mit Bericht",
- "worktree-agent-a3c8c709c7b930f0d": "14.12.: Agent Ecke-B-Diagnose (Fotolage First) laeuft; Entscheid mit Bericht",
+ "ecke-b-diagnose-1214": "14.12.: gemergt nach int-stein1212b: Diagnose Ecke B: Fotowahl ohne Sichtpruefung (78 % der Kameras sehen B nicht frei); Sichtzeile; Ursachenfix folgt",
+ "worktree-agent-a3c8c709c7b930f0d": "14.12.: gemergt nach int-stein1212b: Diagnose Ecke B: Fotowahl ohne Sichtpruefung (78 % der Kameras sehen B nicht frei); Sichtzeile; Ursachenfix folgt",
  "worktree-agent-a6c108ec98aab5544": "14.12.: gemergt nach int-stein1212b: f03 Phantom gestrichen, f04 Zonenwert 0,727 -> 0,548 (Freigabe-Zitat); Formfehler TOR186 offen",
  "west-bestand-1214": "14.12.: gemergt nach int-stein1212b: f03 Phantom gestrichen, f04 Zonenwert 0,727 -> 0,548 (Freigabe-Zitat); Formfehler TOR186 offen"
 }
