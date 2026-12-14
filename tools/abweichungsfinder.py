@@ -122,6 +122,7 @@ import numpy as np, cv2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fotokanten_tor as FK
+import fleck_stoerung as FS    # 14.12.2026 S03: Stoerung je Fleck (Spalten, Schwere unveraendert)
 
 # ---- Modulkonstanten (Register tools/schwellen_register.json)
 BREITE = 1280          # A Arbeitsbild laengste Seite px (Rechenraster)
@@ -1007,7 +1008,7 @@ def richtung_3d(P_alle, P, r):
     return E
 
 
-def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, segnamen=None, wd=None, nrm=None, teil_schwere=None):
+def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, segnamen=None, wd=None, nrm=None, teil_schwere=None, stoer_dt=None):
     """Zusammenhaengende Abweichungspixel (nach Schliessen) -> Flecken mit 3D-Punkten, Flaeche m2, Abweichung m, Teilgroesse.
     Mindestflaeche relativ zum Teil (kleines Teil: (REL_FLECK x Teilgroesse)^2). wd = Modelltiefe - Wolkentiefe je Pixel (Gegenprobe flach/raeumlich).
     Je Stichprobenpunkt P zusaetzlich (06.12., Zerlegung von Sammelflecken AF1): N = Modellnormale (nrm, NaN neben dem Modell), E = lokale 3D-Richtung
@@ -1042,6 +1043,7 @@ def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, s
                         A=wert_m[yy[sel], xx[sel]].astype(np.float32),
                         abw_m=float(np.median(wert_m[yy, xx])), teil_m=float(np.median((teil_m if teil_schwere is None else teil_schwere)[yy, xx])),
                         box=[int(xx.min()), int(yy.min()), int(xx.max()), int(yy.max())], n_px=int(len(yy)),
+                        stoer_nah=round(FS.stoer_naehe(stoer_dt, yy, xx), 3) if stoer_dt is not None else None,   # S03: Anteil Fleckpixel nahe der Stoermaske (Aeste/Fahne am Rand der Maske)
                         uv=np.stack([xx[sel_uv] + 0.5, yy[sel_uv] + 0.5], 1).astype(np.float32), wolke_m=wm,
                         klassen=({segnamen.get(int(k_), str(k_)): int(c_) for k_, c_ in zip(*np.unique(seg[yy, xx], return_counts=True))} if seg is not None and segnamen else {})))
     out.sort(key=lambda d: -d["fl_m2"])
@@ -1329,10 +1331,11 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite, kam_px_fest=KA
     REST[cam["nr"]] = dict(rest_m=rest_wert(teile), **{k: (round(v, 4) if v is not None else None) for k, v in teile.items()}, kamera_tor=kf, himmel_veto_px=veto_px)
     if kf: return None, kf
     tm = teilgroesse(hit, ms, mi, mpp); tn = teil_nachbar(tm, mpp, hit)
+    stoer_dt = cv2.distanceTransform((~stoer).astype(np.uint8), cv2.DIST_L2, 3) if stoer.any() else None   # S03: Abstand zur Stoermaske (0 in der Maske)
     F = []
     for a in arten(): F += flecken(erg[a], werte.get(a, wert), P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd, nrm=nrm,
-                                   teil_schwere=tn if a in ARTEN_NACHBAR else None)
-    info = dict(nr=cam["nr"], W=W, H=H, f=f, cx=P0["cx"], cy=P0["cy"], R=R, t=t, C=C, kam_px=kam_px, kam_px_eigen=kam_px_eigen, kam_m=kam_m, fremd_anteil=fremd_anteil, tol_med_px=float(np.median(tol_px[hit])),
+                                   teil_schwere=tn if a in ARTEN_NACHBAR else None, stoer_dt=stoer_dt)
+    info = dict(nr=cam["nr"], W=W, H=H, f=f, cx=P0["cx"], cy=P0["cy"], R=R, t=t, C=C, kam_px=kam_px, kam_px_eigen=kam_px_eigen, kam_m=kam_m, fremd_anteil=fremd_anteil, unschaerfe=FS.foto_unschaerfe(gray), tol_med_px=float(np.median(tol_px[hit])),
                 tiefe=np.where(hit, depth, np.inf).astype(np.float16), stoer=stoer, sky=sky,
                 im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in arten()},
                 n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd, fu_roh=fu_roh, fu_fremd=fu_fremd, himmel_veto=veto_px)
@@ -1697,6 +1700,7 @@ def teilflecken(b, P_gruppe, sammel="S"):
                               flaeche_m2=round(float(b["flaeche_m2"]) * an, 3), abweichung_m=round(abw, 3), schwere=sch, anteil=round(an, 3),
                               richtung=(np.round(ri, 2).tolist() if ri is not None else None), richtung_art=art_r, normale=(np.round(no, 2).tolist() if no is not None else None),
                               teil_von=sammel, teil_nr=q + 1, sammel=ganz, _flecken=[fl_[k] for k in ks], _teilpunkte=X[s][:: max(1, int(s.sum()) // 400)].astype(np.float32))
+        t["probe_geerbt"] = True; t["stoer_probe"] = FS.stoer_probe(t["_flecken"])   # S03: farb_/bildfest_probe sind die des Sammelflecks; stoer_probe aus den eigenen Fotos des Teils
         for k_ in ("schwere_roh",):
             if k_ in b: t[k_] = round(float(b[k_]) * an, 3)
         teile.append(t)
@@ -2454,6 +2458,7 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
              kasten=[np.round(lo, 2).tolist(), np.round(hi, 2).tolist()], flaeche_m2=round(fl, 3), ausdehnung_m=round(aus, 2),
              abweichung_m=round(abw, 3), teilgroesse_m=round(teil, 2) if np.isfinite(teil) else None, rel_teil=round(rel, 2),
              schwere=round(float(schwere), 3), _flecken=[x for x, a_ in zip(fl_, ant) if a_ > 0.2] or list(fl_))
+    b["stoer_probe"] = FS.stoer_probe(b["_flecken"])                                       # S03: Fleckpixel nahe der Stoermaske (None = alter Lauf ohne stoer_nah)
     if art == "fehlt_umriss" and grundriss is not None:
         b["fremd"], b["fremd_probe"] = fremd_probe(P, fotos, infos, grundriss)
         if b["fremd"] == "belegt": b.update(art="fremd_umriss", schwere_roh=b["schwere"], schwere=0.0)
@@ -2524,6 +2529,7 @@ def versetzt_zusammen(befunde):
                 a["schwere"] = float(a.pop("schwere_roh", a["schwere"])); a["art"] = "fehlt_kante"; a["farbkante"] = "eben, aber Modellkante daneben -> versetzt"
             a["teil_arten"] = [a["art"], b["art"]]; a["art"] = "versetzt"; a["fotos"] = sorted(set(a["fotos"]) | set(b["fotos"])); a["n_fotos"] = len(a["fotos"]); a["n_sichtbar"] = max(a["n_sichtbar"], b["n_sichtbar"], a["n_fotos"])
             a["schwere"] = round(a["schwere"] + b["schwere"], 3); a["_flecken"] += b["_flecken"]; a["gegenstueck"] = b["mitte"]; weg.add(id(b))
+            a["stoer_probe"] = FS.stoer_probe(a["_flecken"])                                  # S03: beide Teile der Kante zusammen
             if a.get("_teilpunkte") is not None or b.get("_teilpunkte") is not None:
                 a["_teilpunkte"] = np.concatenate([x for x in (a.get("_teilpunkte"), b.get("_teilpunkte")) if x is not None])
             if b.get("teil_von"): a["gegenstueck_teil"] = dict(teil_von=b["teil_von"], teil_nr=b.get("teil_nr"), richtung_art=b.get("richtung_art"))
@@ -2958,7 +2964,11 @@ def main(argv=None):
                         was="Restkarten-Zellen", art="vorfilter", schwelle=1.0, leer_rot=False,
                         grund=f"unter {ub_['min_beleg']} Standpunkten -> 'rest_unbelegt' ohne Schwere ({ub_['flecken']} Flecken, Delta {ub_['delta_m2']:+.1f} m2)")
             except Exception as ex: print(f"  WARNUNG restkarte_beleg nicht gezaehlt: {ex!r}", flush=True)
+    unsch = {k_: v_.get("unschaerfe") for k_, v_ in infos.items()}; ug_, um_, us_ = FS.unscharf_grenze(unsch)   # S03: Unschaerfe je Foto, robuste Grenze je Objekt
+    for b in befunde: b["unscharf_probe"] = FS.unscharf_probe(b.get("fotos") or [], unsch, ug_)
     for b in befunde: b["klasse"], b["klasse_grund"] = bild_klasse(b)                          # 09.12. S3: Fremdobjekt/Malerei als eigene Klasse (Schwere unveraendert)
+    S_stoer = FS.annotieren(befunde)                                                        # S03: Spalten stoerung/_anteil/_beleg + zweite Summe (Schwere unveraendert)
+    print(f"  STOERUNG je Fleck: {S_stoer}", flush=True)
     zaehl = {}
     for b in befunde: zaehl[b["art"]] = zaehl.get(b["art"], 0) + 1
     import hashlib
@@ -2974,6 +2984,7 @@ def main(argv=None):
                BOGEN_UMRISS=BOGEN_UMRISS, BOGEN_RES_PX=BOGEN_RES_PX, BOGEN_KNICK_GRAD=BOGEN_KNICK_GRAD, BOGEN_WINKEL_GRAD=BOGEN_WINKEL_GRAD, BOGEN_MIN_M=BOGEN_MIN_M, BOGEN_SIGMA_PX=BOGEN_SIGMA_PX, UI_SUCH_M=UI_SUCH_M, UI_GIPFEL=UI_GIPFEL, UI_KONTRAST=UI_KONTRAST),
                zeitveraenderlich=[dict(element=el_, teile=sum(z_["element"] == el_ for z_ in ZEITV), fotos=len([k_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos and v_ > 0]),
                                        px=int(sum(v_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos))) for el_ in sorted({z_["element"] for z_ in ZEITV})],
+               stoerung_summen=S_stoer, unschaerfe=dict(grenze=ug_, median=um_, streu=us_, je_foto=unsch),
                element_ids=IDS["bericht"], klassen={k_: dict(n=sum(1 for b in befunde if b.get("klasse") == k_), schwere=round(sum(b["schwere"] for b in befunde if b.get("klasse") == k_), 3))
                                                      for k_ in sorted({b.get("klasse") for b in befunde})},
                abdeckung=abd, kantentiefe=dict(KT_PROBE) if KANTENTIEFE else None, koerper_vorn=dict(KV_PROBE) if (KANTENTIEFE and KOERPER_VORN) else None, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()},

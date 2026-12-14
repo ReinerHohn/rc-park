@@ -168,25 +168,34 @@ def fleck_urteil(abschnitte, band, status="ok"):
     if band is None: return dict(out, urteil="unbestimmt", grund="kein Rauschband", versatz_m=None)
     if len(bel) < MIN_ABSCHNITTE: return dict(out, urteil="unbestimmt", grund=f"nur {len(bel)} belegte Abschnitte (< {MIN_ABSCHNITTE})", versatz_m=None)
     sv, mb, mt, mq, bt = systematik(bel)
-    u = "abweichung" if sv > band["kasten_versatz_m"] else "passt"
-    return dict(out, urteil=u, grund=f"systematischer Versatz {sv:.3f} {'>' if u == 'abweichung' else '<='} Band {band['kasten_versatz_m']}",
-                versatz_m=round(sv, 3), median_betrag_m=round(mb, 3), max_m=round(max(bt), 3), n_ueber_band=int(sum(b > band["abschnitt_m"] for b in bt)),
+    n_ueber = int(sum(b > band["abschnitt_m"] for b in bt)); anteil_ueber = n_ueber / len(bt)
+    # 14.12.2026 S03 (RECALL, Fleck stein1212#3 Umgang-Kaesten ohne Fotokante: systematischer Versatz 0,064 'passt', aber 29 von 69 belegten Abschnitten ueber dem
+    # Abschnittsband, Median |Versatz| 0,295 > alle Gegenproben): der gerichtete Versatz MITTELT SICH WEG, wenn ein Teil der Abschnitte nach +, ein Teil nach - liegt
+    # oder die Modellkante nur stellenweise auf einer Fotokante sitzt. Die Streuung (Anteil Abschnitte ueber dem Band) hat die Gegenprobe-Obergrenze ueber_anteil_max.
+    streu = band.get("ueber_anteil_max") is not None and n_ueber >= MIN_ABSCHNITTE and anteil_ueber > band["ueber_anteil_max"]
+    u = "abweichung" if (sv > band["kasten_versatz_m"] or streu) else "passt"
+    grund = f"systematischer Versatz {sv:.3f} {'>' if sv > band['kasten_versatz_m'] else '<='} Band {band['kasten_versatz_m']}"
+    if streu: grund += f"; STREUUNG {n_ueber}/{len(bt)} Abschnitte ueber {band['abschnitt_m']} m = {anteil_ueber:.2f} > Gegenprobe-Maximum {band['ueber_anteil_max']}"
+    return dict(out, urteil=u, grund=grund, streuung=bool(streu),
+                versatz_m=round(sv, 3), median_betrag_m=round(mb, 3), max_m=round(max(bt), 3), n_ueber_band=n_ueber,
                 median_tiefe_m=round(mt, 3) if mt is not None else None, median_quer_m=round(mq, 3))
 
 
 def rauschband_herleiten(kaesten):
     """kaesten: Liste dict(name, abschnitte) der Gegenproben (Probe ohne Rauschband) -> (band, je Kasten).
     abschnitt_m = QUANTIL_ABSCHNITT der |Versatz| aller belegten Abschnitte; kasten_versatz_m = groesster systematischer Versatz unter den Kaesten
-    mit >= MIN_ABSCHNITTE belegten Abschnitten (jeder passende Kasten muss 'passt' ergeben)."""
-    alle, je = [], []
+    mit >= MIN_ABSCHNITTE belegten Abschnitten (jeder passende Kasten muss 'passt' ergeben). ueber_anteil_max (14.12.2026 S03) = groesster Anteil der belegten
+    Abschnitte ueber abschnitt_m in einem Gegenproben-Kasten (Streuung, siehe fleck_urteil)."""
+    alle, je, je_bt = [], [], []
     for k in kaesten:
         sv, mb, mt, mq, bt = systematik(k["abschnitte"])
-        alle += bt
+        alle += bt; je_bt.append(dict(bt=bt))
         je.append(dict(name=k["name"], n_belegt=len(bt), versatz_m=round(sv, 3) if sv is not None else None, median_betrag_m=round(mb, 3) if mb is not None else None,
                        median_tiefe_m=round(mt, 3) if mt is not None else None, median_quer_m=round(mq, 3) if mq is not None else None))
     nutz = [j for j in je if j["n_belegt"] >= MIN_ABSCHNITTE]
     if len(alle) < MIN_ABSCHNITTE or not nutz: return None, je
-    band = dict(abschnitt_m=round(float(np.quantile(alle, QUANTIL_ABSCHNITT)), 3), kasten_versatz_m=round(max(j["versatz_m"] for j in nutz), 3),
+    q_ = float(np.quantile(alle, QUANTIL_ABSCHNITT)); ue = [float(np.mean(np.array(k["bt"]) > q_)) for k in je_bt if len(k["bt"]) >= MIN_ABSCHNITTE]
+    band = dict(abschnitt_m=round(q_, 3), kasten_versatz_m=round(max(j["versatz_m"] for j in nutz), 3), ueber_anteil_max=round(max(ue), 3) if ue else None,
                 kasten_median_betrag_max_m=round(max(j["median_betrag_m"] for j in nutz), 3),
                 n_abschnitte=len(alle), n_kaesten=len(nutz), median_aller_m=round(float(np.median(alle)), 3))
     return band, je

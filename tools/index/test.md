@@ -1,4 +1,4 @@
-# Werkzeuge: test (618)
+# Werkzeuge: test (619)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -151,6 +151,7 @@
 - `tools/test_flaeche_w_lokal.py` [gen] test_flaeche_w_lokal.py - Laufzeit-Hebel 01.12.2026: bauteile.flaeche_w schneidet erst EINMAL den Stab w_innen..w_aussen aus dem Koerper und halbiert dann nur in diesem Stueck (sta
 - `tools/test_flaechen_gegen_netz.py` [seg] test_flaechen_gegen_netz.py - synthetischer BEWEIS (bekannte Wahrheit) fuer flaechen_gegen_netz.py. Gate vor dem Kaufhaus (Nutzerregel Beweis zuerst). Szene (Meter): Wand 16 x 9 m,
 - `tools/test_flat_plates.py` [gen] test_flat_plates.py — Regression: die FLÄCHEN-Platten sind WIRKLICH EBEN (plan-gefittet) und damit laser-cutbar + in die Rippen integrierbar, und ihre Kontur folgt der Bruchkante (
+- `tools/test_fleck_stoerung.py` [seg] test_fleck_stoerung.py - Attrappen aus den Flecken #1/#2/#3/#5/#6/#7 des Laufs stein1212 (14.12.2026, Planschritt S03). Ohne GPU, ohne Fotos der Kette. Werte der Attrappen = echte 
 - `tools/test_flecken_rangliste.py` [-] test_flecken_rangliste.py - synthetischer Test fuer tools/flecken_rangliste.py + Einhaengung in tools/kurzkette.py (12.12.2026). < 5 s, nur Standardbibliothek. Aufruf: python3 -I t
 - `tools/test_fliessband.py` [-] test_fliessband.py - tools/fliessband.py (01.12.2026): Tor nebenher auf Schnappschuss, eingesammelt an der alten Stelle. Synthetisch (Dummy-Tor, strace), < 10 s. ROTE PROBEN: Tor-U
 - `tools/test_fliessband_parallel.py` [-] test_fliessband_parallel.py - FLIESSBAND/VORZIEHEN und PARALLELGRUPPEN (RCPARK_STUFEN_PARALLEL=1) gleichzeitig (04.12.2026, Laufzeit-Messung Lauf A: 6,0 von 28 Threads, GPU 18 %; L

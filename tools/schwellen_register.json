@@ -5121,6 +5121,48 @@
    "wert": 0.5,
    "beleg": "ANNAHME 12.12.: Befundhoehe darf 0,5 m ausserhalb des z-Bereichs eines Bauteils liegen und zaehlt noch als Lage-Kandidat (Fleckmitte vs. Bauteilkante)",
    "wirkung": "nur Auswertung (Ursachen-Kandidaten der Flecken-Rangliste), kein Tor, keine Gestalt"
+  },
+  "tools/fleck_stoerung.py:STOER_NAH_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 14.12. (S03): ein Foto gilt als stoerer-nah, wenn die Haelfte seiner Fleckpixel <= STOER_NAH_PX an der Stoermaske liegt. Beleg nur Bilder b002 (Fahne am Pfosten) / b006 (kahler Baum, Punkte streuen ueber die Aeste); Eichung am Lauf mit stoer_nah offen (nach Kettenende gepaart messen)",
+   "wirkung": "nur Spalte stoerung/stoerung_anteil und zweite Summe schwere_modellfehler (Schwere/Art/Zahl der Flecken unveraendert), kein Tor, keine Gestalt"
+  },
+  "tools/fleck_stoerung.py:STOER_FOTO_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 14.12. (S03): Stoerer (Baum/Fahne) steht nur in einem Teil der Ansichten (b006: 95 Fotos, Aeste in den Fotos von unten) - ab 30 % stoerer-naher Fleckfotos gilt der Fleck als Fremdobjekt. Echter Wert offen (Eichung am Lauf mit stoer_nah)",
+   "wirkung": "nur Spalte stoerung/stoerung_anteil und zweite Summe schwere_modellfehler (Schwere/Art/Zahl der Flecken unveraendert), kein Tor, keine Gestalt"
+  },
+  "tools/fleck_stoerung.py:MALEREI_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 14.12. (S03): Malerei-Anteil = anteil_eben x min(1, verortet/VERORTET_VOLL) >= 0,2. Beleg Fleck stein1212#1 (Figuren im Vorbau-Wandbild, eben 38 / Relief 29 / 533 unklar von 600 -> 0,25); Attrappe test_fleck_stoerung. Eichung offen",
+   "wirkung": "nur Spalte stoerung/stoerung_anteil und zweite Summe schwere_modellfehler (Schwere/Art/Zahl der Flecken unveraendert), kein Tor, keine Gestalt"
+  },
+  "tools/fleck_stoerung.py:VERORTET_VOLL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 14.12. (S03): die Probe loest in den 54 Flecken mit farb_probe im Lauf stein1212 nur 4-28 % der Punkte auf (eben+Relief von 600); ab einem Viertel verorteter Punkte zaehlt anteil_eben voll, darunter anteilig - sonst machen 5 % verortete Punkte aus einem Mischfleck 'Malerei 90 %'",
+   "wirkung": "nur Spalte stoerung/stoerung_anteil und zweite Summe schwere_modellfehler (Schwere/Art/Zahl der Flecken unveraendert), kein Tor, keine Gestalt"
+  },
+  "tools/fleck_stoerung.py:UNSCHARF_K": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Klasse A in Sinn von KT_K: 3 Sigma (1,4826 MAD) ueber dem Median der Unschaerfemasse aller Fotos des Objekts; an 60 Fotos gemessen: Median 0,49, p98 0,66, Attrappen Bewegungsunschaerfe 15 px 0,68-0,77, Gauss 3 px 0,74-0,88",
+   "wirkung": "nur Spalte stoerung/stoerung_anteil und zweite Summe schwere_modellfehler (Schwere/Art/Zahl der Flecken unveraendert), kein Tor, keine Gestalt"
+  },
+  "tools/fleck_stoerung.py:UNSCHARF_FOTO_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 14.12. (S03): Fleck 'verwackelt', wenn die Haelfte seiner Fotos ueber der Unschaerfegrenze liegt (ein verwackeltes Foto unter 54 ist nur ein Foto, kein Fleckgrund). Echter Wert offen",
+   "wirkung": "nur Spalte stoerung/stoerung_anteil und zweite Summe schwere_modellfehler (Schwere/Art/Zahl der Flecken unveraendert), kein Tor, keine Gestalt"
+  },
+  "tools/fleck_stoerung.py:UNSCHARF_SIGMA_PX": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 14.12. (S03): Weichzeichnung des Unschaerfemasses bei Arbeitsbreite 1280; scharfe Fotos verlieren dabei viel Gradient (Quotient 0,44-0,66), weiche wenig (0,68-0,88). Gemessen an 60 Fotos + Attrappen, siehe Docstring foto_unschaerfe",
+   "wirkung": "nur Spalte stoerung/stoerung_anteil und zweite Summe schwere_modellfehler (Schwere/Art/Zahl der Flecken unveraendert), kein Tor, keine Gestalt"
   }
  },
  "weitere": [

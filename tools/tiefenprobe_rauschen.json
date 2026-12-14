@@ -1,9 +1,10 @@
 {
- "datum": "2026-12-11 05:36",
+ "datum": "2026-12-14 19:46",
  "werkzeug": "tools/tiefenprobe_flecken.py rauschband",
  "band": {
   "abschnitt_m": 0.393,
   "kasten_versatz_m": 0.128,
+  "ueber_anteil_max": 0.272,
   "kasten_median_betrag_max_m": 0.258,
   "n_abschnitte": 771,
   "n_kaesten": 9,
