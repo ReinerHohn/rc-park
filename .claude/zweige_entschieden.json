@@ -322,5 +322,8 @@
  "worktree-agent-a6f7c8518953b5fc2": "14.12.: gemergt nach int-stein1212b: Sichtpruefung per Auto-STL vor Lagebeleg; Seiten L9/B9/R10; Luecke: Winter-Geaest (L vf_017) und R vf_221/vf_002 bleiben",
  "fotowahl-sicht-1214": "14.12.: gemergt nach int-stein1212b: Sichtpruefung per Auto-STL vor Lagebeleg; Seiten L9/B9/R10; Luecke: Winter-Geaest (L vf_017) und R vf_221/vf_002 bleiben",
  "worktree-agent-af5da36c6a7c95d13": "14.12.: gemergt nach int-stein1212b: Aufloesungs- und Geaestmass (Schwelle 9,5 px ANNAHME); Seiten L10/B10/R11 noch nicht veroeffentlicht (Nutzer tippt L9/B9/R10)",
- "fotowahl-aufloesung-1214": "14.12.: gemergt nach int-stein1212b: Aufloesungs- und Geaestmass (Schwelle 9,5 px ANNAHME); Seiten L10/B10/R11 noch nicht veroeffentlicht (Nutzer tippt L9/B9/R10)"
+ "fotowahl-aufloesung-1214": "14.12.: gemergt nach int-stein1212b: Aufloesungs- und Geaestmass (Schwelle 9,5 px ANNAHME); Seiten L10/B10/R11 noch nicht veroeffentlicht (Nutzer tippt L9/B9/R10)",
+ "worktree-agent-a6c678727c6464b82": "14.12.: Worktree-Startzweig Agent S03 fleck-stoerung-1214 (Finder: Stoerfleck vs Modellfehler eichen); Entscheid mit Ergebniszweig",
+ "fleck-stoerung-1214": "14.12.: Agent S03 laeuft; Entscheid mit Bericht",
+ "worktree-agent-a19098cae8f42e6d4": "14.12.: Worktree-Startzweig Agent S02 register-1214 (Altlasten mit Beleg schliessen); Entscheid mit Ergebniszweig"
 }
