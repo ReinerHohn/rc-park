@@ -175,7 +175,7 @@ def sichtfotos_je_ecke(objekt, punkte, n=4, stl=None, protokoll=None, fotos_dir=
     hm = None
     if wahl:
         c0 = wahl[0]; uv0 = projiziere(c0[5], P); x0, y0, x1, y1 = fenster(uv0, *(c0[5].get("bild") or [2 * c0[5]["cx"], 2 * c0[5]["cy"]])[:2]); hm = (x1 - x0) / 2.0 * _tiefe(c0[5], X) / c0[5]["f_px"]
-    return fotos, dict(trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=EF.filter_zeile(weg_pose) + " | " + zeile, verworfen_relevanz=rel_weg, uebersicht=uebersicht_bauen(ok_k or kand, X, P, hm or 1.0))
+    return fotos, dict(trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=EF.filter_zeile(weg_pose) + " | " + zeile, verworfen_relevanz=rel_weg, uebersicht=None, fenster_m=hm)
 
 
 # ---------- Ausschnittsfenster, Filter, Beschreibung, Uebersicht ----------
@@ -232,19 +232,64 @@ def _tiefe(K, X):
     R = cv2.Rodrigues(np.array(K["rvec"], float))[0]; return float((R @ np.asarray(X, float) + np.array(K["t"], float))[2])
 
 
-def uebersicht_bauen(kand, X, kandpunkte, fenster_m, radius_m=None):
-    """Uebersichtsbild: aus den freien Kandidaten (rp, az, el, C, name, K, pfad) das Foto, auf dem ein Kreis vom Radius radius_m um X ganz im Bild liegt und am groessten abgebildet ist
-    (sonst groesste Abbildung); Zielpunkt = gelber Kreis (Mittelpunkt der Kandidaten), Ausschnittsrahmen = gelbes Rechteck (Halbbreite fenster_m). -> dict(b64, w, h, foto, kreis_px, rahmen_px) oder None."""
-    radius_m = radius_m or UEBERSICHT_RADIUS_M; best = None
+def lagebeleg(K, pfad, kandpunkte):
+    """Lagebeleg EINES Fotos (14.12.2026, Klasse 'Uebersichtsfoto mit falscher Pose'): liegt in diesem Foto ein Kantenschnitt (zwei Linien, tools/ecken_linienschnitt) so nah an der Projektion
+    EINES der Kandidaten, wie das Meter-Tor (tor_meter.METER_TOR) in Pixeln dieses Fotos erlaubt? Ein Foto mit grober/falscher Pose projiziert die Ecke auf glatte Wand (L6: 113428, ~600 px daneben).
+    -> dict(ok, abstand_px, tol_px, grund). Nie still: Foto nicht lesbar / keine Kanten -> ok False mit Grund."""
+    import ecken_linienschnitt as LS, tor_meter as TM
+    P = np.atleast_2d(np.asarray(kandpunkte, float)); X = P.mean(0); rmax = float(np.linalg.norm(P - X, axis=1).max()) + 0.3; z = _tiefe(K, X)
+    leer = dict(ok=False, abstand_px=None, tol_px=None, grund="")
+    if z < 0.5: return dict(leer, grund="Punkt hinter der Kamera")
+    tol = float(K["f_px"] * TM.METER_TOR / z); leer["tol_px"] = round(tol, 1)
+    g = cv2.imread(pfad, cv2.IMREAD_GRAYSCALE)
+    if g is None: return dict(leer, grund="Foto nicht lesbar")
+    WK, HK = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]
+    if g.shape[1] != int(WK): g = cv2.resize(g, (int(WK), int(HK)), interpolation=cv2.INTER_AREA)      # verkleinertes Foto auf Kamerapixel (wie ausschnitt_bild: sf)
+    w = LS.fenster_px(K, X, rmax)
+    if w is None: return dict(leer, grund="Fenster zu klein/ausserhalb")
+    segs, rp = LS.segmente_im_fenster(g, K, X, rmax)
+    if len(segs) < 2: return dict(leer, grund=f"nur {len(segs)} Kante(n) am Kandidaten")
+    kand = LS.schnittpunkte(segs, np.array(w[:2]), rp)
+    if not kand: return dict(leer, grund="kein Kantenschnitt am Kandidaten")
+    c = np.array([k["uv"] for k in kand]); d = float(np.linalg.norm(c[:, None, :] - projiziere(K, P)[None], axis=2).min())
+    return dict(ok=d <= tol, abstand_px=round(d, 1), tol_px=round(tol, 1), grund="" if d <= tol else f"naechster Kantenschnitt {d:.0f} px vom Kandidaten (erlaubt {tol:.0f} px)")
+
+
+def uebersicht_fuer_seite(fotos, kandpunkte):
+    """Uebersicht (Klickseite) nur aus den FOTOS DER SEITE (14.12.2026: bei --fotoliste kam sie vorher aus einer anderen Wahl) und mit Lagebeleg je Foto.
+    -> (uebersicht dict oder None, {name: lagebeleg}). Rahmenhalbbreite = Ausschnittsfenster des ersten Seitenfotos in Metern."""
+    if not fotos: return None, {}
+    P = np.asarray(kandpunkte, float); X = P.mean(0); K0 = fotos[0]["K"]; uv0 = projiziere(K0, P); x0, y0, x1, y1 = fenster(uv0, *(K0.get("bild") or [2 * K0["cx"], 2 * K0["cy"]])[:2])
+    hm = (x1 - x0) / 2.0 * _tiefe(K0, X) / K0["f_px"]; u = uebersicht_bauen(fotos_als_kand(fotos, X), X, P, hm, lage_pruefen=True)
+    lagen = {f["name"]: lagebeleg(f["K"], f["pfad"], P) for f in fotos}
+    return u, lagen
+
+
+def fotos_als_kand(fotos, X):
+    """Seitenfotos [{name, K, pfad}] -> Kandidatentupel (rp, az, el, C, name, K, pfad) fuer uebersicht_bauen (rp = Abbildung des Radius 1 m in px)."""
+    return [(float(f["K"]["f_px"]) / max(_tiefe(f["K"], X), 1e-6), 0.0, 0.0, None, f["name"], f["K"], f["pfad"]) for f in fotos]
+
+
+def uebersicht_bauen(kand, X, kandpunkte, fenster_m, radius_m=None, lage_pruefen=False, lagen=None):
+    """Uebersichtsbild: aus den Kandidaten (rp, az, el, C, name, K, pfad) das Foto, auf dem ein Kreis vom Radius radius_m um X ganz im Bild liegt und am groessten abgebildet ist
+    (sonst groesste Abbildung); Zielpunkt = gelber Kreis (Mittelpunkt der Kandidaten), Ausschnittsrahmen = gelbes Rechteck (Halbbreite fenster_m).
+    lage_pruefen: nur Fotos MIT Lagebeleg (lagebeleg) kommen in Frage (Reihenfolge wie oben); ohne Beleg-Foto -> bestes Foto mit lage.ok False (Seite warnt). lagen: bereits berechnete {name: lagebeleg}.
+    -> dict(b64, w, h, foto, kreis_px, rahmen_px, lage {ok, abstand_px, tol_px, grund} | None, lage_geprueft, lage_belegt) oder None."""
+    radius_m = radius_m or UEBERSICHT_RADIUS_M; liste = []
     for c in kand:
         K = c[5]; WK, HK = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]; z = _tiefe(K, X)
         if z < 0.5: continue
         u, v = projiziere(K, X)[0]; pp = K["f_px"] * radius_m / z
         voll = (u - pp >= 0 and u + pp <= WK and v - pp >= 0 and v + pp <= HK)
-        sk = (voll, pp if voll else c[0])
-        if best is None or sk > best[0]: best = (sk, c)
-    if best is None: return None
-    c = best[1]; K, pfad = c[5], c[6]; im = cv2.imread(pfad)
+        liste.append(((voll, pp if voll else c[0]), c))
+    if not liste: return None
+    liste.sort(key=lambda t: t[0], reverse=True); lagen = dict(lagen or {}); best = None; n_ok = 0
+    if lage_pruefen:
+        for _, c in liste:
+            if c[4] not in lagen: lagen[c[4]] = lagebeleg(c[5], c[6], kandpunkte)
+        n_ok = sum(1 for _, c in liste if lagen[c[4]]["ok"])
+        best = next((c for _, c in liste if lagen[c[4]]["ok"]), None)
+    c = best or liste[0][1]; K, pfad = c[5], c[6]; im = cv2.imread(pfad)
     if im is None: return None
     WK = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[0]; sf = im.shape[1] / float(WK); z = _tiefe(K, X)
     pm = projiziere(K, np.asarray(kandpunkte, float).mean(0))[0]; hp = K["f_px"] * fenster_m / z
@@ -252,7 +297,8 @@ def uebersicht_bauen(kand, X, kandpunkte, fenster_m, radius_m=None):
     cv2.rectangle(k, (int((pm[0] - hp) * f2), int((pm[1] - hp) * f2)), (int((pm[0] + hp) * f2), int((pm[1] + hp) * f2)), (0, 255, 255), 2)
     cv2.circle(k, (int(pm[0] * f2), int(pm[1] * f2)), 16, (0, 0, 0), 5); cv2.circle(k, (int(pm[0] * f2), int(pm[1] * f2)), 16, (0, 255, 255), 3)
     ok, buf = cv2.imencode(".jpg", k, [cv2.IMWRITE_JPEG_QUALITY, 70])
-    return dict(b64=base64.b64encode(buf.tobytes()).decode(), w=k.shape[1], h=k.shape[0], foto=c[4], kreis_px=[float(pm[0]), float(pm[1])], rahmen_px=float(hp))
+    return dict(b64=base64.b64encode(buf.tobytes()).decode(), w=k.shape[1], h=k.shape[0], foto=c[4], kreis_px=[float(pm[0]), float(pm[1])], rahmen_px=float(hp),
+                lage=lagen.get(c[4]) if lage_pruefen else None, lage_geprueft=len(liste) if lage_pruefen else 0, lage_belegt=n_ok)
 
 
 # ---------- Seite ----------
@@ -270,7 +316,7 @@ def daten_bauen(ecken, kamera_bezug, gross, qualitaet):
         P = np.array([k["punkt"] for k in e["kandidaten"]], float); fl = []
         for f in e["fotos"]:
             uv = projiziere(f["K"], P); a, (W, H) = _ausschnitt(f, uv, gross, qualitaet)
-            fl.append(dict(name=f["name"], K=f["K"], R=cv2.Rodrigues(np.array(f["K"]["rvec"], float))[0].tolist(), uv=uv.tolist(), foto_sha256=_sha(f["pfad"]), kamera_sha256=f.get("kamera_sha256", ""), diag=math.hypot(W, H), **a))
+            fl.append(dict(name=f["name"], K=f["K"], R=cv2.Rodrigues(np.array(f["K"]["rvec"], float))[0].tolist(), uv=uv.tolist(), foto_sha256=_sha(f["pfad"]), kamera_sha256=f.get("kamera_sha256", ""), diag=math.hypot(W, H), lage=(e.get("lagen") or {}).get(f["name"]), **a))
         D["ecken"].append(dict(name=e["name"], beschreibung=e["beschreibung"], uebersicht=e.get("uebersicht"), verworfen_filter=e.get("verworfen_filter") or [], filter_zeile=e.get("filter_zeile") or "", verworfen_pose=e.get("verworfen_pose") or [], verworfen_relevanz=e.get("verworfen_relevanz") or [],
                                kandidaten=[dict(punkt=k["punkt"], stimmen=k.get("stimmen", 0)) for k in e["kandidaten"]], fotos=fl))
     return D
@@ -399,7 +445,7 @@ function aufbau(){const w=document.getElementById('ecken');D.ecken.forEach((e,ei
  if(e.beschreibung.schema_svg){const sv=el('div','schema');sv.id='schema_'+e.name;sv.innerHTML=e.beschreibung.schema_svg;sec.appendChild(sv)}
  if(e.beschreibung.beispiel){const bsp=e.beschreibung.beispiel,bx=el('div','beispiel');bx.id='beispiel_'+e.name;
   if(bsp.b64){const bi=new Image();bi.src='data:image/jpeg;base64,'+bsp.b64;bi.alt='Beispielbild';bx.appendChild(el('div','titel','Beispiel (Ecke '+bsp.ecke+', eindeutig gewaehlt):'));bx.appendChild(bi)}else bx.appendChild(el('div','titel',bsp.hinweis||'noch kein Beispiel'));sec.appendChild(bx)}
- if(e.uebersicht){const u=el('div','ueb'),ui=new Image();ui.src='data:image/jpeg;base64,'+e.uebersicht.b64;ui.alt='Uebersicht';u.appendChild(el('div','titel','Uebersicht: der gelbe Kreis sitzt etwa dort, wo die Ecke gesucht wird (Rahmen = Bereich der Ausschnitte unten)'));u.appendChild(ui);sec.appendChild(u)}
+ if(e.uebersicht){const u=el('div','ueb'),ui=new Image();ui.src='data:image/jpeg;base64,'+e.uebersicht.b64;ui.alt='Uebersicht';u.appendChild(el('div','titel','Uebersicht (Foto '+e.uebersicht.foto+'): Der gelbe Kreis markiert die Mitte der Kandidaten, der gelbe Rahmen den Bereich der Ausschnitte unten. Im Rahmen muss zu sehen sein: '+e.beschreibung.satz+'. Der Kreis darf neben der Ecke liegen (Kandidaten streuen), die Ecke selbst muss im Rahmen liegen.'));const lg=e.uebersicht.lage;if(e.uebersicht.lage_geprueft){const w=el('div','msg',lg&&lg.ok?'Lagebeleg: In diesem Foto liegt ein Kantenschnitt am Kandidaten ('+lg.abstand_px+' px, erlaubt '+lg.tol_px+' px); '+e.uebersicht.lage_belegt+' von '+e.uebersicht.lage_geprueft+' Seitenfotos haben diesen Beleg.':'ACHTUNG: Kein Seitenfoto zeigt einen Kantenschnitt am Kandidaten ('+(lg?lg.grund:'ungeprueft')+'). Der Rahmen kann daneben liegen; die Lage dieses Fotos ist unsicher.');if(!(lg&&lg.ok))w.style.color='#b00020';u.appendChild(w)}u.appendChild(ui);sec.appendChild(u)}
  sec.appendChild(el('div','','Tippe auf die Ecke. Kandidaten (Stimmen aus der Peilung): '+e.kandidaten.map((k,i)=>(i+1)+'='+k.stimmen).join(', ')));
  const st={frei:false,fk:[],fres:null,nichterk:false,zeige:false,klicks:[],wahl:null,ziel:null,verfahren:null,msg:'',erzwinge:false,cv:[],kachel:[],vknopf:[],verw:e.fotos.map(()=>false)};S[ei]=st;
  const b1=el('button','','Markierungen zeigen');st.knopfEl=b1;b1.onclick=()=>{st.zeige=!st.zeige;zeichne(ei)};sec.appendChild(b1);
@@ -408,7 +454,7 @@ function aufbau(){const w=document.getElementById('ecken');D.ecken.forEach((e,ei
  const b4=el('button','nichterk','Ecke nicht erkennbar');st.nbtn=b4;b4.onclick=()=>{st.nichterk=!st.nichterk;if(st.nichterk){st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='Ecke '+e.name+' als "nicht erkennbar" gemeldet (keine Wahl). Nochmal druecken zum Zuruecknehmen.'}else st.msg='';zeichne(ei)};sec.appendChild(b4);
  const b3=el('button','','Unsicher: zweites Foto');b3.onclick=()=>{if(st.klicks.length===1&&st.wahl!==null){const fi=st.klicks[0].fi,UV=e.fotos.map(f=>f.uv),ab=UV[fi].map(p=>Math.hypot(p[0]-st.klicks[0].px[0],p[1]-st.klicks[0].px[1])),o=ab.map((a,k)=>[a,k]).sort((a,b)=>a[0]-b[0]);st.wahl=null;st.verfahren=null;st.ziel=zweitesFoto(UV,e.fotos.map(f=>f.diag),fi,o[0][1],o[1][1],st.verw);st.msg='Bitte dieselbe Ecke im rot umrandeten Foto (Foto '+(st.ziel+1)+') antippen.'}else{st.erzwinge=true;st.msg='Tippe zuerst ein Foto an, dann kommt das zweite.'}zeichne(ei)};sec.appendChild(b3);
  st.msgEl=el('div','msg');sec.appendChild(st.msgEl);const g=el('div','gitter');
- e.fotos.forEach((f,fi)=>{const k=el('div','kachel');k.appendChild(el('div','titel','Foto '+(fi+1)));const vb=el('button','','Foto taugt nicht');vb.onclick=()=>verwirf(ei,fi);k.appendChild(vb);st.vknopf.push(vb);const bx=el('div','box'),im=new Image();im.src='data:image/jpeg;base64,'+f.b64;bx.appendChild(im);
+ e.fotos.forEach((f,fi)=>{const k=el('div','kachel');k.appendChild(el('div','titel','Foto '+(fi+1)+(f.lage&&!f.lage.ok?' (Lage unbelegt: '+f.lage.grund+')':'')));const vb=el('button','','Foto taugt nicht');vb.onclick=()=>verwirf(ei,fi);k.appendChild(vb);st.vknopf.push(vb);const bx=el('div','box'),im=new Image();im.src='data:image/jpeg;base64,'+f.b64;bx.appendChild(im);
   const c=document.createElement('canvas');c.width=f.w_aus;c.height=f.h_aus;bx.appendChild(c);k.appendChild(bx);g.appendChild(k);st.cv.push(c);st.kachel.push(k);
   c.addEventListener('click',ev=>{const r=c.getBoundingClientRect();klick(ei,fi,orig(f,(ev.clientX-r.left)/r.width*f.w_aus,(ev.clientY-r.top)/r.height*f.h_aus))})});
  sec.appendChild(g);w.appendChild(sec);zeichne(ei)})}
@@ -445,7 +491,8 @@ def main(argv=None):
             fl, info = sichtfotos_je_ecke(a.objekt, [k["punkt"] for k in e["kandidaten"]], a.n, a.stl, mp, a.fotos)
             if a.fotoliste:
                 obj = json.load(open(a.objekt)); fd = a.fotos or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"]); fl = fotos_aus_namen(mp, fd, a.fotoliste.split(","))
-            ecken.append(dict(name=n, kandidaten=e["kandidaten"], fotos=fl, uebersicht=info.get("uebersicht"), verworfen_filter=info.get("verworfen_filter"), filter_zeile=info.get("filter_zeile"), verworfen_pose=info.get("verworfen_pose"), verworfen_relevanz=info.get("verworfen_relevanz")))
+            ueb, lagen = uebersicht_fuer_seite(fl, [k["punkt"] for k in e["kandidaten"]])
+            ecken.append(dict(name=n, kandidaten=e["kandidaten"], fotos=fl, uebersicht=ueb, lagen=lagen, verworfen_filter=info.get("verworfen_filter"), filter_zeile=info.get("filter_zeile"), verworfen_pose=info.get("verworfen_pose"), verworfen_relevanz=info.get("verworfen_relevanz")))
         r = seite_bauen(ecken, a.aus, a.kamera_bezug or os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(od)))), json.load(open(a.selbsttest)) if a.selbsttest else None)
     except (ValueError, FileNotFoundError) as x:
         print("KLICKSEITE FEHLER:", x); return 2
