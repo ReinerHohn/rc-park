@@ -102,13 +102,36 @@ def auswahl_relevanz(kand_rang, X, n=4, spreiz_min=SPREIZ_RELEVANZ_GRAD):
     return gew, round(max([_winkel(a, b) for a in D for b in D] or [0.0]), 1)
 
 
-def auswahl_lage(kand_rang, lagen, X, n=N_LAGE_MAX, pool=POOL_LAGE, weitere_max=WEITERE_MAX, min_belegt=MIN_BELEGT, sicht=None):
+def auswahl_lage(kand_rang, lagen, X, n=N_LAGE_MAX, pool=POOL_LAGE, weitere_max=WEITERE_MAX, min_belegt=MIN_BELEGT, sicht=None, zurueck=None):
     """Fotowahl mit Sichtpruefung VOR dem Lagebeleg (14.12.2026): kand_rang = [(Kandidat, Rang)]; sicht = {name: ''|'verdeckt'|'streifend'} (ecken_peilung.sicht_frei; None = nicht geprueft);
     Fotos mit sicht != '' sind aus dem Pool (kein Lagebeleg, nie Hauptliste/weitere; Zaehlung n_verdeckt). lagen = {name: lagebeleg-dict} ODER Funktion Kandidat -> dict.
     Pool = alle freien Fotos, gestaffelt in Stufen zu `pool` nach Rang; nach jeder Stufe Halt, sobald n BELEGTE Fotos (lage.ok) mit Blickspreizung >= SPREIZ_RELEVANZ_GRAD (auswahl_relevanz)
     gefunden sind. Unbelegte nie in der Hauptliste, sondern als `weitere` (hoechstens weitere_max). < min_belegt Fotos -> notfall True + roter Hinweis; ist die Ursache die Blickspreizung
     (>= min_belegt belegte, aber < min_belegt mit 20 Grad Abstand), nennt der Hinweis die groesste erreichbare Spreizung. Nie still: Zaehlung + Kopfzeile.
-    -> dict(wahl, weitere, spreizung, n_geprueft, n_belegt, n_unbelegt, n_verdeckt, n_frei, notfall, hinweis, zeile, lagen {name: dict})."""
+    zurueck = [(Kandidat, Rang, Grund)] (14.12.2026, Aufloesung/Geaest, tools/ecken_aufloesung.py): Fotos, die nicht in die Hauptliste sollen (zu kleine Abbildung, Geaest); nie Lagebeleg, nie Hauptliste,
+    eingeklappt unter `weitere` (hoechstens weitere_max zusaetzlich, lagen-Eintrag ok False mit Grund); Zaehlung n_zurueck + Zeile. Reichen die uebrigen nicht (< min_belegt), werden sie wieder zugelassen
+    (zurueck_zugelassen True, Zeile nennt es) - nie weniger Fotos als ohne den Filter.
+    -> dict(wahl, weitere, spreizung, n_geprueft, n_belegt, n_unbelegt, n_verdeckt, n_frei, n_zurueck, zurueck_zugelassen, notfall, hinweis, zeile, lagen {name: dict})."""
+    zurueck = list(zurueck or [])
+    E = _auswahl_lage(kand_rang, lagen, X, n, pool, weitere_max, min_belegt, sicht)
+    if zurueck and len(E["wahl"]) < min_belegt:
+        E2 = _auswahl_lage(list(kand_rang) + [(c, r) for c, r, _ in zurueck], lagen, X, n, pool, weitere_max, min_belegt, sicht)
+        if len(E2["wahl"]) > len(E["wahl"]):
+            E2.update(n_zurueck=len(zurueck), zurueck_zugelassen=True)
+            E2["zeile"] += (f"; Aufloesung/Geaest: {len(zurueck)} Fotos waeren zurueckgestellt worden, wegen zu weniger belegter Fotos wieder zugelassen (Notfall; Grund je Foto: "
+                            + "; ".join(f"{c[4][-20:]}: {g.split(' (')[0]}" for c, _, g in zurueck[:4]) + ")")
+            return E2
+    E.update(n_zurueck=len(zurueck), zurueck_zugelassen=False)
+    if zurueck:
+        gr = {}; srt = sorted(zurueck, key=lambda x: -x[1])
+        for c, r, g in srt: gr.setdefault(g.split(" (")[0], []).append(c[4])
+        for c, r, g in srt[:weitere_max]:
+            E["lagen"][c[4]] = dict(ok=False, abstand_px=None, tol_px=None, grund=g); E["weitere"].append(c)
+        E["zeile"] += f"; Aufloesung/Geaest: {len(zurueck)} zurueckgestellt ({'; '.join(f'{len(v)} x {k}' for k, v in gr.items())}; hoechstens {weitere_max} eingeklappt unter 'Weitere Fotos')"
+    return E
+
+
+def _auswahl_lage(kand_rang, lagen, X, n, pool, weitere_max, min_belegt, sicht):
     rang = sorted(kand_rang, key=lambda x: -x[1]); sicht = sicht or {}; hol = lagen if callable(lagen) else (lambda c, _l=lagen: _l[c[4]])
     verd = [c for c, _ in rang if sicht.get(c[4], "")]; frei = [(c, r) for c, r in rang if not sicht.get(c[4], "")]
     lg, bel, unb, wahl, sp = {}, [], [], [], 0.0
