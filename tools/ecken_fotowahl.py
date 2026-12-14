@@ -124,7 +124,8 @@ def auswahl_lage(kand_rang, lagen, X, n=N_LAGE_MAX, pool=POOL_LAGE, weitere_max=
             _, sp_max = auswahl_relevanz(bel, X, len(bel), spreiz_min=0.0)
             hinweis += f" (Blickspreizung >= {SPREIZ_RELEVANZ_GRAD:.0f} Grad nicht erreichbar: {len(bel)} belegte freie Fotos, groesste Spreizung {sp_max} Grad)"
     zeile = (f"Lagebeleg: {len(bel)} von {len(lg)} geprueften freien Fotos belegt, {len(unb)} verworfen (nur eingeklappt unter 'Weitere Fotos'), {len(wahl)} gezeigt"
-             + (f"; vor dem Lagebeleg {len(verd)} verdeckte/streifende Fotos ausgeschlossen" if sicht else "; Sicht NICHT geprueft")
+             + (f"; Sichtkontrolle der Auswahl: {len(verd)} verdeckte/streifende Fotos ausgeschlossen" if sicht else "; Sicht NICHT geprueft")
+             + (f"; nur {len(wahl)} von {len(bel)} belegten gezeigt: die Blickspreizung >= {SPREIZ_RELEVANZ_GRAD:.0f} Grad schliesst die uebrigen aus (groesste Spreizung aller belegten {auswahl_relevanz(bel, X, len(bel), spreiz_min=0.0)[1]} Grad)" if len(wahl) < min(n, len(bel)) else "")
              + (f"; {len(frei) - len(lg)} freie Fotos nicht mehr geprueft ({len(wahl)} belegte mit Spreizung gefunden)" if len(frei) > len(lg) else ""))
     return dict(wahl=wahl, weitere=weitere, spreizung=sp, n_geprueft=len(lg), n_belegt=len(bel), n_unbelegt=len(unb), n_verdeckt=len(verd), n_frei=len(frei), notfall=notfall, hinweis=hinweis, zeile=zeile, lagen=lg)
 

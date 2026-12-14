@@ -51,6 +51,8 @@ E4 = EF.auswahl_lage(eng, {c[4]: lage(True) for c, _ in eng}, X, n=5)
 pruef(len(E4["wahl"]) == 1 and E4["notfall"], f"T3 enge Fotos: nur {len(E4['wahl'])} gewaehlt, notfall {E4['notfall']}")
 pruef("Blickspreizung" in E4["hinweis"] and "Grad" in E4["hinweis"], f"T3 Hinweis nennt Blickspreizung: '{E4['hinweis']}'")
 
+pruef("nur 1 von 6" in E4["zeile"] and "Blickspreizung" in E4["zeile"], f"T3 Kopfzeile nennt, dass die Spreizung Fotos ausschliesst: '{E4['zeile'][-170:]}'")
+
 # T4
 with tempfile.TemporaryDirectory() as t:
     od = os.path.join(t, "repo", "modelle", "obj"); os.makedirs(od); os.makedirs(os.path.join(t, "repo", "modelle", "stl"))
