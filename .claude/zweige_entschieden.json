@@ -303,6 +303,6 @@
  "klickseite-beispiel-1214": "14.12.: gemergt nach int-stein1212b: Schema (SVG) + Beispielfoto + Taste Ecke nicht erkennbar + Kantenpruefung (Ein-Skalen-Mass 25 px, verfehlt einen sichtbaren Kontakt); Peilpunkt L an keiner Kante (0/4) als Befund TOR189; Tests gruen, Schnelltest im Zweig 5 rote (4 Basis + Importrot aus altem Stand, in int-stein gruen)",
  "worktree-agent-a8212d05e979d669e": "14.12.: Worktree-Startzweig des Agenten west-rueckschritt-1214 (Ursache West-Rueckschritt f03/f04, TOR186/KET127, Planschritt S05); Entscheid mit Ergebniszweig nach T1-T3",
  "west-rueckschritt-1214": "14.12.: Agent West-Rueckschritt; Entscheid nach T1-T3",
- "worktree-agent-aaae05a63fb29e234": "14.12.: Worktree-Startzweig des Agenten fotowahl-qualitaet-1214 (Pose-/Herkunftsfilter der Ecken-Fotowahl, Ampel-Foto commons_orig2__082); Entscheid mit Ergebniszweig nach T1-T4",
- "fotowahl-qualitaet-1214": "14.12.: Agent Fotowahl-Qualitaet; Entscheid nach T1-T4"
+ "worktree-agent-aaae05a63fb29e234": "14.12.: gemergt nach int-stein1212b: Pose-/Herkunftsfilter der Ecken-Fotowahl (Ampel commons_orig2__082 verworfen, 17/21/21 je Ecke); Kontaktbild zeigt weiter Fotos ohne Eckbezug (reine Wand, dunkles Foto, Wandmalerei) -> Relevanzkriterium offen; Schnelltest nicht gelaufen",
+ "fotowahl-qualitaet-1214": "14.12.: gemergt nach int-stein1212b: Pose-/Herkunftsfilter der Ecken-Fotowahl (Ampel commons_orig2__082 verworfen, 17/21/21 je Ecke); Kontaktbild zeigt weiter Fotos ohne Eckbezug (reine Wand, dunkles Foto, Wandmalerei) -> Relevanzkriterium offen; Schnelltest nicht gelaufen"
 }
