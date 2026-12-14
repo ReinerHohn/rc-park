@@ -428,3 +428,8 @@ Versuch: Rippen der Frontflaeche (A,B,C,D,L2,R2) um die Erkerachse (u 15,52 / n 
   Pixelrichtung feiner Textur wiederholt sich zwischen Fotos nicht; Kontrast/Betrag traegt die Information. Dichte Richtung je Pixel saettigt (Zufall 0,73).
 - Lange Konturen (Canny, >= 24/48 px): Ort 8 0,32-0,37; Bossenfugen sind selbst lange Konturen, Zufall bleibt 0,40. Nicht wiederholen ohne neue DATEN
   (Nahfotos/Streiflicht). Details Doku/projekt/kanten-messen/finder_fuss_koerper_1210.md Abschnitt S04f.
+- 14.12.2026 V3-Uhr-Baukasten (bauteile.uhr_v3_bauen): im Foto besser, im Finder schlechter (Nord-Uhr-Zone 0,90 -> 2,45, Gesamt 54,31 -> 56,21); vier Hypothesen
+  widerlegt (Wandebene -0,535 gegen gebaut: 2,06; Ziffernmasse aus Foto Hoehe 0,76/Strich 0,096: 2,71; Ringhoehe 0,10 statt 0,05: 2,56; Mitte/Durchmesser aus dem
+  Wandbild: 2,69). Ursache als KLASSE: Baukasten ohne Tor - uhren_aus_json baute V3 immer, sobald U['v3'] da war; tools/uhr_variante.py misst nur vektor gegen
+  raster (UHR_VARIANTE gesetzt = V3 uebersprungen), kein Tor sah V3 je. Nicht wiederholen: V3-Masse nachjustieren. Stattdessen tools/uhr_v3_tor.py (Finder-Zonenmessung
+  Uhr +- 3 m, V3 nur bei kleinerer Zonenschwere). Doku/projekt/bauteile-kreis/formfamilien.md 14.12.

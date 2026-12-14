@@ -2186,7 +2186,7 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
             # 0,40 m vor der Wand). Ohne geometrisch zugeordneten Eintrag (0) bleibt die Fassaden-ID-Zuordnung von 21.11. (Rueckfall, alte JSON).
             wz_ = float(wandversatz_fassade(kp_, o, F["n"], z=(float(U["z"]) - 0.5 * da, float(U["z"]) + 0.5 * da)))
             wv_ = {fid: wz_ if wz_ != 0.0 else wv_fid.get(fid, 0.0)}
-            if isinstance(U.get("v3"), dict) and os.environ.get("UHR_VARIANTE") not in ("raster", "vektor") and os.environ.get("OHNE_UHR_V3") != "1":
+            if isinstance(U.get("v3"), dict) and os.environ.get("UHR_VARIANTE") not in ("raster", "vektor") and os.environ.get("OHNE_UHR_V3") != "1" and (os.environ.get("RCPARK_UHR_V3_ERZWINGEN") == "1" or (U.get("v3_tor") or {}).get("gewaehlt") != "alt"):    # 14.12.2026 Finder-Tor tools/uhr_v3_tor.py: 'alt' = V3-Baukasten verworfen
                 koerper, b3_ = uhr_v3_bauen(koerper, W_, U, wv_.get(fid, 0.0), zeit=uhr_zeit(datei, fid), element=f"Uhr {fid}")
                 belege.append(b3_); KREISE_GEBAUT.append(dict(b3_["kreis"], element=b3_["element"][:60])); continue
             zb_ = os.path.join(os.path.dirname(datei), U["zifferblatt"]) if U.get("zifferblatt") else ""

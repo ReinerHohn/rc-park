@@ -188,6 +188,10 @@ def _main():
                   f"vektor {'ja' if dv.get('ok') else 'NEIN'} (Inseln {dv.get('inseln')}, Stege {dv.get('steg_anteil')}, Zeigerteile {dv.get('zeiger_teile')})")
     json.dump(J, open(a.uhren_json, "w"), indent=1)
     if a.messen and not a.direkt: endstand(J, a.messen, mi.get("zuletzt"), wv_ and bool(a.ergebnis))
+    if a.messen and any(isinstance(U.get("v3"), dict) for F in J.values() for U in F.get("uhren", [])) and os.environ.get("OHNE_UHR_V3_TOR") != "1":
+        import subprocess      # 14.12.2026: V3-Baukasten nur mit Finder-Zonentor (tools/uhr_v3_tor.py) - baut am Ende den Endstand mit der Entscheidung
+        r_ = subprocess.run([sys.executable, "-I", os.path.join(HIER, "uhr_v3_tor.py"), a.uhren_json, "--objekt", a.messen] + (["--daten", a.daten] if a.daten else []) + (["--direkt"] if a.direkt else []), text=True)
+        print(f"UHR-V3-TOR rc {r_.returncode}")
     return 3 if not n_uhr else (4 if fehlt else 0)
 
 
