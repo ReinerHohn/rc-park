@@ -125,6 +125,14 @@ def messbauten(objekt, aus, daten=None, py=None, direkt=False, stand_ist_raster=
 
 
 def main():
+    """Huelle: jede unbehandelte Ausnahme -> Meldung samt Traceback auf stdout (Kettenlog) und rc 5 statt rc 1 ohne Ursache (KET126, Test test_uhr_variante_abbruch.py)."""
+    try: return _main()
+    except Exception as ex:
+        import traceback
+        print(f"UHR-VARIANTE: Abbruch {type(ex).__name__}: {ex} - Raster bleibt (KET126-Klasse: Ausnahme statt Meldung)"); print(traceback.format_exc()[-1500:]); return 5
+
+
+def _main():
     ap = argparse.ArgumentParser(); ap.add_argument("uhren_json"); ap.add_argument("--druck", action="store_true"); ap.add_argument("--ergebnis")
     ap.add_argument("--raster", default="raster"); ap.add_argument("--vektor", default="vektor"); ap.add_argument("--messen", metavar="OBJEKT_JSON")
     ap.add_argument("--aus"); ap.add_argument("--daten"); ap.add_argument("--direkt", action="store_true", help="Messbauten mit dem Generator-Befehl direkt (Messplatz ausserhalb der Kette)")
