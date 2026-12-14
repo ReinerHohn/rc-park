@@ -5812,6 +5812,30 @@
    "wert": 0.001,
    "beleg": "ANNAHME 14.12.: erlaubte Abweichung des im Export gespeicherten freien Punkts gegen die Neuberechnung aus den Klicks (Rundung/Browser-Gleitkomma, gemessen < 1e-9 m); groesser = manipuliert oder falsche Kamera",
    "wirkung": "nur Rueckweg (rc 2 statt Ecke), keine Gestalt"
+  },
+  "tools/neben_details.py:DREH_WINKEL_GRAD": {
+   "klasse": "B",
+   "wert": 25.0,
+   "beleg": "Messung 14.12.2026 am Treppenturm Schwabentor (rund_x2y23z1, STL kurz_183105 und G5-Altstand): Facetten eines n-Ecks (n>=12) weichen <= 15 Grad von der Radialrichtung ab; Nachbarwand-Flaechen an der Beruehrstelle 28-38 Grad. 25 liegt dazwischen. Test tools/test_rund_zone_nachbarwand.py",
+   "wirkung": "nur Zonenauswahl der Messung (welche Modelldreiecke zaehlen), keine Gestalt"
+  },
+  "tools/neben_details.py:DREH_INNEN_M": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "Messung 14.12.2026 am Treppenturm Schwabentor (rund_x2y23z1, STL kurz_183105 und G5-Altstand): Schlitz-Laibung liegt ganz innerhalb r-0,08 m (Profil 1,645-1,683 gegen Zonen-r 1,665); Test A4",
+   "wirkung": "nur Zonenauswahl der Messung, keine Gestalt"
+  },
+  "tools/neben_details.py:DREH_AUSSEN_M": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "Messung 14.12.2026 am Treppenturm Schwabentor (rund_x2y23z1, STL kurz_183105 und G5-Altstand): Schafthuelle liegt <= 0,018 m ueber Zonen-r (1,683 gegen 1,665), Relief der Nachbarwand bei 0,06-0,09 m ausserhalb; Altstand 118 -> 0 Dreiecke ausserhalb",
+   "wirkung": "nur Zonenauswahl der Messung, keine Gestalt"
+  },
+  "tools/neben_details.py:DREH_WAAGRECHT": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "ANNAHME 14.12.2026: |nz| >= 0,9 (<= 26 Grad von der Senkrechten) = Deckel/Ring, kein Mantel; Kegelmantel 47 Grad hat nz 0,68 und bleibt Mantel (Test B)",
+   "wirkung": "nur Zonenauswahl der Messung, keine Gestalt"
   }
  },
  "weitere": [
