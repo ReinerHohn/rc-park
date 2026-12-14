@@ -5812,6 +5812,72 @@
    "wert": 0.001,
    "beleg": "ANNAHME 14.12.: erlaubte Abweichung des im Export gespeicherten freien Punkts gegen die Neuberechnung aus den Klicks (Rundung/Browser-Gleitkomma, gemessen < 1e-9 m); groesser = manipuliert oder falsche Kamera",
    "wirkung": "nur Rueckweg (rc 2 statt Ecke), keine Gestalt"
+  },
+  "tools/ecken_richter.py:GEW_KANTE": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Gewicht Kanten-Anteil (Mehrfoto-Einigkeit); Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_richter.py:GEW_ZWEIT": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Gewicht Zweitstaerke (Ecke statt Kante); Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_richter.py:GEW_STAERKE": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "Gewicht Kantenstaerke; Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_richter.py:GEW_STIMMEN": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Gewicht Peil-Stimmen; Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_richter.py:GEW_VISION": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "Gewicht Vision-Zusatzmerkmal (nie allein); Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_richter.py:ZWEIT_REF": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "Normierung Zweitstaerke; Positive Median 5,9 (Marken), Negative 0,8; Ausgangswert aus Kontaktbild-Positiven (README ecken_klickseite_1214); Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_richter.py:STAERKE_REF": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "Normierung Kantenstaerke; Positive Median 9,3, Negative 1,9; Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_richter.py:MARGE_MIN": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "Mindestabstand Score bester/zweiter fuer auto; R-Kandidat 2 Marge 0,136, L 0,099 und B 0,001 bleiben unsicher; Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_richter.py:KANTE_ANTEIL_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "bester Kandidat in mindestens der Haelfte der brauchbaren Fotos an einer Kante (wie ecken_kantenpruefung); Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_richter.py:FOTOS_MIN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "mindestens 2 brauchbare Fotos (Mehrfoto-Einigkeit setzt >1 voraus); Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
+  },
+  "tools/ecken_richter.py:SCORE_MIN": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "absoluter Mindestscore des Besten (Negative erreichen bis 0,76: Sperre gilt nicht allein); Arbeitswert 14.12.2026 (Zweig richter-sim-1214), ANNAHME: nicht gefittet; Pruefsatz n=4 Positive/27 Negative (Doku/projekt/pipeline/ecken_richter_1214/README.md) zu klein fuer eine Anpassung",
+   "wirkung": "nur Richter-Score/Entscheid (Hilfsmass fuer die Ecken-Wahl, schlaegt nur 'auto' oder 'unsicher -> Mensch' vor); baut nichts am Modell, kein Kettentor"
   }
  },
  "weitere": [

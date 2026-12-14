@@ -1,0 +1,107 @@
+{
+ "A_ecke_ja_nein": {
+  "n_pos": 4,
+  "n_neg": 27,
+  "auc": 1.0,
+  "loo": {
+   "treffer_pos": 4,
+   "treffer_neg": 27
+  },
+  "loo_fehler": [],
+  "schwelle_alle": 0.8446837962962963,
+  "score_pos": {
+   "fenster_uhr_ol": 0.986,
+   "fenster_uhr_or": 0.976,
+   "traufe_R_codex": 1.0,
+   "schlitzfenster_holdout": 0.935
+  },
+  "score_neg": {
+   "null_wand01": 0.191,
+   "null_wand03": 0.032,
+   "null_wand05": 0.182,
+   "null_wand07": 0.072,
+   "null_wand09": 0.536,
+   "null_wand11": 0.043,
+   "null_wand13": 0.755,
+   "null_wand15": 0.419,
+   "null_wand17": 0.023,
+   "null_dach01": 0.353,
+   "null_dach03": 0.224,
+   "null_dach05": 0.488,
+   "null_dach07": 0.662,
+   "null_rot_alt": 0.012,
+   "null_wand00": 0.037,
+   "null_wand02": 0.028,
+   "null_wand04": 0.17,
+   "null_wand06": 0.561,
+   "null_wand08": 0.192,
+   "null_wand10": 0.22,
+   "null_wand12": 0.191,
+   "null_wand14": 0.034,
+   "null_wand16": 0.458,
+   "null_dach00": 0.665,
+   "null_dach02": 0.47,
+   "null_dach04": 0.218,
+   "null_dach06": 0.398
+  },
+  "median_pos": {
+   "zweit": 5.8942499999999995,
+   "staerke": 9.285
+  },
+  "median_neg": {
+   "zweit": 0.8240000000000001,
+   "staerke": 1.8775
+  }
+ },
+ "B_kandidatenwahl": {
+  "L": {
+   "entscheid": "unsicher",
+   "gewaehlt_kandidat": null,
+   "bester_kandidat": 1,
+   "marge": 0.099,
+   "konfidenz": 0.413,
+   "grund": "bester Kandidat nicht an Kante (Anteil 0.00 < 0.5)",
+   "scores": [
+    0.3,
+    0.201,
+    0.104,
+    0.128
+   ],
+   "wahrheit_kandidat": null
+  },
+  "B": {
+   "entscheid": "unsicher",
+   "gewaehlt_kandidat": null,
+   "bester_kandidat": 6,
+   "marge": 0.001,
+   "konfidenz": 0.002,
+   "grund": "bester Kandidat nicht an Kante (Anteil 0.25 < 0.5)",
+   "scores": [
+    0.166,
+    0.318,
+    0.377,
+    0.164,
+    0.322,
+    0.377
+   ],
+   "wahrheit_kandidat": null
+  },
+  "R": {
+   "entscheid": "auto",
+   "gewaehlt_kandidat": 2,
+   "bester_kandidat": 2,
+   "marge": 0.136,
+   "konfidenz": 0.566,
+   "grund": "eindeutig",
+   "scores": [
+    0.23,
+    0.568,
+    0.408,
+    0.144,
+    0.227,
+    0.432
+   ],
+   "wahrheit_kandidat": 2
+  }
+ }
+}

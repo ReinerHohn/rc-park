@@ -89,3 +89,6 @@ Test: `tools/test_ecken_freier_punkt.py` (32 Pruefungen, im Schnelltest). Nur Co
 - **Trennung ehrlich:** vf_017 durch Rauschmass klar getrennt (Dichte 0,55 gegen <= 0,285 der Positiven), aber nur 1 echtes Geaest-Beispiel; vf_221 und vf_002 NICHT durch das Rauschmass, sondern ueber die Aufloesung (4,2 bzw. 9,3 px je Tor; Luecke zu den Positiven 9,3-10,0 nur 0,7 px breit).
 - **Seiten L10/B10/R11** (`/media/oem/rcdaten/tmp/klickseite_1214/`, Auto-STL), Kontaktbild `kontakt_aufloesung_L10_B10_R11.jpg` (`kontakt_aufloesung.py`): L 4 Fotos (vf_017 raus; alle vier Kreis 1 am Kontakt Dach-Wand), B 2 Fotos (unveraendert, Kreise 4/6 liegen auf Stein), R 5 Fotos (vf_221 und vf_002 raus; neu dabei w_316425 und IMG_20261126_164012: bei 164012 liegt Kreis 1 an kleinem Dach rechts am Bildrand, Kreis 2 auf dunklem Pfosten, nicht am Kontakt = Ausreisser, Lagebeleg 4,5 px trotzdem ok).
 - **Nicht geprueft:** Touch am Handy; ob Fotos mit 40 bis 86 zurueckgestellten Fotos je Ecke (meist Video-/Webbilder) dem Nutzer fehlen; Rangabzug bei echtem Ziegel-/Bruchsteinmuster (synthetisch Dichte 0,38 -> Faktor 0,71); Mass an weiteren Geaest-Beispielen.
+
+## Richter (14.12., Zweig richter-sim-1214)
+Automatische Ecken-Wahl mit "unsicher -> Mensch": `../ecken_richter_1214/README.md`, `tools/ecken_richter.py`.

@@ -59,7 +59,9 @@ def ecken_aus_export(d):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("export"); ap.add_argument("--aus", required=True); a = ap.parse_args(argv)
+    ap = argparse.ArgumentParser(); ap.add_argument("export"); ap.add_argument("--aus", required=True)
+    ap.add_argument("--beispiele", default=None, help="kantenpruefung.json der Seite: haengt je Wahl ein Richter-Beispiel (Kandidatenmerkmale + Wahl) an --beispiele-aus (JSONL)")
+    ap.add_argument("--beispiele-aus", default=None); ap.add_argument("--quelle-art", default="unbekannt", help="mensch | skript | unbekannt (Herkunft der Wahl; nur mensch zaehlt als Pruefsatz)"); a = ap.parse_args(argv)
     try: d = json.load(open(a.export))
     except (OSError, ValueError) as x: print("ECKEN-WAHL FEHLER: nicht lesbar:", x); return 2
     f = pruefen(d)
@@ -67,6 +69,9 @@ def main(argv=None):
     ecken = ecken_aus_export(d)
     json.dump(dict(quelle=dict(werkzeug="tools/ecken_wahl_lesen.py", export=os.path.basename(a.export), seite_id=d.get("seite_id"), kamera_bezug=d.get("kamera_bezug"), format=FORMAT),
                    ecken=ecken, keine_wahl=d.get("keine_wahl") or [], keine_wahl_gruende=d.get("keine_wahl_gruende") or {}, verworfen_fotos=d.get("verworfen_fotos") or []), open(a.aus, "w"), indent=1, ensure_ascii=False)
+    if a.beispiele and a.beispiele_aus:
+        import ecken_richter as ER
+        n = ER.beispiele_anhaengen(d, json.load(open(a.beispiele)), a.beispiele_aus, a.quelle_art); print(f"RICHTER-BEISPIELE {n} angehaengt -> {a.beispiele_aus} (Herkunft {a.quelle_art})")
     print(f"ECKEN-WAHL {len(ecken)} Ecke(n) gewaehlt -> {a.aus}; ohne Wahl: {d.get('keine_wahl') or '-'}{(' Gruende ' + json.dumps(d.get('keine_wahl_gruende'), ensure_ascii=False) + ' (kein Fehler, Ecken bleiben ungewaehlt)') if d.get('keine_wahl_gruende') else ''}; Fotos 'taugt nicht': {len(d.get('verworfen_fotos') or [])}"); return 0
 
 
