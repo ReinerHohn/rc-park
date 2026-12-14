@@ -191,25 +191,39 @@ def _offen(C, P, o, d, n, x, w_wand):
     return (np.abs(aq) < hb) & (Q[:, 2] < _bogen_z(x.get("form"), hb, x["kaempfer"], x["scheitel"], aq))
 
 
+_RUECKFALL_GEMELDET = set()
+
+
+def _rueckfall_melden(grund):
+    """14.12.2026 (Befund GPU-bauplan_durchfahrt_innen, Klasse 'CPU-Stufe ohne GPU'): jeder Weg auf die CPU steht laut im Stufenlog (einmal je Grund und
+    Prozess). Die GPU-Wache sah nur '7 Kerne ohne GPU'; die Zeile nennt den Grund (kein torch / GPU belegt / Weiche cpu) und ist per grep auffindbar."""
+    if grund not in _RUECKFALL_GEMELDET:
+        _RUECKFALL_GEMELDET.add(grund)
+        print(f"CPU-STUFE-OHNE-GPU: durchfahrt_innen_fotos ({grund}) - Klasse 'CPU-Stufe ohne GPU', Sweep rechnet auf der CPU (gleiches Ergebnis, langsamer)", flush=True)
+
+
 def _geraet():
-    """GPU fuer den Sweep-Kern (Weiche GPU_SCHALTER) oder None = CPU-Weg (gleiches Ergebnis)."""
+    """GPU fuer den Sweep-Kern (Weiche GPU_SCHALTER) oder None = CPU-Weg (gleiches Ergebnis). CPU-Weg immer mit Marker CPU-STUFE-OHNE-GPU."""
     try:
         import kante_gpu as KG
-        return KG.geraet_flexibel("durchfahrt_innen_fotos", GPU_SCHALTER)
+        dev = KG.geraet_flexibel("durchfahrt_innen_fotos", GPU_SCHALTER)
     except Exception as e:                                                       # kein torch o. ae.: laut auf die CPU
-        print(f"[durchfahrt_innen] GPU nicht nutzbar ({type(e).__name__}: {e}) -> CPU-Weg", flush=True); return None
+        print(f"[durchfahrt_innen] GPU nicht nutzbar ({type(e).__name__}: {e}) -> CPU-Weg", flush=True)
+        _rueckfall_melden(f"GPU nicht nutzbar: {type(e).__name__}"); return None
+    if dev is None: _rueckfall_melden("Weiche: GPU belegt oder per Schalter cpu")
+    return dev
 
 
 def _mit_geraet(fn):
-    """Weiche je Sweep-Aufruf: GPU -> _dev = Geraet; CPU -> _dev None und cv2 fuer die Dauer des Sweeps auf 1 Faden (WER180: 42 000 kleine cv2.remap-Aufrufe
-    weckten den cv2-Faedenpool, 318 CPU-s Systemzeit bei gleicher Wandzeit; remap rechnet je Pixel unabhaengig -> Ergebnis gleich)."""
+    """Weiche je Sweep-Aufruf: GPU -> _dev = Geraet; CPU -> _dev None. cv2 laeuft in BEIDEN Wegen fuer die Dauer des Sweeps auf 1 Faden (WER180: 42 000 kleine
+    cv2.remap-Aufrufe weckten den cv2-Faedenpool, 318 CPU-s Systemzeit bei gleicher Wandzeit; remap rechnet je Pixel unabhaengig -> Ergebnis gleich;
+    14.12.: auch im GPU-Weg, dort blieben ~32 s Systemzeit der restlichen remap/cv2-Aufrufe)."""
     import functools
     @functools.wraps(fn)
     def huelle(*a, **k):
         dev = _geraet()
-        if dev is not None: return fn(*a, _dev=dev, **k)
         n_ = cv2.getNumThreads(); cv2.setNumThreads(1)
-        try: return fn(*a, _dev=None, **k)
+        try: return fn(*a, _dev=dev, **k)
         finally: cv2.setNumThreads(n_)
     return huelle
 
