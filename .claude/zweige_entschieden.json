@@ -305,6 +305,6 @@
  "west-rueckschritt-1214": "14.12.: gemergt nach int-stein1212b: Ursache West-Rueckschritt = kein Code-Rueckschritt, sondern veralteter Bestand-Bezug (f03 Phantom, f04 verworfene Tuer; TOR75/TOR121 nie zurueckgeschrieben); rot_inventar meldet Widerspruch (test gruen); Bestand-Aenderung braucht Nutzerfreigabe, offen",
  "worktree-agent-aaae05a63fb29e234": "14.12.: gemergt nach int-stein1212b: Pose-/Herkunftsfilter der Ecken-Fotowahl (Ampel commons_orig2__082 verworfen, 17/21/21 je Ecke); Kontaktbild zeigt weiter Fotos ohne Eckbezug (reine Wand, dunkles Foto, Wandmalerei) -> Relevanzkriterium offen; Schnelltest nicht gelaufen",
  "fotowahl-qualitaet-1214": "14.12.: gemergt nach int-stein1212b: Pose-/Herkunftsfilter der Ecken-Fotowahl (Ampel commons_orig2__082 verworfen, 17/21/21 je Ecke); Kontaktbild zeigt weiter Fotos ohne Eckbezug (reine Wand, dunkles Foto, Wandmalerei) -> Relevanzkriterium offen; Schnelltest nicht gelaufen",
- "worktree-agent-aa1d6a39ab2af3256": "14.12.: Worktree-Startzweig des Agenten fotowahl-relevanz-1214 (Relevanzmass Ecke am Kandidaten, mehrskalig); Entscheid mit Ergebniszweig nach T1-T4",
- "fotowahl-relevanz-1214": "14.12.: Agent Fotowahl-Relevanz; Entscheid nach T1-T4"
+ "worktree-agent-aa1d6a39ab2af3256": "14.12.: gemergt nach int-stein1212b: Relevanzmass (Kante mehrskalig, Zweitstaerke, Helligkeit, Spreizung); Kontaktbild L5/B5/R6 zeigt Eckregion in ~9-11 von 12; B4#3 Steinkante nicht trennbar, L5#4 Kabel ohne Eckbezug; Schnelltest 4 Basis-Rot",
+ "fotowahl-relevanz-1214": "14.12.: gemergt nach int-stein1212b: Relevanzmass (Kante mehrskalig, Zweitstaerke, Helligkeit, Spreizung); Kontaktbild L5/B5/R6 zeigt Eckregion in ~9-11 von 12; B4#3 Steinkante nicht trennbar, L5#4 Kabel ohne Eckbezug; Schnelltest 4 Basis-Rot"
 }
