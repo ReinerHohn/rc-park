@@ -287,7 +287,32 @@ def auswahl(T, b, L=None, fremd=False):
              & (zv_.max(1) >= b["z0"] - 0.1) & (zv_.min(1) <= b["z1"] + 0.1))
     s = m.copy()
     if m.any(): s[m] = ecken_im_kasten(T[m], b)
+    if b.get("art") == "rund" and b.get("drehflaeche") and s.any():                  # 14.12.2026 WER153/TOR72
+        s &= drehflaeche_ok(T, b)
     return (s, int(m.sum() - s.sum())) if fremd else s
+
+
+DREH_WINKEL_GRAD = 25.0   # Facetten eines Drehkoerpers (n-Eck, n >= 12 -> 15 Grad) weichen hoechstens so weit von der Radialrichtung ab
+DREH_INNEN_M = 0.08       # Dreiecke ganz innerhalb r - 0,08 m sind Einschnitte (Schlitzfenster-Laibung) im Drehkoerper, keine Nachbarflaeche
+DREH_AUSSEN_M = 0.04      # Mantel-Dreieck, dessen Mitte weiter als r + 0,04 m von der Achse liegt, ist kein Schaft (Nachbarwand streift den Kreis; Kranz = eigene Zone)
+DREH_WAAGRECHT = 0.9      # |nz| >= 0.9: Deckel/Ring/Unterseite, kein Mantel -> bleibt (Radialtest nur fuer den Mantel)
+
+
+def drehflaeche_ok(T, b):
+    """DREHFLAECHE STATT KASTEN (14.12.2026, WER153/TOR72, Klasse "Zonenselektion nach Lage ohne Zugehoerigkeit"): ein Rundkoerper, der an eine Wand
+    grenzt (Treppenturm an der Nordwand), hat im Kreis r + 0,2 m auch die Steinrelief-Flaechen der Nachbarwand (Streifen links/rechts der Beruehrung); die gehoeren nicht
+    zum Drehkoerper und machten 'erfunden' (Praezision 0,47-0,57). Zugehoerigkeit: der MANTEL eines Drehkoerpers hat Facettennormalen RADIAL (Kegel/Haube: horizontaler
+    Normalenanteil radial), die Wand/Relief-Flaechen stehen schraeg dazu; Einschnitte (Laibung) liegen innen. Deckel/Ring (|nz| >= 0.9) und entartete Dreiecke bleiben.
+    Nur fuer Zonen mit b['drehflaeche'] (Rundkoerper aus koerper_auto); Pfosten/Laternen (eckige Querschnitte) sind nicht betroffen. -> bool je Dreieck."""
+    N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ln = np.linalg.norm(N, axis=1); gut = ln > 1e-12
+    n = np.zeros_like(N); n[gut] = N[gut] / ln[gut, None]
+    c = T.mean(1); rad = c[:, :2] - np.asarray(b["achse"], float); rl = np.linalg.norm(rad, axis=1)
+    nh = np.linalg.norm(n[:, :2], axis=1)
+    cosw = np.abs((n[:, :2] * rad).sum(1)) / np.maximum(nh * rl, 1e-12)               # Betrag: Normalen von aussen oder innen gespeichert (Laibung innen)
+    radial = cosw >= math.cos(math.radians(DREH_WINKEL_GRAD))
+    r_max = np.hypot(T[..., 0] - b["achse"][0], T[..., 1] - b["achse"][1]).max(1)
+    waag = np.abs(n[:, 2]) >= DREH_WAAGRECHT
+    return (~gut) | waag | ((radial | (r_max <= b["r"] - DREH_INNEN_M)) & (rl <= b["r"] + DREH_AUSSEN_M))
 
 
 def tiefe_aus_modell(T, b):

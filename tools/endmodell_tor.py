@@ -247,7 +247,7 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
             if not h.get("angenommen") or not h.get("kasten"): continue
             k = h["kasten"]; fo = h.get("form") or "koerper"; kr = h.get("kreis") or {}; ma = h.get("mass") or {}
             if kr.get("r"):
-                geo = dict(art="rund", achse=[float(kr["x"]), float(kr["y"])], r=float(kr["r"]), z0=float(k[2]), z1=float(k[5]))
+                geo = dict(art="rund", achse=[float(kr["x"]), float(kr["y"])], r=float(kr["r"]), z0=float(k[2]), z1=float(k[5]), drehflaeche=True)   # 14.12.2026 WER153: nur Mantel/Deckel, keine Nachbarwand (neben_details.drehflaeche_ok)
             elif all(q in ma for q in ("o", "d", "n", "u0", "u1", "w0", "w1", "z0", "z1")):
                 geo = dict(art="fassade", **{q: (list(map(float, ma[q])) if isinstance(ma[q], list) else float(ma[q])) for q in ("o", "d", "n", "u0", "u1", "w0", "w1", "z0", "z1")})
             else: geo = achsenkasten(k)
