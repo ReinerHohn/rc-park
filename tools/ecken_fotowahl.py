@@ -13,7 +13,8 @@ import ecken_peilung as EP
 
 MIN_FREI = 5          # Fotos je Stelle mind. (Auftrag Plan F 13.12.: >= 5 freie Fotos; CLAUDE.md Formfamilie aus >= 3, hier 5 fuer Ja/Nein-Urteil mit Reserve)
 MIN_SPREIZ_WAHL = 30.0  # Grad Blickspreizung der Auswahl (groesster Winkel zweier Sehstrahlen am Punkt), "falls moeglich" - sonst Grund im JSON
-DOPPEL_M = 0.5        # m: Standorte naeher als das zaehlen einmal (gleiche Idee wie anschlussdach_mass.DOPPEL_M)
+SPREIZ_RELEVANZ_GRAD = 20.0  # Relevanzwahl: Mindestwinkel zweier gewaehlter Sehstrahlen am Punkt (Auftrag 14.12.); Arbeitswert (Register)
+DOPPEL_M = 0.5       # m: Standorte naeher als das zaehlen einmal (gleiche Idee wie anschlussdach_mass.DOPPEL_M)
 
 
 WAENDE_MIN = 2        # Web-/Verfeinerungsposen (kamera_verfeinern): mind. so viele Wandebenen mit >= WAND_INLIER_MIN Inliern; an nur einer Ebene sind Abstand und Brennweite nicht trennbar. Arbeitswert (Register)
@@ -83,6 +84,18 @@ def auswahl(kand, X, n=8):
     while len(gew) < min(n, len(kk)):
         s = max((i for i in range(len(kk)) if i not in gew), key=lambda i: min(_winkel(D[i], D[g]) for g in gew)); gew.append(s)
     return [kk[i] for i in gew], round(max(_winkel(D[a], D[b]) for a in gew for b in gew), 1)
+
+
+def auswahl_relevanz(kand_rang, X, n=4, spreiz_min=SPREIZ_RELEVANZ_GRAD):
+    """Relevanzwahl (14.12.2026): kand_rang = [(Kandidat (rp, az, el, C, name, K, pfad), Rang)]; die n Fotos mit hoechstem Rang, jedes mit Blickwinkel >= spreiz_min zu allen schon
+    gewaehlten (und Standort >= DOPPEL_M). -> (Liste Kandidaten, groesste Spreizung Grad). Weniger als n, wenn der Rest die Spreizung nicht einhaelt (nie auffuellen)."""
+    gew = []
+    for c, _ in sorted(kand_rang, key=lambda x: -x[1]):
+        if len(gew) >= n: break
+        d = (c[3] - X) / np.linalg.norm(c[3] - X)
+        if all(np.linalg.norm(c[3] - o[3]) >= DOPPEL_M and _winkel(d, (o[3] - X) / np.linalg.norm(o[3] - X)) >= spreiz_min for o in gew): gew.append(c)
+    D = [(c[3] - X) / np.linalg.norm(c[3] - X) for c in gew]
+    return gew, round(max([_winkel(a, b) for a in D for b in D] or [0.0]), 1)
 
 
 def main(argv=None):

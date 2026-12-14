@@ -5662,6 +5662,36 @@
    "wert": 150,
    "beleg": "Uebernommen aus tools/kamera_kanten_guete.py ZULASSBAR-Beschreibung / kamera_sfm_guete --min-beob 150 ('schlecht' unter 150 Beobachtungen); Handy-Zusatzkameras ohne Klasse haben Median 1935 Beobachtungen",
    "wirkung": "nur Fotowahl der Klickseite (Foto mit unbelegter Pose wird nicht gezeigt, Verlust steht im Seitenkopf), keine Gestalt"
+  },
+  "tools/ecken_kantenpruefung.py:HELL_MIN": {
+   "klasse": "B",
+   "wert": 60.0,
+   "beleg": "Messung 14.12.2026 an Kontaktbild L4/B4/R5 (3 Positive R5#2, R5#4, L4#5; 6 Negative): mittlere Helligkeit: dunkles Foto L4#3 = 44, Positive 125-149 (min 87 unter den Gewaehlten). ANNAHME: Grenze mittig zwischen 44 und 87",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_kantenpruefung.py:SPREIZ_MIN": {
+   "klasse": "B",
+   "wert": 40.0,
+   "beleg": "Messung 14.12.2026 an Kontaktbild L4/B4/R5 (3 Positive R5#2, R5#4, L4#5; 6 Negative): Spreizung p95-p5: L4#2 = 11, R5#5 = 28, Positive 95-229; B-Negative 65 (durch Kantenmass getrennt). ANNAHME: Grenze zwischen 28 und 95",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_kantenpruefung.py:KANTE_MIN": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "Messung 14.12.2026 an Kontaktbild L4/B4/R5 (3 Positive R5#2, R5#4, L4#5; 6 Negative): Kantenstaerke sqrt(l1) am Kandidatenpunkt je Skala 12/25/50 px: Negative B4#4, B4#5, R5#3, R5#5, L4#2, L4#3 <= 2,0; Positive >= 3,2 (L4#5 3,2-4,3; R5#2 5,8-6,7; R5#4 9,6-11,5). Nicht trennbar: B4#3 (Steinkante, Staerke 6,5-8,2)",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_kantenpruefung.py:KANTE_SKALEN_MIN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "ANNAHME 14.12.2026: 2 von 3 Skalen; weiche Kanten grosser Fotos fallen bei der Ein-Skalen-Pruefung (25 px) durch, ein Rauschtreffer auf einer Skala genuegt nicht",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_fotowahl.py:SPREIZ_RELEVANZ_GRAD": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "Auftrag Nutzer/Plan G1 14.12.2026: Mindest-Blickwinkel zweier gewaehlter Sehstrahlen am Punkt (Triangulation braucht Basis); Arbeitswert",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
   }
  },
  "weitere": [

@@ -22,6 +22,13 @@ ZUFALL_N = 200       # Zufallspunkte je Pruefung (Auftrag)
 ZUFALL_SEED = 1214
 ZUFALL_ABSTAND_PX = 30.0
 
+# Relevanzmass der Fotowahl (14.12.2026, Plan G1, Doku regel_relevanz.md): liegt am projizierten Kandidatenpunkt eine helle, kontrastreiche Struktur mit Kante?
+SKALEN_PX = (12, 25, 50)  # Fenster in Originalpixeln (mehrskalig: weiche Kanten grosser Fotos fallen bei 25 px allein durch); Arbeitswert (Register)
+HELL_MIN = 60.0           # mittlere Helligkeit (0..255) des Ausschnitts; dunkles verwackeltes Foto L4#3 = 44, Positive >= 87; Arbeitswert (Register)
+SPREIZ_MIN = 40.0         # Spreizung p95-p5 der Grauwerte; fast einfarbige Flaeche (L4#2 = 11, R5#5 = 28), Positive >= 95; Arbeitswert (Register)
+KANTE_MIN = 2.5           # Kantenstaerke (sqrt l1 des Strukturtensors, Grauwert/Pixel) je Skala; Negative <= 2,0, Positive >= 3,2 (Messung 14.12.); Arbeitswert (Register)
+KANTE_SKALEN_MIN = 2      # so viele der 3 Skalen muessen KANTE_MIN erreichen; Arbeitswert (Register)
+
 
 def kantenmass(gray, u, v, fenster=FENSTER_PX):
     """Strukturtensor im quadratischen Fenster (Seite `fenster` Pixel des uebergebenen Bilds) um (u, v) -> dict(staerke, kohaerenz, richtung_grad)."""
@@ -33,6 +40,29 @@ def kantenmass(gray, u, v, fenster=FENSTER_PX):
     jxx, jyy, jxy = float((gx * gx).mean()), float((gy * gy).mean()), float((gx * gy).mean())
     sp = jxx + jyy; d = math.sqrt(max((jxx - jyy) ** 2 + 4 * jxy * jxy, 0.0)); l1, l2 = (sp + d) / 2, (sp - d) / 2
     return dict(staerke=math.sqrt(max(l1, 0.0)), kohaerenz=(l1 - l2) / (l1 + l2) if sp > 1e-9 else 0.0, richtung_grad=math.degrees(0.5 * math.atan2(2 * jxy, jxx - jyy)), am_rand=False)
+
+
+def relevanz_mass(gray, pts, sf=1.0, skalen=SKALEN_PX):
+    """Relevanz eines Ausschnitts (Graubild) an den projizierten Kandidatenpunkten pts [(u, v) im Ausschnitt]; sf = Bildpixel je Kamerapixel (Fenster = skala * sf).
+    -> dict(hell, spreizung, staerke{skala}, zweit{skala}, staerke_mittel, zweit_mittel, kante_skalen, rang). Zweit = sqrt(l2): zweite Richtung (Ecke statt nur Kante)."""
+    g = np.asarray(gray, np.float32)
+    if g.ndim == 3: g = cv2.cvtColor(g.astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32)
+    st, zw = {}, {}
+    for s in skalen:
+        r = [kantenmass(g, u, v, s * sf) for u, v in pts]; r = [x for x in r if not x.get("am_rand")]
+        st[s] = float(np.mean([x["staerke"] for x in r])) if r else 0.0
+        zw[s] = float(np.mean([x["staerke"] * math.sqrt((1 - x["kohaerenz"]) / (1 + x["kohaerenz"])) for x in r])) if r else 0.0
+    sm, zm = float(np.mean(list(st.values()))), float(np.mean(list(zw.values())))
+    return dict(hell=float(g.mean()), spreizung=float(np.percentile(g, 95) - np.percentile(g, 5)), staerke=st, zweit=zw, staerke_mittel=sm, zweit_mittel=zm,
+                kante_skalen=sum(1 for v in st.values() if v >= KANTE_MIN), rang=sm + zm)
+
+
+def relevanz_urteil(m):
+    """-> (ok, Grund oder ''): zu dunkel / fast einfarbig / keine Kante am Kandidatenpunkt (auf >= KANTE_SKALEN_MIN Skalen). Reihenfolge = Grund-Prioritaet."""
+    if m["hell"] < HELL_MIN: return False, f"zu dunkel (Helligkeit {m['hell']:.0f} < {HELL_MIN:.0f})"
+    if m["spreizung"] < SPREIZ_MIN: return False, f"fast einfarbig (Spreizung {m['spreizung']:.0f} < {SPREIZ_MIN:.0f})"
+    if m["kante_skalen"] < KANTE_SKALEN_MIN: return False, f"keine Kante am Kandidatenpunkt (Staerke {m['staerke_mittel']:.1f}, {m['kante_skalen']} von {len(m['staerke'])} Skalen >= {KANTE_MIN})"
+    return True, ""
 
 
 def ist_kante(m):
