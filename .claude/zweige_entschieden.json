@@ -337,6 +337,6 @@
  "worktree-agent-ab05d4ec67f6abd60": "14.12.: Worktree-Startzweig Agent Uhr-Kurzkette sauber + Finder-Rueckschritt Nord-Uhr (G5, Zweig uhren-1214 weitergefuehrt); Entscheid mit Ergebnis",
  "worktree-agent-a09042cff9a831bf8": "14.12.: Worktree-Startzweig Agent Klickseiten G1/G2 Formvarianten (Zweig klick-g1g2-1214); Entscheid mit Ergebnis",
  "klick-g1g2-1214": "14.12.: Agent laeuft; Entscheid mit Bericht",
- "worktree-agent-a6af7309bb6d45dc0": "14.12.: Worktree-Startzweig Agent synthetischer Richter (Zweig richter-sim-1214); Entscheid mit Ergebnis",
- "richter-sim-1214": "14.12.: Agent laeuft; Entscheid mit Bericht"
+ "worktree-agent-a6af7309bb6d45dc0": "14.12.: Richter fertig (b6aec9396, Basis klick-g1g2-1214): tools/ecken_richter.py, Pruefsatz nur Handmarken (n klein), keine Menschen-Eichung moeglich; Export-Beispiele mit quelle-art; NICHT gemergt, nicht in Kette",
+ "richter-sim-1214": "14.12.: Richter fertig (b6aec9396, Basis klick-g1g2-1214): tools/ecken_richter.py, Pruefsatz nur Handmarken (n klein), keine Menschen-Eichung moeglich; Export-Beispiele mit quelle-art; NICHT gemergt, nicht in Kette"
 }
