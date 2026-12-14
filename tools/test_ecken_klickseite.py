@@ -59,7 +59,8 @@ w = KS.paarwahl(UV, diag, [(0, (UV[0][0] + UV[0][1]) / 2), (j, UV[j][0] + [1, 1]
 pruefe(w == 0, f"K3 Zweiklick loest die Mehrdeutigkeit (Kandidat 0), ist {w}")
 
 # K4
-tmp = tempfile.mkdtemp(prefix="klick_test_")
+import pfade
+tmp = pfade.temp_ordner("klick_test_")
 try:
     fotos = []
     for n, K in enumerate(Ks):
