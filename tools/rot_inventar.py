@@ -417,16 +417,37 @@ def entscheidung(E, befunde, heute=None):
 
 
 def zuordnungshilfe(E, befunde):
-    """Einmalige Hilfe: alte Befunde OHNE kennungen[] -> Kandidaten (Zone als ganzes Wort im Text UND Typ-Wort im Text). Nur Vorschlag."""
+    """Einmalige Hilfe: alte Befunde OHNE kennungen[] -> Kandidaten (Zone als ganzes Wort im Text UND Typ-Wort im Text). Nur Vorschlag.
+    Befunde 'gebaut'/'widerlegt' ohne kennungen[] erscheinen mit widerspruch=True (S05 14.12.2026: TOR75/TOR121 widerlegt, Bestand-Tor
+    fenster_tuer_f04 blieb trotzdem 10 Laeufe dauerrot und sperrte main, KET127 entstand als Duplikat) - Entscheidung bleibt NUR ueber kennungen[]."""
     aus = []
+    zahl = lambda s: set(re.findall(r"\d+\.\d{2,}", (s or "").replace(",", ".")))       # Messwerte/Orte mit >= 2 Nachkommastellen
+
+    def stelle(e):
+        """Zone; fehlt sie (Bestand-Meldungen ohne 'naechste Zone', S05: zone None), das Subjekt der Kennung ohne Typ und laufende Nummer."""
+        if e.get("zone"): return e["zone"]
+        s = re.sub(r"#\d*$", "", (e.get("kennung") or "").split("|", 1)[-1]).strip("|")
+        return s or None
+
+    def passt(e, w, tl, t):
+        s = stelle(e)
+        if not s or not all(x in w for x in re.findall(r"[A-Za-z0-9_\-]+", s)): return False
+        gemeinsam = zahl(e.get("text")) & zahl(t)                                         # gleicher Bezugs-/Ortswert (0.727, 34.31)
+        if not re.search(r"\d", s) and not gemeinsam: return False                        # Subjekt ohne Ziffer (BAUTEIL fenster) allein ist zu allgemein
+        return e["typ"].split("_")[0] in tl or bool(gemeinsam)
+
     for b in befunde:
-        if b.get("kennungen") or b.get("status") in ("gebaut", "widerlegt"): continue
+        if b.get("kennungen"): continue
+        erledigt = b.get("status") in ("gebaut", "widerlegt")
         t = (b.get("text") or "")
         w = set(re.findall(r"[A-Za-z0-9_\-]+", t)); tl = t.lower()
-        kand = [e for e in E if e["zone"] and e["zone"] in w and e["typ"].split("_")[0] in tl]
+        kand = [e for e in E if passt(e, w, tl, t)]
         if kand:
-            aus.append(dict(befund=b.get("id"), text=t, kandidaten=[dict(kennung=e["kennung"], klasse=e["klasse"], ort=e["ort"], text=e["text"]) for e in kand],
-                            hinweis="PRUEFEN: nur die Stellen uebernehmen, die der Befund wirklich meint (Ort/Text); Zone allein reicht nicht"))
+            h = (f"WIDERSPRUCH: Befund {b.get('status')}, Tor an derselben Stelle weiter rot - Bezug mit Nutzerfreigabe korrigieren "
+                 f"(tools/bestand_ersetzen.py / tools/bestand_zone_neu.py) oder Befund wieder oeffnen; erst dann kennungen[] eintragen") if erledigt else \
+                "PRUEFEN: nur die Stellen uebernehmen, die der Befund wirklich meint (Ort/Text); Zone allein reicht nicht"
+            aus.append(dict(befund=b.get("id"), status=b.get("status"), widerspruch=erledigt, text=t,
+                            kandidaten=[dict(kennung=e["kennung"], klasse=e["klasse"], ort=e["ort"], text=e["text"]) for e in kand], hinweis=h))
     return aus
 
 
@@ -545,6 +566,9 @@ def main(argv=None):
     if R["zuordnungshilfe"]:
         print(f"ZUORDNUNGSHILFE: {len(R['zuordnungshilfe'])} alte Befunde ohne kennungen[] haben Kandidaten ({', '.join(z['befund'] for z in R['zuordnungshilfe'])}) - "
               f"Vorschlag mit --eintragen-vorschlag, nichts wird eingetragen")
+        for z in R["zuordnungshilfe"]:
+            if z.get("widerspruch"):
+                print(f"ZUORDNUNGSHILFE WIDERSPRUCH: {z['befund']} {z['status']}, rot weiter an {', '.join(k['kennung'] for k in z['kandidaten'])} - {z['hinweis']}")
     if not a.kurz:
         for e in R["eintraege"]:
             if not e["entschieden"]: print(zeile_eintrag(e))
