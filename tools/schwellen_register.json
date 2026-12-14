@@ -5615,6 +5615,18 @@
    "beleg": "ANNAHME 14.12.: zweitbester Bildabstand < 2 x bester = unklar -> zweites Foto; Codex-Einzelklicks hatten Verhaeltnis 2,5 bis 30 (alle klar), Gegenfall Klick zwischen zwei Kandidaten = 1,0",
    "wirkung": "nur Klickseite (verlangt zweites Foto), keine Gestalt"
   },
+  "tools/ecken_klickseite.py:FREI_MIN_WINKEL_GRAD": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "ANNAHME 14.12.: freier Punkt (Taste 'Kein Kandidat passt'): groesster Winkel zwischen zwei Strahlen < 5 Grad = Tiefe nicht bestimmt (bei 20 m Abstand 5 Grad = 1,75 m Basis, ein Klickfehler von 1,5 px = 0,02 m seitlich wirkt dann mit ~0,2 m in der Tiefe); synthetisch: 0,9 Grad -> unklar, 4 Kameras mit 90 Grad Spreizung -> Punktfehler < 0,08 m (test_ecken_freier_punkt.py)",
+   "wirkung": "nur Klickseite/Rueckweg: darunter 'unklar', kein Punkt exportiert; keine Gestalt ohne Nutzerwahl"
+  },
+  "tools/ecken_wahl_lesen.py:FREI_ABWEICHUNG_M": {
+   "klasse": "B",
+   "wert": 0.001,
+   "beleg": "ANNAHME 14.12.: erlaubte Abweichung des im Export gespeicherten freien Punkts gegen die Neuberechnung aus den Klicks (Rundung/Browser-Gleitkomma, gemessen < 1e-9 m); groesser = manipuliert oder falsche Kamera",
+   "wirkung": "nur Rueckweg (rc 2 statt Ecke), keine Gestalt"
+  },
   "tools/ecken_kantenpruefung.py:Z_MIN": {
    "klasse": "B",
    "wert": 2.0,

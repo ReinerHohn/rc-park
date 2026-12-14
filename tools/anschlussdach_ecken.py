@@ -192,7 +192,7 @@ def _wahl_ecke(k, w, kamera_fn, je_foto=None, zufall=None):
             if ZUFALL_HART and ok: ok = False; grund = msg
             elif ok: warn = msg
     return dict(gueltig=ok, grund=grund, punkt=[float(x) for x in w["punkt"]], n_fotos=n, spreizung_grad=None, fehler_px_median=rf["median_px"] if rf else None, zufall=zf, zufall_warnung=warn, klick_fotos=kf,
-                fotos=[dict(foto=x["foto"]) for x in (stz["fotos"] if stz else [])], quelle="klickwahl", kandidat=w.get("kandidat"), restfehler_m=rf["median_m"] if rf else None, restfehler=rf, stuetzung=stz)
+                fotos=[dict(foto=x["foto"]) for x in (stz["fotos"] if stz else [])], quelle="klickwahl", kandidat=w.get("kandidat"), restfehler_m=rf["median_m"] if rf else None, restfehler=rf, stuetzung=stz, **(dict(verfahren="freier_punkt") if w.get("verfahren") == "freier_punkt" else {}))
 
 
 def ohne_projektion_an(flag=None):
@@ -229,9 +229,9 @@ def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None
             if k in gew or not P[k].get("gueltig") or not P[k].get("punkt"): continue
             ms = [TM.meter_je_foto(K_, P[k]["punkt"], f_["reproj_px"])[0] for f_ in P[k].get("fotos", []) if f_.get("reproj_px") is not None for K_ in [kamera_fn(f_.get("foto"))] if K_ is not None]
             info["ecke"][k]["restfehler_m"] = round(float(np.median(ms)), 4) if ms else None
-        for k in gew: info["ecke"][k].update(kandidat=P[k]["kandidat"], restfehler_m=P[k]["restfehler_m"], restfehler=P[k]["restfehler"], klick_fotos=P[k]["klick_fotos"], stuetzung=P[k]["stuetzung"], zufall_warnung=P[k]["zufall_warnung"])
+        for k in gew: info["ecke"][k].update(**(dict(verfahren="freier_punkt") if P[k].get("verfahren") == "freier_punkt" else {}), kandidat=P[k]["kandidat"], restfehler_m=P[k]["restfehler_m"], restfehler=P[k]["restfehler"], klick_fotos=P[k]["klick_fotos"], stuetzung=P[k]["stuetzung"], zufall_warnung=P[k]["zufall_warnung"])
         info["wahl"] = dict(quelle="klickwahl", schalter="ANSCHLUSSDACH_ECKEN_WAHL", ecken=sorted(gew), restfehler_m={k: P[k]["restfehler_m"] for k in sorted(gew)}, hinweis="Ecke per Klick gewaehlt: gueltig nur mit >= 3 Fotos, die den Punkt stuetzen (Eckkandidat <= METER_TOR); Restfehler = Rueckprojektion des Punkts in die Klick-Fotos in m")
-        for k in sorted(gew): log(f"ECKEN-WAHL Ecke {k}: quelle klickwahl, Kandidat {P[k]['kandidat']}, Punkt {P[k]['punkt']}, Restfehler {P[k]['restfehler_m']} m ({P[k]['fehler_px_median']} px)")
+        for k in sorted(gew): log(f"ECKEN-WAHL Ecke {k}: quelle klickwahl, {'Verfahren freier_punkt' if P[k].get('verfahren') == 'freier_punkt' else 'Kandidat ' + str(P[k]['kandidat'])}, Punkt {P[k]['punkt']}, Restfehler {P[k]['restfehler_m']} m ({P[k]['fehler_px_median']} px)")
     E["ecken"] = info
     gr = [f"Ecke {k}: {P[k].get('grund')}" for k in "LR" if not P[k].get("gueltig")]
     if gr:

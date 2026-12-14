@@ -36,6 +36,8 @@ FILTER_MAX = 80        # so viele Fotos (staerkste Abbildung zuerst) werden auf 
 UEBERSICHT_MAX = 880   # px laengste Seite des Uebersichtsbilds (Auftrag: < 900 px)
 UEBERSICHT_RADIUS_M = 6.0   # ANNAHME: Torgroesse, die im Uebersichtsfoto ganz im Bild sein soll (m)
 BESCHREIBUNG = os.path.join(HIER, "ecken_beschreibung.json")
+FREI_MIN_FOTOS = 2         # freier Punkt: mindestens so viele verschiedene Fotos (Posen) mit je einem Tipp
+FREI_MIN_WINKEL_GRAD = 5.0  # freier Punkt: groesster Winkel zwischen zwei Strahlen mindestens so gross, sonst Tiefe nicht bestimmt (paralleler Strahl); Arbeitswert (Register)
 
 
 # ---------- Geometrie (identisch in der Seite, JS-Spiegel unten) ----------
@@ -71,6 +73,37 @@ def paarwahl(UV, diag, klicks):
         e = np.linalg.norm(UV[fi] - np.asarray(px, float), axis=1); roh.append(e); rel = rel + e / diag[fi]
     s = int(np.argmin(rel))
     return s if all(e[s] <= SCHWELLE_PX for e in roh) else None
+
+
+def strahl(K, px):
+    """Klickpixel (verzeichnete Originalpixel, k1 wie projiziere) -> (Kamerazentrum C, Einheitsrichtung d) in Weltkoordinaten."""
+    R = cv2.Rodrigues(np.array(K["rvec"], float))[0]; xd = (float(px[0]) - K["cx"]) / K["f_px"]; yd = (float(px[1]) - K["cy"]) / K["f_px"]; k1 = float(K.get("k1") or 0.0); x, y = xd, yd
+    for _ in range(25): f_ = 1 + k1 * (x * x + y * y); x, y = xd / f_, yd / f_
+    d = R.T @ np.array([x, y, 1.0]); return -R.T @ np.array(K["t"], float), d / np.linalg.norm(d)
+
+
+def triangulieren(Ks, pxs, namen=None, tor_m=None):
+    """Freier Punkt (Klickseite, 14.12.2026): Strahlen-Triangulation (kleinste Quadrate, Punkt mit kleinster Summe der Quadrat-Abstaende zu allen Strahlen) aus je einem Tipp je Foto.
+    Ks Kameras, pxs Klickpixel, namen (optional) Fotonamen (sonst zaehlt gleiche Pose = gleiches Foto). Gleiches Foto mehrfach zaehlt einmal (letzter Tipp).
+    Tor: >= FREI_MIN_FOTOS verschiedene Fotos, groesster Strahlwinkel >= FREI_MIN_WINKEL_GRAD, Punkt vor allen Kameras, groesste Reprojektion in m (px * Entfernung / f_px, tools/tor_meter)
+    <= tor_m (Standard tor_meter.METER_TOR) -> ok; sonst ok False mit grund (unklar), nie still. -> dict(ok, grund, punkt, n_fotos, winkel_grad, strahlabstand_m, reproj_px, reproj_m)."""
+    import tor_meter as TM
+    tor_m = TM.METER_TOR if tor_m is None else tor_m; frei = {}
+    for i, (K, px) in enumerate(zip(Ks, pxs)): frei[(namen[i] if namen else tuple(np.round(K["rvec"] + K["t"], 6)))] = (K, px)
+    Ks_, pxs_ = [v[0] for v in frei.values()], [v[1] for v in frei.values()]; n = len(Ks_)
+    leer = dict(ok=False, punkt=None, n_fotos=n, winkel_grad=None, strahlabstand_m=[], reproj_px=[], reproj_m=[])
+    if n < FREI_MIN_FOTOS: return dict(leer, grund=f"nur {n} Foto(s) mit Tipp, mindestens {FREI_MIN_FOTOS} verschiedene Fotos noetig")
+    S = [strahl(K, p) for K, p in zip(Ks_, pxs_)]; w = max(math.degrees(math.acos(float(np.clip(S[i][1] @ S[j][1], -1, 1)))) for i in range(n) for j in range(i + 1, n))
+    if w < FREI_MIN_WINKEL_GRAD: return dict(leer, winkel_grad=round(w, 3), grund=f"Strahlwinkel {w:.2f} Grad < {FREI_MIN_WINKEL_GRAD} Grad (paralleler Strahl, Tiefe nicht bestimmt)")
+    A = np.zeros((3, 3)); b = np.zeros(3)
+    for C, d in S: M = np.eye(3) - np.outer(d, d); A += M; b += M @ C
+    X = np.linalg.solve(A, b); sa = [float(np.linalg.norm((np.eye(3) - np.outer(d, d)) @ (X - C))) for C, d in S]
+    tiefe = [float(d @ (X - C)) for C, d in S]
+    if min(tiefe) <= 0.0: return dict(leer, winkel_grad=round(w, 3), grund=f"Punkt liegt hinter einer Kamera (Tiefe {min(tiefe):.2f} m): Strahlen schneiden sich nur rueckwaerts")
+    rp = [float(np.linalg.norm(projiziere(K, X)[0] - np.asarray(p, float))) for K, p in zip(Ks_, pxs_)]; rm = [TM.meter_je_foto(K, X, r)[0] for K, r in zip(Ks_, rp)]
+    ok = max(rm) <= tor_m
+    return dict(ok=ok, grund="" if ok else f"Reprojektion {max(rm):.3f} m > {tor_m} m (Tipps widersprechen sich)", punkt=[float(x) for x in X], n_fotos=n, winkel_grad=round(w, 3),
+                strahlabstand_m=[round(x, 5) for x in sa], reproj_px=[round(x, 3) for x in rp], reproj_m=[round(x, 5) for x in rm])
 
 
 def ausschnitt_aus_orig(f, u, v):
@@ -231,12 +264,13 @@ def _ausschnitt(foto, uv, gross, qualitaet):
 
 
 def daten_bauen(ecken, kamera_bezug, gross, qualitaet):
-    D = dict(format=EXPORT_FORMAT, kamera_bezug=kamera_bezug, schwelle_px=SCHWELLE_PX, unklar_faktor=UNKLAR_FAKTOR, ecken=[])
+    import tor_meter as TM
+    D = dict(format=EXPORT_FORMAT, kamera_bezug=kamera_bezug, schwelle_px=SCHWELLE_PX, unklar_faktor=UNKLAR_FAKTOR, tor_m=TM.METER_TOR, frei_min_winkel=FREI_MIN_WINKEL_GRAD, frei_min_fotos=FREI_MIN_FOTOS, ecken=[])
     for e in ecken:
         P = np.array([k["punkt"] for k in e["kandidaten"]], float); fl = []
         for f in e["fotos"]:
             uv = projiziere(f["K"], P); a, (W, H) = _ausschnitt(f, uv, gross, qualitaet)
-            fl.append(dict(name=f["name"], uv=uv.tolist(), foto_sha256=_sha(f["pfad"]), kamera_sha256=f.get("kamera_sha256", ""), diag=math.hypot(W, H), **a))
+            fl.append(dict(name=f["name"], K=f["K"], R=cv2.Rodrigues(np.array(f["K"]["rvec"], float))[0].tolist(), uv=uv.tolist(), foto_sha256=_sha(f["pfad"]), kamera_sha256=f.get("kamera_sha256", ""), diag=math.hypot(W, H), **a))
         D["ecken"].append(dict(name=e["name"], beschreibung=e["beschreibung"], uebersicht=e.get("uebersicht"), verworfen_filter=e.get("verworfen_filter") or [], filter_zeile=e.get("filter_zeile") or "", verworfen_pose=e.get("verworfen_pose") or [], verworfen_relevanz=e.get("verworfen_relevanz") or [],
                                kandidaten=[dict(punkt=k["punkt"], stimmen=k.get("stimmen", 0)) for k in e["kandidaten"]], fotos=fl))
     return D
@@ -305,11 +339,13 @@ function zeichne(ei){const e=D.ecken[ei],st=S[ei];e.fotos.forEach((f,fi)=>{const
   g.lineWidth=gew?5:3;g.strokeStyle=gew?'#e00':'#08f';g.beginPath();g.arc(a,b,gew?16:11,0,7);g.stroke();
   g.font='bold '+(gew?30:26)+'px sans-serif';g.fillStyle=gew?'#e00':'#06c';g.lineWidth=4;g.strokeStyle='#fff';g.strokeText(String(ki+1),a+14,b-12);g.fillText(String(ki+1),a+14,b-12)});
  st.klicks.forEach(k=>{if(k.fi!==fi)return;const [a,b]=aus(f,k.px[0],k.px[1]);g.strokeStyle='#0a0';g.lineWidth=4;g.beginPath();g.moveTo(a-14,b);g.lineTo(a+14,b);g.moveTo(a,b-14);g.lineTo(a,b+14);g.stroke()});
+ if(st.frei)freiZeichne(e,f,fi,g,st);
  st.kachel[fi].className='kachel'+(st.ziel===fi?' ziel':'')+(st.verw[fi]?' weg':'');st.vknopf[fi].textContent=st.verw[fi]?'Doch verwenden':'Foto taugt nicht'});
- st.msgEl.textContent=st.msg;st.knopfEl.textContent=st.zeige?'Markierungen verbergen':'Markierungen zeigen';st.nbtn.textContent=st.nichterk?'Doch erkennbar (zuruecknehmen)':'Ecke nicht erkennbar';st.nbtn.className=st.nichterk?'nichterk an':'nichterk'}
+ st.msgEl.textContent=st.msg;st.knopfEl.textContent=st.zeige?'Markierungen verbergen':'Markierungen zeigen';st.nbtn.textContent=st.nichterk?'Doch erkennbar (zuruecknehmen)':'Ecke nicht erkennbar';st.nbtn.className=st.nichterk?'nichterk an':'nichterk';st.fbtn.textContent=st.frei?'Zurueck zur Kandidatenwahl':'Kein Kandidat passt - eigenen Punkt setzen';st.fbtn.className=st.frei?'nichterk an':'nichterk';st.rbtn.style.display=st.frei?'':'none'}
 function klick(ei,fi,px){const e=D.ecken[ei],st=S[ei],UV=e.fotos.map(f=>f.uv),diag=e.fotos.map(f=>f.diag);
  if(st.nichterk){st.msg='Ecke als "nicht erkennbar" gemeldet. Zum Waehlen zuerst "Doch erkennbar" druecken.';zeichne(ei);return}
  if(st.verw[fi]){st.msg='Foto '+(fi+1)+' ist als "taugt nicht" ausgeblendet.';zeichne(ei);return}
+ if(st.frei){freiKlick(ei,fi,px);return}
  if(st.wahl!==null){st.msg='Schon gewaehlt: Kandidat '+(st.wahl+1)+'. Zum Aendern "Neu waehlen".';zeichne(ei);return}
  if(st.ziel!==null&&st.klicks.length===1){if(fi!==st.ziel){st.msg='Bitte im rot umrandeten Foto tippen (Foto '+(st.ziel+1)+').';zeichne(ei);return}
   st.klicks.push({fi:fi,px:px});const w=paarwahl(UV,diag,st.klicks.map(k=>[k.fi,k.px]));
@@ -321,8 +357,43 @@ function klick(ei,fi,px){const e=D.ecken[ei],st=S[ei],UV=e.fotos.map(f=>f.uv),di
  if(unklar(ab)||st.erzwinge){const o=ab.map((a,k)=>[a,k]).sort((a,b)=>a[0]-b[0]);st.ziel=zweitesFoto(UV,diag,fi,o[0][1],o[1][1],st.verw);st.erzwinge=false;
   st.msg='Nicht eindeutig. Bitte dieselbe Ecke im rot umrandeten Foto (Foto '+(st.ziel+1)+') antippen.';zeichne(ei);return}
  st.wahl=i;st.verfahren='einzelklick';st.msg='Gewaehlt: Kandidat '+(i+1)+'. In den anderen Fotos in Rot pruefen.';zeichne(ei)}
-function verwirf(ei,fi){const st=S[ei];st.verw[fi]=!st.verw[fi];if(st.verw[fi]&&(st.klicks.some(k=>k.fi===fi)||st.ziel===fi)){st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='Foto '+(fi+1)+' ausgeblendet; deine Wahl wurde zurueckgesetzt - bitte in einem anderen Foto neu tippen.'}else st.msg=st.verw[fi]?'Foto '+(fi+1)+' ausgeblendet (taugt nicht).':'';zeichne(ei)}
-function neu(ei){const st=S[ei];st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='';zeichne(ei)}
+function solve3(A,b){const d=(m)=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]),D0=d(A);
+ return [0,1,2].map(c=>d(A.map((r,i)=>r.map((v,j)=>j===c?b[i]:v)))/D0)}
+function proj(K,R,X){const p=[0,1,2].map(i=>R[i][0]*X[0]+R[i][1]*X[1]+R[i][2]*X[2]+K.t[i]),z=Math.max(p[2],1e-6),x=p[0]/z,y=p[1]/z,f=1+(K.k1||0)*(x*x+y*y);return [K.f_px*x*f+K.cx,K.f_px*y*f+K.cy]}
+function tri(ei,fk){const e=D.ecken[ei],n=fk.length,res={ok:false,punkt:null,n_fotos:n,winkel_grad:null,strahlabstand_m:[],reproj_px:[],reproj_m:[],grund:''};
+ if(n<D.frei_min_fotos){res.grund='nur '+n+' Foto(s) mit Tipp, mindestens '+D.frei_min_fotos+' verschiedene Fotos noetig';return res}
+ const S=fk.map(k=>{const f=e.fotos[k.fi],K=f.K,R=f.R,xd=(k.px[0]-K.cx)/K.f_px,yd=(k.px[1]-K.cy)/K.f_px,k1=K.k1||0;let x=xd,y=yd;
+  for(let i=0;i<25;i++){const g=1+k1*(x*x+y*y);x=xd/g;y=yd/g}
+  let d=[0,1,2].map(j=>R[0][j]*x+R[1][j]*y+R[2][j]);const nn=Math.hypot(d[0],d[1],d[2]);d=d.map(v=>v/nn);
+  return {C:[0,1,2].map(j=>-(R[0][j]*K.t[0]+R[1][j]*K.t[1]+R[2][j]*K.t[2])),d:d,K:K,R:R,px:k.px}});
+ let w=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const c=Math.max(-1,Math.min(1,S[i].d[0]*S[j].d[0]+S[i].d[1]*S[j].d[1]+S[i].d[2]*S[j].d[2]));w=Math.max(w,Math.acos(c)*180/Math.PI)}
+ res.winkel_grad=Math.round(w*1000)/1000;
+ if(w<D.frei_min_winkel){res.grund='Strahlwinkel '+w.toFixed(2)+' Grad < '+D.frei_min_winkel+' Grad (paralleler Strahl, Tiefe nicht bestimmt)';return res}
+ const A=[[0,0,0],[0,0,0],[0,0,0]],b=[0,0,0],Mm=s=>[0,1,2].map(i=>[0,1,2].map(j=>(i===j?1:0)-s.d[i]*s.d[j]));
+ S.forEach(s=>{const M=Mm(s);for(let i=0;i<3;i++){for(let j=0;j<3;j++){A[i][j]+=M[i][j];b[i]+=M[i][j]*s.C[j]}}});
+ const X=solve3(A,b);let tmin=1e9;
+ S.forEach(s=>{const v=[X[0]-s.C[0],X[1]-s.C[1],X[2]-s.C[2]],M=Mm(s),t=s.d[0]*v[0]+s.d[1]*v[1]+s.d[2]*v[2];tmin=Math.min(tmin,t);
+  res.strahlabstand_m.push(Math.hypot(M[0][0]*v[0]+M[0][1]*v[1]+M[0][2]*v[2],M[1][0]*v[0]+M[1][1]*v[1]+M[1][2]*v[2],M[2][0]*v[0]+M[2][1]*v[1]+M[2][2]*v[2]));
+  const u=proj(s.K,s.R,X),px=Math.hypot(u[0]-s.px[0],u[1]-s.px[1]);res.reproj_px.push(px);res.reproj_m.push(px*Math.hypot(v[0],v[1],v[2])/s.K.f_px)});
+ if(tmin<=0){res.grund='Punkt liegt hinter einer Kamera (Tiefe '+tmin.toFixed(2)+' m): Strahlen schneiden sich nur rueckwaerts';return res}
+ res.punkt=X;const mx=Math.max.apply(null,res.reproj_m);res.ok=mx<=D.tor_m;if(!res.ok)res.grund='Reprojektion '+mx.toFixed(3)+' m > '+D.tor_m+' m (Tipps widersprechen sich)';return res}
+function freiRechne(ei){const st=S[ei];st.fres=st.fk.length?tri(ei,st.fk):null;const r=st.fres;
+ if(!r)st.msg='Eigener Punkt: in einem Foto genau auf die Ecke tippen, dann in mindestens einem weiteren Foto dieselbe Ecke.';
+ else if(r.n_fotos<D.frei_min_fotos)st.msg='Tipp gesetzt ('+r.n_fotos+' Foto). Jetzt dieselbe Ecke in mindestens einem weiteren Foto tippen.';
+ else if(r.ok)st.msg='Eigener Punkt berechnet aus '+r.n_fotos+' Fotos. Groesster Restfehler '+Math.max.apply(null,r.reproj_m).toFixed(3)+' m (Grenze '+D.tor_m+' m). Das rote P in den Fotos pruefen; Rueckgaengig zum Aendern.';
+ else st.msg='UNKLAR: '+r.grund+'. Rueckgaengig, anders tippen oder ein weiteres Foto nehmen. Unklar wird nicht gespeichert.'}
+function freiKlick(ei,fi,px){const st=S[ei];st.fk=st.fk.filter(k=>k.fi!==fi);st.fk.push({fi:fi,px:px});freiRechne(ei);zeichne(ei)}
+function rueck(ei){const st=S[ei];if(!st.frei){st.msg='Rueckgaengig gilt nur beim eigenen Punkt.';zeichne(ei);return}st.fk.pop();freiRechne(ei);zeichne(ei)}
+function setFrei(ei,an){const st=S[ei];st.frei=!!an;st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.fk=[];st.fres=null;st.msg=an?'Eigener Punkt: in einem Foto genau auf die Ecke tippen, dann in mindestens einem weiteren Foto dieselbe Ecke. Kandidaten gelten nicht.':'';zeichne(ei)}
+function freiZeichne(e,f,fi,g,st){st.fk.forEach((k,n)=>{if(k.fi!==fi)return;const [a,b]=aus(f,k.px[0],k.px[1]);g.lineWidth=5;g.strokeStyle='#fff';g.beginPath();g.moveTo(a-26,b);g.lineTo(a-5,b);g.moveTo(a+5,b);g.lineTo(a+26,b);g.moveTo(a,b-26);g.lineTo(a,b-5);g.moveTo(a,b+5);g.lineTo(a,b+26);g.stroke();
+  g.lineWidth=2.5;g.strokeStyle='#0a0';g.stroke();g.beginPath();g.arc(a,b,9,0,7);g.stroke();g.font='bold 24px sans-serif';g.fillStyle='#0a0';g.lineWidth=4;g.strokeStyle='#fff';g.strokeText('T'+(n+1),a+14,b-14);g.fillText('T'+(n+1),a+14,b-14)});
+ const r=st.fres;if(r&&r.punkt){const u=proj(f.K,f.R,r.punkt),[a,b]=aus(f,u[0],u[1]);g.lineWidth=4;g.strokeStyle=r.ok?'#e00':'#e80';g.beginPath();g.arc(a,b,15,0,7);g.stroke();g.font='bold 28px sans-serif';g.fillStyle=g.strokeStyle;g.lineWidth=4;g.strokeStyle='#fff';g.strokeText('P',a+18,b+26);g.fillText('P',a+18,b+26)}}
+function freiErg(e,ei,st,jetzt){const r=st.fres;
+ if(!r||!st.fk.length)return {grund:'keine_wahl'};
+ if(!r.ok||!r.punkt)return {grund:'unklar',detail:{grund:r.grund,klicks:st.fk.map(k=>({foto:e.fotos[k.fi].name,pixel_orig:k.px}))}};
+ return {wahl:{ecke:e.name,kandidat:null,punkt_m:r.punkt,verfahren:'freier_punkt',zeit:jetzt,winkel_grad:r.winkel_grad,klicks:st.fk.map((k,i)=>{const f=e.fotos[k.fi];return {foto:f.name,pixel_orig:[k.px[0],k.px[1]],foto_sha256:f.foto_sha256,kamera_sha256:f.kamera_sha256,kamera:f.K,strahlabstand_m:r.strahlabstand_m[i],reproj_px:r.reproj_px[i],reproj_m:r.reproj_m[i]}})}}}
+function verwirf(ei,fi){const st=S[ei];if(st.frei&&!st.verw[fi]&&st.fk.some(k=>k.fi===fi)){st.fk=st.fk.filter(k=>k.fi!==fi);freiRechne(ei)}st.verw[fi]=!st.verw[fi];if(st.verw[fi]&&(st.klicks.some(k=>k.fi===fi)||st.ziel===fi)){st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='Foto '+(fi+1)+' ausgeblendet; deine Wahl wurde zurueckgesetzt - bitte in einem anderen Foto neu tippen.'}else st.msg=st.verw[fi]?'Foto '+(fi+1)+' ausgeblendet (taugt nicht).':'';zeichne(ei)}
+function neu(ei){const st=S[ei];st.fk=[];st.fres=null;st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='';zeichne(ei)}
 function aufbau(){const w=document.getElementById('ecken');D.ecken.forEach((e,ei)=>{const sec=el('div','ecke');sec.appendChild(el('h2','','Ecke '+e.name+' - '+e.beschreibung.kurz+' ('+e.kandidaten.length+' Kandidaten)'));
  const bs=el('div','besch');bs.id='besch_'+e.name;bs.textContent='Gesucht: '+e.beschreibung.satz;if(e.filter_zeile){const fz=el('small','filterzeile',e.filter_zeile+((e.verworfen_pose||[]).length?': '+e.verworfen_pose.map(v=>v.name+' ('+v.herkunft+', '+v.grund+')').join(', '):''));fz.id='filter_'+e.name;bs.appendChild(fz)}bs.appendChild(el('small','','Wenn du die Ecke im Foto nicht erkennst: bei dem Foto die Taste "Foto taugt nicht" druecken.'));sec.appendChild(bs);
  if(e.beschreibung.schema_svg){const sv=el('div','schema');sv.id='schema_'+e.name;sv.innerHTML=e.beschreibung.schema_svg;sec.appendChild(sv)}
@@ -330,9 +401,10 @@ function aufbau(){const w=document.getElementById('ecken');D.ecken.forEach((e,ei
   if(bsp.b64){const bi=new Image();bi.src='data:image/jpeg;base64,'+bsp.b64;bi.alt='Beispielbild';bx.appendChild(el('div','titel','Beispiel (Ecke '+bsp.ecke+', eindeutig gewaehlt):'));bx.appendChild(bi)}else bx.appendChild(el('div','titel',bsp.hinweis||'noch kein Beispiel'));sec.appendChild(bx)}
  if(e.uebersicht){const u=el('div','ueb'),ui=new Image();ui.src='data:image/jpeg;base64,'+e.uebersicht.b64;ui.alt='Uebersicht';u.appendChild(el('div','titel','Uebersicht: der gelbe Kreis sitzt etwa dort, wo die Ecke gesucht wird (Rahmen = Bereich der Ausschnitte unten)'));u.appendChild(ui);sec.appendChild(u)}
  sec.appendChild(el('div','','Tippe auf die Ecke. Kandidaten (Stimmen aus der Peilung): '+e.kandidaten.map((k,i)=>(i+1)+'='+k.stimmen).join(', ')));
- const st={nichterk:false,zeige:false,klicks:[],wahl:null,ziel:null,verfahren:null,msg:'',erzwinge:false,cv:[],kachel:[],vknopf:[],verw:e.fotos.map(()=>false)};S[ei]=st;
+ const st={frei:false,fk:[],fres:null,nichterk:false,zeige:false,klicks:[],wahl:null,ziel:null,verfahren:null,msg:'',erzwinge:false,cv:[],kachel:[],vknopf:[],verw:e.fotos.map(()=>false)};S[ei]=st;
  const b1=el('button','','Markierungen zeigen');st.knopfEl=b1;b1.onclick=()=>{st.zeige=!st.zeige;zeichne(ei)};sec.appendChild(b1);
  const b2=el('button','','Neu waehlen');b2.onclick=()=>neu(ei);sec.appendChild(b2);
+ const b5=el('button','nichterk','Kein Kandidat passt - eigenen Punkt setzen');st.fbtn=b5;b5.onclick=()=>setFrei(ei,!st.frei);sec.appendChild(b5);const b6=el('button','','Rueckgaengig');st.rbtn=b6;b6.onclick=()=>rueck(ei);sec.appendChild(b6);
  const b4=el('button','nichterk','Ecke nicht erkennbar');st.nbtn=b4;b4.onclick=()=>{st.nichterk=!st.nichterk;if(st.nichterk){st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='Ecke '+e.name+' als "nicht erkennbar" gemeldet (keine Wahl). Nochmal druecken zum Zuruecknehmen.'}else st.msg='';zeichne(ei)};sec.appendChild(b4);
  const b3=el('button','','Unsicher: zweites Foto');b3.onclick=()=>{if(st.klicks.length===1&&st.wahl!==null){const fi=st.klicks[0].fi,UV=e.fotos.map(f=>f.uv),ab=UV[fi].map(p=>Math.hypot(p[0]-st.klicks[0].px[0],p[1]-st.klicks[0].px[1])),o=ab.map((a,k)=>[a,k]).sort((a,b)=>a[0]-b[0]);st.wahl=null;st.verfahren=null;st.ziel=zweitesFoto(UV,e.fotos.map(f=>f.diag),fi,o[0][1],o[1][1],st.verw);st.msg='Bitte dieselbe Ecke im rot umrandeten Foto (Foto '+(st.ziel+1)+') antippen.'}else{st.erzwinge=true;st.msg='Tippe zuerst ein Foto an, dann kommt das zweite.'}zeichne(ei)};sec.appendChild(b3);
  st.msgEl=el('div','msg');sec.appendChild(st.msgEl);const g=el('div','gitter');
@@ -340,19 +412,20 @@ function aufbau(){const w=document.getElementById('ecken');D.ecken.forEach((e,ei
   const c=document.createElement('canvas');c.width=f.w_aus;c.height=f.h_aus;bx.appendChild(c);k.appendChild(bx);g.appendChild(k);st.cv.push(c);st.kachel.push(k);
   c.addEventListener('click',ev=>{const r=c.getBoundingClientRect();klick(ei,fi,orig(f,(ev.clientX-r.left)/r.width*f.w_aus,(ev.clientY-r.top)/r.height*f.h_aus))})});
  sec.appendChild(g);w.appendChild(sec);zeichne(ei)})}
-function exportJson(){const jetzt=new Date().toISOString(),wahlen=[],keine=[],verw=[],gruende={};
+function exportJson(){const jetzt=new Date().toISOString(),unk={},wahlen=[],keine=[],verw=[],gruende={};
  D.ecken.forEach((e,ei)=>{e.fotos.forEach((f,fi)=>{if(S[ei].verw[fi])verw.push({ecke:e.name,foto:f.name,foto_sha256:f.foto_sha256})})});
- D.ecken.forEach((e,ei)=>{const st=S[ei];if(st.nichterk){keine.push(e.name);gruende[e.name]='nicht_erkennbar';return}if(st.wahl===null){keine.push(e.name);gruende[e.name]='keine_wahl';return}
+ D.ecken.forEach((e,ei)=>{const st=S[ei];if(st.nichterk){keine.push(e.name);gruende[e.name]='nicht_erkennbar';return}if(st.frei){const x=freiErg(e,ei,st,jetzt);if(x.wahl)wahlen.push(x.wahl);else{keine.push(e.name);gruende[e.name]=x.grund;if(x.detail)unk[e.name]=x.detail}return}
+  if(st.wahl===null){keine.push(e.name);gruende[e.name]='keine_wahl';return}
   wahlen.push({ecke:e.name,kandidat:st.wahl+1,punkt_m:e.kandidaten[st.wahl].punkt,verfahren:st.verfahren,zeit:jetzt,
    klicks:st.klicks.map(k=>{const f=e.fotos[k.fi];return {foto:f.name,pixel_orig:[k.px[0],k.px[1]],foto_sha256:f.foto_sha256,kamera_sha256:f.kamera_sha256,abstand_px:Math.hypot(f.uv[st.wahl][0]-k.px[0],f.uv[st.wahl][1]-k.px[1])}})})});
- return {format:D.format,kamera_bezug:D.kamera_bezug,seite_id:D.seite_id,zeit:jetzt,wahlen:wahlen,keine_wahl:keine,keine_wahl_gruende:gruende,verworfen_fotos:verw}}
+ return {format:D.format,kamera_bezug:D.kamera_bezug,seite_id:D.seite_id,zeit:jetzt,wahlen:wahlen,keine_wahl:keine,keine_wahl_gruende:gruende,verworfen_fotos:verw,freie_punkte_unklar:unk}}
 document.getElementById('exp').onclick=()=>{const t=JSON.stringify(exportJson(),null,1);document.getElementById('expta').value=t;
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='ecken_wahl_'+D.seite_id+'.json';document.body.appendChild(a);a.click();a.remove();document.getElementById('expmsg').textContent='Datei ecken_wahl_'+D.seite_id+'.json gespeichert (Download-Ordner). Notfalls den Text unten kopieren.'}catch(x){document.getElementById('expmsg').textContent='Download nicht moeglich - Text unten kopieren.'}};
 document.getElementById('kop').onclick=()=>{const ta=document.getElementById('expta');if(!ta.value)ta.value=JSON.stringify(exportJson(),null,1);ta.select();try{navigator.clipboard&&navigator.clipboard.writeText(ta.value);document.execCommand('copy');document.getElementById('expmsg').textContent='Kopiert.'}catch(x){}};
 aufbau();
-if(D.selbsttest&&location.hash==='#selbsttest'){const p=document.getElementById('selbsttest');p.style.display='block';
- const zl=[];D.selbsttest.forEach(t=>{const ei=D.ecken.findIndex(e=>e.name===t.ecke);neu(ei);(t.verwerfe||[]).forEach(f=>{if(!S[ei].verw[f])verwirf(ei,f)});if(t.nichterk){S[ei].nichterk=true;S[ei].klicks=[];S[ei].wahl=null}if(t.erzwinge)S[ei].erzwinge=true;if(t.zeige)S[ei].zeige=true;t.klicks.forEach(k=>klick(ei,k.foto,k.px));
-  const st=S[ei];zeichne(ei);zl.push((t.name||'')+' Ecke '+t.ecke+': '+(st.nichterk?'NICHT ERKENNBAR (keine Wahl)':st.wahl===null?'KEINE WAHL ('+st.msg+')':'Kandidat '+(st.wahl+1)+' ('+st.verfahren+')'))});
+if(D.selbsttest&&location.hash==='#selbsttest'){const p=document.getElementById('selbsttest');p.style.display='block';document.body.insertBefore(p,document.body.firstChild);
+ const zl=[];D.selbsttest.forEach(t=>{const ei=D.ecken.findIndex(e=>e.name===t.ecke);neu(ei);setFrei(ei,!!t.frei);(t.verwerfe||[]).forEach(f=>{if(!S[ei].verw[f])verwirf(ei,f)});if(t.nichterk){S[ei].nichterk=true;S[ei].klicks=[];S[ei].wahl=null}if(t.erzwinge)S[ei].erzwinge=true;if(t.zeige)S[ei].zeige=true;t.klicks.forEach(k=>klick(ei,k.foto,k.px));for(let q=0;q<(t.rueck||0);q++)rueck(ei);
+  const st=S[ei];zeichne(ei);zl.push((t.name||'')+' Ecke '+t.ecke+': '+(st.nichterk?'NICHT ERKENNBAR (keine Wahl)':st.frei?'FREIER PUNKT '+(st.fres&&st.fres.punkt?JSON.stringify(st.fres.punkt.map(x=>+x.toFixed(4)))+' ok='+st.fres.ok+' '+st.fres.grund+' reproj_m='+JSON.stringify(st.fres.reproj_m.map(x=>+x.toFixed(4))):'(kein Punkt) '+st.msg):st.wahl===null?'KEINE WAHL ('+st.msg+')':'Kandidat '+(st.wahl+1)+' ('+st.verfahren+')'))});
  const ex=exportJson();p.textContent='SELBSTTEST (Browser)\n'+zl.join('\n')+'\nExport-Struktur: '+JSON.stringify(ex).length+' Zeichen, Format '+ex.format+'\nkeine_wahl im Export: '+JSON.stringify(ex.keine_wahl)+' Gruende '+JSON.stringify(ex.keine_wahl_gruende)+'\nverworfen_fotos im Export: '+JSON.stringify(ex.verworfen_fotos.map(v=>v.ecke+':'+v.foto))}
 </script></body></html>
 """
