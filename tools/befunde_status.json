@@ -2410,6 +2410,16 @@
     "2026-12-14T11:52+01:00 offen->in_arbeit Agent gpu-durchfahrt-innen-1214 (14.12.): Ursache der weiter warnenden GPU-Wache trotz Port WER180",
     "2026-12-14T12:04+01:00 in_arbeit->widerlegt Warnungen 11.12./12.12. aus Sammelzweigen ohne WER180-Port (git grep _SweepGPU dort leer, in int-stein vorhanden); Probelauf GPU-Weg 49-61 CPU-s statt 150, GPU-SM 44 %, md5 identisch; Doku/projekt/pipeline/gpu_durchfahrt_innen_1214/README.md, Zweig gpu-durchfahrt-innen-1214 (gemergt)"
    ]
+  },
+  {
+   "id": "TOR189",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "Peilpunkt L (-0,118|21,419|11,837) nicht an Kante: Kantenpruefung 0 von 4 Fotos ja (Z -0,96..1,86), auch L-Kandidaten 2-4 0/4; Mass verfehlt aber einen sichtbaren Dach-Wand-Kontakt (jm04051), Ein-Skalen-Mass, Beleg tools/ecken_kantenpruefung.py Zweig klickseite-beispiel-1214",
+   "erstellt": "2026-12-14T12:47+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
