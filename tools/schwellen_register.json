@@ -5687,6 +5687,42 @@
    "beleg": "ANNAHME 14.12.2026: 2 von 3 Skalen; weiche Kanten grosser Fotos fallen bei der Ein-Skalen-Pruefung (25 px) durch, ein Rauschtreffer auf einer Skala genuegt nicht",
    "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
   },
+  "tools/ecken_aufloesung.py:AUFLOES_MIN_PX": {
+   "klasse": "B",
+   "wert": 9.5,
+   "beleg": "Messung 14.12.2026 (Doku/projekt/pipeline/ecken_klickseite_1214/kalibrierung_aufloesung.json, Produktionspfad): Pixel je Torbreite (f_px*METER_TOR/Tiefe, = tol_px des Lagebelegs); Positive L 153211 22,0 / commons 192 10,0 / 153241 26,3 / 163723 22,6; B 112411 11,3 / 163453 11,7; R 114114 28,2 / 113532 26,0 / 113441 34,6; Negative L vf_017 6,5, R vf_221 4,2, R vf_002 9,3. Grenze in der Luecke 9,3-10,0 (nur 0,7 px breit, 3 Negative): ANNAHME, ~1 px je 1,2 cm am Objekt",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (zu klein abgebildete Fotos nur eingeklappt, bei zu wenigen Fotos wieder zugelassen), keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_aufloesung.py:RAUSCH_DICHTE": {
+   "klasse": "B",
+   "wert": 0.45,
+   "beleg": "Messung 14.12.2026 (kalibrierung_aufloesung.json): Kantendichte (Anteil Pixel mit Gradient > 8) im Ausschnitt; Positive 0,05-0,285 (Maximum R 113532), L ames vf_017 (kahle Aeste vor Himmel) 0,55; die Negative vf_221 0,345 und vf_002 0,317 werden NICHT getrennt (sie fallen ueber die Aufloesung). Nur EIN echtes Geaest-Beispiel: ANNAHME fuer Luecke 0,29-0,55",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Geaest-Foto nur eingeklappt, bei zu wenigen wieder zugelassen), keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_aufloesung.py:RAUSCH_UNKOH": {
+   "klasse": "B",
+   "wert": 0.45,
+   "beleg": "Messung 14.12.2026: Anteil richtungsunkoharenter (Kohaerenz < 0,5) kantenreicher 15-px-Bloecke; Positive <= 0,36, vf_017 0,49; zweite Bedingung neben RAUSCH_DICHTE (regelmaessiges Ziegelmuster ist dicht, aber kohaerent). ANNAHME (1 Geaest-Beispiel)",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite, keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_aufloesung.py:RAUSCH_DKL": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "Messung 14.12.2026: Anteil feiner dunkler Kantenpixel in hellem Umfeld (Aeste vor Himmel); Positive <= 0,017, vf_017 0,048, vf_002 0,032 (nur durch RAUSCH_DICHTE nicht erfasst). ANNAHME (1 Geaest-Beispiel)",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite, keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_aufloesung.py:ABZUG_AB": {
+   "klasse": "B",
+   "wert": 0.28,
+   "beleg": "ANNAHME 14.12.2026: Kantendichte, ab der der Rang bis RAUSCH_DICHTE linear auf 0,5 faellt (Positive <= 0,285; der Abzug an 113532 ist 0,99); nur Rangfolge, kein Aus",
+   "wirkung": "Rangfolge der Fotowahl der Ecken-Klickseite, keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_aufloesung.py:GRAD_KANTE": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "Arbeitswert 14.12.2026: Grauwertgradient je Pixel (Sobel/8 nach Gauss 1 px, Ausschnitt <= 400 px), ab dem ein Pixel als Kantenpixel zaehlt; Grundlage der Kantendichte (kalibrierung_aufloesung.json)",
+   "wirkung": "Rangfolge/Auswahl der Fotowahl der Ecken-Klickseite, keine Gestalt, kein Modelltor"
+  },
   "tools/ecken_fotowahl.py:SPREIZ_RELEVANZ_GRAD": {
    "klasse": "B",
    "wert": 20.0,
