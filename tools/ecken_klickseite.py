@@ -148,6 +148,12 @@ def fotos_aus_namen(protokoll, fd, namen):
     return out
 
 
+def sicht_zeile(mit_stl, z):
+    """Sichtbare Zeile zur Verdeckungspruefung der Fotowahl (14.12.2026, Ecke B): ohne STL ist 'frei' nur 'im Bild' - das muss in Log und Seitenkopf stehen (nie still)."""
+    if not mit_stl: return f"Sichtpruefung AUS (kein --stl): 'frei' = nur 'im Bild' ({z.get('im_bild')}), Verdeckung durch Turm/Galerie wird NICHT erkannt"
+    return f"Sichtpruefung AN: im Bild {z.get('im_bild')}, frei {z.get('frei')}, verdeckt {z.get('verdeckt')}, streifend {z.get('streifend')}"
+
+
 def sichtfotos_je_ecke(objekt, punkte, n=5, stl=None, protokoll=None, fotos_dir=None, log=print):
     """Freie Sicht + groesste Blickspreizung (tools/ecken_peilung.sicht_kandidaten, tools/ecken_fotowahl.auswahl) fuer die Kandidatengruppe; OHNE STL zusaetzlich Vegetations-/Strukturfilter
     am Ausschnitt (foto_taugt). -> (Fotos, info dict(trichter, verworfen_filter, uebersicht))."""
@@ -170,14 +176,14 @@ def sichtfotos_je_ecke(objekt, punkte, n=5, stl=None, protokoll=None, fotos_dir=
     E = EF.auswahl_lage(rang, lambda c: lagebeleg(c[5], c[6], P), X, n)   # Pool nach Relevanz, nur Fotos MIT Lagebeleg in die Hauptliste (14.12.2026), Rest eingeklappt/Notfall
     wahl, sp = E["wahl"], E["spreizung"]
     zeile = relevanz_zeile(rel_weg)
-    z.update(pose=len(weg_pose), vegetation=sum(1 for w in weg if w[1] == "Vegetation"), ohne_struktur=sum(1 for w in weg if w[1] == "ohne Struktur"), relevanz_verworfen=len(rel_weg), nach_filter=len(ok_k), gewaehlt=len(wahl), lage_geprueft=E["n_geprueft"], lage_belegt=E["n_belegt"], lage_unbelegt=E["n_unbelegt"], weitere=len(E["weitere"]))
-    log(f"KLICKSEITE Fotowahl: im Bild {z['im_bild']}, frei {z['frei']}, {EF.filter_zeile(weg_pose)}, Vegetation verworfen {z['vegetation']}, ohne Struktur verworfen {z['ohne_struktur']}, {zeile} -> {z['nach_filter']} brauchbar -> {E['zeile']}, Blickspreizung {sp} Grad" + (f" | {E['hinweis']}" if E["hinweis"] else ""))
+    z.update(sicht_geprueft=bool(stl), pose=len(weg_pose), vegetation=sum(1 for w in weg if w[1] == "Vegetation"), ohne_struktur=sum(1 for w in weg if w[1] == "ohne Struktur"), relevanz_verworfen=len(rel_weg), nach_filter=len(ok_k), gewaehlt=len(wahl), lage_geprueft=E["n_geprueft"], lage_belegt=E["n_belegt"], lage_unbelegt=E["n_unbelegt"], weitere=len(E["weitere"]))
+    log(sicht_zeile(bool(stl), z)); log(f"KLICKSEITE Fotowahl: im Bild {z['im_bild']}, frei {z['frei']}, {EF.filter_zeile(weg_pose)}, Vegetation verworfen {z['vegetation']}, ohne Struktur verworfen {z['ohne_struktur']}, {zeile} -> {z['nach_filter']} brauchbar -> {E['zeile']}, Blickspreizung {sp} Grad" + (f" | {E['hinweis']}" if E["hinweis"] else ""))
     fotos = [dict(name=c[4], K=c[5], pfad=c[6], kamera_sha256=_sha(os.path.join(mp, f"K-{c[4]}.json"))) for c in wahl]
     fotos += [dict(name=c[4], K=c[5], pfad=c[6], kamera_sha256=_sha(os.path.join(mp, f"K-{c[4]}.json")), weitere=True) for c in E["weitere"]]
     hm = None
     if fotos:
         c0 = (wahl or E["weitere"])[0]; uv0 = projiziere(c0[5], P); x0, y0, x1, y1 = fenster(uv0, *(c0[5].get("bild") or [2 * c0[5]["cx"], 2 * c0[5]["cy"]])[:2]); hm = (x1 - x0) / 2.0 * _tiefe(c0[5], X) / c0[5]["f_px"]
-    return fotos, dict(trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=EF.filter_zeile(weg_pose) + " | " + zeile, verworfen_relevanz=rel_weg, uebersicht=None, fenster_m=hm, lagen=E["lagen"], notfall=E["notfall"], hinweis=E["hinweis"], lage_zeile=E["zeile"])
+    return fotos, dict(trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=sicht_zeile(bool(stl), z) + " | " + EF.filter_zeile(weg_pose) + " | " + zeile, verworfen_relevanz=rel_weg, uebersicht=None, fenster_m=hm, lagen=E["lagen"], notfall=E["notfall"], hinweis=E["hinweis"], lage_zeile=E["zeile"])
 
 
 # ---------- Ausschnittsfenster, Filter, Beschreibung, Uebersicht ----------
