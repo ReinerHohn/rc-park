@@ -1,0 +1,614 @@
+[
+ {
+  "id": "echt13_24_B",
+  "gueltig": false,
+  "n": 7,
+  "z": 5.89,
+  "erw": 1.35,
+  "punkt": [
+   1.585,
+   21.186,
+   13.408
+  ],
+  "rest_m": [
+   0.052,
+   28.4
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 6 Fotos bei [1.38, 21.22, 1",
+  "spreiz": 167.9
+ },
+ {
+  "id": "echt13_24_L",
+  "gueltig": true,
+  "n": 6,
+  "z": 5.2,
+  "erw": 1.04,
+  "punkt": [
+   0.035,
+   21.727,
+   12.048
+  ],
+  "rest_m": [
+   0.025,
+   22.6
+  ],
+  "grund": "ok",
+  "spreiz": 127.5
+ },
+ {
+  "id": "echt13_24_R",
+  "gueltig": true,
+  "n": 9,
+  "z": 8.88,
+  "erw": 0.92,
+  "punkt": [
+   3.107,
+   21.442,
+   11.745
+  ],
+  "rest_m": [
+   0.022,
+   16.0
+  ],
+  "grund": "ok",
+  "spreiz": 109.2
+ },
+ {
+  "id": "echt13_60_B",
+  "gueltig": false,
+  "n": 12,
+  "z": 5.12,
+  "erw": 3.67,
+  "punkt": [
+   1.682,
+   21.563,
+   14.299
+  ],
+  "rest_m": [
+   0.129,
+   77.1
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 10 Fotos bei [1.87, 21.19, ",
+  "spreiz": 173.7
+ },
+ {
+  "id": "echt13_60_L",
+  "gueltig": true,
+  "n": 14,
+  "z": 5.78,
+  "erw": 3.94,
+  "punkt": [
+   -0.118,
+   21.419,
+   11.837
+  ],
+  "rest_m": [
+   0.031,
+   16.5
+  ],
+  "grund": "ok",
+  "spreiz": 105.2
+ },
+ {
+  "id": "echt13_60_R",
+  "gueltig": true,
+  "n": 15,
+  "z": 5.98,
+  "erw": 4.36,
+  "punkt": [
+   3.374,
+   21.501,
+   11.852
+  ],
+  "rest_m": [
+   0.022,
+   19.1
+  ],
+  "grund": "ok",
+  "spreiz": 151.3
+ },
+ {
+  "id": "kette_24_B",
+  "gueltig": false,
+  "n": 7,
+  "z": 5.89,
+  "erw": 1.35,
+  "punkt": [
+   1.585,
+   21.186,
+   13.408
+  ],
+  "rest_m": [
+   0.052,
+   28.4
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 6 Fotos bei [1.38, 21.22, 1",
+  "spreiz": 167.9
+ },
+ {
+  "id": "kette_24_L",
+  "gueltig": false,
+  "n": 4,
+  "z": 3.27,
+  "erw": 0.98,
+  "punkt": [
+   0.874,
+   21.345,
+   11.627
+  ],
+  "rest_m": [
+   0.02,
+   28.2
+  ],
+  "grund": "Zufallsecke moeglich: Zustimmung 4 Fotos, Zufall erwartet 0.",
+  "spreiz": 99.3
+ },
+ {
+  "id": "kette_24_R",
+  "gueltig": true,
+  "n": 9,
+  "z": 8.72,
+  "erw": 0.94,
+  "punkt": [
+   3.107,
+   21.442,
+   11.745
+  ],
+  "rest_m": [
+   0.022,
+   16.0
+  ],
+  "grund": "ok",
+  "spreiz": 109.2
+ },
+ {
+  "id": "kette_60_B",
+  "gueltig": false,
+  "n": 12,
+  "z": 5.12,
+  "erw": 3.67,
+  "punkt": [
+   1.682,
+   21.563,
+   14.299
+  ],
+  "rest_m": [
+   0.129,
+   77.1
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 10 Fotos bei [1.87, 21.19, ",
+  "spreiz": 173.7
+ },
+ {
+  "id": "kette_60_L",
+  "gueltig": false,
+  "n": 13,
+  "z": 5.67,
+  "erw": 3.63,
+  "punkt": [
+   -0.111,
+   21.41,
+   11.837
+  ],
+  "rest_m": [
+   0.031,
+   16.8
+  ],
+  "grund": "Punkt ausserhalb des Suchfensters",
+  "spreiz": 92.8
+ },
+ {
+  "id": "kette_60_R",
+  "gueltig": true,
+  "n": 15,
+  "z": 5.98,
+  "erw": 4.31,
+  "punkt": [
+   3.369,
+   21.505,
+   11.844
+  ],
+  "rest_m": [
+   0.028,
+   17.4
+  ],
+  "grund": "ok",
+  "spreiz": 151.3
+ },
+ {
+  "id": "null_wand00_24",
+  "gueltig": false,
+  "n": 4,
+  "z": 2.44,
+  "erw": 1.63,
+  "punkt": [
+   -1.575,
+   17.594,
+   3.365
+  ],
+  "rest_m": [
+   0.038,
+   22.2
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 4 Fotos bei [-2.4, 18.06, 3",
+  "spreiz": 132.8
+ },
+ {
+  "id": "null_wand00_60",
+  "gueltig": false,
+  "n": 11,
+  "z": 4.29,
+  "erw": 4.31,
+  "punkt": [
+   -2.362,
+   17.782,
+   3.828
+  ],
+  "rest_m": [
+   0.027,
+   43.6
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 9 Fotos bei [-1.74, 18.08, ",
+  "spreiz": 169.9
+ },
+ {
+  "id": "null_wand01_24",
+  "gueltig": false,
+  "n": 5,
+  "z": 4.01,
+  "erw": 1.36,
+  "punkt": [
+   -4.089,
+   17.473,
+   4.041
+  ],
+  "rest_m": [
+   0.031,
+   15.7
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 4 Fotos bei [-3.43, 17.65, ",
+  "spreiz": 121.7
+ },
+ {
+  "id": "null_wand01_60",
+  "gueltig": false,
+  "n": 10,
+  "z": 3.39,
+  "erw": 4.34,
+  "punkt": [
+   -4.113,
+   17.849,
+   3.934
+  ],
+  "rest_m": [
+   0.11,
+   58.6
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 9 Fotos bei [-3.43, 17.42, ",
+  "spreiz": 171.6
+ },
+ {
+  "id": "null_wand02_24",
+  "gueltig": false,
+  "n": 7,
+  "z": 4.83,
+  "erw": 1.55,
+  "punkt": [
+   -4.776,
+   21.268,
+   22.067
+  ],
+  "rest_m": [
+   0.025,
+   31.5
+  ],
+  "grund": "Zufallsecke moeglich: Zustimmung 7 Fotos, Zufall erwartet 1.",
+  "spreiz": 150.6
+ },
+ {
+  "id": "null_wand02_60",
+  "gueltig": false,
+  "n": 12,
+  "z": 3.05,
+  "erw": 5.87,
+  "punkt": [
+   -4.472,
+   21.442,
+   22.172
+  ],
+  "rest_m": [
+   0.11,
+   43.2
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 12 Fotos bei [-5.1, 21.18, ",
+  "spreiz": 150.7
+ },
+ {
+  "id": "sweep_L_x0.0_24",
+  "gueltig": false,
+  "n": 5,
+  "z": 4.22,
+  "erw": 1.02,
+  "punkt": [
+   0.022,
+   21.73,
+   12.044
+  ],
+  "rest_m": [
+   0.015,
+   24.0
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 4 Fotos bei [-0.31, 21.36, ",
+  "spreiz": 127.5
+ },
+ {
+  "id": "sweep_L_x0.0_60",
+  "gueltig": true,
+  "n": 14,
+  "z": 5.89,
+  "erw": 3.85,
+  "punkt": [
+   -0.118,
+   21.419,
+   11.837
+  ],
+  "rest_m": [
+   0.031,
+   16.5
+  ],
+  "grund": "ok",
+  "spreiz": 105.2
+ },
+ {
+  "id": "sweep_L_x0.1_24",
+  "gueltig": true,
+  "n": 6,
+  "z": 5.24,
+  "erw": 1.03,
+  "punkt": [
+   0.035,
+   21.727,
+   12.048
+  ],
+  "rest_m": [
+   0.025,
+   22.6
+  ],
+  "grund": "ok",
+  "spreiz": 127.5
+ },
+ {
+  "id": "sweep_L_x0.1_60",
+  "gueltig": true,
+  "n": 14,
+  "z": 5.64,
+  "erw": 4.09,
+  "punkt": [
+   -0.118,
+   21.419,
+   11.837
+  ],
+  "rest_m": [
+   0.031,
+   16.5
+  ],
+  "grund": "ok",
+  "spreiz": 105.2
+ },
+ {
+  "id": "sweep_L_x0.2_24",
+  "gueltig": true,
+  "n": 6,
+  "z": 5.27,
+  "erw": 1.02,
+  "punkt": [
+   0.035,
+   21.727,
+   12.048
+  ],
+  "rest_m": [
+   0.025,
+   22.6
+  ],
+  "grund": "ok",
+  "spreiz": 127.5
+ },
+ {
+  "id": "sweep_L_x0.2_60",
+  "gueltig": true,
+  "n": 14,
+  "z": 5.72,
+  "erw": 3.99,
+  "punkt": [
+   -0.118,
+   21.419,
+   11.837
+  ],
+  "rest_m": [
+   0.031,
+   16.5
+  ],
+  "grund": "ok",
+  "spreiz": 105.2
+ },
+ {
+  "id": "sweep_L_x0.3_24",
+  "gueltig": true,
+  "n": 6,
+  "z": 5.22,
+  "erw": 1.03,
+  "punkt": [
+   0.035,
+   21.727,
+   12.048
+  ],
+  "rest_m": [
+   0.025,
+   22.6
+  ],
+  "grund": "ok",
+  "spreiz": 127.5
+ },
+ {
+  "id": "sweep_L_x0.3_60",
+  "gueltig": true,
+  "n": 14,
+  "z": 5.83,
+  "erw": 3.91,
+  "punkt": [
+   -0.118,
+   21.419,
+   11.837
+  ],
+  "rest_m": [
+   0.031,
+   16.5
+  ],
+  "grund": "ok",
+  "spreiz": 105.2
+ },
+ {
+  "id": "sweep_L_x0.4_24",
+  "gueltig": false,
+  "n": 5,
+  "z": 4.14,
+  "erw": 1.04,
+  "punkt": [
+   0.045,
+   21.715,
+   12.051
+  ],
+  "rest_m": [
+   0.017,
+   23.9
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 4 Fotos bei [0.89, 21.34, 1",
+  "spreiz": 127.5
+ },
+ {
+  "id": "sweep_L_x0.4_60",
+  "gueltig": true,
+  "n": 15,
+  "z": 6.58,
+  "erw": 3.77,
+  "punkt": [
+   -0.118,
+   21.419,
+   11.837
+  ],
+  "rest_m": [
+   0.032,
+   16.7
+  ],
+  "grund": "ok",
+  "spreiz": 133.2
+ },
+ {
+  "id": "sweep_L_x0.5_24",
+  "gueltig": false,
+  "n": 4,
+  "z": 3.25,
+  "erw": 0.98,
+  "punkt": [
+   0.798,
+   21.005,
+   11.611
+  ],
+  "rest_m": [
+   0.017,
+   19.1
+  ],
+  "grund": "Zufallsecke moeglich: Zustimmung 4 Fotos, Zufall erwartet 0.",
+  "spreiz": 117.1
+ },
+ {
+  "id": "sweep_L_x0.5_60",
+  "gueltig": false,
+  "n": 11,
+  "z": 4.54,
+  "erw": 3.56,
+  "punkt": [
+   -0.106,
+   21.4,
+   11.845
+  ],
+  "rest_m": [
+   0.026,
+   16.8
+  ],
+  "grund": "Punkt ausserhalb des Suchfensters",
+  "spreiz": 92.8
+ },
+ {
+  "id": "sweep_L_x0.6_24",
+  "gueltig": false,
+  "n": 5,
+  "z": 4.47,
+  "erw": 0.94,
+  "punkt": [
+   0.855,
+   20.924,
+   11.633
+  ],
+  "rest_m": [
+   0.024,
+   15.2
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 5 Fotos bei [0.23, 21.63, 1",
+  "spreiz": 123.1
+ },
+ {
+  "id": "sweep_L_x0.6_60",
+  "gueltig": false,
+  "n": 11,
+  "z": 4.59,
+  "erw": 3.5,
+  "punkt": [
+   0.168,
+   21.457,
+   11.56
+  ],
+  "rest_m": [
+   0.022,
+   14.7
+  ],
+  "grund": "Punkt ausserhalb des Suchfensters",
+  "spreiz": 128.7
+ },
+ {
+  "id": "sweep_L_x0.7_24",
+  "gueltig": false,
+  "n": 5,
+  "z": 4.38,
+  "erw": 0.96,
+  "punkt": [
+   0.855,
+   20.924,
+   11.633
+  ],
+  "rest_m": [
+   0.024,
+   15.2
+  ],
+  "grund": "mehrdeutig: zweite Hypothese mit 4 Fotos bei [0.58, 21.47, 1",
+  "spreiz": 123.1
+ },
+ {
+  "id": "sweep_L_x0.7_60",
+  "gueltig": false,
+  "n": 9,
+  "z": 3.35,
+  "erw": 3.57,
+  "punkt": [
+   0.36,
+   21.027,
+   12.137
+  ],
+  "rest_m": [
+   0.049,
+   24.7
+  ],
+  "grund": "Zufallsecke moeglich: Zustimmung 9 Fotos, Zufall erwartet 3.",
+  "spreiz": 151.3
+ }
+]
