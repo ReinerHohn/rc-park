@@ -7,7 +7,8 @@ export const meta = {
 // Plan .claude/auftraege/rote_meldungen_plan.md M3: Entscheidung je KLASSE einmal (gebaut / widerlegt mit Tor-Reparatur / geduldet bis Datum mit
 // Nutzerzitat), neu entscheiden nur bei Zustandswechsel. Dieser Workflow ENTSCHEIDET NICHT: er liefert Vorschlaege. Eintragen in
 // tools/befunde_status.json macht nur die Hauptsitzung (geduldet braucht immer ein echtes Nutzerzitat). Alle Agenten nur lesend, keine GPU, kein Lauf.
-const REGEL = 'OBERSTE REGEL: GESTALT NUR AUS FOTOKANTEN - Form kommt aus Fotos/Fotokanten; dichte Wolke/LoD2/DOM1 nur Lage-Veto/Hoehe/Gegenprobe. ' +
+const TOKENREGEL = 'TOKENREGEL (gemessen 14.12.: Bash-Ausgaben sind 90 % der Werkzeugzeichen, Subagenten 76 % der Output-Tokens): ' + 'Quelltext NIE ganz lesen - erst grep -n/rg, dann sed -n <=80 Zeilen oder Read mit offset/limit; Ausgaben immer mit head/tail/cut -c1-200 kuerzen; ' + 'keine ganzen Logs/JSON ausgeben, Auszug per python -I; Bericht kurz (Fehlerliste, Zweig, Pfade, Zahlen), keine Wiederholung des Auftrags; ' + 'Opus nur fuer echte Entscheidungen/Geometrie-Urteile, Routine auf sonnet/haiku. Skill tokens-sparen. ';
+const REGEL = TOKENREGEL + 'OBERSTE REGEL: GESTALT NUR AUS FOTOKANTEN - Form kommt aus Fotos/Fotokanten; dichte Wolke/LoD2/DOM1 nur Lage-Veto/Hoehe/Gegenprobe. ' +
   'Du arbeitest NUR LESEND: keine Datei aendern (ausser wo ausdruecklich verlangt), keine Kette/Kurzkette/GPU/Job starten, nichts in tools/befunde_status.json schreiben. ' +
   'Bild schlaegt Zahl: Bilder mit dem Read-Werkzeug selbst ansehen. Nutzerhinweise/verdeckte Abnahmeliste gibt es fuer dich nicht.'
 const INV = { type: 'object', properties: {

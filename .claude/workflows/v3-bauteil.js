@@ -6,6 +6,7 @@ export const meta = {
 }
 // KOSTEN (Nutzer 11.12.2026): kostenlos/lokal wo es geht. Werkzeuge (foto_stoermaske, restkarte_vergleich, df) rechnen ohne Modell; Ollama
 // (tools/lokal_llm.sh + lokal_beschreibe.py, Qwen2.5-VL-7B) nur Fotos beschreiben, nur bei freier GPU; Claude nur fuer Punktwahl/Bau (opus) und Urteil.
+const TOKENREGEL = 'TOKENREGEL (gemessen 14.12.: Bash-Ausgaben sind 90 % der Werkzeugzeichen, Subagenten 76 % der Output-Tokens): ' + 'Quelltext NIE ganz lesen - erst grep -n/rg, dann sed -n <=80 Zeilen oder Read mit offset/limit; Ausgaben immer mit head/tail/cut -c1-200 kuerzen; ' + 'keine ganzen Logs/JSON ausgeben, Auszug per python -I; Bericht kurz (Fehlerliste, Zweig, Pfade, Zahlen), keine Wiederholung des Auftrags; ' + 'Opus nur fuer echte Entscheidungen/Geometrie-Urteile, Routine auf sonnet/haiku. Skill tokens-sparen. ';
 const OBJ = (p, r) => ({ type: 'object', properties: p, required: r })
 const VORAB = OBJ({ ok: { type: 'boolean' }, root_frei_gb: { type: 'number' }, gpu_frei_mib: { type: 'number' }, grund: { type: 'string' } }, ['ok', 'grund'])
 const LESEN = OBJ({ bauweise: { type: 'string' }, v3_zeilen: { type: 'string' }, annahmen_v3: { type: 'array', items: { type: 'string' } }, nicht_uebernehmen: { type: 'array', items: { type: 'string' } } }, ['bauweise', 'v3_zeilen'])
@@ -18,7 +19,7 @@ const { objekt, bauteile, daten } = args || {}
 if (!objekt || !daten || !Array.isArray(bauteile) || !bauteile.length) { log('args braucht {objekt, daten (Kurzkette/daten fuer den Finder), bauteile:[{name, planschritt, quelle, bauweise_vorher}]}'); return null }
 
 async function eins(b) {
-  const kopf = `Quelle: ${b.quelle || 'maschinell (Abweichungsfinder-Fleck)'}\nBAUWEISE vorher: ${b.bauweise_vorher || 'n/a'}\nPlanschritt: ${b.planschritt || 'P-?'}`
+  const kopf = `${TOKENREGEL}\nQuelle: ${b.quelle || 'maschinell (Abweichungsfinder-Fleck)'}\nBAUWEISE vorher: ${b.bauweise_vorher || 'n/a'}\nPlanschritt: ${b.planschritt || 'P-?'}`
   // 1) Vorab: Platz + GPU (Lehre 11.12.: Root < 3 GB blockiert den Messjob erst nach dem Bau)
   const v = await agent(`Fuehre GENAU diesen einen Befehl aus und gib seine JSON-Zeile unveraendert zurueck, sonst nichts: python3 -I /home/oem/git/rc-park/tools/vorab_check.py`, { label: `vorab:${b.name}`, phase: 'Vorab', model: 'haiku', effort: 'low', schema: VORAB })
   if (!v || !v.ok) { log(`${b.name}: Vorab nicht ok (${v ? v.grund : 'kein Ergebnis'}) - uebersprungen`); return { bauteil: b.name, gestoppt: 'vorab', grund: v ? v.grund : null } }
