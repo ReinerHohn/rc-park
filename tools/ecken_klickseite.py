@@ -166,10 +166,20 @@ def ausschnitt_bild(K, pfad, uv):
 
 
 def beschreibung_lesen(name, pfad=None):
-    """Satz + Kurzbezeichnung der Ecke aus tools/ecken_beschreibung.json; fehlt der Eintrag -> ValueError (keine Seite ohne Beschreibung)."""
-    d = json.load(open(pfad or BESCHREIBUNG)).get("ecken", {})
+    """Satz + Kurzbezeichnung + Schema (SVG der Ecken-Art) + Beispiel (Bild eingebettet oder Hinweis) der Ecke aus tools/ecken_beschreibung.json;
+    fehlt Eintrag, Schema oder Beispielangabe -> ValueError (keine Seite ohne Beschreibung/Schema, Plan G1 14.12.)."""
+    pfad = pfad or BESCHREIBUNG; J = json.load(open(pfad, encoding="utf-8")); d = J.get("ecken", {})
     if name not in d or not d[name].get("satz"): raise ValueError(f"Ecke {name}: keine Beschreibung in tools/ecken_beschreibung.json")
-    return dict(kurz=d[name].get("kurz", name), satz=d[name]["satz"])
+    e = d[name]; art = e.get("art"); sch = (J.get("schemata") or {}).get(e.get("schema"))
+    if not art or not sch: raise ValueError(f"Ecke {name}: Ecken-Art/Schema fehlt in tools/ecken_beschreibung.json (Felder art, schema, Abschnitt schemata)")
+    bs = e.get("beispiel") or {}
+    if bs.get("bild"):
+        bp = os.path.join(os.path.dirname(os.path.abspath(pfad)), bs["bild"])
+        if not os.path.exists(bp): raise ValueError(f"Ecke {name}: Beispielbild {bs['bild']} fehlt")
+        bsp = dict(art=bs.get("art", art), ecke=bs.get("ecke"), b64=base64.b64encode(open(bp, "rb").read()).decode(), hinweis="")
+    elif bs.get("hinweis"): bsp = dict(art=bs.get("art", art), ecke=None, b64="", hinweis=bs["hinweis"])
+    else: raise ValueError(f"Ecke {name}: beispiel (bild oder hinweis) fehlt in tools/ecken_beschreibung.json")
+    return dict(kurz=e.get("kurz", name), satz=e["satz"], art=art, schema_svg=sch, beispiel=bsp)
 
 
 def _tiefe(K, X):
@@ -254,11 +264,12 @@ button.gross{background:#2d6cdf;color:#fff;border-color:#2d6cdf}
 textarea{width:100%;height:140px;font-family:monospace;font-size:13px}
 .besch{background:#fff3b0;border:3px solid #c9a200;border-radius:10px;padding:12px;font-size:28px;font-weight:bold;margin:8px 0}.besch small{display:block;font-size:18px;font-weight:normal;margin-top:6px}
 .ueb img{width:100%;max-width:900px;height:auto;display:block;border-radius:8px}.ueb{margin:8px 0}
+.schema,.beispiel{margin:8px 0}.beispiel img{width:100%;max-width:380px;height:auto;display:block;border-radius:8px}button.nichterk{background:#eee;border-color:#a44;color:#611}button.nichterk.an{background:#a44;color:#fff}
 .kachel.weg{opacity:.45}.kachel.weg .box{display:none}.vwf{background:#fde;border-color:#a44}
 #selbsttest{background:#000;color:#0f0;font-size:20px;padding:10px;white-space:pre-wrap}
 </style></head><body>
 <h1>Ecken waehlen</h1>
-<div class="anl">So geht es: 1. Das Bild zuerst ohne Markierung ansehen. 2. Mit dem Finger genau auf die gesuchte Ecke tippen (in einem Foto, das du gut erkennst). 3. Die Seite waehlt den naechsten Punkt und zeigt ihn in allen anderen Fotos in Rot. Stimmt er dort? Wenn nicht: &quot;Neu waehlen&quot;. 4. Erkennst du die Ecke in einem Foto nicht (Laub, Putz, falsche Stelle)? Dann bei diesem Foto die Taste &quot;Foto taugt nicht&quot; druecken - es wird ausgeblendet und im Export vermerkt. 5. Am Ende unten &quot;Wahl speichern&quot;.</div>
+<div class="anl">So geht es: 1. Das Bild zuerst ohne Markierung ansehen. 2. Mit dem Finger genau auf die gesuchte Ecke tippen (in einem Foto, das du gut erkennst). 3. Die Seite waehlt den naechsten Punkt und zeigt ihn in allen anderen Fotos in Rot. Stimmt er dort? Wenn nicht: &quot;Neu waehlen&quot;. 4. Erkennst du die Ecke in einem Foto nicht (Laub, Putz, falsche Stelle)? Dann bei diesem Foto die Taste &quot;Foto taugt nicht&quot; druecken - es wird ausgeblendet und im Export vermerkt. 5. Siehst du die Ecke in keinem Foto? Dann bei der Ecke die Taste &quot;Ecke nicht erkennbar&quot; druecken (keine Wahl, wird im Export vermerkt). 6. Am Ende unten &quot;Wahl speichern&quot;.</div>
 <div id="ecken"></div>
 <div class="ecke"><h2>Wahl speichern</h2>
 <button class="gross" id="exp">Wahl speichern (Datei)</button><button id="kop">In die Zwischenablage kopieren</button>
@@ -282,8 +293,9 @@ function zeichne(ei){const e=D.ecken[ei],st=S[ei];e.fotos.forEach((f,fi)=>{const
   g.font='bold '+(gew?30:26)+'px sans-serif';g.fillStyle=gew?'#e00':'#06c';g.lineWidth=4;g.strokeStyle='#fff';g.strokeText(String(ki+1),a+14,b-12);g.fillText(String(ki+1),a+14,b-12)});
  st.klicks.forEach(k=>{if(k.fi!==fi)return;const [a,b]=aus(f,k.px[0],k.px[1]);g.strokeStyle='#0a0';g.lineWidth=4;g.beginPath();g.moveTo(a-14,b);g.lineTo(a+14,b);g.moveTo(a,b-14);g.lineTo(a,b+14);g.stroke()});
  st.kachel[fi].className='kachel'+(st.ziel===fi?' ziel':'')+(st.verw[fi]?' weg':'');st.vknopf[fi].textContent=st.verw[fi]?'Doch verwenden':'Foto taugt nicht'});
- st.msgEl.textContent=st.msg;st.knopfEl.textContent=st.zeige?'Markierungen verbergen':'Markierungen zeigen'}
+ st.msgEl.textContent=st.msg;st.knopfEl.textContent=st.zeige?'Markierungen verbergen':'Markierungen zeigen';st.nbtn.textContent=st.nichterk?'Doch erkennbar (zuruecknehmen)':'Ecke nicht erkennbar';st.nbtn.className=st.nichterk?'nichterk an':'nichterk'}
 function klick(ei,fi,px){const e=D.ecken[ei],st=S[ei],UV=e.fotos.map(f=>f.uv),diag=e.fotos.map(f=>f.diag);
+ if(st.nichterk){st.msg='Ecke als "nicht erkennbar" gemeldet. Zum Waehlen zuerst "Doch erkennbar" druecken.';zeichne(ei);return}
  if(st.verw[fi]){st.msg='Foto '+(fi+1)+' ist als "taugt nicht" ausgeblendet.';zeichne(ei);return}
  if(st.wahl!==null){st.msg='Schon gewaehlt: Kandidat '+(st.wahl+1)+'. Zum Aendern "Neu waehlen".';zeichne(ei);return}
  if(st.ziel!==null&&st.klicks.length===1){if(fi!==st.ziel){st.msg='Bitte im rot umrandeten Foto tippen (Foto '+(st.ziel+1)+').';zeichne(ei);return}
@@ -300,31 +312,35 @@ function verwirf(ei,fi){const st=S[ei];st.verw[fi]=!st.verw[fi];if(st.verw[fi]&&
 function neu(ei){const st=S[ei];st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='';zeichne(ei)}
 function aufbau(){const w=document.getElementById('ecken');D.ecken.forEach((e,ei)=>{const sec=el('div','ecke');sec.appendChild(el('h2','','Ecke '+e.name+' - '+e.beschreibung.kurz+' ('+e.kandidaten.length+' Kandidaten)'));
  const bs=el('div','besch');bs.id='besch_'+e.name;bs.textContent='Gesucht: '+e.beschreibung.satz;bs.appendChild(el('small','','Wenn du die Ecke im Foto nicht erkennst: bei dem Foto die Taste "Foto taugt nicht" druecken.'));sec.appendChild(bs);
+ if(e.beschreibung.schema_svg){const sv=el('div','schema');sv.id='schema_'+e.name;sv.innerHTML=e.beschreibung.schema_svg;sec.appendChild(sv)}
+ if(e.beschreibung.beispiel){const bsp=e.beschreibung.beispiel,bx=el('div','beispiel');bx.id='beispiel_'+e.name;
+  if(bsp.b64){const bi=new Image();bi.src='data:image/jpeg;base64,'+bsp.b64;bi.alt='Beispielbild';bx.appendChild(el('div','titel','Beispiel (Ecke '+bsp.ecke+', eindeutig gewaehlt):'));bx.appendChild(bi)}else bx.appendChild(el('div','titel',bsp.hinweis||'noch kein Beispiel'));sec.appendChild(bx)}
  if(e.uebersicht){const u=el('div','ueb'),ui=new Image();ui.src='data:image/jpeg;base64,'+e.uebersicht.b64;ui.alt='Uebersicht';u.appendChild(el('div','titel','Uebersicht: der gelbe Kreis sitzt etwa dort, wo die Ecke gesucht wird (Rahmen = Bereich der Ausschnitte unten)'));u.appendChild(ui);sec.appendChild(u)}
  sec.appendChild(el('div','','Tippe auf die Ecke. Kandidaten (Stimmen aus der Peilung): '+e.kandidaten.map((k,i)=>(i+1)+'='+k.stimmen).join(', ')));
- const st={zeige:false,klicks:[],wahl:null,ziel:null,verfahren:null,msg:'',erzwinge:false,cv:[],kachel:[],vknopf:[],verw:e.fotos.map(()=>false)};S[ei]=st;
+ const st={nichterk:false,zeige:false,klicks:[],wahl:null,ziel:null,verfahren:null,msg:'',erzwinge:false,cv:[],kachel:[],vknopf:[],verw:e.fotos.map(()=>false)};S[ei]=st;
  const b1=el('button','','Markierungen zeigen');st.knopfEl=b1;b1.onclick=()=>{st.zeige=!st.zeige;zeichne(ei)};sec.appendChild(b1);
  const b2=el('button','','Neu waehlen');b2.onclick=()=>neu(ei);sec.appendChild(b2);
+ const b4=el('button','nichterk','Ecke nicht erkennbar');st.nbtn=b4;b4.onclick=()=>{st.nichterk=!st.nichterk;if(st.nichterk){st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='Ecke '+e.name+' als "nicht erkennbar" gemeldet (keine Wahl). Nochmal druecken zum Zuruecknehmen.'}else st.msg='';zeichne(ei)};sec.appendChild(b4);
  const b3=el('button','','Unsicher: zweites Foto');b3.onclick=()=>{if(st.klicks.length===1&&st.wahl!==null){const fi=st.klicks[0].fi,UV=e.fotos.map(f=>f.uv),ab=UV[fi].map(p=>Math.hypot(p[0]-st.klicks[0].px[0],p[1]-st.klicks[0].px[1])),o=ab.map((a,k)=>[a,k]).sort((a,b)=>a[0]-b[0]);st.wahl=null;st.verfahren=null;st.ziel=zweitesFoto(UV,e.fotos.map(f=>f.diag),fi,o[0][1],o[1][1],st.verw);st.msg='Bitte dieselbe Ecke im rot umrandeten Foto (Foto '+(st.ziel+1)+') antippen.'}else{st.erzwinge=true;st.msg='Tippe zuerst ein Foto an, dann kommt das zweite.'}zeichne(ei)};sec.appendChild(b3);
  st.msgEl=el('div','msg');sec.appendChild(st.msgEl);const g=el('div','gitter');
  e.fotos.forEach((f,fi)=>{const k=el('div','kachel');k.appendChild(el('div','titel','Foto '+(fi+1)));const vb=el('button','','Foto taugt nicht');vb.onclick=()=>verwirf(ei,fi);k.appendChild(vb);st.vknopf.push(vb);const bx=el('div','box'),im=new Image();im.src='data:image/jpeg;base64,'+f.b64;bx.appendChild(im);
   const c=document.createElement('canvas');c.width=f.w_aus;c.height=f.h_aus;bx.appendChild(c);k.appendChild(bx);g.appendChild(k);st.cv.push(c);st.kachel.push(k);
   c.addEventListener('click',ev=>{const r=c.getBoundingClientRect();klick(ei,fi,orig(f,(ev.clientX-r.left)/r.width*f.w_aus,(ev.clientY-r.top)/r.height*f.h_aus))})});
  sec.appendChild(g);w.appendChild(sec);zeichne(ei)})}
-function exportJson(){const jetzt=new Date().toISOString(),wahlen=[],keine=[],verw=[];
+function exportJson(){const jetzt=new Date().toISOString(),wahlen=[],keine=[],verw=[],gruende={};
  D.ecken.forEach((e,ei)=>{e.fotos.forEach((f,fi)=>{if(S[ei].verw[fi])verw.push({ecke:e.name,foto:f.name,foto_sha256:f.foto_sha256})})});
- D.ecken.forEach((e,ei)=>{const st=S[ei];if(st.wahl===null){keine.push(e.name);return}
+ D.ecken.forEach((e,ei)=>{const st=S[ei];if(st.nichterk){keine.push(e.name);gruende[e.name]='nicht_erkennbar';return}if(st.wahl===null){keine.push(e.name);gruende[e.name]='keine_wahl';return}
   wahlen.push({ecke:e.name,kandidat:st.wahl+1,punkt_m:e.kandidaten[st.wahl].punkt,verfahren:st.verfahren,zeit:jetzt,
    klicks:st.klicks.map(k=>{const f=e.fotos[k.fi];return {foto:f.name,pixel_orig:[k.px[0],k.px[1]],foto_sha256:f.foto_sha256,kamera_sha256:f.kamera_sha256,abstand_px:Math.hypot(f.uv[st.wahl][0]-k.px[0],f.uv[st.wahl][1]-k.px[1])}})})});
- return {format:D.format,kamera_bezug:D.kamera_bezug,seite_id:D.seite_id,zeit:jetzt,wahlen:wahlen,keine_wahl:keine,verworfen_fotos:verw}}
+ return {format:D.format,kamera_bezug:D.kamera_bezug,seite_id:D.seite_id,zeit:jetzt,wahlen:wahlen,keine_wahl:keine,keine_wahl_gruende:gruende,verworfen_fotos:verw}}
 document.getElementById('exp').onclick=()=>{const t=JSON.stringify(exportJson(),null,1);document.getElementById('expta').value=t;
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='ecken_wahl_'+D.seite_id+'.json';document.body.appendChild(a);a.click();a.remove();document.getElementById('expmsg').textContent='Datei ecken_wahl_'+D.seite_id+'.json gespeichert (Download-Ordner). Notfalls den Text unten kopieren.'}catch(x){document.getElementById('expmsg').textContent='Download nicht moeglich - Text unten kopieren.'}};
 document.getElementById('kop').onclick=()=>{const ta=document.getElementById('expta');if(!ta.value)ta.value=JSON.stringify(exportJson(),null,1);ta.select();try{navigator.clipboard&&navigator.clipboard.writeText(ta.value);document.execCommand('copy');document.getElementById('expmsg').textContent='Kopiert.'}catch(x){}};
 aufbau();
 if(D.selbsttest&&location.hash==='#selbsttest'){const p=document.getElementById('selbsttest');p.style.display='block';
- const zl=[];D.selbsttest.forEach(t=>{const ei=D.ecken.findIndex(e=>e.name===t.ecke);neu(ei);(t.verwerfe||[]).forEach(f=>{if(!S[ei].verw[f])verwirf(ei,f)});if(t.erzwinge)S[ei].erzwinge=true;if(t.zeige)S[ei].zeige=true;t.klicks.forEach(k=>klick(ei,k.foto,k.px));
-  const st=S[ei];zeichne(ei);zl.push((t.name||'')+' Ecke '+t.ecke+': '+(st.wahl===null?'KEINE WAHL ('+st.msg+')':'Kandidat '+(st.wahl+1)+' ('+st.verfahren+')'))});
- const ex=exportJson();p.textContent='SELBSTTEST (Browser)\n'+zl.join('\n')+'\nExport-Struktur: '+JSON.stringify(ex).length+' Zeichen, Format '+ex.format+'\nverworfen_fotos im Export: '+JSON.stringify(ex.verworfen_fotos.map(v=>v.ecke+':'+v.foto))}
+ const zl=[];D.selbsttest.forEach(t=>{const ei=D.ecken.findIndex(e=>e.name===t.ecke);neu(ei);(t.verwerfe||[]).forEach(f=>{if(!S[ei].verw[f])verwirf(ei,f)});if(t.nichterk){S[ei].nichterk=true;S[ei].klicks=[];S[ei].wahl=null}if(t.erzwinge)S[ei].erzwinge=true;if(t.zeige)S[ei].zeige=true;t.klicks.forEach(k=>klick(ei,k.foto,k.px));
+  const st=S[ei];zeichne(ei);zl.push((t.name||'')+' Ecke '+t.ecke+': '+(st.nichterk?'NICHT ERKENNBAR (keine Wahl)':st.wahl===null?'KEINE WAHL ('+st.msg+')':'Kandidat '+(st.wahl+1)+' ('+st.verfahren+')'))});
+ const ex=exportJson();p.textContent='SELBSTTEST (Browser)\n'+zl.join('\n')+'\nExport-Struktur: '+JSON.stringify(ex).length+' Zeichen, Format '+ex.format+'\nkeine_wahl im Export: '+JSON.stringify(ex.keine_wahl)+' Gruende '+JSON.stringify(ex.keine_wahl_gruende)+'\nverworfen_fotos im Export: '+JSON.stringify(ex.verworfen_fotos.map(v=>v.ecke+':'+v.foto))}
 </script></body></html>
 """
 

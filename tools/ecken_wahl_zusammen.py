@@ -14,23 +14,26 @@ from ecken_peilung import EINDEUTIG_M   # 0,6 m (Register tools/schwellen_regist
 
 
 def _als_ecken(d, name):
-    """Export oder gelesene Datei -> (ecken, keine_wahl, verworfen, quelle-dict). ValueError bei Unbrauchbarem."""
+    """Export oder gelesene Datei -> (ecken, keine_wahl, verworfen, quelle-dict mit keine_wahl_gruende). ValueError bei Unbrauchbarem."""
     if isinstance(d, dict) and d.get("format") == EL.FORMAT:
         f = EL.pruefen(d)
         if f: raise ValueError(f"{name}: " + "; ".join(f))
-        return EL.ecken_aus_export(d), list(d.get("keine_wahl") or []), list(d.get("verworfen_fotos") or []), dict(datei=name, seite_id=d.get("seite_id"), kamera_bezug=d.get("kamera_bezug"), art="export")
+        return EL.ecken_aus_export(d), list(d.get("keine_wahl") or []), list(d.get("verworfen_fotos") or []), dict(datei=name, seite_id=d.get("seite_id"), kamera_bezug=d.get("kamera_bezug"), art="export", gruende=dict(d.get("keine_wahl_gruende") or {}))
     if isinstance(d, dict) and isinstance(d.get("ecken"), dict):
         q = d.get("quelle") if isinstance(d.get("quelle"), dict) else {}
-        return d["ecken"], list(d.get("keine_wahl") or []), list(d.get("verworfen_fotos") or []), dict(datei=name, seite_id=q.get("seite_id"), kamera_bezug=q.get("kamera_bezug"), art="gelesen")
+        return d["ecken"], list(d.get("keine_wahl") or []), list(d.get("verworfen_fotos") or []), dict(datei=name, seite_id=q.get("seite_id"), kamera_bezug=q.get("kamera_bezug"), art="gelesen", gruende=dict(d.get("keine_wahl_gruende") or {}))
     raise ValueError(f"{name}: weder Export {EL.FORMAT} noch Ecken-Datei (Feld 'ecken')")
 
 
 def zusammen(eingaben, namen=None):
     """eingaben: Liste dicts (Export oder Ecken-Datei). -> (ecken-datei dict, meldungen). ValueError bei Konflikt."""
     namen = namen or [f"eingabe{i + 1}" for i in range(len(eingaben))]
-    ecken = {}; keine = set(); verw = []; qs = []; meld = []
+    ecken = {}; keine = set(); verw = []; qs = []; meld = []; gruende = {}
     for d, n in zip(eingaben, namen):
         e, kw, vf, q = _als_ecken(d, n); qs.append(q); keine |= set(kw)
+        for k_, g_ in q.get("gruende", {}).items():
+            gruende[k_] = g_
+            if g_ == "nicht_erkennbar": meld.append(f"Ecke {k_}: Grund nicht_erkennbar ({n}) - bleibt ungewaehlt, kein Fehler")
         for x in vf:
             if x not in verw: verw.append(x)
         for k, w in e.items():
@@ -43,8 +46,8 @@ def zusammen(eingaben, namen=None):
             b["abstand_m"] = round(max(b["abstand_m"], ab), 4); b["weitere_seiten"].append(q["seite_id"] or n)
             fo = {c.get("foto") for c in a["klicks"]}; a["klicks"] += [c for c in w["klicks"] if c.get("foto") not in fo]
             meld.append(f"Ecke {k}: Kandidat {w.get('kandidat')} doppelt gewaehlt -> bestaetigt (Abstand {ab:.3f} m)")
-    keine -= set(ecken)
-    return dict(quelle=dict(werkzeug="tools/ecken_wahl_zusammen.py", quellen=qs, format=EL.FORMAT), ecken=ecken, keine_wahl=sorted(keine), verworfen_fotos=verw), meld
+    keine -= set(ecken); gruende = {k: v for k, v in gruende.items() if k in keine}
+    return dict(quelle=dict(werkzeug="tools/ecken_wahl_zusammen.py", quellen=qs, format=EL.FORMAT), ecken=ecken, keine_wahl=sorted(keine), keine_wahl_gruende=gruende, verworfen_fotos=verw), meld
 
 
 def main(argv=None):
