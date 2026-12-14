@@ -5121,6 +5121,100 @@
    "wert": 0.5,
    "beleg": "ANNAHME 12.12.: Befundhoehe darf 0,5 m ausserhalb des z-Bereichs eines Bauteils liegen und zaehlt noch als Lage-Kandidat (Fleckmitte vs. Bauteilkante)",
    "wirkung": "nur Auswertung (Ursachen-Kandidaten der Flecken-Rangliste), kein Tor, keine Gestalt"
+  },
+  "tools/bauteile.py:UHR_V3_RING_M": {
+   "klasse": "C",
+   "wert": 0.1,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Fallback Ringhoehe vor der Wandebene wie schwab_v3_gen Z. 143 (ANNAHME 10 cm); hergeleitet aus der triangulierten Randkante (uhr_auf_ebene ring_m, Nord 0,05)",
+   "wirkung": "Tiefe des Ziffernrings",
+   "herleitung": "tools/bauteile.py:uhr_v3_hoehen"
+  },
+  "tools/bauteile.py:UHR_V3_FELD_M": {
+   "klasse": "C",
+   "wert": 0.06,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Fallback Innenfeld wie schwab_v3_gen Z. 143; hergeleitet = Ring - 4 cm (V3-Verhaeltnis)",
+   "wirkung": "Tiefe des Innenfelds",
+   "herleitung": "tools/bauteile.py:uhr_v3_hoehen"
+  },
+  "tools/bauteile.py:UHR_V3_RUECK_M": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Einbindetiefe der Scheibe in die Wand wie schwab_v3_gen Z. 144 (translate -0,05) - unsichtbar, nur gegen Fuge/Schweben",
+   "wirkung": "keine sichtbare Gestalt"
+  },
+  "tools/bauteile.py:UHR_WANDKONFLIKT_M": {
+   "klasse": "C",
+   "wert": 0.02,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Fallback; hergeleitet 2 x Restfehler der gepeilten Ebene (wandebenen rms, Nord 0,032 -> 0,064)",
+   "wirkung": "Wand im Uhrkreis bis auf die Ebene zurueck ja/nein",
+   "herleitung": "tools/bauteile.py:uhr_v3_hoehen"
+  },
+  "tools/uhr_auf_ebene.py:DR_M": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Rechenraster radial 1 cm (Pixel auf der Ebene 1-2 cm)",
+   "wirkung": "Aufloesung der Kantensuche"
+  },
+  "tools/uhr_auf_ebene.py:WINKEL_GRAD": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Rechenraster 120 Strahlen je Kreis",
+   "wirkung": "Anzahl Kantenpunkte je Foto"
+  },
+  "tools/uhr_auf_ebene.py:INLIER_M": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Kantenpunkt gehoert zum Kreis bis 3 cm; gemessenes Kantenrauschen 1,0-1,3 cm (3 x)",
+   "wirkung": "Kreisfit je Foto"
+  },
+  "tools/uhr_auf_ebene.py:MIN_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Foto zaehlt mit Randkante auf >= 50 % des Umfangs (Zeiger/Draehte verdecken Teile); Nord 22/26, Sued 18/21 Fotos",
+   "wirkung": "Fotoauswahl"
+  },
+  "tools/uhr_auf_ebene.py:SPRUNG_MIN": {
+   "klasse": "B",
+   "wert": 18.0,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Blaukanal-Sprung Wand/Ring ~80 Grauwerte, Rauschen ~5",
+   "wirkung": "Kante ja/nein je Strahl"
+  },
+  "tools/uhr_auf_ebene.py:MAD_MAX_M": {
+   "klasse": "C",
+   "wert": 0.05,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Fallback Einigkeit der Fotos; hergeleitet 3 x Kantenrauschen je Foto (Nord 0,030, Sued 0,039)",
+   "wirkung": "Uhr V3 bauen ja/nein",
+   "herleitung": "tools/uhr_auf_ebene.py:mad_grenze"
+  },
+  "tools/uhr_auf_ebene.py:LAGE_TOL_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Tor gebaute Uhr gegen Messung; alte Lage Nord 0,13-0,15 m daneben (rot), Messung MAD 2 cm",
+   "wirkung": "nur Tor/Bericht"
+  },
+  "tools/wandebenen.py:NCC_MIN": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Bildfleck 15 px halbe Aufloesung gilt als gefunden ab NCC 0,8 (Putz/Stein); mit Eindeutigkeit (2. Gipfel -0,05)",
+   "wirkung": "Punktpeilung"
+  },
+  "tools/wandebenen.py:RES_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Strahlrest > 5 cm = falscher Treffer (1-2 px bei 20-40 m)",
+   "wirkung": "Punktpeilung"
+  },
+  "tools/wandebenen.py:SUCH_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Suchfenster +-0,6 m um den Sweep-Punkt (Wandversatz bisher <= 0,4 m + Anzug-Hub 0,26)",
+   "wirkung": "Punktpeilung"
+  },
+  "tools/wandebenen.py:TOL_EBENE_M": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "13.12.2026 U1 (Uhr V3 auf gepeilter Wandebene): Punkt gehoert zur Ebene bis 6 cm (Steinrelief/Fugen 2-5 cm); gemessene rms 2,4-3,2 cm",
+   "wirkung": "Ebenenfit (Mass, kein Bau-Schalter)"
   }
  },
  "weitere": [

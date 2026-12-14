@@ -173,29 +173,35 @@ class Wand:
                 s_ = self.linienzug(bez((cu + sg * L, cz), (cu + sg * L, cz + sz * 0.65 * h), (cu, cz + sz * h)), b, w0, w1); k = s_ if k is None else k + s_
         k = k + self.linienzug(bez((cu, cz + h), (cu + 0.9 * L, cz + 0.45 * h), (cu, cz)) + bez((cu, cz), (cu - 0.9 * L, cz - 0.45 * h), (cu, cz - h)), b, w0, w1)
         return self.kasten(u0, u1, z0, z1, w - tiefe, w + 0.02), k ^ self.kasten(u0 - 0.005, u1 + 0.005, z0 - 0.005, z1 + 0.005, w0, w1)
-    def zifferblatt(self, u, z, d_aussen, d_innen, zeit=(2, 5), k=1.0, w_ring=0.10, w_feld=0.06):
+    def zifferblatt(self, u, z, d_aussen, d_innen, zeit=(2, 5), k=1.0, w_ring=0.10, w_feld=0.06, b_min=0.0, zeiger_teile=None):
         """Turmuhr-Details AUF einer vorhandenen Ringscheibe (Ring bis w_ring, Innenfeld bis w_feld vor der Wand): Wulst aussen und innen, 12 roemische Ziffern
         (radial, Fuss zur Mitte, IIII statt IV wie an Turmuhren ueblich), Nabe, Stundenzeiger mit Sonne und Mondsichel am Gegenende, Minutenzeiger mit Pfeil.
-        Masse relativ zum Durchmesser (Ablesung Schwabentor Sued, entzerrtes Foto commons 127); k = Laengenfaktor fuer Tiefen/Breiten (Rohrahmen). Zeit = ANNAHME."""
-        ra, ri = d_aussen / 2, d_innen / 2; sr = 1.0 if self.t @ np.array([-self.n[1], self.n[0]]) > 0 else -1.0; S = self.scheibe; e = 0.01 * k
+        Masse relativ zum Durchmesser (Ablesung Schwabentor Sued, entzerrtes Foto commons 127); k = Laengenfaktor fuer Tiefen/Breiten (Rohrahmen). Zeit = ANNAHME.
+        b_min (13.12.2026, U1): Mindestbreite jedes Stabs/Wulsts in m (Druck 0,8 mm bei 1:87 = 0,0696 m); 0 = wie schwab_v3 (unveraendert).
+        zeiger_teile: Liste -> bekommt die zeitveraenderlichen Teile (Nabe, Zeiger, Sonne, Mond) als Kapseln dict(a, b, r) im Modellrahmen (abweichungsfinder maskiert sie)."""
+        ra, ri = d_aussen / 2, d_innen / 2; sr = 1.0 if self.t @ np.array([-self.n[1], self.n[0]]) > 0 else -1.0; S = self.scheibe; e = 0.01 * k; B_ = lambda b_: max(b_, b_min)
         def P(r, phi, dx=0.0, dy=0.0):                                     # Uhrwinkel phi im Uhrzeigersinn ab 12; dx entlang des Uhrzeigersinns, dy nach aussen
             return (u + sr * (r * np.sin(phi) + dx * np.cos(phi) + dy * np.sin(phi)), z + r * np.cos(phi) - dx * np.sin(phi) + dy * np.cos(phi))
-        t = (S(u, z, d_aussen, w_ring - e, w_ring + 0.04 * k) - S(u, z, d_aussen - 0.14 * k, w_ring - 2 * e, w_ring + 0.1 * k)) + (S(u, z, d_innen + 0.13 * k, w_feld - e, w_ring + 0.04 * k) - S(u, z, d_innen, w_feld - 2 * e, w_ring + 0.1 * k))
-        rm = (ri + ra) / 2; h = 0.70 * (ra - ri) ; b = 0.075 * k; a_ = 0.13 * h / 0.63; w0, w1 = w_ring - e, w_ring + 0.03 * k
+        t = (S(u, z, d_aussen, w_ring - e, w_ring + 0.04 * k) - S(u, z, d_aussen - 2 * B_(0.07 * k), w_ring - 2 * e, w_ring + 0.1 * k)) + (S(u, z, d_innen + 2 * B_(0.065 * k), w_feld - e, w_ring + 0.04 * k) - S(u, z, d_innen, w_feld - 2 * e, w_ring + 0.1 * k))
+        rm = (ri + ra) / 2; h = 0.70 * (ra - ri) ; b = B_(0.075 * k); b6 = B_(0.6 * 0.075 * k); a_ = 0.13 * h / 0.63; w0, w1 = w_ring - e, w_ring + 0.03 * k
         for n_, txt in enumerate(("I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"), 1):
             phi = np.radians(30.0 * n_); br = [0.11 * h / 0.63 if c == "I" else 2 * a_ + 0.06 * h for c in txt]; x = -sum(br) / 2
             for c, bw in zip(txt, br):
                 xm = x + bw / 2; x += bw
                 if c == "I": t = t + self.stab(P(rm, phi, xm, -h / 2), P(rm, phi, xm, h / 2), b, w0, w1)
-                elif c == "V": t = t + self.stab(P(rm, phi, xm - a_, h / 2), P(rm, phi, xm, -h / 2), b, w0, w1) + self.stab(P(rm, phi, xm + a_, h / 2), P(rm, phi, xm, -h / 2), b * 0.6, w0, w1)
-                else: t = t + self.stab(P(rm, phi, xm - a_, h / 2), P(rm, phi, xm + a_, -h / 2), b, w0, w1) + self.stab(P(rm, phi, xm - a_, -h / 2), P(rm, phi, xm + a_, h / 2), b * 0.6, w0, w1)
+                elif c == "V": t = t + self.stab(P(rm, phi, xm - a_, h / 2), P(rm, phi, xm, -h / 2), b, w0, w1) + self.stab(P(rm, phi, xm + a_, h / 2), P(rm, phi, xm, -h / 2), b6, w0, w1)
+                else: t = t + self.stab(P(rm, phi, xm - a_, h / 2), P(rm, phi, xm + a_, -h / 2), b, w0, w1) + self.stab(P(rm, phi, xm - a_, -h / 2), P(rm, phi, xm + a_, h / 2), b6, w0, w1)
         ph = np.radians(30.0 * (zeit[0] % 12) + 0.5 * zeit[1]); pm = np.radians(6.0 * zeit[1]); v0, v1, v2 = w_feld - e, w_feld + 0.10 * k, w_feld + 0.16 * k
         t = t + S(u, z, 0.30 * k, v0, v2 + 0.03 * k)                                                                            # Nabe traegt beide Zeiger
-        t = t + self.stab(P(0.74 * ri, ph + np.pi), P(0.80 * ri, ph), 0.07 * k, v1 - 0.03 * k, v1) + S(*P(0.80 * ri, ph), 0.36 * ri, v1 - 0.03 * k, v1 + 0.02 * k)      # Stundenzeiger + Sonne
+        t = t + self.stab(P(0.74 * ri, ph + np.pi), P(0.80 * ri, ph), B_(0.07 * k), v1 - 0.03 * k, v1) + S(*P(0.80 * ri, ph), 0.36 * ri, v1 - 0.03 * k, v1 + 0.02 * k)      # Stundenzeiger + Sonne
         mo = P(0.62 * ri, ph + np.pi); mi = P(0.62 * ri - 0.07 * ri, ph + np.pi, 0.05 * ri)
         t = t + (S(*mo, 0.34 * ri, v1 - 0.03 * k, v1) - S(*mi, 0.28 * ri, v1 - 0.05 * k, v1 + 0.02 * k))                         # Mondsichel am Gegenende
-        t = t + self.stab(P(0.62 * ri, pm + np.pi), P(ra - 0.30 * (ra - ri), pm), 0.05 * k, v2 - 0.03 * k, v2)                   # Minutenzeiger bis in den Ziffernring
+        t = t + self.stab(P(0.62 * ri, pm + np.pi), P(ra - 0.30 * (ra - ri), pm), B_(0.05 * k), v2 - 0.03 * k, v2)               # Minutenzeiger bis in den Ziffernring
         sp = ra - 0.30 * (ra - ri); t = t + self.huelle([(c[0], c[1], w_) for c in (P(sp + 0.22 * ri, pm), P(sp - 0.10 * ri, pm, 0.07 * ri), P(sp - 0.10 * ri, pm, -0.07 * ri)) for w_ in (v2 - 0.03 * k, v2)])
+        if zeiger_teile is not None:                                                                                            # gleiche Formeln wie oben, als Kapseln
+            def kap(p, q, r, w_): zeiger_teile.append(dict(a=[round(float(x_), 4) for x_ in self.punkt(p[0], p[1], w_)], b=[round(float(x_), 4) for x_ in self.punkt(q[0], q[1], w_)], r=round(float(r), 4)))
+            kap((u, z), (u, z), 0.15 * k, v2); kap(P(0.74 * ri, ph + np.pi), P(0.80 * ri, ph), 0.5 * B_(0.07 * k), v1); kap(P(0.80 * ri, ph), P(0.80 * ri, ph), 0.18 * ri, v1)
+            kap(mo, mo, 0.17 * ri, v1); kap(P(0.62 * ri, pm + np.pi), P(sp + 0.22 * ri, pm), 0.07 * ri, v2)
         return t
     def halbraum_innen(self, koerper):
         """Koerper an der Wandebene abschneiden (alles VOR der Ebene faellt weg)."""
@@ -2091,6 +2097,69 @@ KREISE_GEBAUT = []   # 06.12.2026 (ABW65): runde Bauteile DIESES Generatorlaufs 
                      # wenn elemente.json neben audit/ noch vom Stand ohne 'kreis' stammt (Kurzkette auf eingefrorenem Stand)
 
 
+UHR_V3_RING_M = 0.10        # ANNAHME wie schwab_v3_gen Z. 143: Ziffernring 10 cm vor der Wandebene (Gegenprobe Tiefe: uhr_auf_ebene 'tiefe_gegenprobe')
+UHR_V3_FELD_M = 0.06        # ANNAHME wie schwab_v3_gen Z. 143: Innenfeld 6 cm vor der Wandebene
+UHR_V3_RUECK_M = 0.05       # Scheibe reicht 5 cm in die Wand (schwab_v3_gen Z. 144: translate -0,05) - keine Fuge zwischen Wand und Scheibe
+UHR_DRUCK_MIN_M = 0.8 * 87 / 1000.0     # Mindeststeg 0,8 mm bei 1:87 (CLAUDE.md Druckbarkeit)
+UHR_WANDKONFLIKT_M = 0.02   # gebaute Wand mehr als 2 cm VOR der gepeilten Ebene -> Wand im Uhrkreis bis auf die Ebene zurueck (Uhr sitzt auf der echten Wandflaeche)
+UHR_ZEIT_STANDARD = (10, 10)    # ANNAHME, nur ohne Eintrag objekt.json 'uhr_zeit' (Zeigerstellung ist zeitveraenderlich, wird nie gemessen)
+
+
+def uhr_zeit(datei, fid):
+    """Feste Uhrzeit des Modells je Fassade aus objekt.json 'uhr_zeit' {fid: [h, m]} (neben audit/), sonst UHR_ZEIT_STANDARD. Nie aus Fotos (jedes Foto zeigt seine Aufnahmezeit)."""
+    oj = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(datei))), "objekt.json")
+    try: z = (json.load(open(oj)).get("uhr_zeit") or {}).get(fid)
+    except Exception: z = None
+    return (int(z[0]), int(z[1])) if z else UHR_ZEIT_STANDARD
+
+
+def uhr_v3_hoehen(V):
+    """HERLEITUNG der Uhr-Hoehen/Toleranz aus der Messung U['v3'] (tools/uhr_auf_ebene.py): Ringhoehe = triangulierte Tiefe der Randkante (ring_m, nur bei
+    deutlichem Minimum der Tiefe-Gegenprobe), Feld = Ring - (UHR_V3_RING_M - UHR_V3_FELD_M) wie V3; Wandkonflikt ab 2 x Restfehler der gepeilten Ebene.
+    Fehlt eine Messung -> Modulkonstante als ANNAHME (laut im Beleg). -> (ring, feld, konflikt_tol, schwellen_herleitung)."""
+    r_ = V.get("ring_m"); rms_ = V.get("ebene_rms")
+    ring = float(r_) if r_ is not None else UHR_V3_RING_M; feld = max(ring - (UHR_V3_RING_M - UHR_V3_FELD_M), 0.02)
+    kt = 2.0 * float(rms_) if rms_ else UHR_WANDKONFLIKT_M
+    hq = dict(UHR_V3_RING_M=dict(wert=ring, quelle="hergeleitet: Tiefe der Randkante aus den Fotos (uhr_auf_ebene ring_m)" if r_ is not None else "ANNAHME wie V3 (Tiefe-Gegenprobe ohne deutliches Minimum)"),
+              UHR_V3_FELD_M=dict(wert=feld, quelle="hergeleitet: Ring - 4 cm wie V3" if r_ is not None else "ANNAHME wie V3"),
+              UHR_WANDKONFLIKT_M=dict(wert=kt, quelle=f"hergeleitet: 2 x Ebenen-Restfehler {rms_}" if rms_ else "ANNAHME (kein Ebenen-Restfehler)"))
+    return ring, feld, kt, hq
+
+
+def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"):
+    """TURMUHR NACH V3 AUF DER GEPEILTEN WANDEBENE (13.12.2026, Planschritt U1; V3 = modelle/schwab_v3_gen.py Z. 141-149 / 227-228).
+    U['v3'] aus tools/uhr_auf_ebene.py: u, z, d_aussen, d_innen (Randkanten je Foto auf der Ebene, Median >= 3 Fotos), w_ebene (tools/wandebenen.py).
+    Bau: GESCHLOSSENE Scheibe (Ring bis UHR_V3_RING_M, Innenfeld bis UHR_V3_FELD_M vor der Ebene, UHR_V3_RUECK_M in die Wand) + Wand.zifferblatt (Wulste, 12 Ziffern,
+    Nabe, Stundenzeiger mit Sonne/Mond, Minutenzeiger) mit FESTER Zeit und Stegen >= UHR_DRUCK_MIN_M. Die Uhr ist EIN Koerper auf einer Ebene (Kreis-Guard
+    'kreis' im Beleg: hoehen_angleich darf sie nur als Ganzes verschieben). Gebaute Wand vor der Ebene (> UHR_WANDKONFLIKT_M): im Uhrkreis bis auf die Ebene
+    zurueck (RCPARK_UHR_WANDKONFLIKT=vor: stattdessen ganze Uhr auf die gebaute Wand vorziehen - Vergleichsvariante). Zeitveraenderlich (Finder misst dort nicht):
+    Zeiger/Sonne/Mond/Nabe + die von den Zeigern ueberstrichene Innenflaeche (Kugel um die Mitte bis ri - 0,25 m: Fotos zeigen je Aufnahmezeit andere Zeiger)."""
+    V = U["v3"]; da = float(V["d_aussen"]); di = float(V.get("d_innen") or 0.66 * da); u, z = float(V["u"]), float(V["z"]); we = float(V["w_ebene"])
+    konflikt = float(w_gebaut) - we; art = os.environ.get("RCPARK_UHR_WANDKONFLIKT", "schneiden"); w0 = we; hinweis = []
+    ring, feld, kt, hq = uhr_v3_hoehen(V)
+    if konflikt > kt and art == "vor":
+        w0 = float(w_gebaut); hinweis.append(f"Uhr als Ganzes {konflikt:.2f} m auf die gebaute Wand vorgezogen (RCPARK_UHR_WANDKONFLIKT=vor)")
+    elif konflikt > kt:
+        koerper = koerper - W_.versetzt(we).scheibe(u, z, da, 0.0, konflikt + 0.30)
+        hinweis.append(f"gebaute Wand {konflikt:.2f} m vor der gepeilten Ebene: im Uhrkreis bis auf die Ebene zurueck (Wand-Befund wandebenen.json)")
+    We = W_.versetzt(w0); rueck = UHR_V3_RUECK_M + max(0.0, w0 - float(w_gebaut))         # Wand hinter der Ebene: Scheibe reicht bis in die gebaute Wand (schwebt nie)
+    scheibe = We.scheibe(u, z, da, -rueck, ring) - We.scheibe(u, z, di, feld, ring + 0.05)
+    teile = []
+    koerper = koerper + scheibe + We.zifferblatt(u, z, da, di, zeit=zeit, w_ring=ring, w_feld=feld, b_min=UHR_DRUCK_MIN_M, zeiger_teile=teile)
+    mi = We.punkt(u, z, feld); teile.append(dict(a=[round(float(x_), 4) for x_ in mi], b=[round(float(x_), 4) for x_ in mi], r=round(max(0.5 * di - 0.25, 0.1), 4)))
+    gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
+    b = dict(seite="wand", **({"gestalt_quelle": gq_} if gq_ else {}), bauweise="vektor",
+             element=f"{element} (Durchmesser {da:.2f} m): Zifferblatt V3-Baukasten auf gepeilter Wandebene",
+             quelle="tools/wandebenen.py (Ebene aus Fotopunkten >= 3 Fotos) + tools/uhr_auf_ebene.py (Randkanten je Foto auf der Ebene, " + str(V.get("n_fotos")) + " Fotos, Median) -> bauteile.Wand.zifferblatt",
+             kreis=dict(mitte=[round(float(x_), 4) for x_ in We.punkt(u, z, 0.0)], n=[round(float(x_), 6) for x_ in We.n], r=round(0.5 * da, 4)),
+             zeitveraenderlich=dict(teile=teile, art="zeiger", beleg=f"Zeiger/Sonne/Mond mit fester Zeit {zeit[0]}:{zeit[1]:02d} (objekt.json uhr_zeit, ANNAHME) und die ueberstrichene Innenflaeche - jedes Foto zeigt seine Aufnahmezeit"),
+             mitte_u=u, mitte_z=z, d_aussen=da, d_innen=di, wand_w=round(w0, 3), w_ebene=we, w_gebaut=round(float(w_gebaut), 3), wandkonflikt_m=round(konflikt, 3), variante="v3", zeit=list(zeit),
+             n_fotos=V.get("n_fotos"), d_aussen_mad=V.get("d_aussen_mad"), achsen_median=V.get("achsen_median"),
+             ring_m=ring, feld_m=feld, schwellen_herleitung=hq,
+             hinweis="; ".join(hinweis + [f"Ring {ring:.3f} / Feld {feld:.3f} m vor der Ebene ({hq['UHR_V3_RING_M']['quelle']}), Ziffernform Baukasten (ANNAHME), Zeit fest {zeit[0]}:{zeit[1]:02d} (ANNAHME); Stege >= 0,8 mm"]))
+    return koerper, b
+
+
 def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):      # 21.11.2026: Katalog-Ziffern/Zeiger aus (Nutzer: kein Baukasten) - nur die gemessenen Kreise
     """Turmuhren aus tools/uhren_wandbild.py (audit/uhren_auto.json, Kettenstufe 'bauplan', 21.11.2026; vorher nur Hand-Generator schwab_v3/martinstor_v4).
     Gemessen: Mitte, Aussen- und (falls belegt) Innendurchmesser im feinen Wandbild. Ring bis w_ring vor der Wandebene, Innenfeld bis w_feld (ANNAHME 10 / 6 cm wie schwab_v3);
@@ -2114,6 +2183,9 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
             # 0,40 m vor der Wand). Ohne geometrisch zugeordneten Eintrag (0) bleibt die Fassaden-ID-Zuordnung von 21.11. (Rueckfall, alte JSON).
             wz_ = float(wandversatz_fassade(kp_, o, F["n"], z=(float(U["z"]) - 0.5 * da, float(U["z"]) + 0.5 * da)))
             wv_ = {fid: wz_ if wz_ != 0.0 else wv_fid.get(fid, 0.0)}
+            if isinstance(U.get("v3"), dict) and os.environ.get("UHR_VARIANTE") not in ("raster", "vektor") and os.environ.get("OHNE_UHR_V3") != "1":
+                koerper, b3_ = uhr_v3_bauen(koerper, W_, U, wv_.get(fid, 0.0), zeit=uhr_zeit(datei, fid), element=f"Uhr {fid}")
+                belege.append(b3_); KREISE_GEBAUT.append(dict(b3_["kreis"], element=b3_["element"][:60])); continue
             zb_ = os.path.join(os.path.dirname(datei), U["zifferblatt"]) if U.get("zifferblatt") else ""
             if zb_ and os.path.exists(zb_) and os.environ.get("OHNE_ZIFFERBLATT") != "1":
                 # 21.11.2026 (Nutzerbild: Uhr nur flacher Kreis): Zifferblatt-RELIEF aus dem Wandbild (tools/uhren_wandbild.zifferblatt_aus_fotos: Goldteile, Mehrheit der Einzelfotos,
