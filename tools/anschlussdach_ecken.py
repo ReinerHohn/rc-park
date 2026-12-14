@@ -87,18 +87,65 @@ def wahl_restfehler_m(klicks, punkt, kamera_fn):
     return dict(median_px=round(float(np.median([j["px"] for j in je])), 2), median_m=round(float(np.median([j["m"] for j in je])), 4), je_foto=je)
 
 
-def _wahl_ecke(k, w, kamera_fn):
-    """Peilungs-Ersatz (gleiche Felder wie ecken_peilung.peilen) fuer eine per Klick gewaehlte Ecke; gueltig ohne Zufallsprobe (Menschenwahl)."""
-    kl = w.get("klicks") or []; rf = wahl_restfehler_m(kl, w["punkt"], kamera_fn)
-    return dict(gueltig=True, grund="klickwahl", punkt=[float(x) for x in w["punkt"]], n_fotos=len(kl), spreizung_grad=None, fehler_px_median=rf["median_px"] if rf else None, zufall=None,
-                fotos=[dict(foto=x.get("foto")) for x in kl], quelle="klickwahl", kandidat=w.get("kandidat"), restfehler_m=rf["median_m"] if rf else None, restfehler=rf)
+WAHL_RADIUS_M = 0.8   # m: Suchfenster der Eckkandidaten um den gewaehlten Punkt (= Fenster der Peilung n_*.json: suchfenster.radius_m 0.8)
+
+
+def stuetzende_fotos(je_foto, tol_m=None):
+    """Zaehlung (14.12.2026, regel_fotozahl.md): je_foto = [{foto, px, m}] (m = Abstand Eckkandidat <-> Projektion des gewaehlten Punkts in Metern am Objekt, tools/tor_meter;
+    None = kein Kandidat). Stuetzend = m <= tor_meter.METER_TOR (oder tol_m); gleicher Fotoname zaehlt einmal (bester Wert). -> dict(n_fotos, fotos, n_geprueft, restfehler_m (Median der Stuetzenden, None ohne), restfehler_px)."""
+    import tor_meter as TM
+    tol = TM.METER_TOR if tol_m is None else tol_m; best = {}
+    for f in je_foto or []:
+        n = f.get("foto")
+        if n is None: continue
+        if n not in best or (f.get("m") is not None and (best[n].get("m") is None or f["m"] < best[n]["m"])): best[n] = f
+    st = [best[n] for n in sorted(best) if best[n].get("m") is not None and best[n]["m"] <= tol]
+    return dict(n_fotos=len(st), fotos=[dict(foto=f["foto"], px=f.get("px"), m=round(float(f["m"]), 4)) for f in st], n_geprueft=len(best), tol_m=tol,
+                restfehler_m=round(float(np.median([f["m"] for f in st])), 4) if st else None, restfehler_px=round(float(np.median([f["px"] for f in st])), 2) if st and all(f.get("px") is not None for f in st) else None)
+
+
+def stuetzung_je_foto(punkt, fo, radius=WAHL_RADIUS_M):
+    """Fotos fo [{name, K, gray}] -> je Foto Abstand des naechsten Eckkandidaten (Fotokante, ecken_peilung.kandidaten) zur Projektion des Punkts: [{foto, px, m}]. Punkt hinter der Kamera: Foto zaehlt nicht mit."""
+    import ecken_peilung as EP, tor_meter as TM
+    pr_ = EP._AM().projektion; out = []; punkt = np.asarray(punkt, float)
+    for f in fo or []:
+        K = f["K"]; u, v, zc = pr_(K)[2](punkt[None])
+        if zc[0] < 0.5: continue
+        c, _st, _rp = EP.kandidaten(f["gray"], K, punkt, radius)
+        if len(c) == 0: out.append(dict(foto=f["name"], px=None, m=None)); continue
+        px = float(np.min(np.hypot(c[:, 0] - u[0], c[:, 1] - v[0]))); out.append(dict(foto=f["name"], px=round(px, 2), m=round(TM.meter_je_foto(K, punkt, px)[0], 4)))
+    return out
+
+
+def _stuetz_standard(od, fd, max_fotos, log):
+    """Standard-Fotoquelle der Stuetzungszaehlung: Fotos im Fenster um den gewaehlten Punkt (gleiche Sicht-/Verdeckungswahl wie die Peilung). Ohne od: None (nicht pruefbar)."""
+    if not od: return None
+    import ecken_peilung as EP
+    def fn(ecke, punkt):
+        mo = verdeckung_modell()
+        fo = EP.fotos_laden(od, fd, punkt, WAHL_RADIUS_M, max_fotos, None, log=log, radius_z=WAHL_RADIUS_M, **(dict(verdeckung=True, modell=mo) if mo is not None else {}))
+        return stuetzung_je_foto(punkt, fo)
+    return fn
+
+
+def _wahl_ecke(k, w, kamera_fn, je_foto=None):
+    """Peilungs-Ersatz (gleiche Felder wie ecken_peilung.peilen) fuer eine per Klick gewaehlte Ecke. n_fotos = Zahl der Fotos, die den gewaehlten Punkt stuetzen (stuetzende_fotos,
+    neu gerechnet, NICHT die Klick- oder Stimmenzahl); Klickfotos separat (klick_fotos). gueltig nur bei >= gestalt_quelle.MIN_FOTOS stuetzenden Fotos; je_foto None = nicht pruefbar = ungueltig."""
+    from gestalt_quelle import MIN_FOTOS
+    kl = w.get("klicks") or []; rf = wahl_restfehler_m(kl, w["punkt"], kamera_fn); kf = sorted({x.get("foto") for x in kl if x.get("foto")})
+    if je_foto is None: stz = None; n = 0; ok = False; grund = "gewaehlter Punkt: Stuetzung nicht pruefbar (keine Fotoquelle), Klickzahl zaehlt nicht"
+    else:
+        stz = stuetzende_fotos(je_foto); n = stz["n_fotos"]; ok = n >= MIN_FOTOS
+        grund = "klickwahl" if ok else f"gewaehlter Punkt nur von {n} Fotos gestuetzt (< {MIN_FOTOS}; Restfehler <= {stz['tol_m']} m, {stz['n_geprueft']} Fotos geprueft)"
+    return dict(gueltig=ok, grund=grund, punkt=[float(x) for x in w["punkt"]], n_fotos=n, spreizung_grad=None, fehler_px_median=rf["median_px"] if rf else None, zufall=None, klick_fotos=kf,
+                fotos=[dict(foto=x["foto"]) for x in (stz["fotos"] if stz else [])], quelle="klickwahl", kandidat=w.get("kandidat"), restfehler_m=rf["median_m"] if rf else None, restfehler=rf, stuetzung=stz)
 
 
 def ohne_projektion_an(flag=None):
     return bool(flag) or OHNE_PROJEKTION or os.environ.get("ANSCHLUSSDACH_OHNE_PROJEKTION") == "1"
 
 
-def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None, ecken_wahl=None, kamera_fn=None):
+def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None, ecken_wahl=None, kamera_fn=None, stuetz_fn=None):
     """E = ein Dach-Dict der Stufe (daecher[i]) - wird veraendert. peil(ecke, E) -> (peilung, fotos) ist fuer Tests austauschbar.
     -> dict ecke -> (peilung, fotos). Ergebnis in E['ecken']; E['gueltig'] nur bei L und R gueltig (+ Querschnitt/Tor-Felder)."""
     if not all(k in E for k in ("wand", "raster", "punkte", "kegel", "achse")):
@@ -114,7 +161,8 @@ def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None
             def kamera_fn(foto):
                 f_ = os.path.join(od, "messprotokoll", f"K-{foto}.json")
                 return FE.kamera(f_) if od and os.path.exists(f_) else None
-    res = {k: ((_wahl_ecke(k, gew[k], kamera_fn), []) if k in gew else peil(k, E)) for k in ECKEN}; P = {k: res[k][0] for k in ECKEN}
+    if gew and stuetz_fn is None: stuetz_fn = _stuetz_standard(od, fd, max_fotos, log)
+    res = {k: ((_wahl_ecke(k, gew[k], kamera_fn, stuetz_fn(k, gew[k]["punkt"]) if stuetz_fn else None), []) if k in gew else peil(k, E)) for k in ECKEN}; P = {k: res[k][0] for k in ECKEN}
     W0 = np.array(E["wand"]["fuss"] + [0.0]); e = np.array(E["wand"]["e"] + [0.0])
     info = dict(angewandt=True, schalter="ANSCHLUSSDACH_ECKEN", quelle="tools/ecken_peilung.py (Fensterregel + peilen, ZUFALL_Z_MIN)", ecke={})
     for k in ECKEN: info["ecke"][k] = dict(gueltig=bool(P[k].get("gueltig")), grund=P[k].get("grund"), punkt=P[k].get("punkt"), n_fotos=P[k].get("n_fotos"),
@@ -126,8 +174,8 @@ def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None
             if k in gew or not P[k].get("gueltig") or not P[k].get("punkt"): continue
             ms = [TM.meter_je_foto(K_, P[k]["punkt"], f_["reproj_px"])[0] for f_ in P[k].get("fotos", []) if f_.get("reproj_px") is not None for K_ in [kamera_fn(f_.get("foto"))] if K_ is not None]
             info["ecke"][k]["restfehler_m"] = round(float(np.median(ms)), 4) if ms else None
-        for k in gew: info["ecke"][k].update(kandidat=P[k]["kandidat"], restfehler_m=P[k]["restfehler_m"], restfehler=P[k]["restfehler"])
-        info["wahl"] = dict(quelle="klickwahl", schalter="ANSCHLUSSDACH_ECKEN_WAHL", ecken=sorted(gew), restfehler_m={k: P[k]["restfehler_m"] for k in sorted(gew)}, hinweis="Ecke per Klick gewaehlt: gueltig ohne Zufallsprobe; Restfehler = Rueckprojektion des Punkts in die Klick-Fotos in m")
+        for k in gew: info["ecke"][k].update(kandidat=P[k]["kandidat"], restfehler_m=P[k]["restfehler_m"], restfehler=P[k]["restfehler"], klick_fotos=P[k]["klick_fotos"], stuetzung=P[k]["stuetzung"])
+        info["wahl"] = dict(quelle="klickwahl", schalter="ANSCHLUSSDACH_ECKEN_WAHL", ecken=sorted(gew), restfehler_m={k: P[k]["restfehler_m"] for k in sorted(gew)}, hinweis="Ecke per Klick gewaehlt: gueltig nur mit >= 3 Fotos, die den Punkt stuetzen (Eckkandidat <= METER_TOR); Restfehler = Rueckprojektion des Punkts in die Klick-Fotos in m")
         for k in sorted(gew): log(f"ECKEN-WAHL Ecke {k}: quelle klickwahl, Kandidat {P[k]['kandidat']}, Punkt {P[k]['punkt']}, Restfehler {P[k]['restfehler_m']} m ({P[k]['fehler_px_median']} px)")
     E["ecken"] = info
     gr = [f"Ecke {k}: {P[k].get('grund')}" for k in "LR" if not P[k].get("gueltig")]

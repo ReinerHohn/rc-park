@@ -24,13 +24,18 @@ def pruefen(d):
     return f
 
 
+def ecken_aus_export(d):
+    """Geprueften Export (pruefen(d) leer) -> {NAME: {punkt, gewaehlt, kandidat, verfahren, zeit, klicks}} (auch von tools/ecken_wahl_zusammen.py genutzt)."""
+    return {w["ecke"]: dict(punkt=[float(x) for x in w["punkt_m"]], gewaehlt=True, kandidat=w["kandidat"], verfahren=w.get("verfahren"), zeit=w.get("zeit"), klicks=w["klicks"]) for w in d["wahlen"]}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("export"); ap.add_argument("--aus", required=True); a = ap.parse_args(argv)
     try: d = json.load(open(a.export))
     except (OSError, ValueError) as x: print("ECKEN-WAHL FEHLER: nicht lesbar:", x); return 2
     f = pruefen(d)
     if f: print("ECKEN-WAHL FEHLER:", "; ".join(f)); return 2
-    ecken = {w["ecke"]: dict(punkt=[float(x) for x in w["punkt_m"]], gewaehlt=True, kandidat=w["kandidat"], verfahren=w.get("verfahren"), zeit=w.get("zeit"), klicks=w["klicks"]) for w in d["wahlen"]}
+    ecken = ecken_aus_export(d)
     json.dump(dict(quelle=dict(werkzeug="tools/ecken_wahl_lesen.py", export=os.path.basename(a.export), seite_id=d.get("seite_id"), kamera_bezug=d.get("kamera_bezug"), format=FORMAT),
                    ecken=ecken, keine_wahl=d.get("keine_wahl") or []), open(a.aus, "w"), indent=1, ensure_ascii=False)
     print(f"ECKEN-WAHL {len(ecken)} Ecke(n) gewaehlt -> {a.aus}; ohne Wahl: {d.get('keine_wahl') or '-'}"); return 0

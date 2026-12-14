@@ -7,6 +7,8 @@ import numpy as np, cv2
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 import anschlussdach_ecken as AE
 
+_anw = AE.anwenden   # seit 14.12.2026 (regel_fotozahl.md) zaehlt die Stufe stuetzende Fotos; Fotozahl-Faelle: tools/test_ecken_fotozahl.py. Hier: 5 stuetzende Fotos je gewaehlte Ecke.
+AE.anwenden = lambda *a, **kw: _anw(*a, **{**dict(stuetz_fn=lambda k_, p_: [dict(foto=f"s{i}", px=3.0, m=0.05) for i in range(5)]), **kw})
 FEHLER = []
 def pruefe(ok, text):
     print(("OK    " if ok else "FEHLER ") + text, flush=True)
