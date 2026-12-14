@@ -39,8 +39,10 @@ def zusammen(eingaben, namen=None):
         for k, w in e.items():
             if k not in ecken: ecken[k] = json.loads(json.dumps(w)); continue
             a = ecken[k]
-            if a.get("kandidat") != w.get("kandidat"): raise ValueError(f"Ecke {k}: verschiedene Kandidaten gewaehlt ({a.get('kandidat')} aus {a.get('_aus', qs[0]['datei'])} gegen {w.get('kandidat')} aus {n}) - nicht still ueberschrieben")
+            if a.get("kandidat") != w.get("kandidat") and a.get("kandidat") is not None and w.get("kandidat") is not None: raise ValueError(f"Ecke {k}: verschiedene Kandidaten gewaehlt ({a.get('kandidat')} aus {a.get('_aus', qs[0]['datei'])} gegen {w.get('kandidat')} aus {n}) - nicht still ueberschrieben")
             ab = float(np.linalg.norm(np.array(a["punkt"], float) - np.array(w["punkt"], float)))
+            frei = a.get("kandidat") is None or w.get("kandidat") is None     # freier Punkt (Taste 'Kein Kandidat passt') hat keine Nummer: nur der Abstand zaehlt
+            if ab > EINDEUTIG_M and frei: raise ValueError(f"Ecke {k}: freier Punkt und {'freier Punkt' if a.get('kandidat') is None and w.get('kandidat') is None else 'Kandidat'} liegen {ab:.2f} m auseinander (> {EINDEUTIG_M} m) aus {n} - nicht still ueberschrieben")
             if ab > EINDEUTIG_M: raise ValueError(f"Ecke {k}: gleiche Kandidatennummer {w.get('kandidat')}, aber Punkte {ab:.2f} m auseinander (> {EINDEUTIG_M} m: andere Kandidatenliste?) aus {n}")
             b = a.setdefault("bestaetigt", dict(abstand_m=0.0, weitere_seiten=[]))
             b["abstand_m"] = round(max(b["abstand_m"], ab), 4); b["weitere_seiten"].append(q["seite_id"] or n)
