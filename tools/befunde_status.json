@@ -2369,6 +2369,16 @@
    "verlauf": []
   },
   {
+   "id": "KET185",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Treppenturm-Anschluss (Dachstueck Kegeldach->Hauptwand, x1.5 y22.8 z11-14.3) fehlt seit 28.11. (lod2_teil_durch_rund entfernte LoD2-Kasten inkl. Anschluss, Ersatz nur rund_anschluss 2 cm); Bestand 24.11. hatte Verbindung; kein Tor/Finder rot (Nutzerfund 12.12.)",
+   "erstellt": "2026-12-12T23:48+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
    "id": "TOR186",
    "quelle": "tor",
    "objekt": "schwabentor-1122",
@@ -2389,14 +2399,16 @@
    "verlauf": []
   },
   {
-   "id": "KET185",
+   "id": "GPU-bauplan_durchfahrt_innen",
    "quelle": "kette",
-   "objekt": "schwabentor-1122",
-   "text": "RUECKSCHRITT Treppenturm-Anschluss (Dachstueck Kegeldach->Hauptwand, x1.5 y22.8 z11-14.3) fehlt seit 28.11. (lod2_teil_durch_rund entfernte LoD2-Kasten inkl. Anschluss, Ersatz nur rund_anschluss 2 cm); Bestand 24.11. hatte Verbindung; kein Tor/Finder rot (Nutzerfund 12.12.)",
-   "erstellt": "2026-12-12T23:48+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'bauplan_durchfahrt_innen' rechnet laut GPU-Wache 3x auf der CPU ohne GPU (zuletzt: 2026-12-12T02:11:57 WARNUNG GPU-WACHE: rcpark-kurz-sammel1212a stufe=bauplan_durchfahrt_innen werkzeug=durchfahrt_innen_fotos.py rechnet auf 7 CPU-Kernen ohne G) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-13T11:37+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent gpu-durchfahrt-innen-1214 (14.12.): Ursache der weiter warnenden GPU-Wache trotz Port WER180",
+   "verlauf": [
+    "2026-12-14T11:52+01:00 offen->in_arbeit Agent gpu-durchfahrt-innen-1214 (14.12.): Ursache der weiter warnenden GPU-Wache trotz Port WER180"
+   ]
   }
  ]
 }
