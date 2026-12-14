@@ -5693,6 +5693,30 @@
    "beleg": "Auftrag Nutzer/Plan G1 14.12.2026: Mindest-Blickwinkel zweier gewaehlter Sehstrahlen am Punkt (Triangulation braucht Basis); Arbeitswert",
    "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
   },
+  "tools/ecken_fotowahl.py:POOL_LAGE": {
+   "klasse": "B",
+   "wert": 16,
+   "beleg": "Auftrag Nutzer/Plan G1 14.12.2026: 12-16 Fotos auf Lagebeleg bewerten (L7: nur 2 von 4 belegt); Arbeitswert, Laufzeit je Foto ~1 s",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_fotowahl.py:N_LAGE_MAX": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "Auftrag Plan G1 14.12.2026: bis zu 5 belegte Fotos zeigen (vorher 4); Arbeitswert",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_fotowahl.py:WEITERE_MAX": {
+   "klasse": "B",
+   "wert": 4,
+   "beleg": "Arbeitswert 14.12.2026: Notfall-Liste ohne Lagebeleg klein halten; nur Darstellung",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
+  },
+  "tools/ecken_fotowahl.py:MIN_BELEGT": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "frei_min_fotos = 2: Zwei-Klick/Triangulation braucht mindestens zwei Fotos; darunter roter Hinweis (Auftrag G1 14.12.2026)",
+   "wirkung": "Auswahl der Fotos der Ecken-Klickseite (Rangfolge/Filter), keine Gestalt, kein Modelltor"
+  },
   "tools/ecken_linienschnitt.py:MIN_WINKEL_GRAD": {
    "klasse": "B",
    "wert": 25.0,

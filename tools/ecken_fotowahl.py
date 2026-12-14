@@ -14,6 +14,10 @@ import ecken_peilung as EP
 MIN_FREI = 5          # Fotos je Stelle mind. (Auftrag Plan F 13.12.: >= 5 freie Fotos; CLAUDE.md Formfamilie aus >= 3, hier 5 fuer Ja/Nein-Urteil mit Reserve)
 MIN_SPREIZ_WAHL = 30.0  # Grad Blickspreizung der Auswahl (groesster Winkel zweier Sehstrahlen am Punkt), "falls moeglich" - sonst Grund im JSON
 SPREIZ_RELEVANZ_GRAD = 20.0  # Relevanzwahl: Mindestwinkel zweier gewaehlter Sehstrahlen am Punkt (Auftrag 14.12.); Arbeitswert (Register)
+POOL_LAGE = 16       # Lagebeleg wird fuer so viele Fotos (beste Relevanz zuerst) geprueft; Auftrag 14.12.2026 '12-16 Fotos bewerten'. Arbeitswert (Register)
+N_LAGE_MAX = 5       # bis zu so viele belegte Fotos in der Hauptliste der Klickseite (Auftrag 14.12.2026). Arbeitswert (Register)
+WEITERE_MAX = 4      # so viele Fotos ohne Lagebeleg hoechstens in der eingeklappten Notfall-Liste. Arbeitswert (Register)
+MIN_BELEGT = 2       # weniger belegte Fotos -> roter Hinweis, Notfall-Liste freigegeben (zwei Fotos = kleinste Triangulation/Zwei-Klick-Basis, frei_min_fotos)
 DOPPEL_M = 0.5       # m: Standorte naeher als das zaehlen einmal (gleiche Idee wie anschlussdach_mass.DOPPEL_M)
 
 
@@ -96,6 +100,19 @@ def auswahl_relevanz(kand_rang, X, n=4, spreiz_min=SPREIZ_RELEVANZ_GRAD):
         if all(np.linalg.norm(c[3] - o[3]) >= DOPPEL_M and _winkel(d, (o[3] - X) / np.linalg.norm(o[3] - X)) >= spreiz_min for o in gew): gew.append(c)
     D = [(c[3] - X) / np.linalg.norm(c[3] - X) for c in gew]
     return gew, round(max([_winkel(a, b) for a in D for b in D] or [0.0]), 1)
+
+
+def auswahl_lage(kand_rang, lagen, X, n=N_LAGE_MAX, pool=POOL_LAGE, weitere_max=WEITERE_MAX, min_belegt=MIN_BELEGT):
+    """Fotowahl mit Lagebeleg (14.12.2026): kand_rang = [(Kandidat, Rang)]; lagen = {name: lagebeleg-dict} ODER Funktion Kandidat -> dict (nur fuer die ersten `pool` nach Rang
+    aufgerufen). Hauptliste = bis zu n BELEGTE Fotos (lage.ok) nach Rang mit Blickspreizung >= SPREIZ_RELEVANZ_GRAD (auswahl_relevanz); unbelegte nie dort, sondern als `weitere`
+    (hoechstens weitere_max, gleiche Spreizung). < min_belegt Fotos -> notfall True + roter Hinweis (die weiteren duerfen dann genutzt werden). Nie still: Zaehlung + Kopfzeile.
+    -> dict(wahl, weitere, spreizung, n_geprueft, n_belegt, n_unbelegt, notfall, hinweis, zeile, lagen {name: dict})."""
+    top = sorted(kand_rang, key=lambda x: -x[1])[:pool]; hol = lagen if callable(lagen) else (lambda c, _l=lagen: _l[c[4]])
+    lg = {c[4]: hol(c) for c, _ in top}; bel = [(c, r) for c, r in top if lg[c[4]]["ok"]]; unb = [(c, r) for c, r in top if not lg[c[4]]["ok"]]
+    wahl, sp = auswahl_relevanz(bel, X, n); weitere, _ = auswahl_relevanz(unb, X, weitere_max); notfall = len(wahl) < min_belegt
+    hinweis = "Zu wenige Fotos mit belegter Lage - Ecke kann auf dieser Seite nicht sicher gewaehlt werden" if notfall else ""
+    zeile = f"Lagebeleg: {len(bel)} von {len(top)} geprueften Fotos belegt, {len(unb)} verworfen (nur eingeklappt unter 'Weitere Fotos'), {len(wahl)} gezeigt"
+    return dict(wahl=wahl, weitere=weitere, spreizung=sp, n_geprueft=len(top), n_belegt=len(bel), n_unbelegt=len(unb), notfall=notfall, hinweis=hinweis, zeile=zeile, lagen=lg)
 
 
 def main(argv=None):
