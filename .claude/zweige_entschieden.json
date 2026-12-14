@@ -309,5 +309,7 @@
  "worktree-agent-a1602a47602bdd167": "14.12.: gemergt nach int-stein1212b: Ursache GPU-Warnungen = Sammelzweige ohne WER180-Port (Klasse Fix nicht im Stand); CPU-Rueckfall jetzt laut im Stufenlog, cv2 1 Faden; md5 gleich; Befund widerlegt; Schnelltest gesamt nicht gelaufen",
  "gpu-durchfahrt-innen-1214": "14.12.: gemergt nach int-stein1212b: Ursache GPU-Warnungen = Sammelzweige ohne WER180-Port (Klasse Fix nicht im Stand); CPU-Rueckfall jetzt laut im Stufenlog, cv2 1 Faden; md5 gleich; Befund widerlegt; Schnelltest gesamt nicht gelaufen",
  "worktree-agent-af87a26dec0effbd5": "14.12.: Worktree-Startzweig des Agenten klickwahl-zufall-1214 (Zufallsprobe fuer Klickwahl); Entscheid mit Ergebniszweig nach T1-T4",
- "klickwahl-zufall-1214": "14.12.: Agent Zufallsprobe Klickwahl; Entscheid nach T1-T4"
+ "klickwahl-zufall-1214": "14.12.: Agent Zufallsprobe Klickwahl; Entscheid nach T1-T4",
+ "worktree-agent-a22445a4adc3f5ffc": "14.12.: Worktree-Startzweig des Agenten klickseite-beispiel-1214 (Schema, Beispielfoto, Taste nicht erkennbar, Kantenpruefung der Peilpunkte); Entscheid mit Ergebniszweig nach T1-T4",
+ "klickseite-beispiel-1214": "14.12.: Agent Klickseite Beispiel/Schema; Entscheid nach T1-T4"
 }
