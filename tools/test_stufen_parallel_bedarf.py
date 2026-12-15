@@ -103,7 +103,9 @@ def main():
     pruef(bm == max(7700, SP.mono_bedarf_vram()) or bm == SP.mono_bedarf_vram() or bm >= SP.mono_bedarf_vram(), f"mono-Bedarf nie unter Allokator-Deckel + Kontext ({bm} >= {SP.mono_bedarf_vram()}); typisch dient nur der Anzeige")
     print("R echtes Register")
     R = SP.bedarf_register({}) if hasattr(SP, "bedarf_register") else {}
-    pruef(R.get("bestand_tor", {}).get("vram_mb", 0) >= 4400 and R.get("konvergenz", {}).get("vram_mb", 0) >= 4400, "modelle/stufen_bedarf.json: bestand_tor/konvergenz gemessen >= 4400 MiB")
+    # 15.12.2026 (S0a): Schwelle 4400 UNVERAENDERT, aber gegen die echte Spitze: Baumwert vram_mb (Konvergenz 3034 MiB, Prozessbaum-Median) liegt darunter, die gebuchte
+    # Groesse ist max(vram_mb, vram_echt_mb) (Summe alloc_max je Stufenfenster, Konvergenz 4687 MiB im Register; Messung stein1212 12.12. 23:06: 4766). Quelle: modelle/stufen_bedarf.json belege.
+    pruef(all(max(R.get(k, {}).get("vram_mb", 0), R.get(k, {}).get("vram_echt_mb", 0)) >= 4400 and R.get(k, {}).get("messart") == "baum" for k in ("bestand_tor", "konvergenz")), "modelle/stufen_bedarf.json: bestand_tor/konvergenz gemessen (messart baum), echte Spitze max(vram_mb, vram_echt_mb) >= 4400 MiB")
     ub = SP.gruppen_ueber_buchung() if R else []
     pruef(any(x.startswith("tor:") for x in ub), f"Gruppe tor gemeldet: {[x for x in ub if x.startswith('tor')]}")
     pruef(not any(x.startswith("mono:") for x in ub), f"Gruppe mono mit gemessenem Prozessbedarf NICHT mehr ueber Buchung: {[x for x in ub if x.startswith('mono')]}")

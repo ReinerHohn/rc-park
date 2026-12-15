@@ -116,3 +116,4 @@
 - 13.12. · Codex-Uebergabe: muss der Nutzer Codex etwas schicken, als erste Zeile + kopierfertiger Text → ✓ Regel [memory/feedback-codex-uebergabe-sofort-sagen]
 - 12.12. · "Entscheide du": Ziel so gut wie V3, Methode muss jedes Teil finden (Muenster), keine Speziallosung je Bauteil → ✓ Regel [memory/project-allgemein-statt-speziell-1212]
 - 14.12. · Mehrere Formen/Optionen: Varianten als Bild zeigen, Nutzer waehlt → ✓ Regel [memory/feedback-formen-optionen-nutzer-waehlt]
+- 15.12. · Basis-Schnelltest: stufen_parallel-Bedarfstest prueft die echte Spitze max(vram_mb, vram_echt_mb) >= 4400 (Konvergenz Baumwert 3034, echt 4687; Messung stein1212 12.12.), Schwelle unveraendert; test_rund_huelle_vektor (Zeitwert 4x) allein 14x, im Vollauf unter Last 4x → lastabhaengig, kein Fehler
