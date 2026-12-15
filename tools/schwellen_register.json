@@ -5590,7 +5590,7 @@
    "wirkung": "nur Seitenumfang (welche Flecken einen gemeinsamen Klickpunkt bekommen), kein Tor, keine Gestalt"
   },
   "tools/klick_sammelseite.py:KAND_SPANNE_M": {
-   "klasse": "C",
+   "klasse": "B",
    "wert": 1.0,
    "beleg": "gemessen 15.12.: b001 mit Kastenenden 6 m auseinander -> nur 1 Foto mit Lagebeleg (Probe kurz_20261215_124004); 1 m haelt das Ausschnittsfenster kompakt",
    "wirkung": "nur Kandidatenanzeige/Fotowahl der Seite; der Nutzer kann frei setzen"
