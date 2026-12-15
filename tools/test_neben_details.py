@@ -129,5 +129,15 @@ pruefe(all(np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1]) for a, b in
        f"GPU-Projektion ({ND._GPU[0][1].type}, Bloecke 997) = CPU-Weg bitgleich (fid + Bild, {int((ref[0][1] >= 0).sum())} Modellpixel)")
 ND._GPU.clear(); os.environ["RCPARK_NEBEN_GPU"] = "aus"; pruefe(ND._gpu() is None, "Schalter RCPARK_NEBEN_GPU=aus -> CPU-Weg"); ND._GPU.clear(); os.environ.pop("RCPARK_NEBEN_GPU")
 
+# 8. (15.12.2026, Planschritt P-N Uhr Nord "zerrissen"): Maler-Reihenfolge nach Schwerpunkt-Tiefe malte einen langen Wand-Faecher (Schwerpunkt naeher, an der
+#    Stelle des Bauteils aber DAHINTER) ueber das Bauteil -> Uhr mit Zacken/Splittern im Detailbild, obwohl das STL sauber ist (Hoehenkarte). Pro Pixel Tiefentest.
+Tf = np.array([[[0.0, 1.2, 8.8], [0.0, 1.2, 11.2], [3.0, -40.0, 10.0]]])                       # Faecher: an y 0 bei x ~ 0,09 (hinter dem Bauteil bei x 0,3)
+Tf = Tf if normalen(Tf)[0, 0] > 0 else Tf[:, [0, 2, 1]]
+Tb = quader([0.3, 0, 10], [0.05, 0.5, 0.5]); T8 = np.concatenate([Tf, Tb]); sel8 = np.r_[False, np.ones(len(Tb), bool)]
+Kf = kamera([8, 0, 10], [0, 0, 10])
+_, fid8 = ND.rendern(T8, normalen(T8), Kf, [400, 300, 600, 500], 1.0, (200, 200))
+mitte8 = fid8[90:111, 90:111]; ant8 = float(((mitte8 >= 0) & sel8[np.maximum(mitte8, 0)]).mean())
+pruefe(ant8 > 0.99, f"Tiefentest: langer Faecher (Schwerpunkt naeher, am Bauteil dahinter) malt nicht ueber das Bauteil (Bauteilanteil Mitte {ant8:.2f})")
+
 print("ALLE OK" if F == 0 else f"{F} FEHLER")
 sys.exit(1 if F else 0)

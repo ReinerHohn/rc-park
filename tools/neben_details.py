@@ -384,8 +384,26 @@ def rendern(T, FN, K, kasten, skala, wh, hervor=None, klein=1.0):
     ui, vi = u[o_], v[o_]; gross = np.maximum(ui.max(1) - ui.min(1), vi.max(1) - vi.min(1)) >= klein
     fid = np.full((oh, ow), -1, np.int32); tief = np.full((oh, ow), np.inf, np.float32)
     q = np.round(np.stack([ui[gross], vi[gross]], -1) * 16).astype(np.int32)
-    for i, p, zz in zip(ids[gross], q, zm[gross]):
-        cv2.fillPoly(fid, [p], int(i), lineType=cv2.LINE_8, shift=4); cv2.fillPoly(tief, [p], float(zz), lineType=cv2.LINE_8, shift=4)
+    # 15.12.2026 (Planschritt P-N, Uhr Nord "zerrissen"): TIEFENTEST JE PIXEL. Vorher malte die Schwerpunkt-Reihenfolge lange Wand-Faecher (Schwerpunkt naeher,
+    # an der Stelle des Bauteils aber dahinter) UEBER die Uhr -> Zacken/Splitter im Detailbild bei sauberem STL (test_neben_details 8). 1/z ist im Bild affin:
+    # Ebene a u + b v + c = 1/z aus den drei Ecken, je Pixel des Dreiecks nur schreiben, wo es naeher ist als das bisher Gemalte.
+    ug, vg = ui[gross].astype(np.float64), vi[gross].astype(np.float64); iz = 1.0 / np.maximum(np.asarray(z)[o_][gross].astype(np.float64), 1e-6)
+    A_ = np.stack([ug, vg, np.ones_like(ug)], -1); gut = np.abs(np.linalg.det(A_)) > 1e-6
+    ebene = np.zeros((len(ug), 3)); ebene[:, 2] = 1.0 / np.maximum(zm[gross], 1e-6)
+    if gut.any(): ebene[gut] = np.linalg.solve(A_[gut], iz[gut][..., None])[..., 0]
+    x0g = np.clip(np.floor(ug.min(1)).astype(int) - 1, 0, ow); x1g = np.clip(np.ceil(ug.max(1)).astype(int) + 2, 0, ow)
+    y0g = np.clip(np.floor(vg.min(1)).astype(int) - 1, 0, oh); y1g = np.clip(np.ceil(vg.max(1)).astype(int) + 2, 0, oh)
+    itief = np.zeros((oh, ow), np.float64)                                         # 1/z des Gemalten (0 = leer)
+    for k_, (i, p) in enumerate(zip(ids[gross], q)):
+        xa, xb, ya, yb = x0g[k_], x1g[k_], y0g[k_], y1g[k_]
+        if xb <= xa or yb <= ya: continue
+        msk = np.zeros((yb - ya, xb - xa), np.uint8); cv2.fillPoly(msk, [p - np.array([xa * 16, ya * 16], np.int32)], 1, lineType=cv2.LINE_8, shift=4)
+        yy_, xx_ = np.nonzero(msk)
+        if not len(yy_): continue
+        a_, b_, c_ = ebene[k_]; izp = a_ * (xx_ + xa) + b_ * (yy_ + ya) + c_
+        yy_ += ya; xx_ += xa; m_ = izp > itief[yy_, xx_]
+        fid[yy_[m_], xx_[m_]] = int(i); itief[yy_[m_], xx_[m_]] = izp[m_]
+    hat = itief > 0; tief[hat] = (1.0 / itief[hat]).astype(np.float32)
     kl = ~gross
     if kl.any():
         px = np.floor(ui[kl].mean(1) + 0.5).astype(np.int64); py = np.floor(vi[kl].mean(1) + 0.5).astype(np.int64); zk = zm[kl]; ik = ids[kl]

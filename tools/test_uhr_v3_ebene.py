@@ -7,6 +7,8 @@ WARUM: Die Kette setzte die Uhr auf die GEBAUTE Wand (turm_massliste w, senkrech
   C Bau: uhren_auto mit U['v3'] (w_ebene -0,15, gebaute Wand 0) -> Uhr-Kreis liegt AUF der Ebene (lage_pruefen gruen), Scheibe geschlossen (Feld vorhanden),
     Zeiger als zeitveraenderlich, Stege >= 0,8 mm, Wand im Uhrkreis zurueck (Koerper hat dort keine Flaeche vor der Ebene + Ring).
   D ROT-Probe: dieselbe Uhr ohne v3 (alter Weg, Uhr auf der verschobenen gebauten Wand) bzw. OHNE_UHR_V3=1 -> lage_pruefen ROT (|w Kreis - w_ebene| 0,15 m).
+  F (15.12.2026, Planschritt P-N): Ziffern ERHABEN mindestens 0,8 mm (h_min = UHR_DRUCK_MIN_M) ueber dem Ring - vorher 0,03 m (0,34 mm), im Detailbild
+    eingeritzt statt erhaben; Zeiger/Sonne/Mond stehen auf dem Blatt (keine Bruecke ueber dem Feld); ohne h_min bleibt schwab_v3 unveraendert.
   E Feste Zeit aus objekt.json 'uhr_zeit' (nie aus Fotos); ohne Eintrag UHR_ZEIT_STANDARD.
 Aufruf: ~/.venvs/rcpark/bin/python -W ignore -I tools/test_uhr_v3_ebene.py (tools/py). rc 0 = gruen.
 """
@@ -72,6 +74,19 @@ def teil_c(d):
     pruef(tuple(b2["zeit"]) == (12, 30), f"E feste Zeit aus objekt.json: {b2['zeit']}")
 
 
+def teil_f(d):
+    k, B = bauen(d); b = [x for x in B if "Uhr" in x.get("element", "")][0]; ring = float(b["ring_m"]); feld = float(b["feld_m"]); we = -0.15
+    V = np.asarray(k.to_mesh().vert_properties)[:, :3]; r = np.hypot(V[:, 0], V[:, 2] - 10.0)
+    zr = np.hypot(V[:, 0], V[:, 2] - (10.0 + 0.25 * (5.0 + 3.4))) < 0.35; hoch = float(V[zr, 1].max() - (we + ring))     # Ziffer XII (Zeiger 10:10 liegen woanders)
+    pruef(hoch >= BT.UHR_DRUCK_MIN_M - 1e-6, f"F Ziffern erhaben {hoch * 1000 / 87 * 1000 / 1000:.2f} mm bei H0 ({hoch:.3f} m) >= 0,8 mm ueber dem Ring")
+    W_ = BT.Wand(np.array([0.0, we]), np.array([1.0, we]), aussen=np.array([0.0, 1.0]))
+    for hm, soll in ((BT.UHR_DRUCK_MIN_M, True), (0.0, False)):
+        t = W_.zifferblatt(0.0, 10.0, 5.0, 3.4, zeit=(10, 10), w_ring=ring, w_feld=feld, b_min=BT.UHR_DRUCK_MIN_M, h_min=hm)
+        Vt = np.asarray(t.to_mesh().vert_properties)[:, :3]; rt = np.hypot(Vt[:, 0], Vt[:, 2] - 10.0); fz = (rt > 0.4) & (rt < 1.3)
+        steht = float(Vt[fz, 1].min()) <= we + feld + 1e-6
+        pruef(steht == soll, f"F h_min {hm:.3f}: Zeiger im Feld unten bei w {Vt[fz, 1].min() - we:.3f} m ueber der Ebene (Feld {feld:.3f}) -> {'steht auf dem Blatt' if steht else 'Bruecke wie schwab_v3'}")
+
+
 def teil_d(d):
     k, B = bauen(d, v3=False); L = lage(B)
     pruef(L["urteil"] == "rot", f"D ROT-Probe Uhr auf verschobener (gebauter) Wand: {L['zeilen']}")
@@ -84,6 +99,6 @@ def teil_d(d):
 if __name__ == "__main__":
     d = temp_ordner("test_uhr_v3_ebene")
     try:
-        teil_a(); teil_b(); teil_c(d); teil_d(d)
+        teil_a(); teil_b(); teil_c(d); teil_f(d); teil_d(d)
     finally: shutil.rmtree(d, ignore_errors=True)
     print("ERGEBNIS:", "GRUEN" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)

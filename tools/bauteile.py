@@ -173,17 +173,20 @@ class Wand:
                 s_ = self.linienzug(bez((cu + sg * L, cz), (cu + sg * L, cz + sz * 0.65 * h), (cu, cz + sz * h)), b, w0, w1); k = s_ if k is None else k + s_
         k = k + self.linienzug(bez((cu, cz + h), (cu + 0.9 * L, cz + 0.45 * h), (cu, cz)) + bez((cu, cz), (cu - 0.9 * L, cz - 0.45 * h), (cu, cz - h)), b, w0, w1)
         return self.kasten(u0, u1, z0, z1, w - tiefe, w + 0.02), k ^ self.kasten(u0 - 0.005, u1 + 0.005, z0 - 0.005, z1 + 0.005, w0, w1)
-    def zifferblatt(self, u, z, d_aussen, d_innen, zeit=(2, 5), k=1.0, w_ring=0.10, w_feld=0.06, b_min=0.0, zeiger_teile=None):
+    def zifferblatt(self, u, z, d_aussen, d_innen, zeit=(2, 5), k=1.0, w_ring=0.10, w_feld=0.06, b_min=0.0, zeiger_teile=None, h_min=0.0):
         """Turmuhr-Details AUF einer vorhandenen Ringscheibe (Ring bis w_ring, Innenfeld bis w_feld vor der Wand): Wulst aussen und innen, 12 roemische Ziffern
         (radial, Fuss zur Mitte, IIII statt IV wie an Turmuhren ueblich), Nabe, Stundenzeiger mit Sonne und Mondsichel am Gegenende, Minutenzeiger mit Pfeil.
         Masse relativ zum Durchmesser (Ablesung Schwabentor Sued, entzerrtes Foto commons 127); k = Laengenfaktor fuer Tiefen/Breiten (Rohrahmen). Zeit = ANNAHME.
         b_min (13.12.2026, U1): Mindestbreite jedes Stabs/Wulsts in m (Druck 0,8 mm bei 1:87 = 0,0696 m); 0 = wie schwab_v3 (unveraendert).
+        h_min (15.12.2026, Planschritt P-N): Mindest-RELIEFHOEHE in m fuer Ziffern, Wulste und Zeigerdicke (Druck 0,8 mm bei 1:87). V3-Werte 0,03-0,04 k = 0,34 mm
+        bei H0: Ziffern wirkten im Detailbild eingeritzt statt erhaben (Foto: erhabene Goldziffern); der Vektor-Pfad (relief_einsatz.koerper_uhr) hebt sie seit 29.11. um d_min.
+        0 = wie schwab_v3 (unveraendert).
         zeiger_teile: Liste -> bekommt die zeitveraenderlichen Teile (Nabe, Zeiger, Sonne, Mond) als Kapseln dict(a, b, r) im Modellrahmen (abweichungsfinder maskiert sie)."""
-        ra, ri = d_aussen / 2, d_innen / 2; sr = 1.0 if self.t @ np.array([-self.n[1], self.n[0]]) > 0 else -1.0; S = self.scheibe; e = 0.01 * k; B_ = lambda b_: max(b_, b_min)
+        ra, ri = d_aussen / 2, d_innen / 2; sr = 1.0 if self.t @ np.array([-self.n[1], self.n[0]]) > 0 else -1.0; S = self.scheibe; e = 0.01 * k; B_ = lambda b_: max(b_, b_min); H_ = lambda h_: max(h_, h_min)
         def P(r, phi, dx=0.0, dy=0.0):                                     # Uhrwinkel phi im Uhrzeigersinn ab 12; dx entlang des Uhrzeigersinns, dy nach aussen
             return (u + sr * (r * np.sin(phi) + dx * np.cos(phi) + dy * np.sin(phi)), z + r * np.cos(phi) - dx * np.sin(phi) + dy * np.cos(phi))
-        t = (S(u, z, d_aussen, w_ring - e, w_ring + 0.04 * k) - S(u, z, d_aussen - 2 * B_(0.07 * k), w_ring - 2 * e, w_ring + 0.1 * k)) + (S(u, z, d_innen + 2 * B_(0.065 * k), w_feld - e, w_ring + 0.04 * k) - S(u, z, d_innen, w_feld - 2 * e, w_ring + 0.1 * k))
-        rm = (ri + ra) / 2; h = 0.70 * (ra - ri) ; b = B_(0.075 * k); b6 = B_(0.6 * 0.075 * k); a_ = 0.13 * h / 0.63; w0, w1 = w_ring - e, w_ring + 0.03 * k
+        t = (S(u, z, d_aussen, w_ring - e, w_ring + H_(0.04 * k)) - S(u, z, d_aussen - 2 * B_(0.07 * k), w_ring - 2 * e, w_ring + H_(0.04 * k) + 0.1)) + (S(u, z, d_innen + 2 * B_(0.065 * k), w_feld - e, w_ring + H_(0.04 * k)) - S(u, z, d_innen, w_feld - 2 * e, w_ring + H_(0.04 * k) + 0.1))
+        rm = (ri + ra) / 2; h = 0.70 * (ra - ri) ; b = B_(0.075 * k); b6 = B_(0.6 * 0.075 * k); a_ = 0.13 * h / 0.63; w0, w1 = w_ring - e, w_ring + H_(0.03 * k)
         for n_, txt in enumerate(("I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"), 1):
             phi = np.radians(30.0 * n_); br = [0.11 * h / 0.63 if c == "I" else 2 * a_ + 0.06 * h for c in txt]; x = -sum(br) / 2
             for c, bw in zip(txt, br):
@@ -191,13 +194,14 @@ class Wand:
                 if c == "I": t = t + self.stab(P(rm, phi, xm, -h / 2), P(rm, phi, xm, h / 2), b, w0, w1)
                 elif c == "V": t = t + self.stab(P(rm, phi, xm - a_, h / 2), P(rm, phi, xm, -h / 2), b, w0, w1) + self.stab(P(rm, phi, xm + a_, h / 2), P(rm, phi, xm, -h / 2), b6, w0, w1)
                 else: t = t + self.stab(P(rm, phi, xm - a_, h / 2), P(rm, phi, xm + a_, -h / 2), b, w0, w1) + self.stab(P(rm, phi, xm - a_, -h / 2), P(rm, phi, xm + a_, h / 2), b6, w0, w1)
-        ph = np.radians(30.0 * (zeit[0] % 12) + 0.5 * zeit[1]); pm = np.radians(6.0 * zeit[1]); v0, v1, v2 = w_feld - e, w_feld + 0.10 * k, w_feld + 0.16 * k
+        ph = np.radians(30.0 * (zeit[0] % 12) + 0.5 * zeit[1]); pm = np.radians(6.0 * zeit[1]); dz_ = H_(0.03 * k); v0, v1, v2 = w_feld - e, w_feld + max(0.10 * k, dz_ + 0.04 * k), w_feld + max(0.16 * k, 2 * dz_ + 0.04 * k)
+        hb1, hb2 = (w_feld - e, w_feld - e) if h_min > 0 else (v1 - dz_, v2 - dz_)          # h_min > 0: Zeiger/Sonne/Mond stehen auf dem Blatt (druckbar, keine Bruecke ueber dem Feld)
         t = t + S(u, z, 0.30 * k, v0, v2 + 0.03 * k)                                                                            # Nabe traegt beide Zeiger
-        t = t + self.stab(P(0.74 * ri, ph + np.pi), P(0.80 * ri, ph), B_(0.07 * k), v1 - 0.03 * k, v1) + S(*P(0.80 * ri, ph), 0.36 * ri, v1 - 0.03 * k, v1 + 0.02 * k)      # Stundenzeiger + Sonne
+        t = t + self.stab(P(0.74 * ri, ph + np.pi), P(0.80 * ri, ph), B_(0.07 * k), hb1, v1) + S(*P(0.80 * ri, ph), 0.36 * ri, hb1, v1 + 0.02 * k)      # Stundenzeiger + Sonne
         mo = P(0.62 * ri, ph + np.pi); mi = P(0.62 * ri - 0.07 * ri, ph + np.pi, 0.05 * ri)
-        t = t + (S(*mo, 0.34 * ri, v1 - 0.03 * k, v1) - S(*mi, 0.28 * ri, v1 - 0.05 * k, v1 + 0.02 * k))                         # Mondsichel am Gegenende
-        t = t + self.stab(P(0.62 * ri, pm + np.pi), P(ra - 0.30 * (ra - ri), pm), B_(0.05 * k), v2 - 0.03 * k, v2)               # Minutenzeiger bis in den Ziffernring
-        sp = ra - 0.30 * (ra - ri); t = t + self.huelle([(c[0], c[1], w_) for c in (P(sp + 0.22 * ri, pm), P(sp - 0.10 * ri, pm, 0.07 * ri), P(sp - 0.10 * ri, pm, -0.07 * ri)) for w_ in (v2 - 0.03 * k, v2)])
+        t = t + (S(*mo, 0.34 * ri, hb1, v1) - S(*mi, 0.28 * ri, hb1 - 0.02 * k, v1 + 0.02 * k))                         # Mondsichel am Gegenende
+        t = t + self.stab(P(0.62 * ri, pm + np.pi), P(ra - 0.30 * (ra - ri), pm), B_(0.05 * k), hb2, v2)               # Minutenzeiger bis in den Ziffernring
+        sp = ra - 0.30 * (ra - ri); t = t + self.huelle([(c[0], c[1], w_) for c in (P(sp + 0.22 * ri, pm), P(sp - 0.10 * ri, pm, 0.07 * ri), P(sp - 0.10 * ri, pm, -0.07 * ri)) for w_ in (hb2, v2)])
         if zeiger_teile is not None:                                                                                            # gleiche Formeln wie oben, als Kapseln
             def kap(p, q, r, w_): zeiger_teile.append(dict(a=[round(float(x_), 4) for x_ in self.punkt(p[0], p[1], w_)], b=[round(float(x_), 4) for x_ in self.punkt(q[0], q[1], w_)], r=round(float(r), 4)))
             kap((u, z), (u, z), 0.15 * k, v2); kap(P(0.74 * ri, ph + np.pi), P(0.80 * ri, ph), 0.5 * B_(0.07 * k), v1); kap(P(0.80 * ri, ph), P(0.80 * ri, ph), 0.18 * ri, v1)
@@ -2145,7 +2149,7 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
     We = W_.versetzt(w0); rueck = UHR_V3_RUECK_M + max(0.0, w0 - float(w_gebaut))         # Wand hinter der Ebene: Scheibe reicht bis in die gebaute Wand (schwebt nie)
     scheibe = We.scheibe(u, z, da, -rueck, ring) - We.scheibe(u, z, di, feld, ring + 0.05)
     teile = []
-    koerper = koerper + scheibe + We.zifferblatt(u, z, da, di, zeit=zeit, w_ring=ring, w_feld=feld, b_min=UHR_DRUCK_MIN_M, zeiger_teile=teile)
+    koerper = koerper + scheibe + We.zifferblatt(u, z, da, di, zeit=zeit, w_ring=ring, w_feld=feld, b_min=UHR_DRUCK_MIN_M, zeiger_teile=teile, h_min=UHR_DRUCK_MIN_M)
     mi = We.punkt(u, z, feld); teile.append(dict(a=[round(float(x_), 4) for x_ in mi], b=[round(float(x_), 4) for x_ in mi], r=round(max(0.5 * di - 0.25, 0.1), 4)))
     gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
     if gq_ is None and isinstance(V.get("n_fotos"), int):         # 14.12.2026 (Kurzkette 200809: V3-Uhr 'katalog', BAUWEISE 63 -> 61): Mitte/Durchmesser/Ebene SIND Fotomessung (uhr_auf_ebene, >= 3 Fotos)
@@ -2159,7 +2163,7 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
              mitte_u=u, mitte_z=z, d_aussen=da, d_innen=di, wand_w=round(w0, 3), w_ebene=we, w_gebaut=round(float(w_gebaut), 3), wandkonflikt_m=round(konflikt, 3), variante="v3", zeit=list(zeit),
              n_fotos=V.get("n_fotos"), d_aussen_mad=V.get("d_aussen_mad"), achsen_median=V.get("achsen_median"),
              ring_m=ring, feld_m=feld, schwellen_herleitung=hq,
-             hinweis="; ".join(hinweis + [f"Ring {ring:.3f} / Feld {feld:.3f} m vor der Ebene ({hq['UHR_V3_RING_M']['quelle']}), Ziffernform Baukasten (ANNAHME), Zeit fest {zeit[0]}:{zeit[1]:02d} (ANNAHME); Stege >= 0,8 mm"]))
+             hinweis="; ".join(hinweis + [f"Ring {ring:.3f} / Feld {feld:.3f} m vor der Ebene ({hq['UHR_V3_RING_M']['quelle']}), Ziffernform Baukasten (ANNAHME), Zeit fest {zeit[0]}:{zeit[1]:02d} (ANNAHME); Stege >= 0,8 mm, Ziffern/Wulste/Zeiger >= 0,8 mm erhaben (Druckmass), Zeiger auf dem Blatt"]))
     return koerper, b
 
 
