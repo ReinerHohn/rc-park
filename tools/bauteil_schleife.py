@@ -737,7 +737,19 @@ def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
     o["fassade_fein"] = os.path.join(aus, "daten", "fassade_fein")          # Bau (fassaden_kette.fein_ordner) liest das feine Wandbild der Kopie, nicht des vollen Laufs
     o["teilbau"] = dict(hinweis=HINWEIS, stand=stand_dir)
     json.dump(o, open(oj, "w"), indent=1, ensure_ascii=False)
+    wahlen_ueberlagern(R, ziel, code_tools)
     return R
+
+
+def wahlen_ueberlagern(R, ziel, code_tools=T, log=print):
+    """15.12.2026 P-D: versionierte Nutzerwahlen (modelle/<ziel>/wahlen/, tools/nutzer_wahl.py) kommen aus dem CODE-Stand (Arbeitsbaum der tools), nicht aus dem
+    eingefrorenen Stand - sonst verliert jede Kurzkette eine neu abgelegte Wahl still (kurz_20261215_151747: Ordner fehlte in der Kopie, Anschlussdach rc 3).
+    Ersetzt den Ordner der Kopie ganz (eine im Code geloeschte Wahl gilt auch in der Kopie nicht mehr). -> Liste der Dateien."""
+    import nutzer_wahl as NW
+    q = os.path.join(os.path.dirname(os.path.realpath(code_tools)), "modelle", ziel, NW.WAHL_ORDNER); z = os.path.join(R, "modelle", ziel, NW.WAHL_ORDNER)
+    if os.path.lexists(z): (os.unlink if os.path.islink(z) else shutil.rmtree)(z)
+    if not os.path.isdir(q): log(f"NUTZERWAHLEN: keine ({q} fehlt)"); return []
+    shutil.copytree(q, z); n = sorted(os.listdir(z)); log(f"NUTZERWAHLEN aus dem Code-Stand: {', '.join(n) or 'keine'} ({q})"); return n
 
 
 def ergebnis(P, aus, rc_kette):
