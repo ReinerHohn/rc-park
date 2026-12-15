@@ -5830,6 +5830,24 @@
    "wert": 0.0,
    "beleg": "14.12.2026 G1: Pfostenzahl-Alternative nur mit gueltiger Punktwertung > 0 (umgang_auto pfosten_bewertung: Treffer - Fehlt - Extra; <= 0 = mehr Fehler als Treffer)",
    "wirkung": "nur ob Variante U2 der Formseite angeboten wird"
+  },
+  "tools/drahtmaske.py:GLATT_STD": {
+   "klasse": "B",
+   "wert": 7.0,
+   "beleg": "Gleicher Wert wie die Himmelsprobe drahtmaske.himmel() (gemessen 24.11.2026 an 2000-px-Fotos: Draehte 0,03-0,13, Fugen/Pflaster >= 0,24; Putz/Himmel Streuung < 7); 15.12.2026 Plan P-D: Fahrleitung vor dem geputzten Torweg (IMG_20261126_164029/164030_1, IMG_20261128_120813/120823) ohne Himmel - Test tools/test_fremdlinie_zonentor.py",
+   "wirkung": "nur Zonen-/Aenderungs-Tor: Fotopixel auf fremden linearen Kanten stimmen weder schlechter noch besser; keine Gestalt"
+  },
+  "tools/drahtmaske.py:GLATT_DICHTE": {
+   "klasse": "B",
+   "wert": 0.17,
+   "beleg": "Gleicher Wert wie die Himmelsprobe drahtmaske.himmel() (gemessen 24.11.2026 an 2000-px-Fotos: Draehte 0,03-0,13, Fugen/Pflaster >= 0,24; Putz/Himmel Streuung < 7); 15.12.2026 Plan P-D: Fahrleitung vor dem geputzten Torweg (IMG_20261126_164029/164030_1, IMG_20261128_120813/120823) ohne Himmel - Test tools/test_fremdlinie_zonentor.py",
+   "wirkung": "nur Zonen-/Aenderungs-Tor: Fotopixel auf fremden linearen Kanten stimmen weder schlechter noch besser; keine Gestalt"
+  },
+  "tools/drahtmaske.py:GLATT_FLAECHE": {
+   "klasse": "B",
+   "wert": 0.005,
+   "beleg": "Gleicher Wert wie die Himmelsprobe drahtmaske.himmel() (gemessen 24.11.2026 an 2000-px-Fotos: Draehte 0,03-0,13, Fugen/Pflaster >= 0,24; Putz/Himmel Streuung < 7); 15.12.2026 Plan P-D: Fahrleitung vor dem geputzten Torweg (IMG_20261126_164029/164030_1, IMG_20261128_120813/120823) ohne Himmel - Test tools/test_fremdlinie_zonentor.py",
+   "wirkung": "nur Zonen-/Aenderungs-Tor: Fotopixel auf fremden linearen Kanten stimmen weder schlechter noch besser; keine Gestalt"
   }
  },
  "weitere": [

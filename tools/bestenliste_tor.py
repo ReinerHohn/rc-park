@@ -577,7 +577,7 @@ def pruefen(a):
                 m, _ = M.holen(cam); n, g = N.holen(cam, x[0])
                 if n is None: g_neu = g_neu or g; continue
                 gemessen = True; kam_nr[cam["nr"]] = cam
-                r, _ = AT.masken_vergleich(cam["nr"], m, n, rv, mit_bild=False); fotos[i].append(r)
+                r, _ = AT.masken_vergleich(cam["nr"], m, n, rv, mit_bild=False, foto=lambda c=cam: AF.foto_arbeit(c, a.breite)[0]); fotos[i].append(r)
                 if r.get("lineal_ungepaart"): ungepaart[cam["nr"]] = r.get("kam_px")
             if not gemessen:
                 if g_neu is not None: gruende[cam["nr"]] = f"neu: {g_neu}"
@@ -605,7 +605,7 @@ def pruefen(a):
             im, _ = AF.foto_arbeit(kam_nr[nr], a.breite)
             if n is None or m is None or im is None: continue
             import cv2; n["im"] = cv2.imencode(".jpg", im)[1]
-            _, mk = AT.masken_vergleich(nr, m, n, rv)
+            _, mk = AT.masken_vergleich(nr, m, n, rv, foto=im)
             if mk: masken[nr] = mk
         AT.bild(reg, masken, pfad); return pfad
     for i, e in enumerate((E["rot"] + E["gedeckt"])[:a.bilder]):                       # Bild je Eintrag: gegen die Referenz mit der laengsten Region dort

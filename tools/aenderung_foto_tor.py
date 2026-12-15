@@ -29,6 +29,7 @@ import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import abweichungsfinder as AF
 import fotokanten_tor as FK
+import drahtmaske as DM
 
 TOL_M = AF.TOL_M            # B Kantentoleranz (Finder-Lineal, kein eigenes)
 BUENDEL_M = AF.BUENDEL_M    # B 3D-Identitaetsradius des Finders = Voxelkante
@@ -63,6 +64,25 @@ def modell_karten(cam, ray, mesh, P0):
 # fuer ZU - im dunklen Torweg fehlen Fotokanten, jede Laibungskante des offenen Modells zaehlt als 'zuviel_kante'): Finder-Arten, die eine im FOTO VORHANDENE
 # Struktur melden, die das Modell nicht erklaert. Fehlende Fotokanten (zuviel_*) sind im Schatten kein Gegenbeleg. Nutzer: tools/erfindung_tor.py (Beleg-Frage).
 POSITIV_ARTEN = ("fehlt_kante", "fehlt_bogen", "fehlt_umriss")
+# FREMDE LINEARE KANTE (15.12.2026, Plan P-D): Draht/Fahrleitung vor Himmel ODER glatter Wand (drahtmaske hintergrund='glatt') ist kein Gebaeude - liegt eine
+# alte Modellkante zufaellig darauf, wurde ihr Verschwinden 'schlechter' (Durchfahrt-Decke z 7,33: 3/0 und 4/0 Fotos, nur Fahrleitung). Pixel auf solchen Linien
+# stimmen weder schlechter noch besser. Schalter RCPARK_FREMDLINIE=0 nur fuer den Vergleich mit dem alten Messgeraet; Zaehler fremd_px je Foto (nie still).
+FREMDLINIE = os.environ.get("RCPARK_FREMDLINIE", "1") != "0"
+_FREMD_CACHE = {}
+
+
+def fremdlinien(nr, foto, H, W):
+    """-> bool-Maske (H, W) der fremden linearen Kanten im Foto (Arbeitsbild) oder None. foto = Bild-Array, JPEG-Puffer oder Funktion () -> Bild.
+    Je (nr, H, W) einmal je Prozess (bitgepackt), weil mehrere Referenzen dasselbe Foto vergleichen."""
+    k = (nr, H, W)
+    if k in _FREMD_CACHE: z = _FREMD_CACHE[k]; return None if z is None else np.unpackbits(z)[:H * W].reshape(H, W).astype(bool)
+    im = foto() if callable(foto) else foto
+    if im is not None and im.ndim == 1: im = cv2.imdecode(im, cv2.IMREAD_COLOR)
+    if im is None or im.shape[:2] != (H, W): _FREMD_CACHE[k] = None; return None
+    m = DM.drahtmaske(im, hintergrund="glatt") > 0
+    _FREMD_CACHE[k] = np.packbits(m); return m
+
+
 
 
 def _finder_masken(cam, ray, mesh, hdirs, seg_dir, segnamen, breite, kam_px_fest=AF.KAM_EIGEN):
@@ -111,9 +131,10 @@ def lineal_paar(a, n):
     return dict(kam_px=[ka, kn], lineal_ungepaart=not gleich)
 
 
-def masken_vergleich(nr, a, n, rv, mit_bild=True):
+def masken_vergleich(nr, a, n, rv, mit_bild=True, foto=None):
     """Kern von foto_vergleich auf FERTIGEN Finder-Masken (a = alt, n = neu; je dict hit/dep/bad/me/R/t/P0[/im]) - so kann tools/bestenliste_tor.py die
     Masken eines Referenzstands zwischenspeichern und das neue Modell gegen mehrere Referenzen stellen, ohne es mehrfach zu rendern.
+    foto: Arbeitsbild (Array/JPEG-Puffer/Funktion) fuer FREMDLINIE; ohne: n["im"] (wie _finder_masken), sonst kein Abzug (fremd_px None).
     -> (dict je Foto, Masken fuer Bilder oder None)."""
     P0 = n["P0"]; W, H, f = P0["W"], P0["H"], P0["f"]
     beide = a["hit"] & n["hit"]
@@ -129,6 +150,11 @@ def masken_vergleich(nr, a, n, rv, mit_bild=True):
     kz = int(2 * np.ceil(float(np.median(tol_px[chg0]))) + 1)
     chg = cv2.dilate(chg0.astype(np.uint8), np.ones((kz, kz), np.uint8)).astype(bool)
     schl, bess = n["bad"] & ~a["bad"] & chg, a["bad"] & ~n["bad"] & chg
+    fremd_px = None
+    if FREMDLINIE and (schl.any() or bess.any()):
+        src = foto if foto is not None else n.get("im")
+        fm = fremdlinien(nr, src, H, W) if src is not None else None
+        if fm is not None: fremd_px = int(((schl | bess) & fm).sum()); schl, bess = schl & ~fm, bess & ~fm
     # 3D je Pixel (Rahmen des NEUEN Modells wie der Finder: Kameraverschiebung rv zurueck)
     R, t = n["R"], n["t"]; u, v = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
     Xc = np.stack([(u - P0["cx"]) / f * zvoll, (v - P0["cy"]) / f * zvoll, zvoll], -1).astype(np.float32)
@@ -143,7 +169,7 @@ def masken_vergleich(nr, a, n, rv, mit_bild=True):
             u_, inv = np.unique(kk, axis=0, return_inverse=True); sm = np.bincount(inv.ravel(), weights=L, minlength=len(u_))
             for key, l in zip(map(tuple, u_.tolist()), sm):
                 e = ziel.setdefault(key, [0.0, 0.0]); e[s] += float(l)
-    r = dict(nr=nr, aender_px=int(chg0.sum()), schlechter_m=round(float(mpp[schl].sum()), 3), besser_m=round(float(mpp[bess].sum()), 3), voxel=vox, voxel_fein=fein, **lin)
+    r = dict(nr=nr, aender_px=int(chg0.sum()), schlechter_m=round(float(mpp[schl].sum()), 3), besser_m=round(float(mpp[bess].sum()), 3), voxel=vox, voxel_fein=fein, fremd_px=fremd_px, **lin)
     if not mit_bild or n.get("im") is None: return r, None
     im = cv2.imdecode(n["im"], cv2.IMREAD_COLOR)
     return r, dict(im=im, schl=schl, bess=bess, fe=a["bad"] | n["bad"], me_a=a["me"], me_n=n["me"], R=R, t=t, P0=P0, rv=rv)
