@@ -6,6 +6,8 @@ Z1 modell_ziel: naechste MODELL-Ecke (zwei scharfe Modellkanten, Knick >= KNICK_
 Z2 alltag_satz: Alltagssatz (oben/unten, aussen, Bauteilwort), ohne Bauteilkennung/z-Zahl.
 Z3 beispiel_bild: Pfeilspitze = Projektion der Modellecke (+- 2 px), farbige Kantenlinie liegt im Bild auf der projizierten Kante.
 Z4 kanten_beleg: Modellecke an Fotokante -> ok; glatte Flaeche -> nicht ok (Ecke wird nicht gezeigt).
+Z6 Richtungsabgleich: Foto mit Kanten QUER zur Modellkante (Kabel/Bemalung, starke Struktur am Punkt) -> nicht ok; Foto mit Kante laengs der Modellkanten -> ok;
+   Modellkante wenige px neben der Fotokante (Pose-Toleranz) -> ok.
 Z5 Seite: Anleitung zugeklappt (<details>), nur die ersten ZUERST Ecken offen, Rest eingeklappt; technische Zeilen eingeklappt; Uebersicht mit Pfeil statt Kreis."""
 import os, sys, tempfile
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
@@ -47,6 +49,16 @@ with tempfile.TemporaryDirectory() as t:
     px = bild[int(round(my)) - 2:int(round(my)) + 3, int(round(mx)) - 2:int(round(mx)) + 3].reshape(-1, 3).astype(int)
     pruefe(any(p[0] > 150 and p[2] > 150 and p[1] < 110 for p in px), f"Z3 Kantenlinie (Magenta) auf projizierter Modellkante ({px[len(px) // 2].tolist()})")
     pruefe(0 <= sp[0] < bild.shape[1] and 0 <= sp[1] < bild.shape[0], "Z3 Pfeilspitze im Beispielbild")
+    # Z6: Kabel quer (zwei dunkle Linien schraeg durch die Ecke, 45/135 Grad gegen die Kanten), sonst Flaeche mit Rauschen
+    sp0 = KS.projiziere(K, [Z["punkt"]])[0]; img3 = np.full((Hh, W, 3), 170, np.uint8); rs = np.random.RandomState(3); img3 = np.clip(img3 + rs.randn(Hh, W, 1) * 6, 0, 255).astype(np.uint8)
+    kd = [KS.projiziere(K, [b])[0] - KS.projiziere(K, [a])[0] for a, b in Z["kanten"]]; wk = [np.degrees(np.arctan2(d[1], d[0])) for d in kd]
+    for wq in (wk[0] + 45, wk[0] - 45):
+        d = np.array([np.cos(np.radians(wq)), np.sin(np.radians(wq))]) * 400; cv2.line(img3, tuple((sp0 - d).astype(int)), tuple((sp0 + d).astype(int)), (20, 20, 20), 5)
+    p3 = os.path.join(t, "f3.jpg"); cv2.imwrite(p3, img3); f3 = dict(name="f3", K=K, pfad=p3)
+    K4 = dict(K, cx=K["cx"] + 4.0); f4 = dict(name="f4", K=K4, pfad=p1)      # Pose 4 px daneben
+    L6 = KSS.kanten_beleg([f1, f3, f4], Z["punkt"], ziel=Z)
+    pruefe(L6[0]["ok"] and not L6[1]["ok"] and L6[2]["ok"], f"Z6 Richtungsabgleich: laengs ok, quer (Kabel) nicht, 4 px Versatz ok ({[(x['name'], x['ok'], x['grund'][:60]) for x in L6]})")
+    pruefe(KSS.zeigen_urteil(L6)[0] and not KSS.zeigen_urteil([L6[0], L6[1]])[0], f"Z6 zeigen nur mit >= 2 belegten Fotos ({KSS.zeigen_urteil([L6[0], L6[1]])[1][:80]})")
     L = KSS.kanten_beleg([f1, f2], Z["punkt"])
     pruefe(L[0]["ok"] and not L[1]["ok"], f"Z4 Kantenbeleg: Foto mit Kante ok, glattes Foto nicht ({[(x['name'], x['ok'], x['grund'][:40]) for x in L]})")
     ub = KS.uebersicht_bauen(KS.fotos_als_kand([f1], np.array(Z["punkt"])), np.array(Z["punkt"]), np.array([Z["punkt"]]), 1.0, zeige=Z)

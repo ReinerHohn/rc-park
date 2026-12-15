@@ -32,6 +32,8 @@ der Nutzer wusste nicht, was er antippen soll. Klasse: Seite zeigte Finder-Fleck
 - Beispielbild (`beispiel_bild`) aus dem besten belegten Foto: lila Modellkante + gelber Pfeil auf die Stelle (`ecken_klickseite.zeichne_ziel`); Uebersicht ebenso statt Kreis. Modellstelle = Kandidat 1.
 - Alltagssatz (`alltag_satz`, Wortliste `WORTE` je Bauteilfamilie): oben/unten (z-Bereich aus `_z<dm>-<dm>`), aussen/innen, links/rechts im Beispielfoto, Seite, Hoehe; Kennung nur klein.
 - Seite: Anleitung und technische Zeilen eingeklappt (`<details>`), nur die `ZUERST` = 5 schwersten Punkte offen, Rest unter 'Weitere Ecken'.
+- Richtungsabgleich (`richtung_beleg`, `zeigen_urteil`): laengs jeder gezeigten Modellkante muss im Foto eine Fotokante GLEICHER Richtung liegen (Gradient quer/laengs >= 1,8, Versatz bis Pose-Toleranz), Ecke >= 2 Kanten; gezeigt nur bei >= 2 so belegten Fotos.
+  Messung 15.12. (16 Punkte): aussortiert b004, b009, b013, b016, b024, b031, b034, b035; von 7 Fehlanzeigen 5 weg, b001/b029 (Kante parallel zu Bemalungslinien) bleiben; gute b009/b016 gehen verloren (schwache Kante weiss auf weiss). Schwellen unempfindlich (1,5-2,2).
 Grenze: Die Modellstelle ist eine ANZEIGE-Hilfe (wo tippen); gewaehlt wird weiter im Foto (Gestalt aus Fotokanten). Ist das Modell an der Stelle falsch, zeigt der Pfeil die falsche Modellecke - dann 'eigenen Punkt setzen'.
 
 ## Grenzen

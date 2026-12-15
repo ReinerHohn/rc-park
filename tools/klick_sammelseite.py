@@ -32,6 +32,8 @@ ECKE_SUCH_M = 1.0      # Modellecke/-kante hoechstens so weit von Fleckmitte/Geg
 KANTE_ZEIGE_M = 0.8    # gezeigtes Kantenstueck je Richtung ab der Ecke (m); nur Anzeige
 BEISPIEL_HALB_M = 1.6  # Beispielbild: Halbbreite der Umgebung um die Ecke (m), mind. ecken_klickseite.HALB_MIN_PX; nur Anzeige
 BEISPIEL_BREITE = 560  # px Beispielbild (< 600 wie Ausschnitte)
+RICHT_VERH_MIN = 1.8   # Richtungsabgleich: Gradient QUER zur Modellkante / Gradient LAENGS (Fotokante parallel zur Modellkante); Arbeitswert (Register), kalibriert 15.12. an 16 Punkten
+RICHT_STAERKE_MIN = 2.5  # ... und Querstaerke (Grauwert/Pixel, Sobel/8 wie ecken_kantenpruefung.KANTE_MIN); Arbeitswert (Register)
 ZUERST = 5             # so viele Ecken (nach Schwere) je Seite offen, Rest eingeklappt (Auftrag 15.12.)
 WORTE = {"vorbau": "des kleinen Vordachs am Turm", "eckquader": "des grossen Ecksteins (Eckquader)", "ortsteine": "der Eckstein-Kette (Ortsteine)",
          "feinrelief": "des Steinreliefs", "rund": "des runden Turmteils", "gesims": "des Gesimses (waagrechte Steinleiste)", "wand": "der Wand",
@@ -112,9 +114,47 @@ def alltag_satz(ziel, m, e, K):
     return f"{kopf[0].upper() + kopf[1:]} {_familie(e.get('bauteil'))} ({seite}ca. {p[2]:.0f} m hoch)"
 
 
-def kanten_beleg(fotos, punkt):
+def richtung_beleg(g, K, ziel, sf):
+    """Richtungsabgleich (15.12.2026, Klasse 'Kantenpruefung von Kabel/Bemalung/Uhr-Ziffern getaeuscht'): liegt laengs JEDER gezeigten Modellkante (Ecke: >= 2, Kante: 1)
+    im Foto (Graubild g, sf Bildpixel je Kamerapixel) eine Fotokante GLEICHER Richtung? Je Modellkante: Abtastpunkte 15-85 % der projizierten Kante, parallel verschoben
+    um bis zu tol = f_px * METER_TOR / Tiefe (Pose-Toleranz); bester Versatz: mittlerer |Gradient quer| / |Gradient laengs| >= RICHT_VERH_MIN und quer >= RICHT_STAERKE_MIN.
+    -> (ok, grund, werte [(verh, quer)])."""
+    import cv2, ecken_klickseite as KS, tor_meter as TM
+    p = np.asarray(ziel["punkt"], float); z = KS._tiefe(K, p); tol = max(2.0, K["f_px"] * TM.METER_TOR / max(z, 0.5)) * sf
+    uv0 = KS.projiziere(K, [p])[0] * sf; h = int(max(40, 2 * tol + K["f_px"] * KANTE_ZEIGE_M / max(z, 0.5) * sf + 10)); H, W = g.shape[:2]
+    x0, y0 = int(max(0, uv0[0] - h)), int(max(0, uv0[1] - h)); c = cv2.GaussianBlur(g[y0:int(uv0[1] + h), x0:int(uv0[0] + h)].astype(np.float32), (0, 0), max(1.0, 1.5 * sf))
+    if c.size == 0 or min(c.shape) < 8: return False, "Stelle am Bildrand", []
+    gx = cv2.Sobel(c, cv2.CV_32F, 1, 0, ksize=3) / 8.0; gy = cv2.Sobel(c, cv2.CV_32F, 0, 1, ksize=3) / 8.0; werte = []
+    for a, b in ziel.get("kanten") or []:
+        A = KS.projiziere(K, [a])[0] * sf - [x0, y0]; B = KS.projiziere(K, [b])[0] * sf - [x0, y0]; d = B - A; L = np.linalg.norm(d)
+        if L < 4: werte.append((0.0, 0.0)); continue
+        t_ = d / L; n_ = np.array([-t_[1], t_[0]]); best = (0.0, 0.0)
+        for o in np.arange(-tol, tol + 0.01, 1.0):
+            P = A + np.outer(np.linspace(0.15, 0.85, 16), d) + n_ * o; ix, iy = P[:, 0].round().astype(int), P[:, 1].round().astype(int)
+            m = (ix >= 0) & (iy >= 0) & (ix < c.shape[1]) & (iy < c.shape[0])
+            if m.sum() < 6: continue
+            G = np.stack([gx[iy[m], ix[m]], gy[iy[m], ix[m]]], 1); q, l = float(np.abs(G @ n_).mean()), float(np.abs(G @ t_).mean())
+            v = q / max(l, 0.3)
+            if q >= RICHT_STAERKE_MIN and v > best[0]: best = (v, q)
+        werte.append((round(best[0], 2), round(best[1], 2)))
+    n_soll = 2 if ziel["art"] == "Ecke" else 1; n_ok = sum(1 for v, q in werte if v >= RICHT_VERH_MIN)
+    ok = n_ok >= min(n_soll, len(werte)) and len(werte) > 0
+    return ok, "" if ok else f"Fotokante nicht in Richtung der Modellkante ({n_ok} von {len(werte)} Kanten belegt, noetig {n_soll}; quer/laengs {[v for v, _ in werte]})", werte
+
+
+def zeigen_urteil(kb, min_fotos=None):
+    """Punkt zeigen? Mindestens min_fotos (Standard ecken_klickseite.FREI_MIN_FOTOS = 2: so viele braucht auch der eigene Punkt) Seitenfotos mit Kanten- UND
+    Richtungsbeleg; ein einzelnes Foto kann Zufall sein (b031: Kante nur in 1 von 4 Fotos). -> (ok, grund)."""
+    import ecken_klickseite as KS
+    n = KS.FREI_MIN_FOTOS if min_fotos is None else min_fotos; k = sum(1 for b in kb if b["ok"])
+    if k >= n: return True, ""
+    return False, f"Modellstelle nur in {k} von {len(kb)} Fotos an einer passend gerichteten Fotokante (noetig {n}): " + "; ".join(b["grund"][:50] for b in kb if not b["ok"])
+
+
+def kanten_beleg(fotos, punkt, ziel=None):
     """Kantenpruefung (tools/ecken_kantenpruefung.relevanz_mass/-urteil) der gesuchten Stelle je Foto: liegt die Projektion an einer erkennbaren Fotokante?
-    -> [{name, ok, grund, rang, uv}] (Reihenfolge = fotos). Nie still: Foto nicht lesbar -> ok False mit Grund."""
+    ziel (modell_ziel): zusaetzlich Richtungsabgleich (richtung_beleg) - erst beide zusammen = ok.
+    -> [{name, ok, grund, rang, uv, richtung}] (Reihenfolge = fotos). Nie still: Foto nicht lesbar -> ok False mit Grund."""
     import cv2, ecken_klickseite as KS, ecken_kantenpruefung as KP
     out = []
     for f in fotos:
@@ -125,7 +165,10 @@ def kanten_beleg(fotos, punkt):
             out.append(dict(name=f["name"], ok=False, grund="Stelle nicht im Foto", rang=0.0, uv=uv.tolist())); continue
         h = int(KS.HALB_MIN_PX * sf); cx, cy = int(uv[0] * sf), int(uv[1] * sf); x0, y0 = max(0, cx - h), max(0, cy - h)   # Ausschnitt wie in der Fotowahl (Helligkeit/Spreizung lokal)
         rm = KP.relevanz_mass(g[y0:cy + h, x0:cx + h], [(cx - x0, cy - y0)], sf); ok, grund = KP.relevanz_urteil(rm)
-        out.append(dict(name=f["name"], ok=bool(ok), grund=grund, rang=round(rm["rang"], 2), uv=uv.tolist()))
+        rw = None
+        if ok and ziel:
+            ok, grund, rw = richtung_beleg(g, K, ziel, sf)
+        out.append(dict(name=f["name"], ok=bool(ok), grund=grund, rang=round(rm["rang"], 2), uv=uv.tolist(), richtung=rw))
     return out
 
 
@@ -225,8 +268,8 @@ def main(argv=None):
         if len(hl) < 2: ohne.append(dict(id=e["id"], grund=f"nur {len(hl)} taugliche Fotos -> Fotoauftrag")); print(f"KLICK-SAMMEL {e['id']}: nur {len(hl)} Fotos -> Fotoauftrag"); continue
         satz = bsp = None
         if ziel:
-            kb = kanten_beleg(hl, ziel["punkt"]); gut = [(f, b) for f, b in zip(hl, kb) if b["ok"]]
-            if not gut: ohne.append(dict(id=e["id"], grund="Modell-" + ziel["art"] + " liegt in keinem Foto an einer erkennbaren Fotokante (" + "; ".join(b["grund"][:40] for b in kb) + ")")); print(f"KLICK-SAMMEL {e['id']}: keine Fotokante an der Modell-{ziel['art']} -> nicht gezeigt"); continue
+            kb = kanten_beleg(hl, ziel["punkt"], ziel=ziel); gut = [(f, b) for f, b in zip(hl, kb) if b["ok"]]; zo, zg = zeigen_urteil(kb)
+            if not zo: ohne.append(dict(id=e["id"], grund="Modell-" + ziel["art"] + ": " + zg)); print(f"KLICK-SAMMEL {e['id']}: {zg[:120]} -> nicht gezeigt"); continue
             lg = info.get("lagen") or {}
             f0 = max(gut, key=lambda fb: (bool((lg.get(fb[0]["name"]) or {}).get("ok")), fb[0]["K"]["f_px"] / max(KS._tiefe(fb[0]["K"], ziel["punkt"]), 0.5)))[0]
             bsp = beispiel_bild(f0, ziel); satz = alltag_satz(ziel, M, e, f0["K"])

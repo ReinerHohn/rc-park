@@ -55,6 +55,18 @@
    "beleg": "Auftrag: Bilder < 600 px wie AUSSCHNITT_MAX",
    "wirkung": "nur Zeichnung"
   },
+  "tools/klick_sammelseite.py:RICHT_VERH_MIN": {
+   "klasse": "B",
+   "wert": 1.8,
+   "beleg": "gemessen 15.12. an 16 Punkten kurz_20261215_124004: Ergebnis gleich fuer 1,5/1,8/2,2 (unempfindlich); Kabel/Uhr-Ziffern quer zur Modellkante fallen durch",
+   "wirkung": "nur ob ein Klickpunkt gezeigt wird (ohne_seite mit Grund), keine Gestalt"
+  },
+  "tools/klick_sammelseite.py:RICHT_STAERKE_MIN": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "abgeleitet: = ecken_kantenpruefung.KANTE_MIN 2,5; Ergebnis gleich fuer 1,5 und 2,5 (Messung 15.12., 16 Punkte)",
+   "wirkung": "nur Anzeige"
+  },
   "tools/klick_sammelseite.py:ZUERST": {
    "klasse": "B",
    "wert": 5,
