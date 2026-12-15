@@ -2149,7 +2149,10 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
     We = W_.versetzt(w0); rueck = UHR_V3_RUECK_M + max(0.0, w0 - float(w_gebaut))         # Wand hinter der Ebene: Scheibe reicht bis in die gebaute Wand (schwebt nie)
     scheibe = We.scheibe(u, z, da, -rueck, ring) - We.scheibe(u, z, di, feld, ring + 0.05)
     teile = []
-    koerper = koerper + scheibe + We.zifferblatt(u, z, da, di, zeit=zeit, w_ring=ring, w_feld=feld, b_min=UHR_DRUCK_MIN_M, zeiger_teile=teile, h_min=UHR_DRUCK_MIN_M)
+    # 15.12.2026 P-N: Ziffern/Wulste/Zeiger >= 0,8 mm erhaben NUR mit RCPARK_UHR_RELIEF_DRUCK=1 (Messvariante). Gepaart (Finder 1c175, 160 Kameras): Bild deutlich naeher
+    # am Foto, aber Sued-Zone 1,45 -> 2,31 (zuviel_kante an Ziffer I 0,19 -> 0,94, Ring 5 Uhr 0,23 -> 0,43), Gesamt 52,56 -> 53,40 = Rueckschritt -> Standard aus (NICHTS_GEBRACHT 15.12.)
+    hm_ = UHR_DRUCK_MIN_M if os.environ.get("RCPARK_UHR_RELIEF_DRUCK") == "1" else 0.0
+    koerper = koerper + scheibe + We.zifferblatt(u, z, da, di, zeit=zeit, w_ring=ring, w_feld=feld, b_min=UHR_DRUCK_MIN_M, zeiger_teile=teile, h_min=hm_)
     mi = We.punkt(u, z, feld); teile.append(dict(a=[round(float(x_), 4) for x_ in mi], b=[round(float(x_), 4) for x_ in mi], r=round(max(0.5 * di - 0.25, 0.1), 4)))
     gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
     if gq_ is None and isinstance(V.get("n_fotos"), int):         # 14.12.2026 (Kurzkette 200809: V3-Uhr 'katalog', BAUWEISE 63 -> 61): Mitte/Durchmesser/Ebene SIND Fotomessung (uhr_auf_ebene, >= 3 Fotos)
@@ -2163,7 +2166,7 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
              mitte_u=u, mitte_z=z, d_aussen=da, d_innen=di, wand_w=round(w0, 3), w_ebene=we, w_gebaut=round(float(w_gebaut), 3), wandkonflikt_m=round(konflikt, 3), variante="v3", zeit=list(zeit),
              n_fotos=V.get("n_fotos"), d_aussen_mad=V.get("d_aussen_mad"), achsen_median=V.get("achsen_median"),
              ring_m=ring, feld_m=feld, schwellen_herleitung=hq,
-             hinweis="; ".join(hinweis + [f"Ring {ring:.3f} / Feld {feld:.3f} m vor der Ebene ({hq['UHR_V3_RING_M']['quelle']}), Ziffernform Baukasten (ANNAHME), Zeit fest {zeit[0]}:{zeit[1]:02d} (ANNAHME); Stege >= 0,8 mm, Ziffern/Wulste/Zeiger >= 0,8 mm erhaben (Druckmass), Zeiger auf dem Blatt"]))
+             hinweis="; ".join(hinweis + [f"Ring {ring:.3f} / Feld {feld:.3f} m vor der Ebene ({hq['UHR_V3_RING_M']['quelle']}), Ziffernform Baukasten (ANNAHME), Zeit fest {zeit[0]}:{zeit[1]:02d} (ANNAHME); Stege >= 0,8 mm" + (", Ziffern/Wulste/Zeiger >= 0,8 mm erhaben, Zeiger auf dem Blatt (RCPARK_UHR_RELIEF_DRUCK)" if hm_ else "")]))
     return koerper, b
 
 

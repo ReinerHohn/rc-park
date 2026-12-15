@@ -75,7 +75,13 @@ def teil_c(d):
 
 
 def teil_f(d):
-    k, B = bauen(d); b = [x for x in B if "Uhr" in x.get("element", "")][0]; ring = float(b["ring_m"]); feld = float(b["feld_m"]); we = -0.15
+    k0, _ = bauen(d); V0 = np.asarray(k0.to_mesh().vert_properties)[:, :3]
+    os.environ["RCPARK_UHR_RELIEF_DRUCK"] = "1"
+    try: k, B = bauen(d)
+    finally: os.environ.pop("RCPARK_UHR_RELIEF_DRUCK")
+    z0_ = np.hypot(V0[:, 0], V0[:, 2] - (10.0 + 0.25 * (5.0 + 3.4))) < 0.35
+    pruef(float(V0[z0_, 1].max()) < -0.15 + 0.10 + 0.05, f"F Standard (ohne RCPARK_UHR_RELIEF_DRUCK) wie V3: Ziffer XII {V0[z0_, 1].max() + 0.15:.3f} m ueber der Ebene (Finder-Rueckschritt 15.12. mit 0,8 mm)")
+    b = [x for x in B if "Uhr" in x.get("element", "")][0]; ring = float(b["ring_m"]); feld = float(b["feld_m"]); we = -0.15
     V = np.asarray(k.to_mesh().vert_properties)[:, :3]; r = np.hypot(V[:, 0], V[:, 2] - 10.0)
     zr = np.hypot(V[:, 0], V[:, 2] - (10.0 + 0.25 * (5.0 + 3.4))) < 0.35; hoch = float(V[zr, 1].max() - (we + ring))     # Ziffer XII (Zeiger 10:10 liegen woanders)
     pruef(hoch >= BT.UHR_DRUCK_MIN_M - 1e-6, f"F Ziffern erhaben {hoch * 1000 / 87 * 1000 / 1000:.2f} mm bei H0 ({hoch:.3f} m) >= 0,8 mm ueber dem Ring")

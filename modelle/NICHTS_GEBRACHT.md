@@ -433,3 +433,9 @@ Versuch: Rippen der Frontflaeche (A,B,C,D,L2,R2) um die Erkerachse (u 15,52 / n 
   Wandbild: 2,69). Ursache als KLASSE: Baukasten ohne Tor - uhren_aus_json baute V3 immer, sobald U['v3'] da war; tools/uhr_variante.py misst nur vektor gegen
   raster (UHR_VARIANTE gesetzt = V3 uebersprungen), kein Tor sah V3 je. Nicht wiederholen: V3-Masse nachjustieren. Stattdessen tools/uhr_v3_tor.py (Finder-Zonenmessung
   Uhr +- 3 m, V3 nur bei kleinerer Zonenschwere). Doku/projekt/bauteile-kreis/formfamilien.md 14.12.
+- 15.12.2026 P-N V3-Uhr mit 0,8 mm erhabenen Ziffern/Wulsten und Zeigern auf dem Blatt (bauteile.Wand.zifferblatt h_min = UHR_DRUCK_MIN_M; vorher V3 0,03-0,04 m =
+  0,34 mm, im Detailbild "eingeritzt"): Detailbild Sued deutlich naeher am Foto, Foto-F1 Uhrzone Sued 0,453 (Raster 0,312, alt-Vektor 0,329), Tor uhr_v3_tor
+  waehlt weiter V3 (3,61/5,85 gegen alt 4,73/7,23). ABER gepaart (Finder 1c175, gleiche 160 Kameras wie fin_tor): Gesamt 52,56 -> 53,40, Sued-Zone 1,45 -> 2,31
+  (zuviel_kante an Ziffer I/Ring oben 0,19 -> 0,94, Ring 5 Uhr 0,23 -> 0,43), Nord unveraendert 0,56. Ursache: hoehere Kanten der Baukasten-Ziffern (V3-Proportionen,
+  nicht die Fotoziffern) liegen bis 0,48 m neben den Fotokanten - der Finder sieht sie erst ab ~7 cm Hoehe. Standard aus (RCPARK_UHR_RELIEF_DRUCK=1 = Messvariante).
+  Nicht wiederholen ohne Ziffernlage/-form aus den Fotos (vektor.ziffer je Ziffer, nicht V3-Proportionen). Messung /media/oem/rcdaten/tmp/uhr1215/mess.
