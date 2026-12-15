@@ -43,3 +43,21 @@ Test E1: ziffern = V3-Kaesten ergibt das gleiche Volumen wie ohne (Verdrahtung b
 - Nutzerklicks fehlen, daher noch KEINE gepaarte Messung. Danach kommt die Kurzkette mit Schalter AN gegen Null, Finder gesamt und Zone Sued.
 - Nicht geprueft: Touch am echten Handy.
 - Zu pruefen bleibt, ob die Finder-Verschlechterung durch erhabene Ziffern (h_min) mit Maskenform/-lage verschwindet. Dazu RCPARK_UHR_RELIEF_DRUCK=1 + Schalter gepaart messen.
+
+## Export 15.12. und Gegenproben vor der gepaarten Messung
+- Export `/media/oem/rcdaten/tmp/klickseite_1214/export_uhr_ziffern_1215.json`: Bei beiden Uhren ist "Alle Ziffern passen" bestaetigt. Es gibt 0 Klicks und kein verworfenes Foto.
+  Der Rueckleser gibt rc 0 und schreibt `/media/oem/rcdaten/tmp/uhr1215/klick/ziffern_lage.json`: je Uhr 12 Ziffern, Quelle Zeichenmaske.
+- **Verfaelscht commons_orig2__044 die Sued-Maske?** Nein. Gemessen mit `klick/maske_044.py`, Mehrheit je Pixel im 1-cm-Raster der Einzelfotos, Bezug alle 5 Fotos.
+  - Nur 044: Ziffermitten weichen im Median 0,016 m ab (max 0,16 m bei VI, dort steht der Zeiger).
+  - Ohne 044 (3 gute Fotos): Median 0,018 m, max 0,10 m.
+  - Nur od_08: Median 0,028 m.
+  - Grund: Jedes Einzelfoto wird auf seine eigene Scheibe (Hough-Mitte und -Radius) normiert. Der Posenversatz von 044 auf der Klickseite (10-20 px) geht deshalb nicht in die Maske ein.
+  - 044 ist das schaerfste Sued-Foto (Laplace 610, die anderen 98-207) und damit das Gestaltfoto.
+- **Sind die Kaesten zu klein?** Gemessen mit `klick/kasten_gross.py`: Ziffernpixel je Sektor ohne Kreislinien in den Einzelfotos 113128, 113205 und od_08.
+  - Im Median liegen 4,2-4,6 % der Pixel ausserhalb des Kastens (max 12-15 % bei V/VI, dort liegt der Zeiger).
+  - Breite: Kasten 1-6 % schmaler als p0,5..p99,5 der Pixel, also 0,6-3 cm. Das entspricht der Definition p1..p99.
+  - Hoehe: Kasten 2-10 % hoeher.
+  - Strich (Flaeche / Laenge, I..IIII): Nord 0,107 / 0,080 m gegen b 0,096. Sued od_08 0,024 gegen 0,066; das Foto ist klein (0,7 px/cm), die Zahl taugt dort nicht.
+  - Damit ist kein systematisches "zu klein" belegt, es gibt keine Korrektur.
+  - Geprueft und ohne Befund: Erosion/Maskenschwelle (die Hoehe ist eher groesser), Hoehe als Median ueber die Ziffern (+2..+10 %), k1 (die Einzelfotos sind entzerrte Wandbilder).
+  - Kontaktbild `klick/kasten_gegen_maske.jpg`: Die Kaesten umschliessen die Glyphen. Sued I (rot = Rasterersatz fuer den Ausreisser) liegt in od_08 auf einer Stelle ohne sichtbare I.
