@@ -112,7 +112,9 @@ def durchfahrt_anwenden(B, fid, w):
     waende = {links, rechts} u-Lagen der Innenwaende (Variante 'Innenwand zurueck') oder None (Stirnkante)."""
     e = _eintrag(w, "durchfahrt")
     if not e or e["parameter"].get("fid") != fid: return B, None
-    p = e["parameter"]; B = dict(B); B["form_wahl"] = _marke(e, "durchfahrt", w); B["ok"] = True
+    p = e["parameter"]
+    if p.get("zwischenbogen"): raise SystemExit("FORMWAHL durchfahrt: Variante mit Zwischenbogen gewaehlt - kein Generator baut ihn, keine Messung (form_klickseite bietet D6 nicht an)")
+    B = dict(B); B["form_wahl"] = _marke(e, "durchfahrt", w); B["ok"] = True
     if p.get("art") == "gewoelbe": B["art"] = "gewoelbe"; return B, None
     B["art"] = "flach"; B["decke"] = float(p["decke"]); B["stirn_vorn"] = float(p["stirn_vorn"])
     return B, p.get("waende")

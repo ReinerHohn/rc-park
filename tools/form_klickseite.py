@@ -17,7 +17,8 @@ import numpy as np, cv2
 
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 EXPORT_FORMAT = "form_wahl_v1"
-PANEL_PX = 340        # px Breite eines Varianten-Bildes (Handy: zwei nebeneinander lesbar; Arbeitswert, Seite < 2 MB)
+PANEL_PX = 480        # px Breite eines Varianten-Bildes (Handy: zwei nebeneinander lesbar, Bild bei 46vw ~ 3x Pixeldichte scharf; 15.12. von 340: D4/D5 unterscheiden sich um 0,2 m = wenige px; Arbeitswert, Seite < 2 MB)
+LINIE_PX = 3          # Linienstaerke sichtbar (verdeckt: 1 px gestrichelt); 15.12. von 2 - auf dem Handy bei 46vw sonst ~1 Geraetepixel
 JPEG_Q = 68
 MIN_VARIANTEN = 2     # unter dieser Zahl echter Kandidaten wird KEINE Auswahl angeboten (Zahl im Protokoll statt Erfindung)
 MAX_VARIANTEN = 4
@@ -33,9 +34,11 @@ def _arr(p): return np.asarray(p, float)
 def param_sha(p): return hashlib.sha256(json.dumps(p, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
-def var(id_, titel, unterschied, quelle, parameter, linien):
-    """Eine Variante: linien = [(name, farbcode, Nx3 Weltpunkte)]; parameter = was die Kettenstufe bei Wahl uebernimmt (Pruefsumme im Export)."""
-    return dict(id=id_, titel=titel, unterschied=unterschied, quelle=quelle, parameter=parameter, param_sha=param_sha(parameter),
+def var(id_, titel, unterschied, quelle, parameter, linien, frei=None):
+    """Eine Variante: linien = [(name, farbcode, Nx3 Weltpunkte)]; parameter = was die Kettenstufe bei Wahl uebernimmt (Pruefsumme im Export).
+    frei = Raum, den die Variante SELBST neu formt (Quader im Fassadenrahmen, dict o/d/n/u0/u1/w0/w1/z0/z1): Modelltreffer darin verdecken ihre Linien nicht
+    (P-D 15.12.2026: die heutigen Modell-Innenwaende an der Stirnkante verdeckten die zurueckgesetzten Waende von D4/D5 - Kreisschluss gegen den alten Stand)."""
+    return dict(id=id_, titel=titel, unterschied=unterschied, quelle=quelle, parameter=parameter, param_sha=param_sha(parameter), frei=frei,
                 linien=[dict(name=n, farbe=f, pts=np.asarray(p, float).tolist()) for n, f, p in linien])
 
 
@@ -106,6 +109,38 @@ def varianten_umgang(U, oe):
 
 
 # ---------------------------------------------------------------------------- Kandidaten G2 Durchfahrt
+def ruecksprung_gepoolt(oe, fid):
+    """Lage der Innenwaende der Durchfahrt von fid AUS DEN FOTOS BEIDER STIRNSEITEN (P-D 15.12.2026; gepaarte Messung D4: links 0,55 m kam aus nur 2 Fotos
+    mit Streuung 0,25/0,50 m, Finder-Kasten 8,22 -> 11,33). Je Referenzfoto des laibung_sweep (innen_foto.waende.*.je_foto, auch ohne Zellen-Urteil)
+    ein Wert delta hinter der Stirnkante SEINER Fassade -> Weltpunkt in halber Torwegtiefe -> u im Rahmen von fid; je physischer Wand (u < / > Mitte)
+    Median ueber alle Fotos, Streuung = MAD der Fotowerte. Belegt nur mit >= gestalt_quelle.MIN_FOTOS Fotos.
+    -> {links|rechts: dict(u, delta (hinter der Stirnkante von fid, nach aussen positiv), mad, spanne, n_fotos, fotos)} | {seite: dict(fehlt=grund)}."""
+    import gestalt_quelle as GQ
+    def rahmen(f):
+        F = oe.get(f) or {}; x = next((s_ for s_ in F.get("oeffnungen", []) if s_.get("durchfahrt") and s_.get("innen_foto")), None)
+        return (None if x is None else (_arr(F["o"]), _arr(F["d"]), _arr(F["n"]), x))
+    R0 = rahmen(fid)
+    if R0 is None: return {}
+    o, d, n, x = R0; hb = x["breite"] / 2; uc = x["u"]; T = float((x.get("innen") or {}).get("dicke") or 2 * float(x.get("tiefe_m") or 5.9))
+    werte = {"links": [], "rechts": []}
+    for f in [fid] + ([x["gegen"]] if x.get("gegen") and x.get("gegen") != fid else []):
+        Rf = rahmen(f)
+        if Rf is None: continue
+        of, df, nf_, xf = Rf; hbf = xf["breite"] / 2
+        for nm, s_ in (("links", -1), ("rechts", 1)):
+            for foto, v in (((xf["innen_foto"].get("waende") or {}).get(nm) or {}).get("je_foto") or {}).items():
+                p = of + (xf["u"] + s_ * (hbf + float(v["delta"]))) * df - (T / 2) * nf_; u = float((p - o) @ d)
+                werte["links" if u < uc else "rechts"].append((u, f"{f}:{foto}", float(v.get("mad") or 0.0)))
+    erg = {}
+    for nm, s_ in (("links", -1), ("rechts", 1)):
+        W_ = werte[nm]
+        if len(W_) < GQ.MIN_FOTOS: erg[nm] = dict(fehlt=f"nur {len(W_)} Fotos mit Wandtreffern (< {GQ.MIN_FOTOS})", n_fotos=len(W_)); continue
+        us = np.array([w[0] for w in W_]); m = float(np.median(us)); kante = uc + s_ * hb
+        erg[nm] = dict(u=round(m, 3), delta=round(s_ * (m - kante), 3), mad=round(float(np.median(np.abs(us - m))), 3), spanne=[round(float(us.min()), 3), round(float(us.max()), 3)],
+                       n_fotos=len(W_), fotos=[dict(foto=w[1], u=round(w[0], 3), mad_im_foto=w[2]) for w in W_])
+    return erg
+
+
 def varianten_durchfahrt(oe, fid):
     """Durchfahrt (Stirn der Seite fid): Tonne / flache Decke durchgehend / Stirnbogen + flache Decke / ... + Innenwand zurueck. -> (Varianten, Lagepunkte, Hinweis)."""
     import durchfahrt_pruefen as DP
@@ -122,6 +157,12 @@ def varianten_durchfahrt(oe, fid):
     def bogen(w): return W(uc + A, w, ZB)
     def deckenrahmen(w0, w1):
         return [("Decke", "b", W([ul, ur, ur, ul, ul], [w0, w0, w1, w1, w0], decke))]
+    Td = float(I.get("dicke") or 2 * T)
+    def raum(ql, qr):                                                            # Raum, den D3/D4/D5 neu formen: Torweg hinter der Stirn bis zur Decke (Modell-Innenwaende/-decke darin verdecken nicht)
+        return dict(o=o.tolist(), d=d.tolist(), n=n.tolist(), u0=min(ql, ul), u1=max(qr, ur), w0=sv, w1=Td, z0=0.0, z1=decke)
+    def innenwaende(ql, qr):                                                     # Innenwand je Seite: Fusslinie + Linie auf Kaempferhoehe (D3/D4/D5 gleich gezeichnet, vergleichbar)
+        return [("Wand links", "d", W([ql, ql], [sv, T], 0.0)), ("Wand rechts", "d", W([qr, qr], [sv, T], 0.0)),
+                ("Wand links oben", "d", W([ql, ql], [sv, T], k)), ("Wand rechts oben", "d", W([qr, qr], [sv, T], k))]
     wl = (B.get("waende") or {}).get("links") or {}; wr = (B.get("waende") or {}).get("rechts") or {}
     ruck_l = float(wl["wand"]) if wl.get("ok") and wl.get("art") == "ruecksprung" else None; ruck_r = float(wr["wand"]) if wr.get("ok") and wr.get("art") == "ruecksprung" else None
     V = []
@@ -130,15 +171,29 @@ def varianten_durchfahrt(oe, fid):
     V.append(var("D2", f"Flache Balkendecke durchgehend (z {decke:.2f})", f"Decke liegt flach auf z {decke:.2f} ({decke - s:.2f} m ueber dem Bogenscheitel), von der Stirn an. Messung: {I.get('gestalt_quelle', {}).get('n_fotos')} Fotos, Streuung +-{B.get('decke_mad')} m.",
                  "durchfahrt_innen_fotos innen_foto: Decken-Sweep art flach", dict(fid=fid, art="flach", decke=decke, stirn_vorn=STIRN_MIN, waende=None), [("Stirnbogen", "a", bogen(0.0))] + deckenrahmen(STIRN_MIN, T)))
     V.append(var("D3", f"Stirnbogen {sv:.2f} m tief, dahinter flache Decke", f"Nur die Stirn ist ein Bogen ({sv:.2f} m dick, Messung), dahinter flache Decke z {decke:.2f}: so baut die Kette heute (x['innen']); Innenwaende buendig mit der Stirnkante.",
-                 "durchfahrt_innen_fotos innen: decke + stirn_vorn", dict(fid=fid, art="flach", decke=decke, stirn_vorn=sv, waende=None), [("Stirnbogen", "a", bogen(0.0)), ("Bogen Stirnende", "c", bogen(sv))] + deckenrahmen(sv, T)))
+                 "durchfahrt_innen_fotos innen: decke + stirn_vorn", dict(fid=fid, art="flach", decke=decke, stirn_vorn=sv, waende=None), [("Stirnbogen", "a", bogen(0.0)), ("Bogen Stirnende", "c", bogen(sv))] + deckenrahmen(sv, T) + innenwaende(ul, ur), frei=raum(ul, ur)))
     if ruck_l or ruck_r:
         ql = ul - ruck_l if ruck_l else ul; qr = ur + ruck_r if ruck_r else ur
         L = [("Stirnbogen", "a", bogen(0.0)), ("Bogen Stirnende", "c", bogen(sv)), ("Decke", "b", W([ql, qr, qr, ql, ql], [sv, sv, T, T, sv], decke)),
-             ("Wand links", "d", W([ql, ql], [sv, T], 0.0)), ("Wand rechts", "d", W([qr, qr], [sv, T], 0.0))]
+            ] + innenwaende(ql, qr)
         V.append(var("D4", "Wie 3, Innenwand zurueckgesetzt", "Wie Variante 3, aber die Innenwaende springen hinter der Stirn zurueck (" + ", ".join(t for t in ((f"links {ruck_l:.2f} m" if ruck_l else ""), (f"rechts {ruck_r:.2f} m" if ruck_r else "")) if t) + "), die Laibung ist also dicker.",
-                     "durchfahrt_innen_fotos laibung_sweep (waende.ok ruecksprung)", dict(fid=fid, art="flach", decke=decke, stirn_vorn=sv, waende=dict(links=ql, rechts=qr)), L))
+                     "durchfahrt_innen_fotos laibung_sweep (waende.ok ruecksprung)", dict(fid=fid, art="flach", decke=decke, stirn_vorn=sv, waende=dict(links=ql, rechts=qr)), L, frei=raum(ql, qr)))
+    RG = ruecksprung_gepoolt(oe, fid); gl, gr = RG.get("links") or {}, RG.get("rechts") or {}
+    if "u" in gl and "u" in gr:                                                  # D5 (P-D 15.12.): Innenwaende aus den Fotos BEIDER Stirnseiten, je Seite eigener Wert
+        ql, qr = gl["u"], gr["u"]
+        def _t(nm_, g_): return f"{nm_} {g_['delta']:+.2f} m (Median {g_['n_fotos']} Fotos, Streuung +-{g_['mad']:.2f} m)"
+        L = [("Stirnbogen", "a", bogen(0.0)), ("Bogen Stirnende", "c", bogen(sv)), ("Decke", "b", W([ql, qr, qr, ql, ql], [sv, sv, T, T, sv], decke)),
+            ] + innenwaende(ql, qr)
+        V.append(var("D5", "Wie 3, Innenwaende je Seite aus allen Fotos gemessen", "Wie Variante 3; die Innenwaende stehen dort, wo die Fotos BEIDER Torseiten sie sehen: " + _t("links", gl) + ", " + _t("rechts", gr) + " hinter der Stirnkante.",
+                     "durchfahrt_innen_fotos je_foto (laibung_sweep je Referenzfoto, beide Stirnseiten) -> form_klickseite.ruecksprung_gepoolt",
+                     dict(fid=fid, art="flach", decke=decke, stirn_vorn=sv, waende=dict(links=ql, rechts=qr), ruecksprung=dict(links=gl["delta"], rechts=gr["delta"])), L, frei=raum(ql, qr)))
+    # D6 Zwischenbogen (innerer Spitzbogen mitten im Torweg, im Foto IMG_20261128_120803 sichtbar) wird NICHT angeboten: keine Stufe misst ihn. Der Decken-Sweep
+    # misst waagrechte Ebenen (Kurzkette kurz_20261215_100344, f00 Zeilen 0,4-8,9 m: in keiner Zeile Mehrheit 'bogenhaft'), der Wand-Sweep Ebenen laengs der
+    # Achse; eine Bogenstirn QUER zur Achse (Lage w, Breite, Scheitel) misst niemand, und der Generator baut keinen. Erst Messung (>= MIN_FOTOS Fotos), dann Variante.
+    # Sichtpruefung 15.12.: der 'innere Spitzbogen' in IMG_20261128_120803 und 113602 deckt sich mit dem projizierten Stirnbogen der GEGENSEITE f01 (Ausfahrt, schon im Modell).
+    hw = "Zwischenbogen (innerer Spitzbogen im Torweg) nicht angeboten: keine Stufe misst ihn (Decken-Sweep waagrecht, Wand-Sweep laengs; Bogenstirn quer zur Achse ungemessen)."
     P = [W(uc - hb, 0.0, 0.0)[0], W(uc + hb, 0.0, 0.0)[0], W(uc - hb, 0.0, k)[0], W(uc + hb, 0.0, k)[0], W(uc, 0.0, s)[0]]
-    return V, np.array(P).tolist(), ""
+    return V, np.array(P).tolist(), hw
 
 
 # ---------------------------------------------------------------------------- Bild je (Foto, Variante)
@@ -166,6 +221,14 @@ def linienpunkte(varianten, schritt=None, nur_unterschied=False):
     return np.vstack(T) if T else linienpunkte(varianten, schritt)
 
 
+def linien_mit_frei(varianten, schritt=None, nur_unterschied=False):
+    """Wie linienpunkte, aber gruppiert nach frei-Raum der Variante -> [(Punkte, frei)] (Sichtprobe mit dem Raum, den die Variante neu formt)."""
+    def sch(L): return json.dumps(np.round(np.asarray(L["pts"], float), 4).tolist())
+    gemein = set.intersection(*[{sch(L) for L in v["linien"]} for v in varianten]) if (nur_unterschied and varianten) else set()
+    G = [(np.vstack(T), v.get("frei")) for v in varianten for T in [[_verdichten(L["pts"], schritt) for L in v["linien"] if sch(L) not in gemein]] if T]
+    return G if G else linien_mit_frei(varianten, schritt)
+
+
 def ray_modell(mesh):
     import ecken_peilung as EP; return EP.ray_modell(mesh)
 
@@ -176,7 +239,14 @@ def modell_laden(stl):
     m_ = FT.stl_laden(stl, 87 / 1000.0); m = trimesh.Trimesh(m_.vertices, m_.faces, process=True); m.merge_vertices(); return m
 
 
-def punkte_sicht(K, X, ri=None, tol=None):
+def _im_frei(P, fr, tol):
+    """Weltpunkte P (N,3) im Quader fr (Fassadenrahmen o/d/n, u/w/z-Grenzen) +- tol?"""
+    if not fr: return np.zeros(len(P), bool)
+    o, d, n = (np.asarray(fr[q], float) for q in ("o", "d", "n")); u = (P[:, :2] - o) @ d; w = -((P[:, :2] - o) @ n); z = P[:, 2]
+    return (u >= fr["u0"] - tol) & (u <= fr["u1"] + tol) & (w >= fr["w0"] - tol) & (w <= fr["w1"] + tol) & (z >= fr["z0"] - tol) & (z <= fr["z1"] + tol)
+
+
+def punkte_sicht(K, X, ri=None, tol=None, frei=None):
     """SICHT JE LINIENPUNKT (15.12.2026, P-D): vorn (Tiefe > 0,5 m), im_bild, verdeckt (Strahl Kamera -> Punkt trifft das Modell um mehr als tol = tor_meter.METER_TOR vor
     dem Punkt; ohne Modell nie), frei = vorn & im_bild & nicht verdeckt. -> dict von Bool-Arrays."""
     import tor_meter as TM
@@ -187,8 +257,9 @@ def punkte_sicht(K, X, ri=None, tol=None):
         R = cv2.Rodrigues(np.array(K["rvec"], float))[0]; C = -R.T @ np.array(K["t"], float); idx = np.where(im)[0]
         dv = X[idx] - C; L = np.linalg.norm(dv, axis=1); dv = dv / L[:, None]
         loc, ir, _ = ri.intersects_location(np.repeat(C[None], len(idx), 0), dv, multiple_hits=False)
-        for p, i in zip(loc, ir):
-            if np.linalg.norm(p - C) < L[i] - tol: ver[idx[i]] = True
+        inf = _im_frei(np.atleast_2d(np.asarray(loc, float)), frei, tol) if len(loc) else []
+        for j_, (p, i) in enumerate(zip(loc, ir)):
+            if np.linalg.norm(p - C) < L[i] - tol and not inf[j_]: ver[idx[i]] = True
     return dict(vorn=vorn, im_bild=im, verdeckt=ver, frei=im & ~ver, uv=uv)
 
 
@@ -224,13 +295,13 @@ def belegfotos_waehlen(fotos, varianten, n=3, ri=None, sicht_min=None, log=print
     unverdeckt (punkte_sicht) >= sicht_min (= durchfahrt_innen_fotos.SICHT_FREI_MIN, dasselbe Mass 'Anteil der Proben im Bild und frei' der Stufe). KEIN Punkt-Ecken-Lagebeleg und
     keine Stirnmitte im Bild noetig (Blick IN die Oeffnung: die Stirn liegt oft hinter/seitlich der Kamera). Rang = Sichtanteil. -> (Fotos mit sicht_anteil, info dict(zaehlung, zeile))."""
     import ecken_fotowahl as EF, durchfahrt_innen_fotos as DI
-    sicht_min = DI.SICHT_FREI_MIN if sicht_min is None else sicht_min; X = linienpunkte(varianten, nur_unterschied=True)
+    sicht_min = DI.SICHT_FREI_MIN if sicht_min is None else sicht_min; XG = linien_mit_frei(varianten, nur_unterschied=True)
     ok, weg_pose = EF.pose_filter([(0, 0, 0, None, f["name"], f["K"], f["pfad"]) for f in fotos]); okn = {c[4] for c in ok}; rang = []; zu_wenig = []
     for f in fotos:
         if f["name"] not in okn: continue
-        s = punkte_sicht(f["K"], X, ri); a = float(s["frei"].mean())
+        Ss = [punkte_sicht(f["K"], Xg, ri, frei=fr) for Xg, fr in XG]; a = float(np.concatenate([s_["frei"] for s_ in Ss]).mean())
         if a < sicht_min: zu_wenig.append((f["name"], round(a, 2))); continue
-        rang.append(dict(f, sicht_anteil=round(a, 3), verdeckt_anteil=round(float(s["verdeckt"].mean()), 3)))
+        rang.append(dict(f, sicht_anteil=round(a, 3), verdeckt_anteil=round(float(np.concatenate([s_["verdeckt"] for s_ in Ss]).mean()), 3)))
     rang.sort(key=lambda f: (-f["sicht_anteil"], f["name"])); wahl = rang[:n]
     z = dict(belegfotos=len(fotos), pose=len(weg_pose), zu_wenig_sicht=len(zu_wenig), sicht_ok=len(rang), gewaehlt=len(wahl))
     zeile = (f"Belegfotos der Stufe {len(fotos)} -> Pose verworfen {len(weg_pose)} -> Sicht auf die Linien < {sicht_min:.2f} verworfen {len(zu_wenig)}"
@@ -244,14 +315,14 @@ def variante_zeichnen(bgr, K, fenster, sf, v, breite=PANEL_PX, ri=None):
     nur duenn GESTRICHELT, sichtbare durchgezogen (15.12.2026: Decke wurde sonst ueber den Bogen auf die Fassade gezeichnet). -> BGR-Bild (Breite `breite`)."""
     x0, y0, x1, y1 = fenster; s = breite / float(bgr.shape[1]); im = cv2.resize(bgr, None, fx=s, fy=s, interpolation=cv2.INTER_AREA); f = s / sf
     for L in v["linien"]:
-        P = _verdichten(L["pts"]); S = punkte_sicht(K, P, ri); uv = S["uv"]; col = FARBEN.get(L["farbe"], (0, 255, 255))
+        P = _verdichten(L["pts"]); S = punkte_sicht(K, P, ri, frei=v.get("frei")); uv = S["uv"]; col = FARBEN.get(L["farbe"], (0, 255, 255))
         gut = (_tiefen(K, P) > 0.3) & np.isfinite(uv).all(1) & (np.abs(uv).max(1) < 1e6); q = np.c_[(uv[:, 0] - x0) * f, (uv[:, 1] - y0) * f]
         for i in range(len(P) - 1):
             if not (gut[i] and gut[i + 1]): continue
             a, b = tuple(np.round(q[i]).astype(int)), tuple(np.round(q[i + 1]).astype(int))
             if S["verdeckt"][i] or S["verdeckt"][i + 1]:
-                if i % 2 == 0: cv2.line(im, a, b, col, 1, cv2.LINE_AA)          # gestrichelt: jedes zweite Stueck, duenn
-            else: cv2.line(im, a, b, col, 2, cv2.LINE_AA)
+                if i % 2 == 0: cv2.line(im, a, b, col, max(1, LINIE_PX - 2), cv2.LINE_AA)          # gestrichelt: jedes zweite Stueck, duenn
+            else: cv2.line(im, a, b, col, LINIE_PX, cv2.LINE_AA)
     return im
 
 
@@ -340,7 +411,7 @@ def main(argv=None):
         print(f"FORMSEITE Fortschritt: Bauteil {name} beginnt ({_t.time() - t_start:.0f} s seit Start)"); t_b = _t.time()
         if name == "traufe": dp = _lade(os.path.join(au, "dach_profil.json")); V, P, h = varianten_traufe(dp, a.seite); stufe = (dp.get("traufe_foto") or {}).get("seiten", {}).get(a.seite); titel = f"G1 Traufkante Seite {a.seite}"; frage = "Wo endet das Dach? Welche Linie liegt auf der aeusseren unteren Kante der Dachtraufe (ueber der Wand)?"
         elif name == "umgang": stufe = _lade(os.path.join(au, "umgang_auto.json")); V, P, h = varianten_umgang(stufe, oe); titel = "G1 Umgang unter der Traufe"; frage = "Gibt es unter dem Dach einen offenen, dunklen Laufgang mit Pfosten - und wie viele Pfosten stehen je Seite?"
-        elif name == "durchfahrt": V, P, h = varianten_durchfahrt(oe, a.fid); stufe = next((s.get("innen_foto") for s in (oe.get(a.fid) or {}).get("oeffnungen", []) if s.get("durchfahrt") and s.get("innen_foto")), None); titel = f"G2 Durchfahrt (Stirn {a.fid})"; frage = "Was liegt hinter dem Torbogen: Tonnengewoelbe oder flache Balkendecke, und springen die Innenwaende zurueck?"
+        elif name == "durchfahrt": V, P, h = varianten_durchfahrt(oe, a.fid); stufe = next((s.get("innen_foto") for s in (oe.get(a.fid) or {}).get("oeffnungen", []) if s.get("durchfahrt") and s.get("innen_foto")), None); titel = f"G2 Durchfahrt (Stirn {a.fid})"; frage = "Was liegt hinter dem Torbogen: Tonnengewoelbe oder flache Balkendecke, und springen die Innenwaende zurueck?" + (f" HINWEIS: {h}" if h else "")
         else: print("FORMSEITE unbekanntes Bauteil", name); return 2
         if len(V) < MIN_VARIANTEN: print(f"FORMSEITE {name}: {len(V)} belegte Kandidaten (< {MIN_VARIANTEN}) - KEINE Auswahl angeboten. {h}"); hinweise.append(dict(bauteil=name, varianten=len(V), grund=h)); continue
         # 15.12.2026 (P-D): ZUERST die Fotos, die die Stufe selbst als Beleg nutzt (Durchfahrt: Blick hinein), dann Sicht auf die Linien; reicht das nicht, Rueckfall Punkt-Fotowahl
