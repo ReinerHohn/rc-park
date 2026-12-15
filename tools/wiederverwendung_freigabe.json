@@ -21,18 +21,26 @@
    "code_fein": "abe924718b77 (073400/091653), 01644043b86f (095354/132128)",
    "beleg": "erfindung/ 3 Dateien (erfindung_tor.json, e01/e02.jpg) normalisiert bytegleich je Paar; Gegenprobe: kurz_20261210_143447 (Code 253aaf, M1 Kamerawahl) weicht ab - Code-Aenderung wird erkannt. Probe 10.12. (Overlay kurz_20261210_153506, aktueller Code): Durchgang 2 Treffer in 1,0 s, Ausgaben == frisch (5 Dateien), Nullpaar 1==3; Rechnen unter strace 134,7 s gegen 101,6 s ohne.",
    "datum": "2026-12-10"
-  }
- },
- "abgelehnt": {
+  },
+  "tiefenprobe_flecken": {
+   "nullpaar": [
+    "kurz_20261215_124004 Probe d1 (16:1x)",
+    "kurz_20261215_124004 Probe d3 (Schalter 0)"
+   ],
+   "code_fein": "e300d0bde98b",
+   "beleg": "tools/wiederverwendung_probe.py (Overlay, Lauf unveraendert, Job h2h4-mess-1215, Zweig kurzkette-schneller-1215): tiefenprobe/ 31 Dateien normalisiert bytegleich d1==d3 (Nullpaar) und d2 (uebernommen) == d3 (frisch); Treffer in d2 (Kopf b821f3c96358a2dba7b9, Lesemenge 6296 Pfade). Wandzeit frisch 375,4 s / uebernommen 1,0 s. GPU (cuda), kein Rauschen in der Ausgabe.",
+   "datum": "2026-12-15"
+  },
   "bestenliste_tor": {
    "nullpaar": [
-    "kurz_20261210_073400",
-    "kurz_20261210_091653"
+    "kurz_20261215_124004 Probe d1",
+    "kurz_20261215_124004 Probe d3 (Schalter 0)"
    ],
-   "code_fein": "58ea968af0a0",
-   "beleg": "bestenliste/ 13 Dateien (bestenliste_tor.json, b01..b12.jpg): Bilder bytegleich, JSON gleich bis auf 4 Ablauf-Zaehler cache/{neu,ref}_{treffer,gerechnet} (Masken-Cache warm/kalt, kein Ergebnisfeld); zweites Paar kurz_20261210_095354 = kurz_20261210_143447 (13 Dateien gleich). Bei Uebernahme stehen die Cache-Zaehler des Quelllaufs im JSON.",
-   "datum": "2026-12-10",
-   "grund": "Probe 10.12. (tools/wiederverwendung_probe.py am Lauf kurz_20261210_153506): schreibt ausserhalb ihres Ausgabeordners (998 Dateien Masken-Cache /media/oem/rcdaten/rc-park_bestenliste_cache, dazu <R>/modelle/<ziel>/audit/bestenliste_tor.json) -> der Mechanismus legt nie ab, die Stufe zahlte nur den strace-Aufschlag; Gewinn laut Offline-Messung ohnehin nur 29 s in 1 von 5 Folgelaeufen. Wieder freigeben erst, wenn die Audit-Kopie in den Ausgabeordner wandert und der Cache-Ordner als fluechtig belegt ist."
+   "code_fein": "45cca48387bb",
+   "beleg": "tools/wiederverwendung_probe.py (Overlay, Job h2h4-mess-1215, Zweig kurzkette-schneller-1215): bestenliste/ 15 Dateien; d1==d3 und d2==d3 normalisiert bytegleich. Roh wichen in bestenliste_tor.json NUR Wanduhr-Felder ab (laufzeit_s, laufzeit_messung_s, zeit, verschachtelt zonen_tor.zone.sekunden.{belegung,gesamt}) -> Probe normalisiert seit 15.12. Zeitfelder auch verschachtelt (tools/test_probe_norm.py). Ablehnungsgrund 10.12. behoben: Stufe schreibt nur noch in --aus (Audit-Kopie macht tools/kurzkette.py), Masken-Cache inhaltsadressiert -> RCPARK_FLUECHTIG. Wandzeit frisch 79,5 s / uebernommen 3,4 s.",
+   "datum": "2026-12-15",
+   "frueher_abgelehnt": "Probe 10.12. (tools/wiederverwendung_probe.py am Lauf kurz_20261210_153506): schreibt ausserhalb ihres Ausgabeordners (998 Dateien Masken-Cache /media/oem/rcdaten/rc-park_bestenliste_cache, dazu <R>/modelle/<ziel>/audit/bestenliste_tor.json) -> der Mechanismus legt nie ab, die Stufe zahlte nur den strace-Aufschlag; Gewinn laut Offline-Messung ohnehin nur 29 s in 1 von 5 Folgelaeufen. Wieder freigeben erst, wenn die Audit-Kopie in den Ausgabeordner wandert und der Cache-Ordner als fluechtig belegt ist."
   }
- }
+ },
+ "abgelehnt": {}
 }
