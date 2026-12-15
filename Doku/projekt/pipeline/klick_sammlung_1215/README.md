@@ -52,8 +52,21 @@ keine Hypothese am Klick (0,36/0,46 m), b003 Peilpunkt ausserhalb des Suchfenste
 Grenze: noch KEIN Bauteil-Generator wendet die Verschiebung an (die Familien bauen aus verschiedenen JSON, der Koerper ist verschmolzen); die Peilung sucht die staerkste Ecke im
 0,8-m-Fenster, nicht die am Klickstrahl -> naechster Schritt: Fenster laengs des Klickstrahls (Kegel um den Strahl) statt Kugel um den Kandidaten.
 
+### Peilung laengs der Klicklinie (15.12. spaet, Zweig `klick-anker-1215`)
+- `peil_anker.peilen_strahl`: Eckkandidaten im Klickfoto nur im Kreis max(abstand_px, TOL_PX) um das Klickpixel, in den uebrigen Fotos im Band um die projizierte Suchstrecke
+  (Klick-Sehstrahl, Tiefe Kandidat +- `TIEFE_FREI_M` 2 m); Start = Schnitt Klick-Kandidatenstrahl x Kandidatenstrahl anderer Fotos, Klickfoto muss zustimmen; Verfeinern,
+  Spreizung, Mehrdeutigkeit, Zufalls-Gegenprobe wie `ecken_peilung.peilen`. Fotowahl mit Sichtprobe gegen das Kettenmodell (`SICHTWAHL`, Verdeckung/streifend raus).
+  Ohne Klickpixel: alte Kugelpeilung. Gemeinsamer Kern `ecken_peilung.kandidaten_maske` (Kreis/Band).
+- Messung kurz_20261215_210958 (Bilder `/media/oem/rcdaten/tmp/klick_anker_1215/peil_anker_strahl48.jpg`, `peil_anker_sicht48.jpg`): Kugel 0/4 -> Strahl 1/4 (b002) ->
+  Strahl + Sichtwahl, 48 Fotos 2/4 (b002 aus 27 Fotos 0,03 m vom Klick, im Bild in allen Fotos am Balkenkopf; b003 Laterne 0,20 m bei Toleranz 0,26 m, im Bild an einem
+  Pfosten, aber Klick liegt auf der Pfostenueberdeckung = unsicher). b009 mehrdeutig (Hypothesen auf Schattenkante), b020 Ortsteinzahnung = wiederholte Ecken laengs des Strahls -> verworfen.
+- Stufe jetzt VOR dem Bauplan-Neubau (gesamtkette), damit der Anker im selben Lauf wirkt.
+- Bauteilfamilie Vorbauten: `bauteile.vorbau_lage_anker` (in `vorbauten_aus_json`): Anker `vorbau_<fassade>_*` -> Gruppe mit der naechsten Oberflaeche, Verschiebung zur
+  naechsten Oberflaeche nur <= Anker-Toleranz und <= Einbindung aus der Wand, sonst Warnung im Beleg; absolut je Lauf; `OHNE_PEIL_ANKER=1` = alter Stand.
+  Trockenlauf auf den Daten von 210958: Vorbau f00 Gruppe 0 um 0,034 m (z +0,034) verschoben = 0,4 mm in H0 - Lage BESTAETIGT, praktisch keine Geometrieaenderung.
+
 ## Grenzen
-- Peilpunkte a/c sind heute PRUEFPUNKTE (Abstand Modell -> Punkt, ROT > 0,12 m), noch keine Bauquelle; eine Bauteilstufe nimmt sie ueber `klick_peilpunkte.punkte_fuer(od, klasse=, bauteil=)` (Lage-Anker siehe oben: `peil_anker.anker_fuer`, noch kein Generator wendet ihn an).
+- Peilpunkte a/c sind heute PRUEFPUNKTE (Abstand Modell -> Punkt, ROT > 0,12 m), noch keine Bauquelle; eine Bauteilstufe nimmt sie ueber `klick_peilpunkte.punkte_fuer(od, klasse=, bauteil=)` (Lage-Anker siehe oben: `peil_anker.anker_fuer`, angewandt bisher nur von den Vorbauten).
 - Kandidaten 'Kasten +/-1 m' sind grobe Finder-Orte; meist ist 'eigenen Punkt setzen' (2 Fotos) der Weg. Die Ecken-Seite nennt die Kandidatenraenge 'Stimmen aus der Peilung' (Text des Bausteins).
 - Lagebeleg der Ecken-Fotowahl ist fuer Ecken gebaut: an langen Kanten oft nur 2 Fotos.
 - iframe-Zugriff fuer `ALLES kopieren` braucht gleiche Herkunft (srcdoc); gesperrt -> Export je Reiter (Teil meldet `fehler`, Rueckweg lehnt laut ab).

@@ -19,6 +19,62 @@ def ok(b, t):
     if not b: FEHL.append(t)
 
 
+def strahl_tests():
+    """S1-S4 (15.12., klick-anker-1215) Peilung LAENGS DER KLICKLINIE, synthetisch (Szene wie test_ecken_peilung: Ecke zweier Kanten, 6 verzeichnete Kameras).
+    Der Kandidat (Modellecke) liegt 1,4 m zu tief auf dem Klick-Sehstrahl - ausserhalb der 0,8-m-Kugel der alten Peilung."""
+    import math, cv2, ecken_peilung as EP, anschlussdach_mass as AM, anschlussdach_ecken as AE, peil_anker as PA
+    P = np.array([2.0, -1.0, 10.0]); A = np.array([1.0, 0.3, -0.6]); B = np.array([-0.2, 1.0, -0.4]); A /= np.linalg.norm(A); B /= np.linalg.norm(B)
+    def kam(az, el=10.0, dist=20.0):
+        C = P + dist * np.array([math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(el))])
+        f = (P - C) / np.linalg.norm(P - C); r = np.cross(f, [0, 0, 1.0]); r /= np.linalg.norm(r); d = np.cross(f, r); R = np.stack([r, d, f])
+        return dict(rvec=cv2.Rodrigues(R)[0].ravel().tolist(), t=(-R @ C).tolist(), f_px=1500.0, cx=1000.0, cy=750.0, k1=-0.05, bild=[2000, 1500])
+    def bild(K, kanten, seed):
+        rng = np.random.RandomState(seed); yy, xx = np.mgrid[0:1500, 0:2000]; im = (110 + 25 * xx / 2000.0 + rng.randn(1500, 2000) * 2).astype(np.float32); pr = AM.projektion(K)[2]
+        for a, b in kanten:
+            s = np.linspace(0, 1, 60)[:, None]; u, v, _ = pr(a * (1 - s) + b * s)
+            cv2.polylines(im, [np.stack([u, v], 1).astype(np.float32).round().astype(np.int32)], False, 235.0, 3, cv2.LINE_AA)
+        return cv2.GaussianBlur(np.clip(im, 0, 255), (0, 0), 1.0).astype(np.uint8)
+    ks = [kam(az) for az in (0, 55, 110, 170, 230, 290)]; ecke = [(P, P + 5.0 * A), (P, P + 5.0 * B)]
+    fo = [dict(name=f"s{i}", K=K, gray=bild(K, ecke, i)) for i, K in enumerate(ks)]
+    u, v, _ = AM.projektion(ks[0])[2](P[None]); px = [float(u[0]) + 3.0, float(v[0]) - 2.0]          # Klick 3,6 px neben der Ecke
+    C0, d0 = EP.strahl(ks[0], np.array([px[0]]), np.array([px[1]])); d0 = d0.reshape(3); kand = P + 1.4 * d0  # Kandidat 1,4 m zu tief auf dem Sehstrahl
+    alt = EP.peilen(fo, kand, AE.WAHL_RADIUS_M, radius_z=AE.WAHL_RADIUS_M)
+    ok(not (alt.get("gueltig") and np.linalg.norm(np.subtract(alt["punkt"], P)) <= 0.15), f"S0 Ausgangslage: Kugelpeilung um den 1,4 m zu tiefen Kandidaten findet die Ecke NICHT ({alt.get('grund')})")
+    o = PA.peilen_strahl(fo, "s0", px, 4.0, kand) if hasattr(PA, "peilen_strahl") else {}
+    d = float(np.linalg.norm(np.subtract(o["punkt"], P))) if o.get("punkt") else None
+    ok(bool(o.get("gueltig")) and d is not None and d <= 0.15 and o.get("n_fotos", 0) >= 5, f"S1 Strahl-Peilung findet die Ecke ({o.get('grund')}, {d}, n {o.get('n_fotos')})")
+    w = dict(punkt=kand.tolist(), gewaehlt=True, klicks=[dict(foto="s0", pixel_orig=px, abstand_px=4.0)])
+    r = PA.anker_bestimmen("s", w, lambda p, ww: PA.peilen_strahl(fo, "s0", ww["klicks"][0]["pixel_orig"], 4.0, p), lambda f: ks[0] if f == "s0" else None)
+    ok(r["status"] == "angenommen" and np.linalg.norm(np.subtract(r["anker"], P)) <= 0.15, f"S2 anker_bestimmen nimmt die Strahl-Ecke an ({r['status']}: {r['grund'][:90]})")
+    ug = [dict(name=f"g{i}", K=K, gray=bild(K, [(P + [6, 0, -1], P + [6, 0, -1] + 5 * A)], i)) for i, K in enumerate(ks)]   # keine Ecke auf dem Strahl
+    o = PA.peilen_strahl(ug, "g0", px, 4.0, kand); ok(not o.get("gueltig"), f"S3 Nullkontrolle glatte Wand am Klick: ungueltig ({o.get('grund')})")
+    P2 = P + 3.0 * (P - np.asarray(C0).ravel()) / np.linalg.norm(P - np.asarray(C0).ravel())   # S4: zweite Ecke 3 m tiefer auf dem Strahl -> ausserhalb der Strecke +-2 m um P? Kandidat nahe P
+    zw = [dict(name=f"z{i}", K=K, gray=bild(K, ecke + [(P2, P2 + 5.0 * B), (P2, P2 - 5.0 * A)], i)) for i, K in enumerate(ks)]
+    o = PA.peilen_strahl(zw, "z0", px, 4.0, P + 1.5 * d0, tiefe_m=3.0)
+    ok(not o.get("gueltig") or np.linalg.norm(np.subtract(o["punkt"], P)) <= 0.15 or np.linalg.norm(np.subtract(o["punkt"], P2)) <= 0.15,
+       f"S4 zwei Ecken auf demselben Strahl: mehrdeutig oder eine der echten, nie dazwischen ({o.get('grund')}, {o.get('punkt')})")
+
+
+def vorbau_tests():
+    """V1-V5 (15.12., klick-anker-1215) Lage-Anker an die Bauteilfamilie Vorbauten: nur innerhalb Toleranz verschieben, sonst Warnung; absolut; Schalter OHNE_PEIL_ANKER."""
+    import peil_anker as PA, bauteile as BT
+    from manifold3d import Manifold
+    V = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)], float); an = lambda P, t=0.12: [dict(id="b", bauteil="vorbau_f00_z0-10", anker=P, toleranz_m=t)]
+    r = PA.anker_angleichen({"g": V}, an([1.05, 1.0, 1.0]))["g"]; ok(r["status"] == "verschoben" and np.allclose(r["verschiebung"], [0.05, 0, 0]), f"V1 innerhalb Toleranz verschoben ({r['grund']})")
+    r = PA.anker_angleichen({"g": V}, an([1.5, 1.0, 1.0]))["g"]; ok(r["status"] == "warnung" and r["verschiebung"] is None, f"V2 ausserhalb Toleranz: Warnung, keine Verschiebung ({r['grund'][:70]})")
+    r = PA.anker_angleichen({"g": V}, an([1.1, 1.0, 1.0], 0.2), normale=[1, 0, 0], max_aussen_m=0.05)["g"]; ok(r["status"] == "warnung", f"V3 aus der Wand heraus > Einbindung: Warnung ({r['grund'][:70]})")
+    r = PA.anker_angleichen({"a": V, "b": V + [5, 0, 0]}, an([6.03, 1.0, 1.0])); ok(list(r) == ["b"] and r["b"]["status"] == "verschoben", f"V4 Anker gehoert zur naechsten Gruppe ({list(r)})")
+    with tempfile.TemporaryDirectory() as T:
+        au = os.path.join(T, "modelle", "obj", "audit"); os.makedirs(au); dj = os.path.join(au, "vorbauten_auto.json")
+        json.dump(dict(anker=[dict(an([1.04, 1.0, 1.0])[0], status="angenommen")]), open(os.path.join(au, PA.AUDIT), "w"))
+        n = np.array([1.0, 0, 0]); g = [("f00", None, 0, n), ("f00", 0, 0, n)]
+        t = BT.vorbau_lage_anker([Manifold.cube([1, 1, 1])], g, dj, 0.10, b := [])
+        mx = np.asarray(t[0].to_mesh().vert_properties)[:, 0].max(); ok(abs(mx - 1.04) < 1e-6 and any("Lage-Anker" in x["element"] for x in b), f"V5a Vorbau-Gruppe um 0,04 m an den Anker geschoben (x max {mx:.3f})")
+        t2 = BT.vorbau_lage_anker(t, g, dj, 0.10, []); mx2 = np.asarray(t2[0].to_mesh().vert_properties)[:, 0].max(); ok(abs(mx2 - 1.04) < 1e-6, f"V5b absolut: zweiter Lauf schiebt nicht weiter ({mx2:.3f})")
+        os.environ["OHNE_PEIL_ANKER"] = "1"; t3 = BT.vorbau_lage_anker([Manifold.cube([1, 1, 1])], g, dj, 0.10, []); os.environ.pop("OHNE_PEIL_ANKER")
+        ok(abs(np.asarray(t3[0].to_mesh().vert_properties)[:, 0].max() - 1.0) < 1e-6, "V5c OHNE_PEIL_ANKER=1: unveraendert")
+
+
 def main():
     import peil_anker as PA, tor_meter as TM
     K = dict(f_px=1000.0, R=np.eye(3).tolist(), t=[0, 0, 0])
@@ -49,6 +105,7 @@ def main():
     ok(r["status"] == "angenommen" and r["abgleich"] == "sehstrahl", f"A9a Tiefe laengs Sehstrahl frei ({r['status']}, {r['abgleich']}, {r['abstand_klick_m']})")
     r = PA.anker_bestimmen("s", ws, lambda p: g([0.5, 0.0, 10.0]), lambda f: Kc); ok(r["status"] == "verworfen", f"A9b quer 0,5 m -> verworfen ({r['abstand_klick_m']})")
 
+    strahl_tests(); vorbau_tests()
     import trimesh
     with tempfile.TemporaryDirectory() as T:
         od = os.path.join(T, "modelle", "obj"); os.makedirs(os.path.join(od, "wahlen"))

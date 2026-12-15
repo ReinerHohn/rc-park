@@ -5908,6 +5908,18 @@
    "wert": 0.0,
    "beleg": "14.12.2026 G1: Pfostenzahl-Alternative nur mit gueltiger Punktwertung > 0 (umgang_auto pfosten_bewertung: Treffer - Fehlt - Extra; <= 0 = mehr Fehler als Treffer)",
    "wirkung": "nur ob Variante U2 der Formseite angeboten wird"
+  },
+  "tools/peil_anker.py:TIEFE_FREI_M": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "15.12.2026 klick-anker-1215: halbe Suchstrecke laengs des Klick-Sehstrahls um die Kandidatentiefe; Kandidat (Modellecke) lag in Echtdaten bis 1,5 m (b009 17,39 vs 18,66 m Tiefe) neben der Foto-Ecke; laenger = mehr Zufallskandidaten im Band (Zufalls-Gegenprobe faengt sie)",
+   "wirkung": "nur welche Tiefe der Strahl-Peilung durchsucht wird; Anker bleibt am Klick-Sehstrahl geprueft (toleranz_m)"
+  },
+  "tools/peil_anker.py:SICHTWAHL": {
+   "klasse": "B",
+   "wert": 1,
+   "beleg": "15.12.2026 klick-anker-1215: Strahl-Peilung nur mit Fotos, die den Kandidaten frei sehen (ecken_peilung.sicht_kandidaten gegen Kettenmodell); ohne: Panoramio-Fremdansicht in der Zustimmung von b009 (Bild peil_anker_strahl48.jpg)",
+   "wirkung": "Fotowahl der Strahl-Peilung"
   }
  },
  "weitere": [

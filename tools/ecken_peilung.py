@@ -66,15 +66,25 @@ def kandidaten(gray, K, zentrum, radius):
     if zc < 0.5: return np.zeros((0, 2)), np.zeros(0), 0.0
     rp = K["f_px"] * radius / zc * 1.1                                                  # Fensterradius im Foto (Rand 10 %, Verzeichnung)
     if rp < MIN_PX_FENSTER: return np.zeros((0, 2)), np.zeros(0), rp
+    c, st = kandidaten_maske(gray, lambda xx, yy: (xx - u) ** 2 + (yy - v) ** 2 <= rp ** 2); return c, st, rp
+
+
+def eckkarte(gray):
+    """Eckstaerke je Pixel (kleinerer Eigenwert des Strukturtensors, Gradient auf p95 normiert) im auf BILD_MAX verkleinerten Bild -> (lam2, s Verkleinerung)."""
     h, w = gray.shape; s = min(1.0, BILD_MAX / max(h, w)); g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else gray
     g = cv2.GaussianBlur(g.astype(np.float32), (0, 0), 1.0); gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
     ref = max(float(np.percentile(np.hypot(gx, gy), 95)), REF_MIN); gx, gy = gx / ref, gy / ref
     jxx = cv2.GaussianBlur(gx * gx, (0, 0), SIGMA_T); jyy = cv2.GaussianBlur(gy * gy, (0, 0), SIGMA_T); jxy = cv2.GaussianBlur(gx * gy, (0, 0), SIGMA_T)
-    lam2 = 0.5 * (jxx + jyy) - np.sqrt(0.25 * (jxx - jyy) ** 2 + jxy ** 2)              # kleinerer Eigenwert
-    yy, xx = np.mgrid[0:lam2.shape[0], 0:lam2.shape[1]]; inn = (xx - u * s) ** 2 + (yy - v * s) ** 2 <= (rp * s) ** 2
+    return 0.5 * (jxx + jyy) - np.sqrt(0.25 * (jxx - jyy) ** 2 + jxy ** 2), s
+
+
+def kandidaten_maske(gray, maske_fn, n_kand=N_KAND):
+    """Eckkandidaten (staerkste Maxima, KAND_REL) innerhalb einer Maske. maske_fn(xx, yy) bekommt ORIGINALPIXEL-Raster und liefert bool.
+    -> (Array (n,2) Originalpixel, Staerke). Gemeinsamer Kern von kandidaten (Kreisfenster) und peil_anker (Band um einen Sehstrahl)."""
+    lam2, s = eckkarte(gray); yy, xx = np.mgrid[0:lam2.shape[0], 0:lam2.shape[1]]; inn = maske_fn(xx / s, yy / s)
     L = np.where(inn, lam2, 0.0); mx = (L == cv2.dilate(L, np.ones((9, 9), np.uint8))) & (L > ECK_MIN)
-    py, px = np.nonzero(mx); st = L[py, px]; o = np.argsort(-st)[:N_KAND]; o = o[st[o] >= KAND_REL * st[o[0]]] if len(o) else o
-    return np.stack([px[o] / s, py[o] / s], 1).astype(float), st[o], rp
+    py, px = np.nonzero(mx); st = L[py, px]; o = np.argsort(-st)[:n_kand]; o = o[st[o] >= KAND_REL * st[o[0]]] if len(o) else o
+    return np.stack([px[o] / s, py[o] / s], 1).astype(float).reshape(-1, 2), st[o]
 
 
 def _tri(Ci, di, Cj, dj):
