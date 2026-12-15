@@ -345,5 +345,6 @@
  "fix-basis-1215": "15.12.: 7e5e32883 Basisfehler: Selbst-Waechter, Wissensbaum, 8 Worktrees behoben; offen stufen_bedarf (vram_echt statt Senkung), Befund-Status 71, Zeitwert-Test; Agent arbeitet weiter; NICHT gemergt bis voller Lauf",
  "pd-durchfahrt-1215": "15.12.: b65ccbfd5 (auf klick-g1g2-1214): Klickwahl D4 gepaart gemessen: Durchfahrt 8,22 -> 11,33 (+3,11), Gesamt +3,54, Zonen-Tor 2 Regionen neu rot; D4 NICHT uebernommen (Rueckschritt, linker Ruecksprung 0,55 m zu gross); NICHT gemergt",
  "uhr1215-arbeit": "Sicherung Arbeitszweig 15.12. (Inhalt auf klick-g1g2-1214/uhren-1214); nicht gemergt",
- "wt-durchfahrt-d5": "Sicherung Arbeitszweig 15.12. (Inhalt auf klick-g1g2-1214/uhren-1214); nicht gemergt"
+ "wt-durchfahrt-d5": "Sicherung Arbeitszweig 15.12. (Inhalt auf klick-g1g2-1214/uhren-1214); nicht gemergt",
+ "ecken-dauerhaft-1215": "Zurueckgestellt 15.12.: Inhalt (versionierte Nutzerwahlen, Ecken-Wahl Daechle) steckt im Integrationszweig int-integration-1215a; Kurzkette dort rc 5 (nur geerbtes ROT Erfindung Tordurchfahrt + Massliste-Tor), Merge nach main erst nach Bild-Abnahme und gruenem Schnelltest; main bleibt bis dahin gesperrt"
 }
