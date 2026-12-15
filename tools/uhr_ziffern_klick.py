@@ -76,7 +76,7 @@ def ziffern_aus_maske(npz, U):
     den Randwulst - die Sektor-Ausdehnung ohne Kreislinien schneidet die Enden ab, steht nur als hoehe_sektor dabei). Rueckgabe Liste von 12 dict (None = Sektor ohne Zeichen)."""
     import uhren_wandbild as UW
     Z = np.load(npz) if isinstance(npz, str) else npz; G, px, X, Y, rr, ra, ri = UW.gold_aus_npz(Z)
-    N = Z["rel"].shape[0]; uc = float(Z["u0"]) + 0.5 * N * px; zc = float(Z["z0"]) + 0.5 * N * px
+    N = Z["rel"].shape[0]; S_ = 0.5 * N * float(Z["px"]); uc = float(Z["u0"]) + S_; zc = float(Z["z0"]) + S_          # Mitte aus dem rel-Raster (nicht aus px der Maske)
     V = U["vektor"]; sg = int(V.get("richtung", 1)); halb = 180.0 / ZIFFERN
     th = np.degrees(np.arctan2(sg * X, Y)) % 360
     rb = np.arange(ri, ra, px); ib_ = np.floor((rr - ri) / px).astype(int); okb = (rr >= ri) & (ib_ < len(rb)) & (rr < ra + px)
