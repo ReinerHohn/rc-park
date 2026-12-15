@@ -5233,6 +5233,12 @@
    "wert": 0.05,
    "beleg": "14.12.2026 G5: gleiche STL gibt gleiche Summe (Nullpaar Kurzkette 221616: 56,21/2,45 bitgleich); 0,05 = kleinster nennenswerter Einzelfleck, darunter Gleichstand -> alt",
    "wirkung": "V3 nur, wenn Zonenschwere um mehr als diesen Betrag kleiner"
+  },
+  "tools/bauteile.py:UHR_DRUCK_MIN_M": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Druckmindestmass 0,8 mm bei 1:87 (CLAUDE.md Druckbarkeit, MINMM). 13.12. Stegbreite der V3-Uhr; 15.12.2026 P-N auch Mindest-Reliefhoehe von Ziffern/Wulsten/Zeigern (vorher 0,03 m = 0,34 mm, Ziffern im Detailbild eingeritzt statt erhaben), wie Vektor-Pfad relief_einsatz.koerper_uhr 'hoch' = d_min",
+   "wirkung": "Druckbarkeit (Steg/Reliefhoehe), keine gemessene Gestalt"
   }
  },
  "weitere": [
