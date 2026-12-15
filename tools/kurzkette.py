@@ -537,13 +537,22 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
     # einem Worktree keine SfM-Daten (nicht in git) -> 'keine Kameras' in jeder Agenten-Kurzkette. Code = R/tools (geprueftes Repo, wie die Kette), nicht T.
     werkzeug = os.path.join(ctx["R"], "tools", "bestenliste_tor.py")
     cmd = [PY, "-W", "ignore", "-I", werkzeug if os.path.exists(werkzeug) else os.path.join(T, "bestenliste_tor.py"), "pruefen", os.path.join(ctx["R"], "modelle", ziel, "objekt.json"),
-           "--neu", ctx["stl"], "--aus", aus, "--audit", os.path.join(ctx["R"], "modelle", ziel, "audit"),
+           "--neu", ctx["stl"], "--aus", aus,
            "--liste", os.path.join(ctx["repo"], "modelle", ziel, "bestand", "bestenliste.json")] + (["--vorlauf", st_stl] if os.path.exists(st_stl) else [])
     vg, vg_grund = gepaarter_vorlauf(ctx)                                        # 10.12.2026 S03 ZONEN-TOR: gegen den Vorlauf-LAUF (Vorfahr-Commit), nicht nur den Stand
     if vg: cmd += ["--vorlauf_gepaart", vg]
     t = time.time(); wv = {}
     if lauf_fn: rc = lauf_fn(cmd, aus)
-    else: rc, wv = stufe_laufen(ctx, "bestenliste_tor", cmd, aus)
+    else:
+        # 15.12.2026 H2: Masken-Cache der Bestenliste ist inhaltsadressiert (Schluessel nach Inhalt, 08.12.) -> fluechtig fuer die Wiederverwendung
+        env_b = dict(ctx.get("env") or os.environ); env_b["RCPARK_FLUECHTIG"] = os.pathsep.join(x for x in (env_b.get("RCPARK_FLUECHTIG"),
+                     env_b.get("RCPARK_BESTENLISTE_CACHE") or "/media/oem/rcdaten/rc-park_bestenliste_cache") if x)
+        rc, wv = stufe_laufen(ctx, "bestenliste_tor", cmd, aus, env=env_b)
+    # 15.12.2026 H2: Audit-Kopie HIER statt per --audit in der Stufe - die Stufe schreibt so nur in ihren Ausgabeordner (Bedingung der Ergebnis-Wiederverwendung,
+    # Ablehnung 10.12. in tools/wiederverwendung_freigabe.json); Inhalt gleich (bestenliste_tor.py kopierte dieselbe Datei).
+    if os.path.isfile(os.path.join(aus, "bestenliste_tor.json")):
+        _ad = os.path.join(ctx["R"], "modelle", ziel, "audit"); os.makedirs(_ad, exist_ok=True)
+        shutil.copy(os.path.join(aus, "bestenliste_tor.json"), os.path.join(_ad, "bestenliste_tor.json"))
     J = _lade(os.path.join(aus, "bestenliste_tor.json")) or {}
     info = dict(rc=rc, sekunden=round(time.time() - t), wiederverwendung=wv.get("zeile"), rot=len(J.get("rot") or []), gedeckt=len(J.get("gedeckt") or []), unter_schwelle=len(J.get("unter_schwelle") or []),
                 referenzen=[r.get("name") for r in J.get("referenzen") or []], json=os.path.join(aus, "bestenliste_tor.json"))

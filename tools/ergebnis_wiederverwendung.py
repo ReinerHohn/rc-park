@@ -74,6 +74,7 @@ def freigabe(name, datei=None):
 def _fluechtig(env):
     w = [tempfile.gettempdir(), os.path.expanduser("~/.cache"), os.path.expanduser("~/.nv"), "/media/oem/scan/rc-park_tmp", "/media/oem/rcdaten/tmp",
          env.get("RCPARK_CACHE_WURZEL") or "", "/media/oem/scan/rc-park_daten/lod2_cache"]
+    w += [x for x in (env.get("RCPARK_FLUECHTIG") or "").split(os.pathsep) if x]     # 15.12.2026 H2: vom Aufrufer benannte inhaltsadressierte Caches einer Stufe
     try:
         import gpu_slot; w += [gpu_slot.DIR]
     except Exception: pass
