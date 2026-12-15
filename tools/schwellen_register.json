@@ -1,6 +1,30 @@
 {
  "stand": "2026-11-29",
  "eintraege": {
+  "tools/klick_sammelseite.py:CLUSTER_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 15.12. (klick-sammlung): Finder-Flecken derselben Klasse naeher als 1,5 m zeigen dieselbe Kante (Fleck-Kaesten 0,4-8 m); ein Klickpunkt je Gruppe spart Nutzerzeit",
+   "wirkung": "nur Seitenumfang (welche Flecken einen gemeinsamen Klickpunkt bekommen), kein Tor, keine Gestalt"
+  },
+  "tools/klick_sammelseite.py:KAND_SPANNE_M": {
+   "klasse": "C",
+   "wert": 1.0,
+   "beleg": "gemessen 15.12.: b001 mit Kastenenden 6 m auseinander -> nur 1 Foto mit Lagebeleg (Probe kurz_20261215_124004); 1 m haelt das Ausschnittsfenster kompakt",
+   "wirkung": "nur Kandidatenanzeige/Fotowahl der Seite; der Nutzer kann frei setzen"
+  },
+  "tools/klick_sammelseite.py:KAND_MIN_M": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "abgeleitet: ~ tor_meter.METER_TOR 0,12 m - naehere Kandidaten sind im Foto nicht unterscheidbar",
+   "wirkung": "nur Kandidatenanzeige"
+  },
+  "tools/klick_arbeitsliste.py:WENIG_FOTOS": {
+   "klasse": "B",
+   "wert": 10,
+   "beleg": "ANNAHME 15.12.: Finder-Fleck auf der Raster-Steinoberflaeche (feinrelief) mit < 10 Fotos = Messartefakt-Verdacht (b007 9 Fotos z 1,0, b041 6 Fotos z 0,2)",
+   "wirkung": "nur Einordnung der Arbeitsliste (Klasse e statt a), kein Tor, keine Gestalt"
+  },
   "tools/laufzeit_bericht.py:LEER_KERNE": {
    "klasse": "B",
    "wert": 2.0,

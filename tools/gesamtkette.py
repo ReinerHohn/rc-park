@@ -1763,6 +1763,10 @@ def main():
             erg_["massliste_tor_rc"] = ml_rc
         else:
             notiz(B, "bauplan_massliste_tor", True, nicht_anwendbar="keine Punkt-Massquelle Uhr/Dach im ersten Umfang")
+    # 15.12.2026 (P-D, klick-sammlung-1215): Nutzer-Peilpunkte der Sammel-Klickseite (versioniert modelle/<obj>/wahlen/klick_peilpunkte.json, Standard AN,
+    # tools/nutzer_wahl.py) als dauerhafte Foto-Pruefpunkte: Abstand Modell -> Punkt > tor_meter.METER_TOR = Zeile 'KLICK-PEILPUNKT ... ROT'. rc 3 = keine Wahl.
+    if dran("bauplan") and not TEILLAUF:
+        lauf(B, "bauplan_klick_peilpunkte", [PY, "-u", "-W", "ignore", "-I", "tools/klick_peilpunkte.py", "pruefen", ZJ, "--aus", os.path.join(Z, "audit", "klick_peilpunkte.json")], log, ok=(0, 3))
     if dran("seiten") and os.path.exists(AU):                           # 16.11.2026 Nutzer (Schwabentor Ostseite): "Er muss doch wissen, dass dort Bilder fehlen und die sich dann holen, notfalls downloaden. Alles muss in die Pipeline."
         # 18.11.2026: dicht/sparse (ENTZERRT, PINHOLE) ans Ende - Nachregistrieren braucht das Modell der Originalbilder zur Datenbank (Kaufhaus gk2i: Absturz nach 90 min)
         fo = os.path.join(D, "fassade"); sp = next((q_ for q_ in (os.path.join(P, "sparse_ba"), os.path.join(P, "sparse", "0"), os.path.join(P, "sfm", "sparse", "0"), os.path.join(P, "sfm", "sparse_dicht"), os.path.join(P, "sfm", "sparse"), os.path.join(P, "dicht", "sparse")) if os.path.exists(os.path.join(q_, "images.bin"))), None); db = next((q_ for q_ in (os.path.join(P, "db.db"), os.path.join(P, "sfm", "db.db")) if os.path.exists(q_)), os.path.join(P, "db.db"))
