@@ -457,7 +457,7 @@ def nahsicht(c, ray, rv):
     return len(ir) / float(W * H), float(np.linalg.norm(hi - lo)), dict(zip(u.tolist(), nu.tolist())), W * H
 
 
-def zone_kameras(kams, zone, mesh, n_max, off=None):
+def zone_kameras(kams, zone, mesh, n_max, off=None, teil=None):
     """Kameras (aus kams), die eine Zone sehen: Zonenmitte (Modellrahmen der STL; off = Verschiebung des Finder-Rahmens) im Bild vor der Kamera, projizierter Radius >= 2 % der
     Bildbreite und der Kreis zu >= 60 % im Bild. Nur Kamerapose, nie das Modell -> fuer zwei Modelle dieselbe Liste. Gleichmaessig auf n_max ausgeduennt (Reihenfolge der Eingabe)."""
     P = np.array(zone[:3], float) - (np.zeros(3) if off is None else np.asarray(off, float)); r = float(zone[3]); gut = []
@@ -468,8 +468,10 @@ def zone_kameras(kams, zone, mesh, n_max, off=None):
         if pr < 0.02 * W0: continue
         ix = max(0, min(u + pr, W0) - max(u - pr, 0)) * max(0, min(v + pr, H0) - max(v - pr, 0))
         if ix / (4 * pr * pr) >= 0.6 and 0 <= u <= W0 and 0 <= v <= H0: gut.append(c)
+    gut.sort(key=lambda c: str(c["nr"]))                                       # deterministisch: unabhaengig von der Reihenfolge/Poolgroesse des Aufrufs
+    if teil: gut = gut[0::2] if teil == "a" else gut[1::2]
     if len(gut) > n_max: gut = [gut[int(i * len(gut) / n_max)] for i in range(n_max)]
-    print(f"  ZONE {zone}: {len(gut)} Kameras sehen die Zone (von {len(kams)})", flush=True)
+    print(f"  ZONE {zone} Schnitt {teil or '-'}: {len(gut)} Kameras sehen die Zone (von {len(kams)})", flush=True)
     return gut
 
 
@@ -2802,6 +2804,7 @@ def main(argv=None):
     ap.add_argument("--himmel_dir"); ap.add_argument("--bilder", type=int, default=40); ap.add_argument("--kam_teil", choices=["a", "b"]); ap.add_argument("--root")
     ap.add_argument("--zone", help="x,y,z,r (Modellrahmen der STL, Meter): nur Kameras, in deren Bild der Zonenkreis liegt (Mitte im Bild, Radius >= 2 % der Bildbreite), hoechstens --zone_max gleichmaessig verteilt - Messung EINER Zone (tools/uhr_v3_tor.py)")
     ap.add_argument("--zone_max", type=int, default=30)
+    ap.add_argument("--zone_teil", choices=["a", "b"], help="mit --zone: unabhaengiger Kameraschnitt - a = Kameras mit gerader, b = mit ungerader Position in der nach Fotonummer sortierten Zonenliste (Stabilitaetsprobe des V3-Uhr-Tors)")
     ap.add_argument("--kameras_wie", help="abweichungen.json eines frueheren Laufs (kamera_liste) oder JSON-Liste von Fotonummern: denselben Fotosatz benutzen "
                     "(Vergleich zweier Modelle, Nachmessen des Vorlaufs bei neuem Finder, Nullkontrolle tools/abweichung_rauschen.py)")
     ap.add_argument("--wolke", help="Fotowolke (npy, Modellrahmen) nur fuer Fremdverdecker; Standard: wolken.json-Quelle mit rahmen 'modell'; 'aus' = keine")
@@ -2847,7 +2850,7 @@ def main(argv=None):
     if a.kameras_wie:                                                                        # gleicher Fotosatz wie ein frueherer Lauf (fairer Vergleich zweier Modelle)
         wl = json.load(open(a.kameras_wie)); wl = wl if isinstance(wl, list) else (wl.get("kamera_liste") or wl.get("fotosatz")); alle_k = {c["nr"]: c for c in FK.kameras_waehlen(objp, obj, root, 100000, None)[0]}
         kams = [alle_k[k_] for k_ in wl if k_ in alle_k]
-    if a.zone: kams = zone_kameras(kams, [float(x_) for x_ in a.zone.split(",")], mesh, a.zone_max, zonen_off)
+    if a.zone: kams = zone_kameras(kams, [float(x_) for x_ in a.zone.split(",")], mesh, a.zone_max, zonen_off, a.zone_teil)
     if not kams: print("KEIN URTEIL: keine Kameras"); return 2
     nah_ = [c["nr"] for c in kams if c.get("zulassung") == "render"]
     print(f"  Kameras: {n_alle} gut registriert, {n_gross} mit Modell gross im Bild (davon Nah-/Innenansicht per Render {len(nah_)}), {len(kams)} gewaehlt", flush=True)

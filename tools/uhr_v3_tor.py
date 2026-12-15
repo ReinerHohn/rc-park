@@ -21,7 +21,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 ZONE_RAND_M = 3.0          # Register: uhr_v3_tor.ZONE_RAND_M
 ZONE_ABSTAND_M = 8.0       # Register: uhr_v3_tor.ZONE_ABSTAND_M
 GLEICHSTAND_SCHWERE = 0.05  # Register: uhr_v3_tor.GLEICHSTAND_SCHWERE
-ZONE_KAMERAS_MAX = 30      # Register: uhr_v3_tor.ZONE_KAMERAS_MAX
+ZONE_KAMERAS_MAX = 40      # je Kameraschnitt (a gerade / b ungerade Position der sortierten Zonenliste); Beleg: Doku 15.12. (30 Kameras, ein Schnitt: Nord im Lauf 1 alt, in der Kette V3 - Voll 160 Kameras: alt)
 
 
 def zone_summe(befunde, P, r_uhr, rand=ZONE_RAND_M, abstand=ZONE_ABSTAND_M):
@@ -34,10 +34,19 @@ def zone_summe(befunde, P, r_uhr, rand=ZONE_RAND_M, abstand=ZONE_ABSTAND_M):
 
 
 def entscheiden_v3(s_v3, s_alt, gleich=GLEICHSTAND_SCHWERE):
-    """Regel des Tors. s_* = Zonen-Schwere oder None (nicht gemessen). Rueckgabe (gewaehlt 'v3'|'alt', grund)."""
+    """Entscheidung auf EINEM Kameraschnitt. s_* = Zonen-Schwere oder None (nicht gemessen). Rueckgabe (gewaehlt 'v3'|'alt', grund)."""
     if s_v3 is None or s_alt is None: return "alt", "Finder-Zone nicht gemessen - kein Baukasten ohne Tor"
     if s_v3 < s_alt - gleich: return "v3", f"Finder-Zone V3 {s_v3:.2f} < alt {s_alt:.2f} - {gleich}"
     return "alt", f"Finder-Zone V3 {s_v3:.2f} nicht < alt {s_alt:.2f} - {gleich}"
+
+
+def entscheiden_schnitte(paare, gleich=GLEICHSTAND_SCHWERE):
+    """STABILE Entscheidung (15.12.2026, Klasse 'Tor misst auf einem Kamerasatz, der den Unterschied nicht stabil zeigt'): paare = [(zone_v3, zone_alt), ...] aus
+    mindestens zwei UNABHAENGIGEN Kameraschnitten. V3 nur, wenn JEDER Schnitt V3 vorn sieht; sonst alt (alt ist der Bezug). Rueckgabe (gewaehlt, grund)."""
+    if len(paare) < 2: return "alt", "weniger als zwei Kameraschnitte gemessen - kein Baukasten ohne stabiles Tor"
+    e = [entscheiden_v3(v, a, gleich) for v, a in paare]
+    gew = "v3" if all(g == "v3" for g, _ in e) else "alt"
+    return gew, ("alle Schnitte V3 vorn: " if gew == "v3" else "Schnitte uneinig oder alt vorn: ") + " | ".join(g for _, g in e)
 
 
 def uhr_mitte(F, U):
@@ -55,10 +64,10 @@ def bauen(objekt, ziel_dir, env_zus, direkt):
     return r.returncode, stl, r.stdout
 
 
-def finder(objekt, stl, aus, name, zone, daten, py):
+def finder(objekt, stl, aus, name, zone, daten, py, teil):
     od = os.path.dirname(os.path.abspath(objekt)); bz = os.path.join(od, "bestand")
     cmd = [py, "-W", "ignore", "-I", os.path.join(HIER, "abweichungsfinder.py"), objekt, "--stl", stl, "--name", name, "--aus", aus, "--kameras", "0",
-           "--zone=" + ",".join(f"{x:.4f}" for x in zone), "--zone_max", str(ZONE_KAMERAS_MAX), "--bilder", "0"]
+           "--zone=" + ",".join(f"{x:.4f}" for x in zone), "--zone_max", str(ZONE_KAMERAS_MAX), "--zone_teil", teil, "--bilder", "0"]
     if os.path.exists(os.path.join(bz, "finder_fotosatz.json")): cmd += ["--kameras_wie", os.path.join(bz, "finder_fotosatz.json")]
     if os.path.exists(os.path.join(bz, "finder_bezug.json")): cmd += ["--bezug", os.path.join(bz, "finder_bezug.json")]
     if daten: cmd += ["--daten", daten]
@@ -84,14 +93,15 @@ def main():
     for fid, F, U in uhren:
         P, r = uhr_mitte(F, U); zone = [float(P[0]), float(P[1]), float(P[2]), r]
         for var in ("alt", "v3"):
-            if (var, fid) not in fb:
-                bf = finder(a.objekt, st[var], aus, f"{var}_{fid}", zone, a.daten, sys.executable)
-                fb[(var, fid)] = None if bf is None else zone_summe(bf, P, r)
-        sa, sv = fb[("alt", fid)], fb[("v3", fid)]
-        gew, grund = entscheiden_v3(None if sv is None else sv[0], None if sa is None else sa[0])
-        U["v3_tor"] = dict(gewaehlt=gew, grund=grund, zone_v3=sv, zone_alt=sa, zone=dict(mitte=[round(x, 3) for x in zone[:3]], radius=round(r, 3), rand_m=ZONE_RAND_M, abstand_m=ZONE_ABSTAND_M),
-                           kameras_max=ZONE_KAMERAS_MAX, quelle="tools/uhr_v3_tor.py (Finder-Zonenmessung, gleiche Kameras beider Modelle)")
-        print(f"UHR-V3-TOR {fid}: gewaehlt {gew.upper()} ({grund}); Zone alt {sa} v3 {sv}")
+            for teil in ("a", "b"):
+                bf = finder(a.objekt, st[var], aus, f"{var}_{fid}_{teil}", zone, a.daten, sys.executable, teil)
+                fb[(var, fid, teil)] = None if bf is None else zone_summe(bf, P, r)
+        paare = [(None if fb[("v3", fid, t)] is None else fb[("v3", fid, t)][0], None if fb[("alt", fid, t)] is None else fb[("alt", fid, t)][0]) for t in ("a", "b")]
+        gew, grund = entscheiden_schnitte(paare)
+        U["v3_tor"] = dict(gewaehlt=gew, grund=grund, schnitte={t: dict(zone_v3=fb[("v3", fid, t)], zone_alt=fb[("alt", fid, t)]) for t in ("a", "b")},
+                           zone=dict(mitte=[round(x, 3) for x in zone[:3]], radius=round(r, 3), rand_m=ZONE_RAND_M, abstand_m=ZONE_ABSTAND_M),
+                           kameras_max=ZONE_KAMERAS_MAX, quelle="tools/uhr_v3_tor.py (Finder-Zonenmessung, zwei Kameraschnitte, gleiche Kameras beider Modelle)")
+        print(f"UHR-V3-TOR {fid}: gewaehlt {gew.upper()} ({grund}); Schnitte {paare}")
     json.dump(J, open(a.uhren_json, "w"), indent=1)
     rc, stl, out = bauen(a.objekt, zd, {}, a.direkt)          # Endstand mit der Entscheidung (Generator liest U['v3_tor'])
     print(f"UHR-V3-TOR: Endstand gebaut rc {rc}")
