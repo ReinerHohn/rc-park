@@ -605,7 +605,11 @@ def main(argv=None):
                  annahmen=["ANNAHME: First in der senkrechten Ebene Achse -> Wand (t = 0), nicht gemessen", "ANNAHME: Kehllinie gerade ODER Polylinie aus 4 Knoten (Seite form), Traufkante gerade",
                            f"ANNAHME (Bau): Unterseite eben zwischen den Traufen, Dachhaut >= Druckmindestmass, {EIN} m Eingreifen in die Wand (verdeckt)"],
                  quelle="tools/anschlussdach_mass.py: Hypothesenkanten (Wandanschluss, Traufe, First) gegen Bildgradienten quer zur Kante in kalibrierten Fotos, je Foto normiert")
-        if (a.ecken or os.environ.get("ANSCHLUSSDACH_ECKEN") == "1") and "wand" in E:                  # SCHALTER (Standard AUS bis zur Nutzerabnahme, Branch anschlussdach-ecken-1213)
+        _ae_an = a.ecken or os.environ.get("ANSCHLUSSDACH_ECKEN") == "1"
+        if not _ae_an and os.environ.get("ANSCHLUSSDACH_ECKEN") != "0" and "wand" in E:   # 15.12.2026 P-D: versionierte Nutzerwahl (modelle/<obj>/wahlen/anschlussdach_ecken.json) schaltet die Ecken-Stufe ein, ohne Umgebungsvariable
+            import anschlussdach_ecken as AE; _ae_an = AE.wahl_vorhanden(od)
+            if _ae_an: print("ANSCHLUSSDACH ECKEN: eingeschaltet durch Nutzerwahl (tools/nutzer_wahl.py; abschalten ANSCHLUSSDACH_ECKEN=0 oder ANSCHLUSSDACH_ECKEN_WAHL=0)")
+        if _ae_an and "wand" in E:                  # SCHALTER (Standard AUS bis zur Nutzerabnahme, Branch anschlussdach-ecken-1213)
             import anschlussdach_ecken as AE
             AE.anwenden(E, od, fd, log=print, ohne_projektion=a.ohne_projektion); print("ANSCHLUSSDACH ECKEN-PEILUNG:", "gueltig" if E.get("gueltig") else "nicht gebaut", "-", E.get("grund"))
         alle.append(E)

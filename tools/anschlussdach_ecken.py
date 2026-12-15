@@ -63,14 +63,28 @@ def peilen_ecke(od, fd, D, ecke, max_fotos=24, log=print):
     return EP.peilen(fo, z, rh, radius_z=rz, richtung=ri), fo
 
 
-def wahl_laden(pfad=None):
-    """Schalter ANSCHLUSSDACH_ECKEN_WAHL / --ecken_wahl / ECKEN_WAHL -> Ecken-Datei (dict) oder None (AUS). Schalter AN, Datei fehlt/unlesbar = laut abbrechen (kein stiller Rueckfall auf die Peilung)."""
-    pfad = pfad or ECKEN_WAHL or os.environ.get("ANSCHLUSSDACH_ECKEN_WAHL") or None
+WAHL_ART = "anschlussdach_ecken"   # versionierte Wahl modelle/<objekt>/wahlen/anschlussdach_ecken.json (tools/nutzer_wahl.py, 15.12.2026)
+
+
+def wahl_laden(pfad=None, od=None, fd=None, log=print):
+    """--ecken_wahl / ECKEN_WAHL / Umgebung ANSCHLUSSDACH_ECKEN_WAHL (Pfad; 0 = abgeschaltet) / versionierte Datei <od>/wahlen/anschlussdach_ecken.json -> Ecken-Datei (dict) oder None.
+    15.12.2026 (P-D): die versionierte Datei gilt STANDARDMAESSIG (vorher nur per Umgebung -> Laeufe ohne Variable verloren die Nutzerwahl still). Datei fehlt/unlesbar/Format
+    falsch oder (mit od) Klick-Foto fehlt/Hash anders = laut abbrechen (kein stiller Rueckfall auf die Peilung)."""
+    import nutzer_wahl as NW
+    pfad, herkunft = NW.pfad_waehlen("ANSCHLUSSDACH_ECKEN_WAHL", od, WAHL_ART, explizit=pfad or ECKEN_WAHL)
     if not pfad: return None
     try: d = json.load(open(pfad))
     except (OSError, ValueError) as x: raise SystemExit(f"ANSCHLUSSDACH_ECKEN_WAHL {pfad}: nicht lesbar ({x})")
     if not isinstance(d, dict) or not isinstance(d.get("ecken"), dict): raise SystemExit(f"ANSCHLUSSDACH_ECKEN_WAHL {pfad}: Format (Feld 'ecken') fehlt")
+    if od: NW.fotobezug_pruefen([k for w in d["ecken"].values() if w.get("gewaehlt") is True for k in (w.get("klicks") or [])], od, fd, "ANSCHLUSSDACH_ECKEN_WAHL", pfad, log)
+    log(f"ECKEN-WAHL QUELLE: {herkunft} {pfad} ({len([w for w in d['ecken'].values() if w.get('gewaehlt') is True])} Ecke(n) gewaehlt, Fotobezug {'geprueft' if od else 'nicht geprueft (ohne Objektordner)'})")
     return d
+
+
+def wahl_vorhanden(od):
+    """Schaltet die Ecken-Stufe ohne ANSCHLUSSDACH_ECKEN=1 ein, wenn eine Wahl gilt (versioniert oder per Umgebung) - fuer tools/anschlussdach_mass.py."""
+    import nutzer_wahl as NW
+    return NW.pfad_waehlen("ANSCHLUSSDACH_ECKEN_WAHL", od, WAHL_ART, explizit=ECKEN_WAHL)[0] is not None
 
 
 def wahl_restfehler_m(klicks, punkt, kamera_fn):
@@ -205,7 +219,7 @@ def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None
     if not all(k in E for k in ("wand", "raster", "punkte", "kegel", "achse")):
         E["ecken"] = dict(angewandt=False, grund="keine Hypothese der Stufe (Wand/Raster/Punkte fehlen)"); return {}
     peil = peil or (lambda ecke, E_: peilen_ecke(od, fd, E_, ecke, max_fotos, log))
-    wahl = wahl_laden(ecken_wahl) if not isinstance(ecken_wahl, dict) else ecken_wahl; gew = {}
+    wahl = wahl_laden(ecken_wahl, od=od, fd=fd, log=log) if not isinstance(ecken_wahl, dict) else ecken_wahl; gew = {}
     if wahl:
         for k, w in wahl["ecken"].items():
             if k not in ECKEN: raise ValueError(f"Ecken-Wahl: unbekannte Ecke {k!r} (erlaubt {ECKEN})")
@@ -377,7 +391,7 @@ def main(argv=None):
     ap.add_argument("--verdeckung", default=None, help="Modell-STL: Verdeckungswahl der Ecken-Peilung (Schalter, Standard AUS; auch ANSCHLUSSDACH_VERDECKUNG=1 + ANSCHLUSSDACH_VERDECKUNG_STL)"); a = ap.parse_args(argv)
     global VERDECKUNG_STL; VERDECKUNG_STL = a.verdeckung
     od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt)); fd = os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
-    J = json.load(open(a.anschlussdach)); E = J["daecher"][0]; res = anwenden(E, od, fd, a.max_fotos, ohne_projektion=a.ohne_projektion, ecken_wahl=wahl_laden(a.ecken_wahl))
+    J = json.load(open(a.anschlussdach)); E = J["daecher"][0]; res = anwenden(E, od, fd, a.max_fotos, ohne_projektion=a.ohne_projektion, ecken_wahl=wahl_laden(a.ecken_wahl, od=od, fd=fd))
     J = zusammenfassen(J, E); json.dump(J, open(a.aus, "w"), indent=1, ensure_ascii=False)
     print(f"ANSCHLUSSDACH-ECKEN: {'GEBAUT-FAEHIG' if E.get('gueltig') else 'NICHT gebaut'}: {E.get('grund')}; Punkte {E.get('punkte')}; First {E.get('ecken', {}).get('first')}")
     if a.beleg and E.get("gueltig"):

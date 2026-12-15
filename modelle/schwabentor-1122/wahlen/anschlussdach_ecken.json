@@ -1,0 +1,114 @@
+{
+ "quelle": {
+  "werkzeug": "tools/ecken_wahl_zusammen.py",
+  "quellen": [
+   {
+    "datei": "export_L9.json",
+    "seite_id": "c3b00ca6419575f1",
+    "kamera_bezug": "kurz_20261213_003812",
+    "art": "export",
+    "gruende": {}
+   },
+   {
+    "datei": "export_B9.json",
+    "seite_id": "e07df98a349be778",
+    "kamera_bezug": "kurz_20261213_003812",
+    "art": "export",
+    "gruende": {}
+   },
+   {
+    "datei": "export_R10.json",
+    "seite_id": "ad9d53b12b137216",
+    "kamera_bezug": "kurz_20261213_003812",
+    "art": "export",
+    "gruende": {}
+   }
+  ],
+  "format": "ecken_wahl_v1"
+ },
+ "ecken": {
+  "L": {
+   "punkt": [
+    -0.1182,
+    21.4192,
+    11.8367
+   ],
+   "gewaehlt": true,
+   "kandidat": 1,
+   "verfahren": "einzelklick",
+   "zeit": "2026-12-14T16:55:00Z",
+   "klicks": [
+    {
+     "foto": "eigen__eigen__IMG_20261123_153211_usb0",
+     "pixel_orig": [
+      751.0115382638829,
+      2212.582954549501
+     ],
+     "foto_sha256": "d19ff376d5cea33fd51e47c1924608dbe699da69d178650f2b2a6b7d16eb17f2",
+     "kamera_sha256": "7bf15eff9b27464a5333841101fc1e2918515b7a6eb6ff3917d1d5ee63bf4eb9",
+     "abstand_px": 19.206675250170917
+    }
+   ]
+  },
+  "B": {
+   "punkt": [
+    1.4619,
+    21.2569,
+    14.0188
+   ],
+   "gewaehlt": true,
+   "kandidat": 1,
+   "verfahren": "einzelklick",
+   "zeit": "2026-12-14T16:55:00Z",
+   "klicks": [
+    {
+     "foto": "IMG_20261128_112411",
+     "pixel_orig": [
+      570.9669668313168,
+      764.1976548025826
+     ],
+     "foto_sha256": "9939283d4602c637b4501206a0f22710da8fc8a04ca14e528c138b2ff973d2af",
+     "kamera_sha256": "2dc2499a0122968e5f25028cb099a0014e84578993cb89e980074b745f4acc02",
+     "abstand_px": 18.099045112438553
+    }
+   ]
+  },
+  "R": {
+   "punkt": [
+    3.3725,
+    21.5001,
+    11.8524
+   ],
+   "gewaehlt": true,
+   "kandidat": 1,
+   "verfahren": "einzelklick",
+   "zeit": "2026-12-14T16:55:00Z",
+   "klicks": [
+    {
+     "foto": "eigen__IMG_20261106_114114",
+     "pixel_orig": [
+      1649.8318689708317,
+      350.0503897900363
+     ],
+     "foto_sha256": "94e9ebe7170e5fa193aac0b234d39423acebb981011cc9759a40622cceb42838",
+     "kamera_sha256": "845358835ab53160ac2a904cd6c9e1058e46fa9a984fef5687d8c176c0c34405",
+     "abstand_px": 19.46008303714012
+    }
+   ]
+  }
+ },
+ "keine_wahl": [],
+ "keine_wahl_gruende": {},
+ "verworfen_fotos": [
+  {
+   "ecke": "R",
+   "foto": "eigen__video_frames_VID20261123154345__vf_002",
+   "foto_sha256": "aa49a1e150002b986147099b062a0c86fc657f76a9e253e82e1ab6b58d9dcaed"
+  },
+  {
+   "ecke": "R",
+   "foto": "video_frames_Bbzk0Qpb5l0__vf_221",
+   "foto_sha256": "10bc17a4c3bd51af193d65bcde4fed320e18c3f206f904d9e23562fb5c0d34a0"
+  }
+ ]
+}
