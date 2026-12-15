@@ -354,5 +354,6 @@
  "uhr-wahl-1215": "In Arbeit 15.12. nachts: Agent versioniert Uhr-Ziffern-Wahl und vergroessert Ziffernkaesten (P-N); Merge nach main erst nach gepaarter Messung + Bild + gruenem Schnelltest",
  "decke-teilflaechen-1215": "Zurueckgestellt 15.12.: Messversuch Decke je Teilflaeche, keine Variante gepaart besser; Nutzer: Bestand bleibt, erst neue Fotos; nur tools/versuche, kein Merge noetig",
  "wolke-vergleich-1215": "Zurueckgestellt 15.12.: reines Messwerkzeug tools/wolke_vergleich.py (Ursache scharfe Wolke: Eingabe Kettenwolke 24.11. statt vereinte Wolke 28.11., Messung belegt); Wolke nur Gegenprobe, kein Einfluss auf Modell; Merge nach main mit dem Sammel-Merge nach gruenem Schnelltest",
- "klick-anker-1215": "Zurueckgestellt 16.12.: Strahl-Peilung nimmt 2/4 Klicks an (b002 sicher, b003 fraglich), Vorbau-Anker verschiebt nur 0,034 m; BAUWEISE 64/67 gleich, Finder 54,591 vs 54,30; kein Gewinn messbar, Merge erst mit Sammel-Merge nach gruenem Schnelltest"
+ "klick-anker-1215": "Zurueckgestellt 16.12.: Strahl-Peilung nimmt 2/4 Klicks an (b002 sicher, b003 fraglich), Vorbau-Anker verschiebt nur 0,034 m; BAUWEISE 64/67 gleich, Finder 54,591 vs 54,30; kein Gewinn messbar, Merge erst mit Sammel-Merge nach gruenem Schnelltest",
+ "d5-pruef-1215": "Zurueckgestellt 16.12.: Decke D5h gepaart nicht besser (Median 8,795, +1,48 m), Fremdlinie-Filter im Zonen-Tor enthalten; Nutzer 15.12.: Decke bleibt Bestand bis neue Fotos; Merge nur des Fremdlinie-Filters spaeter im Sammel-Merge nach gruenem Schnelltest"
 }
