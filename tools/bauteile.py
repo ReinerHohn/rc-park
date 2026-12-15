@@ -12,7 +12,7 @@ tools/wand_ortho.py. Reihenfolge im Generator: Relief (relief_einsatz.koerper) z
 Kein Kommandozeilenwerkzeug: Bibliothek, nur per import (Generator laeuft mit ~/.venvs/rcpark, braucht manifold3d/trimesh).
 Neue Bauteile nur hier als generische Funktion (Katalog in modelle/PIPELINE_FASSADEN.md); am Generatorende bauteile.aushoehlen (Fenster = Loecher).
 """
-import json, math, os, random, sys
+import json, math, os, random, re, sys
 import numpy as np
 from manifold3d import Manifold as M, CrossSection, OpType, JoinType, FillRule
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -2333,7 +2333,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
     vorbau_kasten_ersatz (Galerie-Messung / Grobkoerper); MIT_HOEHENFELD=1 nur fuer Vergleich und rote Probe (tools/test_vorbau_keine_treppe.py).
     Liefert (koerper, belege); ohne Datei unveraendert."""
     if not os.path.exists(datei): return koerper, []
-    J = json.load(open(datei)); teile = []; belege = []; VPJ = {}
+    J = json.load(open(datei)); teile = []; belege = []; VPJ = {}; grenzen = []
     vpd = os.path.join(os.path.dirname(os.path.abspath(datei)), "vordach_profil.json")       # tools/vordach_profil.py (Kettenstufe 'bauplan'); OHNE_VORDACH_PROFIL=1 = ebene Platte wie bisher
     if os.path.exists(vpd) and os.environ.get("OHNE_VORDACH_PROFIL") != "1":
         try: VPJ = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(vpd)).get("fassaden", []) if e.get("profil")}
@@ -2349,7 +2349,9 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
         # 24.11.2026 (Risiko b, wandlage_fotokanten): Einbindung bis hinter die GESETZTE Wand (Front bleibt gemessen ww + Ausladung) - sonst Spalt, wenn die Wand hinter w_wand liegt
         wv_ = wandversatz_fassade(os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"), o, n); w0 = min(0.0, ww, wv_) - einbinden
         P = lambda u, z, w: [o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z]
+        grenzen.append((F.get("id"), None, len(teile), n))
         for gi_, g in enumerate(F["gruppen"]):
+            grenzen.append((F.get("id"), gi_, len(teile), n))   # 15.12.2026 Lage-Anker: Teile je Gruppe (Bereich in 'teile')
             if g.get("verworfen"): continue      # 23.11.2026: Beleg-/Fototor (tools/vorbau_fototor.py) hat die Gruppe verworfen (Phantom f03 1122t) - Index gi_ bleibt fuer vordach_profil gleich
             KM_ = g.get("kanten_mass"); G_ = g.get("galerie")
             if not (KM_ and KM_.get("kasten")) and os.environ.get("MIT_HOEHENFELD") != "1":
@@ -2529,8 +2531,42 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                                quelle="Ebenen-Sweep tools/fassade_tiefe.py -> tools/vorbauten_bauplan.py (Hoehenfeld je Zelle)", breite=round(g["u1"] - g["u0"], 2),
                                ausladung_front=k_["w_median"], dach_ausladung=d_["w_median"] if d_ else None, kaesten=nk,
                                hinweis="Gestalt = gemessene Tiefe je %.2f-m-Zelle (3x3-Median); Unterseite geschlossen (Konsolen/Streben nicht einzeln) = ANNAHME" % r_))
+    teile = vorbau_lage_anker(teile, grenzen, datei, einbinden, belege)
     if teile: koerper = koerper + M.batch_boolean(teile, OpType.Add)
     return koerper, belege
+
+
+def vorbau_lage_anker(teile, grenzen, datei, einbinden, belege):
+    """15.12.2026 (P-D, klick-anker-1215): Nutzer-Peilpunkte als LAGE-ANKER fuer die Vorbauten. Anker = Foto-Ecke am Klick-Sehstrahl (tools/peil_anker.py, Stufe
+    bauplan_peil_anker -> audit/peil_anker.json neben vorbauten_auto.json), nur angenommene, Bauteilname 'vorbau_<fassade>_...'. Je Gruppe Verschiebung zur naechsten
+    gebauten Oberflaeche NUR innerhalb der Anker-Toleranz und hoechstens 'einbinden' aus der Wand (peil_anker.anker_angleichen), sonst Warnung im Beleg. Absolut je Lauf
+    (kein Aufsummieren). Abschalten: OHNE_PEIL_ANKER=1 (rote Probe / gepaarte Messung)."""
+    if os.environ.get("OHNE_PEIL_ANKER") == "1" or not teile or not grenzen: return teile
+    import peil_anker as PA
+    od = os.path.dirname(os.path.dirname(os.path.abspath(datei))); pj = os.path.join(os.path.dirname(os.path.abspath(datei)), PA.AUDIT); A = PA.anker_fuer(od, bauteil=r"^vorbau_", datei=pj)
+    if not A: return teile
+    tor_m = PA.tor_m_aus_audit(od, pj) or 0.12   # 0,12 = tor_meter.METER_TOR (Stufe schreibt tor_m immer; Rueckfall nur fuer Altdateien)
+    ber = {}
+    for i, (fid, gi, s0, n) in enumerate(grenzen):
+        s1 = grenzen[i + 1][2] if i + 1 < len(grenzen) else len(teile)
+        if gi is not None and s1 > s0: ber[(fid, gi)] = (s0, s1, n)
+    teile = list(teile)
+    for fid in sorted({k[0] for k in ber}, key=str):
+        Af = [a for a in A if re.match(r"^vorbau_%s(_|$)" % re.escape(str(fid)), a.get("bauteil") or "")]
+        if not Af: continue
+        G = {}
+        for k, (s0, s1, _n) in ber.items():
+            if k[0] != fid: continue
+            m_ = M.batch_boolean(teile[s0:s1], OpType.Add).to_mesh() if s1 - s0 > 1 else teile[s0].to_mesh()
+            G[k] = (np.asarray(m_.vert_properties)[:, :3], np.asarray(m_.tri_verts))   # Netz: Verschiebung zum naechsten OBERFLAECHENpunkt (kleinste noetige)
+        n_ = next(v[2] for k, v in ber.items() if k[0] == fid)
+        for k, r in PA.anker_angleichen(G, Af, normale=n_, max_aussen_m=einbinden, streu_max_m=tor_m).items():
+            s0, s1, _n = ber[k]
+            if r["verschiebung"] is not None:
+                for j in range(s0, s1): teile[j] = teile[j].translate([float(x) for x in r["verschiebung"]])
+            belege.append(dict(seite="wand", element=f"Vorbau {k[0]} Gruppe {k[1]} Lage-Anker: {r['status']}", quelle="tools/peil_anker.py (Nutzer-Klick = Sehstrahl, Ecke aus Fotokanten)",
+                               verschiebung_m=None if r["verschiebung"] is None else [round(float(x), 4) for x in r["verschiebung"]], hinweis=r["grund"]))
+    return teile
 
 
 FASE_MIN_M = 0.02   # 06.12.2026 Paket D: Aussenkante muss die lichte Oeffnung um mehr als das ueberragen bzw. Parallaxentiefe der Innenkante mindestens das (Messauflösung Einzelfoto-Ortho 1-2 cm)

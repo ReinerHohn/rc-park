@@ -1468,6 +1468,11 @@ def main():
     #   (a) "innenwaende": innenwaende_finden.py (Ebenen-Sweep durch grosse Erkennerzonen; Kriterium im Kopf des Werkzeugs; Tiefe nur LAGE)
     #   (b) "innenwand_oeffnungen": je Innenwand Sicht-Modell (Zonen davor offen) -> fassade_ortho 5 cm + 1 cm -> fassade_fein --fein_ausrichten 1 -> fassade_parsing -> oeffnungen_wandbild.py
     # Von Hand eingetragene Werte (ohne "auto") bleiben unberuehrt (die Werkzeuge melden rc 3).
+    # 15.12.2026 (P-D, klick-bau-1215 / klick-anker-1215): Nutzer-Peilpunkte als LAGE-ANKER - Ecke aus Fotokanten LAENGS DES KLICK-SEHSTRAHLS (peil_anker.peilen_strahl),
+    # Abgleich mit dem Klick (> Toleranz = verworfen/warnung mit Grund). VOR dem Bauplan-Neubau, damit bauteile.vorbau_lage_anker (Vorbauten) den Anker im SELBEN Lauf liest
+    # (vorher danach: Anker wirkte erst im naechsten Lauf). STL = Stand der Stufe 'bauen' (nur Modell-Abgleich + Sichtwahl). rc 3 = keine Wahl.
+    if dran("bauplan") and not TEILLAUF:
+        lauf(B, "bauplan_peil_anker", [PY, "-u", "-W", "ignore", "-I", "tools/peil_anker.py", ZJ, "--aus", os.path.join(Z, "audit", "peil_anker.json")], log, ok=(0, 3))
     if dran("bauplan") and os.path.exists(AU):
         fo = os.path.join(D, "fassade"); ffn = fo + "_fein"; bp_ = os.path.join(D, "bauplan"); os.makedirs(bp_, exist_ok=True); stl_ = os.path.join(ROOT, "modelle", "stl", f"{a.ziel}_1-87.stl"); erg_ = {}
         if os.path.exists(gp_) and not all(w_ in open(gp_).read() for w_ in ("rueckwaende", "laube_aus_wandbild", "vorbauten_aus_json", "uhren_aus_json", "korrekturen_aus_json", "wolkenrest_koerper", "dach_aus_profil", "umgang_aus_json", "loch_gewaende_spaet", "bogen_gewaende_spaet", "hoehen_aus_json", "linien_aus_json")): lauf(B, "generator_erneuern_bauplan", ["python3", "tools/objekt_anlegen.py", a.ziel, "--generator-erneuern"], log, ok=(0, 3))
@@ -1770,9 +1775,6 @@ def main():
     # tools/nutzer_wahl.py) als dauerhafte Foto-Pruefpunkte: Abstand Modell -> Punkt > tor_meter.METER_TOR = Zeile 'KLICK-PEILPUNKT ... ROT'. rc 3 = keine Wahl.
     if dran("bauplan") and not TEILLAUF:
         lauf(B, "bauplan_klick_peilpunkte", [PY, "-u", "-W", "ignore", "-I", "tools/klick_peilpunkte.py", "pruefen", ZJ, "--aus", os.path.join(Z, "audit", "klick_peilpunkte.json")], log, ok=(0, 3))
-        # 15.12.2026 (P-D, klick-bau-1215): dieselben Peilpunkte als LAGE-ANKER - Ecke aus Fotokanten (ecken_peilung) im Fenster um den Klick, Abgleich mit dem Klick
-        # (> Toleranz = verworfen/warnung mit Grund), Verschiebung Modell -> Anker je Bauteil; Bauteil-Stufen holen sie ueber peil_anker.anker_fuer(). rc 3 = keine Wahl.
-        lauf(B, "bauplan_peil_anker", [PY, "-u", "-W", "ignore", "-I", "tools/peil_anker.py", ZJ, "--aus", os.path.join(Z, "audit", "peil_anker.json")], log, ok=(0, 3))
     if dran("seiten") and os.path.exists(AU):                           # 16.11.2026 Nutzer (Schwabentor Ostseite): "Er muss doch wissen, dass dort Bilder fehlen und die sich dann holen, notfalls downloaden. Alles muss in die Pipeline."
         # 18.11.2026: dicht/sparse (ENTZERRT, PINHOLE) ans Ende - Nachregistrieren braucht das Modell der Originalbilder zur Datenbank (Kaufhaus gk2i: Absturz nach 90 min)
         fo = os.path.join(D, "fassade"); sp = next((q_ for q_ in (os.path.join(P, "sparse_ba"), os.path.join(P, "sparse", "0"), os.path.join(P, "sfm", "sparse", "0"), os.path.join(P, "sfm", "sparse_dicht"), os.path.join(P, "sfm", "sparse"), os.path.join(P, "dicht", "sparse")) if os.path.exists(os.path.join(q_, "images.bin"))), None); db = next((q_ for q_ in (os.path.join(P, "db.db"), os.path.join(P, "sfm", "db.db")) if os.path.exists(q_)), os.path.join(P, "db.db"))
