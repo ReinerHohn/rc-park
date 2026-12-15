@@ -350,5 +350,7 @@
  "kurzkette-schneller-1215": "Zurueckgestellt 15.12.: Inhalt (Vorziehen, PSS-Bedarf, Nullpaar-Wiederverwendung) steckt in int-integration-1215a; Kurzkette dort lief (rc 5, nur geerbtes ROT), Vorziehen belegt 108 s gespart, Gesamtzeit-Vorher/Nachher fehlt, Finder 54,30 vs 51,48 (Daechle-Lauf) ungeklaert; Merge nach main erst nach Ursachenklaerung und gruenem Schnelltest",
  "klick-sammlung-1215": "Zurueckgestellt 15.12.: Klick-Sammlung (Sammelseite) wegen Doppelrahmen auf Handy nicht scrollbar, ersetzt durch Einzelseiten in klick-ui-1215; Werkzeuge klick_*.py dort enthalten; Merge nach main erst nach Schnelltest gruen",
  "klick-ui-1215": "Zurueckgestellt 15.12.: Klickseite mit Pfeil auf Modellecke, Alltagssatz, Richtungsabgleich; enthaelt Nutzerwahl 4 Ecken; Basis fuer klick-bau-1215; Merge nach main erst nach Schnelltest gruen",
- "klick-bau-1215": "Zurueckgestellt 15.12.: Stufe peil_anker nimmt 0/4 Klicks an (Peilung in Kugel statt entlang Klicklinie), Folgeagent arbeitet daran; kein Merge bis >=2 Anker angenommen und gepaart nicht schlechter"
+ "klick-bau-1215": "Zurueckgestellt 15.12.: Stufe peil_anker nimmt 0/4 Klicks an (Peilung in Kugel statt entlang Klicklinie), Folgeagent arbeitet daran; kein Merge bis >=2 Anker angenommen und gepaart nicht schlechter",
+ "uhr-wahl-1215": "In Arbeit 15.12. nachts: Agent versioniert Uhr-Ziffern-Wahl und vergroessert Ziffernkaesten (P-N); Merge nach main erst nach gepaarter Messung + Bild + gruenem Schnelltest",
+ "decke-teilflaechen-1215": "Zurueckgestellt 15.12.: Messversuch Decke je Teilflaeche, keine Variante gepaart besser; Nutzer: Bestand bleibt, erst neue Fotos; nur tools/versuche, kein Merge noetig"
 }
