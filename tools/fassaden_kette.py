@@ -244,6 +244,11 @@ def relief_roh(r0, r2, px, putz_band=0.05, steinzone=None):
     tief = float(Zr["rel"][da].min()) if da.any() else 0.0; vor = round(0.01 - tief, 3)
     loch = (Zr["rel"] == 0.0) & wand & ~Zr["oeffnung"]; neu = np.where(wand, Zr["rel"] + vor, 0.0); neu[Zr["oeffnung"] & wand] = 0.01      # Oeffnung = tiefster Ruecksprung; grosse Loecher = mittlere Wandflaeche; ausserhalb der Wand nichts
     Zr["rel"] = neu.astype(np.float32); Zr["loch"] = loch; Zr["generiert_anteil"] = 0.0; np.savez_compressed(r2, **Zr)
+    try:                                                                  # 14.12.2026 nur Protokoll (Klassen-Audit): Trend/Lage, die dieses Relief schon verloren hat (aus r0) + Vorstand
+        sys.path.insert(0, HIER); import projektion_verlust as _pv; tr_ = np.asarray(Zr["trend_je_m"], float) * 100 if "trend_je_m" in Zr else np.zeros(2)
+        _pv.schreiben(r2, "relief_roh", dict(trend_cm_je_m=[round(float(tr_[0]), 2), round(float(tr_[1]), 2)], trend_hub_m=round(float(abs(tr_[0]) / 100 * W_ * px + abs(tr_[1]) / 100 * H_ * px), 4),
+                      offset_m=round(float(Zr["ebene_abstand_m"]) if "ebene_abstand_m" in Zr else 0.0, 4), vorstand_m=vor))
+    except Exception as e_: print(f"PROJEKTIONSVERLUST relief_roh Protokollfehler {e_!r}")
     lx = np.gradient(neu, px, axis=1); lz = np.gradient(neu, px, axis=0); im_ = cv2.cvtColor((np.clip(0.7 - 0.5 * lx + 0.7 * lz, 0, 1) * 255).astype(np.uint8), cv2.COLOR_GRAY2BGR); im_[loch] = (0, 0, 255); im_[Zr["oeffnung"] & wand] = (120, 60, 0); im_[~wand] = (90, 90, 90)
     cv2.imwrite(r2[:-4] + ".jpg", cv2.resize(im_, None, fx=3, fy=3, interpolation=cv2.INTER_NEAREST))      # rot = Loch in der Wand (bleibt glatt), blau = Oeffnung (Ruecksprung), dunkelgrau = keine Wand (Dach, Himmel, Nachbar)
     return dict(gefuellt=round(gef, 3), generiert=0.0, vorstand=vor, ohne_trend=True, putz_eben=round(eben, 3), putz_band=putz_band)
@@ -1000,6 +1005,7 @@ def main():
         if a.fotosteine and os.path.exists(stl_):
             rc_t = lauf([os.path.join(HIER, "steine_aus_foto.py"), r0, rpr, "-", "0", "-", "--foto", "auto", "--objekt", a.objekt, "--stl", verd, "--feld", "0.1", str(round(L - 0.1, 2)), "0", str(w["z1"]), "--px", "0.03", "--nah", "0", "--streng"] + (["--massstab", *a.massstab] if a.massstab else []))
             w["quader"] = True if rc_t == 0 else (False if rc_t == 5 else None)
+            if rc_t == 0 and os.path.exists(rpr) and "gestalt_quelle" in np.load(rpr).files: w["quader_quelle"] = json.loads(str(np.load(rpr)["gestalt_quelle"]))      # 12.12.2026: woher das Ja kommt
             # 24.11.2026 QUADER-TOR JE ZONE: 'kein Fugenraster' auf der ganzen Wand heisst nicht 'nirgends Stein' (Schwabentor Sued/Nord: unten Quader bis zur Putzkante,
             # oben Putz mit Wandgemaelde). Steinzone aus dem Wandbild (steinzone_wandbild), dort das Tor noch einmal - Fugenraster in der Zone -> Zone = Stein, Rest = Putz.
             if rc_t == 5 and not leer and os.environ.get("OHNE_STEINZONE") != "1":
@@ -1007,6 +1013,7 @@ def main():
                 if sz_:
                     rc_z = lauf([os.path.join(HIER, "steine_aus_foto.py"), r0, rpr, "-", "0", "-", "--foto", "auto", "--objekt", a.objekt, "--stl", verd, "--feld", "0.1", str(round(L - 0.1, 2)), str(sz_[0]), str(sz_[1]), "--px", "0.03", "--nah", "0", "--streng"] + (["--massstab", *a.massstab] if a.massstab else []))
                     w["steinzone_tor"] = dict(zone=list(sz_), rc=rc_z)
+                    if rc_z == 0 and os.path.exists(rpr) and "gestalt_quelle" in np.load(rpr).files: w["steinzone_quelle"] = json.loads(str(np.load(rpr)["gestalt_quelle"]))      # 12.12.2026: Steinurteil (Schichttor/Mehrfoto-Einigkeit), Fotozahl
                     if rc_z == 0: w["steinzone"] = list(sz_); w["steinzone_fotos"] = int(np.load(rpr).get("fotos_einig", 0)) if os.path.exists(rpr) else 0; print(f"    Quader-Tor je Zone: Steinzone z {sz_[0]:.1f}..{sz_[1]:.1f} m hat Fugenraster (Wandbild + Foto) - dort Stein, darueber Putz", flush=True)
                     else: print(f"    Quader-Tor je Zone: Wandbild-Steinzone z {sz_[0]:.1f}..{sz_[1]:.1f} m, Foto ohne Fugenraster (rc {rc_z}) - ganze Wand Putz", flush=True)
             for q_ in (rpr, rpr[:-4] + ".jpg"):

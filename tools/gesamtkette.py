@@ -1706,7 +1706,14 @@ def main():
             zs_ = lauf(B, "bauplan_zylinder_schlitze", [PY, "-u", "-W", "ignore", "-I", "tools/zylinder_oeffnung_mass.py", ZJ, "--koerper", kz_, "--art", "schlitz", "--stl", stl_z_,
                        "--aus", os.path.join(Z, "audit")], log, ok=(0, 3))[0] if os.path.exists(kz_) and os.path.isfile(stl_z_) else 3
             erg_["zylinder_schlitze_rc"] = zs_
-            if zy_ == 0 or zs_ == 0: bauen(B, "bauen_mit_zylinder_oeffnungen", a.ziel, log)
+            # 13.12.2026 KET185/KET184 (Finder stein1212 Fleck 4 fehlt_kante am Treppenturm; seit 28.11. fehlte das Anschlussdach Kegel -> Wand): ANSCHLUSSDACH
+            # zwischen Rundkoerper-Dach und Wand aus Fotokanten (tools/anschlussdach_mass.py: Wandanschluss/Traufe/First als Hypothesenkanten gegen Bildgradienten,
+            # Kamerawahl automatisch, >= 3 Fotos je Seite, Rueckprojektions-Tor) -> audit/anschlussdach.json; bauteile.anschlussdach_spaet baut es im spaeten Schritt.
+            # rc 3 = kein Rundkoerper/keine Wand/Guard, rc 4 = zu wenig Fotos (beides: nichts gebaut, Grund im JSON).
+            ad_ = lauf(B, "bauplan_anschlussdach", [PY, "-u", "-W", "ignore", "-I", "tools/anschlussdach_mass.py", ZJ, "--koerper", kz_, "--stl", stl_z_,
+                       "--aus", os.path.join(Z, "audit"), "--bild"], log, ok=(0, 3, 4))[0] if os.path.exists(kz_) and os.path.isfile(stl_z_) else 3
+            erg_["anschlussdach_rc"] = ad_
+            if zy_ == 0 or zs_ == 0 or ad_ == 0: bauen(B, "bauen_mit_zylinder_oeffnungen", a.ziel, log)
             # 27.11.2026 K7 hinter RCPARK_EBENEN_SCHLEIFE=1 (Standard aus): Schichtstapel als Ebenenfinder + Abweichungsschleife, VOR der Schluss-Abweichung (misst dann den Endstand)
             k7_ = ebenen_schleife_stufe(B, ZR, Z, D, fo, KD, eb_, W, a.ziel, log, gp_)
             if k7_ is not None: erg_.update(k7_)

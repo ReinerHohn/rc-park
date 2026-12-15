@@ -34,7 +34,7 @@ def main():
                 st -= {(a.asname or a.name) for x in ast.walk(f) if isinstance(x, ast.Import) for a in x.names}
                 lokal |= {id(x) for x in ast.walk(f) if isinstance(x, ast.Attribute) and isinstance(x.value, ast.Name) and x.value.id in st}
         for n in ast.walk(t):
-            if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in alias and n.attr not in D[alias[n.value.id]] and id(n) not in lokal:
+            if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in alias and n.attr not in D[alias[n.value.id]] and not (n.attr.startswith('__') and n.attr.endswith('__')) and id(n) not in lokal:
                 src = open(p).read()
                 if f'hasattr({n.value.id}, "{n.attr}")' not in src: bad.add((p, alias[n.value.id], n.attr))
     for p, m, a in sorted(bad): print(f"FEHLT: {os.path.relpath(p, R)} importiert {m}.{a} - gibt es nicht mehr")

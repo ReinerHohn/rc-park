@@ -29,6 +29,7 @@ VETO_QUELLEN = {"wolke", "dichte_wolke", "lod2", "dom1", "laser", "sichthuelle",
 FOTO_WERKZEUGE = {
     "uhr_auf_ebene": "Turmuhr: Randkreis je Foto auf der aus Fotopunkten gepeilten Wandebene (tools/wandebenen.py), Median >= 3 Fotos (14.12.2026, V3-Schritt 1)",
     "dachflaeche_aus_umriss": "Dachflaeche als Polygonzug je Foto (Analyse durch Synthese)",
+    "anschlussdach_mass": "Anschlussdach Rundkoerper-Dach -> Wand: Wandanschluss/Traufe/First als Hypothesenkanten gegen Bildgradienten, >= 3 Fotos je Seite (13.12.2026)",
     "dach_punkte": "Zeltdach aus triangulierten Traufecken + Gratprofil",
     "traufe_aus_fotos": "Kanten-Tiefen-Sweep waagrechter Traufkanten",
     "traufband_kanten": "waagrechte Traufband-Kanten je Wand, Konsens + Triangulation aller Kameras (06.12.2026)",

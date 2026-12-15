@@ -1225,9 +1225,11 @@
    "objekt": "schwabentor-1122",
    "text": "GPU schnelltest: Pruefungen laufen fast nur auf der CPU, GPU bei 0 %. Vormerkung 06.12.: GPU-Pruefungen in zweite Warteschlange parallel zur CPU-Warteschlange (nach Kettenende, eigener Zweig, Gleichheit CPU/GPU belegen)",
    "erstellt": "2026-12-06T09:53+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Commit 2ca3c3290 (Schnelltest GPU-Warteschlange), Test test_schnelltest_gpu_warteschlange, in int-stein1212b",
+   "verlauf": [
+    "2026-12-14T13:03+01:00 offen->gebaut Commit 2ca3c3290 (Schnelltest GPU-Warteschlange), Test test_schnelltest_gpu_warteschlange, in int-stein1212b"
+   ]
   },
   {
    "id": "SPWketteschwabentormain1206b",
@@ -1601,15 +1603,16 @@
    "objekt": "schwabentor-1122",
    "text": "Bestand-Waechter nennt bei fehlendem Bauteil 'verworfen in <naechste Stufe>' statt der Stufe, die es verlor (TOR119: schlitze_wandbild genannt, verloren in fenster_tiefe_tor; 2. Fall nach 01.12.)",
    "erstellt": "2026-12-07T10:27+01:00",
-   "status": "in_arbeit",
-   "beleg": "Agent im Zweig tor122-verlust-stufe (Werkzeug, Test zuerst rot)",
+   "status": "gebaut",
+   "beleg": "Commit 1ffd919b8 (Bestand-Waechter Verlust-Stufe), Test test_bauteil_bestand_waechter.py, in int-stein1212b",
    "verlauf": [
     {
      "zeit": "2026-12-07T10:33+01:00",
      "von": "tor",
      "nach": "kette",
      "grund": "Melde-Fehler im Kettenlog (falsche Stufe genannt), kein Modell-Rueckschritt; versehentlich als tor angelegt"
-    }
+    },
+    "2026-12-14T13:03+01:00 in_arbeit->gebaut Commit 1ffd919b8 (Bestand-Waechter Verlust-Stufe), Test test_bauteil_bestand_waechter.py, in int-stein1212b"
    ]
   },
   {
@@ -2033,9 +2036,11 @@
    "objekt": "system",
    "text": "HAENGER: kurz-int1209m (ram) wartet seit 1742 s, obwohl RAM frei 12762 MiB (Bedarf 8300), GPU belegt 15 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 7000 MiB + Job 8300 MiB > Grenze 13337 MiB (restkarte-voll2 7000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
    "erstellt": "2026-12-09T18:00+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Duplikat von HNGkurzint1209mram12091731 (gleiche Meldung kurz-int1209m (ram) wartet, nur steigende Wartezeit), Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md",
+   "verlauf": [
+    "2026-12-14T13:03+01:00 offen->widerlegt Duplikat von HNGkurzint1209mram12091731 (gleiche Meldung kurz-int1209m (ram) wartet, nur steigende Wartezeit), Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md"
+   ]
   },
   {
    "id": "HNGkurzint1209mram12091731_3",
@@ -2043,9 +2048,11 @@
    "objekt": "system",
    "text": "HAENGER: kurz-int1209m (ram) wartet seit 2043 s, obwohl RAM frei 10563 MiB (Bedarf 8300), GPU belegt 703 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 13000 MiB + Job 8300 MiB > Grenze 13337 MiB (restkarte-voll2 7000 t132var3 6000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
    "erstellt": "2026-12-09T18:05+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Duplikat von HNGkurzint1209mram12091731 (gleiche Meldung kurz-int1209m (ram) wartet, nur steigende Wartezeit), Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md",
+   "verlauf": [
+    "2026-12-14T13:03+01:00 offen->widerlegt Duplikat von HNGkurzint1209mram12091731 (gleiche Meldung kurz-int1209m (ram) wartet, nur steigende Wartezeit), Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md"
+   ]
   },
   {
    "id": "HNGkurzint1209mram12091731_4",
@@ -2053,9 +2060,11 @@
    "objekt": "system",
    "text": "HAENGER: kurz-int1209m (ram) wartet seit 2343 s, obwohl RAM frei 11215 MiB (Bedarf 8300), GPU belegt 703 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 8000 MiB + Job 8300 MiB > Grenze 13337 MiB (eckq_finder3 8000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
    "erstellt": "2026-12-09T18:10+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Duplikat von HNGkurzint1209mram12091731 (gleiche Meldung kurz-int1209m (ram) wartet, nur steigende Wartezeit), Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md",
+   "verlauf": [
+    "2026-12-14T13:03+01:00 offen->widerlegt Duplikat von HNGkurzint1209mram12091731 (gleiche Meldung kurz-int1209m (ram) wartet, nur steigende Wartezeit), Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md"
+   ]
   },
   {
    "id": "HNGkurzint1209mram12091731_5",
@@ -2063,9 +2072,11 @@
    "objekt": "system",
    "text": "HAENGER: kurz-int1209m (ram) wartet seit 2403 s, obwohl RAM frei 9883 MiB (Bedarf 8300), GPU belegt 703 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 8000 MiB + Job 8300 MiB > Grenze 13337 MiB (eckq_finder3 8000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
    "erstellt": "2026-12-09T18:11+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Duplikat von HNGkurzint1209mram12091731 (gleiche Meldung kurz-int1209m (ram) wartet, nur steigende Wartezeit), Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md",
+   "verlauf": [
+    "2026-12-14T13:03+01:00 offen->widerlegt Duplikat von HNGkurzint1209mram12091731 (gleiche Meldung kurz-int1209m (ram) wartet, nur steigende Wartezeit), Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md"
+   ]
   },
   {
    "id": "HNGkurzint1209mram12091731_6",
@@ -2073,9 +2084,11 @@
    "objekt": "system",
    "text": "HAENGER: kurz-int1209m (ram) wartet seit 2463 s, obwohl RAM frei 8519 MiB (Bedarf 8300), GPU belegt 703 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 8000 MiB + Job 8300 MiB > Grenze 13337 MiB (eckq_finder3 8000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
    "erstellt": "2026-12-09T18:12+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Duplikat von HNGkurzint1209mram12091731 (gleiche Meldung kurz-int1209m (ram) wartet, nur steigende Wartezeit), Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md",
+   "verlauf": [
+    "2026-12-14T13:03+01:00 offen->widerlegt Duplikat von HNGkurzint1209mram12091731 (gleiche Meldung kurz-int1209m (ram) wartet, nur steigende Wartezeit), Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md"
+   ]
   },
   {
    "id": "HNGt132var4ram12091810",
@@ -2180,9 +2193,11 @@
    "objekt": "schwabentor-1122",
    "text": "METHODE Kurzkette-Urteil 'neu schlechter' nimmt den letzten Lauf als Vorlauf, auch wenn der ein Rueckschritt war (s: 3733 m): kurz_20261210_000222 meldet 'neu schlechter 1' obwohl rote Kante 833 m gegen 715-729 m auf main; Vergleich muss gegen den besten Stand/Nullpaar-Rauschband laufen",
    "erstellt": "2026-12-10T00:50+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Commit 67652e73c (Urteil waehlt Vorlauf nach Abstammung, nicht Uhrzeit), in int-stein1212b",
+   "verlauf": [
+    "2026-12-14T13:03+01:00 offen->gebaut Commit 67652e73c (Urteil waehlt Vorlauf nach Abstammung, nicht Uhrzeit), in int-stein1212b"
+   ]
   },
   {
    "id": "WER170",
@@ -2369,6 +2384,16 @@
    "verlauf": []
   },
   {
+   "id": "KET185",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Treppenturm-Anschluss (Dachstueck Kegeldach->Hauptwand, x1.5 y22.8 z11-14.3) fehlt seit 28.11. (lod2_teil_durch_rund entfernte LoD2-Kasten inkl. Anschluss, Ersatz nur rund_anschluss 2 cm); Bestand 24.11. hatte Verbindung; kein Tor/Finder rot (Nutzerfund 12.12.)",
+   "erstellt": "2026-12-12T23:48+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
    "id": "TOR186",
    "quelle": "tor",
    "objekt": "schwabentor-1122",
@@ -2384,6 +2409,29 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT S0a Nord grobes F1 main1207c 0,6073 -> stein1212 0,5729 in allen 5 festen Kameras; beide Nullkontrollen unter Mindestguete. Finder gleiche Kameras: Kurzvorlauf 202819 -> stein1212 gleich, Hauptvorlauf -> stein1212 besser. Ursachen und Bilder: Doku/projekt/pipeline/s0a_1213/bericht.md. Ein spezifischer Steinschaden ist nicht belegt.",
    "erstellt": "2026-12-13T00:44+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "GPU-bauplan_durchfahrt_innen",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'bauplan_durchfahrt_innen' rechnet laut GPU-Wache 3x auf der CPU ohne GPU (zuletzt: 2026-12-12T02:11:57 WARNUNG GPU-WACHE: rcpark-kurz-sammel1212a stufe=bauplan_durchfahrt_innen werkzeug=durchfahrt_innen_fotos.py rechnet auf 7 CPU-Kernen ohne G) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-13T11:37+01:00",
+   "status": "widerlegt",
+   "beleg": "Warnungen 11.12./12.12. aus Sammelzweigen ohne WER180-Port (git grep _SweepGPU dort leer, in int-stein vorhanden); Probelauf GPU-Weg 49-61 CPU-s statt 150, GPU-SM 44 %, md5 identisch; Doku/projekt/pipeline/gpu_durchfahrt_innen_1214/README.md, Zweig gpu-durchfahrt-innen-1214 (gemergt)",
+   "verlauf": [
+    "2026-12-14T11:52+01:00 offen->in_arbeit Agent gpu-durchfahrt-innen-1214 (14.12.): Ursache der weiter warnenden GPU-Wache trotz Port WER180",
+    "2026-12-14T12:04+01:00 in_arbeit->widerlegt Warnungen 11.12./12.12. aus Sammelzweigen ohne WER180-Port (git grep _SweepGPU dort leer, in int-stein vorhanden); Probelauf GPU-Weg 49-61 CPU-s statt 150, GPU-SM 44 %, md5 identisch; Doku/projekt/pipeline/gpu_durchfahrt_innen_1214/README.md, Zweig gpu-durchfahrt-innen-1214 (gemergt)"
+   ]
+  },
+  {
+   "id": "TOR189",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "Peilpunkt L (-0,118|21,419|11,837) nicht an Kante: Kantenpruefung 0 von 4 Fotos ja (Z -0,96..1,86), auch L-Kandidaten 2-4 0/4; Mass verfehlt aber einen sichtbaren Dach-Wand-Kontakt (jm04051), Ein-Skalen-Mass, Beleg tools/ecken_kantenpruefung.py Zweig klickseite-beispiel-1214",
+   "erstellt": "2026-12-14T12:47+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []

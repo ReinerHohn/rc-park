@@ -191,25 +191,39 @@ def _offen(C, P, o, d, n, x, w_wand):
     return (np.abs(aq) < hb) & (Q[:, 2] < _bogen_z(x.get("form"), hb, x["kaempfer"], x["scheitel"], aq))
 
 
+_RUECKFALL_GEMELDET = set()
+
+
+def _rueckfall_melden(grund):
+    """14.12.2026 (Befund GPU-bauplan_durchfahrt_innen, Klasse 'CPU-Stufe ohne GPU'): jeder Weg auf die CPU steht laut im Stufenlog (einmal je Grund und
+    Prozess). Die GPU-Wache sah nur '7 Kerne ohne GPU'; die Zeile nennt den Grund (kein torch / GPU belegt / Weiche cpu) und ist per grep auffindbar."""
+    if grund not in _RUECKFALL_GEMELDET:
+        _RUECKFALL_GEMELDET.add(grund)
+        print(f"CPU-STUFE-OHNE-GPU: durchfahrt_innen_fotos ({grund}) - Klasse 'CPU-Stufe ohne GPU', Sweep rechnet auf der CPU (gleiches Ergebnis, langsamer)", flush=True)
+
+
 def _geraet():
-    """GPU fuer den Sweep-Kern (Weiche GPU_SCHALTER) oder None = CPU-Weg (gleiches Ergebnis)."""
+    """GPU fuer den Sweep-Kern (Weiche GPU_SCHALTER) oder None = CPU-Weg (gleiches Ergebnis). CPU-Weg immer mit Marker CPU-STUFE-OHNE-GPU."""
     try:
         import kante_gpu as KG
-        return KG.geraet_flexibel("durchfahrt_innen_fotos", GPU_SCHALTER)
+        dev = KG.geraet_flexibel("durchfahrt_innen_fotos", GPU_SCHALTER)
     except Exception as e:                                                       # kein torch o. ae.: laut auf die CPU
-        print(f"[durchfahrt_innen] GPU nicht nutzbar ({type(e).__name__}: {e}) -> CPU-Weg", flush=True); return None
+        print(f"[durchfahrt_innen] GPU nicht nutzbar ({type(e).__name__}: {e}) -> CPU-Weg", flush=True)
+        _rueckfall_melden(f"GPU nicht nutzbar: {type(e).__name__}"); return None
+    if dev is None: _rueckfall_melden("Weiche: GPU belegt oder per Schalter cpu")
+    return dev
 
 
 def _mit_geraet(fn):
-    """Weiche je Sweep-Aufruf: GPU -> _dev = Geraet; CPU -> _dev None und cv2 fuer die Dauer des Sweeps auf 1 Faden (WER180: 42 000 kleine cv2.remap-Aufrufe
-    weckten den cv2-Faedenpool, 318 CPU-s Systemzeit bei gleicher Wandzeit; remap rechnet je Pixel unabhaengig -> Ergebnis gleich)."""
+    """Weiche je Sweep-Aufruf: GPU -> _dev = Geraet; CPU -> _dev None. cv2 laeuft in BEIDEN Wegen fuer die Dauer des Sweeps auf 1 Faden (WER180: 42 000 kleine
+    cv2.remap-Aufrufe weckten den cv2-Faedenpool, 318 CPU-s Systemzeit bei gleicher Wandzeit; remap rechnet je Pixel unabhaengig -> Ergebnis gleich;
+    14.12.: auch im GPU-Weg, dort blieben ~32 s Systemzeit der restlichen remap/cv2-Aufrufe)."""
     import functools
     @functools.wraps(fn)
     def huelle(*a, **k):
         dev = _geraet()
-        if dev is not None: return fn(*a, _dev=dev, **k)
         n_ = cv2.getNumThreads(); cv2.setNumThreads(1)
-        try: return fn(*a, _dev=None, **k)
+        try: return fn(*a, _dev=dev, **k)
         finally: cv2.setNumThreads(n_)
     return huelle
 
@@ -414,7 +428,7 @@ def laibung_sweep(fotos, o, d, n, x, w_wand, dicke, seite, namen=None, _dev=None
     while len(ref) < min(MAX_REF, nf):
         dmin = np.min(np.linalg.norm(Cs[:, None, :] - Cs[None, ref, :], axis=2), axis=1); dmin[ref] = -1; ref.append(int(dmin.argmax()))
     off = np.array([(a, b) for a in (-4, -2, 0, 2, 4) for b in (-4, -2, 0, 2, 4)], float)
-    hits = [[[] for _ in zc_] for _ in ws]; kam_n = [[] for _ in range(nf)]
+    hits = [[[] for _ in zc_] for _ in ws]; kam_n = [[] for _ in range(nf)]; je_ref = {}   # je_ref (P-D 15.12.): Ruecksprung je Referenzfoto (Streuung ueber Fotos)
     for j in ref:
         K, g, s = fotos[j]; R, t, f, cx, cy, C = KM[j]; H, W = g.shape; uC = float((C[:2] - o) @ d)
         yy, xx = np.mgrid[8:H - 8:SCHRITT_PX, 8:W - 8:SCHRITT_PX]; px0 = xx.ravel().astype(float); py0 = yy.ravel().astype(float)
@@ -458,7 +472,9 @@ def laibung_sweep(fotos, o, d, n, x, w_wand, dicke, seite, namen=None, _dev=None
         with np.errstate(divide="ignore", invalid="ignore"): lam = (us_ + seite * dst - uC) / (mid[:, :2] @ d)
         Pd = C[None, :] + lam[:, None] * mid
         iw = np.round((-((Pd[:, :2] - o) @ n) - ws[0]) / WAND_ZELLE).astype(int); iz = np.round((Pd[:, 2] - zc_[0]) / WAND_ZELLE).astype(int)
-        for q in np.flatnonzero(sich & (iw >= 0) & (iw < len(ws)) & (iz >= 0) & (iz < len(zc_))): hits[iw[q]][iz[q]].append(float(dst[q]))
+        qs = np.flatnonzero(sich & (iw >= 0) & (iw < len(ws)) & (iz >= 0) & (iz < len(zc_)))
+        for q in qs: hits[iw[q]][iz[q]].append(float(dst[q]))
+        je_ref[namen[j] if namen else j] = dict(delta=dst[qs].astype(float).tolist(), w=(-((Pd[qs, :2] - o) @ n)).astype(float).tolist(), z=Pd[qs, 2].astype(float).tolist())
         nb = NCj[i_, :, np.arange(npx)]
         for k in range(nf):
             v_ = nb[sich, k]; v_ = v_[np.isfinite(v_)]
@@ -469,7 +485,7 @@ def laibung_sweep(fotos, o, d, n, x, w_wand, dicke, seite, namen=None, _dev=None
             tr[a, b] = len(hits[a][b])
             if tr[a, b] >= 2: dstern[a, b] = float(np.median(hits[a][b]))
     return dict(w=ws, z=zc_, dstern=dstern, sicher=tr >= 2, treffer=tr, seite=seite,
-                kam_ncc=[None if len(v) < 20 else round(float(np.median(v)), 3) for v in kam_n], referenzen=[namen[j] for j in ref] if namen else ref)
+                kam_ncc=[None if len(v) < 20 else round(float(np.median(v)), 3) for v in kam_n], referenzen=[namen[j] for j in ref] if namen else ref, je_ref=je_ref)
 
 
 def laibung_urteil(S, dicke):
@@ -512,6 +528,21 @@ def laibung_urteil(S, dicke):
     return dict(ok=False, grund="weder Ruecksprung noch buendige Wand ueberwiegt", zeilen=zeilen)
 
 
+def je_foto(S):
+    """Ruecksprung je Referenzfoto des laibung_sweep (P-D 15.12.2026, gepaarte Messung D4: links 0,55 m aus nur 2 Fotos mit Streuung 0,25/0,50 m,
+    das Zellen-Urteil zeigte das nicht): je Foto Median/MAD der sicheren Treffer-delta (m) und Zahl der getroffenen Wandzellen. Nur Fotos mit
+    >= WAND_MIN_ZELLEN Zellen (gleiches Mass wie das Urteil) -> {name: dict(delta, mad, zellen, n)}. Streuung UEBER Fotos = Streuung dieser Mediane."""
+    erg = {}
+    for nm, v in (S.get("je_ref") or {}).items():
+        dl = np.asarray(v["delta"], float)
+        if not len(dl): continue
+        iw = np.round((np.asarray(v["w"], float) - S["w"][0]) / WAND_ZELLE).astype(int); iz = np.round((np.asarray(v["z"], float) - S["z"][0]) / WAND_ZELLE).astype(int)
+        zellen = len(set(zip(iw.tolist(), iz.tolist())))
+        if zellen < WAND_MIN_ZELLEN: continue
+        m = float(np.median(dl)); erg[str(nm)] = dict(delta=round(m, 3), mad=round(float(np.median(np.abs(dl - m))), 3), zellen=int(zellen), n=int(len(dl)))
+    return erg
+
+
 def waende_messen(fotos, namen, o, d, n, x, w_wand, dicke, je_seite=None):
     """Beide Innenwaende (laibung_sweep + laibung_urteil). Gemessene Wand als WELT-Linie (punkt an der Stirnebene, richtung = -n), damit die Gegenseite sie in
     ihren eigenen u-Rahmen umrechnen kann (dieselbe physische Wand, zwei Fassadenrahmen).
@@ -527,7 +558,7 @@ def waende_messen(fotos, namen, o, d, n, x, w_wand, dicke, je_seite=None):
                 weg_n = [ns[j] for j in weg]; fs = [f for j, f in enumerate(fs) if j not in weg]; ns = [m for j, m in enumerate(ns) if j not in weg]
                 S = laibung_sweep(fs, o, d, n, x, w_wand, dicke, s, ns)
         U = laibung_urteil(S, dicke)
-        U.update(sichere_zellen=int(S["sicher"].sum()), referenzen=S["referenzen"])
+        U.update(sichere_zellen=int(S["sicher"].sum()), referenzen=S["referenzen"], je_foto=je_foto(S))
         if je_seite and name in je_seite: U.update(fotos=list(ns), ncc_ausgeschlossen=weg_n)
         if U.get("ok"):
             p = o + (x["u"] + s * (hb + float(U["wand"]))) * d
@@ -691,6 +722,9 @@ def eintragen(x, B, gegen_B=None, oe=None, fid=None):
     """x['innen'] aus der Fotomessung (nur 'flach'); 'gewoelbe' -> innen entfaellt (Prisma), mit gestalt_quelle in x['innen_foto'].
     Die Innenform gehoert zum TORWEG, nicht zur Stirn: ist diese Seite nicht messbar, die Gegenseite aber flach gemessen, uebernimmt sie Decke + gestalt_quelle der
     Gegenseite (sonst schnitte ihr eigenes Prisma das Gewoelbe wieder durch die ganze Tiefe); ihre eigene Stirntiefe ist dann ANNAHME (im Beleg, Generator: ROT)."""
+    import form_wahl_lesen as FW; _wd = None                                   # SCHALTER RCPARK_FORM_WAHL (Standard AUS, tools/form_wahl_lesen.py): Wahl der Formwahl-Seite ersetzt die Messung
+    _w = FW.wahl_laden()
+    if _w: B, _wd = FW.durchfahrt_anwenden(B, fid, _w)
     x["innen_foto"] = B
     gf = gegen_B if (gegen_B or {}).get("ok") and gegen_B.get("art") == "flach" else None
     if not B.get("ok") and gf is None: return False
@@ -709,6 +743,7 @@ def eintragen(x, B, gegen_B=None, oe=None, fid=None):
     F_ = (oe or {}).get(fid)
     if isinstance(F_, dict) and "o" in F_ and "d" in F_ and (B.get("waende") or (gegen_B or {}).get("waende")):    # G5 09.12.: Innenwaende gemessen statt Stirnkante
         waende_eintragen(x["innen"], x, B, gegen_B, np.array(F_["o"], float), np.array(F_["d"], float), bool(B.get("ok")), gf is not None)
+    if _wd and "innen" in x: x["innen"].update(u_links=round(float(_wd["links"]), 3), u_rechts=round(float(_wd["rechts"]), 3)); x["innen"]["annahmen"] = list(x["innen"].get("annahmen", [])) + ["Formwahl (Klick): Innenwaende zurueckgesetzt (RCPARK_FORM_WAHL)"]
     return True
 
 

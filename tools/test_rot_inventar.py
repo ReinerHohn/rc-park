@@ -151,6 +151,13 @@ pruef(not R["eintraege"][0]["entschieden"] and "abgelaufen" in R["eintraege"][0]
 bf = jdump(os.path.join(T, "bf4.json"), {"befunde": [dict(id="X4", status="in_arbeit", text="t", kennungen=[kl])]})
 R = lauf("e", "2026-12-05 10:00:00", fr(stelle(1.1, 1.0, 13.9)), D3, befunde=bf)
 pruef(R["eintraege"][0]["entschieden"] and R["n_ohne_entscheidung"] == 0, "4 Klasse in kennungen[] deckt (Entscheidung je Klasse, M3)")
+# 4b (S05 14.12.: TOR75/TOR121 'widerlegt' ohne kennungen[], Bestand-Tor fenster_tuer_f04 blieb 10 Laeufe dauerrot, KET127 als Duplikat neu):
+#    widerlegter/gebauter Befund ohne kennungen[], dessen Text die Stelle nennt, erscheint in der Zuordnungshilfe als WIDERSPRUCH (nicht still weggelassen)
+bf = jdump(os.path.join(T, "bf4.json"), {"befunde": [dict(id="X5", status="widerlegt", text="FREIRAUM ROT vorbau_f00 war Ausreisser")]})
+R = lauf("e", "2026-12-05 10:00:00", fr(stelle(1.1, 1.0, 13.9)), D3, befunde=bf)
+zh = [z for z in R["zuordnungshilfe"] if z["befund"] == "X5"]
+pruef(not R["eintraege"][0]["entschieden"] and zh and zh[0].get("widerspruch") and "WIDERSPRUCH" in zh[0]["hinweis"],
+      f"4b widerlegter Befund ohne kennungen[] + Tor weiter rot -> Zuordnungshilfe WIDERSPRUCH, nicht gedeckt: {zh[:1]}")
 
 # ------------------------------------------------------------ 6 rc, nie unter tools/, Vorschlag
 b6 = bericht(os.path.join(T, "b6.json"), "2026-12-06 10:00:00", fr(stelle(1.1, 1.0, 13.9)))

@@ -404,6 +404,8 @@ def main(argv=None):
     KP, KR = kanten_laden(kp); print(f"Kantenstufe: {kp} ({'keine' if KP is None else len(KP)} Punkte)")
     for s in a.seiten.split(","):
         E, K = seite_messen(D, s, cams, a.max_fotos)
+        if E.get("gueltig"):                                                      # SCHALTER RCPARK_FORM_WAHL (Standard AUS, tools/form_wahl_lesen.py): gewaehlter Kandidat der Formwahl-Seite
+            import form_wahl_lesen as FW; E = FW.traufe_anwenden(E, s, FW.wahl_laden())
         if E.get("gueltig") and E.get("z_unten") is None:                       # 24.11.2026: Stirn-Unterkante aus den 3D-Kanten der Traufzone statt ANNAHME
             zk, bk = stirn_aus_kanten(KP, KR, D, s, E); E["stirn_kanten"] = bk; E = stirn_einsetzen(E, zk, bk)
         E = umgang_anpassen(E, U); erg[s] = E
