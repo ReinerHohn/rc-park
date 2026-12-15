@@ -66,14 +66,31 @@ def main(argv=None):
 
 
 # ---------------------------------------------------------------------------- Einspeisung in die Kettenstufen
-def wahl_laden(pfad=None):
-    """Schalter RCPARK_FORM_WAHL / Pfad -> form_gewaehlt.json (dict) oder None (AUS, Standard). Gesetzt, aber unlesbar/falsch = SystemExit (kein stiller Rueckfall)."""
-    pfad = pfad or os.environ.get(SCHALTER) or None
-    if not pfad: return None
+WAHL_ART = "form_wahl"   # versionierte Wahl modelle/<objekt>/wahlen/form_wahl.json (tools/nutzer_wahl.py, 15.12.2026 klick-sammlung)
+
+
+def wahl_laden(pfad=None, od=None, fd=None, log=print):
+    """-> form_gewaehlt.json (dict) oder None. Reihenfolge (tools/nutzer_wahl.pfad_waehlen): Pfad > RCPARK_FORM_WAHL (0 = aus) > <od>/wahlen/form_wahl.json > keine.
+    DAUERHAFT (MM83, 15.12.): mit od wird die versionierte Wahl OHNE Umgebungsvariable gelesen; Foto fehlt/Hash anders = SystemExit, Kamera neu = WARNUNG.
+    Gesetzt, aber unlesbar/falsch = SystemExit (kein stiller Rueckfall). Zeile 'FORM-WAHL QUELLE: <herkunft>' im Log."""
+    import nutzer_wahl as NW
+    pfad, herkunft = NW.pfad_waehlen(SCHALTER, od, WAHL_ART, explizit=pfad)
+    if not pfad:
+        if herkunft == "abgeschaltet": log(f"FORM-WAHL QUELLE: abgeschaltet ({SCHALTER}=0)")
+        return None
     try: d = json.load(open(pfad))
     except (OSError, ValueError) as x: raise SystemExit(f"{SCHALTER} {pfad}: nicht lesbar ({x})")
     if not isinstance(d, dict) or not isinstance(d.get("bauteile"), dict): raise SystemExit(f"{SCHALTER} {pfad}: Format (Feld 'bauteile') fehlt")
+    log(f"FORM-WAHL QUELLE: {herkunft} ({pfad}, {len(d['bauteile'])} Bauteil(e): " + ", ".join(f"{k}={v.get('variante')}" for k, v in d["bauteile"].items()) + ")")
+    if od: NW.fotobezug_pruefen([k for e in d["bauteile"].values() if e.get("gewaehlt") for k in (e.get("klicks") or [])], od, fd, SCHALTER, pfad, log)
     return d
+
+
+def fotos_dir(od):
+    """Fotoordner des Objekts (objekt.json fotos_dir relativ zur Repo-Wurzel) fuer die Foto-Hash-Pruefung; None wenn unbekannt."""
+    try: fd = json.load(open(os.path.join(od, "objekt.json"))).get("fotos_dir")
+    except (OSError, ValueError): return None
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(od))), fd) if fd else None
 
 
 def _eintrag(w, bauteil):

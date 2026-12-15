@@ -701,12 +701,12 @@ def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None, oe=None):
     return B
 
 
-def eintragen(x, B, gegen_B=None, oe=None, fid=None):
+def eintragen(x, B, gegen_B=None, oe=None, fid=None, w=None):
     """x['innen'] aus der Fotomessung (nur 'flach'); 'gewoelbe' -> innen entfaellt (Prisma), mit gestalt_quelle in x['innen_foto'].
     Die Innenform gehoert zum TORWEG, nicht zur Stirn: ist diese Seite nicht messbar, die Gegenseite aber flach gemessen, uebernimmt sie Decke + gestalt_quelle der
     Gegenseite (sonst schnitte ihr eigenes Prisma das Gewoelbe wieder durch die ganze Tiefe); ihre eigene Stirntiefe ist dann ANNAHME (im Beleg, Generator: ROT)."""
     import form_wahl_lesen as FW; _wd = None                                   # SCHALTER RCPARK_FORM_WAHL (Standard AUS, tools/form_wahl_lesen.py): Wahl der Formwahl-Seite ersetzt die Messung
-    _w = FW.wahl_laden()
+    _w = w if w is not None else FW.wahl_laden()                                 # main reicht die versionierte Wahl (od) herein
     if _w: B, _wd = FW.durchfahrt_anwenden(B, fid, _w)
     x["innen_foto"] = B
     gf = gegen_B if (gegen_B or {}).get("ok") and gegen_B.get("art") == "flach" else None
@@ -744,9 +744,10 @@ def main(argv=None):
                   + (f"Decke {B.get('decke')} ab Tiefe {B.get('stirn_vorn')}" if B.get("art") == "flach" else (B.get("grund") or ""))
                   + "; Waende " + ", ".join(f"{k_} " + (f"{U['art']} {U['wand']:+.2f} m (Pfeiler {U.get('pfeiler_vorn')}/{U.get('pfeiler_hinten')}, {U.get('zellen')} Zellen)"
                                                          if U.get("ok") else f"KEINE ({U.get('grund')})") for k_, U in (B.get("waende") or {}).items()))
+    import form_wahl_lesen as FW; W_FORM = FW.wahl_laden(od=a.objekt_dir, fd=a.fotos_dir) or {}   # versionierte Formwahl (MM83), {} = keine
     for (fid, i), (x, B) in erg.items():
         gB = next((B2 for (f2, _), (x2, B2) in erg.items() if f2 == x.get("gegen")), None)
-        n_ok += bool(eintragen(x, B, gB, oe=OE, fid=fid))
+        n_ok += bool(eintragen(x, B, gB, oe=OE, fid=fid, w=W_FORM))
     json.dump(OE, open(a.oeffnungen, "w"), indent=1, ensure_ascii=False); print("->", a.oeffnungen)
     return 0 if n_ok else 3
 
