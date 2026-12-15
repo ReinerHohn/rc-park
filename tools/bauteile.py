@@ -63,6 +63,37 @@ def rundbogen(breite, unten, scheitel, nseg=20):
     r = breite / 2; return CrossSection([[[-r, unten], [r, unten]] + [[r * np.cos(w), scheitel - r + r * np.sin(w)] for w in np.linspace(0, np.pi, nseg)]])
 
 
+def ziffer_striche(txt, h, b, b6, breite=None):
+    """Striche einer roemischen Ziffer (V3-Proportionen schwab_v3: I-Zelle 0,11 h/0,63, V/X-Zelle 2a + 0,06 h, a = 0,13 h/0,63) im Ziffernrahmen
+    (x entlang des Uhrzeigersinns, y nach aussen, Mitte 0): Liste (x0, y0, x1, y1, Strichbreite). breite (gemessener Kasten, uhr_ziffern_klick): die AEUSSEREN
+    Strichkanten liegen auf dem Kasten (15.12.2026: vorher Zellensumme = Kasten, die Glyphe war um eine Strichbreite schmaler als die Fotoziffer). Kasten
+    schmaler als die Randstriche (Messfehler) -> wie bisher Zellen auf den Kasten (Gueltigkeits-Guard, Glyphe entartet nie)."""
+    a_ = 0.13 * h / 0.63; br = [0.11 * h / 0.63 if c == "I" else 2 * a_ + 0.06 * h for c in txt]
+    def striche(br, a_):
+        x = -sum(br) / 2; L = []
+        for c, bw in zip(txt, br):
+            xm = x + bw / 2; x += bw
+            if c == "I": L.append((xm, -h / 2, xm, h / 2, b))
+            elif c == "V": L += [(xm - a_, h / 2, xm, -h / 2, b), (xm + a_, h / 2, xm, -h / 2, b6)]
+            else: L += [(xm - a_, h / 2, xm + a_, -h / 2, b), (xm - a_, -h / 2, xm + a_, h / 2, b6)]
+        return L
+    if breite is None: return striche(br, a_)
+    L = striche(br, a_); E = [(x_, s_[4]) for s_ in L for x_ in (s_[0], s_[2])]
+    xl, wl = min(E, key=lambda e: (e[0], -e[1])); xr, wr = max(E, key=lambda e: (e[0], e[1])); sp = xr - xl
+    if sp <= 1e-9: return L                                                # einzelnes I: nur der Strich
+    sk = (float(breite) - 0.5 * (wl + wr)) / sp
+    if sk <= 0: sk = float(breite) / sum(br); return striche([x_ * sk for x_ in br], a_ * sk)     # Guard: Kasten < Randstriche
+    for _ in range(4):                                                     # exakt auf die Strichecken (Schraegstriche: Ecke rechtwinklig zur Achse)
+        xs = [q[0] for s_ in striche([x_ * sk for x_ in br], a_ * sk) for q in strich_ecken(*s_)]; sk += (float(breite) - (max(xs) - min(xs))) / sp
+    return striche([x_ * sk for x_ in br], a_ * sk)
+
+
+def strich_ecken(x0, y0, x1, y1, b):
+    """4 Ecken eines Strichs (wie Wand.stab: Rechteck um die Achse, Enden rechtwinklig) im Ziffernrahmen."""
+    d = np.array([x1 - x0, y1 - y0], float); d /= max(np.linalg.norm(d), 1e-12); s = np.array([-d[1], d[0]]) * b / 2
+    return [np.array([x0, y0]) + s, np.array([x0, y0]) - s, np.array([x1, y1]) + s, np.array([x1, y1]) - s]
+
+
 class Wand:
     """Senkrechte Wandebene durch die Ecken a, b (Grundriss, Modellrahmen); 'aussen' = irgendein Punkt vor der Wand."""
     def __init__(self, a, b, aussen):
@@ -196,15 +227,8 @@ class Wand:
                 Zf = ziffern[n_ - 1]; du_, dz_z = float(Zf["u"]) - u, float(Zf["z"]) - z; rm = float(np.hypot(du_, dz_z)); phi = float(np.arctan2(sr * du_, dz_z))
                 h = float(Zf["hoehe"]); a_ = 0.13 * h / 0.63
                 if Zf.get("b"): b = B_(float(Zf["b"])); b6 = B_(0.6 * float(Zf["b"]))
-            br = [0.11 * h / 0.63 if c == "I" else 2 * a_ + 0.06 * h for c in txt]
-            if ziffern is not None and Zf.get("breite"):
-                sk = float(Zf["breite"]) / sum(br); br = [x_ * sk for x_ in br]; a_ = a_ * sk
-            x = -sum(br) / 2
-            for c, bw in zip(txt, br):
-                xm = x + bw / 2; x += bw
-                if c == "I": t = t + self.stab(P(rm, phi, xm, -h / 2), P(rm, phi, xm, h / 2), b, w0, w1)
-                elif c == "V": t = t + self.stab(P(rm, phi, xm - a_, h / 2), P(rm, phi, xm, -h / 2), b, w0, w1) + self.stab(P(rm, phi, xm + a_, h / 2), P(rm, phi, xm, -h / 2), b6, w0, w1)
-                else: t = t + self.stab(P(rm, phi, xm - a_, h / 2), P(rm, phi, xm + a_, -h / 2), b, w0, w1) + self.stab(P(rm, phi, xm - a_, -h / 2), P(rm, phi, xm + a_, h / 2), b6, w0, w1)
+            for (x0, y0, x1, y1, bs) in ziffer_striche(txt, h, b, b6, breite=float(Zf["breite"]) if ziffern is not None and Zf.get("breite") else None):
+                t = t + self.stab(P(rm, phi, x0, y0), P(rm, phi, x1, y1), bs, w0, w1)
         ph = np.radians(30.0 * (zeit[0] % 12) + 0.5 * zeit[1]); pm = np.radians(6.0 * zeit[1]); dz_ = H_(0.03 * k); v0, v1, v2 = w_feld - e, w_feld + max(0.10 * k, dz_ + 0.04 * k), w_feld + max(0.16 * k, 2 * dz_ + 0.04 * k)
         hb1, hb2 = (w_feld - e, w_feld - e) if h_min > 0 else (v1 - dz_, v2 - dz_)          # h_min > 0: Zeiger/Sonne/Mond stehen auf dem Blatt (druckbar, keine Bruecke ueber dem Feld)
         t = t + S(u, z, 0.30 * k, v0, v2 + 0.03 * k)                                                                            # Nabe traegt beide Zeiger
@@ -2143,7 +2167,7 @@ def uhr_v3_hoehen(V):
     return ring, feld, kt, hq
 
 
-def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr", fid=None, idx=0):
+def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr", fid=None, idx=0, od=None):
     """TURMUHR NACH V3 AUF DER GEPEILTEN WANDEBENE (13.12.2026, Planschritt U1; V3 = modelle/schwab_v3_gen.py Z. 141-149 / 227-228).
     U['v3'] aus tools/uhr_auf_ebene.py: u, z, d_aussen, d_innen (Randkanten je Foto auf der Ebene, Median >= 3 Fotos), w_ebene (tools/wandebenen.py).
     Bau: GESCHLOSSENE Scheibe (Ring bis UHR_V3_RING_M, Innenfeld bis UHR_V3_FELD_M vor der Ebene, UHR_V3_RUECK_M in die Wand) + Wand.zifferblatt (Wulste, 12 Ziffern,
@@ -2166,14 +2190,14 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
     # am Foto, aber Sued-Zone 1,45 -> 2,31 (zuviel_kante an Ziffer I 0,19 -> 0,94, Ring 5 Uhr 0,23 -> 0,43), Gesamt 52,56 -> 53,40 = Rueckschritt -> Standard aus (NICHTS_GEBRACHT 15.12.)
     rd_ = os.environ.get("RCPARK_UHR_RELIEF_DRUCK", ""); hm_ = UHR_DRUCK_MIN_M if rd_ in ("1", "ziffern") else 0.0
     hw_ = 0.0 if rd_ == "ziffern" else None          # Messvariante 15.12.: =ziffern hebt nur Ziffern/Zeiger, Randwulste bleiben V3-hoch (Ursache Finder-Fleck Ring oben trennen)
-    # 15.12.2026 P-N: RCPARK_UHR_ZIFFERN_WAHL=<ziffern_lage.json> (tools/uhr_ziffern_klick.py lesen; Standard AUS): Ziffern an der gemessenen Lage (Tipp/Zeichenmaske)
-    # mit Maskenform statt V3-Proportionen. Unlesbar = Abbruch (laut); Uhr ohne Eintrag = V3 + Hinweis.
-    zw_ = None; zp_ = os.environ.get("RCPARK_UHR_ZIFFERN_WAHL")
-    if zp_:
-        import uhr_ziffern_klick as UZK
-        zw_ = UZK.wahl_fuer(zp_, fid, idx)
-        hinweis.append(f"Ziffern aus {os.path.basename(zp_)}: {zw_['n_klick']} getippt, {12 - zw_['n_klick']} Zeichenmaske" if zw_ else f"RCPARK_UHR_ZIFFERN_WAHL ohne Eintrag fuer {fid}: V3-Proportionen")
-        if zw_ is None: print(f"  Uhr {fid}: RCPARK_UHR_ZIFFERN_WAHL ohne Eintrag - V3-Proportionen", flush=True)
+    # 15.12.2026 P-N: Ziffern an der gemessenen Lage (Tipp/Zeichenmaske) mit Maskenform statt V3-Proportionen, wenn eine Uhr-Ziffern-Wahl gilt.
+    # 15.12.2026 abends (MM83): Wahl VERSIONIERT <od>/wahlen/uhr_ziffern.json, standardmaessig gelesen (tools/nutzer_wahl.py; RCPARK_UHR_ZIFFERN_WAHL=<pfad> / 0 = aus).
+    # Unlesbar/Foto anders = Abbruch (laut); Uhr ohne Eintrag = V3 + Hinweis.
+    import uhr_ziffern_klick as UZK
+    zw_, zq_ = UZK.wahl_aufloesen(od, fid, idx)
+    if zq_:
+        hinweis.append(f"Ziffern aus {zq_}: {zw_['n_klick']} getippt, {12 - zw_['n_klick']} Zeichenmaske" if zw_ else f"Uhr-Ziffern-Wahl {zq_} ohne Eintrag fuer {fid}: V3-Proportionen")
+        print(f"  Uhr {fid}: " + (f"Ziffern aus Wahl {zq_}" if zw_ else f"Wahl {zq_} ohne Eintrag - V3-Proportionen"), flush=True)
     zl_ = [dict(z_, b=zw_.get("b")) for z_ in zw_["ziffern"]] if zw_ else None
     koerper = koerper + scheibe + We.zifferblatt(u, z, da, di, zeit=zeit, w_ring=ring, w_feld=feld, b_min=UHR_DRUCK_MIN_M, zeiger_teile=teile, h_min=hm_, ziffern=zl_, h_min_wulst=hw_)
     mi = We.punkt(u, z, feld); teile.append(dict(a=[round(float(x_), 4) for x_ in mi], b=[round(float(x_), 4) for x_ in mi], r=round(max(0.5 * di - 0.25, 0.1), 4)))
@@ -2217,7 +2241,7 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
             wz_ = float(wandversatz_fassade(kp_, o, F["n"], z=(float(U["z"]) - 0.5 * da, float(U["z"]) + 0.5 * da)))
             wv_ = {fid: wz_ if wz_ != 0.0 else wv_fid.get(fid, 0.0)}
             if isinstance(U.get("v3"), dict) and os.environ.get("UHR_VARIANTE") not in ("raster", "vektor") and os.environ.get("OHNE_UHR_V3") != "1" and (os.environ.get("RCPARK_UHR_V3_ERZWINGEN") == "1" or (U.get("v3_tor") or {}).get("gewaehlt") != "alt"):    # 14.12.2026 Finder-Tor tools/uhr_v3_tor.py: 'alt' = V3-Baukasten verworfen
-                koerper, b3_ = uhr_v3_bauen(koerper, W_, U, wv_.get(fid, 0.0), zeit=uhr_zeit(datei, fid), element=f"Uhr {fid}", fid=fid, idx=F.get("uhren", []).index(U))
+                koerper, b3_ = uhr_v3_bauen(koerper, W_, U, wv_.get(fid, 0.0), zeit=uhr_zeit(datei, fid), element=f"Uhr {fid}", fid=fid, idx=F.get("uhren", []).index(U), od=os.path.dirname(os.path.dirname(os.path.abspath(datei))))
                 belege.append(b3_); KREISE_GEBAUT.append(dict(b3_["kreis"], element=b3_["element"][:60])); continue
             zb_ = os.path.join(os.path.dirname(datei), U["zifferblatt"]) if U.get("zifferblatt") else ""
             if zb_ and os.path.exists(zb_) and os.environ.get("OHNE_ZIFFERBLATT") != "1":

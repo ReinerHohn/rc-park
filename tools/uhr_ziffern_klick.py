@@ -17,7 +17,11 @@ Gestalt nur aus Fotos: Lage = Klick oder Zeichenmaske, Form (Hoehe/Breite/Strich
 Aufruf:
   tools/py tools/uhr_ziffern_klick.py seite --audit <modelle/OBJ/audit> --daten <rc-park_daten/OBJ> [--stl modell.stl] [--n 2] --aus seite.html
   tools/py tools/uhr_ziffern_klick.py lesen <export.json> --audit <audit> --daten <daten> --aus ziffern_lage.json      (rc 0 ok, 2 Fehler, 3 nichts beantwortet)
-Bau: RCPARK_UHR_ZIFFERN_WAHL=<ziffern_lage.json> (Standard AUS) -> bauteile.uhr_v3_bauen baut die Ziffern an der gemessenen Lage mit Maskenform."""
+Bau: bauteile.uhr_v3_bauen baut die Ziffern an der gemessenen Lage mit Maskenform, wenn eine Wahl gilt (wahl_aufloesen, tools/nutzer_wahl.py, 15.12.2026 MM83):
+  RCPARK_UHR_ZIFFERN_WAHL=<pfad> (0 = aus) > versionierte Datei modelle/<objekt>/wahlen/uhr_ziffern.json > keine (V3-Baukasten).
+  Die Datei ist der Export der Seite (uhr_ziffern_wahl_v1 = Nutzerentscheidung + Fotobezug); die Ziffern kommen bei jedem Bau frisch aus der aktuellen Zeichenmaske.
+  Neuer Lauf (uhren_auto/Kamera neu) = laute WARNUNG, Tipps werden gegen Ring/Sektor neu geprueft; Klickfoto fehlt/anders = Abbruch. Alte ziffern_lage-Dateien gehen weiter.
+Kastengroesse: Breite = Ausdehnung der Maskenpixel + Pixelfussabdruck quer zur Ziffer (Rasterabstand der Projektionen; vektor_mass rechnet bei der Hoehe + 1 px); bauteile.ziffer_striche legt die AEUSSEREN Strichkanten auf den Kasten."""
 import os, sys, json, math, time, hashlib, argparse, base64, html as _html
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -26,6 +30,8 @@ from uhr_auf_ebene import Ebene
 
 SCHEMA_WAHL = "uhr_ziffern_wahl_v1"
 SCHEMA_LAGE = "uhr_ziffern_lage_v1"
+SCHALTER = "RCPARK_UHR_ZIFFERN_WAHL"
+WAHL_ART = "uhr_ziffern"          # modelle/<objekt>/wahlen/uhr_ziffern.json (tools/nutzer_wahl.py)
 ZIFFERN = 12
 ROEM = ("I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
 SEITE_MAX_PX = 900          # Ausschnittbreite fuer das Handy (Pixel, keine Gestaltschwelle)
@@ -84,15 +90,18 @@ def ziffern_aus_maske(npz, U):
     mid = (rb > ri + 0.25 * (ra - ri)) & (rb < ra - 0.25 * (ra - ri)); pm = float(np.median(prof[mid]))
     kr = np.zeros(len(rb) + 2, bool); kr[1:-1] = prof > 1.6 * pm; kr = kr[:-2] | kr[1:-1] | kr[2:]          # Kreislinien wie vektor_mass (gleiche Regel)
     ib = np.clip(((rr - ri) / px).astype(int), 0, len(rb) - 1); band = G & (rr > ri) & (rr < ra) & ~kr[ib]
-    bth, brr = th[band], rr[band]; aus = []
+    bth, brr = th[band], rr[band]; aus = []; fuss = {}
     for n in range(1, ZIFFERN + 1):
         d_ = (bth - 30 * n + 180) % 360 - 180; s = np.abs(d_) < halb - 1
         if s.sum() < 10: aus.append(None); continue
         tq = brr[s] * np.sin(np.radians(d_[s])); rq = brr[s] * np.cos(np.radians(d_[s]))
         t0, t1, r0, r1 = (float(np.percentile(tq, 1)), float(np.percentile(tq, 99)), float(np.percentile(rq, 1)), float(np.percentile(rq, 99)))
         tm, rm = 0.5 * (t0 + t1), 0.5 * (r0 + r1); p = math.radians(30 * n)
+        # Pixelfussabdruck (15.12.2026, Kaesten zu schmal): die Spanne der PixelMITTEN unterschaetzt die Zeichenbreite um den Abstand der Rasterpunkte quer zur
+        # Ziffer (Achse III/VI/IX/XII: 1 px; schraeg: Projektionen fast dicht -> ~0). Gemessen als Median-Abstand der verschiedenen Projektionswerte - keine Konstante.
+        fu = np.unique(np.round(tq, 9)); fp_ = float(np.median(np.diff(fu))) if len(fu) > 1 else px; fuss[n] = min(fp_, px)
         x = rm * math.sin(p) + tm * math.cos(p); y = rm * math.cos(p) - tm * math.sin(p)          # Ansichtsrahmen: x = sg * u
-        aus.append(dict(name=ROEM[n - 1], u=round(uc + sg * x, 4), z=round(zc + y, 4), hoehe=round(float(V["ziffer"]["hoehe"]), 4), hoehe_sektor=round(r1 - r0, 4), breite=round(t1 - t0, 4), r=rm))
+        aus.append(dict(name=ROEM[n - 1], u=round(uc + sg * x, 4), z=round(zc + y, 4), hoehe=round(float(V["ziffer"]["hoehe"]), 4), hoehe_sektor=round(r1 - r0, 4), breite=round(t1 - t0 + fuss[n], 4), r=rm))
     # Ausreisser der Breitenregel (vektor_mass: Kabel/Zeiger/Spiegelung vor der Ziffer): Lage auf dem 30-Grad-Raster im mittleren Radius der uebrigen Ziffern,
     # Breite aus der Breitenregel der Maske (nI b + nVX wv + (k-1) s), Hoehe = Median - sonst zoege der Zeiger die Ziffer mit (Sued I: 0,45 m breit, 0,18 m daneben)
     zf = V["ziffer"]; gut = [a for a in aus if a and a["name"] not in (zf.get("ausreisser") or [])]
@@ -101,18 +110,19 @@ def ziffern_aus_maske(npz, U):
         t = a["name"]; rm = float(np.median([g["r"] for g in gut])); p = math.radians(30 * (j + 1))
         br = t.count("I") * zf["b"] + sum(c in "VX" for c in t) * zf["wv"] + (len(t) - 1) * zf["s"]
         aus[j] = dict(name=t, u=round(uc + sg * rm * math.sin(p), 4), z=round(zc + rm * math.cos(p), 4), hoehe=round(float(zf["hoehe"]), 4),
-                      breite=round(float(br), 4), r=rm, ausreisser=True)
+                      breite=round(float(br) + fuss.get(j + 1, px), 4), r=rm, ausreisser=True)
     for a in aus:
         if a: a["r"] = round(float(a["r"]), 4)
     return aus, (uc, zc)
 
 
 def v3_kaesten(U, wand):
-    """V3-Baukasten-Ziffern (bauteile.Wand.zifferblatt, Proportionen relativ zum Durchmesser) als Kasten je Ziffer (u, z, hoehe, breite) - nur zum Vergleich."""
+    """V3-Baukasten-Ziffern (bauteile.Wand.zifferblatt, Proportionen relativ zum Durchmesser) als Kasten je Ziffer (u, z, hoehe, breite = aeussere Strichkanten) - nur zum Vergleich."""
     V = U["v3"]; ra, ri = 0.5 * float(V["d_aussen"]), 0.5 * float(V.get("d_innen") or 0.66 * V["d_aussen"]); sr = vorzeichen_u(wand)
-    rm = 0.5 * (ra + ri); h = 0.70 * (ra - ri); a_ = 0.13 * h / 0.63; L = []
+    import bauteile as BT
+    rm = 0.5 * (ra + ri); h = 0.70 * (ra - ri); L = []; b, b6 = max(0.075, BT.UHR_DRUCK_MIN_M), max(0.045, BT.UHR_DRUCK_MIN_M)       # Striche wie uhr_v3_bauen
     for n, txt in enumerate(ROEM, 1):
-        w = sum(0.11 * h / 0.63 if c == "I" else 2 * a_ + 0.06 * h for c in txt); p = math.radians(30 * n)
+        xs = [q[0] for s_ in BT.ziffer_striche(txt, h, b, b6) for q in BT.strich_ecken(*s_)]; w = max(xs) - min(xs); p = math.radians(30 * n)   # sichtbare Breite
         L.append(dict(name=txt, u=float(V["u"]) + sr * rm * math.sin(p), z=float(V["z"]) + rm * math.cos(p), hoehe=h, breite=w))
     return L
 
@@ -279,14 +289,18 @@ def seite_html(daten_seite, meta):
     return SEITE_HTML.replace("__DATEN__", json.dumps(D, ensure_ascii=False).replace("</", "<\\/"))
 
 
-def lesen(export, audit, daten):
+def lesen(export, audit, daten, streng=True, warn=None):
     """Export der Seite -> Ziffernlage je Uhr. Laut (LeseFehler) bei: falschem Schema, Pruefsumme Foto/Kamera/uhren_auto geaendert, Tipp ohne Kamera,
-    Tipp ausserhalb des Ziffernrings, Tipp mehr als einen halben Sektor (15 Grad) neben der Ziffer, zwei Fotos uneinig (> halbe Zifferhoehe), 'passt nicht' ohne Tipp."""
+    Tipp ausserhalb des Ziffernrings, Tipp mehr als einen halben Sektor (15 Grad) neben der Ziffer, zwei Fotos uneinig (> halbe Zifferhoehe), 'passt nicht' ohne Tipp.
+    streng=False (Bau aus der versionierten Wahl): uhren_auto/Kamera seit der Seite neu gerechnet -> WARNUNG in warn (Liste) statt Abbruch - die Ziffern kommen aus der
+    aktuellen Maske, Tipps laufen ueber die aktuelle Kamera durch dieselben Ring-/Sektor-/Einigkeitspruefungen; Foto fehlt/anders bleibt laut."""
+    warn = [] if warn is None else warn
     W = json.load(open(export)) if isinstance(export, str) else export
     if W.get("schema") != SCHEMA_WAHL: raise LeseFehler(f"Schema {W.get('schema')!r} statt {SCHEMA_WAHL}")
     UH, WEJ = uhren_laden(audit)
     if W.get("uhren_sha256") and W["uhren_sha256"] != sha_datei(os.path.join(audit, "uhren_auto.json")):
-        raise LeseFehler("uhren_auto.json hat sich seit der Seite geaendert (Pruefsumme) - Seite neu erzeugen")
+        if streng: raise LeseFehler("uhren_auto.json hat sich seit der Seite geaendert (Pruefsumme) - Seite neu erzeugen")
+        warn.append("uhren_auto.json seit der Klickseite neu gerechnet - Ziffern aus der aktuellen Zeichenmaske, Tipps neu geprueft")
     K = WE.kameras_laden(daten); erg = {}; meldungen = []
     for A in W.get("uhren") or []:
         fid, i = A["fid"], int(A["idx"]); U = UH[fid]["uhren"][i]; eb, wand = ebene_fuer(UH, WEJ, fid)
@@ -294,7 +308,10 @@ def lesen(export, audit, daten):
             p_, _ = foto_datei(daten, F["foto"])
             if p_ is None: raise LeseFehler(f"{fid}: Foto {F['foto']} fehlt in {daten}/fotos")
             if sha_datei(p_) != F["foto_sha256"]: raise LeseFehler(f"{fid}: Foto {F['foto']} geaendert (Pruefsumme)")
-            if F["foto"] not in K or sha_kamera(K[F["foto"]]) != F["kamera_sha256"]: raise LeseFehler(f"{fid}: Kamera {F['foto']} fehlt oder geaendert (Pruefsumme)")
+            if F["foto"] not in K and any(c.get("foto") == F["foto"] for c in A.get("klicks") or []): raise LeseFehler(f"{fid}: Kamera {F['foto']} fehlt (Tipp darin)")
+            if F["foto"] not in K or sha_kamera(K[F["foto"]]) != F["kamera_sha256"]:
+                if streng: raise LeseFehler(f"{fid}: Kamera {F['foto']} fehlt oder geaendert (Pruefsumme)")
+                warn.append(f"{fid}: Kamera {F['foto']} seit der Klickseite neu gerechnet")
         gem, mitte = ziffern_aus_maske(os.path.join(audit, U["zifferblatt"]), U)
         ra, ri = float(U["vektor"]["ra"]), float(U["vektor"]["ri"]); sg = int(U["vektor"].get("richtung", 1)); halb = 180.0 / ZIFFERN
         kl = A.get("klicks") or []; falsch = set(A.get("passt_nicht") or [])
@@ -336,6 +353,30 @@ def lesen(export, audit, daten):
                                             n_klick=sum(1 for z in Z if z["quelle"] == "klick"), bestaetigt=bool(A.get("bestaetigt"))))
     return dict(schema=SCHEMA_LAGE, werkzeug="tools/uhr_ziffern_klick.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), uhren=erg, meldungen=meldungen,
                 export_sha256=hashlib.sha256(json.dumps(W, sort_keys=True).encode()).hexdigest())
+
+
+def wahl_aufloesen(od, fid, idx=0, explizit=None):
+    """Fuer den Bau: (Eintrag der Ziffernlage fuer (fid, idx) oder None, Hinweistext oder None). Reihenfolge tools/nutzer_wahl.pfad_waehlen:
+    explizit > RCPARK_UHR_ZIFFERN_WAHL (0 = aus) > <od>/wahlen/uhr_ziffern.json > keine. Export (uhr_ziffern_wahl_v1) wird gegen die aktuelle Maske/Kameras
+    gelesen (streng=False), alte ziffern_lage (uhr_ziffern_lage_v1) wie bisher. Fehler = RuntimeError (laut, nie still V3)."""
+    import nutzer_wahl as NW
+    pfad, herkunft = NW.pfad_waehlen(SCHALTER, od, WAHL_ART, explizit=explizit)
+    if pfad is None: return None, None
+    try: W = json.load(open(pfad))
+    except Exception as e: raise RuntimeError(f"{SCHALTER}={pfad} unlesbar: {e}")
+    if W.get("schema") == SCHEMA_LAGE: return wahl_fuer(pfad, fid, idx), f"{os.path.basename(pfad)} ({herkunft})"
+    if W.get("schema") != SCHEMA_WAHL: raise RuntimeError(f"{SCHALTER}={pfad}: Schema {W.get('schema')!r} statt {SCHEMA_WAHL}/{SCHEMA_LAGE}")
+    if not od: raise RuntimeError(f"{SCHALTER}={pfad}: Export braucht den Objektordner (audit, Fotos)")
+    O = json.load(open(os.path.join(od, "objekt.json"))); wurzel = os.path.dirname(os.path.dirname(os.path.abspath(od)))
+    daten = os.path.dirname(os.path.join(wurzel, O["fotos_dir"])); audit = os.path.join(od, "audit")
+    warn = []
+    try: L = lesen(W, audit, daten, streng=False, warn=warn)
+    except LeseFehler as e: raise RuntimeError(f"{SCHALTER} ABGELEHNT ({pfad}, {herkunft}): {e} (abschalten: {SCHALTER}=0)")
+    for w_ in warn: print(f"  WARNUNG {SCHALTER} ({herkunft}): {w_}", flush=True)
+    e = next((x for x in (L.get("uhren") or {}).get(fid) or [] if int(x.get("idx", 0)) == int(idx)), None)
+    if e is not None and (len(e.get("ziffern") or []) != ZIFFERN or any(z is None or z.get("breite") is None for z in e["ziffern"])):
+        raise RuntimeError(f"{SCHALTER}={pfad}: {fid} hat nicht 12 vollstaendige Ziffern")
+    return e, f"{os.path.basename(pfad)} ({herkunft})" + (f"; WARNUNG: {'; '.join(warn)}" if warn else "")
 
 
 def wahl_fuer(pfad, fid, idx=0):

@@ -8,12 +8,15 @@ Synthetische SfM-Kamera vor der Wand (k1 wie Handy), Tipps = Projektion der Ziff
     'passt nicht' ohne Tipp, zwei Fotos uneinig; keine Antwort -> Meldung, nichts geschrieben (CLI rc 3)
   D wahl_fuer: Datei fehlt / falsches Schema / unvollstaendig -> RuntimeError; Eintrag fehlt -> None
   E Wand.zifferblatt (E3: h_min_wulst=0 hebt nur Ziffern/Zeiger): ziffern = V3-Kaesten -> gleiches Volumen wie ohne (Verdrahtung), ziffern = Maske Sued -> Ziffer VI sitzt an der gemessenen Stelle
+  G versionierte Wahl <od>/wahlen/uhr_ziffern.json ohne Umgebung (G2 =0 aus, G3 uhren_auto neu -> WARNUNG, G4 Foto anders -> laut, G5 Kettenbau reicht od)
+  H Kastengroesse: H1 Glyphe fuellt den Kasten bis an die aeusseren Strichkanten, H2 V3-Kasten = sichtbare V3-Glyphe, H3 Maskenbreite + Pixelfussabdruck
   F uhr_v3_bauen: RCPARK_UHR_ZIFFERN_WAHL unlesbar -> RuntimeError; gesetzt -> Hinweis 'Ziffern gemessen'; ohne Schalter -> Baukasten (unveraendert)
 Aufruf: tools/py tools/test_uhr_ziffern_klick.py"""
 import os, sys, json, math, tempfile, hashlib
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import uhr_ziffern_klick as Z
+MASKE_ECHT = Z.ziffern_aus_maske          # vor der Attrappe (H3 misst die echte Maskenregel)
 import wandebenen as WE
 
 F_ = 0
@@ -138,6 +141,46 @@ def main():
         pruef("Ziffern gemessen" in b["hinweis"] and "0 getippt" in b["hinweis"], "F2 Schalter gesetzt -> Hinweis 'Ziffern gemessen'")
         del os.environ["RCPARK_UHR_ZIFFERN_WAHL"]; _, b = BT.uhr_v3_bauen(kp, W_, UU, -0.22, fid="f01")
         pruef("Baukasten (ANNAHME)" in b["hinweis"], "F3 ohne Schalter -> V3-Baukasten wie bisher")
+        # G versionierte Wahl (15.12.2026, MM83): <od>/wahlen/uhr_ziffern.json = Export der Klickseite (uhr_ziffern_wahl_v1), OHNE Umgebungsvariable gelesen;
+        # die Ziffern kommen bei jedem Bau frisch aus der aktuellen Zeichenmaske (audit), die Wahl ist nur die Nutzerentscheidung (bestaetigt/Tipps) mit Fotobezug.
+        od = os.path.join(tmp, "modelle", "obj"); os.makedirs(os.path.join(od, "wahlen")); os.symlink(audit, os.path.join(od, "audit"))
+        json.dump({"fotos_dir": "daten/fotos"}, open(os.path.join(od, "objekt.json"), "w"))
+        json.dump(export(audit, daten, K, bestaetigt=True), open(os.path.join(od, "wahlen", "uhr_ziffern.json"), "w"))
+        def bau_hinweis():
+            try: return BT.uhr_v3_bauen(kp, W_, UU, -0.22, fid="f01", od=od)[1]["hinweis"]
+            except Exception as e_: return f"FEHLER {e_!r}"
+        os.environ.pop("RCPARK_UHR_ZIFFERN_WAHL", None); h_ = bau_hinweis()
+        pruef("Ziffern gemessen" in h_ and "versioniert" in h_, f"G1 versionierte Wahl ohne Umgebungsvariable -> Ziffern gemessen ({h_[:100]})")
+        os.environ["RCPARK_UHR_ZIFFERN_WAHL"] = "0"; h_ = bau_hinweis(); del os.environ["RCPARK_UHR_ZIFFERN_WAHL"]
+        pruef("Baukasten (ANNAHME)" in h_, "G2 RCPARK_UHR_ZIFFERN_WAHL=0 schaltet die versionierte Wahl ab")
+        ua = os.path.join(audit, "uhren_auto.json"); alt_ = open(ua).read(); open(ua, "w").write(alt_ + "\n"); h_ = bau_hinweis(); open(ua, "w").write(alt_)
+        pruef("Ziffern gemessen" in h_ and "WARNUNG" in h_, f"G3 uhren_auto neu geschrieben (neuer Lauf) -> Wahl gilt weiter, laute WARNUNG ({h_[:100]})")
+        fa = os.path.join(daten, "fotos", "a.jpg"); fo_ = open(fa, "rb").read(); open(fa, "wb").write(fo_ + b"x")
+        try: BT.uhr_v3_bauen(kp, W_, UU, -0.22, fid="f01", od=od); pruef(False, "G4 Klickfoto geaendert -> laut")
+        except RuntimeError as e_: pruef("a.jpg" in str(e_), f"G4 Klickfoto geaendert -> laut ({str(e_)[:80]})")
+        open(fa, "wb").write(fo_)
+        ua_src = open(os.path.join(HIER, "bauteile.py")).read().split("def uhren_aus_json")[1].split("\ndef ")[0]
+        pruef("od=" in ua_src, "G5 uhren_aus_json reicht den Objektordner an uhr_v3_bauen (versionierte Wahl im Kettenbau)")
+        # H3 Zeichenmaske: Kastenbreite = Ausdehnung der Pixel + Pixelfussabdruck (wie vektor_mass bei der Hoehe); synthetisches Raster mit bekannten Bloecken
+        px = 0.0232; N = 220; S0 = 0.5 * N * px; g = (np.arange(N) + 0.5) * px - S0; X_, Y_ = np.meshgrid(g, -g)
+        ra_, ri_ = 2.489, 1.6425; rm_ = 0.5 * (ra_ + ri_); rel = np.zeros((N, N)); Wsoll = 12 * px
+        for n in range(1, 13):
+            p_ = math.radians(30 * n); t_ = X_ * math.cos(p_) - Y_ * math.sin(p_); r_ = X_ * math.sin(p_) + Y_ * math.cos(p_)
+            rel[(np.abs(t_) < 0.5 * Wsoll) & (np.abs(r_ - rm_) < 0.3)] = 0.2
+        npz = os.path.join(tmp, "maske.npz"); np.savez(npz, rel=rel, px=px, u0=-S0, z0=-S0, d_aussen=2 * ra_, d_innen=2 * ri_, w_ring=0.10, w_feld=0.06, hoch=0.07)
+        gem, _ = MASKE_ECHT(npz, dict(vektor=dict(richtung=1, ra=ra_, ri=ri_, ziffer=dict(hoehe=0.6, b=0.07, wv=0.2, s=0.1, ausreisser=[]))))
+        fb = [abs(a["breite"] - Wsoll) for a in gem if a]
+        pruef(len(fb) == 12 and max(fb) <= 0.5 * px + 1e-9, f"H3 Maske: Kastenbreite = Blockbreite {Wsoll:.4f} m +- halbes Pixel (max Abweichung {max(fb) if fb else -1:.4f} m)")
+    # H1 Kastengroesse (15.12.: gebaute Ziffern kleiner als der gemessene Kasten): die Glyphe fuellt den Kasten bis an die AEUSSEREN Strichkanten
+    import bauteile as BT
+    for txt, br_ in (("II", 0.2428), ("VIII", 0.6962), ("XII", 0.5568), ("V", 0.2574), ("IX", 0.3944), ("IIII", 0.5492)):
+        xs = [p_[0] for s_ in BT.ziffer_striche(txt, 0.761, 0.0958, 0.6 * 0.0958, breite=br_) for p_ in BT.strich_ecken(*s_)]
+        pruef(abs(max(xs) - min(xs) - br_) < 0.005, f"H1 {txt}: aeussere Strichkanten {max(xs) - min(xs):.4f} m = gemessene Kastenbreite {br_:.4f} m")
+    # H2 v3_kaesten meldet die sichtbare Breite der gebauten V3-Glyphe (Striche >= UHR_DRUCK_MIN_M wie uhr_v3_bauen), sonst vergleicht die Klickseite ungleiche Kaesten
+    kv = Z.v3_kaesten(U0, WAND)
+    for j in (1, 7, 11):
+        xs = [p_[0] for s_ in BT.ziffer_striche(Z.ROEM[j], kv[j]["hoehe"], max(0.075, BT.UHR_DRUCK_MIN_M), max(0.045, BT.UHR_DRUCK_MIN_M)) for p_ in BT.strich_ecken(*s_)]
+        pruef(abs(max(xs) - min(xs) - kv[j]["breite"]) < 1e-6, f"H2 V3-Kasten {Z.ROEM[j]}: Breite {kv[j]['breite']:.4f} = Strichkanten {max(xs) - min(xs):.4f}")
     print(f"test_uhr_ziffern_klick: {'ALLE OK' if F_ == 0 else str(F_) + ' ROT'}")
     return 1 if F_ else 0
 
