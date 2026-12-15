@@ -1,0 +1,45 @@
+# Klickabfrage Ziffernlage Turmuhr (15.12.2026, Planschritt P-N, Zweig uhren-1214)
+Werkzeug `tools/uhr_ziffern_klick.py` (Seite + Rueckleser), Test `tools/test_uhr_ziffern_klick.py` (im Schnelltest), Bau `bauteile.Wand.zifferblatt(ziffern=)` +
+`bauteile.uhr_v3_bauen` hinter dem Schalter `RCPARK_UHR_ZIFFERN_WAHL=<ziffern_lage.json>` (Standard AUS). Vorbild Klickseiten: `Doku/projekt/pipeline/ecken_klickseite_1214/README.md` (Zweig klick-g1g2-1214; deren Werkzeuge wurden NICHT uebernommen, die Uhr-Seite ist eigenstaendig).
+
+## Messung vor dem Entwurf (Frage: liefern 4 Taps XII/III/VI/IX + Ringtap etwas Neues?)
+Zeichenmaske je 30-Grad-Sektor (`uhr_f00_0.npz`/`uhr_f01_0.npz` aus `/media/oem/rcdaten/tmp/uhr1215/run`, Skript `/media/oem/rcdaten/tmp/uhr1215/klick/ziffer_lage_mess.py`):
+- Fotoziffern sitzen auf dem 30-Grad-Raster. Fit Mittenversatz + Drehung + Radius: Nord 0,012 m / 0,17 Grad, Rest RMS 0,012 m (max 0,029); Sued 0,04 m / -0,06 Grad, RMS 0,033 m (max 0,070, ohne Ausreisser I).
+- V3 gegen Foto ist FORM: Bandhoehe 0,55 m statt 0,76 m, Breiten bis 0,16 m schmaler (IIII, VIII, XII). Groesster Kastenrand-Abstand: Nord 0,10 m, Sued 0,16 m.
+  Ausnahme Sued I: 0,36 m, dort ist die Maske gestoert (Ausreisser der Breitenregel). Die 0,48 m aus NICHTS_GEBRACHT habe ich so nicht gefunden.
+- Ergebnis: 4 Pflicht-Taps braechten nur die Lage. Die kennt die Maske schon auf 1-3 cm (Nord) bzw. 3-7 cm (Sued). Ein Fingertipp bei 1,1-2,6 px/cm ist etwa genauso ungenau.
+  **Alternative = kleinste Abfrage:** gemessene Kaesten zeigen. Passt alles, braucht es 0 Taps ("Alle Ziffern passen"). Sonst je falscher Ziffer "passt nicht" + 1 Tipp auf die Ziffermitte.
+  Der Ringtap entfaellt, weil Mitte und Durchmesser schon gemessen sind (MAD 0,019 / 0,056 m).
+
+## Seite
+`tools/py tools/uhr_ziffern_klick.py seite --audit <modelle/OBJ/audit> --daten /media/oem/scan/rc-park_daten/<OBJ> --stl <modell.stl> --aus <seite.html>`
+- Fotowahl: zuerst die Fotos der Stufe (`zifferblatt_fotos`, dann `mitte_fotos.je_foto`). Rang = Bildradius x Frontalitaet. Es gilt die Frontalitaetsgrenze von `uhr_auf_ebene.fotos_fuer`. Die Bildgroesse muss zur Kamera passen.
+  Sicht wird per STL geprueft: Was naeher als Abstand minus Uhrradius liegt, gilt als Verdecker.
+- Gruen = Kasten aus der Zeichenmaske (Mitte p1..p99, Hoehe = `vektor.ziffer.hoehe`). Ausreisser der Breitenregel stehen auf dem Raster mit Regelbreite.
+  Rot gestrichelt = V3-Baukasten, nur zum Vergleich. Gelb = Aussenrand.
+- Bedienung am Handy: Ziffern-Tasten 52 px hoch, Tipp per pointerdown. Fuer die Antwort gibt es die Taste "Text kopieren" (kein Download).
+- Schema `uhr_ziffern_wahl_v1`: `uhren_sha256`, `ebenen_sha256`, je Uhr `bestaetigt`, `passt_nicht`, `klicks[{ziffer, foto, pixel_orig, foto_sha256, kamera_sha256}]`, `fotos[{.., verworfen}]`.
+
+## Rueckleser
+`tools/py tools/uhr_ziffern_klick.py lesen <export.json> --audit .. --daten .. --aus ziffern_lage.json` (rc 0 ok, 2 Fehler, 3 nichts beantwortet). Schema `uhr_ziffern_lage_v1`.
+- Ein Tipp wird zum Strahl der SfM-Kamera (k1 entzerrt) und exakt mit der gepeilten Wandebene geschnitten (E ist linear in u, z). Bei 2 Fotos kommt eine Triangulation als Gegenprobe dazu (`tri.dw_zur_ebene`).
+- Laut ablehnen bei: Pruefsumme von Foto, Kamera oder uhren_auto falsch, falschem Schema, Tipp ausserhalb des Ziffernrings, Tipp mehr als 15 Grad neben dem Sektor der Ziffer,
+  zwei Tipps weiter auseinander als die halbe Zifferhoehe, "passt nicht" ohne Tipp, Ziffer ohne Maske und ohne Tipp.
+- Lage kommt aus dem Tipp, sonst aus der Maske. Die Form (Hoehe, Breite, Strich b) kommt immer aus der Maske.
+
+## Bau (Schalter AUS)
+`RCPARK_UHR_ZIFFERN_WAHL=<ziffern_lage.json>`: `uhr_v3_bauen` baut jede Ziffer an ihrer gemessenen Mitte, radial ausgerichtet, mit gemessener Hoehe und Breite (V3-Glyphe gestreckt) und Strich b.
+Ist die Datei unlesbar oder unvollstaendig, bricht der Bau mit RuntimeError ab. Hat eine Uhr keinen Eintrag, wird V3 gebaut und das im Hinweis vermerkt.
+Test E1: ziffern = V3-Kaesten ergibt das gleiche Volumen wie ohne (Verdrahtung bitgleich).
+
+## Seite 15.12. (scratch, nie ins Repo)
+`/media/oem/rcdaten/tmp/uhr1215/klick/uhr_ziffern.html` (346 kB, 3 s), Bildschirmfoto `seite.png`, Ausschnitte `seite_a.jpg` (Nord), `seite_s.jpg` (Sued).
+- f00 Nord: eigen 113128 (Frontalitaet 0,78) und 113205 (0,73). Die gruenen Kaesten liegen sichtbar auf den Ziffern; V3 (rot) ist schmaler und kuerzer. In 113205 laeuft ein Mast durch III/IIII.
+- f01 Sued: od_08 (0,99) und commons 044 (0,73). In od_08 ist die Uhr klein (Radius 169 px) und unscharf, die Kaesten passen. In commons 044 (anderer Anstrich, schwarzes Blatt) liegen Ring und Kaesten um etwa 10-20 px versetzt.
+  Das liegt an der Pose, nicht an der Ziffer, und ist ein Fall fuer "Foto taugt nicht".
+- Vorher stand bei Sued od_03 (Frontalitaet 0,39) auf der Seite, mit deutlich falschen Kaesten. Fix: Frontalitaetsgrenze der Stufe.
+
+## Offen
+- Nutzerklicks fehlen, daher noch KEINE gepaarte Messung. Danach kommt die Kurzkette mit Schalter AN gegen Null, Finder gesamt und Zone Sued.
+- Nicht geprueft: Touch am echten Handy.
+- Zu pruefen bleibt, ob die Finder-Verschlechterung durch erhabene Ziffern (h_min) mit Maskenform/-lage verschwindet. Dazu RCPARK_UHR_RELIEF_DRUCK=1 + Schalter gepaart messen.
