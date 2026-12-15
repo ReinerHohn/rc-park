@@ -339,5 +339,6 @@
  "klick-g1g2-1214": "14.12.: Klickseiten G1/G2 (0f524452a, form_wahl_v1) gebaut, Seite NICHT gerendert (Echtlauf >27 min), Modellwirkung ungemessen; Integrations-Worktree rc-park_wt/klick1214; NICHT gemergt",
  "worktree-agent-a6af7309bb6d45dc0": "14.12.: Richter fertig (b6aec9396, Basis klick-g1g2-1214): tools/ecken_richter.py, Pruefsatz nur Handmarken (n klein), keine Menschen-Eichung moeglich; Export-Beispiele mit quelle-art; NICHT gemergt, nicht in Kette",
  "richter-sim-1214": "14.12.: Richter fertig (b6aec9396, Basis klick-g1g2-1214): tools/ecken_richter.py, Pruefsatz nur Handmarken (n klein), keine Menschen-Eichung moeglich; Export-Beispiele mit quelle-art; NICHT gemergt, nicht in Kette",
- "int-stein1212b": "15.12.: Integrationszweig Klickwahl + Zweige; NICHT nach main: main bleibt gesperrt bis voller Lauf ohne Rueckschritt (Schnelltest-Basis 5 Umgebungsfehler: Befund-Status, Doku-Worktrees, Selbst-Waechter, stufen_bedarf, Wissensbaum); Uhr-Tor/Rundturm/Klickseiten als eigene Zweige offen"
+ "int-stein1212b": "15.12.: Integrationszweig Klickwahl + Zweige; NICHT nach main: main bleibt gesperrt bis voller Lauf ohne Rueckschritt (Schnelltest-Basis 5 Umgebungsfehler: Befund-Status, Doku-Worktrees, Selbst-Waechter, stufen_bedarf, Wissensbaum); Uhr-Tor/Rundturm/Klickseiten als eigene Zweige offen",
+ "klick-speed-1215": "15.12.: Zweig des Agenten a227cacbb (Sichtpruefung Klickseite messen/beschleunigen, Planschritt P-D), Agent arbeitet noch, Bericht fehlt; NICHT gemergt bis Abnahme"
 }
