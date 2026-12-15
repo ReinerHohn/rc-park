@@ -11,6 +11,7 @@ GESTALT NUR AUS FOTOKANTEN: der Klick ist KEIN Mass. Je gewaehltem Peilpunkt:
   3. Modell-Abgleich: naechste Modell-Ecke (klick_sammelseite.modell_ziel, sonst naechste Oberflaeche) -> Verschiebung Modell -> Anker je Bauteil; > METER_TOR = rot.
 Ausgabe audit/peil_anker.json; Bauteil-Stufen holen die Randbedingung ueber anker_fuer(od, bauteil=<regex>) (NUR angenommene Anker, nie Klickpunkte).
 Kettenstufe 'bauplan_peil_anker' (tools/gesamtkette.py, nach bauplan_klick_peilpunkte). rc 0 gemessen, 3 keine Wahl, 2 Fehler.
+Verwandt: tools/klick_peilpunkte.py (Pruefpunkte, Leser), tools/ecken_peilung.py (Ecke aus Fotokanten), tools/anschlussdach_ecken.py (Klickwahl-Muster, wahl_restfehler_m), tools/klick_sammelseite.py (modell_ziel), tools/nutzer_wahl.py.
 Aufruf: tools/py tools/peil_anker.py <objekt.json> [--stl S] [--aus audit/peil_anker.json] [--max_fotos 24]
 Test: tools/test_peil_anker.py. Doku: Doku/projekt/pipeline/klick_sammlung_1215/README.md (Abschnitt Lage-Anker)."""
 import argparse, json, os, re, sys
@@ -80,11 +81,11 @@ def modell_laden(stl):
 
 def modell_punkt(T, P):
     """Naechste Modell-Ecke/-Kante am Anker (klick_sammelseite.modell_ziel auf dem Teilnetz um P), sonst naechster Oberflaechenpunkt. -> (punkt, art)."""
-    import trimesh, klick_sammelseite as KS
-    P = np.asarray(P, float); V = np.asarray(T.vertices); fm = (np.linalg.norm(V[T.faces] - P, axis=2) <= KS.ECKE_SUCH_M + 0.5).any(1)
+    import trimesh, klick_sammelseite as KSS
+    P = np.asarray(P, float); V = np.asarray(T.vertices); fm = (np.linalg.norm(V[T.faces] - P, axis=2) <= KSS.ECKE_SUCH_M + 0.5).any(1)
     if fm.any():
         sub = T.submesh([np.nonzero(fm)[0]], append=True)
-        z = KS.modell_ziel(sub, [P])
+        z = KSS.modell_ziel(sub, [P])
         if z and z.get("punkt") is not None: return np.asarray(z["punkt"], float), z.get("art", "Ecke")
     q, _, _ = trimesh.proximity.closest_point(T, P[None]); return np.asarray(q[0], float), "Flaeche"
 
