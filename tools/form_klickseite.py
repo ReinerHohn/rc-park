@@ -294,7 +294,7 @@ button{font-size:15px;padding:8px 12px;margin:4px 6px 4px 0;border-radius:6px;bo
 </style></head><body><h1>Form waehlen: Foto + eingezeichnete Variante</h1>
 <div style="padding:8px 12px;color:#bbb">Je Bauteil: dieselbe Aufnahme mit jeder Variante nebeneinander. Antippe die Variante, deren farbige Linien den sichtbaren Kanten im Foto folgen. Passt keine, oder taugt ein Foto nicht (verdeckt/unscharf), die Tasten nutzen. Unten: Wahl speichern.
 Gestrichelt = Linie liegt laut Modell hinter einer Wand (nicht sichtbar). Linien: <span class="farbe" style="background:#ff8c00"></span>Hauptkante <span class="farbe" style="background:#ffdc00"></span>Oberkante/Decke <span class="farbe" style="background:#0078ff"></span>Wand/Stirnende <span class="farbe" style="background:#3cdc3c"></span>Innenwand</div>
-<div id="wurzel"></div><div style="padding:8px"><button id="speichern">Wahl speichern</button><span id="msg"></span><br><textarea id="aus" readonly></textarea></div>
+<div id="wurzel"></div><div style="padding:8px"><button id="speichern">Text kopieren</button><span id="msg"></span><br><textarea id="aus" readonly></textarea></div>
 <script>
 const D=__DATEN__;const S={};
 function el(t,c,h){const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e}
@@ -312,7 +312,7 @@ function export_(){const w=[];const verw=[];D.bauteile.forEach(b=>{const s=S[b.i
  const kl=s.klicks.filter(k=>k.variante===s.wahl);if(s.wahl)w.push({bauteil:b.id,variante:s.wahl,param_sha:b.varianten.find(v=>v.id===s.wahl).param_sha,parameter:b.varianten.find(v=>v.id===s.wahl).parameter,klicks:kl,zeit:new Date().toISOString()});
  else w.push({bauteil:b.id,variante:null,grund:s.grund||'keine_wahl',klicks:[]})});
  return {format:'form_wahl_v1',seite_id:D.seite_id,kamera_bezug:D.kamera_bezug,varianten:D.bauteile.map(b=>({bauteil:b.id,varianten:b.varianten.map(v=>({id:v.id,param_sha:v.param_sha,parameter:v.parameter}))})),wahlen:w,verworfen_fotos:verw}}
-document.getElementById('speichern').onclick=()=>{const j=JSON.stringify(export_(),null,1);document.getElementById('aus').value=j;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download='form_wahl_'+D.seite_id+'.json';a.click();document.getElementById('msg').textContent=' gespeichert (oder Text unten kopieren)'};
+document.getElementById('speichern').onclick=()=>{const j=JSON.stringify(export_(),null,1);document.getElementById('aus').value=j;const t=document.getElementById('aus'),m=document.getElementById('msg');t.focus();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(!ok&&navigator.clipboard){navigator.clipboard.writeText(j).then(()=>{m.textContent=' Text kopiert'},()=>{m.textContent=' Kopieren gesperrt: Text unten markieren und kopieren'});return}m.textContent=ok?' Text kopiert':' Kopieren gesperrt: Text unten markieren und kopieren'};
 window.__export=export_;window.__waehle=(bid,vid,fi)=>{const b=D.bauteile.find(x=>x.id===bid);const s=S[bid]=S[bid]||{wahl:null,grund:null,klicks:[],verw:{}};waehle(b,s,vid,b.fotos[fi])};
 zeichne();
 </script></body></html>""".replace("__PW__", str(PANEL_PX))
