@@ -149,31 +149,125 @@ def _tiefen(K, X):
     R = cv2.Rodrigues(np.array(K["rvec"], float))[0]; return (np.asarray(X, float) @ R.T + np.array(K["t"], float))[:, 2]
 
 
-def variante_zeichnen(bgr, K, fenster, sf, v, breite=PANEL_PX):
-    """Ausschnitt mit den Linien der Variante (Linien hinter der Kamera werden abgeschnitten). -> BGR-Bild (Breite `breite`)."""
+def _verdichten(P, schritt=None):
+    """Polylinie -> Punkte im Abstand <= schritt (Standard STIRN_MIN = Zellraster des Decken-Sweeps), damit die Sicht je Linienstueck geprueft werden kann."""
+    schritt = STIRN_MIN if schritt is None else schritt; P = np.asarray(P, float); out = [P[:1]]
+    for a, b in zip(P[:-1], P[1:]):
+        k = max(1, int(math.ceil(np.linalg.norm(b - a) / schritt))); out.append(a + (b - a) * (np.arange(1, k + 1) / k)[:, None])
+    return np.vstack(out)
+
+
+def linienpunkte(varianten, schritt=None, nur_unterschied=False):
+    """Linien der Varianten verdichtet -> (N,3) Weltpunkte (Sichtprobe der Fotowahl). nur_unterschied: Linien, die in JEDER Variante gleich vorkommen (z. B. Stirnbogen),
+    weglassen - ein Foto muss die Linien zeigen, in denen sich die Varianten UNTERSCHEIDEN (Blick in den Torweg: Stirn liegt hinter der Kamera, Decke davor)."""
+    def sch(L): return json.dumps(np.round(np.asarray(L["pts"], float), 4).tolist())
+    gemein = set.intersection(*[{sch(L) for L in v["linien"]} for v in varianten]) if (nur_unterschied and varianten) else set()
+    T = [_verdichten(L["pts"], schritt) for v in varianten for L in v["linien"] if sch(L) not in gemein]
+    return np.vstack(T) if T else linienpunkte(varianten, schritt)
+
+
+def ray_modell(mesh):
+    import ecken_peilung as EP; return EP.ray_modell(mesh)
+
+
+def modell_laden(stl):
+    """STL des Kamerastands -> trimesh in Weltmetern (wie ecken_klickseite.sichtfotos_je_ecke)."""
+    import fotokanten_tor as FT, trimesh
+    m_ = FT.stl_laden(stl, 87 / 1000.0); m = trimesh.Trimesh(m_.vertices, m_.faces, process=True); m.merge_vertices(); return m
+
+
+def punkte_sicht(K, X, ri=None, tol=None):
+    """SICHT JE LINIENPUNKT (15.12.2026, P-D): vorn (Tiefe > 0,5 m), im_bild, verdeckt (Strahl Kamera -> Punkt trifft das Modell um mehr als tol = tor_meter.METER_TOR vor
+    dem Punkt; ohne Modell nie), frei = vorn & im_bild & nicht verdeckt. -> dict von Bool-Arrays."""
+    import tor_meter as TM
+    tol = TM.METER_TOR if tol is None else tol; X = np.atleast_2d(np.asarray(X, float)); z = _tiefen(K, X); vorn = z > 0.5
+    uv = _px(K, X); W, H = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]
+    im = vorn & np.isfinite(uv).all(1) & (uv[:, 0] >= 0) & (uv[:, 0] < W) & (uv[:, 1] >= 0) & (uv[:, 1] < H); ver = np.zeros(len(X), bool)
+    if ri is not None and im.any():
+        R = cv2.Rodrigues(np.array(K["rvec"], float))[0]; C = -R.T @ np.array(K["t"], float); idx = np.where(im)[0]
+        dv = X[idx] - C; L = np.linalg.norm(dv, axis=1); dv = dv / L[:, None]
+        loc, ir, _ = ri.intersects_location(np.repeat(C[None], len(idx), 0), dv, multiple_hits=False)
+        for p, i in zip(loc, ir):
+            if np.linalg.norm(p - C) < L[i] - tol: ver[idx[i]] = True
+    return dict(vorn=vorn, im_bild=im, verdeckt=ver, frei=im & ~ver, uv=uv)
+
+
+# ---------------------------------------------------------------------------- Belegfotos der Stufe (15.12.2026, P-D)
+# Wo eine Kettenstufe ihre Belegfotos nennt (Daten-Zuordnung, kein Sonderfall in der Fotowahl): Pfad mit '*' = jedes Element/jeder Wert; Listen aus Namen oder Dicts mit 'foto'.
+BELEG_FELDER = {"durchfahrt": ("fotos", "kameras_sicht.*.gewaehlt"), "umgang": ("waende.*.fotos",), "traufe": ("fotos",)}
+
+
+def _feld(obj, teile):
+    if not teile: yield obj; return
+    k, rest = teile[0], teile[1:]
+    if k == "*":
+        for w in (obj.values() if isinstance(obj, dict) else obj if isinstance(obj, list) else []): yield from _feld(w, rest)
+    elif isinstance(obj, dict) and k in obj: yield from _feld(obj[k], rest)
+
+
+def belegnamen(bauteil, stufe):
+    """Fotonamen, die die Stufe SELBST als Beleg fuer dieses Bauteil nutzt (BELEG_FELDER), Reihenfolge der Felder, ohne Doppel. -> (Namen, Quelle/Grund)."""
+    out = []; felder = BELEG_FELDER.get(bauteil, ())
+    for f in felder:
+        for w in _feld(stufe or {}, f.split(".")):
+            if not isinstance(w, list): continue
+            for e in w:
+                nm = e if isinstance(e, str) else (e.get("foto") if isinstance(e, dict) else None)
+                if isinstance(nm, str) and nm not in out: out.append(nm)
+    q = f"Stufenfelder {', '.join(felder)}" if out else f"Stufe nennt keine Fotonamen (Felder {', '.join(felder) or '-'}): Rueckfall auf die Punkt-Fotowahl"
+    return out, q
+
+
+def belegfotos_waehlen(fotos, varianten, n=3, ri=None, sicht_min=None, log=print):
+    """FOTOWAHL AUS DEN BELEGFOTOS DER STUFE (15.12.2026, Klasse 'Fotowahl der Formseite kennt die Daten der Stufe nicht'): fotos = [{name,K,pfad,kamera_sha256}] der Stufe.
+    Pose wie bei den Ecken (ecken_fotowahl.pose_filter: SfM schlecht / ohne Posenbeleg raus), dann SICHT auf die UNTERSCHEIDENDEN Variantenlinien: Anteil der Linienpunkte im Bild und
+    unverdeckt (punkte_sicht) >= sicht_min (= durchfahrt_innen_fotos.SICHT_FREI_MIN, dasselbe Mass 'Anteil der Proben im Bild und frei' der Stufe). KEIN Punkt-Ecken-Lagebeleg und
+    keine Stirnmitte im Bild noetig (Blick IN die Oeffnung: die Stirn liegt oft hinter/seitlich der Kamera). Rang = Sichtanteil. -> (Fotos mit sicht_anteil, info dict(zaehlung, zeile))."""
+    import ecken_fotowahl as EF, durchfahrt_innen_fotos as DI
+    sicht_min = DI.SICHT_FREI_MIN if sicht_min is None else sicht_min; X = linienpunkte(varianten, nur_unterschied=True)
+    ok, weg_pose = EF.pose_filter([(0, 0, 0, None, f["name"], f["K"], f["pfad"]) for f in fotos]); okn = {c[4] for c in ok}; rang = []; zu_wenig = []
+    for f in fotos:
+        if f["name"] not in okn: continue
+        s = punkte_sicht(f["K"], X, ri); a = float(s["frei"].mean())
+        if a < sicht_min: zu_wenig.append((f["name"], round(a, 2))); continue
+        rang.append(dict(f, sicht_anteil=round(a, 3), verdeckt_anteil=round(float(s["verdeckt"].mean()), 3)))
+    rang.sort(key=lambda f: (-f["sicht_anteil"], f["name"])); wahl = rang[:n]
+    z = dict(belegfotos=len(fotos), pose=len(weg_pose), zu_wenig_sicht=len(zu_wenig), sicht_ok=len(rang), gewaehlt=len(wahl))
+    zeile = (f"Belegfotos der Stufe {len(fotos)} -> Pose verworfen {len(weg_pose)} -> Sicht auf die Linien < {sicht_min:.2f} verworfen {len(zu_wenig)}"
+             f" ({'Modell-Verdeckung AN' if ri is not None else 'Verdeckung AUS: kein Modell'}) -> {len(rang)} mit Sicht -> {len(wahl)} gewaehlt")
+    log("FORMSEITE " + zeile)
+    return wahl, dict(zaehlung=z, zeile=zeile, verworfen_pose=[w[:2] for w in weg_pose], zu_wenig_sicht=zu_wenig)
+
+
+def variante_zeichnen(bgr, K, fenster, sf, v, breite=PANEL_PX, ri=None):
+    """Ausschnitt mit den Linien der Variante: Linien hinter der Kamera abgeschnitten; mit Modell (ri) je Linienpunkt Sichtpruefung - verdeckte Stuecke (hinter Wand/Fassade)
+    nur duenn GESTRICHELT, sichtbare durchgezogen (15.12.2026: Decke wurde sonst ueber den Bogen auf die Fassade gezeichnet). -> BGR-Bild (Breite `breite`)."""
     x0, y0, x1, y1 = fenster; s = breite / float(bgr.shape[1]); im = cv2.resize(bgr, None, fx=s, fy=s, interpolation=cv2.INTER_AREA); f = s / sf
     for L in v["linien"]:
-        P = np.asarray(L["pts"], float); uv = _px(K, P); z = _tiefen(K, P); col = FARBEN.get(L["farbe"], (0, 255, 255)); seg = []
-        for i in range(len(P)):
-            if z[i] > 0.3 and np.isfinite(uv[i]).all() and abs(uv[i]).max() < 1e6: seg.append(((uv[i][0] - x0) * f, (uv[i][1] - y0) * f))
-            else:
-                if len(seg) > 1: cv2.polylines(im, [np.round(np.array(seg)).astype(np.int32)], False, col, 2, cv2.LINE_AA)
-                seg = []
-        if len(seg) > 1: cv2.polylines(im, [np.round(np.array(seg)).astype(np.int32)], False, col, 2, cv2.LINE_AA)
+        P = _verdichten(L["pts"]); S = punkte_sicht(K, P, ri); uv = S["uv"]; col = FARBEN.get(L["farbe"], (0, 255, 255))
+        gut = (_tiefen(K, P) > 0.3) & np.isfinite(uv).all(1) & (np.abs(uv).max(1) < 1e6); q = np.c_[(uv[:, 0] - x0) * f, (uv[:, 1] - y0) * f]
+        for i in range(len(P) - 1):
+            if not (gut[i] and gut[i + 1]): continue
+            a, b = tuple(np.round(q[i]).astype(int)), tuple(np.round(q[i + 1]).astype(int))
+            if S["verdeckt"][i] or S["verdeckt"][i + 1]:
+                if i % 2 == 0: cv2.line(im, a, b, col, 1, cv2.LINE_AA)          # gestrichelt: jedes zweite Stueck, duenn
+            else: cv2.line(im, a, b, col, 2, cv2.LINE_AA)
     return im
 
 
-def bauteil_daten(bauteil_id, titel, frage, varianten, lagepunkte, fotos, qualitaet=JPEG_Q):
-    """Seitendaten eines Bauteils: je Foto ein Fenster um ALLE Variantenpunkte, je Variante ein Bild. fotos: [{name,K,pfad,kamera_sha256,weitere}]."""
+def bauteil_daten(bauteil_id, titel, frage, varianten, lagepunkte, fotos, qualitaet=JPEG_Q, ri=None, log=print):
+    """Seitendaten eines Bauteils: je Foto ein Fenster um die Variantenpunkte VOR der Kamera und im Bild, je Variante ein Bild. fotos: [{name,K,pfad,kamera_sha256,weitere}].
+    15.12.2026: ein Foto faellt nicht mehr weg, nur weil ein Teil der Linien hinter der Kamera liegt (Blick in den Torweg); weg nur mit < 2 Punkten im Bild (gezaehlt)."""
     import ecken_klickseite as KS
-    allp = np.vstack([np.asarray(L["pts"], float) for v in varianten for L in v["linien"]] + [np.asarray(lagepunkte, float)]); fl = []
+    allp = np.vstack([np.asarray(L["pts"], float) for v in varianten for L in v["linien"]] + [np.asarray(lagepunkte, float)]); fl = []; weg = 0
     for f in fotos:
-        K = f["K"]; zt = _tiefen(K, allp)
-        if (zt < 0.5).any(): continue                      # Variante laeuft hinter die Kamera -> Foto fuer dieses Bauteil ungeeignet (nie still: Zaehlung unten)
-        uv = _px(K, allp); crop, win, im, sf = KS.ausschnitt_bild(K, f["pfad"], uv); bilder = []
+        K = f["K"]; s = punkte_sicht(K, allp)
+        if s["im_bild"].sum() < 2: weg += 1; continue
+        uv = s["uv"][s["im_bild"]]; crop, win, im, sf = KS.ausschnitt_bild(K, f["pfad"], uv); bilder = []
         for v in varianten:
-            r = variante_zeichnen(crop, K, win, sf, v); ok, buf = cv2.imencode(".jpg", r, [cv2.IMWRITE_JPEG_QUALITY, qualitaet]); bilder.append(base64.b64encode(buf.tobytes()).decode())
-        fl.append(dict(name=f["name"], foto_sha256=_sha(f["pfad"]), kamera_sha256=f.get("kamera_sha256", ""), bilder=bilder, weitere=bool(f.get("weitere"))))
+            r = variante_zeichnen(crop, K, win, sf, v, ri=ri); ok, buf = cv2.imencode(".jpg", r, [cv2.IMWRITE_JPEG_QUALITY, qualitaet]); bilder.append(base64.b64encode(buf.tobytes()).decode())
+        fl.append(dict(name=f["name"], foto_sha256=_sha(f["pfad"]), kamera_sha256=f.get("kamera_sha256", ""), bilder=bilder, weitere=bool(f.get("weitere")), sicht_anteil=f.get("sicht_anteil")))
+    if weg: log(f"FORMSEITE {bauteil_id}: {weg} Foto(s) ohne Linienpunkte im Bild nicht gezeigt")
     return dict(id=bauteil_id, titel=titel, frage=frage, fotos=fl, varianten=[{k: v[k] for k in ("id", "titel", "unterschied", "quelle", "parameter", "param_sha")} for v in varianten])
 
 
@@ -199,14 +293,14 @@ button{font-size:15px;padding:8px 12px;margin:4px 6px 4px 0;border-radius:6px;bo
 #aus{width:96%;height:90px;font-size:12px}.farbe{display:inline-block;width:20px;height:5px;margin:0 4px 2px 8px}
 </style></head><body><h1>Form waehlen: Foto + eingezeichnete Variante</h1>
 <div style="padding:8px 12px;color:#bbb">Je Bauteil: dieselbe Aufnahme mit jeder Variante nebeneinander. Antippe die Variante, deren farbige Linien den sichtbaren Kanten im Foto folgen. Passt keine, oder taugt ein Foto nicht (verdeckt/unscharf), die Tasten nutzen. Unten: Wahl speichern.
-Linien: <span class="farbe" style="background:#ff8c00"></span>Hauptkante <span class="farbe" style="background:#ffdc00"></span>Oberkante/Decke <span class="farbe" style="background:#0078ff"></span>Wand/Stirnende <span class="farbe" style="background:#3cdc3c"></span>Innenwand</div>
+Gestrichelt = Linie liegt laut Modell hinter einer Wand (nicht sichtbar). Linien: <span class="farbe" style="background:#ff8c00"></span>Hauptkante <span class="farbe" style="background:#ffdc00"></span>Oberkante/Decke <span class="farbe" style="background:#0078ff"></span>Wand/Stirnende <span class="farbe" style="background:#3cdc3c"></span>Innenwand</div>
 <div id="wurzel"></div><div style="padding:8px"><button id="speichern">Wahl speichern</button><span id="msg"></span><br><textarea id="aus" readonly></textarea></div>
 <script>
 const D=__DATEN__;const S={};
 function el(t,c,h){const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 function zeichne(){const W=document.getElementById('wurzel');W.innerHTML='';D.bauteile.forEach((b,bi)=>{
- const s=S[b.id]=S[b.id]||{wahl:null,grund:null,klicks:[],verw:{}};const bt=el('div','bt');bt.appendChild(el('h2','',esc(b.titel)));bt.appendChild(el('div','frage',esc(b.frage)));
+ const s=S[b.id]=S[b.id]||{wahl:null,grund:null,klicks:[],verw:{}};const bt=el('div','bt');bt.appendChild(el('h2','',esc(b.titel)));bt.appendChild(el('div','frage',esc(b.frage)));if(b.filter_zeile)bt.appendChild(el('small','',esc(b.filter_zeile)));
  b.varianten.forEach((v,vi)=>{const l=el('div','leg'+(s.wahl===v.id?' sel':''),'<b>Variante '+(vi+1)+': '+esc(v.titel)+'</b><br>'+esc(v.unterschied)+'<br><small>Quelle: '+esc(v.quelle)+'</small>');bt.appendChild(l)});
  b.fotos.forEach((f,fi)=>{const z=el('div','zeile'+(s.verw[fi]?' weg':''));z.appendChild(el('div','','<small>Foto '+esc(f.name)+(f.weitere?' (weiteres Foto)':'')+'</small>'));const p=el('div','pan');
   b.varianten.forEach((v,vi)=>{const d=el('div','p'+(s.wahl===v.id?' sel':''));d.appendChild(el('img'));d.firstChild.src='data:image/jpeg;base64,'+f.bilder[vi];d.appendChild(el('div','','Variante '+(vi+1)+': '+esc(v.titel)));d.onclick=()=>{if(!s.verw[fi])waehle(b,s,v.id,f)};p.appendChild(d)});
@@ -240,15 +334,28 @@ def main(argv=None):
     import ecken_klickseite as KS
     stl = a.stl or KS.stl_finden(objekt); print(f"FORMSEITE Sichtpruefung: {'STL ' + str(stl) if stl else 'AUS'}"); bauteile = []; hinweise = []
     oe = _lade(os.path.join(au, "oeffnungen_auto.json")) if os.path.exists(os.path.join(au, "oeffnungen_auto.json")) else {}
+    ri = ray_modell(modell_laden(stl)) if stl else None          # 15.12.2026: Modell auch fuer Belegfoto-Sicht + verdeckte Linien (gestrichelt)
+    obj = _lade(objekt); fd = os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
     for name in a.bauteile.split(","):
         print(f"FORMSEITE Fortschritt: Bauteil {name} beginnt ({_t.time() - t_start:.0f} s seit Start)"); t_b = _t.time()
-        if name == "traufe": V, P, h = varianten_traufe(_lade(os.path.join(au, "dach_profil.json")), a.seite); titel = f"G1 Traufkante Seite {a.seite}"; frage = "Wo endet das Dach? Welche Linie liegt auf der aeusseren unteren Kante der Dachtraufe (ueber der Wand)?"
-        elif name == "umgang": V, P, h = varianten_umgang(_lade(os.path.join(au, "umgang_auto.json")), oe); titel = "G1 Umgang unter der Traufe"; frage = "Gibt es unter dem Dach einen offenen, dunklen Laufgang mit Pfosten - und wie viele Pfosten stehen je Seite?"
-        elif name == "durchfahrt": V, P, h = varianten_durchfahrt(oe, a.fid); titel = f"G2 Durchfahrt (Stirn {a.fid})"; frage = "Was liegt hinter dem Torbogen: Tonnengewoelbe oder flache Balkendecke, und springen die Innenwaende zurueck?"
+        if name == "traufe": dp = _lade(os.path.join(au, "dach_profil.json")); V, P, h = varianten_traufe(dp, a.seite); stufe = (dp.get("traufe_foto") or {}).get("seiten", {}).get(a.seite); titel = f"G1 Traufkante Seite {a.seite}"; frage = "Wo endet das Dach? Welche Linie liegt auf der aeusseren unteren Kante der Dachtraufe (ueber der Wand)?"
+        elif name == "umgang": stufe = _lade(os.path.join(au, "umgang_auto.json")); V, P, h = varianten_umgang(stufe, oe); titel = "G1 Umgang unter der Traufe"; frage = "Gibt es unter dem Dach einen offenen, dunklen Laufgang mit Pfosten - und wie viele Pfosten stehen je Seite?"
+        elif name == "durchfahrt": V, P, h = varianten_durchfahrt(oe, a.fid); stufe = next((s.get("innen_foto") for s in (oe.get(a.fid) or {}).get("oeffnungen", []) if s.get("durchfahrt") and s.get("innen_foto")), None); titel = f"G2 Durchfahrt (Stirn {a.fid})"; frage = "Was liegt hinter dem Torbogen: Tonnengewoelbe oder flache Balkendecke, und springen die Innenwaende zurueck?"
         else: print("FORMSEITE unbekanntes Bauteil", name); return 2
         if len(V) < MIN_VARIANTEN: print(f"FORMSEITE {name}: {len(V)} belegte Kandidaten (< {MIN_VARIANTEN}) - KEINE Auswahl angeboten. {h}"); hinweise.append(dict(bauteil=name, varianten=len(V), grund=h)); continue
-        fl, info = KS.sichtfotos_je_ecke(objekt, P, a.n, stl, mp, None); print(f"FORMSEITE {name}: {len(V)} Varianten, {len(fl)} Fotos nach Filtern")
-        t_s = _t.time() - t_b; t_b = _t.time(); b = bauteil_daten(name, titel, frage, V, P, fl); print(f"FORMSEITE Zeit {name}: Fotowahl {t_s:.1f} s, Bilder {_t.time() - t_b:.1f} s ({len(fl)} Fotos)"); print(f"FORMSEITE {name}: {len(b['fotos'])} Fotos mit allen Linien vor der Kamera"); b["filter_zeile"] = info.get("filter_zeile", "")
+        # 15.12.2026 (P-D): ZUERST die Fotos, die die Stufe selbst als Beleg nutzt (Durchfahrt: Blick hinein), dann Sicht auf die Linien; reicht das nicht, Rueckfall Punkt-Fotowahl
+        bn, bq = belegnamen(name, stufe); print(f"FORMSEITE {name}: Belegfotos der Stufe {len(bn)} ({bq})"); fl, zeilen = [], []
+        if bn:
+            bf, fehlt = [], []
+            for nm in bn:
+                try: bf.extend(KS.fotos_aus_namen(mp, fd, [nm]))
+                except (FileNotFoundError, OSError, KeyError, ValueError): fehlt.append(nm)
+            if fehlt: print(f"FORMSEITE {name}: {len(fehlt)} Belegfotos ohne K-Datei/Foto: {', '.join(fehlt[:6])}")
+            fl, bi = belegfotos_waehlen(bf, V, a.n, ri); zeilen.append(bi["zeile"] + (f", ohne K-Datei/Foto {len(fehlt)}" if fehlt else ""))
+        if len(fl) < a.n:
+            fe, info = KS.sichtfotos_je_ecke(objekt, P, a.n, stl, mp, None); da = {f["name"] for f in fl}; fl += [dict(f, weitere=True) if fl else f for f in fe if f["name"] not in da]; zeilen.append(info.get("filter_zeile", ""))
+        print(f"FORMSEITE {name}: {len(V)} Varianten, {len(fl)} Fotos nach Filtern")
+        t_s = _t.time() - t_b; t_b = _t.time(); b = bauteil_daten(name, titel, frage, V, P, fl, ri=ri); print(f"FORMSEITE Zeit {name}: Fotowahl {t_s:.1f} s, Bilder {_t.time() - t_b:.1f} s ({len(fl)} Fotos)"); print(f"FORMSEITE {name}: {len(b['fotos'])} Fotos mit Linien im Bild"); b["filter_zeile"] = " | ".join(z for z in zeilen if z)
         if not b["fotos"]: print(f"FORMSEITE {name}: KEIN Foto mit Lagebeleg/Sicht - keine Seite fuer dieses Bauteil"); hinweise.append(dict(bauteil=name, varianten=len(V), grund="kein Foto")); continue
         bauteile.append(b)
     if not bauteile: print("FORMSEITE FEHLER: kein Bauteil mit Varianten + Fotos"); return 3
