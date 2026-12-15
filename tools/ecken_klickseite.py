@@ -293,13 +293,13 @@ def lagebeleg(K, pfad, kandpunkte):
     return dict(ok=d <= tol, abstand_px=round(d, 1), tol_px=round(tol, 1), grund="" if d <= tol else f"naechster Kantenschnitt {d:.0f} px vom Kandidaten (erlaubt {tol:.0f} px)")
 
 
-def uebersicht_fuer_seite(fotos, kandpunkte, lagen=None):
+def uebersicht_fuer_seite(fotos, kandpunkte, lagen=None, zeige=None):
     """Uebersicht (Klickseite) nur aus den FOTOS DER SEITE (14.12.2026: bei --fotoliste kam sie vorher aus einer anderen Wahl) und mit Lagebeleg je Foto.
     -> (uebersicht dict oder None, {name: lagebeleg}). Rahmenhalbbreite = Ausschnittsfenster des ersten Seitenfotos in Metern."""
     if not fotos: return None, {}
     P = np.asarray(kandpunkte, float); X = P.mean(0); K0 = fotos[0]["K"]; uv0 = projiziere(K0, P); x0, y0, x1, y1 = fenster(uv0, *(K0.get("bild") or [2 * K0["cx"], 2 * K0["cy"]])[:2])
     hm = (x1 - x0) / 2.0 * _tiefe(K0, X) / K0["f_px"]; lagen = {f["name"]: (lagen or {}).get(f["name"]) or lagebeleg(f["K"], f["pfad"], P) for f in fotos}
-    u = uebersicht_bauen(fotos_als_kand(fotos, X), X, P, hm, lage_pruefen=True, lagen=lagen)
+    u = uebersicht_bauen(fotos_als_kand(fotos, X), X, P, hm, lage_pruefen=True, lagen=lagen, zeige=zeige)
     return u, lagen
 
 
@@ -308,7 +308,27 @@ def fotos_als_kand(fotos, X):
     return [(float(f["K"]["f_px"]) / max(_tiefe(f["K"], X), 1e-6), 0.0, 0.0, None, f["name"], f["K"], f["pfad"]) for f in fotos]
 
 
-def uebersicht_bauen(kand, X, kandpunkte, fenster_m, radius_m=None, lage_pruefen=False, lagen=None):
+def zeichne_ziel(bild, K, ziel, x0, y0, skala, dicke=1.0):
+    """Gesuchte Stelle einzeichnen (15.12.2026, Klasse 'Kreis auf Fleckmitte statt auf Ecke'): Modellkanten (ziel['kanten'], Weltpunkte) als dicke Magenta-Linie mit
+    schwarzem Rand, gelber Pfeil mit schwarzem Rand von aussen auf ziel['punkt']. Koordinaten: Bildpixel = (Originalpixel - (x0, y0)) * skala. -> Pfeilspitze (Bildpixel)."""
+    def bpx(P):
+        uv = projiziere(K, np.atleast_2d(P)); return np.stack([(uv[:, 0] - x0) * skala, (uv[:, 1] - y0) * skala], 1)
+    sp = bpx(ziel["punkt"])[0]; ri = np.zeros(2); h, w = bild.shape[:2]; d1, d2 = max(3, int(9 * dicke)), max(2, int(5 * dicke))
+    for a, b in ziel.get("kanten") or []:
+        P = np.linspace(np.asarray(a, float), np.asarray(b, float), 12); q = bpx(P).round().astype(np.int32)
+        cv2.polylines(bild, [q], False, (0, 0, 0), d1, cv2.LINE_AA); cv2.polylines(bild, [q], False, (255, 0, 255), d2, cv2.LINE_AA)
+        v = q[-1] - q[0]; ri += v / (np.linalg.norm(v) + 1e-9)
+    d = -ri if np.linalg.norm(ri) > 0.3 else np.array([-1.0, -1.0])                # Pfeil kommt von der Seite, auf der KEINE Kante liegt (von aussen)
+    d = d / np.linalg.norm(d); L = 0.28 * max(80, min(w, h)); sw = sp + d * L
+    for _ in range(4):                                                              # Pfeilende im Bild halten
+        if 8 <= sw[0] <= w - 8 and 8 <= sw[1] <= h - 8: break
+        d = np.array([-d[1], d[0]]); sw = sp + d * L
+    p0, p1 = (int(sw[0]), int(sw[1])), (int(sp[0]), int(sp[1]))
+    cv2.arrowedLine(bild, p0, p1, (0, 0, 0), max(4, int(11 * dicke)), cv2.LINE_AA, tipLength=0.3); cv2.arrowedLine(bild, p0, p1, (0, 255, 255), max(2, int(6 * dicke)), cv2.LINE_AA, tipLength=0.3)
+    return [float(sp[0]), float(sp[1])]
+
+
+def uebersicht_bauen(kand, X, kandpunkte, fenster_m, radius_m=None, lage_pruefen=False, lagen=None, zeige=None):
     """Uebersichtsbild: aus den Kandidaten (rp, az, el, C, name, K, pfad) das Foto, auf dem ein Kreis vom Radius radius_m um X ganz im Bild liegt und am groessten abgebildet ist
     (sonst groesste Abbildung); Zielpunkt = gelber Kreis (Mittelpunkt der Kandidaten), Ausschnittsrahmen = gelbes Rechteck (Halbbreite fenster_m).
     lage_pruefen: nur Fotos MIT Lagebeleg (lagebeleg) kommen in Frage (Reihenfolge wie oben); ohne Beleg-Foto -> bestes Foto mit lage.ok False (Seite warnt). lagen: bereits berechnete {name: lagebeleg}.
@@ -333,10 +353,11 @@ def uebersicht_bauen(kand, X, kandpunkte, fenster_m, radius_m=None, lage_pruefen
     pm = projiziere(K, np.asarray(kandpunkte, float).mean(0))[0]; hp = K["f_px"] * fenster_m / z
     s = min(1.0, UEBERSICHT_MAX / float(max(im.shape[:2]))); k = cv2.resize(im, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else im; f2 = sf * s
     cv2.rectangle(k, (int((pm[0] - hp) * f2), int((pm[1] - hp) * f2)), (int((pm[0] + hp) * f2), int((pm[1] + hp) * f2)), (0, 255, 255), 2)
-    cv2.circle(k, (int(pm[0] * f2), int(pm[1] * f2)), 16, (0, 0, 0), 5); cv2.circle(k, (int(pm[0] * f2), int(pm[1] * f2)), 16, (0, 255, 255), 3)
+    if zeige: zeichne_ziel(k, K, zeige, 0.0, 0.0, f2, dicke=0.6)        # Modellkante + Pfeil auf die gesuchte Stelle statt Kreis auf der Kandidatenmitte
+    else: cv2.circle(k, (int(pm[0] * f2), int(pm[1] * f2)), 16, (0, 0, 0), 5); cv2.circle(k, (int(pm[0] * f2), int(pm[1] * f2)), 16, (0, 255, 255), 3)
     ok, buf = cv2.imencode(".jpg", k, [cv2.IMWRITE_JPEG_QUALITY, 70])
     return dict(b64=base64.b64encode(buf.tobytes()).decode(), w=k.shape[1], h=k.shape[0], foto=c[4], kreis_px=[float(pm[0]), float(pm[1])], rahmen_px=float(hp),
-                lage=lagen.get(c[4]) if lage_pruefen else None, lage_geprueft=len(liste) if lage_pruefen else 0, lage_belegt=n_ok)
+                lage=lagen.get(c[4]) if lage_pruefen else None, lage_geprueft=len(liste) if lage_pruefen else 0, lage_belegt=n_ok, zeige=bool(zeige))
 
 
 # ---------- Seite ----------
@@ -360,8 +381,9 @@ def daten_bauen(ecken, kamera_bezug, gross, qualitaet):
     return D
 
 
-def seite_bauen(ecken, aus, kamera_bezug="", selbsttest=None):
-    """ecken: [{name, kandidaten:[{punkt, stimmen}], fotos:[{name, K, pfad, kamera_sha256}]}] -> HTML-Datei aus; -> dict(daten, seite_id, bytes)."""
+def seite_bauen(ecken, aus, kamera_bezug="", selbsttest=None, zuerst=None):
+    """ecken: [{name, kandidaten:[{punkt, stimmen}], fotos:[{name, K, pfad, kamera_sha256}]}] -> HTML-Datei aus; -> dict(daten, seite_id, bytes).
+    zuerst: nur so viele Ecken (Reihenfolge der Liste = Wichtigkeit) offen, der Rest unter 'Weitere Ecken' eingeklappt (15.12.2026, Handy); None = alle offen."""
     for e in ecken:
         if len(e["kandidaten"]) < 2: raise ValueError(f"Ecke {e['name']}: weniger als 2 Kandidaten (nichts zu waehlen)")
         if len(e["fotos"]) < 2: raise ValueError(f"Ecke {e['name']}: weniger als 2 Fotos")
@@ -371,7 +393,7 @@ def seite_bauen(ecken, aus, kamera_bezug="", selbsttest=None):
         D = daten_bauen(ecken, kamera_bezug, gross, q); roh = json.dumps(D, separators=(",", ":"))
         if len(roh) < SEITE_MAX_BYTES - 20000 or q <= 45: break
         q -= 8; gross = int(gross * 0.9)
-    D["seite_id"] = hashlib.sha256(roh.encode()).hexdigest()[:16]
+    D["seite_id"] = hashlib.sha256(roh.encode()).hexdigest()[:16]; D["zuerst"] = zuerst
     if selbsttest: D["selbsttest"] = selbsttest
     html = SEITE.replace("__DATEN__", json.dumps(D, separators=(",", ":")).replace("</", "<\\/"))
     os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True); open(aus, "w", encoding="utf-8").write(html)
@@ -385,7 +407,7 @@ SEITE = r"""<!DOCTYPE html>
 body{font-family:system-ui,sans-serif;margin:0;padding:12px;background:#f4f1ea;color:#222;font-size:18px}
 h1{font-size:26px;margin:4px 0}h2{font-size:24px;margin:0 0 6px}
 .ecke{background:#fff;border-radius:10px;padding:12px;margin:14px 0;box-shadow:0 1px 4px #0003}
-.anl{background:#fff8d6;padding:8px 12px;border-radius:8px}
+.anl{background:#fff8d6;padding:8px 12px;border-radius:8px}summary{font-size:20px;font-weight:bold;padding:10px 0;cursor:pointer;min-height:44px}.technik{font-size:14px;margin-top:6px}.technik small{font-size:14px}.kennung{font-size:14px;color:#666;font-weight:normal}
 button{font-size:20px;padding:14px 18px;margin:6px 6px 6px 0;border-radius:10px;border:2px solid #345;background:#e8eef5;min-height:52px}
 button.gross{background:#2d6cdf;color:#fff;border-color:#2d6cdf}
 .gitter{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
@@ -393,14 +415,14 @@ button.gross{background:#2d6cdf;color:#fff;border-color:#2d6cdf}
 .box{position:relative;line-height:0}.box img,.box canvas{width:100%;height:auto;display:block}.box canvas{position:absolute;left:0;top:0;touch-action:manipulation}
 .titel{font-weight:bold;margin:2px 0}.msg{font-size:20px;min-height:30px;margin:6px 0;font-weight:bold}
 textarea{width:100%;height:140px;font-family:monospace;font-size:13px}
-.besch{background:#fff3b0;border:3px solid #c9a200;border-radius:10px;padding:12px;font-size:28px;font-weight:bold;margin:8px 0}.besch small{display:block;font-size:18px;font-weight:normal;margin-top:6px}
+.besch{background:#fff3b0;border:3px solid #c9a200;border-radius:10px;padding:12px;font-size:22px;font-weight:bold;margin:8px 0}.besch small{display:block;font-size:18px;font-weight:normal;margin-top:6px}
 .ueb img{width:100%;max-width:900px;height:auto;display:block;border-radius:8px}.ueb{margin:8px 0}
 .schema,.beispiel{margin:8px 0}.beispiel img{width:100%;max-width:380px;height:auto;display:block;border-radius:8px}button.nichterk{background:#eee;border-color:#a44;color:#611}button.nichterk.an{background:#a44;color:#fff}
 .kachel.weg{opacity:.45}.kachel.weg .box{display:none}.vwf{background:#fde;border-color:#a44}
 #selbsttest{background:#000;color:#0f0;font-size:20px;padding:10px;white-space:pre-wrap}
 </style></head><body>
 <h1>Ecken waehlen</h1>
-<div class="anl">So geht es: 1. Das Bild zuerst ohne Markierung ansehen. 2. Mit dem Finger genau auf die gesuchte Ecke tippen (in einem Foto, das du gut erkennst). 3. Die Seite waehlt den naechsten Punkt und zeigt ihn in allen anderen Fotos in Rot. Stimmt er dort? Wenn nicht: &quot;Neu waehlen&quot;. 4. Erkennst du die Ecke in einem Foto nicht (Laub, Putz, falsche Stelle)? Dann bei diesem Foto die Taste &quot;Foto taugt nicht&quot; druecken - es wird ausgeblendet und im Export vermerkt. 5. Siehst du die Ecke in keinem Foto? Dann bei der Ecke die Taste &quot;Ecke nicht erkennbar&quot; druecken (keine Wahl, wird im Export vermerkt). 6. Am Ende unten &quot;Wahl speichern&quot;.</div>
+<details class="anl" id="anleitung"><summary>Anleitung (antippen zum Aufklappen)</summary>So geht es: 1. Das Bild zuerst ohne Markierung ansehen. 2. Mit dem Finger genau auf die gesuchte Ecke tippen (in einem Foto, das du gut erkennst). 3. Die Seite waehlt den naechsten Punkt und zeigt ihn in allen anderen Fotos in Rot. Stimmt er dort? Wenn nicht: &quot;Neu waehlen&quot;. 4. Erkennst du die Ecke in einem Foto nicht (Laub, Putz, falsche Stelle)? Dann bei diesem Foto die Taste &quot;Foto taugt nicht&quot; druecken - es wird ausgeblendet und im Export vermerkt. 5. Siehst du die Ecke in keinem Foto? Dann bei der Ecke die Taste &quot;Ecke nicht erkennbar&quot; druecken (keine Wahl, wird im Export vermerkt). 6. Am Ende unten &quot;Wahl speichern&quot;.</details>
 <div id="ecken"></div>
 <div class="ecke"><h2>Wahl speichern</h2>
 <button class="gross" id="exp">Wahl speichern (Datei)</button><button id="kop">In die Zwischenablage kopieren</button>
@@ -482,16 +504,17 @@ function verwirf(ei,fi){const st=S[ei];if(st.frei&&!st.verw[fi]&&st.fk.some(k=>k
 function ausgebl(e,st){return e.fotos.map((f,i)=>!!(st.verw[i]||(f.weitere&&!st.wsicht)))}
 function lagehinweis(e,fis){const b=fis.filter(i=>e.fotos[i].lage&&!e.fotos[i].lage.ok);return b.length?' ACHTUNG: Foto '+b.map(i=>i+1).join(', ')+' ohne belegte Lage - die Markierung dort kann falsch liegen.':''}
 function neu(ei){const st=S[ei];st.fk=[];st.fres=null;st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='';zeichne(ei)}
-function aufbau(){const w=document.getElementById('ecken');D.ecken.forEach((e,ei)=>{const sec=el('div','ecke');sec.appendChild(el('h2','','Ecke '+e.name+' - '+e.beschreibung.kurz+' ('+e.kandidaten.length+' Kandidaten)'));
- const bs=el('div','besch');bs.id='besch_'+e.name;bs.textContent='Gesucht: '+e.beschreibung.satz;if(e.filter_zeile){const fz=el('small','filterzeile',e.filter_zeile+((e.verworfen_pose||[]).length?': '+e.verworfen_pose.map(v=>v.name+' ('+v.herkunft+', '+v.grund+')').join(', '):''));fz.id='filter_'+e.name;bs.appendChild(fz)}bs.appendChild(el('small','','Wenn du die Ecke im Foto nicht erkennst: bei dem Foto die Taste "Foto taugt nicht" druecken.'));
- if(e.lage_zeile){const lz=el('small','filterzeile',e.lage_zeile);lz.id='lage_'+e.name;bs.appendChild(lz)}
+function aufbau(){const w0=document.getElementById('ecken'),zu=(D.zuerst&&D.ecken.length>D.zuerst)?D.zuerst:null;let wd=null;if(zu){wd=el('details','');wd.id='weitere_ecken';wd.appendChild(el('summary','','Weitere '+(D.ecken.length-zu)+' Ecken (weniger wichtig) zeigen'))}
+ D.ecken.forEach((e,ei)=>{const w=(zu&&ei>=zu)?wd:w0,sec=el('div','ecke');const h2=el('h2','',(ei+1)+'. '+e.beschreibung.kurz);h2.appendChild(el('span','kennung',' (Ecke '+e.name+', '+e.kandidaten.length+' Kandidaten)'));sec.appendChild(h2);
+ const bs=el('div','besch');bs.id='besch_'+e.name;bs.textContent='Gesucht: '+e.beschreibung.satz;const tk=el('details','technik');tk.appendChild(el('summary','','Technische Angaben'));if(e.filter_zeile){const fz=el('small','filterzeile',e.filter_zeile+((e.verworfen_pose||[]).length?': '+e.verworfen_pose.map(v=>v.name+' ('+v.herkunft+', '+v.grund+')').join(', '):''));fz.id='filter_'+e.name;tk.appendChild(fz)}bs.appendChild(el('small','','Wenn du die Ecke im Foto nicht erkennst: bei dem Foto die Taste "Foto taugt nicht" druecken.'));
+ if(e.lage_zeile){const lz=el('small','filterzeile',e.lage_zeile);lz.id='lage_'+e.name;tk.appendChild(lz)}if(e.filter_zeile||e.lage_zeile)bs.appendChild(tk);
  if(e.sicht_hinweis){const sh=el('div','msg',e.sicht_hinweis);sh.id='sicht_hinweis_'+e.name;sh.style.color='#b00020';sh.style.fontWeight='bold';bs.appendChild(sh)}
  if(e.hinweis){const hw=el('div','msg',e.hinweis);hw.id='hinweis_'+e.name;hw.style.color='#b00020';hw.style.fontWeight='bold';bs.appendChild(hw)}
  sec.appendChild(bs);
  if(e.beschreibung.schema_svg){const sv=el('div','schema');sv.id='schema_'+e.name;sv.innerHTML=e.beschreibung.schema_svg;sec.appendChild(sv)}
  if(e.beschreibung.beispiel){const bsp=e.beschreibung.beispiel,bx=el('div','beispiel');bx.id='beispiel_'+e.name;
-  if(bsp.b64){const bi=new Image();bi.src='data:image/jpeg;base64,'+bsp.b64;bi.alt='Beispielbild';bx.appendChild(el('div','titel','Beispiel (Ecke '+bsp.ecke+', eindeutig gewaehlt):'));bx.appendChild(bi)}else bx.appendChild(el('div','titel',bsp.hinweis||'noch kein Beispiel'));sec.appendChild(bx)}
- if(e.uebersicht){const u=el('div','ueb'),ui=new Image();ui.src='data:image/jpeg;base64,'+e.uebersicht.b64;ui.alt='Uebersicht';u.appendChild(el('div','titel','Uebersicht (Foto '+e.uebersicht.foto+'): Der gelbe Kreis markiert die Mitte der Kandidaten, der gelbe Rahmen den Bereich der Ausschnitte unten. Im Rahmen muss zu sehen sein: '+e.beschreibung.satz+'. Der Kreis darf neben der Ecke liegen (Kandidaten streuen), die Ecke selbst muss im Rahmen liegen.'));const lg=e.uebersicht.lage;if(e.uebersicht.lage_geprueft){const w=el('div','msg',lg&&lg.ok?'Lagebeleg: In diesem Foto liegt ein Kantenschnitt am Kandidaten ('+lg.abstand_px+' px, erlaubt '+lg.tol_px+' px); '+e.uebersicht.lage_belegt+' von '+e.uebersicht.lage_geprueft+' Seitenfotos haben diesen Beleg.':'ACHTUNG: Kein Seitenfoto zeigt einen Kantenschnitt am Kandidaten ('+(lg?lg.grund:'ungeprueft')+'). Der Rahmen kann daneben liegen; die Lage dieses Fotos ist unsicher.');if(!(lg&&lg.ok))w.style.color='#b00020';u.appendChild(w)}u.appendChild(ui);sec.appendChild(u)}
+  if(bsp.b64){const bi=new Image();bi.src='data:image/jpeg;base64,'+bsp.b64;bi.alt='Beispielbild';bx.appendChild(el('div','titel',bsp.titel||('Beispiel (Ecke '+bsp.ecke+', eindeutig gewaehlt):')));bx.appendChild(bi)}else bx.appendChild(el('div','titel',bsp.hinweis||'noch kein Beispiel'));sec.appendChild(bx)}
+ if(e.uebersicht){const u=el('div','ueb'),ui=new Image();ui.src='data:image/jpeg;base64,'+e.uebersicht.b64;ui.alt='Uebersicht';u.appendChild(el('div','titel',e.uebersicht.zeige?'Uebersicht (Foto '+e.uebersicht.foto+'): Der gelbe Pfeil zeigt auf die gesuchte Stelle, die lila Linie ist die Kante im Modell, der gelbe Rahmen der Bereich der Ausschnitte unten.':'Uebersicht (Foto '+e.uebersicht.foto+'): Der gelbe Kreis markiert die Mitte der Kandidaten, der gelbe Rahmen den Bereich der Ausschnitte unten. Im Rahmen muss zu sehen sein: '+e.beschreibung.satz+'. Der Kreis darf neben der Ecke liegen (Kandidaten streuen), die Ecke selbst muss im Rahmen liegen.'));const lg=e.uebersicht.lage;if(e.uebersicht.lage_geprueft){const w=el('div','msg',lg&&lg.ok?'Lagebeleg: In diesem Foto liegt ein Kantenschnitt am Kandidaten ('+lg.abstand_px+' px, erlaubt '+lg.tol_px+' px); '+e.uebersicht.lage_belegt+' von '+e.uebersicht.lage_geprueft+' Seitenfotos haben diesen Beleg.':'ACHTUNG: Kein Seitenfoto zeigt einen Kantenschnitt am Kandidaten ('+(lg?lg.grund:'ungeprueft')+'). Der Rahmen kann daneben liegen; die Lage dieses Fotos ist unsicher.');if(!(lg&&lg.ok))w.style.color='#b00020';u.appendChild(w)}u.appendChild(ui);sec.appendChild(u)}
  sec.appendChild(el('div','','Tippe auf die Ecke. Kandidaten (Stimmen aus der Peilung): '+e.kandidaten.map((k,i)=>(i+1)+'='+k.stimmen).join(', ')));
  const st={frei:false,fk:[],fres:null,nichterk:false,zeige:false,klicks:[],wahl:null,ziel:null,verfahren:null,msg:'',erzwinge:false,cv:[],kachel:[],vknopf:[],verw:e.fotos.map(()=>false),wsicht:!!e.notfall};S[ei]=st;
  const b1=el('button','','Markierungen zeigen');st.knopfEl=b1;b1.onclick=()=>{st.zeige=!st.zeige;zeichne(ei)};sec.appendChild(b1);
@@ -508,7 +531,7 @@ function aufbau(){const w=document.getElementById('ecken');D.ecken.forEach((e,ei
   const wz=()=>{g2.style.display=st.wsicht?'':'none';wk.textContent=st.wsicht?'Weitere Fotos einklappen':'Weitere Fotos zeigen (Lage nicht belegt, nur im Notfall)'};
   wk.onclick=()=>{st.wsicht=!st.wsicht;wz();if(!st.wsicht&&(st.klicks.some(k=>e.fotos[k.fi].weitere)||(st.ziel!==null&&e.fotos[st.ziel].weitere))){st.klicks=[];st.wahl=null;st.ziel=null;st.verfahren=null;st.msg='Weitere Fotos eingeklappt; Wahl zurueckgesetzt.'}zeichne(ei)};wz();
   sec.appendChild(wt);sec.appendChild(wk);sec.appendChild(g2)}
- w.appendChild(sec);zeichne(ei)})}
+ w.appendChild(sec);zeichne(ei)});if(wd)w0.appendChild(wd)}
 function exportJson(){const jetzt=new Date().toISOString(),unk={},wahlen=[],keine=[],verw=[],gruende={};
  D.ecken.forEach((e,ei)=>{e.fotos.forEach((f,fi)=>{if(S[ei].verw[fi])verw.push({ecke:e.name,foto:f.name,foto_sha256:f.foto_sha256})})});
  D.ecken.forEach((e,ei)=>{const st=S[ei];if(st.nichterk){keine.push(e.name);gruende[e.name]='nicht_erkennbar';return}if(st.frei){const x=freiErg(e,ei,st,jetzt);if(x.wahl)wahlen.push(x.wahl);else{keine.push(e.name);gruende[e.name]=x.grund;if(x.detail)unk[e.name]=x.detail}return}

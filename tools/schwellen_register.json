@@ -19,6 +19,48 @@
    "beleg": "abgeleitet: ~ tor_meter.METER_TOR 0,12 m - naehere Kandidaten sind im Foto nicht unterscheidbar",
    "wirkung": "nur Kandidatenanzeige"
   },
+  "tools/klick_sammelseite.py:KNICK_GRAD": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "ANNAHME 15.12. (klick-ui): Flaechenknick >= 30 Grad = sichtbare Bauteilkante; Rundturm-Facetten (64-Eck 5,6 Grad) bleiben darunter",
+   "wirkung": "nur Anzeige (welche Modellecke das Beispielbild zeigt), kein Tor, keine Gestalt"
+  },
+  "tools/klick_sammelseite.py:RICHTUNG_GRAD": {
+   "klasse": "B",
+   "wert": 25.0,
+   "beleg": "abgeleitet: = ecken_linienschnitt.MIN_WINKEL_GRAD 25 Grad (zwei fast parallele Kanten bilden keine Ecke)",
+   "wirkung": "nur Anzeige"
+  },
+  "tools/klick_sammelseite.py:ECKE_SUCH_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "abgeleitet: = KAND_SPANNE_M 1,0 m (Kandidaten bleiben kompakt fuer die Fotowahl)",
+   "wirkung": "nur Anzeige; ohne Modellstelle im Umkreis wird der Punkt nicht gezeigt (ohne_seite, Grund)"
+  },
+  "tools/klick_sammelseite.py:KANTE_ZEIGE_M": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 15.12.: gezeigtes Kantenstueck je Richtung, sichtbar im Ausschnitt (Halbbreite BEISPIEL_HALB_M)",
+   "wirkung": "nur Zeichnung"
+  },
+  "tools/klick_sammelseite.py:BEISPIEL_HALB_M": {
+   "klasse": "B",
+   "wert": 1.6,
+   "beleg": "ANNAHME 15.12.: Umgebung um die Ecke, damit das Bauteil erkennbar ist (Vordach b002 ~1-2 m)",
+   "wirkung": "nur Zeichnung"
+  },
+  "tools/klick_sammelseite.py:BEISPIEL_BREITE": {
+   "klasse": "B",
+   "wert": 560,
+   "beleg": "Auftrag: Bilder < 600 px wie AUSSCHNITT_MAX",
+   "wirkung": "nur Zeichnung"
+  },
+  "tools/klick_sammelseite.py:ZUERST": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "Auftrag 15.12.: nur die 5 wichtigsten Ecken zuerst",
+   "wirkung": "nur Seitenaufbau"
+  },
   "tools/klick_arbeitsliste.py:WENIG_FOTOS": {
    "klasse": "B",
    "wert": 10,

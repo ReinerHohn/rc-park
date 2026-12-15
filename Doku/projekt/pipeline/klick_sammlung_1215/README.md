@@ -24,6 +24,16 @@ Seiten unter `/media/oem/rcdaten/tmp/klick_sammlung_1215/` (nie ins Repo), Zahle
 - c: Fensterlage (b039, b127, b130, Bestand f03) -> eigene Seite `klick_lage_1.html`.
 - d/e: nicht klickbar (Fotoauftrag bzw. Ablaufbefund hoehen_angleich/quellen_veto/eingabe_zaehlung).
 
+## Gesuchte Stelle zeigen (15.12. abends, Zweig `klick-ui-1215`, Test `tools/test_klick_ecke_zeigen.py`)
+Anlass b002 (Vordach Nordturm): der gelbe Kreis der Uebersicht = Mittelpunkt der Finder-Kandidaten lag mitten auf einem Balken, Satz 'Nord z 11.3 m, vorbau_f00_z106-120' -
+der Nutzer wusste nicht, was er antippen soll. Klasse: Seite zeigte Finder-Fleckmitten statt Geometrie. Jetzt (nur mit `--stl`):
+- `modell_ziel`: naechste MODELL-Ecke (>= 2 scharfe Kanten, Knick >= `KNICK_GRAD` 30 Grad) <= `ECKE_SUCH_M` vom Fleck, sonst naechster Punkt auf einer scharfen Kante; keine -> Punkt nicht gezeigt (`ohne_seite`).
+- `kanten_beleg` (ecken_kantenpruefung.relevanz_*): liegt die Projektion in keinem Seitenfoto an einer erkennbaren Fotokante -> nicht gezeigt (`ohne_seite`, Grund je Foto).
+- Beispielbild (`beispiel_bild`) aus dem besten belegten Foto: lila Modellkante + gelber Pfeil auf die Stelle (`ecken_klickseite.zeichne_ziel`); Uebersicht ebenso statt Kreis. Modellstelle = Kandidat 1.
+- Alltagssatz (`alltag_satz`, Wortliste `WORTE` je Bauteilfamilie): oben/unten (z-Bereich aus `_z<dm>-<dm>`), aussen/innen, links/rechts im Beispielfoto, Seite, Hoehe; Kennung nur klein.
+- Seite: Anleitung und technische Zeilen eingeklappt (`<details>`), nur die `ZUERST` = 5 schwersten Punkte offen, Rest unter 'Weitere Ecken'.
+Grenze: Die Modellstelle ist eine ANZEIGE-Hilfe (wo tippen); gewaehlt wird weiter im Foto (Gestalt aus Fotokanten). Ist das Modell an der Stelle falsch, zeigt der Pfeil die falsche Modellecke - dann 'eigenen Punkt setzen'.
+
 ## Grenzen
 - Peilpunkte a/c sind heute PRUEFPUNKTE (Abstand Modell -> Punkt, ROT > 0,12 m), noch keine Bauquelle; eine Bauteilstufe nimmt sie ueber `klick_peilpunkte.punkte_fuer(od, klasse=, bauteil=)` (noch keine verdrahtet).
 - Kandidaten 'Kasten +/-1 m' sind grobe Finder-Orte; meist ist 'eigenen Punkt setzen' (2 Fotos) der Weg. Die Ecken-Seite nennt die Kandidatenraenge 'Stimmen aus der Peilung' (Text des Bausteins).
