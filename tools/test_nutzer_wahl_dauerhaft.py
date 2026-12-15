@@ -56,4 +56,14 @@ if os.path.exists(R):
     d = json.load(open(R)); g = sorted(k for k, w in d["ecken"].items() if w.get("gewaehlt") is True and len(w.get("punkt") or []) == 3)
     pruefe(os.path.getsize(R) < 1 << 20 and g == ["B", "L", "R"] and all(k.get("foto_sha256") for w in d["ecken"].values() for k in w["klicks"]), f"W7 Schwabentor-Wahl gueltig (Ecken {g}, {os.path.getsize(R)} B)")
 else: pruefe(False, "W7 modelle/schwabentor-1122/wahlen/anschlussdach_ecken.json fehlt")
+# W8 Kurzkette/Teilbau-Kopie: modelle/<ziel> kommt aus dem eingefrorenen Stand - die versionierte Wahl muss aus dem CODE-Stand ueberlagert werden
+# (kurz_20261215_151747: Ordner fehlte in der Kopie, Anschlussdach rc 3 ohne ECKEN-WAHL)
+import bauteil_schleife as BS
+with tempfile.TemporaryDirectory() as t:
+    code = os.path.join(t, "code"); os.makedirs(os.path.join(code, "tools")); os.makedirs(os.path.join(code, "modelle", "obj", "wahlen"))
+    open(os.path.join(code, "modelle", "obj", "wahlen", "anschlussdach_ecken.json"), "w").write("{}")
+    R = os.path.join(t, "kopie"); os.makedirs(os.path.join(R, "modelle", "obj", "wahlen")); open(os.path.join(R, "modelle", "obj", "wahlen", "alt.json"), "w").write("{}")
+    n = BS.wahlen_ueberlagern(R, "obj", os.path.join(code, "tools"), log=lambda z: None)
+    pruefe(n == ["anschlussdach_ecken.json"] and not os.path.exists(os.path.join(R, "modelle", "obj", "wahlen", "alt.json")), "W8 Kopie bekommt die Wahlen des Code-Stands (Stand-Ordner ersetzt)")
+    pruefe("wahlen_ueberlagern(R, ziel, code_tools)" in open(os.path.join(H, "bauteil_schleife.py")).read(), "W8 ueberlagerung ruft wahlen_ueberlagern")
 print("TEST NUTZERWAHL DAUERHAFT:", "GRUEN" if not fehler else f"ROT ({len(fehler)})"); sys.exit(1 if fehler else 0)
