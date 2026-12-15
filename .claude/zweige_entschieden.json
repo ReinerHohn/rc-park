@@ -352,5 +352,6 @@
  "klick-ui-1215": "Zurueckgestellt 15.12.: Klickseite mit Pfeil auf Modellecke, Alltagssatz, Richtungsabgleich; enthaelt Nutzerwahl 4 Ecken; Basis fuer klick-bau-1215; Merge nach main erst nach Schnelltest gruen",
  "klick-bau-1215": "Zurueckgestellt 15.12.: Stufe peil_anker nimmt 0/4 Klicks an (Peilung in Kugel statt entlang Klicklinie), Folgeagent arbeitet daran; kein Merge bis >=2 Anker angenommen und gepaart nicht schlechter",
  "uhr-wahl-1215": "In Arbeit 15.12. nachts: Agent versioniert Uhr-Ziffern-Wahl und vergroessert Ziffernkaesten (P-N); Merge nach main erst nach gepaarter Messung + Bild + gruenem Schnelltest",
- "decke-teilflaechen-1215": "Zurueckgestellt 15.12.: Messversuch Decke je Teilflaeche, keine Variante gepaart besser; Nutzer: Bestand bleibt, erst neue Fotos; nur tools/versuche, kein Merge noetig"
+ "decke-teilflaechen-1215": "Zurueckgestellt 15.12.: Messversuch Decke je Teilflaeche, keine Variante gepaart besser; Nutzer: Bestand bleibt, erst neue Fotos; nur tools/versuche, kein Merge noetig",
+ "wolke-vergleich-1215": "Zurueckgestellt 15.12.: reines Messwerkzeug tools/wolke_vergleich.py (Ursache scharfe Wolke: Eingabe Kettenwolke 24.11. statt vereinte Wolke 28.11., Messung belegt); Wolke nur Gegenprobe, kein Einfluss auf Modell; Merge nach main mit dem Sammel-Merge nach gruenem Schnelltest"
 }
