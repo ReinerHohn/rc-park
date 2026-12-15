@@ -425,6 +425,13 @@
    "auto_id": "rundturm-anschlussdach-1214",
    "text": "Sicht am Nahbild Rundturm oben (dach_mit_ohne_foto.jpg): Anschlussdach sitzt nicht wie im Foto - (1) oben links springt am Kegel/Wand-Uebergang eine Platte ab, die im Foto nicht ist (dort Galeriedach); (2) unten rechts folgt die Dachkante im Foto der runden Kegelkante und laeuft dann an der Wand herab, im Modell steht eine senkrechte Platte ueber die Traufscheibe hinaus (MIT und OHNE).",
    "naechster_schritt": "Tor-Messung erst bauen: Foto-Kantenvergleich Kegel/Wand-Anschluss am Rundturm (Zone Ecke R, Ecke L) rot/gruen; Finder-Fleck dort suchen; Luecke im Finder schliessen (Skill fehlersucher-luecke), kein Spezialtor"
+  },
+  {
+   "datum": "2026-12-15",
+   "wer": "nutzer_sicht",
+   "auto_id": "durchfahrt-decke-d5-1215",
+   "beobachtung": "Durchfahrt Variante D5 (flache Balkendecke, Innenwaende aus Messung): die Deckenkante trifft im Foto IMG_20261106_113608 noch nicht 100 %; nutzer markierte die tatsaechliche Kante rot (verlaeuft rechts von und tiefer als die gelbe Modelllinie, ca. 30 px im Panel). Quelle: Nutzerbild 15.12. 11:57, Export form_wahl_v1 seite 177fc621e6d6.",
+   "status": "offen"
   }
  ]
 }
