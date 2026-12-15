@@ -170,6 +170,13 @@ def main():
         npz = os.path.join(tmp, "maske.npz"); np.savez(npz, rel=rel, px=px, u0=-S0, z0=-S0, d_aussen=2 * ra_, d_innen=2 * ri_, w_ring=0.10, w_feld=0.06, hoch=0.07)
         gem, _ = MASKE_ECHT(npz, dict(vektor=dict(richtung=1, ra=ra_, ri=ri_, ziffer=dict(hoehe=0.6, b=0.07, wv=0.2, s=0.1, ausreisser=[]))))
         fb = [abs(a["breite"] - Wsoll) for a in gem if a]
+        # J Bau laeuft in der GENERATOR-Umgebung (~/.venvs/rcpark, cv2 kaputt): Maskenlesen darf cv2 nicht brauchen (bau_neu 15.12.: ImportError numpy.core.multiarray)
+        import subprocess; gp = os.path.expanduser("~/.venvs/rcpark/bin/python")
+        if os.path.exists(gp):
+            r_ = subprocess.run([gp, "-I", "-c", f"import sys; sys.path.insert(0, {HIER!r}); import uhr_ziffern_klick as Z, json; "
+                                 f"g, _ = Z.ziffern_aus_maske({npz!r}, json.loads({json.dumps(json.dumps(dict(vektor=dict(richtung=1, ra=ra_, ri=ri_, ziffer=dict(hoehe=0.6, b=0.07, wv=0.2, s=0.1, ausreisser=[])))))})); print(len(g))"],
+                                capture_output=True, text=True, timeout=120)
+            pruef(r_.returncode == 0 and r_.stdout.strip().endswith("12"), f"J1 Maskenlesen in der Generator-Umgebung (rc {r_.returncode} {r_.stderr.strip()[-80:]})")
         pruef(len(fb) == 12 and max(fb) <= 0.5 * px + 1e-9, f"H3 Maske: Kastenbreite = Blockbreite {Wsoll:.4f} m +- halbes Pixel (max Abweichung {max(fb) if fb else -1:.4f} m)")
     # H1 Kastengroesse (15.12.: gebaute Ziffern kleiner als der gemessene Kasten): die Glyphe fuellt den Kasten bis an die AEUSSEREN Strichkanten
     import bauteile as BT

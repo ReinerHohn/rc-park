@@ -25,7 +25,10 @@ Aufruf:  uhren_wandbild.py <objekt.json> <fassade_fein-ordner> --elemente <fassa
 Ausgabe: {fid: {o, d, n, uhren: [{u, z, d_aussen, d_innen, stuetze_aussen, stuetze_innen, kasten, quelle}], verworfen: [...]}} + Bild <aus>.jpg
 rc 0 = mindestens eine Uhr, rc 3 = keine.
 """
-import sys, os, json, argparse, numpy as np, cv2
+import sys, os, json, argparse, numpy as np
+try:
+    import cv2
+except ImportError: cv2 = None          # 15.12.2026: Generator-Umgebung (kein lauffaehiges cv2) braucht nur gold_aus_npz (Uhr-Ziffern-Wahl im Bau); cv2-Pfade scheitern dort laut
 if os.path.dirname(os.path.abspath(__file__)) not in sys.path: sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I: Nachbarmodule (foto_suche, wandbild_daten)
 
 
