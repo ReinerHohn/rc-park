@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """uhr_v3_tor.py - FINDER-TOR fuer den V3-Uhr-Baukasten (14.12.2026, Planschritt G5, Klasse "Baukasten ohne Tor").
+Verwandt: tools/uhr_variante.py (Tor vektor gegen raster, Messbauten mit UHR_VARIANTE), tools/abweichungsfinder.py (--zone/--zone_teil, Zonenmessung), tools/uhr_v3_tor.py ist das Tor fuer den V3-Baukasten.
 
 BEFUND: bauteile.uhren_aus_json baut die V3-Uhr (uhr_v3_bauen, Baukasten aus U['v3']) IMMER, sobald uhr_auf_ebene U['v3'] liefert. tools/uhr_variante.py misst nur
 'vektor' gegen 'raster' (Messbauten mit UHR_VARIANTE gesetzt = V3 uebersprungen). Der V3-Baukasten durchlief also NIE ein Rueckprojektions-Tor (Nutzerentscheid
