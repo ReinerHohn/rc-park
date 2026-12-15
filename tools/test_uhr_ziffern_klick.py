@@ -7,7 +7,7 @@ Synthetische SfM-Kamera vor der Wand (k1 wie Handy), Tipps = Projektion der Ziff
   C laut (LeseFehler): Foto-Pruefsumme, Kamera-Pruefsumme, uhren_auto geaendert, falsches Schema, Tipp ausserhalb des Rings, Tipp bei falscher Ziffer (VI bei III),
     'passt nicht' ohne Tipp, zwei Fotos uneinig; keine Antwort -> Meldung, nichts geschrieben (CLI rc 3)
   D wahl_fuer: Datei fehlt / falsches Schema / unvollstaendig -> RuntimeError; Eintrag fehlt -> None
-  E Wand.zifferblatt: ziffern = V3-Kaesten -> gleiches Volumen wie ohne (Verdrahtung), ziffern = Maske Sued -> Ziffer VI sitzt an der gemessenen Stelle
+  E Wand.zifferblatt (E3: h_min_wulst=0 hebt nur Ziffern/Zeiger): ziffern = V3-Kaesten -> gleiches Volumen wie ohne (Verdrahtung), ziffern = Maske Sued -> Ziffer VI sitzt an der gemessenen Stelle
   F uhr_v3_bauen: RCPARK_UHR_ZIFFERN_WAHL unlesbar -> RuntimeError; gesetzt -> Hinweis 'Ziffern gemessen'; ohne Schalter -> Baukasten (unveraendert)
 Aufruf: tools/py tools/test_uhr_ziffern_klick.py"""
 import os, sys, json, math, tempfile, hashlib
@@ -128,6 +128,8 @@ def main():
         t2 = blatt(zl); P = W_.versetzt(0.0); vi = np.array(P.punkt(zl[5]["u"], zl[5]["z"], 0.06))
         d2 = float(np.min(np.linalg.norm(np.asarray(t2.to_mesh().vert_properties)[:, :3] - vi, axis=1))); d3 = float(np.min(np.linalg.norm(np.asarray(t0.to_mesh().vert_properties)[:, :3] - vi, axis=1)))
         pruef(abs(t2.volume() - t0.volume()) > 1e-4 and d2 < 0.5 * zl[5]["breite"] < d3, f"E2 Maskenziffern: Volumen {t0.volume():.4f} -> {t2.volume():.4f}, naechster Koerperpunkt an der verschobenen VI {d2:.3f} m, ohne ziffern {d3:.3f} m")
+        va = [W_.zifferblatt(V3["u"], V3["z"], V3["d_aussen"], V3["d_innen"], w_ring=0.05, w_feld=0.03, b_min=0.0696, h_min=hm, h_min_wulst=hw).volume() for hm, hw in ((0.0, None), (0.0696, 0.0), (0.0696, None))]
+        pruef(va[0] < va[1] < va[2], f"E3 Messvariante h_min_wulst=0: nur Ziffern/Zeiger erhaben, Volumen {va[0]:.4f} < {va[1]:.4f} < {va[2]:.4f} (alles erhaben)")
         UU = dict(U0, v3=dict(V3, w_ebene=-0.22)); kp = BT.Wand(o, o + np.array(WAND["d"]), aussen=o + np.array(WAND["n"])).scheibe(V3["u"], V3["z"], 6.0, -1.0, 0.0)
         os.environ["RCPARK_UHR_ZIFFERN_WAHL"] = os.path.join(tmp, "gibtsnicht.json")
         try: BT.uhr_v3_bauen(kp, W_, UU, -0.22, fid="f01"); pruef(False, "F1 Schalter unlesbar -> RuntimeError")

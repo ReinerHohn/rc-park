@@ -439,3 +439,6 @@ Versuch: Rippen der Frontflaeche (A,B,C,D,L2,R2) um die Erkerachse (u 15,52 / n 
   (zuviel_kante an Ziffer I/Ring oben 0,19 -> 0,94, Ring 5 Uhr 0,23 -> 0,43), Nord unveraendert 0,56. Ursache: hoehere Kanten der Baukasten-Ziffern (V3-Proportionen,
   nicht die Fotoziffern) liegen bis 0,48 m neben den Fotokanten - der Finder sieht sie erst ab ~7 cm Hoehe. Standard aus (RCPARK_UHR_RELIEF_DRUCK=1 = Messvariante).
   Nicht wiederholen ohne Ziffernlage/-form aus den Fotos (vektor.ziffer je Ziffer, nicht V3-Proportionen). Messung /media/oem/rcdaten/tmp/uhr1215/mess.
+- 15.12.2026 P-N Uhr-Ziffern aus der Zeichenmaske (uhr_ziffern_klick, Nutzer 'Alle Ziffern passen', Schalter RCPARK_UHR_ZIFFERN_WAHL) gepaart (Finder 1c175, 160 Kameras):
+  flach neutral (52,55 -> 52,54, Sued 1,45 -> 1,46), mit 0,8 mm Relief Rueckschritt 53,60 / Sued 2,50 (Foto-F1 Sued +0,118 besser), nur Ziffern erhaben 52,84 / 1,86.
+  Ziffernlage/-form war NICHT die Ursache des Relief-Rueckschritts (Hypothese aus NICHTS_GEBRACHT 15.12. P-N widerlegt): ~0,65 Randwulst, ~0,4 erhabene Ziffern. Doku Doku/projekt/bauteile-kreis/uhr_ziffern_klick.md.

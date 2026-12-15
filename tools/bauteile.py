@@ -173,21 +173,21 @@ class Wand:
                 s_ = self.linienzug(bez((cu + sg * L, cz), (cu + sg * L, cz + sz * 0.65 * h), (cu, cz + sz * h)), b, w0, w1); k = s_ if k is None else k + s_
         k = k + self.linienzug(bez((cu, cz + h), (cu + 0.9 * L, cz + 0.45 * h), (cu, cz)) + bez((cu, cz), (cu - 0.9 * L, cz - 0.45 * h), (cu, cz - h)), b, w0, w1)
         return self.kasten(u0, u1, z0, z1, w - tiefe, w + 0.02), k ^ self.kasten(u0 - 0.005, u1 + 0.005, z0 - 0.005, z1 + 0.005, w0, w1)
-    def zifferblatt(self, u, z, d_aussen, d_innen, zeit=(2, 5), k=1.0, w_ring=0.10, w_feld=0.06, b_min=0.0, zeiger_teile=None, h_min=0.0, ziffern=None):
+    def zifferblatt(self, u, z, d_aussen, d_innen, zeit=(2, 5), k=1.0, w_ring=0.10, w_feld=0.06, b_min=0.0, zeiger_teile=None, h_min=0.0, ziffern=None, h_min_wulst=None):
         """Turmuhr-Details AUF einer vorhandenen Ringscheibe (Ring bis w_ring, Innenfeld bis w_feld vor der Wand): Wulst aussen und innen, 12 roemische Ziffern
         (radial, Fuss zur Mitte, IIII statt IV wie an Turmuhren ueblich), Nabe, Stundenzeiger mit Sonne und Mondsichel am Gegenende, Minutenzeiger mit Pfeil.
         Masse relativ zum Durchmesser (Ablesung Schwabentor Sued, entzerrtes Foto commons 127); k = Laengenfaktor fuer Tiefen/Breiten (Rohrahmen). Zeit = ANNAHME.
         b_min (13.12.2026, U1): Mindestbreite jedes Stabs/Wulsts in m (Druck 0,8 mm bei 1:87 = 0,0696 m); 0 = wie schwab_v3 (unveraendert).
         h_min (15.12.2026, Planschritt P-N): Mindest-RELIEFHOEHE in m fuer Ziffern, Wulste und Zeigerdicke (Druck 0,8 mm bei 1:87). V3-Werte 0,03-0,04 k = 0,34 mm
         bei H0: Ziffern wirkten im Detailbild eingeritzt statt erhaben (Foto: erhabene Goldziffern); der Vektor-Pfad (relief_einsatz.koerper_uhr) hebt sie seit 29.11. um d_min.
-        0 = wie schwab_v3 (unveraendert).
+        0 = wie schwab_v3 (unveraendert). h_min_wulst (Messvariante 15.12.): eigene Mindesthoehe der beiden Randwulste (None = h_min).
         ziffern (15.12.2026, P-N, Standard None = V3-Proportionen): 12 dict(u, z, hoehe, breite[, b]) I..XII aus tools/uhr_ziffern_klick.py (Lage = Tipp oder Zeichenmaske,
         Form = Zeichenmaske) - Ziffer n sitzt dann an ihrer gemessenen Mitte, radial zur Uhrmitte ausgerichtet, Hoehe/Breite gemessen (Glyphe gestreckt), Strich b.
         zeiger_teile: Liste -> bekommt die zeitveraenderlichen Teile (Nabe, Zeiger, Sonne, Mond) als Kapseln dict(a, b, r) im Modellrahmen (abweichungsfinder maskiert sie)."""
-        ra, ri = d_aussen / 2, d_innen / 2; sr = 1.0 if self.t @ np.array([-self.n[1], self.n[0]]) > 0 else -1.0; S = self.scheibe; e = 0.01 * k; B_ = lambda b_: max(b_, b_min); H_ = lambda h_: max(h_, h_min)
+        ra, ri = d_aussen / 2, d_innen / 2; sr = 1.0 if self.t @ np.array([-self.n[1], self.n[0]]) > 0 else -1.0; S = self.scheibe; e = 0.01 * k; B_ = lambda b_: max(b_, b_min); H_ = lambda h_: max(h_, h_min); HW_ = H_ if h_min_wulst is None else (lambda h_: max(h_, h_min_wulst))
         def P(r, phi, dx=0.0, dy=0.0):                                     # Uhrwinkel phi im Uhrzeigersinn ab 12; dx entlang des Uhrzeigersinns, dy nach aussen
             return (u + sr * (r * np.sin(phi) + dx * np.cos(phi) + dy * np.sin(phi)), z + r * np.cos(phi) - dx * np.sin(phi) + dy * np.cos(phi))
-        t = (S(u, z, d_aussen, w_ring - e, w_ring + H_(0.04 * k)) - S(u, z, d_aussen - 2 * B_(0.07 * k), w_ring - 2 * e, w_ring + H_(0.04 * k) + 0.1)) + (S(u, z, d_innen + 2 * B_(0.065 * k), w_feld - e, w_ring + H_(0.04 * k)) - S(u, z, d_innen, w_feld - 2 * e, w_ring + H_(0.04 * k) + 0.1))
+        t = (S(u, z, d_aussen, w_ring - e, w_ring + HW_(0.04 * k)) - S(u, z, d_aussen - 2 * B_(0.07 * k), w_ring - 2 * e, w_ring + HW_(0.04 * k) + 0.1)) + (S(u, z, d_innen + 2 * B_(0.065 * k), w_feld - e, w_ring + HW_(0.04 * k)) - S(u, z, d_innen, w_feld - 2 * e, w_ring + HW_(0.04 * k) + 0.1))
         rm = (ri + ra) / 2; h = 0.70 * (ra - ri) ; b = B_(0.075 * k); b6 = B_(0.6 * 0.075 * k); a_ = 0.13 * h / 0.63; w0, w1 = w_ring - e, w_ring + H_(0.03 * k)
         rm0, h0, a0, b0, b60 = rm, h, a_, b, b6
         for n_, txt in enumerate(("I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"), 1):
@@ -2162,7 +2162,8 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
     teile = []
     # 15.12.2026 P-N: Ziffern/Wulste/Zeiger >= 0,8 mm erhaben NUR mit RCPARK_UHR_RELIEF_DRUCK=1 (Messvariante). Gepaart (Finder 1c175, 160 Kameras): Bild deutlich naeher
     # am Foto, aber Sued-Zone 1,45 -> 2,31 (zuviel_kante an Ziffer I 0,19 -> 0,94, Ring 5 Uhr 0,23 -> 0,43), Gesamt 52,56 -> 53,40 = Rueckschritt -> Standard aus (NICHTS_GEBRACHT 15.12.)
-    hm_ = UHR_DRUCK_MIN_M if os.environ.get("RCPARK_UHR_RELIEF_DRUCK") == "1" else 0.0
+    rd_ = os.environ.get("RCPARK_UHR_RELIEF_DRUCK", ""); hm_ = UHR_DRUCK_MIN_M if rd_ in ("1", "ziffern") else 0.0
+    hw_ = 0.0 if rd_ == "ziffern" else None          # Messvariante 15.12.: =ziffern hebt nur Ziffern/Zeiger, Randwulste bleiben V3-hoch (Ursache Finder-Fleck Ring oben trennen)
     # 15.12.2026 P-N: RCPARK_UHR_ZIFFERN_WAHL=<ziffern_lage.json> (tools/uhr_ziffern_klick.py lesen; Standard AUS): Ziffern an der gemessenen Lage (Tipp/Zeichenmaske)
     # mit Maskenform statt V3-Proportionen. Unlesbar = Abbruch (laut); Uhr ohne Eintrag = V3 + Hinweis.
     zw_ = None; zp_ = os.environ.get("RCPARK_UHR_ZIFFERN_WAHL")
@@ -2172,7 +2173,7 @@ def uhr_v3_bauen(koerper, W_, U, w_gebaut, zeit=UHR_ZEIT_STANDARD, element="Uhr"
         hinweis.append(f"Ziffern aus {os.path.basename(zp_)}: {zw_['n_klick']} getippt, {12 - zw_['n_klick']} Zeichenmaske" if zw_ else f"RCPARK_UHR_ZIFFERN_WAHL ohne Eintrag fuer {fid}: V3-Proportionen")
         if zw_ is None: print(f"  Uhr {fid}: RCPARK_UHR_ZIFFERN_WAHL ohne Eintrag - V3-Proportionen", flush=True)
     zl_ = [dict(z_, b=zw_.get("b")) for z_ in zw_["ziffern"]] if zw_ else None
-    koerper = koerper + scheibe + We.zifferblatt(u, z, da, di, zeit=zeit, w_ring=ring, w_feld=feld, b_min=UHR_DRUCK_MIN_M, zeiger_teile=teile, h_min=hm_, ziffern=zl_)
+    koerper = koerper + scheibe + We.zifferblatt(u, z, da, di, zeit=zeit, w_ring=ring, w_feld=feld, b_min=UHR_DRUCK_MIN_M, zeiger_teile=teile, h_min=hm_, ziffern=zl_, h_min_wulst=hw_)
     mi = We.punkt(u, z, feld); teile.append(dict(a=[round(float(x_), 4) for x_ in mi], b=[round(float(x_), 4) for x_ in mi], r=round(max(0.5 * di - 0.25, 0.1), 4)))
     gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
     if gq_ is None and isinstance(V.get("n_fotos"), int):         # 14.12.2026 (Kurzkette 200809: V3-Uhr 'katalog', BAUWEISE 63 -> 61): Mitte/Durchmesser/Ebene SIND Fotomessung (uhr_auf_ebene, >= 3 Fotos)

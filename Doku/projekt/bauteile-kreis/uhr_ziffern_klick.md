@@ -61,3 +61,21 @@ Test E1: ziffern = V3-Kaesten ergibt das gleiche Volumen wie ohne (Verdrahtung b
   - Damit ist kein systematisches "zu klein" belegt, es gibt keine Korrektur.
   - Geprueft und ohne Befund: Erosion/Maskenschwelle (die Hoehe ist eher groesser), Hoehe als Median ueber die Ziffern (+2..+10 %), k1 (die Einzelfotos sind entzerrte Wandbilder).
   - Kontaktbild `klick/kasten_gegen_maske.jpg`: Die Kaesten umschliessen die Glyphen. Sued I (rot = Rasterersatz fuer den Ausreisser) liegt in od_08 auf einer Stelle ohne sichtbare I.
+
+## Gepaarte Messung 15.12. (mess2, Finder 1c175, 160 Kameras --kameras_wie fin_tor) - NICHT uebernehmen
+Skripte `/media/oem/rcdaten/tmp/uhr1215/mess2/messlauf2.sh` und `messlauf3.sh`. run2 = Kopie von run mit tools aus diesem Zweig.
+Zonen nach `uhr_v3_tor.zone_summe`: Nord mit rand 0 / Abstand 4 m, Sued mit rand 1 / Abstand 5 m. Damit sind die Bezugszahlen 0,56 / 1,45 reproduziert.
+- **null** (Schalter AUS, STL 83c0c3bd): Gesamt 52,55, Nord 0,56, Sued 1,45. BAUWEISE 63/66.
+- **wahl** (Maskenziffern, flach 0,34 mm wie V3): Gesamt 52,54, Nord 0,56, Sued 1,46. Foto-F1 uhr_f01 0,455 gegen 0,461. Neutral: Die flachen Ziffern sieht kein Messgeraet.
+- **wahl_relief** (+ RCPARK_UHR_RELIEF_DRUCK=1): Gesamt 53,60 (+1,05), Sued 2,50 (+1,05). Foto-F1 uhr_f01 0,579 gegen 0,461 (+0,118, SE 0,020), uhr_f01_3 0,493 gegen 0,302.
+  Neuer Finder-Fleck: zuviel_kante 1,05 am Ring oben (dz +1,76).
+- **wahl_rz** (nur Ziffern/Zeiger erhaben, Randwulste V3-hoch; Messvariante RCPARK_UHR_RELIEF_DRUCK=ziffern): Gesamt 52,84 (+0,30), Sued 1,86 (+0,40).
+  - Der Fleck am Ring oben sinkt auf 0,26. Damit stammen etwa 0,65 des Rueckschritts von den angehobenen Randwulsten.
+  - Etwa 0,4 stammen von den erhabenen Ziffern: zuviel_kante unten (dz -2,24) 0,23 -> 0,45, oben 0,18.
+- Nord unveraendert in allen Varianten. Grund: uhr_v3_tor hat fuer Nord 'alt' gewaehlt (Vektor-Variante), V3 und damit der Schalter wirken dort nicht.
+- **Ursache (Hypothese, nicht bewiesen):** Erhabene Kanten (Wulst und Ziffern 7 cm) erzeugen im Finder Modellkanten, die er in den Fotos nicht in gleicher Lage findet.
+  Foto-F1 sagt dagegen "besser". Die Lage der Ziffern ist es nicht, denn sie stammt jetzt aus der Maske und trotzdem bleibt +0,40. Offen ist, ob der Finder Reliefkanten zu streng wertet oder ob Hoehe/Profil (Wulst) falsch sind.
+- Detailbild Sued (neben_null / neben_wahl_relief, IMG_20261128_113957):
+  - Ziffern mit Relief sichtbar und lesbar, flach kaum. Ring/Wulst deutlich.
+  - Der Minutenzeiger des Modells (feste Zeit, ANNAHME) laeuft ueber den Aussenring hinaus nach rechts oben. Das gab es schon vorher, der Finder maskiert es.
+- Detailbild Nord (113205): in allen Varianten identisch (Vektor-Uhr, Ziffern erhaben, Zeiger aus dem Foto).
