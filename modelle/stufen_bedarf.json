@@ -1628,85 +1628,35 @@
    ]
   },
   "bauplan_traufe_foto": {
-   "ram_mb": 323,
-   "vram_mb": 0,
-   "laeufe": 9,
-   "messart": "baum",
+   "ram_mb": 1072,
+   "vram_mb": 290,
+   "laeufe": 10,
+   "messart": "baum_pss",
    "verlauf": [
     [
-     "kette-schwabentor-main1206b",
-     322,
-     0
-    ],
-    [
-     "kette-schwabentor-main1206c",
-     323,
-     0
-    ],
-    [
-     "kette-schwabentor-main1206d",
-     316,
-     0
-    ],
-    [
-     "kette-schwabentor-main1207b",
-     315,
-     0
-    ],
-    [
-     "kette-schwabentor-main1207c",
-     292,
-     0
+     "h2h4-mess-1215",
+     1072,
+     290
     ]
    ],
    "belege": [
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:06 VRAM 15 RAM 1011 (8 Proben)",
-    "kette-schwabentor-main1206b 2026-12-06 15:06 VRAM 0 RAM 322 (11 Proben, Baummessung allein)",
-    "kette-schwabentor-main1206c 2026-12-06 19:01 VRAM 0 RAM 323 (8 Proben, Baummessung allein)",
-    "kette-schwabentor-main1206d 2026-12-06 23:23 VRAM 0 RAM 316 (7 Proben, Baummessung allein)",
-    "kette-schwabentor-main1207b 2026-12-07 09:50 VRAM 0 RAM 315 (17 Proben, Baummessung allein)",
-    "kette-schwabentor-main1207c 2026-12-07 12:21 VRAM 0 RAM 292 (10 Proben, Baummessung allein)"
+    "h2h4-mess-1215 2026-12-15 16:08 PSS-Spitze 1072 MiB / RSS-Summe 1225 MiB gleicher Lauf (gepaart, 0,5-s-Takt, 17.2 s, Overlay kurz_20261215_124004), VRAM 290; ersetzt RSS-Baumreihe 323 (fork-Pool je Arbeiter doppelt)"
    ]
   },
   "bauplan_dachflaeche_foto": {
-   "ram_mb": 15795,
+   "ram_mb": 1053,
    "vram_mb": 0,
-   "laeufe": 9,
-   "messart": "baum",
+   "laeufe": 10,
+   "messart": "baum_pss",
    "verlauf": [
     [
-     "kette-schwabentor-main1206b",
-     15779,
-     0
-    ],
-    [
-     "kette-schwabentor-main1206c",
-     15776,
-     0
-    ],
-    [
-     "kette-schwabentor-main1206d",
-     15795,
-     0
-    ],
-    [
-     "kette-schwabentor-main1207b",
-     15777,
-     0
-    ],
-    [
-     "kette-schwabentor-main1207c",
-     15776,
+     "h2h4-mess-1215",
+     1053,
      0
     ]
    ],
    "belege": [
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:08 VRAM 15 RAM 1760 (29 Proben)",
-    "kette-schwabentor-main1206b 2026-12-06 15:06 VRAM 0 RAM 15779 (4 Proben, Baummessung allein)",
-    "kette-schwabentor-main1206c 2026-12-06 19:01 VRAM 0 RAM 15776 (3 Proben, Baummessung allein)",
-    "kette-schwabentor-main1206d 2026-12-06 23:23 VRAM 0 RAM 15795 (4 Proben, Baummessung allein)",
-    "kette-schwabentor-main1207b 2026-12-07 09:50 VRAM 0 RAM 15777 (5 Proben, Baummessung allein)",
-    "kette-schwabentor-main1207c 2026-12-07 12:21 VRAM 0 RAM 15776 (4 Proben, Baummessung allein)"
+    "h2h4-mess-1215 2026-12-15 16:08 PSS-Spitze 1053 MiB / RSS-Summe 15800 MiB gleicher Lauf (gepaart, 0,5-s-Takt, 35.8 s, Overlay kurz_20261215_124004), VRAM 0; ersetzt RSS-Baumreihe 15795 (fork-Pool je Arbeiter doppelt)"
    ]
   },
   "bauplan_dach_wandbild": {

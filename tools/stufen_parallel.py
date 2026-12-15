@@ -304,10 +304,11 @@ def bedarf_fortschreiben(bericht, auslastung, ab_schritt=0, register=None, lauf=
         if len(pb) < 2:
             k_ = kurz_bedarf(s, pb, gpu_spur)
             if isinstance(k_, str): abgelehnt.setdefault(n, f"{len(pb)} Proben ({round(s['sekunden'])} s, Messtakt ~10 s); {k_}"); continue
-            e = neu.setdefault(n, dict(ram=0, vram=0, proben=0, echt=None, resv=None, kurz=True))
-            e["ram"] = max(e["ram"], k_[0]); e["vram"] = max(e["vram"], k_[1]); e["proben"] += len(pb); continue
+            e = neu.setdefault(n, dict(ram=0, vram=0, proben=0, echt=None, resv=None, kurz=True, arten=set()))
+            e["ram"] = max(e["ram"], k_[0]); e["vram"] = max(e["vram"], k_[1]); e["proben"] += len(pb); e["arten"] |= {p.get("ram_messart") or "rss" for p in pb}; continue
         if any((p.get("kinder_n") or 0) >= 2 for p in ps): abgelehnt.setdefault(n, "Nebenprozess gleichzeitig (kinder_n >= 2)"); continue
-        e = neu.setdefault(n, dict(ram=0, vram=0, proben=0, echt=None, resv=None))
+        e = neu.setdefault(n, dict(ram=0, vram=0, proben=0, echt=None, resv=None, arten=set()))
+        e["arten"] |= {p.get("ram_messart") or "rss" for p in pb}
         e["ram"] = max(e["ram"], max(p["ram_kette_mb"] for p in pb)); e["vram"] = max(e["vram"], max(p["vram_kette_mb"] for p in pb)); e["proben"] += len(pb)
         pf = [q for q in prof if s["start"] <= (q.get("t") or 0) <= s["start"] + s["sekunden"] + 2]
         if pf: e["echt"] = max(e["echt"] or 0, sum(q.get("alloc_max_mb") or 0 for q in pf)); e["resv"] = max(e["resv"] or 0, sum(q.get("reserved_max_mb") or 0 for q in pf))
@@ -323,16 +324,22 @@ def bedarf_fortschreiben(bericht, auslastung, ab_schritt=0, register=None, lauf=
         except (OSError, ValueError): J = dict(quelle="tools/stufen_parallel.py bedarf_fortschreiben", hinweis="", stufen={})
         R = J.setdefault("stufen", {}); ge = 0
         for n, e in sorted(neu.items()):
-            alt = R.get(n); vl = [list(v) for v in (alt or {}).get("verlauf") or []] if (alt or {}).get("messart") == "baum" else []
+            # 15.12.2026 H4: RAM-Messart je Probe (auslastung_messen.baum: 'pss' | 'rss'). PSS ersetzt eine RSS-Baumreihe ganz (RSS zaehlte fork-Erbe je Arbeiter:
+            # bauplan_dachflaeche_foto 15795 > MemTotal), nie umgekehrt (eine RSS-Probe verdraengt keine PSS-Reihe).
+            art = "baum_pss" if e.get("arten", set()) <= {"pss"} else "baum"; alt_art = (R.get(n) or {}).get("messart")
+            if alt_art == "baum_pss" and art != "baum_pss":
+                z.append(f"  {n}: RSS-Probe verworfen (Register hat PSS-Reihe)"); continue
+            alt = R.get(n); vl = [list(v) for v in (alt or {}).get("verlauf") or []] if (alt or {}).get("messart") == art else []
             vl = (vl + [[lauf, e["ram"], e["vram"]]])[-BEDARF_FENSTER:]
             ram, vram = max(v[1] for v in vl), max(v[2] for v in vl)
-            q = dict(ram_mb=ram, vram_mb=vram, laeufe=int((alt or {}).get("laeufe") or 0) + 1, messart="baum", verlauf=vl,
+            q = dict(ram_mb=ram, vram_mb=vram, laeufe=int((alt or {}).get("laeufe") or 0) + 1, messart=art, verlauf=vl,
                      belege=(((alt or {}).get("belege") or []) + [f"{lauf} {zeit} VRAM {e['vram']} RAM {e['ram']} ({e['proben']} Proben, " + ("kurze Stufe: RAM ru_maxrss, VRAM 0 laut Datei-Spur" if e.get("kurz") else "Baummessung allein") + ")"])[-6:])
             if e["echt"] is not None: q["vram_echt_mb"] = e["echt"]; q["vram_reserviert_mb"] = e["resv"]
             R[n] = q
             if not alt or (int(alt["ram_mb"]), int(alt["vram_mb"])) != (ram, vram):
                 ge += 1; z.append(f"  {n}: RAM {alt['ram_mb'] if alt else '-'} -> {ram}, VRAM {alt['vram_mb'] if alt else '-'} -> {vram}" + (f" (echt alloc {e['echt']} / reserviert {e['resv']})" if e["echt"] is not None else "")
-                         + (" [ersetzt Altmessung ganze Karte/Rechner]" if alt and alt.get("messart") != "baum" else ""))
+                         + (" [ersetzt Altmessung ganze Karte/Rechner]" if alt and alt.get("messart") not in ("baum", "baum_pss") else "")
+                         + (" [ersetzt RSS-Baumreihe durch PSS]" if alt and alt.get("messart") == "baum" and art == "baum_pss" else ""))
         J["fortgeschrieben"] = zeit
         os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True)
         tmp = pfad + f".tmp{os.getpid()}"; json.dump(J, open(tmp, "w"), indent=1, ensure_ascii=False); os.replace(tmp, pfad)
