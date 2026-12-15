@@ -430,8 +430,7 @@
    "datum": "2026-12-15",
    "wer": "nutzer_sicht",
    "auto_id": "durchfahrt-decke-d5-1215",
-   "beobachtung": "Durchfahrt Variante D5 (flache Balkendecke, Innenwaende aus Messung): die Deckenkante trifft im Foto IMG_20261106_113608 noch nicht 100 %; nutzer markierte die tatsaechliche Kante rot (verlaeuft rechts von und tiefer als die gelbe Modelllinie, ca. 30 px im Panel). Quelle: Nutzerbild 15.12. 11:57, Export form_wahl_v1 seite 177fc621e6d6.",
-   "status": "offen"
+   "text": "Durchfahrt Variante D5 (flache Balkendecke, Innenwaende aus Messung): die Deckenkante trifft im Foto IMG_20261106_113608 noch nicht 100 %; nutzer markierte die tatsaechliche Kante rot (verlaeuft rechts von und tiefer als die gelbe Modelllinie, ca. 30 px im Panel). Quelle: Nutzerbild 15.12. 11:57, Export form_wahl_v1 seite 177fc621e6d6."
   }
  ]
 }
