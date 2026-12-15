@@ -67,9 +67,10 @@ def vorbau_tests():
     with tempfile.TemporaryDirectory() as T:
         au = os.path.join(T, "modelle", "obj", "audit"); os.makedirs(au); dj = os.path.join(au, "vorbauten_auto.json")
         json.dump(dict(anker=[dict(an([1.04, 1.0, 1.0])[0], status="angenommen")]), open(os.path.join(au, PA.AUDIT), "w"))
-        n = np.array([1.0, 0, 0]); g = [("f00", None, 0, n), ("f00", 0, 0, n)]
-        t = BT.vorbau_lage_anker([Manifold.cube([1, 1, 1])], g, dj, 0.10, b := [])
-        mx = np.asarray(t[0].to_mesh().vert_properties)[:, 0].max(); ok(abs(mx - 1.04) < 1e-6 and any("Lage-Anker" in x["element"] for x in b), f"V5a Vorbau-Gruppe um 0,04 m an den Anker geschoben (x max {mx:.3f})")
+        n = np.array([1.0, 0, 0]); g = [("f00", None, 0, n, 0), ("f00", 0, 0, n, 0)]
+        t = BT.vorbau_lage_anker([Manifold.cube([1, 1, 1])], g, dj, 0.10, b := [dict(seite="wand", element="Vorbau f00 aus Fotokanten")])
+        mx = np.asarray(t[0].to_mesh().vert_properties)[:, 0].max()
+        ok(abs(mx - 1.04) < 1e-6 and len(b) == 1 and (b[0].get("lage_anker") or {}).get("status") == "verschoben", f"V5a Vorbau-Gruppe um 0,04 m an den Anker geschoben, Feld am Gruppenbeleg, KEIN neuer Beleg (x max {mx:.3f}, {len(b)} Belege)")
         t2 = BT.vorbau_lage_anker(t, g, dj, 0.10, []); mx2 = np.asarray(t2[0].to_mesh().vert_properties)[:, 0].max(); ok(abs(mx2 - 1.04) < 1e-6, f"V5b absolut: zweiter Lauf schiebt nicht weiter ({mx2:.3f})")
         os.environ["OHNE_PEIL_ANKER"] = "1"; t3 = BT.vorbau_lage_anker([Manifold.cube([1, 1, 1])], g, dj, 0.10, []); os.environ.pop("OHNE_PEIL_ANKER")
         ok(abs(np.asarray(t3[0].to_mesh().vert_properties)[:, 0].max() - 1.0) < 1e-6, "V5c OHNE_PEIL_ANKER=1: unveraendert")

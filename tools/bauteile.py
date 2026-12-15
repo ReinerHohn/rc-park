@@ -2349,9 +2349,9 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
         # 24.11.2026 (Risiko b, wandlage_fotokanten): Einbindung bis hinter die GESETZTE Wand (Front bleibt gemessen ww + Ausladung) - sonst Spalt, wenn die Wand hinter w_wand liegt
         wv_ = wandversatz_fassade(os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"), o, n); w0 = min(0.0, ww, wv_) - einbinden
         P = lambda u, z, w: [o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z]
-        grenzen.append((F.get("id"), None, len(teile), n))
+        grenzen.append((F.get("id"), None, len(teile), n, len(belege)))
         for gi_, g in enumerate(F["gruppen"]):
-            grenzen.append((F.get("id"), gi_, len(teile), n))   # 15.12.2026 Lage-Anker: Teile je Gruppe (Bereich in 'teile')
+            grenzen.append((F.get("id"), gi_, len(teile), n, len(belege)))   # 15.12.2026 Lage-Anker: Teile je Gruppe (Bereich in 'teile')
             if g.get("verworfen"): continue      # 23.11.2026: Beleg-/Fototor (tools/vorbau_fototor.py) hat die Gruppe verworfen (Phantom f03 1122t) - Index gi_ bleibt fuer vordach_profil gleich
             KM_ = g.get("kanten_mass"); G_ = g.get("galerie")
             if not (KM_ and KM_.get("kasten")) and os.environ.get("MIT_HOEHENFELD") != "1":
@@ -2546,10 +2546,10 @@ def vorbau_lage_anker(teile, grenzen, datei, einbinden, belege):
     od = os.path.dirname(os.path.dirname(os.path.abspath(datei))); pj = os.path.join(os.path.dirname(os.path.abspath(datei)), PA.AUDIT); A = PA.anker_fuer(od, bauteil=r"^vorbau_", datei=pj)
     if not A: return teile
     tor_m = PA.tor_m_aus_audit(od, pj) or 0.12   # 0,12 = tor_meter.METER_TOR (Stufe schreibt tor_m immer; Rueckfall nur fuer Altdateien)
-    ber = {}
-    for i, (fid, gi, s0, n) in enumerate(grenzen):
-        s1 = grenzen[i + 1][2] if i + 1 < len(grenzen) else len(teile)
-        if gi is not None and s1 > s0: ber[(fid, gi)] = (s0, s1, n)
+    ber = {}; bel = {}
+    for i, (fid, gi, s0, n, b0) in enumerate(grenzen):
+        s1 = grenzen[i + 1][2] if i + 1 < len(grenzen) else len(teile); b1 = grenzen[i + 1][4] if i + 1 < len(grenzen) else len(belege)
+        if gi is not None and s1 > s0: ber[(fid, gi)] = (s0, s1, n); bel[(fid, gi)] = (b0, b1)
     teile = list(teile)
     for fid in sorted({k[0] for k in ber}, key=str):
         Af = [a for a in A if re.match(r"^vorbau_%s(_|$)" % re.escape(str(fid)), a.get("bauteil") or "")]
@@ -2564,8 +2564,11 @@ def vorbau_lage_anker(teile, grenzen, datei, einbinden, belege):
             s0, s1, _n = ber[k]
             if r["verschiebung"] is not None:
                 for j in range(s0, s1): teile[j] = teile[j].translate([float(x) for x in r["verschiebung"]])
-            belege.append(dict(seite="wand", element=f"Vorbau {k[0]} Gruppe {k[1]} Lage-Anker: {r['status']}", quelle="tools/peil_anker.py (Nutzer-Klick = Sehstrahl, Ecke aus Fotokanten)",
-                               verschiebung_m=None if r["verschiebung"] is None else [round(float(x), 4) for x in r["verschiebung"]], hinweis=r["grund"]))
+            # KEIN eigener Beleg (Kurzkette 231326: eigener Beleg zaehlte in bauweise_bilanz als neues, ungemessenes Bauteil) - Feld am Beleg der Gruppe + Logzeile
+            la = dict(status=r["status"], anker=r["anker"], quelle="tools/peil_anker.py", verschiebung_m=None if r["verschiebung"] is None else [round(float(x), 4) for x in r["verschiebung"]], grund=r["grund"])
+            b0, b1 = bel.get(k, (0, 0)); ziel = next((belege[j] for j in range(b0, b1) if str(belege[j].get("element", "")).startswith("Vorbau")), None)
+            if ziel is not None: ziel["lage_anker"] = la
+            print(f"VORBAU-LAGE-ANKER {k[0]} Gruppe {k[1]}: {r['status']} - {r['grund']}")
     return teile
 
 
