@@ -36,8 +36,24 @@ der Nutzer wusste nicht, was er antippen soll. Klasse: Seite zeigte Finder-Fleck
   Messung 15.12. (16 Punkte): aussortiert b004, b009, b013, b016, b024, b031, b034, b035; von 7 Fehlanzeigen 5 weg, b001/b029 (Kante parallel zu Bemalungslinien) bleiben; gute b009/b016 gehen verloren (schwache Kante weiss auf weiss). Schwellen unempfindlich (1,5-2,2).
 Grenze: Die Modellstelle ist eine ANZEIGE-Hilfe (wo tippen); gewaehlt wird weiter im Foto (Gestalt aus Fotokanten). Ist das Modell an der Stelle falsch, zeigt der Pfeil die falsche Modellecke - dann 'eigenen Punkt setzen'.
 
+## Lage-Anker (15.12. nachts, Zweig `klick-bau-1215`, `tools/peil_anker.py`, Test `tools/test_peil_anker.py`)
+Anlass: Nutzerwahl 15.12. (b002 Vordach Nord, b003 Laterne, b009 Rundturmdach `rund_rund0_dach`, b020 Ortstein) lag nur als `wahlen/peilpunkte_ecken_gut.json` (Format ecken_wahl)
+im Repo - `klick_peilpunkte.py` liest nur `wahlen/klick_peilpunkte.json` (klick_peilpunkte_v1) -> weder Pruef- noch Baustufe sah sie (still). Jetzt mit `klick_peilpunkte.py lesen` + Manifest
+`/media/oem/rcdaten/tmp/klick_ui_1215/seiten/klick_kanten_manifest.json` umgesetzt (Test A7 prueft das Leseformat).
+Kettenstufe `bauplan_peil_anker` (nach `bauplan_klick_peilpunkte`), je gewaehltem Punkt:
+1. Ecke aus Fotokanten: `ecken_peilung.peilen` im Fenster `anschlussdach_ecken.WAHL_RADIUS_M` um den Klickpunkt.
+2. Abgleich mit dem Klick: ein Klick ist ein SEHSTRAHL (punkt_m ist nur der Kandidat, oft die Modellecke) -> Rueckprojektion der Foto-Ecke ins Klickfoto gegen `pixel_orig`, in Metern
+   (`anschlussdach_ecken.wahl_restfehler_m`); Toleranz max(METER_TOR, Klickabstand `abstand_px` in m). <= Toleranz = angenommen (Anker = Foto-Ecke), sonst verworfen; Peilung mehrdeutig ->
+   der Klick waehlt, wenn genau EINE Hypothese an ihm liegt; sonst/ungueltig = warnung. Immer mit Grund.
+3. Modell: naechste Modell-Ecke (`klick_sammelseite.modell_ziel`) -> Verschiebung je Bauteil (`audit/peil_anker.json`, > 0,12 m = rot, widersprechende Anker = widerspruch).
+Bauteil-Stufen holen die Randbedingung ueber `peil_anker.anker_fuer(od, bauteil=<regex>)` (nur angenommene Anker, nie Klickpunkte).
+Trockenlauf 15.12. auf kurz_20261215_210958: 0/4 angenommen - b002 Foto-Ecke 0,22 m neben dem Klickstrahl (Peilung fand den staerkeren Knick unter dem Konsolkopf), b009/b020 mehrdeutig,
+keine Hypothese am Klick (0,36/0,46 m), b003 Peilpunkt ausserhalb des Suchfensters. Bild: Klickfoto, gruen Klick, blau Kandidat, rot Foto-Ecken.
+Grenze: noch KEIN Bauteil-Generator wendet die Verschiebung an (die Familien bauen aus verschiedenen JSON, der Koerper ist verschmolzen); die Peilung sucht die staerkste Ecke im
+0,8-m-Fenster, nicht die am Klickstrahl -> naechster Schritt: Fenster laengs des Klickstrahls (Kegel um den Strahl) statt Kugel um den Kandidaten.
+
 ## Grenzen
-- Peilpunkte a/c sind heute PRUEFPUNKTE (Abstand Modell -> Punkt, ROT > 0,12 m), noch keine Bauquelle; eine Bauteilstufe nimmt sie ueber `klick_peilpunkte.punkte_fuer(od, klasse=, bauteil=)` (noch keine verdrahtet).
+- Peilpunkte a/c sind heute PRUEFPUNKTE (Abstand Modell -> Punkt, ROT > 0,12 m), noch keine Bauquelle; eine Bauteilstufe nimmt sie ueber `klick_peilpunkte.punkte_fuer(od, klasse=, bauteil=)` (Lage-Anker siehe oben: `peil_anker.anker_fuer`, noch kein Generator wendet ihn an).
 - Kandidaten 'Kasten +/-1 m' sind grobe Finder-Orte; meist ist 'eigenen Punkt setzen' (2 Fotos) der Weg. Die Ecken-Seite nennt die Kandidatenraenge 'Stimmen aus der Peilung' (Text des Bausteins).
 - Lagebeleg der Ecken-Fotowahl ist fuer Ecken gebaut: an langen Kanten oft nur 2 Fotos.
 - iframe-Zugriff fuer `ALLES kopieren` braucht gleiche Herkunft (srcdoc); gesperrt -> Export je Reiter (Teil meldet `fehler`, Rueckweg lehnt laut ab).
