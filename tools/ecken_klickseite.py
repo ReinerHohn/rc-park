@@ -32,6 +32,7 @@ EXPORT_FORMAT = "ecken_wahl_v1"
 HALB_MIN_PX = 160      # Originalpixel: Mindest-Halbbreite des Ausschnitts (Umgebung der Ecke sichtbar); Arbeitswert (Register)
 GRUEN_MAX = 0.05       # Gruenanteil (HSV H 25-85 gelbgruen bis gruen, S>=90, V>=50) des Ausschnitts, darueber = Laub/Vegetation, Foto wird nicht gewaehlt; Arbeitswert (Register)
 STRUKTUR_MIN = 20.0    # Laplace-Varianz (Grau, Ausschnitt auf <= 400 px) darunter = fast ohne Struktur (reiner Putz/Himmel), Foto wird nicht gewaehlt; Arbeitswert (Register)
+FORTSCHRITT_JE = 50    # Fortschrittszeile je so vielen Kameras (Auftrag 15.12.2026; nur Ausgabe, keine Messschwelle)
 FILTER_MAX = 300       # so viele freie Fotos (staerkste Abbildung zuerst) werden auf Vegetation/Struktur/Relevanz geprueft = praktisch alle (Ecke B: 101 frei; 14.12.: vorher 80 schnitt 21 ab); Laufzeit ~0,06 s je Foto; Arbeitswert (Register)
 UEBERSICHT_MAX = 880   # px laengste Seite des Uebersichtsbilds (Auftrag: < 900 px)
 UEBERSICHT_RADIUS_M = 6.0   # ANNAHME: Torgroesse, die im Uebersichtsfoto ganz im Bild sein soll (m)
@@ -173,14 +174,18 @@ def sichtfotos_je_ecke(objekt, punkte, n=5, stl=None, protokoll=None, fotos_dir=
     import ecken_peilung as EP, ecken_fotowahl as EF, ecken_kantenpruefung as KP, ecken_aufloesung as AU
     od =os.path.dirname(os.path.abspath(objekt)); obj = json.load(open(objekt)); fd = fotos_dir or os.path.join(os.path.dirname(os.path.dirname(od)), obj["fotos_dir"])
     P = np.array(punkte, float); X = P.mean(0); radius = float(np.linalg.norm(P - X, axis=1).max()) + 0.3; mp = protokoll or os.path.join(od, "messprotokoll")
-    modell = None
+    modell = None; import time as _t; t0 = _t.time(); zeit = {}
     if stl:
         import fotokanten_tor as FK, trimesh
         m_ = FK.stl_laden(stl, 87 / 1000.0); modell = trimesh.Trimesh(m_.vertices, m_.faces, process=True); modell.merge_vertices()
+    zeit["modell_laden"] = _t.time() - t0; t0 = _t.time()
     kand, z = EP.sicht_kandidaten(od, fd, X, radius, mp, radius, verdeckung=bool(stl), modell=modell, log=lambda *a: None)
+    zeit["sicht_kandidaten"] = _t.time() - t0; t0 = _t.time(); log(f"KLICKSEITE Fortschritt: {len(kand)} Kameras sehen das Fenster ({zeit['sicht_kandidaten']:.1f} s)")
     kand, weg_pose = EF.pose_filter(kand)      # Posenguete/Herkunft zuerst (billig, K-Datei), dann Ausschnittsfilter; Verluste stehen im Seitenkopf
     ok_k, weg, rel_weg, rang, zurueck, aufl_weg = [], [], [], [], [], []
-    for c in sorted(kand, key=lambda c: -c[0])[:FILTER_MAX]:   # Filter am Ausschnitt (auch mit STL: Laub/Putz verdeckt nicht im Modell)
+    liste = sorted(kand, key=lambda c: -c[0])[:FILTER_MAX]
+    for ki, c in enumerate(liste):   # Filter am Ausschnitt (auch mit STL: Laub/Putz verdeckt nicht im Modell)
+        if ki and ki % FORTSCHRITT_JE == 0: log(f"KLICKSEITE Fortschritt Filter: {ki}/{len(liste)} Kameras, {_t.time() - t0:.0f} s")
         uv = projiziere(c[5], P); crop, (x0, y0, _, _), _, sf = ausschnitt_bild(c[5], c[6], uv); ok, grund, m = foto_taugt(crop)
         if not ok: weg.append((c[4], grund, round(m["gruen"], 3), round(m["struktur"], 1))); continue
         rm = KP.relevanz_mass(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), [((u - x0) * sf, (v - y0) * sf) for u, v in uv], sf); ok, grund = KP.relevanz_urteil(rm)
@@ -188,21 +193,27 @@ def sichtfotos_je_ecke(objekt, punkte, n=5, stl=None, protokoll=None, fotos_dir=
         b = AU.bewerte(c[5], P, crop)                                # Aufloesung (px je Torbreite) + Geaest/Rauschen (14.12.2026): nicht aufloesbar/Geaest -> nur eingeklappt, Rangabzug bei dichtem Ausschnitt
         if not b["ok"]: zurueck.append((c, rm["rang"] * b["faktor"], b["grund"])); aufl_weg.append(dict(name=c[4], art=b["art"], grund=b["grund"], tor_px=round(b["aufl"]["tor_px"], 1), dichte=round(b["rausch"]["dichte"], 3))); continue
         ok_k.append(c); rang.append((c, rm["rang"] * b["faktor"]))
-    sicht = None
+    zeit["filter"] = _t.time() - t0; t0 = _t.time(); sicht = None
     if modell is not None and (rang or zurueck):                     # Sichtpruefung VOR dem Lagebeleg, unabhaengig von der Vorauswahl nochmals je Foto (Toleranz = Kandidatenkreis wie sicht_kandidaten)
         cs = [c for c, _ in rang] + [c for c, _, _ in zurueck]; g = EP.sicht_frei(EP.ray_modell(modell), [c[3] for c in cs], X, EP.flaechennormale(modell, X), radius); sicht = {c[4]: gg for c, gg in zip(cs, g)}
         zurueck = [x for x in zurueck if not sicht.get(x[0][4], "")]  # verdeckte/streifende nie, auch nicht eingeklappt
-    E = EF.auswahl_lage(rang, lambda c: lagebeleg(c[5], c[6], P), X, n, sicht=sicht, zurueck=zurueck)   # Pool = alle freien Fotos nach Relevanz (gestaffelt), nur MIT Lagebeleg in die Hauptliste, Rest eingeklappt/Notfall
+    zeit["sicht_frei"] = _t.time() - t0; t0 = _t.time(); nl = [0]
+    def _lage(c):
+        nl[0] += 1; r = lagebeleg(c[5], c[6], P)
+        if nl[0] % FORTSCHRITT_JE == 0: log(f"KLICKSEITE Fortschritt Lagebeleg: {nl[0]} Kameras, {_t.time() - t0:.0f} s")
+        return r
+    E = EF.auswahl_lage(rang, _lage, X, n, sicht=sicht, zurueck=zurueck); zeit["lagebeleg"] = _t.time() - t0; zeit["lagebeleg_n"] = nl[0]   # Pool = alle freien Fotos nach Relevanz (gestaffelt), nur MIT Lagebeleg in die Hauptliste, Rest eingeklappt/Notfall
     wahl, sp = E["wahl"], E["spreizung"]
     zeile = relevanz_zeile(rel_weg)
     z.update(sicht_geprueft=bool(stl), pose=len(weg_pose), vegetation=sum(1 for w in weg if w[1] == "Vegetation"), ohne_struktur=sum(1 for w in weg if w[1] == "ohne Struktur"), relevanz_verworfen=len(rel_weg), aufloesung_zurueck=len(aufl_weg), nach_filter=len(ok_k), gewaehlt=len(wahl), lage_geprueft=E["n_geprueft"], lage_belegt=E["n_belegt"], lage_unbelegt=E["n_unbelegt"], weitere=len(E["weitere"]))
+    log("KLICKSEITE Zeit je Stufe: " + ", ".join(f"{k} {v:.1f} s" if isinstance(v, float) else f"{k} {v}" for k, v in zeit.items()) + (f", Lagebeleg je Kamera {zeit['lagebeleg'] / nl[0]:.2f} s" if nl[0] else ""))
     log(sicht_zeile(bool(stl), z)); log(f"KLICKSEITE Fotowahl: im Bild {z['im_bild']}, frei {z['frei']}, {EF.filter_zeile(weg_pose)}, Vegetation verworfen {z['vegetation']}, ohne Struktur verworfen {z['ohne_struktur']}, {zeile} -> {z['nach_filter']} brauchbar -> {E['zeile']}, Blickspreizung {sp} Grad" + (f" | {E['hinweis']}" if E["hinweis"] else ""))
     fotos = [dict(name=c[4], K=c[5], pfad=c[6], kamera_sha256=_sha(os.path.join(mp, f"K-{c[4]}.json"))) for c in wahl]
     fotos += [dict(name=c[4], K=c[5], pfad=c[6], kamera_sha256=_sha(os.path.join(mp, f"K-{c[4]}.json")), weitere=True) for c in E["weitere"]]
     hm = None
     if fotos:
         c0 = (wahl or E["weitere"])[0]; uv0 = projiziere(c0[5], P); x0, y0, x1, y1 = fenster(uv0, *(c0[5].get("bild") or [2 * c0[5]["cx"], 2 * c0[5]["cy"]])[:2]); hm = (x1 - x0) / 2.0 * _tiefe(c0[5], X) / c0[5]["f_px"]
-    return fotos, dict(trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=sicht_zeile(bool(stl), z) + " | " + EF.filter_zeile(weg_pose) + " | " + zeile, verworfen_relevanz=rel_weg, verworfen_aufloesung=aufl_weg, uebersicht=None, fenster_m=hm, lagen=E["lagen"], notfall=E["notfall"], hinweis=E["hinweis"], lage_zeile=E["zeile"], sicht_hinweis=sicht_hinweis(stl))
+    return fotos, dict(zeit=zeit, trichter=z, verworfen_filter=weg, verworfen_pose=[dict(name=n, grund=g, herkunft=h, werte=w) for n, g, h, w in weg_pose], filter_zeile=sicht_zeile(bool(stl), z) + " | " + EF.filter_zeile(weg_pose) + " | " + zeile, verworfen_relevanz=rel_weg, verworfen_aufloesung=aufl_weg, uebersicht=None, fenster_m=hm, lagen=E["lagen"], notfall=E["notfall"], hinweis=E["hinweis"], lage_zeile=E["zeile"], sicht_hinweis=sicht_hinweis(stl))
 
 
 # ---------- Ausschnittsfenster, Filter, Beschreibung, Uebersicht ----------

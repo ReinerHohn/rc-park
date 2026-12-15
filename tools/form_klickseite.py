@@ -233,23 +233,27 @@ def main(argv=None):
     ap.add_argument("--kurzkette", required=True, help="Ordner modelle/<objekt> einer Kurzkette (objekt.json, audit/, messprotokoll/)")
     ap.add_argument("--bauteile", default="traufe,umgang,durchfahrt"); ap.add_argument("--seite", default="-n", help="Traufseite (-d,+d,-n,+n)"); ap.add_argument("--fid", default="f00")
     ap.add_argument("--stl", default=None); ap.add_argument("--n", type=int, default=3); ap.add_argument("--aus", required=True)
+    try: sys.stdout.reconfigure(line_buffering=True)          # 15.12.2026: Job-Log war ueber 5 h leer (python -I puffert in Datei) - Fortschritt sofort sichtbar
+    except Exception: pass
+    import time as _t; t_start = _t.time()
     a = ap.parse_args(argv); od = os.path.abspath(a.kurzkette); au = os.path.join(od, "audit"); objekt = os.path.join(od, "objekt.json"); mp = os.path.join(od, "messprotokoll")
     import ecken_klickseite as KS
     stl = a.stl or KS.stl_finden(objekt); print(f"FORMSEITE Sichtpruefung: {'STL ' + str(stl) if stl else 'AUS'}"); bauteile = []; hinweise = []
     oe = _lade(os.path.join(au, "oeffnungen_auto.json")) if os.path.exists(os.path.join(au, "oeffnungen_auto.json")) else {}
     for name in a.bauteile.split(","):
+        print(f"FORMSEITE Fortschritt: Bauteil {name} beginnt ({_t.time() - t_start:.0f} s seit Start)"); t_b = _t.time()
         if name == "traufe": V, P, h = varianten_traufe(_lade(os.path.join(au, "dach_profil.json")), a.seite); titel = f"G1 Traufkante Seite {a.seite}"; frage = "Wo endet das Dach? Welche Linie liegt auf der aeusseren unteren Kante der Dachtraufe (ueber der Wand)?"
         elif name == "umgang": V, P, h = varianten_umgang(_lade(os.path.join(au, "umgang_auto.json")), oe); titel = "G1 Umgang unter der Traufe"; frage = "Gibt es unter dem Dach einen offenen, dunklen Laufgang mit Pfosten - und wie viele Pfosten stehen je Seite?"
         elif name == "durchfahrt": V, P, h = varianten_durchfahrt(oe, a.fid); titel = f"G2 Durchfahrt (Stirn {a.fid})"; frage = "Was liegt hinter dem Torbogen: Tonnengewoelbe oder flache Balkendecke, und springen die Innenwaende zurueck?"
         else: print("FORMSEITE unbekanntes Bauteil", name); return 2
         if len(V) < MIN_VARIANTEN: print(f"FORMSEITE {name}: {len(V)} belegte Kandidaten (< {MIN_VARIANTEN}) - KEINE Auswahl angeboten. {h}"); hinweise.append(dict(bauteil=name, varianten=len(V), grund=h)); continue
         fl, info = KS.sichtfotos_je_ecke(objekt, P, a.n, stl, mp, None); print(f"FORMSEITE {name}: {len(V)} Varianten, {len(fl)} Fotos nach Filtern")
-        b = bauteil_daten(name, titel, frage, V, P, fl); print(f"FORMSEITE {name}: {len(b['fotos'])} Fotos mit allen Linien vor der Kamera"); b["filter_zeile"] = info.get("filter_zeile", "")
+        t_s = _t.time() - t_b; t_b = _t.time(); b = bauteil_daten(name, titel, frage, V, P, fl); print(f"FORMSEITE Zeit {name}: Fotowahl {t_s:.1f} s, Bilder {_t.time() - t_b:.1f} s ({len(fl)} Fotos)"); print(f"FORMSEITE {name}: {len(b['fotos'])} Fotos mit allen Linien vor der Kamera"); b["filter_zeile"] = info.get("filter_zeile", "")
         if not b["fotos"]: print(f"FORMSEITE {name}: KEIN Foto mit Lagebeleg/Sicht - keine Seite fuer dieses Bauteil"); hinweise.append(dict(bauteil=name, varianten=len(V), grund="kein Foto")); continue
         bauteile.append(b)
     if not bauteile: print("FORMSEITE FEHLER: kein Bauteil mit Varianten + Fotos"); return 3
     r = seite_bauen(bauteile, a.aus, os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(od)))) , hinweise)
-    print(f"FORMSEITE {len(bauteile)} Bauteil(e) -> {a.aus} ({r['bytes'] / 1024:.0f} kB, Seite {r['seite_id']})"); return 0
+    print(f"FORMSEITE {len(bauteile)} Bauteil(e) -> {a.aus} ({r['bytes'] / 1024:.0f} kB, Seite {r['seite_id']}), gesamt {_t.time() - t_start:.0f} s"); return 0
 
 
 if __name__ == "__main__":

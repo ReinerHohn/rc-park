@@ -67,8 +67,59 @@ def schnitt_im_verlauf(a, b, min_winkel=MIN_WINKEL_GRAD, schlupf=SCHLUPF_PX):
     return X if (im_verlauf(a, X, schlupf) and im_verlauf(b, X, schlupf)) else None
 
 
+def _passt(a, b, winkel, abst, luecke):
+    """Exakte Einzelpruefung (wie die alte Schleife): b laesst sich mit a (a laenger/vorn) verbinden -> neues Segment oder None."""
+    if winkel_grad(a, b) > winkel: return None
+    if max(lage_auf_linie(a, b["p0"])[1], lage_auf_linie(a, b["p1"])[1]) > abst: return None
+    ta = [0.0, a["L"]]; tb = [lage_auf_linie(a, b["p0"])[0], lage_auf_linie(a, b["p1"])[0]]
+    if max(min(tb) - ta[1], ta[0] - max(tb)) > luecke: return None
+    lo, hi = min(ta + tb), max(ta + tb); return _seg(a["p0"] + lo * a["d"], a["p0"] + hi * a["d"])
+
+
+_SCHLUPF_VOR = 1e-6   # numerischer Spielraum der vektorisierten Vorauswahl (nur Kandidaten; entschieden wird exakt mit _passt) - keine fachliche Schwelle
+
+
+def _vor(A, B, winkel, abst, luecke):
+    """Vektorisierte Vorauswahl (A: vordere Segmente, B: hintere; je dict von Arrays p0, p1, d, L) -> Matrix len(A) x len(B), True = koennte passen (Obermenge von _passt)."""
+    c = np.minimum(np.abs(np.clip(A["d"] @ B["d"].T, -1, 1)), 1.0); w_ok = np.degrees(np.arccos(c)) <= winkel + _SCHLUPF_VOR
+    r0 = B["p0"][None, :, :] - A["p0"][:, None, :]; r1 = B["p1"][None, :, :] - A["p0"][:, None, :]; dx, dy = A["d"][:, 0][:, None], A["d"][:, 1][:, None]
+    q = np.maximum(np.abs(r0[..., 0] * dy - r0[..., 1] * dx), np.abs(r1[..., 0] * dy - r1[..., 1] * dx)); t0 = r0[..., 0] * dx + r0[..., 1] * dy; t1 = r1[..., 0] * dx + r1[..., 1] * dy
+    gap = np.maximum(np.minimum(t0, t1) - A["L"][:, None], -np.maximum(t0, t1))
+    return w_ok & (q <= abst + _SCHLUPF_VOR * (1 + abst)) & (gap <= luecke + _SCHLUPF_VOR * (1 + luecke))
+
+
 def zusammenfassen(segs, winkel=MERGE_WINKEL_GRAD, abst=MERGE_ABST_PX, luecke=MERGE_LUECKE_PX):
-    """Fast kollineare, nahe Segmente zu einem verbinden (laengste zuerst, bis nichts mehr passt)."""
+    """Fast kollineare, nahe Segmente zu einem verbinden (laengste zuerst, bis nichts mehr passt).
+    15.12.2026 (Laufzeit, form_klickseite Durchfahrt > 5 h): gleiches Ergebnis wie zusammenfassen_alt (gleiche Reihenfolge: jeweils das erste passende Paar (i, j) der nach Laenge
+    sortierten Liste, dann neu sortieren), aber jede Paarpruefung nur EINMAL statt nach jedem Verbinden die ganze O(n^2)-Schleife neu (vorher O(n^3): 3 Fotos = 580 s,
+    128 Mio winkel_grad-Aufrufe). Umsetzung: Reihenfolge der stabil sortierten Liste = Schluessel (-L, Einfuegenummer); Kandidatenpaare (vektorisierte Vorauswahl _vor, Obermenge)
+    in einem Heap nach (Schluessel vorn, Schluessel hinten) = genau die Abtastreihenfolge der alten Doppelschleife; entschieden wird exakt mit _passt (exakt nein bleibt nein,
+    die Segmente aendern sich nie). Gleichheit + Laufzeit: tools/test_linienschnitt_tempo.py."""
+    import heapq
+    S = sorted(segs, key=lambda s: -s["L"]); n0 = len(S)
+    if n0 < 2: return S
+    cap = 2 * n0; P0 = np.zeros((cap, 2)); P1 = np.zeros((cap, 2)); D = np.zeros((cap, 2)); L = np.zeros(cap); lebt = np.zeros(cap, bool); key = [None] * cap; seg = [None] * cap
+    def setze(k, s, nr): P0[k], P1[k], D[k], L[k] = s["p0"], s["p1"], s["d"], s["L"]; lebt[k] = True; key[k] = (-s["L"], nr); seg[k] = s
+    for k, s in enumerate(S): setze(k, s, k)
+    def sl(ix): return dict(p0=P0[ix], p1=P1[ix], d=D[ix], L=L[ix])
+    ix = np.arange(n0); I, J = np.nonzero(np.triu(_vor(sl(ix), sl(ix), winkel, abst, luecke), 1))
+    H = [(key[i], key[j], int(i), int(j)) for i, j in zip(I, J)]; heapq.heapify(H); frei = n0
+    while H:
+        _, _, i, j = heapq.heappop(H)
+        if not (lebt[i] and lebt[j]): continue
+        n = _passt(seg[i], seg[j], winkel, abst, luecke)
+        if n is None: continue
+        lebt[i] = lebt[j] = False; k = frei; frei += 1; setze(k, n, k)   # Einfuegenummer > alle bisherigen: gleichlange alte Segmente bleiben davor (wie list.sort stabil)
+        al = np.flatnonzero(lebt[:k])
+        if len(al):
+            vorn = L[al] >= L[k]; A1 = sl(np.array([k]))   # vorn = key[a] < key[k], da k die hoechste Einfuegenummer hat; A1 = sl(np.array([k]))
+            if vorn.any(): v = al[vorn]; [heapq.heappush(H, (key[a], key[k], int(a), k)) for a in v[_vor(sl(v), A1, winkel, abst, luecke)[:, 0]]]
+            if (~vorn).any(): h = al[~vorn]; [heapq.heappush(H, (key[k], key[b], k, int(b))) for b in h[_vor(A1, sl(h), winkel, abst, luecke)[0]]]
+    return [seg[k] for k in sorted(np.flatnonzero(lebt), key=lambda k: key[k])]
+
+
+def zusammenfassen_alt(segs, winkel=MERGE_WINKEL_GRAD, abst=MERGE_ABST_PX, luecke=MERGE_LUECKE_PX):
+    """Alte Fassung (bis 14.12.2026, O(n^3)), nur noch fuer den Gleichheitstest tools/test_linienschnitt_tempo.py."""
     segs = sorted(segs, key=lambda s: -s["L"]); ok = True
     while ok:
         ok = False

@@ -5812,6 +5812,24 @@
    "wert": 0.001,
    "beleg": "ANNAHME 14.12.: erlaubte Abweichung des im Export gespeicherten freien Punkts gegen die Neuberechnung aus den Klicks (Rundung/Browser-Gleitkomma, gemessen < 1e-9 m); groesser = manipuliert oder falsche Kamera",
    "wirkung": "nur Rueckweg (rc 2 statt Ecke), keine Gestalt"
+  },
+  "tools/ecken_linienschnitt.py:_SCHLUPF_VOR": {
+   "klasse": "A",
+   "wert": 1e-06,
+   "beleg": "15.12.2026 Laufzeit-Fix zusammenfassen: nur numerischer Spielraum der vektorisierten Vorauswahl (Obermenge); jede Entscheidung faellt exakt mit _passt wie in der alten Schleife. Gleichheit alt/neu: tools/test_linienschnitt_tempo.py (Zufallsszenen + 5 echte LSD-Eingaben der Durchfahrt)",
+   "wirkung": "keine fachliche Wirkung, nur Laufzeit"
+  },
+  "tools/form_klickseite.py:STIRN_MIN": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "14.12.2026 G2: kleinste Stirntiefe = Zellraster ZELLE_M des Decken-Sweeps (durchfahrt_innen_fotos); feiner ist nicht messbar",
+   "wirkung": "nur Darstellung/Parameter der Variante D2 der Formseite"
+  },
+  "tools/form_klickseite.py:UMG_PFOSTEN_MIN_PUNKTE": {
+   "klasse": "B",
+   "wert": 0.0,
+   "beleg": "14.12.2026 G1: Pfostenzahl-Alternative nur mit gueltiger Punktwertung > 0 (umgang_auto pfosten_bewertung: Treffer - Fehlt - Extra; <= 0 = mehr Fehler als Treffer)",
+   "wirkung": "nur ob Variante U2 der Formseite angeboten wird"
   }
  },
  "weitere": [
