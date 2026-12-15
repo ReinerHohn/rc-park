@@ -164,19 +164,24 @@ def starten(B, key, log, lauf, notiz, env=None):
         P.faden.start()
 
 
+def block_budget(G_, ram, gpu, lauf_b, env=None):
+    """Budget-Entscheidung eines Kettenblocks (Bedarf = groesster der Glieder, Register stufen_bedarf.json) -> (grund | None, bedarf). Eigene Funktion fuer
+    tools/test_bedarf_pss.py (15.12.2026: Block traufe_foto -> dachflaeche_foto 'Budget: RAM 15795+0 > 6800' wegen RSS-Summe eines fork-Pools)."""
+    bs = [SPa.bedarf(g["stufe"], None, env) for g in G_]
+    if any(b is None for b in bs): return "Bedarf ungemessen", None
+    b = (max(x[0] for x in bs), max(x[1] for x in bs))
+    if b[0] + sum(x[0] for x in lauf_b) > ram: return f"Budget: RAM {b[0]}+{sum(x[0] for x in lauf_b)} > {ram}", b
+    if b[1] + sum(x[1] for x in lauf_b) > gpu: return f"Budget: VRAM {b[1]}+{sum(x[1] for x in lauf_b)} > {gpu}", b
+    return None, b
+
+
 def _block_starten(B, key, E, log, lauf, notiz, env):
     """08.12.2026 KETTENBLOCK: Glieder E['block'] nacheinander in EINEM Faden; Glied j sieht die oberen Schichten der Glieder < j (ns_befehl unten=),
     schreibt in eine eigene obere Schicht. Je Glied ein Paket 'vz:name#k' (an_der_stelle prueft + uebernimmt es an SEINER alten Stelle wie eine Einzelstufe).
     Budget = groesster Bedarf der Glieder (laufen nacheinander), nur am ersten Glied gebucht. Glied rc != 0 -> folgende Glieder laufen nicht (-> linear)."""
     G_ = E["block"]; ram, gpu = FB.budget(env)
-    bs = [SPa.bedarf(g["stufe"], None, env) for g in G_]
     lauf_b = [P0.bedarf for P0 in FB._LAUFEND.values() if P0.faden.is_alive()]
-    g = None
-    if any(b is None for b in bs): g = "Bedarf ungemessen"
-    else:
-        b = (max(x[0] for x in bs), max(x[1] for x in bs))
-        if b[0] + sum(x[0] for x in lauf_b) > ram: g = f"Budget: RAM {b[0]}+{sum(x[0] for x in lauf_b)} > {ram}"
-        elif b[1] + sum(x[1] for x in lauf_b) > gpu: g = f"Budget: VRAM {b[1]}+{sum(x[1] for x in lauf_b)} > {gpu}"
+    g, b = block_budget(G_, ram, gpu, lauf_b, env)
     for x in G_:
         pg = FB.parallelgruppe(x["stufe"], env)
         if pg and not g: g = f"Glied {x['stufe']} laeuft in Parallelgruppe '{pg}' - nicht vorgezogen"

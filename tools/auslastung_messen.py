@@ -74,7 +74,8 @@ def _ppid_map():
 def baum(eltern, eigene=None, gpu_apps=None):
     """BAUMMESSUNG (05.12.2026, Auftrag bedarf-real; vorher nur ganze Karte / ganzer Rechner: nvidia-smi memory.used und MemAvailable-Differenz enthielten jede Fremdlast -
     bestand_tor 7791 MiB VRAM, stufigkeit_tor 5108 MiB RAM bei CPU-Stufe -> falsche Wartezeiten 386 s, Register aufgeblaeht). Nur die Nachfahren von `eltern` (die Stufen der Kette;
-    der Elternprozess selbst und `eigene` = dieser Messprozess zaehlen NICHT): ram_kette_mb = Summe RSS (Gemeinsames doppelt gezaehlt = konservativ), vram_kette_mb = Summe
+    der Elternprozess selbst und `eigene` = dieser Messprozess zaehlen NICHT): ram_kette_mb = Summe PSS (15.12.2026; vorher RSS = fork-Erbe je Arbeiter doppelt, siehe _pss_mib;
+    ram_messart 'pss', Rueckfall RSS je Prozess -> 'rss'), vram_kette_mb = Summe
     der Compute-Apps dieser Prozesse laut nvidia-smi (inkl. CUDA-Kontext + vom Allokator gehaltenem Zwischenspeicher = REGISTRIERTER Bedarf), kinder_n = direkte Kinder des
     Elternprozesses mit Speicher (>= 2 = zwei Stufen/Nebenprozesse gleichzeitig -> keine Stufe 'allein gesehen'). gpu_apps = {pid: MiB} (Test), sonst nvidia-smi."""
     eigene = eigene or os.getpid(); M = _ppid_map(); kinder = {}
@@ -92,8 +93,23 @@ def baum(eltern, eigene=None, gpu_apps=None):
             for z in r.stdout.strip().splitlines():
                 a = z.split(","); gpu_apps[int(a[0])] = int(float(a[1]))
         except Exception: gpu_apps = None
-    return dict(ram_kette_mb=sum(M[p][1] for p in nach if p in M), kinder_n=sum(1 for p in direkt if p in M and M[p][1] > 0),
+    pss = {p: _pss_mib(p) for p in nach if p in M}
+    ram = sum(M[p][1] if v is None else v for p, v in pss.items())
+    art = "pss" if all(v is not None for v in pss.values()) else "rss"
+    return dict(ram_kette_mb=ram, ram_messart=art, kinder_n=sum(1 for p in direkt if p in M and M[p][1] > 0),
                 vram_kette_mb=None if gpu_apps is None else sum(m for p, m in gpu_apps.items() if p in nach))
+
+
+def _pss_mib(pid):
+    """15.12.2026 (H4, kurz_20261215_124004: bauplan_traufe_foto/-dachflaeche_foto nie vorgezogen 'Budget: RAM 15795+0 > 6800'): RSS-SUMME zaehlt Seiten, die ein
+    fork-Pool (dachflaeche_aus_umriss.je_foto_parallel, 28 Arbeiter) vom Elternprozess erbt, je Arbeiter neu -> 15 795 MiB > MemTotal 15 691 MiB (physikalisch unmoeglich),
+    ru_maxrss des Stufenprozesses 958 MiB. PSS (/proc/<pid>/smaps_rollup) teilt gemeinsame Seiten auf die Teilhaber auf -> Summe = echter Bedarf. None = nicht lesbar
+    (dann RSS, Probe heisst ram_messart 'rss')."""
+    try:
+        for z in open(f"/proc/{pid}/smaps_rollup"):
+            if z.startswith("Pss:"): return int(z.split()[1]) // 1024
+    except Exception: return None
+    return None
 
 
 def ram_frei():
