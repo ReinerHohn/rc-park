@@ -486,7 +486,7 @@ def main():
     else: erg["grund"] = f"nur {len(gut)} Fotos mit Durchblick-Probe (Zone dunkler als Wand + Kante an der Schwelle), mindestens 3 noetig"
     for w in erg["waende"]:
         for f in w["fotos"]: f.pop("_sc", None)
-    import form_wahl_lesen as FW; erg = FW.umgang_anwenden(erg, FW.wahl_laden())     # SCHALTER RCPARK_FORM_WAHL (Standard AUS): Formwahl-Seite (offen/geschlossen, Pfostenzahl)
+    import form_wahl_lesen as FW; erg = FW.umgang_anwenden(erg, FW.wahl_laden(od=od, bauteil="umgang"))     # Formwahl (wahlen/form_wahl.json bzw. RCPARK_FORM_WAHL): Formwahl-Seite (offen/geschlossen, Pfostenzahl)
     json.dump(erg, open(aus, "w"), indent=1, ensure_ascii=False)
     if kontroll:                                         # Kontrollbild: je Foto das entzerrte Band, Zone (gelb), Konsens (gruen), Pfosten (rot)
         zeilen = []

@@ -94,7 +94,7 @@ def main():
     def norm(E, aus):
         x = json.loads(json.dumps(E).replace(aus, "<AUS>"))
         def weg(o):
-            if isinstance(o, dict): return {k: weg(v) for k, v in o.items() if k not in ("zeit", "dauer_min", "sekunden", "messpruefer")}
+            if isinstance(o, dict): return {k: weg(v) for k, v in o.items() if k not in ("zeit", "dauer_min", "sekunden", "messpruefer", "schalter")}
             if isinstance(o, list): return [weg(v) for v in o]
             return o
         return weg(x)

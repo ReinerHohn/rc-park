@@ -4,8 +4,8 @@ Prueft den Export (Format, je Wahl: Variante existiert im mitgelieferten Variant
 diese Variante; ohne Variante ein Grund keine_passt/keine_wahl) und schreibt {"quelle", "bauteile": {ID: {variante, parameter, gewaehlt: true, klicks, zeit}},
 "keine_wahl", "keine_wahl_gruende", "verworfen_fotos"}. rc 0 geschrieben, 2 unbrauchbar (nichts geschrieben).
 
-EINSPEISUNG (Schalter AUS als Standard, wie ANSCHLUSSDACH_ECKEN_WAHL): Umgebungsvariable RCPARK_FORM_WAHL=<pfad form_gewaehlt.json> (oder Funktion wahl_laden(pfad)).
-Gesetzt + Datei fehlt/unlesbar = laut abbrechen (kein stiller Rueckfall). Die Kettenstufen rufen die *_anwenden-Funktionen unten:
+EINSPEISUNG (wie anschlussdach_ecken, tools/nutzer_wahl.py, 16.12.2026): versionierte Datei modelle/<objekt>/wahlen/form_wahl.json gilt STANDARDMAESSIG;
+Umgebungsvariable RCPARK_FORM_WAHL=<pfad> ueberschreibt, RCPARK_FORM_WAHL=0 schaltet ab. Gesetzt + Datei fehlt/unlesbar/Foto-Hash anders = laut abbrechen (kein stiller Rueckfall). Die Kettenstufen rufen die *_anwenden-Funktionen unten:
   traufe   -> tools/traufe_aus_fotos.py   (traufe_anwenden: Aussenkante a/z der Seite = gewaehlter Sweep-Kandidat)
   umgang   -> tools/umgang_aus_fotos.py   (umgang_anwenden: offen/geschlossen, Pfostenzahl je Wand)
   durchfahrt -> tools/durchfahrt_innen_fotos.py (durchfahrt_anwenden: Gewoelbe/flache Decke, Stirntiefe, Innenwaende)
@@ -66,13 +66,31 @@ def main(argv=None):
 
 
 # ---------------------------------------------------------------------------- Einspeisung in die Kettenstufen
-def wahl_laden(pfad=None):
-    """Schalter RCPARK_FORM_WAHL / Pfad -> form_gewaehlt.json (dict) oder None (AUS, Standard). Gesetzt, aber unlesbar/falsch = SystemExit (kein stiller Rueckfall)."""
-    pfad = pfad or os.environ.get(SCHALTER) or None
+WAHL_ART = "form_wahl"   # versionierte Wahl modelle/<objekt>/wahlen/form_wahl.json (tools/nutzer_wahl.py, 16.12.2026 P-D)
+
+
+def _fotos_dir(od):
+    """fotos_dir aus <od>/objekt.json (relativ zur Repo-Wurzel <od>/../..) oder None."""
+    try: f = json.load(open(os.path.join(od, "objekt.json"))).get("fotos_dir")
+    except (OSError, ValueError): return None
+    return f if not f or os.path.isabs(f) else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(od))), f)
+
+
+def wahl_laden(pfad=None, od=None, fd=None, log=print, bauteil=None):
+    """Pfad / Schalter RCPARK_FORM_WAHL (Pfad; 0 = abgeschaltet) / versionierte Datei <od>/wahlen/form_wahl.json -> form_gewaehlt.json (dict) oder None.
+    16.12.2026 (P-D): die versionierte Datei gilt STANDARDMAESSIG, wenn die Stufe ihren Objektordner mitgibt (vorher nur per Umgebung -> Kurzketten ohne Schalter
+    verloren die Durchfahrt-Wahl D5 still: Finder 54,30/54,59 statt 51,478). Gesetzt, aber unlesbar/falsch oder (mit od) Klick-Foto fehlt/Hash anders = SystemExit. bauteil: nur dessen Klick-Fotos pruefen (die Stufe wendet nur ihr Bauteil an);
+    fd fehlt -> fotos_dir aus <od>/objekt.json."""
+    import nutzer_wahl as NW
+    pfad, herkunft = NW.pfad_waehlen(SCHALTER, od, WAHL_ART if od else None, explizit=pfad)
     if not pfad: return None
     try: d = json.load(open(pfad))
     except (OSError, ValueError) as x: raise SystemExit(f"{SCHALTER} {pfad}: nicht lesbar ({x})")
     if not isinstance(d, dict) or not isinstance(d.get("bauteile"), dict): raise SystemExit(f"{SCHALTER} {pfad}: Format (Feld 'bauteile') fehlt")
+    g = {b: e for b, e in d["bauteile"].items() if isinstance(e, dict) and e.get("gewaehlt") is True}
+    if od: NW.fotobezug_pruefen([k for b, e in g.items() if bauteil in (None, b) for k in (e.get("klicks") or [])], od, fd or _fotos_dir(od), SCHALTER, pfad, log)
+    was = ", ".join(f"{b} {e.get('variante')}" for b, e in g.items()) or "nichts gewaehlt"
+    log(f"FORM-WAHL QUELLE: {herkunft} {pfad} ({was}; Fotobezug {'geprueft' if od else 'nicht geprueft (ohne Objektordner)'})")
     return d
 
 
