@@ -28,8 +28,9 @@ def pruef(ok, text):
     if not ok: F.append(text)
 
 
-def szene(rot_grad, wand, achse_ab, r_s, z_t, r_t, z_s, first, traufe_l, traufe_r, w, dach=True, bogen=0.0):
-    """Turm 8 x 8 x 20 (Wand bei +y = 'wand'), Rundkoerper vor der Wand, optional Anschlussdach; alles um z gedreht (rot_grad)."""
+def szene(rot_grad, wand, achse_ab, r_s, z_t, r_t, z_s, first, traufe_l, traufe_r, w, dach=True, bogen=0.0, dicke=0.0):
+    """Turm 8 x 8 x 20 (Wand bei +y = 'wand'), Rundkoerper vor der Wand, optional Anschlussdach; alles um z gedreht (rot_grad).
+    dicke (16.12.2026, test_anschlussdach_traufdicke.py): senkrechte Stirn der Traufe (Dachhaut) - Unterseite eben um dicke unter der Traufkante; 0 = wie bisher."""
     ay = wand + achse_ab
     T = [trimesh.creation.box(extents=[8, 8, 20])]; T[0].apply_translation([0, wand - 4.0, 10.0])
     z = trimesh.creation.cylinder(radius=r_s, height=z_t, sections=64); z.apply_translation([0, ay, z_t / 2]); T.append(z)
@@ -39,6 +40,7 @@ def szene(rot_grad, wand, achse_ab, r_s, z_t, r_t, z_s, first, traufe_l, traufe_
         qe = lambda ww, zz: ay - math.sqrt(max(rq(zz) ** 2 - ww ** 2, 0.0)) if rq(zz) > ww else ay
         if bogen == 0.0:
             v = [[0.0, wand - 0.05, first], [0.0, ay, first], [-w, wand - 0.05, traufe_l], [-w, qe(w, traufe_l), traufe_l], [w, wand - 0.05, traufe_r], [w, qe(w, traufe_r), traufe_r]]
+            if dicke > 0: v += [[-w, wand - 0.05, traufe_l - dicke], [-w, qe(w, traufe_l), traufe_l - dicke], [w, wand - 0.05, traufe_r - dicke], [w, qe(w, traufe_r), traufe_r - dicke]]
             T.append(trimesh.convex.convex_hull(np.array(v, float)))
         else:                                                              # GESCHWEIFTES Kehlblech: z(t) = Gerade - bogen * sin(pi t / w), Streifen je Abschnitt
             for sg, tz in ((-1, traufe_l), (1, traufe_r)):
