@@ -332,6 +332,90 @@
    ]
   },
   {
+   "fleck": 6,
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "fehlt_kante",
+   "seite": "Nord",
+   "bauteil_finder": "vorbau_f00_z106-120",
+   "mitte": [
+    3.509999990463257,
+    16.940000534057617,
+    10.569999694824219
+   ],
+   "kasten": [
+    [
+     3.309999942779541,
+     16.940000534057617,
+     9.949999809265137
+    ],
+    [
+     4.510000228881836,
+     17.34000015258789,
+     10.789999961853027
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T07:05:20.274Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "ort": "fleckmitte",
+   "ort_annahme": "ANNAHME: kein Tipp - Ort = Fleckmitte des Finders (nur Ort fuer die Arbeitsliste, nie Gestalt; kein Sehstrahl)"
+  },
+  {
+   "fleck": 6,
+   "klasse": "form",
+   "auftrag": "formwahl",
+   "finder_art": "fehlt_kante",
+   "seite": "Nord",
+   "bauteil_finder": "vorbau_f00_z106-120",
+   "mitte": [
+    3.509999990463257,
+    16.940000534057617,
+    10.569999694824219
+   ],
+   "kasten": [
+    [
+     3.309999942779541,
+     16.940000534057617,
+     9.949999809265137
+    ],
+    [
+     4.510000228881836,
+     17.34000015258789,
+     10.789999961853027
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T07:05:20.274Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "foto": "eigen__IMG_20261106_113514",
+   "pixel": [
+    1944.2,
+    1457
+   ],
+   "foto_sha256": "eac4bfec5943cb98b1da23795607d15f4579636fb17c75c856a03ed754926e44",
+   "kamera_sha256": "cc22b121585c5c4bfef5071dda2a24edc9a86e1bf1f960bba911d0d4f5592f3a",
+   "strahl": {
+    "C": [
+     6.1159,
+     12.3959,
+     1.6932
+    ],
+    "d": [
+     -0.237898,
+     0.535207,
+     0.81053
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.678,
+    17.88,
+    9.999
+   ]
+  },
+  {
    "fleck": 8,
    "klasse": "fehlt",
    "auftrag": "bauen_aus_fotokanten",
@@ -448,31 +532,6 @@
   }
  },
  "notiz_hinweis": "Notizen sind Beilage fuer die Arbeitsliste, NIE Quelle der Gestalt",
- "offen": [
-  6
- ],
- "offen_quelle": "Manifest-Stellen ohne gueltige Wahl (nie aus dem Export)",
- "abgelehnt": [
-  {
-   "fleck": 6,
-   "klassen": [
-    "fehlt",
-    "form"
-   ],
-   "gruende": [
-    "Klasse fehlt ohne Tipp auf die Stelle"
-   ],
-   "mitte": [
-    3.509999990463257,
-    16.940000534057617,
-    10.569999694824219
-   ],
-   "seite": "Nord",
-   "lauf": "kurz_20261216_004625",
-   "zeit": "2026-12-16T07:05:20.274Z",
-   "notiz": null,
-   "tun": "Stelle bitte erneut beurteilen und im Foto tippen (Klickseite neu)",
-   "alte_wahl_entfernt": []
-  }
- ]
+ "offen": [],
+ "offen_quelle": "Manifest-Stellen ohne gueltige Wahl (nie aus dem Export)"
 }

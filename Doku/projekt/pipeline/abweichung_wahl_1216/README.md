@@ -66,3 +66,38 @@ Seite v3 (Format `abweichung_wahl_v3`; der Leser versteht weiterhin v1 und v2):
 - **Gemerkt**: Der Zustand liegt in localStorage unter dem Schluessel `abweichung_wahl:<seite_id>` und bleibt beim Neuladen oder Zurueckkehren erhalten. Die Stand-Zeile zeigt "gemerkt HH:MM"; sperrt der Browser den Speicher, wird sie rot.
   Der Export enthaelt immer alle Stellen der Seite (`alle_stellen`: true). Eine Taste loescht alle Eingaben der Seite.
 - Probe (Firefox headless, Touch ueber WebDriver BiDi, Skript im Scratchpad): Tipp -> Menue offen, Strich und Rahmen -> Menue, nach Neuladen identische Wahlen, Export -> `abweichung_wahl.py lesen` rc 0 (offen [6], Strich/Rahmen als Beilage).
+
+## Wirkung der Klassen (16.12.2026, Planschritt F0, KET184 "Arbeitsliste ohne Abnehmer")
+Die Stufe `bauplan_abweichung_wahl` schreibt nicht mehr nur eine Liste. Sie misst jetzt selbst und legt drei neue Felder in `audit/abweichung_wahl.json` an (Format `abweichung_wahl_arbeitsliste_v3`):
+- **gespiegelt -> `orientierung` + `befunde_baustein`**. `orientierung_messen` legt Modellkanten und Fotokanten in vier Lagen uebereinander: direkt, links-rechts, oben-unten und 180 Grad.
+  - Gemessen wird im Fleck-Kasten am STL der Stufe 'bauen' (`--stl`), mit bis zu 12 Fotos aus Klickfoto, festem Finder-Fotosatz und Finder-Fotos.
+  - Der Vergleich laeuft gepaart je Foto und richtungstreu (8 Richtungsklassen wie im Finder).
+  - Gewertet werden nur die **eigenen Kanten** jeder Lage, also die Kanten, die sich bei der Spiegelung verschieben. Waagerechte und senkrechte Wandkanten sind unter Spiegelung fast gleich und taugen deshalb nicht als Beleg.
+  - Die Toleranz ist das Rauschband `band.kasten_versatz_m` (0,128 m aus `tools/tiefenprobe_rauschen.json`), in die Fleck-Tiefe projiziert.
+  - Fotokanten zaehlen nur als Kantenzug ab 40 px.
+  - Ein Foto, dessen Kanten schon per Zufall mehr als 50 % der Maske treffen (`ORIENT_ZUFALL_MAX`), gilt als unbestimmt.
+  - **Gegenprobe im selben Lauf:** Derselbe Fotoausschnitt wird gespiegelt und muss als diese Lage erkannt werden. Sonst heisst die Lage `unempfindlich`.
+  - Urteil je Stelle:
+    - `gespiegelt`: mindestens 3 Fotos, mindestens 2/3 der messbaren Fotos um mindestens 0,1 besser, Median mindestens 0,1. Dann entsteht ein Befund fuer den Baustein (Name vor `_f<nr>`/`_z<hoehe>`) mit Foto-Beleg.
+    - `ok`: Alle drei Lagen sind empfindlich, aber keine ist besser.
+    - `unempfindlich`: Das Messgeraet sieht die Spiegelung hier nicht. Die Wahl bleibt bestehen.
+    - `unbestimmt`: weniger als 3 messbare Fotos.
+    - `nicht_gemessen`: kein STL. Das wird laut gemeldet.
+  - Bild "Foto | Modell | Lage" mit `--bilder` (in der Kette `<daten>/abweichung_wahl`).
+- **ok -> `finder_fehlalarme`**. Je Fehlalarm steht dort eine Ursache: malerei, vegetation, fremdobjekt, nachbarbau oder unbekannt. Die Quellen haben diese Rangfolge:
+  1. `finder_beleg`: `abweichungsfinder.bild_klasse` oder Stoerer in `foto_klassen`.
+  2. `nutzer_notiz`: Stichwort aus `NOTIZ_URSACHE`.
+  3. `finder_verdacht`: Die Malerei-Probe findet die Mehrheit der Punkte eben in der Wand, bleibt aber unter `FARB_ANTEIL`.
+
+  Eine Finder-Liste mit einer anderen `stl_sha1` als die Wahl gilt nicht als Beleg (Vermerk). Diese Liste ist die Eingabe fuer Planschritt F1.
+- **Klasse ohne Tipp** wird nicht mehr zurueckgewiesen. Die Wahl bleibt mit `ort=fleckmitte` erhalten; `ort_annahme` erklaert die ANNAHME: nur Ort, nie Gestalt, kein Sehstrahl. Der Leser meldet das laut mit `ORT=FLECKMITTE`.
+  Auch `ohne_tipp` der Seite v2 erzeugt solche Wahlen. Ein spaeterer Tipp ersetzt die Wahl.
+  Die versionierte Wahl ist neu eingelesen (0748 neu, dann 0805): offen [], abgelehnt leer, Stelle 6 = fehlt@fleckmitte + form mit Tipp.
+
+Messung am Lauf kurz_20261216_004625 (Bilder `/media/oem/rcdaten/tmp/f0_orientierung_1216/orientierung_fleck{2,3}.jpg`):
+- **Stelle 2** (vorbau_f00, Nutzer: "gespiegelt"): `unempfindlich`. Messbar waren 6 von 12 Fotos, keine Lage ist besser, und die Gegenprobe besteht in keiner Lage.
+  Modell und Foto passen im Kasten in keiner Lage; im Bild commons_orig2__087 liegt die Galerie seitlich versetzt.
+  Die Strebenrichtung (Notiz "von unten statt von oben") ist ein Teil unterhalb bzw. innerhalb des Kastens, den die Kasten-Spiegelung nicht trennt. Sie gehoert zu F2 (eigene Messung der Strebe).
+- **Stelle 3** (laterne, Nutzer: "fehlt + gespiegelt"): `ok`. In allen drei Lagen passt direkt besser: Median -0,36 (links-rechts), -0,49 (oben-unten), -0,30 (180 Grad).
+  Die Gegenprobe besteht jeweils mit 3/4 Fotos. Die Messung stuetzt die Wahl "gespiegelt" also nicht. Die Fehler an der Laterne sind Form und Fehlen (F3).
+- Fehlalarme: Stelle 1 = malerei (finder_verdacht, anteil_eben 0,74 < 0,8), Stelle 5 = vegetation (Nutzernotiz "Der Baum stoert").

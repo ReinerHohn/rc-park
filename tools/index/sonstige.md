@@ -1,6 +1,8 @@
-# Werkzeuge: sonstige (226)
+# Werkzeuge: sonstige (234)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
+- `tools/abweichung_klickseite.py` [seg] abweichung_klickseite.py - KLICKSEITE "WAS IST HIER FALSCH?" je Finder-Fleck (16.12.2026, Planschritt P-N, Methodenregel Hybrid: erst Automatik, dann Klick-Wahl). Allgemein fuer JE
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
+- `tools/abweichung_wahl.py` [seg] abweichung_wahl.py - RUECKWEG + LESESTUFE der Klickseite "Was ist hier falsch?" (tools/abweichung_klickseite.py, Format abweichung_wahl_v2, liest v1; 16.12.2026, P-N). v2 (16.12.):
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/anschluss_ecken_messen.py` [-] anschluss_ecken_messen.py ALT.json NEU.json --marken fotomarken.json --mp messprotokoll [--aus out.json] Restfehler der Anschlussdach-Ecken L/R/First in METERN, ALT (mit Projektion
@@ -33,6 +35,7 @@
 - `tools/drahtmaske.py` [seg] drahtmaske.py - DETEKTOR fuer Oberleitungen/Spanndraehte in EINEM Foto (nur cv2 + numpy, CPU, ~1 s je 12-MP-Foto). Rueckgabe: Maske 255 = Draht.
 - `tools/drahtmasken.py` [seg] drahtmasken.py - Draht-Masken je Foto (Detektor tools/drahtmaske.py) mit Zwischenspeicher, fuer alle Verbraucher der Kette.
 - `tools/ebene_sicht.py` [seg] ebene_sicht.py - SICHT JE BILDSTELLE: welche Kamera sieht an welcher Stelle einer Ebene wirklich die Ebene (25.11.2026, Befund Galerie 1122ze f00_vb0). Synonyme: Sichtbarkeit je Ze
+- `tools/ecken_aufloesung.py` [seg] Aufloesungsmass + Geaest-/Rauschmass der Fotowahl fuer die Ecken-Klickseite (14.12.2026, Plan G1, Zweig fotowahl-aufloesung-1214; Messgeraet, aendert nichts am Modell). Klasse (Kon
 - `tools/ecken_klickseite.py` [seg] ecken_klickseite.py - eigenstaendige Klickseite (ein HTML, ohne Server, Handy/Desktop) zur menschlichen Wahl der richtigen Ecke (14.12.2026, Plan G1).
 - `tools/ecken_peilung.py` [seg] Ecken-Peilung (13.12.2026, Plan F): findet EINE Ecke/einen Endpunkt (Schnitt zweier Fotokanten, Strebenende, Eckpunkt) in 3D aus kalibrierten Fotos.
 - `tools/ecken_wahl_lesen.py` [-] ecken_wahl_lesen.py <export.json> --aus <ecken_gewaehlt.json> - Rueckweg der Klickseite (tools/ecken_klickseite.py, 14.12.2026). Liest den Export der Klickseite (Format ecken_wahl_
@@ -80,6 +83,9 @@
 - `tools/ketten_match.py` [seg] ketten_match.py - Linienzuege (Rippen) per Mehrfoto-Zuordnung triangulieren: Ketten werden in JEDEM Foto aus der Stabilitaetskarte extrahiert (Skelett, Lueckenschluss, Kreuzungen g
 - `tools/ketten_probe.py` [-] ketten_probe.py - Helfer des Ketten-Probelaufs (tools/ketten_probelauf.sh): Fotowahl, Marken verstellen, Sichern der Kettenausgaben im Code-Ordner, Auswertung.
 - `tools/ketten_probelauf.sh` [sh] ketten_probelauf.sh [--plan] [--grundstand] [--rev REV] [--bis1 STUFE] [--bis2 STUFE] [--n FOTOS] [--erneuern] [--ohne-job] KETTEN-PROBELAUF vor jedem Merge in main (Skill kette-sc
+- `tools/klick_arbeitsliste.py` [-] klick_arbeitsliste.py - ARBEITSLISTE fuer die Klick-Sammelseite (15.12.2026, Planschritt P-D, Zweig klick-sammlung-1215). Liest die Finder-Flecken eines Laufs (finder/liste/abweich
+- `tools/klick_buendel.py` [-] klick_buendel.py - EINE Sammelseite aus den bestehenden Klickseiten + EIN Rueckweg (15.12.2026, P-D, Zweig klick-sammlung-1215).
+- `tools/klick_sammelseite.py` [seg] klick_sammelseite.py - SAMMEL-KLICKSEITE(N) fuer alle klickbaren Finder-Flecken der Klassen a (Ecke/Anschlusskante) und c (Lage/Zaehlung) (15.12.2026, Planschritt P-D, Zweig klick-
 - `tools/knoten_abstimmung.py` [seg] knoten_abstimmung.py - 3D-Knoten (Rippenkreuzungen) per Mehrfoto-Eckenabstimmung statt Handzuordnung (13.11.2026). Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/kn
 - `tools/konsolen_zelle.py` [seg] konsolen_zelle.py - Konsolenform aus der GEFALTETEN Musterzelle (wie baluster_fit: Profil aus der Faltung), danach Phase je Quelle, Entscheidregel.
 - `tools/kuehlung_messen.py` [-] kuehlung_messen.py - KUEHLUNG LIVE MESSEN (Nutzer 01.12.2026: "ob, wenn ich das Ding anhebe und einen Luefter mache, ob es dann was verbessert"). Verwandt: tools/auslastung_messen.
@@ -109,12 +115,14 @@
 - `tools/model3d_textured.py` [seg] (kein Docstring)
 - `tools/nachhol_zwischenspeicher.py` [-] nachhol_zwischenspeicher.py - Ergebnis-Zwischenspeicher nach EINGABE-HASH fuer das Nachholen (tools/seiten_luecken.py), 24.11.2026.
 - `tools/neben_details.py` [seg] neben_details.py <objekt.json> [--daten DIR] [--stl a.stl] [--aus DIR] [--max 24] [--kandidaten 6] [--ohne-verdecker] [--nur praefix,...] - je erkanntem Bauteil eine DETAILANSICHT 
+- `tools/nutzer_wahl.py` [-] nutzer_wahl.py - vom Nutzer entschiedene Wahlen (Klickseiten: Ecken ecken_wahl_v1, Formvarianten form_wahl_v1, Uhr-Ziffern) DAUERHAFT am Stand (15.12.2026, P-D). Anlass: kurz_20261
 - `tools/objekt_daten.py` [-] objekt_daten.py - GENERISCH: amtliche Grunddaten eines neuen Objekts holen und daraus Modellrahmen + 3D-Anker bauen (Nullstart-Stufe 0).
 - `tools/oeffnung_bauart.py` [seg] oeffnung_bauart.py - BAUART-BAUSTEIN "Oeffnung im Steingewaende" nach dem V3-Rezept (30.11.2026, Wandzonen-Runde; Skill v3-rezept, Kettenstufe 'bauplan' nach loch_gewaende/schlitze
 - `tools/openbuildings_fallback.py` [gen] openbuildings_fallback.py — HEBEL 5: Weltklasse-Fallback-Geometrie, wenn weder Google 3D Tiles (Hebel 1) noch lokales LOD2 (Hebel 3) ein Mesh liefern.
 - `tools/openverse_holen.py` [-] openverse_holen.py --aus DIR --suche "Schwabentor Freiburg" ["Freiburg Luftbild" ...] [--max 150] [--min-breite 900] [--bekannt herkunft.json ...]
 - `tools/paarvorwahl.py` [-] paarvorwahl.py - GPS-Vorwahl fuer Bildpaare (2026-11-06). Reine Funktionen, nur numpy/PIL, kein torch/pycolmap.
 - `tools/pack_beds.py` [gen] pack_beds.py — viele kleine STL-Teile auf möglichst wenige Druckbetten packen.
+- `tools/peil_anker.py` [seg] peil_anker.py - NUTZER-PEILPUNKTE ALS LAGE-ANKER beim Bauteil-Bau (15.12.2026, Planschritt P-D, Zweig klick-bau-1215). Generisch, kein Sonderfall je Bauteil. Anlass: 4 Ecken per Kl
 - `tools/pointcloud_overhang.py` [-] pointcloud_overhang.py — ÜBERHÄNGENDE man-made Strukturen (Tunnelausgang-Überdachung/Galerie, Brücke, Vordach) aus der rohen LiDAR-PUNKTWOLKE (LAS/LAZ) erfassen — das, was 2.5D-Ras
 - `tools/polygnn_auswahl.py` [seg] polygnn_auswahl.py - BS63: Zellauswahl durch vortrainiertes PolyGNN (MIT, Munich-Checkpoint) statt Min-Cut. Zellzerlegung wie tools/wolke_mincut.py (Voxel-Vorzeichenvektor, 0,1 m);
 - `tools/portal_profil.py` [-] portal_profil.py - PORTAL MIT PROFIL (Gewaende mit Fase/Stufe, lichte Oeffnung, Sturz) und OEFFNUNGS-VORDERKANTEN aus TRIANGULIERTEN Fotokanten (04.12.2026, Befund TOR55 Tuer f04: 
