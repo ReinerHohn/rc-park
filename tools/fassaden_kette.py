@@ -291,6 +291,28 @@ def fenster_widerlegt_anwenden(D, linien_json, iou_min=0.5):
     return n
 
 
+def fenster_gestrichen_anwenden(D, bestand_json):
+    """Fenster auf einem vom Nutzer GESTRICHENEN Bauteil (bestand/bauteile.json 'gestrichen': Phantom mit Grund, Beleg-Bild, Freigabe) aus D[fid]['fenster']
+    nach D[fid]['fenster_gestrichen'] verschieben (sichtbar, mit Grund). 17.12.2026 P-W (kurz_20261216_224400 und schon 205319): Stein im Putz f03 z 19,8,
+    am 01.12. gestrichen, kam jeden Lauf aus schlitze_wandbild zurueck - die Streichung las nur der Waechter. Zuordnung = bauteil_bestand_waechter.gestrichen_deckt
+    (dieselbe wie das ROT-Urteil, keine Sonderregel je Bauteil). -> Anzahl verschoben."""
+    try: G = (json.load(open(bestand_json)).get("gestrichen") or []) if os.path.exists(bestand_json) else []
+    except Exception as e: print(f"fenster_gestrichen_anwenden: {bestand_json} nicht lesbar ({e}) - Streichungen NICHT angewandt"); return 0
+    G = [g for g in G if isinstance(g, dict) and isinstance(g.get("bauteil"), dict) and g["bauteil"].get("familie") == "fenster"]
+    if not G or not isinstance(D, dict): return 0
+    from bauteil_bestand_waechter import gestrichen_deckt
+    n = 0
+    for fid, F in D.items():
+        if not isinstance(F, dict): continue
+        bleib = []
+        for fe in F.get("fenster", []):
+            g = next((g for g in G if gestrichen_deckt(g["bauteil"], dict(fe, familie="fenster", fassade=fid))), None)
+            if g: F.setdefault("fenster_gestrichen", []).append(dict(fe, gestrichen=f"{g.get('grund', '')}; {g.get('freigabe', '')}; Beleg {g.get('beleg', '')}")); n += 1
+            else: bleib.append(fe)
+        F["fenster"] = bleib
+    return n
+
+
 def fenster_fuer_bau(objekt_json, fenster_json, vorbau=0.3):
     """Erkannte Fenster (audit/fenster_auto.json) gegen das Netz-Relief der Wand pruefen -> audit/fenster_bau.json (Pfad zurueck; ohne Kette/Relief der unveraenderte Pfad).
     Ein 'Fenster', in dessen Rechteck auf > `vorbau` der Flaeche Netz VOR der Wand steht (Maske 'vorn' von netz_vorn: 0,6-2,6 m vor der Ebene), liegt hinter einem Vorbau (Erker, Balkon):
@@ -299,6 +321,9 @@ def fenster_fuer_bau(objekt_json, fenster_json, vorbau=0.3):
     if not os.path.exists(fenster_json): return fenster_json
     D = json.load(open(fenster_json))
     n_wid = fenster_widerlegt_anwenden(D, os.path.join(od, "audit", "linien_auto.json"))
+    n_gestr = fenster_gestrichen_anwenden(D, os.path.join(od, "bestand", "bauteile.json"))
+    if n_gestr: print(f"fenster_fuer_bau: {n_gestr} Fenster auf vom Nutzer gestrichenem Bauteil NICHT gebaut (bestand/bauteile.json gestrichen -> audit/fenster_bau.json fenster_gestrichen)")
+    n_wid += n_gestr   # beide verschieben Eintraege -> fenster_bau.json muss geschrieben werden
     if not os.path.exists(B):
         if not n_wid: return fenster_json
         aus = os.path.join(od, "audit", "fenster_bau.json"); json.dump(D, open(aus, "w"), indent=1, ensure_ascii=False)
