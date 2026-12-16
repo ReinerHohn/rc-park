@@ -45,7 +45,7 @@ pruef(b0.get("flach_band_m") is not None and abs(b0["flach_band_m"] - AF.FLACH_B
 # (5) Malerei-Probe: Fotos sagen 'eben' (farb_probe ja), bildfest nein - Wolke entscheidet stetig
 alt_bf, alt_fp = AF.bildfest_probe, AF.farb_probe
 AF.bildfest_probe = lambda fl_, infos_, art: (False, {}, [])
-AF.farb_probe = lambda fl_, infos_, art: (True, {})
+AF.farb_probe = lambda fl_, infos_, art, **kw: (True, {})
 try:
     m = {w: schwere(-w, geprueft=False) for w in (0.05, 0.14, 0.15, 0.16, 0.30)}
     m0 = schwere(None, geprueft=False)
