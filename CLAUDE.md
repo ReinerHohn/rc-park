@@ -43,6 +43,7 @@ Skill `v3-rezept` (Bauweise gegen V3, Punkte aus guten Fotos, Bauart-Baustein, V
 - Python: `/media/oem/scan/venv-seg/bin/python -I` (torch/CUDA), `/media/oem/scan/venv-colmap/bin/python -I` (pycolmap), Generator `~/.venvs/rcpark` (trimesh). Einfachster Weg: `tools/py <werkzeug.py> ...` (waehlt die Umgebung nach Importen). Nackter `python3` hat weder trimesh noch pycolmap (224 Fehler bisher).
 - Lange Jobs nur per Skill `langer-job` (`tools/job_start.sh` mit JOB_GPU_MB/JOB_RAM_MB); vorher Dummy-Test; GPU immer nutzen, VRAM-Summe <= 7000 MiB.
 - Zweige (28.11., merge-1128 fehlte in 1128e/f): Agentenbericht nennt Zweig; nach jeder Agentenrunde + Sitzungsende `python3 -I tools/zweige_inventur.py --kurz` (rc 3 -> `tools/zweige_sichern.sh`); Kette prueft Codestand (`tools/kette_codestand.py`, Integrationszweige in `tools/integrationszweige.txt`). Details `Doku/projekt/pipeline/zweige_bewusst.md`.
+- Voller `tools/schnelltest.sh` (653 Pruefungen) NIE neben einer laufenden Kette/Kurzkette (Last 80 am 14.12., alles wurde langsamer): vorher `systemctl --user list-units 'rcpark-*'`; laeuft eine, nur die betroffenen Tests einzeln und den vollen Lauf spaeter. Gilt auch fuer Agenten (steht in jedem Agentenbrief).
 - Nie zwei Optimierer/Generatorlaeufe mit gleicher Zwischendatei parallel. Nie `pkill -f` mit Muster aus der eigenen Befehlszeile.
 - Neuer Rechner einmal: `bash tools/rechner_einrichten.sh` (Git-Hooks Geheimnisse/Dateien > 1 MB ohne LFS + Leistungsprofil dauerhaft `performance`; Letzteres setzt der SessionStart-Hook beim ersten Start selbst, Nutzer 01.12.; Doku `Doku/projekt/betrieb/rechner-jobs.md`). Loeschen nur nach ausdruecklichem "Ja". Eigene Aenderungen sofort committen UND nach jedem Arbeitsblock pushen (Nutzer 20.11.: lokal 1157 Commits ungepusht = Katastrophe; zwei Rechner arbeiten am Repo) - vorher `git fetch` + zusammenfuehren. Attribution-Zeilen. Hook nur Nutzer.
 - Nie idle, nachts weiterarbeiten; aber KEIN wiederkehrender Cron/Loop fuer Job-/GPU-Checks (einmalige Warter ok).
@@ -59,6 +60,7 @@ Skill `v3-rezept` (Bauweise gegen V3, Punkte aus guten Fotos, Bauart-Baustein, V
 - Rippen/Baender/Leisten/Staebe -> `linien-features`.
 - Vorbauten/Erker, Ebenen, Abweichungsschleife, "Kette soll den Handstand erreichen" -> `modelle/METHODE_EBENEN_BAUPLAN.md`.
 - Teilbau je Bauteil -> `3d-teilbau-runde`. Neue Fotos/Handy am USB -> `3d-foto-eingang`. Agentenbericht pruefen -> `3d-agent-abnahme`, danach mergen -> `3d-zweig-einpflegen` (Gruppe `~/git/claude-mds/claude/skills-3d-erzeugung`). Jeder Agentenauftrag nennt den passenden Skill beim Namen und verlangt im Bericht die Zeile "Skill geladen: <name>".
+- Tokens sparen / Agentenbrief / Workflow-Prompt -> Skill `tokens-sparen` (global, Repo claude-mds; Messung 14.12.: Bash-Ausgaben 90 %, Subagenten 76 %, Opus 39 %). Die Workflows tragen die TOKENREGEL schon im Prompt.
 - Drucken -> `druck`.
 - Lehren: `modelle/REZEPT_GEBAEUDE_AUS_FOTOS.md` (Lehren-Register). Platten: Memory reference-laufwerke-uuid.
 

@@ -9,7 +9,7 @@ S6 ecken_peilung.py unveraendert (kein Import-Seiteneffekt: Schwellen gleich).""
 import sys, os, json, tempfile
 import numpy as np, cv2
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
-import ecken_linienschnitt as LS, ecken_peilung as EP, tor_meter as TM
+import ecken_linienschnitt as LS, ecken_peilung as EP, tor_meter as TM, pfade
 
 FEHLER = []
 def pruefe(ok, text):
@@ -54,7 +54,7 @@ fo = szene([([0.8, 0, 0], [2.0, 0, 0]), ([0, 0, 0.8], [0, 0, 2.0])])
 r = LS.linienschnitt(fo, [0.0, 0.0, 0.0], 1.0)
 pruefe(not r["gueltig"], f"S4 Verlaengerungsschnitt hinter den Spitzen (Luecke 0,8 m) -> verworfen: {r['grund'][:100]} | Trichter {r['trichter']}")
 # ---- S5
-d_ = tempfile.mkdtemp(); p = os.path.join(d_, "L.json")
+d_ = pfade.temp_ordner("linienschnitt_test_"); p = os.path.join(d_, "L.json")
 json.dump(dict(quelle="linienschnitt", gueltig=True, punkt=[1, 2, 3], n_fotos=5, alternativen=[dict(n=4, punkt=[1.5, 2, 3])]), open(p, "w"))
 z = LS.kandidaten_zusatz_lesen(p, "L"); pruefe(len(z["L"]["kandidaten"]) == 2 and z["L"]["kandidaten"][0]["quelle"] == "linienschnitt" and z["L"]["kandidaten"][0]["stimmen"] == 5, "S5 Zusatz gelesen")
 pruefe(LS.kandidaten_zusatz_lesen(None) == {} and LS.kandidaten_zusatz_lesen("") == {}, "S5 ohne Schalter (None) -> leer")

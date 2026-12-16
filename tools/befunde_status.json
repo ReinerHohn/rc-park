@@ -953,10 +953,11 @@
     "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\"",
     "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
     "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja.",
-    "2026-12-12T20:24+01:00 geduldet->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+    "2026-12-12T20:24+01:00 geduldet->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\"",
+    "2026-12-15T10:05+01:00 geduldet->geduldet bis 2026-12-22 Nutzer: Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
    ],
-   "bis": "2026-12-16",
-   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+   "bis": "2026-12-22",
+   "zitat": "Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
   },
   {
    "id": "TOR72",
@@ -970,10 +971,11 @@
     "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\"",
     "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
     "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja.",
-    "2026-12-12T20:24+01:00 geduldet->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+    "2026-12-12T20:24+01:00 geduldet->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\"",
+    "2026-12-15T10:05+01:00 geduldet->geduldet bis 2026-12-22 Nutzer: Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
    ],
-   "bis": "2026-12-16",
-   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+   "bis": "2026-12-22",
+   "zitat": "Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
   },
   {
    "id": "KET73",
@@ -1004,9 +1006,14 @@
    "text": "RUECKSCHRITT Lauf 1204b2 (Kette, Commit da835f8ab): fenster_tuer_f04 F1 0,727->0,556 (+ _3); in 1204a (c9540850d) nicht rot. TOR55 (Merge d30dcc6b7 Portal mit Profil) als gebaut gefuehrt, volle Kette verschlechtert; Bild audit/neben_detail_fenster_tuer_f04.jpg: Portal-Ohren/Steinrahmen fehlen, Element jetzt 'Zylinder-Oeffnung tuer an rund0 durch ebenes Portal' statt 'Tuer im Rundkoerper (Vektor)'",
    "erstellt": "2026-12-04T16:34+01:00",
    "status": "widerlegt",
-   "beleg": "modelle/schwabentor-1122/bestand/beweis_tor75_f04_alt_neu_1204.jpg, Zweig ursache-tor75",
+   "beleg": "Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214",
    "verlauf": [
-    "2026-12-04T17:25+01:00 offen->widerlegt modelle/schwabentor-1122/bestand/beweis_tor75_f04_alt_neu_1204.jpg, Zweig ursache-tor75"
+    "2026-12-04T17:25+01:00 offen->widerlegt modelle/schwabentor-1122/bestand/beweis_tor75_f04_alt_neu_1204.jpg, Zweig ursache-tor75",
+    "2026-12-14T17:08+01:00 widerlegt->widerlegt Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214"
+   ],
+   "kennungen": [
+    "fenster_tuer_f04",
+    "fenster_tuer_f04_3"
    ]
   },
   {
@@ -1015,10 +1022,11 @@
    "objekt": "schwabentor-1122",
    "text": "BAUWEISE ROT Lauf 1204b2: 60/72 gegen Bestand 68/78 (1204a). Vektor verloren: 'Tuer im Rundkoerper (Vektor)' -> Vorgang, 'Hoehenangleich: Linie', 'Loch/Gewaende nachgezogen' -> ungemessen; N 78->72. 54 Commits zwischen c9540850d und da835f8ab (TOR55, float32 GPU, TOR62)",
    "erstellt": "2026-12-04T16:34+01:00",
-   "status": "in_arbeit",
-   "beleg": "Bericht Agent ursache-tor75, Doku/projekt/bauteile-kreis.md",
+   "status": "gebaut",
+   "beleg": "BAUWEISE 14.12.: Lauf kette-schwabentor-stein1212 (job_logs/kette-schwabentor-stein1212.log Z.476 bauweise_ergebnis): 69/72 (vektor_fotomass 69, katalog 2, ungemessen 1) gegen 60/72 im Befund (Lauf 1204b2) und umgezaehlten Bezug 61/68 (Z.475, Regel r3). Vektor-Verlust behoben; Rest: #123 Rueckwand ungemessen (Z.492, eigener Punkt)",
    "verlauf": [
-    "2026-12-04T17:25+01:00 offen->in_arbeit Bericht Agent ursache-tor75, Doku/projekt/bauteile-kreis.md"
+    "2026-12-04T17:25+01:00 offen->in_arbeit Bericht Agent ursache-tor75, Doku/projekt/bauteile-kreis.md",
+    "2026-12-14T19:44+01:00 in_arbeit->gebaut BAUWEISE 14.12.: Lauf kette-schwabentor-stein1212 (job_logs/kette-schwabentor-stein1212.log Z.476 bauweise_ergebnis): 69/72 (vektor_fotomass 69, katalog 2, ungemessen 1) gegen 60/72 im Befund (Lauf 1204b2) und umgezaehlten Bezug 61/68 (Z.475, Regel r3). Vektor-Verlust behoben; Rest: #123 Rueckwand ungemessen (Z.492, eigener Punkt)"
    ]
   },
   {
@@ -1045,10 +1053,11 @@
     "2026-12-04T20:20+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 18:31 \"Ja, dulden bis 06.12. (Empfohlen)\"",
     "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
     "2026-12-06T13:33+01:00 offen->geduldet bis 2026-12-09 Nutzer: 06.12.2026: Wenn die Duldungen was helfen, von mir aus ja.",
-    "2026-12-12T20:24+01:00 geduldet->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+    "2026-12-12T20:24+01:00 geduldet->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\"",
+    "2026-12-15T10:05+01:00 geduldet->geduldet bis 2026-12-22 Nutzer: Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
    ],
-   "bis": "2026-12-16",
-   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+   "bis": "2026-12-22",
+   "zitat": "Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
   },
   {
    "id": "KET79",
@@ -1530,10 +1539,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'dach_veto_fototor.py' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-07T04:30:41 WARNUNG GPU-WACHE: rcpark-abw108-kurz1 stufe=- werkzeug=dach_veto_fototor.py rechnet auf 20 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-07T04:30+01:00",
-   "status": "in_arbeit",
-   "beleg": "GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit",
+   "status": "widerlegt",
+   "beleg": "Port nicht lohnend, gemessen: Doku/projekt/betrieb/laufzeit-gpu.md Z.11 (09.12.: 177k Auswertungen a ~1 ms, Kernelstarts > Rechenzeit) + Z.12 OPENBLAS_NUM_THREADS=1 bytegleich (tools/dach_veto_fototor.py Z.26 gesetzt), CPU-Kernsekunden 10-25x weniger; B8 Z.37. Keine GPU-Warnung dafuer seit 10.12. (gpu_warnungen.log)",
    "verlauf": [
-    "2026-12-09T00:22+01:00 offen->in_arbeit GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit"
+    "2026-12-09T00:22+01:00 offen->in_arbeit GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit",
+    "2026-12-14T19:44+01:00 in_arbeit->widerlegt Port nicht lohnend, gemessen: Doku/projekt/betrieb/laufzeit-gpu.md Z.11 (09.12.: 177k Auswertungen a ~1 ms, Kernelstarts > Rechenzeit) + Z.12 OPENBLAS_NUM_THREADS=1 bytegleich (tools/dach_veto_fototor.py Z.26 gesetzt), CPU-Kernsekunden 10-25x weniger; B8 Z.37. Keine GPU-Warnung dafuer seit 10.12. (gpu_warnungen.log)"
    ]
   },
   {
@@ -1589,13 +1599,18 @@
    "text": "RUECKSCHRITT [schwabentor-1122] fenster_tuer_f04 F1 0.727->0.522 (neu in main1207b, nicht in main1206d)",
    "erstellt": "2026-12-07T09:58+01:00",
    "status": "widerlegt",
-   "beleg": "Kein Rueckschritt: Lauf kurz_20261209_121041 bestand_tor fenster_tuer_f04 0,756 -> 0,545 Urteil 'gleich' (d -0,211, Schwelle -0,251); Niveau 1206a/b/c 0,546-0,569, Bezugswert 0,708/0,727 von main1206d war Ausreisser (offener Kasten mit Keil). Foto-Beleg modelle/schwabentor-1122/bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg (Foto IMG_20261106_113536: Tuer zurueckgesetzt im Rahmen = neuer Stand).",
+   "beleg": "Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214",
    "verlauf": [
     "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
-    "2026-12-09T13:37+01:00 geduldet->widerlegt Kein Rueckschritt: Lauf kurz_20261209_121041 bestand_tor fenster_tuer_f04 0,756 -> 0,545 Urteil 'gleich' (d -0,211, Schwelle -0,251); Niveau 1206a/b/c 0,546-0,569, Bezugswert 0,708/0,727 von main1206d war Ausreisser (offener Kasten mit Keil). Foto-Beleg modelle/schwabentor-1122/bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg (Foto IMG_20261106_113536: Tuer zurueckgesetzt im Rahmen = neuer Stand)."
+    "2026-12-09T13:37+01:00 geduldet->widerlegt Kein Rueckschritt: Lauf kurz_20261209_121041 bestand_tor fenster_tuer_f04 0,756 -> 0,545 Urteil 'gleich' (d -0,211, Schwelle -0,251); Niveau 1206a/b/c 0,546-0,569, Bezugswert 0,708/0,727 von main1206d war Ausreisser (offener Kasten mit Keil). Foto-Beleg modelle/schwabentor-1122/bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg (Foto IMG_20261106_113536: Tuer zurueckgesetzt im Rahmen = neuer Stand).",
+    "2026-12-14T17:08+01:00 widerlegt->widerlegt Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214"
    ],
    "bis": "2026-12-07",
-   "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+   "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
+   "kennungen": [
+    "fenster_tuer_f04",
+    "fenster_tuer_f04_3"
+   ]
   },
   {
    "id": "TOR122",
@@ -1626,10 +1641,11 @@
    "verlauf": [
     "2026-12-09T13:37+01:00 offen->offen Nachmessung 09.12. (/media/oem/rcdaten/tmp/befunde_1209/endmodell_tor.json, Lauf kurz_20261209_121041): alle drei Teile noch wahr: fenster_f03_z178-186 F1 0,358 -> 0,211 RUECKSCHRITT; rund_x2y23z1 praez 0,498 < 0,5 NICHT BELEGT; bestand_tor 'BAUTEIL fenster f03 West u +0,95 z 34,31 fehlt' - gebaut ist f03 u 0,67..1,10 z 34,14..35,24 (schlitze_wandbild 5/5 Fotos, Zone fenster_f03_u9_z341-352 F1 0,907 praez 0,93), IoU zum Bestandskasten ~0,37 < IOU_MIN 0,39 (Lage +0,38 m hoeher). Naechster Schritt: Agent (fehlersucher-luecke/bauteil-runde): f03 z 17,8-18,6 Schlitz gegen Foto (Fenster 0,85..0,96 zu schmal?), Hoehe f03-z34-Fenster am Foto entscheiden (Bestand oder neu), Rundkoerper x2y23 Kanten.",
     "2026-12-09T21:12+01:00 offen->offen Nachrechnung 09.12. 21:10 endmodell_tor auf STL kurz_20261209_195446 (/media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/aus/endmodell_tor.json, Bestand main d42ae74b): (1) fenster_f03_z178-186 F1 0,358 -> 0,215 RUECKSCHRITT ECHT (Nullkontrolle Bestand-STL k1201b 0,367); Fensterzone allein fenster_f03_u9_z172-193 0,148 -> 0,000; Bild /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z18_zoom.jpg: Schlitz + Gewaende im Lauf in 3/3 Fotos nach oben versetzt (Foto-Schlitz endet unter dem roten Schlitz, Sandstein unter der roten Unterkante), Bestand passt; KLASSE = Anzug-Messflaeche ma_f03 hinter lotrechtem Koerper (dz = dw x tan Blick) = KET144, siehe TOR102. (2) BAUTEIL f03 z 34,31 'fehlt' NICHT ECHT: Bild /media/oem/rcdaten/tmp/plan_schleife/s1b_tor_1209/bild/tor123_fenster_f03_z34_zoom.jpg zeigt Fotooeffnung hoeher als der Bestand-Kasten (z 33,82-34,80), der Lauf-Kasten z 34,14-35,24 liegt naeher; Zonen fenster_f03_z341-352 F1 0,718 / fenster_f03_u9_z341-352 0,656 (Praez 0,87, nur 2 Blickrichtungen); Meldung nur wegen IoU 0,37 < 0,39 zum alten Kasten. (3) rund_x2y23z1 NICHT ECHT: Praez 0,500 (>= 0,5, BELEGT), Bestand 'gleich' (F1 0,481 -> 0,442, d -0,001 > Schwelle -0,088). Offen bleibt nur (1) -> Fix ueber KET144/G5.",
-    "2026-12-12T20:24+01:00 offen->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+    "2026-12-12T20:24+01:00 offen->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\"",
+    "2026-12-15T10:05+01:00 geduldet->geduldet bis 2026-12-22 Nutzer: Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
    ],
-   "bis": "2026-12-16",
-   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+   "bis": "2026-12-22",
+   "zitat": "Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
   },
   {
    "id": "TOR124",
@@ -1671,9 +1687,15 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT fenster_tuer_f04 F1 0.727->0.523 in Kurzkette int1207e (kurz_20261207_155624), geerbt oder neu ungeprueft",
    "erstellt": "2026-12-07T16:27+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214",
+   "verlauf": [
+    "2026-12-14T17:08+01:00 offen->widerlegt Bestand-Zonen fenster_tuer_f04/_f04_3 auf fotobelegten Stand 0,548 gesetzt (Freigabe 14.12. 'Ja, Bestand auf fotobelegten Stand gesetzt.', tools/bestand_ersetzen.py zone, Sicherung bestand.vor_ersetzen_2026-12-14_170706.json); bestand_tor auf STL stein1212 330f7b8b: gleich 0,548->0,548 (d +0,000); Zweig west-bestand-1214"
+   ],
+   "kennungen": [
+    "fenster_tuer_f04",
+    "fenster_tuer_f04_3"
+   ]
   },
   {
    "id": "TOR125",
@@ -1887,9 +1909,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'probe2.sh' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-08T20:36:35 WARNUNG GPU-WACHE: rcpark-luecken-probe-1208d stufe=- werkzeug=probe2.sh rechnet auf 7 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen (Nut) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-09T00:36+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Skript existiert nicht: find in /home/oem/git/rc-park, /media/oem/scan, /tmp ohne Treffer (14.12.); Wegwerf-Blatt im Agentenlauf rcpark-luecken-probe-1208d, GPU-Wache-Zuordnung per Momentaufnahme (Klasse WER179, laufzeit-gpu.md Z.74); nichts zu portieren",
+   "verlauf": [
+    "2026-12-14T19:44+01:00 offen->widerlegt Skript existiert nicht: find in /home/oem/git/rc-park, /media/oem/scan, /tmp ohne Treffer (14.12.); Wegwerf-Blatt im Agentenlauf rcpark-luecken-probe-1208d, GPU-Wache-Zuordnung per Momentaufnahme (Klasse WER179, laufzeit-gpu.md Z.74); nichts zu portieren"
+   ]
   },
   {
    "id": "GPU-traufe_aus_fotos.py",
@@ -1985,10 +2009,11 @@
    "status": "geduldet",
    "beleg": "",
    "verlauf": [
-    "2026-12-12T20:24+01:00 offen->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+    "2026-12-12T20:24+01:00 offen->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\"",
+    "2026-12-15T10:05+01:00 geduldet->geduldet bis 2026-12-22 Nutzer: Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
    ],
-   "bis": "2026-12-16",
-   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+   "bis": "2026-12-22",
+   "zitat": "Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
   },
   {
    "id": "WER151",
@@ -2242,14 +2267,15 @@
    "status": "geduldet",
    "beleg": "",
    "verlauf": [
-    "2026-12-12T20:24+01:00 offen->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+    "2026-12-12T20:24+01:00 offen->geduldet bis 2026-12-16 Nutzer: Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\"",
+    "2026-12-15T10:05+01:00 geduldet->geduldet bis 2026-12-22 Nutzer: Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
    ],
    "kennungen": [
     "bestenliste@x-7.5y9.3z20.3",
     "bestenliste@x-7.5y9.3z20.8"
    ],
-   "bis": "2026-12-16",
-   "zitat": "Nutzer 12.12.2026 ca. 21 Uhr auf die Frage, Duldung der 7 alten Tor-Befunde bis 16.12. zu verlaengern und den vollen Lauf fuer die Steine zu starten: \"Ja, mach halt.\""
+   "bis": "2026-12-22",
+   "zitat": "Nutzer 15.12.2026: \"Entscheide du.\" (Verlaengerung 7 Tage; Befunde bleiben im Plan 15.12., Pakete P-D/P-A/P-B/P-W, keine Lockerung der Tore)"
   },
   {
    "id": "GPU-ebenen_abweichung.py",
@@ -2271,10 +2297,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'schwabentor-1122_gen.py' rechnet laut GPU-Wache 4x auf der CPU ohne GPU (zuletzt: 2026-12-10T10:19:07 WARNUNG GPU-WACHE: rcpark-kurz-int1210k stufe=- werkzeug=schwabentor-1122_gen.py rechnet auf 5 CPU-Kernen ohne GPU - Werkzeug auf GPU umstel) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-10T11:03+01:00",
-   "status": "geduldet",
-   "beleg": "Kein GPU-Port-Agent jetzt (Guthaben knapp, 2 Agenten laufen: Uhr + Wandebene); Port danach als eigener Auftrag, spaetestens 13.12.",
+   "status": "widerlegt",
+   "beleg": "Kein GPU-Port moeglich: Generator = manifold3d/trimesh-Booleans auf CPU, kein GPU-Backend in der Installation (laufzeit-gpu.md Z.56, Profil 05.12. 138 s: anbauen/stl_schreiben/kneifkanten; B8 Z.37). Warnung bleibt als Dauerwarnung der Stufe bauen (zuletzt 14.12. 08:47)",
    "verlauf": [
-    "2026-12-11T11:06+01:00 offen->geduldet bis 2026-12-13 Nutzer: 11.12.2026 Nutzer: \"das Guthaben ist bald leer. Scheisse, koennen wir mal ein bisschen sparen vielleicht?\""
+    "2026-12-11T11:06+01:00 offen->geduldet bis 2026-12-13 Nutzer: 11.12.2026 Nutzer: \"das Guthaben ist bald leer. Scheisse, koennen wir mal ein bisschen sparen vielleicht?\"",
+    "2026-12-14T19:44+01:00 geduldet->widerlegt Kein GPU-Port moeglich: Generator = manifold3d/trimesh-Booleans auf CPU, kein GPU-Backend in der Installation (laufzeit-gpu.md Z.56, Profil 05.12. 138 s: anbauen/stl_schreiben/kneifkanten; B8 Z.37). Warnung bleibt als Dauerwarnung der Stufe bauen (zuletzt 14.12. 08:47)"
    ],
    "bis": "2026-12-13",
    "zitat": "11.12.2026 Nutzer: \"das Guthaben ist bald leer. Scheisse, koennen wir mal ein bisschen sparen vielleicht?\""
@@ -2298,9 +2325,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'kamera_kanten_guete.py' rechnet laut GPU-Wache 4x auf der CPU ohne GPU (zuletzt: 2026-12-10T15:15:13 WARNUNG GPU-WACHE: rcpark-m1c-kantenguete-gpu stufe=- werkzeug=kamera_kanten_guete.py rechnet auf 17 CPU-Kernen ohne GPU - Werkzeug auf GPU ) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-10T22:03+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "GPU-Port in main: tools/gpu_werkzeuge.txt Z.44, tools/gpu_budget.txt Z.26 (3 Prozesse, 1500 MiB); Lauf stein1212: KURZKETTE KANTENBELEG 1265 Kameras in 104 s 'KANTENBELEG GPU: 3 Prozesse, VRAM 1500 MiB' (job_logs/kurz-stein1212b.log Z.24, kette-schwabentor-stein1212.log Z.419-421); keine GPU-Warnung fuer das Werkzeug nach 10.12. 15:15 (gpu_warnungen.log). Die Zahl 74,9 % GPU wurde NICHT gefunden",
+   "verlauf": [
+    "2026-12-14T19:44+01:00 offen->gebaut GPU-Port in main: tools/gpu_werkzeuge.txt Z.44, tools/gpu_budget.txt Z.26 (3 Prozesse, 1500 MiB); Lauf stein1212: KURZKETTE KANTENBELEG 1265 Kameras in 104 s 'KANTENBELEG GPU: 3 Prozesse, VRAM 1500 MiB' (job_logs/kurz-stein1212b.log Z.24, kette-schwabentor-stein1212.log Z.419-421); keine GPU-Warnung fuer das Werkzeug nach 10.12. 15:15 (gpu_warnungen.log). Die Zahl 74,9 % GPU wurde NICHT gefunden"
+   ]
   },
   {
    "id": "WER176",

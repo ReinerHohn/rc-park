@@ -133,16 +133,6 @@
    "familie": "fenster",
    "fassade": "f03",
    "seite": "West",
-   "u0": 0.725,
-   "u1": 1.173,
-   "z0": 33.821,
-   "z1": 34.801,
-   "quelle": "fenster_bau.json"
-  },
-  {
-   "familie": "fenster",
-   "fassade": "f03",
-   "seite": "West",
    "u0": 0.925,
    "u1": 1.135,
    "z0": 28.791,
@@ -463,6 +453,21 @@
    "grund": "Wandgemaelde (Mann mit Hut, Fass, Baum), keine Parallaxe",
    "beleg": "modelle/schwabentor-1122/bestand/beweis_relief_w01_gemaelde_1201.jpg",
    "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "bauteil": {
+    "familie": "fenster",
+    "fassade": "f03",
+    "seite": "West",
+    "u0": 0.725,
+    "u1": 1.173,
+    "z0": 33.821,
+    "z1": 34.801,
+    "quelle": "fenster_bau.json"
+   },
+   "grund": "Phantom: TOR186/TOR123/Bestand-Tor f03 West z 34,31 'fehlt': Phantom - drei registrierte Originalfotos zeigen vorstehenden dunklen Koerper + Schatten (Schattenlage wechselt mit Licht), darunter helle Wand; keine Fensteroeffnung (s0a_1213/west.jpg)",
+   "beleg": "Doku/projekt/pipeline/s0a_1213/west.jpg",
+   "freigabe": "Ja, Bestand auf fotobelegten Stand gesetzt."
   }
  ],
  "historie": [
@@ -529,6 +534,24 @@
     ]
    },
    "sicherung": "/home/oem/git/rc-park/modelle/schwabentor-1122/bestand/bauteile.vor_ersetzen_2026-12-07_095713.json"
+  },
+  {
+   "zeit": "2026-12-14_170740",
+   "werkzeug": "Hand-Streichung (kein Streich-Werkzeug mit historie vorhanden; Muster wie 01.12.: gestrichen[]+historie)",
+   "freigabe": "Ja, Bestand auf fotobelegten Stand gesetzt.",
+   "grund": "TOR186/TOR123/Bestand-Tor f03 West z 34,31 'fehlt': Phantom - drei registrierte Originalfotos zeigen vorstehenden dunklen Koerper + Schatten (Schattenlage wechselt mit Licht), darunter helle Wand; keine Fensteroeffnung (s0a_1213/west.jpg)",
+   "beleg": "Doku/projekt/pipeline/s0a_1213/west.jpg",
+   "bauteil_alt": {
+    "familie": "fenster",
+    "fassade": "f03",
+    "seite": "West",
+    "u0": 0.725,
+    "u1": 1.173,
+    "z0": 33.821,
+    "z1": 34.801,
+    "quelle": "fenster_bau.json"
+   },
+   "sicherung": "modelle/schwabentor-1122/bestand/bauteile.vor_streichen_2026-12-14_170740.json"
   }
  ]
 }

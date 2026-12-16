@@ -272,34 +272,6 @@
    "naechster_schritt": "Abweichungsfinder-Bild und passende SfM-Kameras an der markierten 3D-Stelle pruefen; Fleck(e) als Arbeitsliste verfolgen und die Breite aus Fotokanten messen. Ursache im Finder oder in der generischen Kanten-/Baufolge beheben; kein bauteilspezifisches Sondertor."
   },
   {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-0",
-   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.71 m ueber 2.33 m bei [-0.33, 8.62, 38.0] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-1",
-   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.51 m ueber 0.81 m bei [-1.6, 14.25, 49.64] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-2",
-   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +1.72 m ueber 0.66 m bei [3.21, 21.46, 22.81] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-3",
-   "text": "Modell hoeher (zu hoch / erfunden): -0.95 m ueber 1.18 m bei [3.3, 21.43, 27.66] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
    "teil": "umgang:ecken",
    "merkmal": "Umgang unter dem Turmdach: an den Ecken steht jetzt Wand, es ist aber ein begehbarer Gang (Ecken muessen offen/durchsichtig sein). Betrifft alle sichtbaren Ecken (NO, NW, SW). Frueher offen, durch Eckfeld-Aenderung (TOR132 Stufe 3, 195446 ff.) geschlossen. SCHWERWIEGEND.",
    "text": "Umgang unter dem Turmdach: an den Ecken steht jetzt Wand, es ist aber ein begehbarer Gang (Ecken muessen offen/durchsichtig sein). Betrifft alle sichtbaren Ecken (NO, NW, SW). Frueher offen, durch Eckfeld-Aenderung (TOR132 Stufe 3, 195446 ff.) geschlossen. SCHWERWIEGEND.",
@@ -418,6 +390,53 @@
    ],
    "formfamilie_test": false,
    "naechster_schritt": "Skill fehlersucher-luecke; warum meldet der Finder keinen Fleck mit Foto-Beleg am Turmfuss ausserhalb der Wandebene; Ursache als Klasse"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-0",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.75 m ueber 2.4 m bei [-0.47, 8.62, 37.94] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-1",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.51 m ueber 0.81 m bei [-1.6, 14.25, 49.64] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-2",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +1.72 m ueber 0.66 m bei [3.21, 21.46, 22.81] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-3",
+   "text": "Modell hoeher (zu hoch / erfunden): -0.95 m ueber 1.18 m bei [3.3, 21.43, 27.66] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "2026-12-14",
+   "wer": "nutzer_sicht",
+   "auto_id": "rundturm-anschlussdach-1214",
+   "text": "Sicht am Nahbild Rundturm oben (dach_mit_ohne_foto.jpg): Anschlussdach sitzt nicht wie im Foto - (1) oben links springt am Kegel/Wand-Uebergang eine Platte ab, die im Foto nicht ist (dort Galeriedach); (2) unten rechts folgt die Dachkante im Foto der runden Kegelkante und laeuft dann an der Wand herab, im Modell steht eine senkrechte Platte ueber die Traufscheibe hinaus (MIT und OHNE).",
+   "naechster_schritt": "Tor-Messung erst bauen: Foto-Kantenvergleich Kegel/Wand-Anschluss am Rundturm (Zone Ecke R, Ecke L) rot/gruen; Finder-Fleck dort suchen; Luecke im Finder schliessen (Skill fehlersucher-luecke), kein Spezialtor"
+  },
+  {
+   "datum": "2026-12-15",
+   "wer": "nutzer_sicht",
+   "auto_id": "durchfahrt-decke-d5-1215",
+   "text": "Durchfahrt Variante D5 (flache Balkendecke, Innenwaende aus Messung): die Deckenkante trifft im Foto IMG_20261106_113608 noch nicht 100 %; nutzer markierte die tatsaechliche Kante rot (verlaeuft rechts von und tiefer als die gelbe Modelllinie, ca. 30 px im Panel). Quelle: Nutzerbild 15.12. 11:57, Export form_wahl_v1 seite 177fc621e6d6."
+  },
+  {
+   "datum": "2026-12-15",
+   "wer": "nutzer_sicht",
+   "auto_id": "uhr-ziffern-groesse-1215",
+   "text": "Uhr-Ziffernseite (uhr_ziffern_wahl_v1, beide Uhren 'Alle Ziffern passen'): Nutzer: Position hat gepasst, die gruenen Ziffernkaesten waren aber noch etwas zu klein gegenueber den Ziffern im Foto."
   }
  ]
 }
