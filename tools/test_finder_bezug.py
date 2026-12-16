@@ -15,6 +15,7 @@ Prueft (synthetisch, ohne GPU, < 3 s):
   --echt: zusaetzlich auf den echten Finder-Ausgaben (Beweis S2, /media/oem/rcdaten/tmp/restkarte_1209/voll3 + kurz_20261209_204451).
 rc 0 gruen, 1 FEHLER."""
 import os, sys, json, re, time, shutil, hashlib, inspect
+for _k in ("RCPARK_JOB", "RCPARK_RAM_MB", "RCPARK_GPU_MB", "JOB_RAM_MB", "JOB_GPU_MB"): os.environ.pop(_k, None)   # hermetisch: Buchung des umgebenden Jobs gehoert nicht zum Test (16.12.)
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import pfade
