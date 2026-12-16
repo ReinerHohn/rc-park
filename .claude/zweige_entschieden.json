@@ -386,5 +386,6 @@
  "agent-pb-anschlussdach": "Zurueckgestellt 16.12.: Traufstirn-Messung (Dachhaut-Dicke aus Fotokanten, Echtdaten ungueltig -> Druckmindestmass ANNAHME, STL byte-gleich), Klickseite Ecke L; Merge nach Sammel-Kurzkette und gruenem Schnelltest",
  "worktree-agent-a8eb83abceea788c2": "Zurueckgestellt 16.12.: Traufstirn-Messung (Dachhaut-Dicke aus Fotokanten, Echtdaten ungueltig -> Druckmindestmass ANNAHME, STL byte-gleich), Klickseite Ecke L; Merge nach Sammel-Kurzkette und gruenem Schnelltest",
  "agent-zonen-stellen": "Zurueckgestellt 16.12.: Zonen-Stellen auf der Klickseite (stelle_art zone, Uhr/Durchfahrt), Leser versteht Zonen, Tests einzeln gruen; Merge nach gruenem Schnelltest",
- "worktree-agent-ae782a263f633db17": "Zurueckgestellt 16.12.: Zonen-Stellen auf der Klickseite (stelle_art zone, Uhr/Durchfahrt), Leser versteht Zonen, Tests einzeln gruen; Merge nach gruenem Schnelltest"
+ "worktree-agent-ae782a263f633db17": "Zurueckgestellt 16.12.: Zonen-Stellen auf der Klickseite (stelle_art zone, Uhr/Durchfahrt), Leser versteht Zonen, Tests einzeln gruen; Merge nach gruenem Schnelltest",
+ "fix-confirm-1216": "Zurueckgestellt 16.12.: Klickseite Loeschen per Zweitipp statt confirm (Artefakt-Viewer blockiert Dialoge), Nutzerwahl Zonen 10:01 uebernommen (21 Wahlen); nur Werkzeug, Test Y gruen; Merge nach gruenem Schnelltest"
 }
