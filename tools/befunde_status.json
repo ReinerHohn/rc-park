@@ -2482,9 +2482,10 @@
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'test_formsitz.py' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-15T09:57:45 WARNUNG GPU-WACHE: rcpark-schnell-basis1215b stufe=- werkzeug=test_formsitz.py rechnet auf 26 CPU-Kernen ohne GPU (zuordnung=cpu-zeit: test_) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-15T13:22+01:00",
    "status": "in_arbeit",
-   "beleg": "GPU-Port-Agent (Sonnet, Worktree, 16.12.), Zweig folgt im Bericht; Messung alt/neu",
+   "beleg": "Zweig gpu-formsitz-1216 (90386b034): Faeden begrenzt, 23->1,9 Kerne; Wache-Lauf nach Merge pruefen",
    "verlauf": [
-    "2026-12-16T14:05+01:00 offen->in_arbeit GPU-Port-Agent (Sonnet, Worktree, 16.12.), Zweig folgt im Bericht; Messung alt/neu"
+    "2026-12-16T14:05+01:00 offen->in_arbeit GPU-Port-Agent (Sonnet, Worktree, 16.12.), Zweig folgt im Bericht; Messung alt/neu",
+    "2026-12-16T14:11+01:00 in_arbeit->in_arbeit Zweig gpu-formsitz-1216 (90386b034): Faeden begrenzt, 23->1,9 Kerne; Wache-Lauf nach Merge pruefen"
    ]
   },
   {

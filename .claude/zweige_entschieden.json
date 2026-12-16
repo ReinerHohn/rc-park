@@ -390,5 +390,7 @@
  "fix-confirm-1216": "Zurueckgestellt 16.12.: Klickseite Loeschen per Zweitipp statt confirm (Artefakt-Viewer blockiert Dialoge), Nutzerwahl Zonen 10:01 uebernommen (21 Wahlen); nur Werkzeug, Test Y gruen; Merge nach gruenem Schnelltest",
  "p-d-durchfahrt-1216": "Zurueckgestellt 16.12.: Stirntiefe je Ende gemessen statt gespiegelt (stirn_quellen, Durchblick-Sweep), Mond-Fotoauftrag; Erfindungs-Tor wahrscheinlich weiter ROT (ungemessen), nur Tests einzeln gruen; Merge nach gruenem Schnelltest + Kurzkette",
  "worktree-agent-aed2748d522042d7d": "Agent P-B fertig, Zweig agent-pb-anschlussdach",
- "worktree-agent-a06fd4635b0ab3525": "Agent P-D fertig, Zweig p-d-durchfahrt-1216"
+ "worktree-agent-a06fd4635b0ab3525": "Agent P-D fertig, Zweig p-d-durchfahrt-1216",
+ "gpu-formsitz-1216": "Zurueckgestellt 16.12. (90386b034): test_formsitz Rechenfaeden vor Import begrenzt, GPU wenn frei (23 -> 1,9 Kerne, 48 -> 20 s, Ausgabe gleich); nur Test, Merge mit Sammel-Kurzkette",
+ "p-b-befunde-1216": "Zurueckgestellt 16.12. (717daad7b): 5 Befunde mit Beleg als gebaut (KET73, KET93, KET169, TOR122, WER171); Merge mit Sammel-Kurzkette"
 }
