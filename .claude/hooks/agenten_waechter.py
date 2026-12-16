@@ -39,11 +39,13 @@ def worktree_prozesse(agent_id):
     """Zahl laufender Prozesse, deren Befehlszeile den Worktree des Agenten nennt (agent-<id>)."""
     marke = ("agent-" + agent_id).encode()
     n = 0
+    try: eigen = open("/proc/self/cgroup").read()   # 16.12.: laeuft der Waechter selbst in einem rcpark-Job (Schnelltest), teilen Kinder diese cgroup -> zaehlen mit
+    except Exception: eigen = ""
     for p in glob.glob("/proc/[0-9]*/cmdline"):
         try:
             cmd = open(p, "rb").read()
             # 07.12. Nutzer "Ja" (Haenger): Jobs (job_start.sh, systemd rcpark-*) begrenzt warteschlange.py, sie belegen keinen Agentenplatz
-            if marke not in cmd or b"job_start.sh" in cmd or "rcpark-" in open(p[:-7] + "cgroup").read():
+            if marke not in cmd or b"job_start.sh" in cmd or ("rcpark-" in (cg := open(p[:-7] + "cgroup").read()) and cg != eigen):
                 continue
             # 07.12. Nutzer "Waechter" (Fund H8): reine Warter (sleep bzw. until/while-Schleife mit sleep) rechnen nicht
             if cmd.split(b"\0")[0].endswith(b"sleep") or (b"sleep" in cmd and (b"until " in cmd or b"while " in cmd)):
