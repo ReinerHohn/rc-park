@@ -40,7 +40,7 @@ K_in = kamera([1.0, 0, 1.6], [4.0, 0, 6.5], "innen")           # Kamera IM Torwe
 K_aus = kamera([-12.0, 0, 8.0], [0, 0, 4], "aussen")           # von aussen, erhoeht (Fenster gegenueber)
 K_weg = kamera([-12.0, 0, 1.6], [-12.0, 20, 1.6], "weg")       # schaut weg
 K_sch = kamera([-10.0, 0, 1.6], [0, 0, 4], "schlecht", klasse="schlecht")
-d = tempfile.mkdtemp(); fotos = {}
+import pfade; d = pfade.temp_ordner("belegfotos_"); fotos = {}
 for nm, K in (("innen", K_in), ("aussen", K_aus), ("weg", K_weg), ("schlecht", K_sch)):
     p = os.path.join(d, nm + ".jpg"); cv2.imwrite(p, np.full((1500, 2000, 3), 90, np.uint8)); fotos[nm] = dict(name=nm, K=K, pfad=p, kamera_sha256="x" + nm)
 

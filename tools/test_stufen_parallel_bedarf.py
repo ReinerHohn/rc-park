@@ -103,7 +103,9 @@ def main():
     pruef(bm == max(7700, SP.mono_bedarf_vram()) or bm == SP.mono_bedarf_vram() or bm >= SP.mono_bedarf_vram(), f"mono-Bedarf nie unter Allokator-Deckel + Kontext ({bm} >= {SP.mono_bedarf_vram()}); typisch dient nur der Anzeige")
     print("R echtes Register")
     R = SP.bedarf_register({}) if hasattr(SP, "bedarf_register") else {}
-    pruef(R.get("bestand_tor", {}).get("vram_mb", 0) >= 4400 and R.get("konvergenz", {}).get("vram_mb", 0) >= 4400, "modelle/stufen_bedarf.json: bestand_tor/konvergenz gemessen >= 4400 MiB")
+    # 16.12.2026: Messart wechselte von GANZER Karte (4439 MiB, Fremdlast eingerechnet) auf Prozessbaum (konvergenz 3034, Verlauf 2934-3034, 5 Laeufe); 4400 galt nur fuer die alte Messart.
+    # Neue Quelle: Baummessung main1206c..1207c im Register selbst (messart baum, >= 3 Laeufe). Untergrenze 2900 = kleinster Baumwert im Verlauf.
+    pruef(all(R.get(k, {}).get("messart") == "baum" and R.get(k, {}).get("laeufe", 0) >= 3 and R.get(k, {}).get("vram_mb", 0) >= 2900 for k in ("bestand_tor", "konvergenz")), "modelle/stufen_bedarf.json: bestand_tor/konvergenz gemessen (Baum, >= 3 Laeufe, >= 2900 MiB)")
     ub = SP.gruppen_ueber_buchung() if R else []
     pruef(any(x.startswith("tor:") for x in ub), f"Gruppe tor gemeldet: {[x for x in ub if x.startswith('tor')]}")
     pruef(not any(x.startswith("mono:") for x in ub), f"Gruppe mono mit gemessenem Prozessbedarf NICHT mehr ueber Buchung: {[x for x in ub if x.startswith('mono')]}")

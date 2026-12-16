@@ -7,7 +7,8 @@ Regel: die Wahl liegt als kleine JSON im Repo unter modelle/<objekt>/wahlen/<art
   Fotobezug: jeder Klick traegt foto_sha256 (+ kamera_sha256). Foto fehlt oder Hash anders -> SystemExit (laut ablehnen, nie still verlieren oder still falsch bauen).
   kamera_sha256 anders (SfM neu gerechnet) -> laute WARNUNG; die Stufe prueft den Punkt danach selbst geometrisch (Stuetzung >= 3 Fotos, tools/anschlussdach_ecken.py).
 Gestalt bleibt aus Fotos: der Klick ist ein Foto-Peilpunkt (SPEC_GESTALT_AUS_FOTOKANTEN), keine Zahl wird hier erzeugt.
-Test: tools/test_nutzer_wahl_dauerhaft.py."""
+Test: tools/test_nutzer_wahl_dauerhaft.py.
+Verwandt: tools/ecken_wahl_lesen.py, tools/form_wahl_lesen.py, tools/test_nutzer_wahl_dauerhaft.py"""
 import glob, hashlib, json, os
 
 WAHL_ORDNER = "wahlen"

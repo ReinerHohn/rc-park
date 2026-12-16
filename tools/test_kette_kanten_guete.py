@@ -21,6 +21,7 @@ Pruefungen (ohne echte Daten, ohne GPU, < 10 s; --echt: Nullbeweis mit den echte
      KEIN Schwere-Urteil (Rest gepaart zaehlt weiter), gleicher Satz / alte Eintraege ohne Feld -> unveraendert (Gegenprobe).
 Aufruf: tools/py tools/test_kette_kanten_guete.py [--echt]"""
 import os, sys, re, ast, json, glob, hashlib, inspect, tempfile, contextlib, io
+for _k in ("RCPARK_JOB", "RCPARK_RAM_MB", "RCPARK_GPU_MB"): os.environ.pop(_k, None)   # hermetisch: Buchung des umgebenden Jobs (Schnelltest als Job mit 6000 MB) gehoert nicht zum Test (16.12.)
 T = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(T); sys.path.insert(0, T)
 fehler = []
 def pruef(ok, t):
