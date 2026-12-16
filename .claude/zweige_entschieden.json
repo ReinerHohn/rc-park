@@ -382,5 +382,7 @@
  "worktree-agent-aee0c7d266894cb23": "Zurueckgestellt 16.12.: Knaggenrichtung aus Fotokanten (Lambda statt V, Fleck 2: 5 von 6 Fotos besser, Bestand-Tor gruen), Einzelstrebe (Variante C) nicht Standard; Merge erst nach gruenem Schnelltest und Kurzkette (bauplan_galerie_punkte muss neu laufen)",
  "int-integration-1216c": "In Arbeit 16.12.: Sammel-Kurzkette kurz-1216c (fix-schnelltest-1216b + finder-fremd-1216 + galerie-strebe-1216 + int-1216b); Merge erst nach Auswertung und gruenem Schnelltest",
  "fix-schnelltest-1216b": "Zurueckgestellt 16.12.: Werkzeugkoepfe, anzeige_fotos statt zweiter Fotowahl; Teil von int-integration-1216c",
- "fix-schnelltest-1216": "Zurueckgestellt 16.12.: Temp-Ordner, Werkzeugkopf, Bedarfsregister Baummessung, Tests hermetisch; Teil von int-integration-1216b/c"
+ "fix-schnelltest-1216": "Zurueckgestellt 16.12.: Temp-Ordner, Werkzeugkopf, Bedarfsregister Baummessung, Tests hermetisch; Teil von int-integration-1216b/c",
+ "agent-pb-anschlussdach": "Zurueckgestellt 16.12.: Traufstirn-Messung (Dachhaut-Dicke aus Fotokanten, Echtdaten ungueltig -> Druckmindestmass ANNAHME, STL byte-gleich), Klickseite Ecke L; Merge nach Sammel-Kurzkette und gruenem Schnelltest",
+ "worktree-agent-a8eb83abceea788c2": "Zurueckgestellt 16.12.: Traufstirn-Messung (Dachhaut-Dicke aus Fotokanten, Echtdaten ungueltig -> Druckmindestmass ANNAHME, STL byte-gleich), Klickseite Ecke L; Merge nach Sammel-Kurzkette und gruenem Schnelltest"
 }
