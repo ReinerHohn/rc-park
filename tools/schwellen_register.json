@@ -6262,6 +6262,27 @@
    "wert": 0.3,
    "beleg": "ANNAHME Querschnitt (nur Kern-Rand gemessen); Abstandstransformation erzeugte Grate",
    "wirkung": "Kissenform"
+  },
+  "tools/quader_raster.py:STEIN_NETZ_KLEMME": {
+   "klasse": "B",
+   "wert": [
+    -0.1,
+    0.15
+   ],
+   "beleg": "V3 schwab_v3_gen Beleg 'geklemmt -0,10..+0,15 m' und fassaden_kette relief_einsatz --klemme -0.10 0.15 (gleiche Klemme wie das Netz-Hoehenbild der Kette)",
+   "wirkung": "Netz-Relief je Stein (RCPARK_STEIN_NETZ) hoechstens so weit um den Stein-Median"
+  },
+  "tools/quader_raster.py:STEIN_NETZ_MIN_ANTEIL": {
+   "klasse": "C",
+   "wert": 0.6,
+   "beleg": "ANNAHME 16.12.2026 P-S Netz: Stein braucht Mehrheit gueltiger Netzzellen; gemessen w00/w01/w05/w07 traegt 203/215, 141/148, 173/176, 140/148 Steine",
+   "wirkung": "Stein traegt Netz-Relief, sonst eben/Foto-Kissen (gezaehlt)"
+  },
+  "tools/quader_raster.py:STEIN_NETZ_HOEHE_MM": {
+   "klasse": "C",
+   "wert": 0.1,
+   "beleg": "ANNAHME ~ eine Druckschicht 0,1 mm; nur Berichtsgroesse (unter_mindestmass_*), steuert nichts",
+   "wirkung": "Anteil Strukturen schmaler als MINMM x SCALE im Bericht"
   }
  },
  "weitere": [

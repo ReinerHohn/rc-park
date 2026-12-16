@@ -164,7 +164,68 @@ def bossen_kissen(t, lab, px, gueltig=None):
     return kis, info
 
 
-def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2, bossen=None, kissen=None):
+STEIN_NETZ_KLEMME = (-0.10, 0.15)   # m um den Stein-Median: dieselbe Klemme wie V3 (schwab_v3_gen Beleg 'geklemmt -0,10..+0,15 m') und fassaden_kette -> relief_einsatz --klemme
+STEIN_NETZ_MIN_ANTEIL = 0.6         # Anteil gueltiger Netzzellen im Stein, ab dem der Stein Netz-Relief traegt; darunter eben bzw. Foto-Kissen (gezaehlt, kein stiller Rueckfall)
+STEIN_NETZ_HOEHE_MM = 0.1           # Hoehe in mm am Modell, ab der eine Struktur schmaler als das Mindestmass als 'unter Mindestmass' zaehlt (ANNAHME ~ eine Druckschicht)
+
+
+def stein_netz_an(pfad):
+    """Schalter RCPARK_STEIN_NETZ (16.12.2026, Spec-Ausnahme 'OpenMVS-Netz': je Einsatz, Standard AUS): '' / '0' aus, '1' alle Waende,
+    'w00,w05' nur diese Waende (Wand = Relief-Dateiname bis zum ersten '_')."""
+    v = os.environ.get("RCPARK_STEIN_NETZ", "").strip()
+    if v in ("", "0"): return False
+    if v == "1": return True
+    return os.path.basename(pfad).split("_")[0].split(".")[0] in {x.strip() for x in v.split(",") if x.strip()}
+
+
+def netz_datei(pfad):
+    """Netz-Hoehenbild derselben Wand (relief_einsatz.py, 5 cm, fassaden_kette Schritt 3): relief/<wand>.npz neben relief/<wand>_*.npz."""
+    return os.path.join(os.path.dirname(pfad), os.path.basename(pfad).split("_")[0].split(".")[0] + ".npz")
+
+
+def netz_ins_raster(Z, N):
+    """Netz-Hoehenbild N (dict/npz: rel, a, t, u0, z0, px; rel 0 = Loch; optional oeffnung) bilinear ins Raster von Z (gleiche Wand, Zeile 0 = oben).
+    Liefert (hn, ok) - ok nur, wo alle vier Netznachbarn gemessen sind - oder (None, None) bei anderer Wandebene."""
+    if not (np.allclose(np.asarray(Z["a"], float)[:2], np.asarray(N["a"], float)[:2], atol=1e-6) and np.allclose(np.asarray(Z["t"], float)[:2], np.asarray(N["t"], float)[:2], atol=1e-6)):
+        return None, None
+    H, W = np.asarray(Z["rel"]).shape; px = float(Z["px"]); rn = np.asarray(N["rel"], np.float64); Hn, Wn = rn.shape; pn = float(N["px"])
+    uu = float(Z["u0"]) + (np.arange(W) + 0.5) * px; zz = float(Z["z0"]) + (H - 1 - np.arange(H) + 0.5) * px
+    jn = (uu - float(N["u0"])) / pn - 0.5; i_n = (float(N["z0"]) + Hn * pn - zz) / pn - 0.5
+    I, J = np.meshgrid(i_n, jn, indexing="ij")
+    v = np.isfinite(rn) & (rn != 0.0)
+    if "oeffnung" in N and np.asarray(N["oeffnung"]).shape == rn.shape: v &= ~np.asarray(N["oeffnung"], bool)
+    hn = ndi.map_coordinates(np.where(v, rn, 0.0), [I, J], order=1, mode="nearest")
+    ok = ndi.map_coordinates(v.astype(np.float64), [I, J], order=1, mode="constant", cval=0.0) > 0.999
+    return hn, ok
+
+
+def stein_netz_kissen(netz, netz_ok, lab, px, breite, massstab=None, klemme=None, min_anteil=None):
+    """V3-Mauerwerk-Verfahren je Stein (16.12.2026): Relief der Stirnflaeche aus dem Netz-Hoehenbild (Woelbung, Kissen, Unruhe), Umriss/Steinlage = lab (Fotos).
+    d = Netz minus Netz-Median des Steins, geklemmt (STEIN_NETZ_KLEMME), Druck: Gauss sigma = Mindestmass/4 (keine Struktur schmaler als MINMM x SCALE),
+    mittelwerttreu je Stein (Lage bleibt die gemessene Stirn). Stein mit < STEIN_NETZ_MIN_ANTEIL Netz: d = 0 (gezaehlt).
+    Liefert (d, traegt[n+1] bool, info)."""
+    kl = klemme or STEIN_NETZ_KLEMME; ma = STEIN_NETZ_MIN_ANTEIL if min_anteil is None else min_anteil
+    lab = np.asarray(lab, np.int32); n = int(lab.max()); idx = np.arange(1, n + 1); nz = np.asarray(netz, np.float64)
+    okm = np.asarray(netz_ok, bool) & np.isfinite(nz) & (lab > 0)
+    with np.errstate(invalid="ignore", divide="ignore"): ant = np.nan_to_num(np.asarray(ndi.mean(okm.astype(np.float64), lab, idx), float))
+    med = np.asarray(ndi.median(np.where(okm, nz, 0.0), np.where(okm, lab, 0), idx), float) if okm.any() else np.full(n, np.nan)
+    traegt = np.r_[False, (ant >= ma) & np.isfinite(med)]
+    tz = traegt[lab] & (lab > 0)
+    d = np.where(okm & tz, np.clip(nz - np.r_[0.0, np.nan_to_num(med)][lab], kl[0], kl[1]), 0.0)
+    s_ = max(0.25 * breite / px, 0.5); w_ = tz.astype(np.float64)
+    roh = d.copy()
+    d = np.where(tz, ndi.gaussian_filter(d * w_, s_) / np.maximum(ndi.gaussian_filter(w_, s_), 1e-6), 0.0)
+    with np.errstate(invalid="ignore", divide="ignore"): mw = np.r_[0.0, np.nan_to_num(np.asarray(ndi.mean(d, np.where(tz, lab, 0), idx), float))]
+    d = np.where(tz, np.clip(d - mw[lab], kl[0], kl[1]), 0.0)
+    schwelle = STEIN_NETZ_HOEHE_MM * float(massstab or SCALE) / 1000.0; sb = max(0.5 * breite / px, 0.5)
+    def unter(x): hp = x - ndi.gaussian_filter(x, sb); return round(float(np.mean(np.abs(hp[tz]) > schwelle)), 3) if tz.any() else 0.0
+    info = dict(quelle="Netz-Hoehenbild (relief_einsatz, OpenMVS) je Stein, RCPARK_STEIN_NETZ", steine=n, traegt=int(traegt.sum()), ohne_netz=int(n - traegt.sum()),
+                klemme_m=list(kl), glaettung_sigma_m=round(s_ * px, 4), d_p5_p95_m=[round(float(x), 3) for x in np.percentile(d[tz], [5, 95])] if tz.any() else None,
+                unter_mindestmass_vorher=unter(roh), unter_mindestmass_nachher=unter(d), mindestmass_m=round(breite, 3), hoehe_schwelle_m=round(schwelle, 4))
+    return d, traegt, info
+
+
+def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2, bossen=None, kissen=None, netz=None, netz_ok=None):
     """Hoehenbild mit ebenen Steinen und druckbaren Rillen. tiefe: Relief (m, + = vor der Wand), lab: Steinnummern im selben Raster (0 = kein Stein),
     gueltig: Zellen mit gemessener Tiefe (sonst alle). Zellen ausserhalb der Steinflaeche bleiben unveraendert.
     Stirnflaeche = Median der gueltigen Tiefe im Stein (>= min_mess Anteil und >= 3 Zellen gemessen), sonst naechster gemessener Stein.
@@ -204,7 +265,20 @@ def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_
         _, (ii, jj) = ndi.distance_transform_edt(~okF, return_indices=True); Ffill = Ffill[ii, jj]
     k_ = max(3, int(np.ceil(breite / px)) + 2) | 1; boden = ndi.minimum_filter(Ffill, size=k_) - tief
     h = t.copy(); h[stein] = F[stein]
-    if bossen:                                                           # 30.11.2026 Befund 4: Buckelquader als gemessene Kissen statt ebener 'Ziegel'
+    if netz is not None:                                                 # 16.12.2026 RCPARK_STEIN_NETZ: Steinflaechen-Relief aus dem Netz (V3-Verfahren), Umriss/Rillen aus Fotos
+        ok_n = np.ones(t.shape, bool) if netz_ok is None else np.asarray(netz_ok, bool); nz = np.asarray(netz, np.float64)
+        dn, traegt, ninfo = stein_netz_kissen(nz, ok_n, lab, px, breite, massstab)
+        tz = traegt[lab] & stein; h[tz] = h[tz] + dn[tz]
+        if kissen is not None: rest = stein & ~tz; h[rest] = h[rest] + np.asarray(kissen, np.float64)[rest]; ninfo["foto_kissen_steine"] = int(ninfo["ohne_netz"])
+        # Fugentiefe aus dem Netz: Netz in der Fugenzelle unter der Netz-Steinkante daneben (niedrigste Steinzelle im 5x5-Fenster)
+        kante = ndi.minimum_filter(np.where(stein & ok_n, nz, np.inf), size=5); fz = zwischen & ~stein & ok_n & np.isfinite(kante)
+        tn = float(np.median(np.clip(kante[fz] - nz[fz], 0, None))) if fz.sum() >= 10 else None
+        ninfo["fugentiefe_netz_m"] = round(tn, 3) if tn is not None else None; ninfo["fugen_zellen_netz"] = int(fz.sum())
+        if tn is not None: tief = max(tief_min, tn)                     # Fugentiefe = Netz (sonst wie bisher: Druckmindesttiefe / Feinrelief)
+        kb = ndi.minimum_filter(np.where(stein, h, np.inf), size=k_)    # Rillengrund unter der GEBAUTEN Steinkante (Kissenrand liegt unter der Stirn)
+        boden = np.where(np.isfinite(kb), kb, ndi.minimum_filter(Ffill, size=k_)) - tief
+        ninfo["gebaut"] = bool(traegt.any()); info["stein_netz"] = ninfo; info["bossen"] = dict(quelle="Netz (RCPARK_STEIN_NETZ)", gebaut=bool(traegt.any()))
+    elif bossen:                                                         # 30.11.2026 Befund 4: Buckelquader als gemessene Kissen statt ebener 'Ziegel'
         kis, binfo = bossen_kissen(t, lab, px, g); info["bossen"] = binfo
         if kis is not None: h[stein] = h[stein] + kis[stein]
     elif kissen is not None:                                             # 16.12.2026 P-S: Bossen aus Fotos (stein_oberflaeche), Kuppe ohne Grate
@@ -398,11 +472,12 @@ def _maske_umrechnen(Zq, key, Zz):
 
 
 def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke=(False, False), vorn_quelle=None, frei=(), nur_in=None, zone_unten=False, boegen=None,
-                      kamera_ordner=None):
+                      kamera_ordner=None, netz=None):
     """Relief Z (dict/npz der Fassaden-Kette: rel, a, t, n, u0, z0, px; optional putz, oeffnung, vordergrund, wand) + Wandbild-Ordner (fassade_fein) ->
     (rel_neu, info) oder (None, info) ohne Fassade/Einzelbilder/Raster. Steinflaeche = Wandbild-Quaderflaeche (putz_wandbild.glatt_karte 'quader', Mehrfoto)
     ohne Oeffnungen; gemessene Tiefe = Relief ohne Putzmaske/Vordergrund/Loecher.
-    boegen = {fassaden-id: [dict(form, u, breite, kaempfer, scheitel), ...]} (audit/oeffnungen_auto.json): um jeden Bogen Keilsteine mit radialen Fugen (keilsteine)."""
+    boegen = {fassaden-id: [dict(form, u, breite, kaempfer, scheitel), ...]} (audit/oeffnungen_auto.json): um jeden Bogen Keilsteine mit radialen Fugen (keilsteine).
+    netz = Netz-Hoehenbild derselben Wand (Pfad/dict, relief/<wand>.npz) -> Steinflaechen-Relief aus dem Netz (RCPARK_STEIN_NETZ, quader_datei setzt es)."""
     from PIL import Image
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import putz_wandbild as PW
     F = _fassade(Z, ffn)
@@ -497,7 +572,15 @@ def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke
         import stein_oberflaeche as SO
         h_neu = {int(k): h_stein_f[int(v)] for k, v in enumerate(uq_) if k > 0 and int(v) in h_stein_f}
         kis = SO.kissen_glatt(lab, px, h_neu, float(so_info["familie"]["woelbung_m"]))
-    h, qi_ = quader_relief(rel, lab, px, gueltig=g, massstab=massstab, min_mm=min_mm, kissen=kis)
+    hn = ok_n = None; netz_grund = None
+    if netz is not None:                                                  # 16.12.2026 RCPARK_STEIN_NETZ (Spec-Ausnahme OpenMVS-Netz): Steinflaechen-Relief aus dem Netz
+        N_ = dict(np.load(netz)) if isinstance(netz, str) else netz; hn, ok_n = netz_ins_raster(Z, N_)
+        if hn is None: netz_grund = "Netz-Hoehenbild liegt in einer anderen Wandebene - kein Netz-Relief"
+        else:
+            for k_ in ("vordergrund", "oeffnung"):                       # Schild/Kabel vor der Wand und Oeffnungen sind kein Steinrelief
+                if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: ok_n &= ~np.asarray(Z[k_], bool)
+    h, qi_ = quader_relief(rel, lab, px, gueltig=g, massstab=massstab, min_mm=min_mm, kissen=kis, netz=hn, netz_ok=ok_n)
+    if netz_grund: qi_["stein_netz"] = dict(gebaut=False, grund=netz_grund)
     info = dict(fassade=F["id"], fotos=len(bilder), stein_m2=round(float(stein.sum()) * c * c, 1), weg_vorn_frei=weg_vorn, weg_zone=weg_zone, steinzone_z=info_zone, **si, **{("relief_" + k): v for k, v in qi_.items()})
     info["steinoberflaeche"] = so_info
     info["eckquader"] = eckquader_bloecke(lab, px, z0, *rand_ecke) if any(rand_ecke) else {}
@@ -527,7 +610,7 @@ def _frische(f_in, ffn, kw):
     kd = sorted({os.path.join(d_, f"K-{os.path.basename(p)[:-4]}.json") for d_ in SO._kamera_ordner_auto(ffn) + list(kw.get("kamera_ordner") or [])
                  for p in glob.glob(os.path.join(ffn, "ortho_*_einzeln", "*.png"))})
     kd = [k_ for k_ in kd if os.path.exists(k_)]
-    return SC.frische_schluessel(ein=[f_in, os.path.join(ffn, "fassaden.json")] + kd, code=[os.path.abspath(__file__), os.path.join(os.path.dirname(os.path.abspath(__file__)), "stein_oberflaeche.py")],
+    return SC.frische_schluessel(ein=[f_in, os.path.join(ffn, "fassaden.json")] + kd + ([kw["netz"]] if isinstance(kw.get("netz"), str) else []), code=[os.path.abspath(__file__), os.path.join(os.path.dirname(os.path.abspath(__file__)), "stein_oberflaeche.py")],
                                  werte=dict(kw=_wert(kw), bilder=bilder, scale=SCALE, minmm=MINMM))
 
 
@@ -543,6 +626,10 @@ def quader_datei(f_in, ffn, f_out=None, **kw):
     # mtime der Code-Datei = Checkout-Zeitpunkt: im alten Haupt-Checkout (quader_raster.py 04.12.) galten die mit copy2 aus dem Stand kopierten *_q.npz (07.12.)
     # als frisch und wurden still uebernommen, in einem frischen Worktree (10.12.) neu gerechnet -> w01/w02/w07 124/84/109 vs 127/77/110 Steine, STL 805c vs c69d.
     # Jetzt Inhalt: Eingaben + Code (samt tools-Importen) + Parameter kw (Boegen, Uhren-Freiflaechen, Zone, Vorn-Quelle) - Ergebnis ohne Marke wird neu gerechnet.
+    if stein_netz_an(f_in) and "netz" not in kw:                         # 16.12.2026 RCPARK_STEIN_NETZ: Netz-Hoehenbild derselben Wand (Pfad -> Frische-Schluessel ueber kw + Inhalt)
+        nd_ = netz_datei(f_in)
+        if os.path.exists(nd_) and os.path.abspath(nd_) != os.path.abspath(f_in): kw = dict(kw, netz=nd_)
+        else: print(f"    quader_raster {os.path.basename(f_in)}: RCPARK_STEIN_NETZ an, aber kein Netz-Hoehenbild {os.path.basename(nd_)} - Steine ohne Netz-Relief", flush=True)
     k = _frische(f_in, ffn, kw)
     if os.path.exists(f_out) and os.environ.get("QUADER_NEU") != "1":
         import stufen_cache as SC
