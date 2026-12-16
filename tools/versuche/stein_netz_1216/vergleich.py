@@ -54,7 +54,7 @@ def wand(w, z0_, z1_):
     Z = dict(np.load(f"{REL}/{w}_misch_q.npz")); F = QR._fassade(Z, FFN); px = float(Z["px"]); H, W = Z["rel"].shape
     alt = np.load(f"{AUS}/{w}_misch_so.npy").astype(float); lab = np.load(f"{AUS}/{w}_misch_so_lab.npy").astype(np.int32)
     net = np.load(f"{AUS}/{w}_misch_netz_so.npy").astype(float); lab_n = np.load(f"{AUS}/{w}_misch_netz_so_lab.npy").astype(np.int32)
-    v3r = np.load(f"{AUS}/{w}_v3.npy").astype(float)
+    v3r = np.load(f"{AUS}/{w}_v3_z{z0_:g}-{z1_:g}.npy").astype(float)
     foto = foto_im_relief(Z, F, cv2.imread(f"{FFN}/ortho_{F['id']}.png"))
     zz = float(Z["z0"]) + (H - 1 - np.arange(H) + 0.5) * px; rows = np.where((zz >= z0_) & (zz <= z1_))[0]; sl = slice(rows.min(), rows.max() + 1)
     v3_leer = float(np.isnan(v3r[sl]).mean()); v3 = fuellen(np.where(np.isfinite(v3r), v3r, np.nan)) if np.isfinite(v3r).any() else np.zeros_like(alt)

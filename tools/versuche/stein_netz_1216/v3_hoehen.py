@@ -1,7 +1,7 @@
 """P-S 16.12.2026 Steinflaechen-Netz: Hoehenfeld des Handmodells V3 im 2-cm-Raster einer Kettenwand (relief/<w>_misch.npz der Kette 161602).
 V3-STL (1:87) per Aehnlichkeits-ICP der Variantenprobe (abweichung_v3_1211/skripte/icp_v3_roh.npy) in den Kettenrahmen, Flaechenabtastung,
 je Zelle die vorderste Flaeche entlang der Wandnormalen (wie tools/versuche/variantenprobe_1216 vp1). Nur CPU, je Wand < 2 min, < 1,5 GB.
-Aufruf: tools/py tools/versuche/stein_netz_1216/v3_hoehen.py w00 3 9 [w05 0 6 ...]  -> /media/oem/rcdaten/tmp/stein_netz_1216/<w>_v3.npy"""
+Aufruf: tools/py tools/versuche/stein_netz_1216/v3_hoehen.py w00 3 9 [w05 0 6 ...]  -> /media/oem/rcdaten/tmp/stein_netz_1216/<w>_v3_z<z0>-<z1>.npy"""
 import sys, os, numpy as np, trimesh
 RUN = "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261216_161602/repo/modelle/schwabentor-1122/relief"
 AUS = "/media/oem/rcdaten/tmp/stein_netz_1216"
@@ -39,5 +39,5 @@ if __name__ == "__main__":
     a_ = sys.argv[1:]
     for k in range(0, len(a_), 3):
         w, z0_, z1_ = a_[k], float(a_[k + 1]), float(a_[k + 2]); Z = np.load(f"{RUN}/{w}_misch.npz")
-        Hf, nd = feld(T, Z, z0_, z1_); np.save(f"{AUS}/{w}_v3.npy", Hf)
+        Hf, nd = feld(T, Z, z0_, z1_); np.save(f"{AUS}/{w}_v3_z{z0_:g}-{z1_:g}.npy", Hf)
         print(w, "Dreiecke", nd, "leer im Fenster %.3f" % np.isnan(Hf[int(Hf.shape[0] - 1 - z1_ / float(Z['px'])):int(Hf.shape[0] - 1 - z0_ / float(Z['px']))]).mean(), flush=True)
