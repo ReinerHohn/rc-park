@@ -2047,6 +2047,10 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
     # Zeiger
     bs = max(float(Zg["schaft_b"]), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
     G = G + kreis((0, 0), max(float(Zg["nabe_r"]), d_min))
+    nn_ = int(Zg.get("nabe_strahlen") or 0); rn_ = float(Zg.get("nabe_r_strahl") or 0.0); ri_n = max(float(Zg["nabe_r"]), d_min)
+    if nn_ >= 5 and rn_ > ri_n + d_min:                                    # 16.12.2026 P-N: Nabenstern (uhren_wandbild: Zackenzahl/Spitzenradius aus >= 3 Fotos), Zacken = Dreiecke ab der Nabe
+        ph_ = float(Zg.get("nabe_phase") or 0.0)
+        G = G + poly([vec(ph_ + 180.0 * j / nn_, rn_ if j % 2 == 0 else ri_n) for j in range(2 * nn_)])
     sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg["sonne_r"]), d_min); G = G + kreis(sonne, rs)
     ns = int(Zg.get("sonne_strahlen") or 0); rst = float(Zg.get("sonne_r_strahl") or rs)
     if ns >= 6 and rst > rs + d_min:
@@ -2084,7 +2088,7 @@ def uhr_zeiger_kapseln(V, punkt, d_min=None):
     bs = max(float(Zg.get("schaft_b") or 0.0), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
     K = []
     def kap(p, q, r): K.append(dict(a=[round(float(x_), 4) for x_ in punkt(*p)], b=[round(float(x_), 4) for x_ in punkt(*q)], r=round(float(r), 4)))
-    kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), d_min))
+    kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), float(Zg.get("nabe_r_strahl") or 0.0) if int(Zg.get("nabe_strahlen") or 0) >= 5 else 0.0, d_min))   # 16.12.: Nabenstern
     sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg.get("sonne_r") or 0.0), d_min); kap(sonne, sonne, max(rs, float(Zg.get("sonne_r_strahl") or rs)))
     M_ = Zg.get("mond"); start = np.zeros(2)
     if M_:
