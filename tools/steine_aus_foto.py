@@ -248,7 +248,9 @@ def main():
         # (quader_raster.quader_relief: Breite >= MINMM x SCALE = 7 cm, Tiefe >= halbe Breite, flacher Grund). STEINE_ALT=1 oder --bosse > 0 = alter Stand.
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from quader_raster import quader_relief
         lab_q, _ = ndi.label(stein & ~fuge); fq = ndi.sum(np.ones(lab_q.shape), lab_q, np.arange(1, lab_q.max() + 1)); lab_q[np.isin(lab_q, 1 + np.flatnonzero(fq < 60))] = 0
-        hq, qinfo = quader_relief(np.maximum(grob, niv + 0.02), lab_q, c, gueltig=stein & daten); h = np.where(stein, hq, h).astype(np.float32)
+        # 16.12.2026 P-S: quader_relief baut Netz-Woelbung nur noch auf ausdruecklichen Wunsch. Hier (Fotostein-Feld z >= 10 m, Eckquader oben) gibt es noch KEINE
+        # Fotomessung der Woelbung -> alter Stand bleibt (Netz-Kissen, gegen die OBERSTE REGEL, offen), bis stein_oberflaeche hier misst. =0 -> eben.
+        hq, qinfo = quader_relief(np.maximum(grob, niv + 0.02), lab_q, c, gueltig=stein & daten, bossen=os.environ.get("BOSSEN_NETZ_FOTOSTEIN", "1") == "1"); h = np.where(stein, hq, h).astype(np.float32)
     if a.bosse > 0:                                                       # Buckelquader: Kissen je Stein + rauhe Bruchflaeche. ERFUNDEN (Form der einzelnen Bosse ist nicht gemessen), nur Fugenlage und Kontur sind echt
         rng = np.random.default_rng(1); lab2, n2 = ndi.label(stein & ~fuge); je = np.r_[0.0, rng.uniform(0.6, 1.2, n2)][lab2]
         rauh = ndi.gaussian_filter(rng.standard_normal(stein.shape), 3.0); rauh = rauh / (rauh.std() + 1e-9) * 0.008 + ndi.gaussian_filter(rng.standard_normal(stein.shape), 9.0) * 0.12

@@ -5816,6 +5816,66 @@
    "wert": 0.85,
    "beleg": "16.12.2026 P-N Teil 3: gemessene Trapez-Sonne gebaut gegen dieselbe Fotoform (druckbar geoeffnet) IoU 0,93; alter Baukasten (Strahl 0,6 pi r / n, Spitze d_min) 0,54",
    "wirkung": "Test Baukasten-Sonne rot/gruen"
+  },
+  "tools/stein_oberflaeche.py:WOELB_MIN_FOTOS": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "Auftrag P-S 16.12.2026: mindestens 3 einige Fotos je Mass",
+   "wirkung": "Stein-Woelbung gilt als gemessen"
+  },
+  "tools/stein_oberflaeche.py:WOELB_MIN_SPREIZ_GRAD": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "Auftrag P-S 16.12.2026: 20 Grad Blickspreizung; w00 gemessen Median 74 Grad",
+   "wirkung": "Parallaxenbasis je Stein"
+  },
+  "tools/stein_oberflaeche.py:WOELB_MIN_STEINE": {
+   "klasse": "B",
+   "wert": 10,
+   "beleg": "wie quader_raster BOSSEN_MIN_STEINE (Formfamilie)",
+   "wirkung": "Familie Bossen"
+  },
+  "tools/stein_oberflaeche.py:WOELB_MIN_M": {
+   "klasse": "A",
+   "wert": 0.005,
+   "beleg": "halbe Zelle des 1-cm-Wandbilds; zusaetzlich 2 Standardfehler",
+   "wirkung": "Familien-Woelbung von 0 unterscheidbar"
+  },
+  "tools/stein_oberflaeche.py:WOELB_MAX_M": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME: Bossen Schwabentor gemessen p90 7 cm, 20 cm = Verdecker/Fehlzuordnung",
+   "wirkung": "Einzelmessung verworfen"
+  },
+  "tools/stein_oberflaeche.py:WOELB_STEIN_MIN_R": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Messung 16.12. w00/w05/w07/w01: Einzelstein links/rechts r -0,17..0,08 (nicht reproduzierbar), Familie links/rechts 4,0/3,5 cm",
+   "wirkung": "Einzelstein- statt Familienwert"
+  },
+  "tools/stein_oberflaeche.py:RAND_BAND_M": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "ANNAHME: Steinlage bleibt aus dem Schichtmodell, Fuge 1-3 cm breit",
+   "wirkung": "Umriss-Versatz hoechstens"
+  },
+  "tools/stein_oberflaeche.py:RAND_MIN_R": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "Synthetisch Rauschen r 0,03, w00/w05 Blickseiten r 0,54/0,51",
+   "wirkung": "Fotoumriss uebernommen"
+  },
+  "tools/stein_oberflaeche.py:RAND_GLATT_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Kantenstichprobe 16.12. w00: Wasserscheide ohne Glaettung folgte der Steintextur",
+   "wirkung": "Glaettung der Fugen-Versatzkurve"
+  },
+  "tools/stein_oberflaeche.py:KISSEN_SIGMA": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME Querschnitt (nur Kern-Rand gemessen); Abstandstransformation erzeugte Grate",
+   "wirkung": "Kissenform"
   }
  },
  "weitere": [

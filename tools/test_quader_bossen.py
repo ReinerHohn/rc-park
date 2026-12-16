@@ -46,7 +46,7 @@ def main():
     t, lab, px = feld(rng, 0.03)
     k, inf = Q.bossen_kissen(t, lab, px)
     pruef(k is not None and inf.get("gebaut"), f"(a) Bossen-Familie erkannt: {inf}")
-    h, qi = Q.quader_relief(t, lab, px)
+    h, qi = Q.quader_relief(t, lab, px, bossen=True)        # 16.12.2026: Netz-Woelbung nur noch ausdruecklich (alter Stand, BOSSEN_NETZ=1); Standard = Fotos (stein_oberflaeche)
     mr = mitte_rand(h, lab, px); med_alt = np.asarray(ndi.median(t, lab, np.arange(1, lab.max() + 1))); med_neu = np.asarray(ndi.mean(np.where(lab > 0, h, 0), lab, np.arange(1, lab.max() + 1)))
     h0, _ = Q.quader_relief(t, lab, px, bossen=False); mr0 = mitte_rand(h0, lab, px)
     D = h - h0; ring = []; mit = []

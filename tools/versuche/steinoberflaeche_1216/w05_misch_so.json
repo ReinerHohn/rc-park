@@ -1,0 +1,113 @@
+{
+ "fassade": "f01",
+ "fotos": 34,
+ "stein_m2": 37.7,
+ "weg_vorn_frei": 0,
+ "weg_zone": 0,
+ "steinzone_z": null,
+ "polaritaet": "hell",
+ "guete": 26.05,
+ "lagen_m": [
+  0.34,
+  0.41,
+  0.45,
+  0.43,
+  0.52,
+  0.4,
+  0.3,
+  0.28,
+  0.65,
+  0.38,
+  0.47,
+  0.33,
+  0.47,
+  0.65,
+  0.35,
+  0.6,
+  0.43,
+  0.32,
+  0.41,
+  0.52,
+  0.34,
+  0.49,
+  0.5
+ ],
+ "felder": 1,
+ "felder_verworfen": 1,
+ "steine": 176,
+ "verworfen": {
+  "klein": 3,
+  "form": 2,
+  "stuetze": 20
+ },
+ "keilsteine": [],
+ "relief_steine": 176,
+ "relief_bossen": {
+  "quelle": "stein_oberflaeche (Mehrfoto-Parallaxe)",
+  "gebaut": true
+ },
+ "relief_gemessen": 176,
+ "relief_front_p5_p95_m": [
+  -0.043,
+  0.358
+ ],
+ "relief_rille_breite_m": 0.07,
+ "relief_rille_tiefe_m": 0.035,
+ "relief_rille_tiefe_gemessen_m": 0.0,
+ "relief_rille_mm": [
+  0.8,
+  0.4
+ ],
+ "relief_rillen_anteil": 0.224,
+ "relief_fuge_tiefe_median_m": -0.025,
+ "steinoberflaeche": {
+  "an": true,
+  "quelle": "stein_oberflaeche.py: Randlinie = Fotofugenkamm (Split-Half), Woelbung = Mehrfoto-Parallaxe Kern gegen Rand",
+  "randlinie": {
+   "band_m": 0.04,
+   "glatt_m": 0.05,
+   "fugenabschnitte": 402,
+   "randunruhe_m": 0.0075,
+   "lageversatz_rms_m": 0.0107,
+   "split_half_r": 0.512,
+   "split_half_r_welle": 0.57,
+   "umriss_geaendert_anteil": 0.0258,
+   "gebaut": true
+  },
+  "kameras": [
+   34,
+   34
+  ],
+  "woelbung_messung": {
+   "steine": 176,
+   "gemessen": 165,
+   "tor_bestanden": 157,
+   "fotos_median": 19.0,
+   "spreiz_median_grad": 71.6,
+   "streu_median_m": 0.0194,
+   "split_half_r": 0.03,
+   "split_half_median_m": [
+    0.0199,
+    0.0192
+   ]
+  },
+  "familie": {
+   "steine_gemessen": 157,
+   "randunruhe_m": 0.0075,
+   "rand_r": 0.512,
+   "fugentiefe_m": null,
+   "fugentiefe_quelle": "ANNAHME Druckmass (Fugengrund ohne Textur, Moertel heller als Stein: aus diesen Fotos nicht messbar) - Fotoauftrag Streiflicht",
+   "woelbung_m": 0.0188,
+   "woelbung_se_m": 0.0028,
+   "anteil_gewoelbt": 0.8,
+   "woelbung_p10_p90_m": [
+    -0.015,
+    0.0582
+   ],
+   "bossen": true,
+   "je_stein": false,
+   "je_stein_grund": "Einzelstein nicht reproduzierbar (links/rechts r 0.03 < 0.5) - jeder Stein bekommt den Familienwert"
+  }
+ },
+ "eckquader": {}
+}
