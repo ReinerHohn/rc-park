@@ -395,5 +395,6 @@
  "p-b-befunde-1216": "Zurueckgestellt 16.12. (717daad7b): 5 Befunde mit Beleg als gebaut (KET73, KET93, KET169, TOR122, WER171); Merge mit Sammel-Kurzkette",
  "p-n-wahl-abnehmer-1216": "Zurueckgestellt 16.12. (4433a58f7): Nischenmitte aus Bogenachse (Fenster 0,25 -> 0,05 m), Mond-Hoehlung nach aussen, Abnehmer Wahl-Zonen->Pruefauftrag; Nabenstern/Mond-Radius/Ziffern offen; Kurzkette steht aus",
  "worktree-agent-a06513e51876450dd": "Agent P-N fertig, Zweig p-n-wahl-abnehmer-1216",
- "p-d-gegenoeffnung-1216": "Zurueckgestellt 16.12. (2783fd8cd): Gegenoeffnung der Durchfahrt als Bogen aus Fotokanten (>=3 Fotos, 29/33 Grad), Tiefe schwach, Wirkung im Bild nur Ring; Kurzkette steht aus"
+ "p-d-gegenoeffnung-1216": "Zurueckgestellt 16.12. (2783fd8cd): Gegenoeffnung der Durchfahrt als Bogen aus Fotokanten (>=3 Fotos, 29/33 Grad), Tiefe schwach, Wirkung im Bild nur Ring; Kurzkette steht aus",
+ "p-n-uhr-nabe-ziffern-1216": "Zurueckgestellt 16.12. (bb23d4183): Nabenstern f00 8 Zacken (10 Fotos einig, Parallaxe als Ursache), Ziffernband Median; f01-Stern + V/X-Glyphen offen; Kurzkette steht aus"
 }
