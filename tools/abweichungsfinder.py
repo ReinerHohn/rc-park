@@ -854,11 +854,55 @@ def lange_teile(maske, laenge_px_karte):
     return ok[lab]
 
 
+# Messgeraet Strahl-Render (P-O 16.12.2026): RCPARK_STRAHL_GPU=1 -> erster Treffer je Pixel mit tools/strahl_gpu.py (Triton) statt Embree (6 CPU-Faeden).
+# Standard AUS bis Nutzerentscheid (Klasse 5 Messgeraetwechsel). Roh weicht der GPU-Kern an Dreieckskanten ab (2-54 Pixel je Bild anderes Dreieck);
+# RCPARK_STRAHL_GPU_KANTE (Standard 1) prueft darum jedes Pixel, dessen Dreieck sich von einem 8-Nachbarn unterscheidet oder nahe einer Dreieckskante liegt,, mit Embree nach
+# (3-5 % der Pixel, ~0,01 s) -> gemessen bitgleich zu Embree (Doku/projekt/pipeline/planer.md, Verlauf 16.12. P-O GPU-Strahl). Fehler -> LAUT, Embree.
+STRAHL_GPU = [os.environ.get("RCPARK_STRAHL_GPU", "0") == "1"]
+STRAHL_GPU_KANTE = os.environ.get("RCPARK_STRAHL_GPU_KANTE", "1") != "0"
+STRAHL_STAT = dict(gpu=0, embree=0, kante_px=0, px=0)
+KANTE_BARY = 1e-4        # baryzentrischer Abstand zur Dreieckskante, unter dem Embree nachrechnet (float32-Kerne: ~1e-7 relativ; 1e-4 = Sicherheitsfaktor 1000, Kosten ~0,1 % Pixel)
+
+
+def kanten_pixel(fid):
+    """Pixel, deren Dreiecksnummer sich von einem 8-Nachbarn unterscheidet (dort weicht ein anderer Strahlkern ab: Strahl auf Dreieckskante; Risse des
+    GPU-Kerns laufen als Fehltreffer-Linie entlang exakt getroffener Kanten - Diagonalnachbarn fangen auch Kreuzungen, Test Gitter)."""
+    H, W = fid.shape; k = np.zeros((H, W), bool)
+    for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
+        a = (slice(0, H - dy), slice(max(0, -dx), W - max(0, dx))); b = (slice(dy, H), slice(max(0, dx), W - max(0, -dx)))
+        d = fid[a] != fid[b]; k[a] |= d; k[b] |= d
+    return k
+
+
+def erster_treffer_bild(ray, mesh, O, D, H, W):
+    """Dreiecksnummer je Pixel (H, W), -1 = kein Treffer. Embree (Standard) oder GPU + Embree-Nachpruefung der Kantenpixel (RCPARK_STRAHL_GPU=1)."""
+    if STRAHL_GPU[0] and len(O) and np.array_equal(O[0], O[-1]):
+        try:
+            import strahl_gpu as SG
+            fid = SG.erster_treffer(O[0], D, np.asarray(mesh.triangles, np.float64)).cpu().numpy().astype(np.int64).reshape(H, W)
+            if STRAHL_GPU_KANTE:
+                k = kanten_pixel(fid); f1 = fid.ravel(); h = np.flatnonzero(f1 >= 0)
+                if len(h):                                                                   # Treffer nahe der Dreieckskante (Gleichstand mit dem Nachbardreieck)
+                    T = np.asarray(mesh.triangles, np.float64)[f1[h]]; e1 = T[:, 1] - T[:, 0]; e2 = T[:, 2] - T[:, 0]; Dh = D[h]
+                    p = np.cross(Dh, e2); det = (e1 * p).sum(1); det[np.abs(det) < 1e-300] = 1e-300; s = O[0] - T[:, 0]
+                    u = (s * p).sum(1) / det; v = (Dh * np.cross(s, e1)).sum(1) / det
+                    k.ravel()[h[np.minimum(np.minimum(u, v), 1 - u - v) < KANTE_BARY]] = True
+                idx = np.flatnonzero(k.ravel())
+                if len(idx): fid.ravel()[idx] = ray.intersects_first(O[idx], D[idx])
+                STRAHL_STAT["kante_px"] += len(idx)
+            STRAHL_STAT["gpu"] += 1; STRAHL_STAT["px"] += H * W
+            return fid
+        except Exception as e:                                                               # Speicher/Triton: laut melden, Rest des Laufs Embree
+            print(f"  WARNUNG STRAHL_GPU: {type(e).__name__}: {e} -> Embree fuer den Rest des Laufs", flush=True); STRAHL_GPU[0] = False
+    STRAHL_STAT["embree"] += 1
+    return np.asarray(ray.intersects_first(O, D)).reshape(H, W)
+
+
 def rendern(cam, ray, mesh, P0):
     """Strahl-Render: Treffer, Tiefe (z), Normale, Kosinus. P0 = Arbeitskamera (W, H, f, cx, cy)."""
     k = cam["k"]; R = cam["R"]; t = np.array(k["t"], float); W, H = P0["W"], P0["H"]
     O, D, Dc = FK.strahlen(R, t, P0["f"], P0["cx"], P0["cy"], W, H)
-    fid = ray.intersects_first(O, D).reshape(H, W); hit = fid >= 0
+    fid = erster_treffer_bild(ray, mesh, O, D, H, W); hit = fid >= 0
     Fn = np.asarray(mesh.face_normals); V0 = np.asarray(mesh.triangles[:, 0])
     fh = fid[hit]; Dh = D.reshape(H, W, 3)[hit]; Oh = O[0]
     nn = Fn[fh]; den = (Dh * nn).sum(1); den[np.abs(den) < 1e-9] = 1e-9
@@ -2883,6 +2927,8 @@ def main(argv=None):
         if a.fotobilder: foto_ueberlagerung(info, os.path.join(aus, "fotos", cam["nr"] + ".jpg"))
         if i % 8 == 0: print(f"  [{i + 1}/{len(kams)}] {cam['nr'][:30]}: {len(F)} Flecken, kam_px {info['kam_px']}, tol {info['tol_med_px']:.1f} px, {time.time() - t1:.1f} s", flush=True)
     print(f"  {len(infos)} Fotos gemessen, {len(alle)} Flecken, {time.time() - t0:.0f} s", flush=True)
+    print(f"  STRAHL_RENDER: GPU {STRAHL_STAT['gpu']} Bilder (Kantenpixel per Embree nachgeprueft {STRAHL_STAT['kante_px']} von {STRAHL_STAT['px']}), "
+          f"Embree {STRAHL_STAT['embree']} Bilder (RCPARK_STRAHL_GPU={'1' if STRAHL_GPU[0] else '0'}, KANTE={'1' if STRAHL_GPU_KANTE else '0'})", flush=True)
     if not infos:
         for nr, grund in gruende.items():
             print(f"    {nr}: {grund}", flush=True)

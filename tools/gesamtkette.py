@@ -146,7 +146,7 @@ def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
         e_ = __import__("bauteil_schleife").entscheid(_TB, name)
         if e_ is not None: B["schritte"].append(dict(stufe=name, ok=True, eingefroren=True, rc_voll=e_[0])); return e_
     if __import__("threading").current_thread() is __import__("threading").main_thread():      # 01.12.2026 VORZIEHEN (tools/vorziehen.py): Vorkommen zaehlen, Befehl merken,
-        k_vz = _VZ.schluessel(name); _befehl_merken(B, k_vz, cmd)           # vorgezogenes Ergebnis an DIESER Stelle uebernehmen (sonst rechnen), Plan-Stufen vor dieser starten
+        k_vz = _VZ.schluessel(name); _befehl_merken(B, k_vz, cmd, ok)           # vorgezogenes Ergebnis an DIESER Stelle uebernehmen (sonst rechnen), Plan-Stufen vor dieser starten
         if _VZ._PLAN: _VZ.starten(B, k_vz, log, lauf, notiz)               # 07.12.2026: VOR dem Uebernehmen - sonst startete nie, was vor einer selbst vorgezogenen
         r_vz = _VZ.an_der_stelle(B, log, k_vz, cmd, ok, notiz) if _VZ._PLAN else None      # Stufe starten sollte (Kette s2 vor s1, s3 vor s2: s3 lief seriell)
         if r_vz is not None: return r_vz
@@ -179,12 +179,13 @@ def vorziehen_laden(ziel, D, env=None):
     return _VZ.laden(ziel, [ROOT, D, os.path.join(env.get("RCPARK_BESTAND_DATEN", "/media/oem/rcdaten/rc-park_bestand"), ziel)], env=env)
 
 
-def _befehl_merken(B, key, cmd):
+def _befehl_merken(B, key, cmd, ok=None):
     """01.12.2026 VORZIEHEN: voller Befehl je Stufe/Vorkommen -> <daten>/stufen_befehle.jsonl (das Kettenlog kuerzt auf 220 Zeichen; Plan des naechsten Laufs,
     tools/vorziehen.py --plan --befehle). Nie ein Kettenfehler."""
     try:
         with open(os.path.join(os.path.dirname(B["_pfad"]), "stufen_befehle.jsonl"), "a") as f:
-            f.write(json.dumps(dict(job=os.environ.get("RCPARK_JOB", ""), zeit=time.strftime("%Y-%m-%d %H:%M:%S"), schluessel=key, argv=[str(c) for c in cmd]), ensure_ascii=False) + "\n")
+            f.write(json.dumps(dict(job=os.environ.get("RCPARK_JOB", ""), zeit=time.strftime("%Y-%m-%d %H:%M:%S"), schluessel=key, argv=[str(c) for c in cmd],
+                                **({} if ok is None else dict(ok=[int(x) for x in ok]))), ensure_ascii=False) + "\n")   # 16.12. P-O: ok je Stufe fuer den Kettenblock (rc 3 = regulaer)
     except Exception: pass
 
 
