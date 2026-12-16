@@ -469,6 +469,66 @@
    ]
   },
   {
+   "fleck": "zone:ortsteine_f00_z295-363",
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "zone",
+   "seite": "West",
+   "bauteil_finder": "ortsteine_f00_z295-363",
+   "mitte": [
+    3.83,
+    20.72,
+    32.9
+   ],
+   "kasten": [
+    [
+     3.051,
+     19.85,
+     29.5
+    ],
+    [
+     4.601,
+     21.589,
+     36.3
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "ortsteine_f00_z295-363",
+   "zone_befunde": [
+    23,
+    37,
+    90
+   ],
+   "foto": "eigen__IMG_20261106_113029",
+   "pixel": [
+    2518.1,
+    1468.1
+   ],
+   "foto_sha256": "0f51dfc753040c3e7d165eba42dca9f2f89c7d053e59f91a7fc0c9e0a34ee2ab",
+   "kamera_sha256": "7b25a29db17710be0f3dffe645422e944e131ba6f23002979b20fb7b3bf963ec",
+   "strahl": {
+    "C": [
+     79.0098,
+     10.9703,
+     1.131
+    ],
+    "d": [
+     -0.918397,
+     0.11701,
+     0.377961
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.524,
+    20.588,
+    32.197
+   ]
+  },
+  {
    "fleck": "zone:ortsteine_f01_z266-356",
    "klasse": "ok",
    "auftrag": "finder_fehlalarm",
@@ -493,7 +553,7 @@
     ]
    ],
    "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
+   "zeit": "2026-12-16T10:05:59.742Z",
    "befund_fuer": "finder",
    "export_format": "abweichung_wahl_v3",
    "stelle_art": "zone",
@@ -528,7 +588,7 @@
     ]
    ],
    "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
+   "zeit": "2026-12-16T10:05:59.742Z",
    "befund_fuer": "modell",
    "export_format": "abweichung_wahl_v3",
    "stelle_art": "zone",
@@ -586,7 +646,7 @@
     ]
    ],
    "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
+   "zeit": "2026-12-16T10:05:59.742Z",
    "befund_fuer": "modell",
    "export_format": "abweichung_wahl_v3",
    "stelle_art": "zone",
@@ -645,7 +705,7 @@
     ]
    ],
    "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
+   "zeit": "2026-12-16T10:05:59.742Z",
    "befund_fuer": "modell",
    "export_format": "abweichung_wahl_v3",
    "stelle_art": "zone",
@@ -704,65 +764,7 @@
     ]
    ],
    "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
-   "befund_fuer": "modell",
-   "export_format": "abweichung_wahl_v3",
-   "stelle_art": "zone",
-   "element": "uhr_f00_z298-349",
-   "zone_befunde": [
-    30
-   ],
-   "foto": "eigen__IMG_20261106_113025",
-   "pixel": [
-    1644,
-    1493.2
-   ],
-   "foto_sha256": "2f31492a3f90292a97369bfc0afe452a81d153630c92f7e6347af2c597b7e8df",
-   "kamera_sha256": "0607b10a5dfcbc6affcd1822c474ffe5dc4977f6de54a1b3473629b75b5c88f3",
-   "strahl": {
-    "C": [
-     78.9198,
-     10.9813,
-     1.1625
-    ],
-    "d": [
-     -0.923045,
-     0.045054,
-     0.382045
-    ]
-   },
-   "punkt_fleck_tiefe": [
-    3.534,
-    14.661,
-    32.364
-   ]
-  },
-  {
-   "fleck": "zone:uhr_f00_z298-349",
-   "klasse": "fehlt",
-   "auftrag": "bauen_aus_fotokanten",
-   "finder_art": "zone",
-   "seite": "Nord",
-   "bauteil_finder": "uhr_f00_z298-349",
-   "mitte": [
-    3.57,
-    15.51,
-    32.35
-   ],
-   "kasten": [
-    [
-     2.748,
-     12.868,
-     29.832
-    ],
-    [
-     4.403,
-     18.152,
-     34.874
-    ]
-   ],
-   "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
+   "zeit": "2026-12-16T10:05:59.742Z",
    "befund_fuer": "modell",
    "export_format": "abweichung_wahl_v3",
    "stelle_art": "zone",
@@ -820,7 +822,7 @@
     ]
    ],
    "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
+   "zeit": "2026-12-16T10:05:59.742Z",
    "befund_fuer": "modell",
    "export_format": "abweichung_wahl_v3",
    "stelle_art": "zone",
@@ -878,7 +880,7 @@
     ]
    ],
    "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
+   "zeit": "2026-12-16T10:05:59.742Z",
    "befund_fuer": "modell",
    "export_format": "abweichung_wahl_v3",
    "stelle_art": "zone",
@@ -938,7 +940,7 @@
     ]
    ],
    "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
+   "zeit": "2026-12-16T10:05:59.742Z",
    "befund_fuer": "modell",
    "export_format": "abweichung_wahl_v3",
    "stelle_art": "zone",
@@ -996,7 +998,7 @@
     ]
    ],
    "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
+   "zeit": "2026-12-16T10:05:59.742Z",
    "befund_fuer": "modell",
    "export_format": "abweichung_wahl_v3",
    "stelle_art": "zone",
@@ -1054,7 +1056,7 @@
     ]
    ],
    "lauf": "modelle",
-   "zeit": "2026-12-16T10:01:32.862Z",
+   "zeit": "2026-12-16T10:05:59.742Z",
    "befund_fuer": "modell",
    "export_format": "abweichung_wahl_v3",
    "stelle_art": "zone",
@@ -1172,7 +1174,6 @@
   "zone:gesims_f00_z275-278",
   "zone:gesims_f01_z268-281",
   "zone:ortsteine_f00_z174-363",
-  "zone:ortsteine_f00_z295-363",
   "zone:ortsteine_f01_z217-330",
   "zone:ortsteine_f01_z89-204",
   "zone:ortsteine_f02_z276-363",
