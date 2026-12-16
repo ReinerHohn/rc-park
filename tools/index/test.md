@@ -451,6 +451,7 @@
 - `tools/test_putz_uhr.py` [seg] test_putz_uhr.py - fester synthetischer Test (21.11.2026, Nutzerbild schwabentor-1120 umgang_bau_ansicht: Kruemel auf dem Putz, Uhr nur flacher Kreis) fuer (1) putz_wandbild.glatt_
 - `tools/test_py_umgebung.py` [-] test_py_umgebung.py - rote Probe fuer die Umgebungswahl von tools/py (25.11.2026).
 - `tools/test_quader_bossen.py` [-] test_quader_bossen.py - synthetisch, < 5 s (30.11.2026, Blindpruefung wand1 Befund 4: Sockel-Buckelquader als flaches, regelmaessiges 'Ziegelraster').
+- `tools/test_quader_lagen_plausibel.py` [-] test_quader_lagen_plausibel.py - synthetisch, < 10 s (16.12.2026 P-S w05 Sockel: Lage 0,74 m ohne Fuge 0,62 -> hochkant-Steine; Nachsuche nur bis 1,3 x schicht max, w07-Brunnen-Gegenprobe)
 - `tools/test_quader_raster.py` [-] Test tools/quader_raster.py (21.11.2026, Schwabentor Stadtseite: Quader 'geschmolzen', Eckquader 'Rauschen'). Synthetisch, numpy/scipy/PIL, < 30 s. A) Wandbild-Raster 1 cm, 4 x 4 m
 - `tools/test_quader_relief.py` [-] Beweis quader_relief an KUENSTLICHER SZENE (Wahrheit bekannt): Wand s=0, 2 Erker (0,8 m vor der Wand, z 5-11), 4 Segmentbogen-Arkaden (3,3 m breit, 3,9 m tief), Treppengiebel-Oberk
 - `tools/test_quellfilter_gpu.py` [-] test_quellfilter_gpu.py [workspace] - GPU-Zaehlung des Quellfilters gleich der CPU-Zaehlung (26.11.2026). Ohne Workspace: synthetischer Test (eine Ebene + Hintergrund). Mit Workspa

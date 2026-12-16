@@ -2565,6 +2565,12 @@
    "beleg": "1-cm-Raster der Feinrechnung: darunter Rauschen",
    "wirkung": "Feld-Median der Woelbung fuer Bossen"
   },
+  "tools/quader_raster.py:LAGE_NACHSUCHE": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "16.12.2026 P-S w05 Suedpfeiler: echte Sockel-Lagerfuge z 0,62 (Foto) Prominenz 0,32 bei Feldschwelle 0,32 (Sockel kontrastarm); nur in Lagen schicht max < h <= 1,3 x schicht max (Stein-Tor-Toleranz), sonst w07-Brunnen erfunden. Gepaart kurz_20261216_161602: w05 z 0-1,1 hochkant 9 -> 4, Breite/Hoehe 0,51 -> 1,36; w07 unveraendert; Test tools/test_quader_lagen_plausibel.py",
+   "wirkung": "Nachsuche einer Lagerfuge in ueberhoher Lage (quader_raster._lagen_plausibel)"
+  },
   "tools/quader_raster.py:BOSSEN_RAND": {
    "klasse": "B",
    "wert": 1.0,
