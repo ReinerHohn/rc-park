@@ -14,6 +14,7 @@ Pruefungen (ohne Fotos/GPU, < 2 s):
 import os, sys, json, tempfile
 import numpy as np
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
+import pfade
 import galerie_punkte as GP
 fehler = []
 def pruef(ok, text):
@@ -59,7 +60,7 @@ pruef(ausladung(gal("unten", knaggen=False), 10.40) < 0.12, "ohne Knaggen nichts
 # 4. Bau aus vorbauten_auto.json + galerie_punkte.json (Gruppe wie test_galerie_punkte)
 from manifold3d import Manifold as M
 def vb_bau(richtung_feld):
-    d = tempfile.mkdtemp(); KM = dict(kasten=dict(z_unten=10.6, z_oben=12.0, u0=-3.8, u1=4.4, breite=8.2), ausladung=1.3,
+    d = pfade.temp_ordner(); KM = dict(kasten=dict(z_unten=10.6, z_oben=12.0, u0=-3.8, u1=4.4, breite=8.2), ausladung=1.3,
                                      pfosten=[dict(u=-3.5, breite=0.26), dict(u=0.3, breite=0.26), dict(u=4.2, breite=0.26)],
                                      konsolen=dict(z_unten=10.45, anzahl=2, lage=[[-2.1, -1.8], [1.0, 1.3]], abstand=3.1), bruestung=dict(holm_unten=11.55, holm_front=1.38, schwelle_oben=10.8, knaggen=[], offen=True))
     g = dict(u0=-3.8, u1=4.4, kanten_mass=KM, galerie=dict(z_dach=15.9, pfosten=[-3.7, 0.6, 4.5], z_fuss=9.3, vordach=None))
@@ -82,7 +83,7 @@ except Exception as x:
 #    GALERIE_STREBE_EINE=kanten: je Kanten-Konsole EIN Kragbalken + EINE Strebe (Konsolen-Zweig, triangulierte Fotokanten), auch KEIN zweiter Streifen-Balkenkopf
 #    (neu 16.12.); 'aus' = Doppelbau (rote Probe). Standard bleibt bis zur Strebenbreite aus Fotos der Doppelbau (gepaarte Messung gemischt, Doku galerie_f2_1216.md).
 def vb_bau2(env=None):
-    d = tempfile.mkdtemp(); KM = dict(kasten=dict(z_unten=10.6, z_oben=12.0, u0=-3.8, u1=4.4, breite=8.2), ausladung=1.3, pfosten=[dict(u=-3.5, breite=0.26), dict(u=0.3, breite=0.26)],
+    d = pfade.temp_ordner(); KM = dict(kasten=dict(z_unten=10.6, z_oben=12.0, u0=-3.8, u1=4.4, breite=8.2), ausladung=1.3, pfosten=[dict(u=-3.5, breite=0.26), dict(u=0.3, breite=0.26)],
                                      konsolen=dict(z_unten=10.45, anzahl=2, lage=[[-2.1, -1.8], [1.0, 1.3]], abstand=3.1), streben=dict(z_fuss=9.0),
                                      bruestung=dict(holm_unten=11.55, holm_front=1.38, schwelle_oben=10.8, knaggen=[], offen=True))
     g = dict(u0=-3.8, u1=4.4, kanten_mass=KM, galerie=dict(z_dach=15.9, pfosten=[-3.7, 0.6], z_fuss=9.3, vordach=None))
