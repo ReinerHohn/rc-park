@@ -383,10 +383,12 @@
  "int-integration-1216c": "Kurzkette kurz_20261216_092156 rc 5 nur geerbtes ROT (ERFINDUNG Tordurchfahrt, MASSLISTE TOR), neu schlechter 0, Finder 50,156, Bauweise 63/66->64/67; Merge nach main erst nach gruenem Schnelltest und Bildabnahme",
  "fix-schnelltest-1216b": "Zurueckgestellt 16.12.: Werkzeugkoepfe, anzeige_fotos statt zweiter Fotowahl; Teil von int-integration-1216c",
  "fix-schnelltest-1216": "Zurueckgestellt 16.12.: Temp-Ordner, Werkzeugkopf, Bedarfsregister Baummessung, Tests hermetisch; Teil von int-integration-1216b/c",
- "agent-pb-anschlussdach": "Zurueckgestellt 16.12.: Traufstirn-Messung (Dachhaut-Dicke aus Fotokanten, Echtdaten ungueltig -> Druckmindestmass ANNAHME, STL byte-gleich), Klickseite Ecke L; Merge nach Sammel-Kurzkette und gruenem Schnelltest",
+ "agent-pb-anschlussdach": "Zurueckgestellt 16.12. (6d9d1a093): Stummel hinter Wandkante entfernt (_eingriff_nur_in_wand), Lueckentor anschlussdach_luecke, Kehle weiter ANNAHME (Fotoauftrag); Merge nach gruenem Schnelltest + Kurzkette",
  "worktree-agent-a8eb83abceea788c2": "Zurueckgestellt 16.12.: Traufstirn-Messung (Dachhaut-Dicke aus Fotokanten, Echtdaten ungueltig -> Druckmindestmass ANNAHME, STL byte-gleich), Klickseite Ecke L; Merge nach Sammel-Kurzkette und gruenem Schnelltest",
  "agent-zonen-stellen": "Zurueckgestellt 16.12.: Zonen-Stellen auf der Klickseite (stelle_art zone, Uhr/Durchfahrt), Leser versteht Zonen, Tests einzeln gruen; Merge nach gruenem Schnelltest",
  "worktree-agent-ae782a263f633db17": "Zurueckgestellt 16.12.: Zonen-Stellen auf der Klickseite (stelle_art zone, Uhr/Durchfahrt), Leser versteht Zonen, Tests einzeln gruen; Merge nach gruenem Schnelltest",
  "fix-confirm-1216": "Zurueckgestellt 16.12.: Klickseite Loeschen per Zweitipp statt confirm (Artefakt-Viewer blockiert Dialoge), Nutzerwahl Zonen 10:01 uebernommen (21 Wahlen); nur Werkzeug, Test Y gruen; Merge nach gruenem Schnelltest",
- "p-d-durchfahrt-1216": "Zurueckgestellt 16.12.: Stirntiefe je Ende gemessen statt gespiegelt (stirn_quellen, Durchblick-Sweep), Mond-Fotoauftrag; Erfindungs-Tor wahrscheinlich weiter ROT (ungemessen), nur Tests einzeln gruen; Merge nach gruenem Schnelltest + Kurzkette"
+ "p-d-durchfahrt-1216": "Zurueckgestellt 16.12.: Stirntiefe je Ende gemessen statt gespiegelt (stirn_quellen, Durchblick-Sweep), Mond-Fotoauftrag; Erfindungs-Tor wahrscheinlich weiter ROT (ungemessen), nur Tests einzeln gruen; Merge nach gruenem Schnelltest + Kurzkette",
+ "worktree-agent-aed2748d522042d7d": "Agent P-B fertig, Zweig agent-pb-anschlussdach",
+ "worktree-agent-a06fd4635b0ab3525": "Agent P-D fertig, Zweig p-d-durchfahrt-1216"
 }
