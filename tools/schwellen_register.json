@@ -5920,6 +5920,36 @@
    "wert": 1,
    "beleg": "15.12.2026 klick-anker-1215: Strahl-Peilung nur mit Fotos, die den Kandidaten frei sehen (ecken_peilung.sicht_kandidaten gegen Kettenmodell); ohne: Panoramio-Fremdansicht in der Zustimmung von b009 (Bild peil_anker_strahl48.jpg)",
    "wirkung": "Fotowahl der Strahl-Peilung"
+  },
+  "tools/abweichung_klickseite.py:RAND_ANTEIL": {
+   "klasse": "A",
+   "wert": 0.6,
+   "beleg": "Anzeige: Rand um den Fleck wie abweichungsfinder.befund_bild (0,6 x Fleckgroesse)",
+   "wirkung": "nur Anzeige der Klickseite, kein Tor, keine Gestalt"
+  },
+  "tools/abweichung_klickseite.py:IM_BILD_MIN": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "ANNAHME 16.12. (P-N): Fleck muss fast ganz im Foto sein, sonst kann der Nutzer ihn nicht beurteilen",
+   "wirkung": "nur Fotowahl der Klickseite, kein Tor, keine Gestalt"
+  },
+  "tools/abweichung_klickseite.py:TIEFE_MIN_M": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "wie ecken_klickseite/peil_anker (Tiefe < 0,5 m = hinter/an der Kamera)",
+   "wirkung": "nur Fotowahl der Klickseite"
+  },
+  "tools/abweichung_wahl.py:ORT_GLEICH_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 16.12. (P-N): Finder-Fleckmitten naeher als 1 m = derselbe Ort (Fleck-Kaesten 0,4-8 m, klick_sammelseite.CLUSTER_M 1,5)",
+   "wirkung": "nur Zusammenlegen von Nutzerwahlen, keine Gestalt"
+  },
+  "tools/abweichung_wahl.py:ORIENT_MARGE": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 16.12. (P-N): gespiegelte Variante muss 10 Prozentpunkte mehr Modellkanten an Fotokanten treffen; synthetischer Test test_abweichung_wahl",
+   "wirkung": "Orientierungs-Test (Arbeitsliste), baut nichts"
   }
  },
  "weitere": [

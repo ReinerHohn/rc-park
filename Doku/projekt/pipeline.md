@@ -6,6 +6,7 @@ Methodenmaengel-Katalog 08.12. (62 Maengel, 30 vom Messpruefer `tools/methoden_m
 Finder-Rueckblick 08.12. (5 Faelle, fester Fotosatz, Nullkontrolle 0 / 2-cm-Kontrolle 23 % neue Flecken; Rueckschritte 0/3, Gewinne 1,5/2, Treppendach Rang 84 -> 12): [pipeline/finder_rueckblick_1208.md](pipeline/finder_rueckblick_1208.md)
 Finder-Luecke KET147 09.12. (Flecken-Summe blind fuer Lot/Dach-Rueckschritt; gepaarter Restwert je Foto + Restkarte, Rauschband, STL nicht deterministisch): [pipeline/finder_restkarte_1209.md](pipeline/finder_restkarte_1209.md)
 Plan über die bekannten Befunde (06.12., Phasen 0–3, vier große Pakete): [pipeline/plan_befunde_1206.md](pipeline/plan_befunde_1206.md)
+Abweichungs-Wahl 16.12. (je Finder-Fleck Foto|Modell gleicher Kamera, Nutzer waehlt Klasse gespiegelt/fehlt/erfunden/Form/Lage/ok, Lesestufe bauplan_abweichung_wahl): [pipeline/abweichung_wahl_1216/README.md](pipeline/abweichung_wahl_1216/README.md)
 Klick-Sammlung 15.12. (alle Finder-Flecken in Klassen a-e, EINE Sammelseite aus den bestehenden Klickseiten, Wahl versioniert in modelle/<obj>/wahlen/): [pipeline/klick_sammlung_1215/README.md](pipeline/klick_sammlung_1215/README.md)
 
 ## Gilt

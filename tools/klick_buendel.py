@@ -8,7 +8,9 @@
   lesen <buendel_export.json> --manifest sammel_manifest.json --od modelle/<obj> [--neu]
      Teilt den Text auf: ecken_wahl_v1 -> tools/klick_peilpunkte.aus_exporten -> <od>/wahlen/klick_peilpunkte.json; form_wahl_v1 -> tools/form_wahl_lesen (pruefen,
      gewaehlt_aus_export) -> <od>/wahlen/form_wahl.json. Ohne --neu wird zu bestehenden Wahlen dazugelegt (gleiches Bauteil/gleicher Punkt = neue Wahl gilt).
-     Danach liest die Kette beide Dateien OHNE Umgebungsvariable (tools/nutzer_wahl.py). rc 0 geschrieben, 2 unbrauchbar (nichts geschrieben).
+     abweichung_wahl_v1 (tools/abweichung_klickseite.py, 16.12.) -> tools/abweichung_wahl.aus_exporten -> <od>/wahlen/abweichung_wahl.json (Manifest
+     abweichung_klick_manifest_v1 mit --manifest dazugeben).
+     Danach liest die Kette die Dateien OHNE Umgebungsvariable (tools/nutzer_wahl.py). rc 0 geschrieben, 2 unbrauchbar (nichts geschrieben).
 Test: tools/test_klick_sammlung.py"""
 import argparse, html as _html, json, os, sys
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -52,6 +54,7 @@ def lesen(B, manifest, od, neu=False, log=print):
     if not isinstance(B, dict) or B.get("format") != FORMAT: return [], [f"Format ist nicht {FORMAT}"]
     E = [t["export"] for t in B.get("teile") or [] if isinstance(t.get("export"), dict) and t["export"].get("format") == "ecken_wahl_v1"]
     Fm = [t["export"] for t in B.get("teile") or [] if isinstance(t.get("export"), dict) and t["export"].get("format") == FW.FORMAT]
+    Ab = [t["export"] for t in B.get("teile") or [] if isinstance(t.get("export"), dict) and t["export"].get("format") == "abweichung_wahl_v1"]
     fe = [f"Teil {t.get('titel')}: Export nicht lesbar ({t.get('fehler')})" for t in B.get("teile") or [] if not isinstance(t.get("export"), dict)]
     if fe: return [], fe
     wd = os.path.join(od, "wahlen"); out = {}; f = []
@@ -66,6 +69,14 @@ def lesen(B, manifest, od, neu=False, log=print):
         kw = sorted(set((alt or {}).get("keine_wahl") or []) - set(g) | {w["bauteil"] for w in d["wahlen"] if w.get("variante") is None and w["bauteil"] not in bt})
         out[pf] = dict(quelle=dict(werkzeug="tools/klick_buendel.py", seite_id=d.get("seite_id"), kamera_bezug=d.get("kamera_bezug"), format=FW.FORMAT), bauteile=bt, keine_wahl=kw,
                        keine_wahl_gruende={w["bauteil"]: w["grund"] for w in d["wahlen"] if w.get("variante") is None and w["bauteil"] in kw}, verworfen_fotos=d.get("verworfen_fotos") or [])
+    if Ab:
+        import abweichung_wahl as AW
+        MA = dict(seiten=[x for m in manifest.get("_abweichung") or [] for x in m.get("seiten") or []], flecken={k: v for m in manifest.get("_abweichung") or [] for k, v in (m.get("flecken") or {}).items()},
+                  stl_sha1=next((m.get("stl_sha1") for m in manifest.get("_abweichung") or []), None))
+        pa = os.path.join(wd, AW.WAHL_ART + ".json"); alt = None if neu or not os.path.exists(pa) else json.load(open(pa))
+        for e in Ab:
+            D, f3 = AW.aus_export(e, MA, alt); f += f3
+            if D: out[pa] = alt = D
     if f: return [], f
     os.makedirs(wd, exist_ok=True)
     for p, D in out.items(): json.dump(D, open(p, "w"), indent=1, ensure_ascii=False); log(f"KLICK-BUENDEL -> {p}")
@@ -79,7 +90,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.befehl == "bauen":
         T = [tuple(x.split("=", 1)) for x in a.teil]; n = bauen(T, a.aus, a.titel); print(f"KLICK-BUENDEL {len(T)} Teile -> {a.aus} ({n / 1e6:.1f} MB)"); return 0
-    try: B = json.load(open(a.export)); Ms = [json.load(open(m)) for m in a.manifest]; M = dict(punkte={k: v for m in Ms for k, v in (m.get("punkte") or {}).items()})
+    try: B = json.load(open(a.export)); Ms = [json.load(open(m)) for m in a.manifest]; M = dict(punkte={k: v for m in Ms for k, v in (m.get("punkte") or {}).items()}, _abweichung=[m for m in Ms if m.get("format") == "abweichung_klick_manifest_v1"])
     except (OSError, ValueError) as x: print("KLICK-BUENDEL FEHLER: nicht lesbar:", x); return 2
     g, f = lesen(B, M, a.od, a.neu)
     if f: print("KLICK-BUENDEL FEHLER:", "; ".join(f)); return 2

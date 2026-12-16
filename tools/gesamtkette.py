@@ -1470,6 +1470,9 @@ def main():
     # (vorher danach: Anker wirkte erst im naechsten Lauf). STL = Stand der Stufe 'bauen' (nur Modell-Abgleich + Sichtwahl). rc 3 = keine Wahl.
     if dran("bauplan") and not TEILLAUF:
         lauf(B, "bauplan_peil_anker", [PY, "-u", "-W", "ignore", "-I", "tools/peil_anker.py", ZJ, "--aus", os.path.join(Z, "audit", "peil_anker.json")], log, ok=(0, 3))
+        # 16.12.2026 (P-N): Nutzer-Klassen je Finder-Fleck (tools/abweichung_klickseite.py -> wahlen/abweichung_wahl.json) als ARBEITSLISTE lesen - nur Lesestufe,
+        # aendert kein Modell; rc 3 = keine Wahl. Foto fehlt/anderer Hash = rc 1 (laut, nutzer_wahl.fotobezug_pruefen).
+        lauf(B, "bauplan_abweichung_wahl", [PY, "-u", "-W", "ignore", "-I", "tools/abweichung_wahl.py", "stufe", ZJ, "--aus", os.path.join(Z, "audit", "abweichung_wahl.json")], log, ok=(0, 3))
     if dran("bauplan") and os.path.exists(AU):
         fo = os.path.join(D, "fassade"); ffn = fo + "_fein"; bp_ = os.path.join(D, "bauplan"); os.makedirs(bp_, exist_ok=True); stl_ = os.path.join(ROOT, "modelle", "stl", f"{a.ziel}_1-87.stl"); erg_ = {}
         if os.path.exists(gp_) and not all(w_ in open(gp_).read() for w_ in ("rueckwaende", "laube_aus_wandbild", "vorbauten_aus_json", "uhren_aus_json", "korrekturen_aus_json", "wolkenrest_koerper", "dach_aus_profil", "umgang_aus_json", "loch_gewaende_spaet", "bogen_gewaende_spaet", "hoehen_aus_json", "linien_aus_json")): lauf(B, "generator_erneuern_bauplan", ["python3", "tools/objekt_anlegen.py", a.ziel, "--generator-erneuern"], log, ok=(0, 3))
