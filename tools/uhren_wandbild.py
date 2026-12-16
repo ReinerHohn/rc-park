@@ -596,10 +596,12 @@ def sonne_ergaenzen(V, U, F, kams, bild_laden, d_min=0.8 * 87 / 1000.0, bilder_a
         Zg.update(sonne_strahlen=int(K["wert"]), sonne_r_strahl=float(K["r_spitze"]), sonne_r=float(K["sonne_r"]), sonne_phase=float(K.get("phase") or 0.0),
                   sonne_fuss_b=K.get("fuss_b"), sonne_spitze_b=float(K.get("spitze_b") or 0.0))
         fb_, sb_, r0_, r1_ = float(K.get("fuss_b") or 0.0), float(K.get("spitze_b") or 0.0), 0.9 * float(K["sonne_r"]), float(K["r_spitze"])
-        if fb_ > sb_ and r1_ > r0_:                                          # Druck: Oeffnung 0,45 d_min frisst Strahlteile schmaler als 0,9 d_min
-            r_d = r0_ + (r1_ - r0_) * min(1.0, max(0.0, (fb_ - 0.9 * d_min) / (fb_ - sb_))) if sb_ < 0.9 * d_min else r1_
-            K["druck"] = dict(r_spitze_druck=round(r_d, 4), gekuerzt_m=round(r1_ - r_d, 4), strahl_laenge_m=round(r1_ - float(K["sonne_r"]), 4),
-                              grund=f"Strahlbreite < 0,9 d_min ({0.9 * d_min:.3f} m) ab r {r_d:.3f} m: druckbare Teilmenge kuerzt jeden Strahl um {r1_ - r_d:.3f} m")
+        if fb_ > sb_ and r1_ > r0_ and sb_ < d_min:                          # Druck (17.12.2026): Strahl behaelt die gemessene Laenge, schmaler als d_min -> auf d_min verbreitert
+            r_d = r0_ + (r1_ - r0_) * min(1.0, max(0.0, (fb_ - d_min) / (fb_ - sb_)))
+            K["druck"] = dict(r_ab_verbreitert=round(r_d, 4), spitze_b_druck=round(d_min, 4), fehler_quer_m=round(0.5 * (d_min - sb_), 4), gekuerzt_m=0.0,
+                              strahl_laenge_m=round(r1_ - float(K["sonne_r"]), 4),
+                              grund=f"Strahlbreite < d_min ({d_min:.3f} m) ab r {r_d:.3f} m: Strahl auf d_min verbreitert (Kantenfehler quer <= {0.5 * (d_min - sb_):.3f} m), "
+                                    f"Laenge wie gemessen (vorher druckbedingt um bis zu {r1_ - r_d:.3f} m gekuerzt)")
         rs = [float(s["r_spitze"]) for s in roh if int(s.get("n") or 0) == K["wert"]]
         P.setdefault("werte", {})["zeiger.sonne_r_strahl"] = dict(wert=K["r_spitze"], n=len(rs), mad=round(float(np.median(np.abs(np.array(rs) - np.median(rs)))), 4),
                                                                   je_foto=[round(r, 4) for r in rs], art="exakt", quelle="sonne_entscheiden (Rohfoto-Orthos)")
@@ -617,6 +619,96 @@ def sonne_ergaenzen(V, U, F, kams, bild_laden, d_min=0.8 * 87 / 1000.0, bilder_a
 UHR_ZEIGER_TRENN_SIGMA = 2.0    # zwei Zeigerebenen gelten als getrennt, wenn |h_minute - h_stunde| > so viele Standardfehler (Bootstrap) - sonst Fleck + Fotoauftrag
 UHR_ZEIGER_KONTRAST_MIN = 15.0  # Zeigerarm im Rohfoto-Ortho: Querprofil muss so viele Grauwerte ueber dem Hintergrund liegen (sonst keine Linie/Breite)
 UHR_ZEIGER_HEBEL_MIN = 0.5      # Parallaxe-Ausgleich: Kamerahebel (g quer bzw. g laengs) muss ueber die Fotos mindestens so weit streuen
+
+
+UHR_ARM_PROFIL_DS = 0.025      # Umrissprofil eines Zeigerarms: Abschnittslaenge entlang des Arms (m); 1/3 d_min, Fotos 0,5..1,2 cm je Pixel
+UHR_ARM_PROFIL_T = 0.15        # ... halbe Fensterbreite quer zum Arm (m): Endstueck Gegenarm Schwabentor bis ~0,1 m halbe Breite (Bild gegen_f00 17.12.)
+
+
+def arm_profil(B, s, t, frei, s0, s1, ds=None, t_max=None, px=UHR_STERN_ROH_PX):
+    """UMRISS EINES ZEIGERARMS ENTLANG SEINER ACHSE (17.12.2026 P-N, Befund eigener Vergleich Foto/Modell Nord-Uhr: der Minutenzeiger traegt am Gegenende ein
+    Endstueck (sich verbreiternder Schwalbenschwanz), das Modell baute den Gegenarm als Stab konstanter Breite bis gegen_r; die Breite war nur als EIN Median
+    je Arm gemessen). B Grauwert-Ortho, s/t Laengs-/Querkoordinate zur Armachse (t = 0 auf der gefitteten Linie), frei = gemessene Pixel (Sonne, Mond, Nabe,
+    andere Zeigerachse, Ring/Ziffern im Ortho maskiert). Je Abschnitt [s, s + ds): Querprofil (0,5 px Faecher) minus Hintergrund (Median 0,2..0,3 m neben der
+    Achse, frei); Spitze pk = Maximum |t| <= t_max. Breite = Aussenkante zu Aussenkante der Faecher >= 0,5 pk, nur wenn BEIDE Aussenkanten von gemessenen
+    Faechern unter 0,5 pk begrenzt sind (sonst Rand verdeckt -> None); mitte = Profil an der Achse (|t| <= 1 cm) >= 0,5 pk (Kerbe am Ende: dunkel).
+    Rueckgabe Liste dict(s (Abschnittsmitte), art 'arm'|'leer'|None, breite, mitte, kontrast)."""
+    ds = UHR_ARM_PROFIL_DS if ds is None else ds; t_max = UHR_ARM_PROFIL_T if t_max is None else t_max; erg = []; h = 0.5 * px
+    win = frei & (np.abs(t) <= t_max + 0.15) & (s >= s0) & (s < s1)
+    ss, tt, bb = s[win], t[win], B[win]
+    for s_ in np.arange(s0, s1 - 0.5 * ds, ds):
+        m = (ss >= s_) & (ss < s_ + ds); e = dict(s=round(float(s_ + 0.5 * ds), 4), art=None, breite=None, mitte=None, kontrast=None)
+        rand = m & (np.abs(tt) > t_max + 0.05)
+        if rand.sum() < 10 or (m & (np.abs(tt) <= t_max)).sum() < 20: erg.append(e); continue
+        bg = float(np.median(bb[rand])); q = np.round(tt[m] / h).astype(int); v = bb[m] - bg; k_ = int(np.ceil((t_max + 0.03) / h))
+        cnt = np.bincount(q[np.abs(q) <= k_] + k_, minlength=2 * k_ + 1); sm = np.bincount(q[np.abs(q) <= k_] + k_, weights=v[np.abs(q) <= k_], minlength=2 * k_ + 1)
+        prof = np.where(cnt > 0, sm / np.maximum(cnt, 1), np.nan); tq = (np.arange(2 * k_ + 1) - k_) * h; innen = np.abs(tq) <= t_max
+        if not np.isfinite(prof[innen]).any(): erg.append(e); continue
+        pk = float(np.nanmax(prof[innen])); e["kontrast"] = round(pk, 1)
+        if pk < UHR_ZEIGER_KONTRAST_MIN: e["art"] = "leer" if np.isfinite(prof[innen]).mean() > 0.8 else None; erg.append(e); continue
+        ob = innen & (np.nan_to_num(prof, nan=-1e9) >= 0.5 * pk); ii = np.flatnonzero(ob); i0, i1 = int(ii[0]), int(ii[-1])
+        def zu(j, schritt):                                                    # Aussenkante begrenzt: die naechsten 2 Faecher gemessen und unter 0,5 pk
+            nb = [j + schritt, j + 2 * schritt]
+            return all(0 <= x_ < len(prof) and np.isfinite(prof[x_]) and prof[x_] < 0.5 * pk for x_ in nb)
+        e["art"] = "arm"
+        if zu(i0, -1) and zu(i1, 1): e["breite"] = round(float((i1 - i0 + 1) * h), 4)
+        mi = np.abs(tq) <= 0.01; e["mitte"] = bool(np.isfinite(prof[mi]).any() and np.nanmax(prof[mi]) >= 0.5 * pk)
+        erg.append(e)
+    return erg
+
+
+def arm_ende(prof, n_leer=2):
+    """Ende eines Arms in EINEM Foto aus arm_profil: letzter 'arm'-Abschnitt, auf den n_leer gemessene 'leer'-Abschnitte folgen (Ende gesehen, nicht verdeckt).
+    -> (s_ende (Aussenkante des Abschnitts), s_mitte_ende (letzter Abschnitt mit heller Achse, fuer die Kerbe)) oder (None, None)."""
+    arm = [i for i, e in enumerate(prof) if e["art"] == "arm"]
+    if not arm: return None, None
+    j = arm[-1]; nach = prof[j + 1:j + 1 + n_leer]
+    if len(nach) < n_leer or any(e["art"] != "leer" for e in nach): return None, None
+    ds = prof[1]["s"] - prof[0]["s"] if len(prof) > 1 else UHR_ARM_PROFIL_DS
+    mm = [prof[i]["s"] for i in range(j + 1) if prof[i]["art"] == "arm" and prof[i]["mitte"]]
+    return round(prof[j]["s"] + 0.5 * ds, 4), (round(mm[-1] + 0.5 * ds, 4) if mm else None)
+
+
+def arm_umriss_entscheiden(profile, b_ref, d_min=0.8 * 87 / 1000.0, k_min=None, glatt=3):
+    """Umriss eines Arms aus den Profilen je Foto (arm_profil + arm_ende, dict(profil, ende, ende_mitte)). Foto zaehlt nur, wenn seine Stabbreite (Median der
+    Abschnitte in der inneren Haelfte) zur gemessenen Armbreite b_ref passt (|d| <= max(0,5 b_ref, 0,5 d_min)): sonst lag die Pfeilseite falsch herum
+    (Schwabentor f01 11-28-Fotos: 'Gegenarm' 0,12 m = Pfeilarm). Je Abschnitt Median der Breiten (>= k_min Fotos), laufender Median ueber glatt Abschnitte;
+    Ende = Median der gesehenen Enden (>= k_min Fotos, sonst None), Kerbe = Median (Ende - Ende der hellen Achse).
+    -> dict(profil [[s, b, n], ...] (nur Abschnitte mit >= k_min), ende, n_ende, kerbe, n_fotos, verworfen [foto], b_stab, b_max, s_breit (Beginn Verbreiterung:
+    erster Abschnitt ab dem die Breite dauerhaft > b_stab + 0,5 d_min))."""
+    k_min = UHR_PUNKTE_MIN_FOTOS if k_min is None else k_min; ok, verw = [], []
+    for nm, P in profile:
+        pr = (P or {}).get("profil") or []
+        if not pr: continue
+        s_all = np.array([e["s"] for e in pr]); s_mid = 0.5 * (s_all.min() + s_all.max())
+        bb = [e["breite"] for e in pr if e["breite"] and e["s"] <= s_mid]
+        if len(bb) < 3: continue
+        if abs(float(np.median(bb)) - b_ref) > max(0.5 * b_ref, 0.5 * d_min): verw.append(nm); continue
+        ok.append((nm, P))
+    erg = dict(n_fotos=len(ok), verworfen=verw, profil=[], ende=None, n_ende=0, kerbe=None, b_stab=None, b_max=None, s_breit=None)
+    if len(ok) < k_min: return erg
+    tab = {}
+    for nm, P in ok:
+        for e in P["profil"]:
+            if e["breite"]: tab.setdefault(e["s"], []).append(e["breite"])
+    ss = sorted(s for s, v in tab.items() if len(v) >= k_min)
+    if len(ss) < 3: return erg
+    bm = np.array([float(np.median(tab[s])) for s in ss]); h = glatt // 2
+    bg = np.array([float(np.median(bm[max(0, i - h):i + h + 1])) for i in range(len(bm))])
+    erg["profil"] = [[round(s, 4), round(float(b), 4), len(tab[s])] for s, b in zip(ss, bg)]
+    # Ende: nur Enden, die zum Median passen (+- 2 Abschnitte; Schwabentor f01 Foto 113836: 'Ende' 0,55 m = Arm im Schatten), >= k_min davon
+    en_ = [(P["ende"], P.get("ende_mitte")) for _, P in ok if P.get("ende")]; tol = 2 * UHR_ARM_PROFIL_DS
+    m_ = float(np.median([e for e, _ in en_])) if en_ else 0.0; en = [(e, m) for e, m in en_ if abs(e - m_) <= tol]
+    erg["enden_gesehen"] = [e for e, _ in en_]; erg["n_ende"] = len(en)
+    if len(en) >= k_min:
+        erg["ende"] = round(float(np.median([e for e, _ in en])), 4)
+        km = [e - m for e, m in en if m]
+        erg["kerbe"] = round(float(np.median(km)), 4) if len(km) >= k_min else None
+    b_st = float(np.median(bg[: max(1, len(bg) // 2)])); erg["b_stab"] = round(b_st, 4); erg["b_max"] = round(float(bg.max()), 4)
+    br = bg > b_st + 0.5 * d_min
+    if br.any() and br[-1]:
+        i0 = len(br) - int(np.argmin(br[::-1])) if not br.all() else 0; erg["s_breit"] = round(float(ss[i0]), 4)
+    return erg
 
 
 def _theil_sen(x, y):
@@ -708,7 +800,16 @@ def zeiger_ebenen_aus_rohfotos(F, U, kams, bild_laden, V, h_nabe, d_min=0.8 * 87
         segM = [(s_in, pb - 0.05)] + ([(-(gr_ - 0.15), -s_in)] if gr_ > s_in + 0.2 else [])
         L = dict(stunde=linie(eh, segS, em), minute=linie(em, segM, eh), stunde_sonne=linie(eh, segS[:1], em), minute_pfeil=linie(em, segM[:1], eh),
                  stunde_mond=linie(eh, segS[1:], em) if len(segS) > 1 else None, minute_gegen=linie(em, segM[1:], eh) if len(segM) > 1 else None)
-        erg.append(dict(e1, winkel_minute=round(float(np.degrees(np.arctan2(em[1], em[0])) % 360), 1), **L))
+        # 17.12.2026 P-N: UMRISS DES GEGENARMS bis ueber den Innenring (Endstueck). Gemessen nur innerhalb des Innenfelds, wie es in DIESEM Ortho liegt: das Blatt
+        # sitzt h_n hinter der Nabenebene und erscheint um +h_n g verschoben (Ring und Ziffern sonst als Arm gelesen); Sonne, Mond, Nabe, Stundenachse maskiert.
+        Lg = L.get("minute_gegen") or L.get("minute"); pg = None
+        if Lg:
+            ep_ = np.array([-em[1], em[0]]); s_em = Pu * em[0] + Pz * em[1]; t_em = Pu * ep_[0] + Pz * ep_[1]; to_ = -Pu * eh[1] + Pz * eh[0]
+            fr2 = (np.hypot(Uu - h_n * gv[0], Zz - h_n * gv[1]) < ri - 0.5 * d_min - 0.02) & (R > s_in) & (np.hypot(Uu - cs[0], Zz - cs[1]) > rs_sp + 0.03) & (np.abs(to_) > 0.08)
+            if m_ab > 0: fr2 &= np.hypot(Uu - cm[0], Zz - cm[1]) > m_r + 0.05
+            pg = arm_profil(B, -s_em, t_em - (Lg["a"] + Lg["b"] * s_em), fr2, s_in, ri + 0.15, px=px)
+            se_, sm_ = arm_ende(pg); pg = dict(profil=pg, ende=se_, ende_mitte=sm_)
+        erg.append(dict(e1, winkel_minute=round(float(np.degrees(np.arctan2(em[1], em[0])) % 360), 1), gegen_profil=pg, **L))
         if bilder_aus is not None and len(vis) < 24:
             a_ = cv2.cvtColor(B.clip(0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR); q = lambda p: (int(round((sg * p[0] + 0.5 * N * px) / px)), int(round((0.5 * N * px - p[1]) / px)))
             for e_, L_, col in ((eh, L["stunde"], (0, 200, 255)), (em, L["minute"], (255, 120, 0))):
@@ -765,7 +866,10 @@ def zeiger_ebenen_entscheiden(roh, h_nabe, d_min=0.8 * 87 / 1000.0, k_min=None, 
     for arm in ("stunde_sonne", "stunde_mond", "minute_pfeil", "minute_gegen"):
         b_ = [e[arm]["breite"] for e in roh if e.get(arm) and e[arm].get("breite")]
         if len(b_) >= k_min: m_ = float(np.median(b_)); br[arm] = dict(wert=round(m_, 4), n=len(b_), mad=round(float(np.median(np.abs(np.array(b_) - m_))), 4))
-    erg["breiten"] = br; return erg
+    erg["breiten"] = br
+    if "minute_gegen" in br:                                                   # 17.12.2026 P-N: Umriss des Gegenarms (Endstueck) je Abschnitt
+        erg["gegen_umriss"] = arm_umriss_entscheiden([(e.get("foto"), e.get("gegen_profil")) for e in roh], br["minute_gegen"]["wert"], d_min, k_min)
+    return erg
 
 
 def zeiger_ebenen_ergaenzen(V, U, F, kams, bild_laden, d_min=0.8 * 87 / 1000.0, bilder_aus=None):
@@ -782,6 +886,21 @@ def zeiger_ebenen_ergaenzen(V, U, F, kams, bild_laden, d_min=0.8 * 87 / 1000.0, 
         if arm in K["breiten"]:
             Zg[key] = float(K["breiten"][arm]["wert"])
             W["zeiger." + key] = dict(K["breiten"][arm], art="exakt", quelle="zeiger_ebenen_entscheiden: Aussenbreite des Querprofils (halbe Hoehe) in Rohfoto-Orthos der Nabenebene")
+    GU = K.get("gegen_umriss") or {}
+    if GU.get("profil"):
+        # 17.12.2026 P-N: Gegenarm-Umriss (Endstueck) fuer bauteile.zifferblatt_vektor_flaeche; Ende = gesehene Enden (>= 3 Fotos), sonst gegen_r der Zeichenmasken
+        Zg["gegen_profil"] = [[s, b] for s, b, _ in GU["profil"]]; Zg["gegen_ende"] = GU.get("ende"); Zg["gegen_kerbe"] = GU.get("kerbe")
+        GU["quelle"] = "arm_profil: Querprofil je 2,5-cm-Abschnitt in Rohfoto-Orthos der Nabenebene (Aussenkanten bei halber Hoehe), Median je Abschnitt >= 3 Fotos"
+        s_letzt = GU["profil"][-1][0]; s_end = GU.get("ende") or float(Zg.get("gegen_r") or 0.0)
+        if s_end > s_letzt + UHR_ARM_PROFIL_DS:
+            GU["annahme"] = (f"ANNAHME: zwischen s {s_letzt:.3f} (letzter Abschnitt mit >= {UHR_PUNKTE_MIN_FOTOS} Fotos) und dem Ende {s_end:.3f} m "
+                             f"({'gesehene Enden' if GU.get('ende') else 'gegen_r der Zeichenmasken'}) bleibt die letzte gemessene Breite {GU['profil'][-1][1]:.3f} m")
+            GU["fotoauftrag"] = (f"Gegenende Minutenzeiger {F.get('id', '')}: mind. {UHR_PUNKTE_MIN_FOTOS} Fotos, in denen das Gegenende NICHT ueber Innenring/Ziffern "
+                                 "liegt (Minutenzeiger zwischen 2 und 4 bzw. 8 und 10 Uhr, frontal) - Ende und Kerbe sind sonst verdeckt")
+        W["zeiger.gegen_profil"] = dict(wert=Zg["gegen_profil"], n=GU["n_fotos"], art="exakt", quelle=GU["quelle"])
+    else:
+        Zg.pop("gegen_profil", None); Zg.pop("gegen_ende", None); Zg.pop("gegen_kerbe", None)
+    kl["zeiger.gegen_umriss"] = GU
     if (K.get("stunde") or {}).get("laenge"):
         St = K["stunde"]; Zg["sonne_abstand"] = float(St["laenge"])
         W["zeiger.sonne_abstand"] = dict(wert=St["laenge"], n=St["n"], mad=St["mad_laenge"], art="exakt",
@@ -1561,6 +1680,11 @@ def zifferblaetter(od, fein, uhren, px=0.8 * 87 / 1000.0 / 3, kam_=None, objekt=
                             Z_ = zeiger_ebenen_ergaenzen(U["vektor"], U, F_fass[fid], kam_["kams"], kam_["bild"], bilder_aus=aus[:-4] + "_zeigerebenen.jpg")
                             print(f"{fid}: Uhr {k}: Zeigerebenen " + ("GETRENNT" if Z_.get("getrennt") else "NICHT getrennt (Fotoauftrag)") +
                                   f" - {Z_.get('grund')}; Minute {Z_.get('minute')}, Stunde {Z_.get('stunde')}, Breiten {Z_.get('breiten')}")
+                            GU_ = Z_.get("gegen_umriss") or {}
+                            print(f"{fid}: Uhr {k}: Gegenarm-Umriss " + (f"{len(GU_['profil'])} Abschnitte bis s {GU_['profil'][-1][0]:.3f} ({GU_['n_fotos']} Fotos), Stab {GU_.get('b_stab')}, "
+                                                                        f"max {GU_.get('b_max')} ab s {GU_.get('s_breit')}, Ende {GU_.get('ende')} ({GU_.get('n_ende')} Fotos gesehen)"
+                                                                        + (f"; {GU_['annahme']}" if GU_.get("annahme") else "") if GU_.get("profil")
+                                                                        else f"NICHT gemessen ({GU_.get('n_fotos', 0)} Fotos) - Gegenarm als Stab"))
                     except Exception as e_:
                         print(f"{fid}: Uhr {k}: ROT Zeigerebenen Absturz {type(e_).__name__}: {e_} - Zeiger bleiben in EINER Ebene")
                 gqv_, gqg_ = gestalt_quelle_vektor(U["vektor"], E["fotos"])          # 07.12.2026 UHR-VEKTOR: Feld gestalt_quelle der Vektor-Masse (BAUWEISE)
