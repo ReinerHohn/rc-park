@@ -162,8 +162,24 @@ def _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, boden, tol=No
     info["dreiecke"] = int(m.num_tri()); return m, info
 
 
-def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None, flaeche_neigung=None):
-    """stein_max (30.11.2026, tools/turm_vektor.py): Relief auf Putzniveau +- stein_max begrenzt (Raster nur Steinoberflaeche, Gestalt = Vektorkoerper).
+def kappung_mitte(Z, rel, mz):
+    """Bezugshoehe der stein_max-Kappung (koerper): die Flaeche, die die Schicht TRAEGT. (Planschritt P-S Klasse B, 16.12.2026, Test tools/test_relief_steinlage.py.)
+    Befund Kette 161602: in <w>_mono_q_kb_kg.npz liegt putz_niveau_m (3-6 % der Zellen) 5-12 cm vor der Steinlage (64-82 % stein_id) -> Kappung um das
+    Putzniveau klemmte an w01 79 % der Steinzellen samt Rillen auf eine Ebene, das Fotoraster kam im STL nicht an (Hochpass-Korrelation 0,19).
+    Regel: hat die Schicht ein Steinraster (stein_id, quader_raster) mit mehr Stein- als Putzzellen, ist die Mitte die Steinlage (Median der Steinzellen);
+    sonst das Putzniveau (alter Stand), ohne beides der Median. -> (mitte_m, 'steinlage' | 'putzniveau' | 'median')."""
+    files = Z.files if hasattr(Z, "files") else list(Z.keys())
+    if "stein_id" in files and np.shape(Z["stein_id"]) == np.shape(rel):
+        st = (np.asarray(Z["stein_id"]) > 0) & mz
+        n_putz = int((np.asarray(Z["putz"], bool) & mz).sum()) if "putz" in files and np.shape(Z["putz"]) == np.shape(rel) else 0
+        if st.any() and int(st.sum()) > n_putz: return float(np.median(rel[st])), "steinlage"
+    if "putz_niveau_m" in files: return float(Z["putz_niveau_m"]), "putzniveau"
+    return (float(np.median(rel[mz])) if mz.any() else 0.0), "median"
+
+
+def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None, flaeche_neigung=None):
+    """stein_max (30.11.2026, tools/turm_vektor.py): Relief auf Putzniveau +- stein_max begrenzt (Raster nur Steinoberflaeche, Gestalt = Vektorkoerper);
+    16.12.2026: Mitte der Kappung = kappung_mitte (Steinlage, wenn ein Steinraster die Schicht traegt).
     flaeche (21.11.2026): gemessener Abstand der Koerperflaeche zur Wandebene (m, + = aussen) - das Relief sitzt dann auf DIESER Flaeche statt auf der
     Ausgleichsebene des Netzes (trend). Grund: Schwabentor-Fotosteine lagen mit trend 0,24-0,5 m HINTER der korrigierten Wand (Netzebene -0,39/-0,51 m, Wand
     nach Abweichungsschleife -0,15 m) - Eckquader im Beleg, im Modell unsichtbar.
@@ -176,7 +192,7 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=Fal
     ii, jj = np.mgrid[0:H, 0:W]; niv = float(Z["putz_niveau_m"]) if "putz_niveau_m" in Z.files else 0.0      # Putzniveau (tools/relief_putz.py): Bauteilfelder im Putz liegen auf DIESER Hoehe, sonst zeichnet sich das Feld als Rechteck ab
     if stein_max is not None:                                            # 30.11.2026 (turm_vektor, Rezept V3 "Raster nur Steinoberflaeche"): Hoehenbild nur als flache Struktur
         mz_ = np.isfinite(rel) & (rel != 0.0)                                # um das Putz-/Wandniveau +- stein_max; tiefer/hoeher = Bauteil (Vektor) oder fehlt - nie Kontur/Flaechensprung aus dem Raster
-        c_ = float(Z["putz_niveau_m"]) if "putz_niveau_m" in Z.files else (float(np.median(rel[mz_])) if mz_.any() else 0.0)
+        c_, _ = kappung_mitte(Z, rel, mz_)
         rel = np.where(mz_, np.clip(rel, c_ - float(stein_max), c_ + float(stein_max)), rel)
     for f0, f1, g0, g1 in null_felder:                                   # Felder (u0, u1, z0, z1), in denen der Generator selbst ein scharfes Bauteil baut: Relief dort 0
         rel[(u0 + (jj + 0.5) * px >= f0) & (u0 + (jj + 0.5) * px <= f1) & (z0 + (H - 1 - ii + 0.5) * px >= g0) & (z0 + (H - 1 - ii + 0.5) * px <= g1)] = niv
