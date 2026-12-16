@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (219)
+# Werkzeuge: sonstige (220)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -169,6 +169,7 @@
 - `tools/struktur_abgleich.py` [seg] struktur_abgleich.py — HARTER 3D-STRUKTUR-Abgleich (nicht Farbe!). Vergleicht die FORM des Modells gegen die LASER-Grundwahrheit (hofgut_struktur.obj aus nDOM): dominiert das Dach 
 - `tools/stufen_cache.py` [-] stufen_cache.py - KETTENSTUFE UEBERSPRINGEN, WENN EINGABEN + CODE-STAND GLEICH SIND (29.11.2026, Nutzer: "Zeit ist das Allerwichtigste"). Erster Nutzer: Stufe 'draehte' (tools/wolk
 - `tools/stufen_graph.py` [-] stufen_graph.py - ABHAENGIGKEITSGRAPH der Gesamtkette aus der ECHTEN Datei-Spur je Stufe (28.11.2026, Laufzeit: 98 % CPU meist einfaedig, GPU ~2 %). Eingabe: <daten>/stufen_spur.js
+- `tools/stufen_klassen.py` [-] stufen_klassen.py LAUF [LAUF ...] [--aus JSON] [--spur JSONL] - KLASSENTABELLE je Stufe (P-O 16.12.2026, Auftrag: "auf dem Bestand aufsetzen, Klassentabelle messen, Dispatcher erst
 - `tools/stufen_ort.py` [-] stufen_ort.py - MERKER "welche Stufe wo, wie lange, was kostet es": Laeufe je Stufe/Messung mit Ort (lokal | pod:<gpu>), Rechenzeit, Uebertragung, Preis (29.11.2026, Nutzer 13:15: 
 - `tools/stufen_parallel.py` [-] stufen_parallel.py - PARALLELGRUPPEN der Gesamtkette (28.11.2026, Nutzer: Kette ~2,6 h, 28 Kerne + GPU fast leer, Stufen strikt nacheinander). Verwandt: tools/bau_parallel.py (Vorb
 - `tools/stufen_spur_cache.py` [-] stufen_spur_cache.py - STUFEN-CACHE fuer JEDE Kettenstufe ueber die Datei-Spur (30.11.2026, Laufzeit Phase 2; Nutzer 30.11.: "Wir muessen deutlich schneller werden"). Schalter RCPA
