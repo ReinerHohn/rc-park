@@ -1,0 +1,130 @@
+[
+ {
+  "wand": "w00",
+  "z": [
+   0,
+   9
+  ],
+  "kette_alt": "w00_misch_q_kb_kg.npz",
+  "v3_leer": 0.0,
+  "netz_gueltig": 0.837,
+  "putz_anteil": 0.19,
+  "alt": {
+   "fugenkorr_hell_gesamt": 0.17,
+   "fugenkorr_hell_median20": 0.166,
+   "fugenkorr_dunkel_gesamt": -0.067,
+   "kantenkorr": 0.185,
+   "putz_rms_mm": 5.7
+  },
+  "netz": {
+   "fugenkorr_hell_gesamt": -0.023,
+   "fugenkorr_hell_median20": 0.003,
+   "fugenkorr_dunkel_gesamt": -0.017,
+   "kantenkorr": -0.061,
+   "putz_rms_mm": 42.9
+  },
+  "v3": {
+   "fugenkorr_hell_gesamt": -0.0,
+   "fugenkorr_hell_median20": -0.018,
+   "fugenkorr_dunkel_gesamt": -0.007,
+   "kantenkorr": -0.064,
+   "putz_rms_mm": 11.8
+  }
+ },
+ {
+  "wand": "w05",
+  "z": [
+   0,
+   12
+  ],
+  "kette_alt": "w05_misch_q_kb_kg.npz",
+  "v3_leer": 0.075,
+  "netz_gueltig": 0.972,
+  "putz_anteil": 0.086,
+  "alt": {
+   "fugenkorr_hell_gesamt": 0.172,
+   "fugenkorr_hell_median20": 0.211,
+   "fugenkorr_dunkel_gesamt": -0.026,
+   "kantenkorr": 0.132,
+   "putz_rms_mm": 15.2
+  },
+  "netz": {
+   "fugenkorr_hell_gesamt": -0.028,
+   "fugenkorr_hell_median20": -0.036,
+   "fugenkorr_dunkel_gesamt": -0.011,
+   "kantenkorr": -0.034,
+   "putz_rms_mm": 10.8
+  },
+  "v3": {
+   "fugenkorr_hell_gesamt": 0.009,
+   "fugenkorr_hell_median20": -0.032,
+   "fugenkorr_dunkel_gesamt": 0.032,
+   "kantenkorr": 0.111,
+   "putz_rms_mm": 43.3
+  }
+ },
+ {
+  "wand": "w01",
+  "z": [
+   0,
+   12
+  ],
+  "kette_alt": "w01_misch_q_kb_kg.npz",
+  "v3_leer": 0.004,
+  "netz_gueltig": 0.911,
+  "putz_anteil": 0.031,
+  "alt": {
+   "fugenkorr_hell_gesamt": 0.176,
+   "fugenkorr_hell_median20": 0.197,
+   "fugenkorr_dunkel_gesamt": -0.047,
+   "kantenkorr": 0.168,
+   "putz_rms_mm": 13.2
+  },
+  "netz": {
+   "fugenkorr_hell_gesamt": -0.022,
+   "fugenkorr_hell_median20": 0.028,
+   "fugenkorr_dunkel_gesamt": -0.018,
+   "kantenkorr": -0.03,
+   "putz_rms_mm": 8.4
+  },
+  "v3": {
+   "fugenkorr_hell_gesamt": -0.04,
+   "fugenkorr_hell_median20": 0.002,
+   "fugenkorr_dunkel_gesamt": -0.025,
+   "kantenkorr": 0.016,
+   "putz_rms_mm": 233.7
+  }
+ },
+ {
+  "wand": "w07",
+  "z": [
+   0,
+   12
+  ],
+  "kette_alt": "w07_misch_q_kb_kg.npz",
+  "v3_leer": 0.023,
+  "netz_gueltig": 0.863,
+  "putz_anteil": 0.107,
+  "alt": {
+   "fugenkorr_hell_gesamt": 0.044,
+   "fugenkorr_hell_median20": 0.053,
+   "fugenkorr_dunkel_gesamt": -0.052,
+   "kantenkorr": 0.07,
+   "putz_rms_mm": 13.8
+  },
+  "netz": {
+   "fugenkorr_hell_gesamt": -0.016,
+   "fugenkorr_hell_median20": 0.01,
+   "fugenkorr_dunkel_gesamt": -0.021,
+   "kantenkorr": -0.067,
+   "putz_rms_mm": 9.5
+  },
+  "v3": {
+   "fugenkorr_hell_gesamt": 0.023,
+   "fugenkorr_hell_median20": 0.034,
+   "fugenkorr_dunkel_gesamt": -0.009,
+   "kantenkorr": 0.12,
+   "putz_rms_mm": 4.8
+  }
+ }
+]
