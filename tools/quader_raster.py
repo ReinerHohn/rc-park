@@ -15,6 +15,7 @@ GENERISCH (WANDBILD = BAUPLAN, keine Musterteile, keine Handwerte):
                                  die die Zelle sehen (>= min_fotos) - ein Kabel/Schild in EINEM Foto kann die Mehrheit nicht ueberstimmen.
   raster_segmentieren(...)       Schichtmodell je Steinfeld (wie steine_aus_foto: Lagerfugen = Spitzen im Zeilenprofil, Stossfugen = Spitzen im Spaltenprofil je Lage,
                                  Polaritaet hell/dunkel nicht vorgegeben). Tor je Steinfeld: >= 3 Lagen 25-70 cm hoch, sonst keine Steine (kein Ziegelraster erfinden).
+                                 _lagen_plausibel (16.12.): Lage 0,70..0,91 m (verschluckte Sockelfuge, w05 hochkant) an der staerksten Profilspitze teilen.
   quader_relief(tiefe, lab, ...) Stirnflaeche je Stein = Median der gueltigen Tiefe im Stein (Stein ohne Messung: naechster gemessener Stein), Fuge = Rille mit
                                  Breite >= MINMM x SCALE (0,8 mm H0 = 7 cm) und Tiefe >= max(gemessen, 0,5 x MINMM x SCALE) unter dem niedrigeren Nachbarstein, flacher Grund.
   eckquader_bloecke(lab, ...)    Steine am Wandende = Eckquader mit GEMESSENER Hoehe/Laenge (lang/kurz aus dem Median der Laengen, Zahnung = Wechselanteil).
@@ -84,7 +85,9 @@ def raster_segmentieren(antwort, stein, c, lager_min=0.16, stoss_min=0.20, schwe
             lager, pr = find_peaks(p, distance=max(1, int(lager_min / c)), prominence=schwelle * 0.5 * float(p.std()))
             sch = [d_ * c for d_ in np.diff(lager) if schicht[0] <= d_ * c <= schicht[1]]
             if len(sch) < min_lagen: weg_f += 1; continue                # Tor je Feld: kein regelmaessiges Lagenraster -> keine Steine erfinden
-            ok_f += 1; guete += float(pr["prominences"].sum()); lagen_m += sch
+            ok_f += 1; guete += float(pr["prominences"].sum())
+            lager = _lagen_plausibel(p, lager, pr["prominences"], c, schicht, schwelle * 0.5 * float(p.std()))   # 16.12.2026 P-S w05: Lagenhoehe in schicht
+            lagen_m += [d_ * c for d_ in np.diff(lager) if schicht[0] <= d_ * c <= schicht[1]]
             for l_ in lager: fuge[y0 + l_, x0:x1] |= mm[l_]
             grenzen = [0] + list(lager) + [y1 - y0]
             for b0, b1 in zip(grenzen[:-1], grenzen[1:]):
@@ -113,6 +116,34 @@ def raster_segmentieren(antwort, stein, c, lager_min=0.16, stoss_min=0.20, schwe
         if len(raus): lab[np.isin(lab, raus)] = 0
         lab, n = ndi.label(lab > 0)
     return lab.astype(np.int32), fuge & stein, dict(polaritaet=name, guete=round(guete, 2), lagen_m=[round(x, 3) for x in lagen_m], felder=ok_f, felder_verworfen=weg_f, steine=int(n), verworfen=weg)
+
+
+LAGE_NACHSUCHE = 0.5     # Anteil der Feld-Prominenzschwelle, ab dem eine Spitze IN einer ueberhohen Lage (> schicht max) als Lagerfuge gilt (16.12. w05 z 0,62: 0,32 bei Schwelle 0,32)
+
+
+def _lagen_plausibel(p, lager, prom, c, schicht, schwelle_prom, nachsuche=None):
+    """16.12.2026 P-S (w05 Suedpfeiler z 0-1 m: Kette hohe schmale Steine, Foto liegende Quader). Die Lagerfugen-Schwelle gilt fuer das ganze Feld (12 m Wand);
+    am kontrastarmen Sockel faellt eine echte Lagerfuge (z 0,62, Prominenz 0,32 bei Schwelle 0,32) knapp darunter -> zwei Lagen verschmelzen (0,74 m > schicht max),
+    die Stossfugen-Suche findet in der ueberhohen Lage Textur -> hochkant-schmale Steine.
+    Regel (nur Spitzen, die das Mehrfoto-Zeilenprofil p zeigt, nichts erfunden): Lage hoeher als schicht max -> staerkste Spitze von p IN der Lage mit beiden Teilen
+    >= schicht min und Prominenz >= nachsuche x Feldschwelle wird Lagerfuge (wiederholt). Ohne solche Spitze bleibt die Lage hoch (Stein-Tor entscheidet wie bisher).
+    NUR Lagen bis 1,3 x schicht max (= Hoehen-Toleranz des Stein-Tors k_form): dort baute der alte Stand schon (hochkant-)Steine, der Fix aendert nur deren Teilung.
+    Hoehere Lagen baut das Stein-Tor nicht - eine Nachsuche dort ERFAND Steine (w07 z 0-1,1 m: Quader auf dem Brunnen vor der Wand, Bild vergleich_w07_z0-2.jpg).
+    NICHT umgekehrt (zu duenne Lage verschmelzen): w05 z 11,37-11,57 ist eine ECHTE 0,20-m-Lage (Foto), die Bossenschatten-Linie z 1,70 ist geometrisch gleich -
+    verworfen (Test test_quader_lagen_plausibel Teil 'duenne Lage bleibt')."""
+    from scipy.signal import find_peaks
+    nachsuche = LAGE_NACHSUCHE if nachsuche is None else nachsuche
+    lo, hi = schicht[0] / c, schicht[1] / c; n = len(p); L = {int(k): float(q) for k, q in zip(lager, prom)}
+    for _ in range(50):                                                   # ueberhohe Lagen: Nachsuche mit halber Schwelle
+        ks = [0] + sorted(L) + [n - 1]; neu = None
+        for a_, b_ in zip(ks[:-1], ks[1:]):
+            if b_ - a_ <= hi or b_ - a_ > 1.3 * hi: continue           # > 1,3 x schicht max: Stein-Tor (k_form) baut dort ohnehin nichts - Nachsuche wuerde Steine
+            sp, pr_ = find_peaks(p[a_:b_ + 1], prominence=nachsuche * schwelle_prom)
+            ok = [(q, a_ + int(s)) for s, q in zip(sp, pr_["prominences"]) if s >= lo and (b_ - a_ - s) >= lo]
+            if ok: neu = max(ok); break
+        if neu is None: break
+        L[neu[1]] = float(neu[0])
+    return np.array(sorted(L), int)
 
 
 def _felder_mit_raster(stein, fuge, o_):
