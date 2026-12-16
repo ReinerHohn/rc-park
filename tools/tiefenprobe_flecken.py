@@ -117,14 +117,14 @@ class Bildspeicher:
         return self.d[name]
 
 
-def kasten_proben(objp, mesh, kasten, speicher, dev, schwelle_m=None, normale=None, n_max=12):
+def kasten_proben(objp, mesh, kasten, speicher, dev, schwelle_m=None, normale=None, n_max=12, vorrat=None):
     """Probe in einem Kasten -> dict(status, abschnitte, kameras, normale). status: ok | keine Flaeche | keine Modellkante | zu wenig Nahkameras."""
     import rueckprojektion as RP
     N = KT._norm(normale) if normale is not None else KT.hauptnormale(mesh, kasten)
     if N is None: return dict(status="keine Flaeche", abschnitte=[], kameras=[])
     pr = KT.kanten_proben(mesh, kasten, N)
     if pr is None: return dict(status="keine Modellkante", abschnitte=[], kameras=[], normale=N.tolist())
-    kams, bl, wahl = KT.nahkameras(objp, kasten, N, None, n_max)
+    kams, bl, wahl = KT.nahkameras(objp, kasten, N, None, n_max, vorrat=vorrat)
     if len(kams) < RP.MIN_FOTOS: return dict(status="zu wenig Nahkameras", abschnitte=[], kameras=list(kams), normale=N.tolist())
     bilder = {n: speicher.holen(n, bl) for n in kams}
     mess = KT.proben_messen(pr, kams, bilder, mesh, dev=dev)
@@ -243,7 +243,10 @@ def cmd_nachprobe(a):
     band = rb["band"]; dev = KT._geraet(); sp = Bildspeicher(); nur = {int(x) for x in a.nur.split(",")} if a.nur else None
     print(f"TIEFENPROBE_FLECK Rauschband Abschnitt {band['abschnitt_m']} / Kasten-Versatz {band['kasten_versatz_m']} m, Geraet {dev}", flush=True)
     import fotowahl as FW
-    alle_k, _, _ = FW.kameras_kdateien(a.objekt)
+    vorrat = FW.kameras_kdateien(a.objekt); alle_k = vorrat[0]
+    # 16.12.2026 LAUFZEIT P-O: EIN Kameravorrat (K-Dateien, Bild-/Maskenlader) fuer alle Flecken statt je Fleck neu (KT.nahkameras vorrat=);
+    # Schalter RCPARK_TIEFENPROBE_VORRAT=0 = alter Weg. Nullprobe tools/test_tiefenprobe_laufzeit.py + gepaarter Lauf auf Kopie 161602.
+    if os.environ.get("RCPARK_TIEFENPROBE_VORRAT", "1") == "0": vorrat = None
     zeilen = []
     kant = [i for i, b in enumerate(L["befunde"]) if b.get("art") in KANTENARTEN and (nur is None or i in nur)]
     ohne_k = [i for i in kant if not b_kasten(L["befunde"][i])]
@@ -251,7 +254,7 @@ def cmd_nachprobe(a):
     for i, b in enumerate(L["befunde"]):
         if b.get("art") not in KANTENARTEN or not b.get("kasten") or (nur is not None and i not in nur): continue
         t = time.time(); k = fleck_kasten(b)
-        r = kasten_proben(a.objekt, mesh, k, sp, dev, band["abschnitt_m"], fleck_normale(mesh, k, b, alle_k))
+        r = kasten_proben(a.objekt, mesh, k, sp, dev, band["abschnitt_m"], fleck_normale(mesh, k, b, alle_k), vorrat=vorrat)
         u = fleck_urteil(r["abschnitte"], band, r["status"])
         if a.bilder and (u["urteil"] == "abweichung" or nur is not None):
             u["bilder"] = fleck_bilder(r, os.path.join(a.aus, f"fleck{i:03d}"), a.bilder)
