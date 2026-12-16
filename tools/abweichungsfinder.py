@@ -904,7 +904,7 @@ def erster_treffer_bild(ray, mesh, O, D, H, W):
 # RENDER-VORLAUF (P-O 16.12.2026): EIN Hilfsfaden laedt Foto (foto_arbeit, JPG-Decode) und rendert Modell + Nachbar-Verdecker fuer die naechsten
 # RCPARK_FINDER_VORLAUF Fotos, waehrend der Hauptfaden das aktuelle Foto auswertet. rendern() nimmt das fertige Ergebnis (gleiche Funktion, gleiche Eingaben
 # -> bitgleich), sonst rechnet es selbst. 0 = aus (altes Verhalten, Standard bis Messung/Nutzerentscheid). Speicher: ~25 MB je Render (1280 px).
-VORLAUF_N = int(os.environ.get("RCPARK_FINDER_VORLAUF", "0") or 0)
+VORLAUF_N = int(os.environ.get("RCPARK_FINDER_VORLAUF", "2") or 0)
 _VL = {}; _VL_LOCK = _threading.Lock(); _VL_EX = [None]; VORLAUF_STAT = dict(genommen=0, selbst=0, verworfen=0)
 
 
