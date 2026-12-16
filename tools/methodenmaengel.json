@@ -699,6 +699,24 @@
    "quelle": "Planschritt P-D (Zweig ecken-dauerhaft-1215)",
    "detektor": "tools/test_nutzer_wahl_dauerhaft.py",
    "grund": "tools/nutzer_wahl.py: versionierte Datei modelle/<obj>/wahlen/<art>.json gilt standardmaessig, Foto-Hash anders = laut ABGELEHNT; W6 listet offene Faelle (RCPARK_FORM_WAHL, RCPARK_UHR_ZIFFERN_WAHL)"
+  },
+  {
+   "id": "MM84",
+   "klasse": "schreiber_fix_ohne_daten_nachzug",
+   "titel": "Schreiber-Fix ohne Daten-Nachzug: kameras_zusatz speichert sfm_guete.klasse erst seit 08.12. (f5990ae83), die aelteren K-Dateien der Handyfotos 26./28./29.11. tragen nur n_beob - 426 Kameras fielen weiter aus jedem Leser mit Klassenfilter (Finder-Kameraquelle)",
+   "beleg": "kurz_20261216_004625 finder/eingabe_zaehlung.json: fotokanten_tor.kameras_waehlen 512 von 964 ohne Klasse (KET195), Uhrfoto IMG_20261128_113957 nie im Finder",
+   "quelle": "Planschritt P-N (Zweig fix-ket195-196)",
+   "detektor": "tools/test_kamera_klasse_nachtrag.py",
+   "grund": "fotokanten_tor.klasse_nachtrag: Klasse beim Lesen aus dem Zusatz-Netz (kamera_sfm_guete.guete, gleiches n_beob) nachtragen; Rest (86 kamera_verfeinern-Posen ohne Netz) bleibt laut in eingabe_zaehlung"
+  },
+  {
+   "id": "MM85",
+   "klasse": "bauteil_ohne_hoehenschluessel",
+   "titel": "Bauteil ohne z-Schluessel/'z a-b'-Text bekommt keine Messzone, obwohl seine Baumasse die Hoehe festlegen (mitte_z+Durchmesser, kreis, scheitel) - Finder fuehrt es nur als 'ungeprueft'",
+   "beleg": "kurz_20261216_004625 finder/liste/abweichungen.json: Uhr f00/f01 (#113/#114), Tordurchfahrt f00/f01 (#109/#110) 'nicht in der Zonenableitung: kein Hoehenbereich' (KET196)",
+   "quelle": "Planschritt P-N (Zweig fix-ket195-196)",
+   "detektor": "tools/test_abdeckung_vollstaendig.py",
+   "grund": "endmodell_tor.element_z_teile liest den Hoehenbereich aus den Baumassen (wie element_u_teile fuer u); ohne solche Masse bleibt UNGEPRUEFT ROT"
   }
  ]
 }
