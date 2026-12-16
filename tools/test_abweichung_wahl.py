@@ -46,8 +46,16 @@ M = dict(seiten=[dict(seite_id="s1")], stl_sha1="x", flecken={"7": dict(art="feh
          fotos=[dict(name="a", K=K, foto_sha256="f" * 64, kamera_sha256=None, x0=400.0, y0=330.0, skala=0.2, w=40, h=30)])})
 E = dict(format=AW.FORMAT, seite_id="s1", lauf="l", zeit="z", wahlen=[dict(fleck=7, klasse="erfunden", foto="a", pixel=[500.0, 400.0], foto_sha256="f" * 64)], offen=[])
 pruef(AW.pruefen(E, M) == [], "C gueltiger Export ohne Fehler")
-for name, aend in (("Klasse unbekannt", dict(klasse="kaputt")), ("ohne Tipp", dict(pixel=None)), ("Tipp ausserhalb", dict(pixel=[10.0, 10.0])), ("Foto-Hash anders", dict(foto_sha256="0" * 64))):
+for name, aend in (("Klasse unbekannt", dict(klasse="kaputt")), ("Tipp ausserhalb", dict(pixel=[10.0, 10.0])), ("Foto-Hash anders", dict(foto_sha256="0" * 64))):
     E2 = dict(E, wahlen=[dict(E["wahlen"][0], **aend)]); pruef(len(AW.pruefen(E2, M)) == 1, f"C abgelehnt: {name}")
+# F0 (16.12., Stelle 6): Fehlerklasse OHNE Tipp wird nicht mehr zurueckgewiesen, sondern an die Fleckmitte gebunden (ANNAHME, nur Ort, nie Gestalt)
+Eo = dict(E, wahlen=[dict(fleck=7, klasse="fehlt", foto=None, pixel=None, foto_sha256=None)])
+pruef(AW.pruefen(Eo, M) == [], f"C Klasse ohne Tipp ist kein Ablehnungsgrund mehr ({AW.pruefen(Eo, M)})")
+Do, fo_ = AW.aus_export(Eo, M, log=lambda *a: None)
+wo = (Do or {}).get("wahlen") or [{}]
+pruef(not fo_ and not (Do or {}).get("abgelehnt") and wo[0].get("klasse") == "fehlt" and wo[0].get("ort") == "fleckmitte" and wo[0].get("mitte") == [0, 0, 0]
+      and "ANNAHME" in str(wo[0].get("ort_annahme")) and not wo[0].get("pixel") and not wo[0].get("strahl") and (Do or {}).get("offen") == [],
+      f"C ohne Tipp -> Wahl behalten mit ort=fleckmitte (ANNAHME), ohne Pixel/Strahl, Stelle nicht offen ({wo[0]})")
 pruef(AW.pruefen(dict(E, seite_id="fremd"), M) != [], "C fremde seite_id abgelehnt")
 pruef(AW.pruefen(dict(E, wahlen=[dict(fleck=7, klasse="ok")]), M) == [], "C 'Modell ok' ohne Tipp erlaubt")
 D, f = AW.aus_export(E, M)
@@ -103,8 +111,10 @@ if os.path.exists(SW):
     A5s = json.load(open(os.path.join(TD, "abweichung_wahl_stand_vor_0805.json"))); gut8 = [w for w in E8s["wahlen"] if w["fleck"] not in (6, 8)]
     pruef(kern(A5s["wahlen"]) == kern(gut8), "I Stand vor 0805 = genau die gueltigen Wahlen aus export_0748")
     R5, _ = AW.aus_export(E5s, M1, alt=A5s, log=lambda *a: None)
-    pruef(kern(S["wahlen"]) == kern(R5["wahlen"]) and S["offen"] == [6] and sorted(a["fleck"] for a in S.get("abgelehnt") or []) == [6] and sorted(S.get("notizen") or {}) == ["1", "2", "5", "6", "7", "8"],
-          "I versionierte Schwabentor-Wahl = 0748 + 0805 durch den heutigen Leser (offen [6], nur 6 abgelehnt, 6 Notizen)")
+    R8n, _ = AW.aus_export(E8s, M1, log=lambda *a: None); R5n, _ = AW.aus_export(E5s, M1, alt=R8n, log=lambda *a: None)
+    pruef(kern(S["wahlen"]) == kern(R5n["wahlen"]) and S["offen"] == [] and not S.get("abgelehnt") and sorted(S.get("notizen") or {}) == ["1", "2", "5", "6", "7", "8"]
+          and sorted(w["klasse"] for w in S["wahlen"] if w["fleck"] == 6) == ["fehlt", "form"] and any(w.get("ort") == "fleckmitte" for w in S["wahlen"] if w["fleck"] == 6),
+          "I versionierte Schwabentor-Wahl = 0748 + 0805 durch den heutigen Leser (F0: offen [], nichts abgelehnt, Stelle 6 fehlt@fleckmitte + form, 6 Notizen)")
 else: pruef(False, f"I {SW} fehlt (Probe-Export nicht uebernommen)")
 
 # J v2 Mehrfachwahl / Bildpaar / Notiz
@@ -131,39 +141,45 @@ with tempfile.TemporaryDirectory() as td:
 D3v, _ = AW.aus_export(dict(E2, wahlen=[dict(fleck=7, klasse="ok")], notizen={"7": "doch alles gut"}), M, alt=D2v)
 pruef([w["klasse"] for w in D3v["wahlen"]] == ["ok"] and D3v["notizen"]["7"]["text"] == "doch alles gut", "J neue Wahl am selben Ort ersetzt beide alten Klassen und die Notiz")
 
-# K export_0748 (16.12.): ein Fehler (Fehlerklasse ohne Tipp) darf NICHT alle Wahlen verwerfen; Seite meldet fehlende Tipps im Export
+# K export_0748 (16.12.): ein Fehler darf NICHT alle Wahlen verwerfen; F0 (16.12.): Fehlerklasse ohne Tipp -> Wahl an der Fleckmitte (ANNAHME, nur Ort)
 E8 = json.load(open(os.path.join(TD, "abweichung_wahl_v2_export_0748.json"))); still = lambda *a: None; LOG = []
 D8, f8 = AW.aus_export(E8, M1, log=LOG.append)
 pruef(D8 is not None and not f8, f"K export_0748: gueltige Wahlen werden uebernommen statt Totalabbruch ({f8[:2]})")
 if D8:
     kk = lambda W: sorted((w["fleck"], w["klasse"]) for w in W)
-    pruef(kk(D8["wahlen"]) == [(1, "ok"), (2, "gespiegelt"), (3, "fehlt"), (3, "gespiegelt"), (4, "lage"), (5, "ok"), (7, "fehlt")], f"K 7 Wahlen uebernommen (1,2,3x2,4,5,7): {kk(D8['wahlen'])}")
-    ab = {a["fleck"]: a for a in D8.get("abgelehnt") or []}
-    pruef(sorted(ab) == [6, 8] and all(a["klassen"] == ["fehlt"] and any("ohne Tipp" in g for g in a["gruende"]) for a in ab.values()), f"K Stellen 6, 8 namentlich abgelehnt mit Grund ({ab and {k: v['gruende'] for k, v in ab.items()}})")
-    pruef({6, 8} <= set(D8["offen"]) and not any(w["fleck"] in (6, 8) for w in D8["wahlen"]), "K abgelehnte Stellen bleiben offen, keine erfundene Wahl/Pixel")
+    pruef(kk(D8["wahlen"]) == [(1, "ok"), (2, "gespiegelt"), (3, "fehlt"), (3, "gespiegelt"), (4, "lage"), (5, "ok"), (6, "fehlt"), (7, "fehlt"), (8, "fehlt")], f"K 9 Wahlen uebernommen (1,2,3x2,4,5,6,7,8): {kk(D8['wahlen'])}")
+    fm = {w["fleck"]: w for w in D8["wahlen"] if w.get("ort") == "fleckmitte"}
+    pruef(sorted(fm) == [6, 8] and all(w["mitte"] == M1["flecken"][str(k)]["mitte"] and "ANNAHME" in w["ort_annahme"] and not w.get("pixel") and not w.get("strahl") for k, w in fm.items()),
+          f"K Stellen 6, 8 ohne Tipp -> ort=fleckmitte (Mitte aus dem Fleck, ANNAHME, keine Pixel) ({sorted(fm)})")
+    pruef(not D8.get("abgelehnt") and not ({6, 8} & set(D8["offen"])), "K nichts abgelehnt, 6 und 8 nicht offen")
     pruef(sorted(D8["notizen"]) == ["1", "2", "5", "6", "7", "8"] and D8["notizen"]["8"]["text"] == E8["notizen"]["8"], "K alle 6 Notizen behalten (auch 6, 8)")
-    pruef(any("ABGELEHNT Fleck 6" in z for z in LOG) and any("7 Wahlen uebernommen, 2 Stellen zurueckgewiesen" in z for z in LOG), f"K laute Meldung N uebernommen / M zurueckgewiesen ({[z for z in LOG if 'uebernommen' in z]})")
+    pruef(any("ORT=FLECKMITTE Fleck 6" in z for z in LOG) and any("9 Wahlen uebernommen, 0 Stellen zurueckgewiesen" in z for z in LOG), f"K laute Meldung ort=fleckmitte ({[z for z in LOG if 'uebernommen' in z]})")
     with tempfile.TemporaryDirectory() as td:
         od = os.path.join(td, "modelle", "obj"); os.makedirs(od); json.dump(dict(fotos_dir="fotos"), open(os.path.join(od, "objekt.json"), "w"))
         AW.schreiben(dict(D8, wahlen=[dict(w, foto=None) for w in D8["wahlen"]]), od, log=still); aus = os.path.join(od, "audit", "a.json"); L2 = []
         AW.stufe(os.path.join(od, "objekt.json"), aus, log=L2.append); S8 = json.load(open(aus))
-        pruef(sorted(S8["notizen_ohne_klasse"]) == ["6", "8"] and [a["fleck"] for a in S8["abgelehnt"]] == [6, 8] and any("ABGELEHNT Fleck 8" in z for z in L2), "K Stufe: Notizen 6, 8 als notizen_ohne_klasse, abgelehnt laut gelistet")
+        pruef(not S8["notizen_ohne_klasse"] and not S8["abgelehnt"] and any(x["fleck"] == 6 and x.get("ort") == "fleckmitte" for x in S8["arbeitsliste"]), "K Stufe: 6 und 8 in der Arbeitsliste mit ort=fleckmitte, nichts abgelehnt")
         ex = os.path.join(td, "e.json"); mf = os.path.join(td, "m.json"); json.dump(E8, open(ex, "w")); json.dump(M1, open(mf, "w")); od2 = os.path.join(td, "o2")
         import contextlib, io
         with contextlib.redirect_stdout(io.StringIO()): rc8 = AW.main(["lesen", ex, "--manifest", mf, "--od", od2])
-        pruef(rc8 == AW.RC_TEILWEISE and os.path.exists(os.path.join(od2, "wahlen", "abweichung_wahl.json")), f"K lesen: geschrieben, rc {rc8} = RC_TEILWEISE (nicht 0, nicht 2)")
+        pruef(rc8 == 0 and os.path.exists(os.path.join(od2, "wahlen", "abweichung_wahl.json")), f"K lesen: geschrieben, rc {rc8} = 0 (ohne Tipp ist keine Ablehnung mehr)")
+        E8x = json.loads(json.dumps(E8)); w0 = next(w for w in E8x["wahlen"] if w.get("pixel")); w0["pixel"] = [1.0, 1.0]
+        json.dump(E8x, open(ex, "w"))
+        with contextlib.redirect_stdout(io.StringIO()): rcx = AW.main(["lesen", ex, "--manifest", mf, "--od", os.path.join(td, "o4")])
+        pruef(rcx == AW.RC_TEILWEISE, f"K Tipp ausserhalb weiter einzeln zurueckgewiesen (rc {rcx} = RC_TEILWEISE)")
         json.dump(dict(E8, seite_id="fremd"), open(ex, "w"))
         with contextlib.redirect_stdout(io.StringIO()): rcf = AW.main(["lesen", ex, "--manifest", mf, "--od", os.path.join(td, "o3")])
         pruef(rcf == 2 and not os.path.exists(os.path.join(td, "o3", "wahlen")), "K globaler Fehler (fremde seite_id) -> rc 2, nichts geschrieben")
     fo6 = M1["flecken"]["6"]["fotos"][0]; px6 = [fo6["x0"] + fo6["w"] / fo6["skala"] / 2, fo6["y0"] + fo6["h"] / fo6["skala"] / 2]
     E9 = dict(E8, zeit="spaeter", wahlen=[dict(fleck=6, klasse="fehlt", foto=fo6["name"], pixel=px6, foto_sha256=fo6["foto_sha256"])], notizen={}, offen=[])
     D9, _ = AW.aus_export(E9, M1, alt=D8, log=still)
-    pruef([a["fleck"] for a in D9.get("abgelehnt") or []] == [8] and 6 not in D9["offen"] and (6, "fehlt") in kk(D9["wahlen"]), "K spaeter nachgetippte Stelle 6 ersetzt ihre Ablehnung, 8 bleibt abgelehnt")
+    w6 = [w for w in D9["wahlen"] if w["fleck"] == 6]
+    pruef(len(w6) == 1 and w6[0].get("pixel") and w6[0].get("ort") != "fleckmitte", "K spaeter nachgetippte Stelle 6 ersetzt die Fleckmitte-Wahl durch den Tipp")
     D10, _ = AW.aus_export(E8, M1, alt=D1, log=still)
-    a10 = {a["fleck"]: a for a in D10.get("abgelehnt") or []}
-    pruef(not any(w["fleck"] in (6, 8) for w in D10["wahlen"]) and [x["klasse"] for x in a10[6]["alte_wahl_entfernt"]] == ["fehlt"] and "pixel" not in json.dumps(a10),
-          "K ueber v1-Stand gelegt: alte v1-Pixel an 6, 8 werden NICHT weiterverwendet (alte_wahl_entfernt ohne Pixel)")
-pruef(AW.pruefen_je_stelle(dict(E, ohne_tipp=[dict(fleck=7, klassen=["fehlt"])]), M)[1].get("7"), "K Export-Feld ohne_tipp der Seite -> Stelle zurueckgewiesen")
+    pruef(all(w.get("ort") == "fleckmitte" and not w.get("pixel") for w in D10["wahlen"] if w["fleck"] in (6, 8)) and len([w for w in D10["wahlen"] if w["fleck"] in (6, 8)]) == 2,
+          "K ueber v1-Stand gelegt: alte v1-Pixel an 6, 8 werden NICHT weiterverwendet (neue Wahl an der Fleckmitte ersetzt sie)")
+Dot, _ = AW.aus_export(dict(E, wahlen=[], ohne_tipp=[dict(fleck=7, klassen=["fehlt"])]), M, log=lambda *a: None)
+pruef([(w["klasse"], w.get("ort")) for w in Dot["wahlen"]] == [("fehlt", "fleckmitte")], f"K Export-Feld ohne_tipp der Seite -> Wahl an der Fleckmitte statt Ablehnung ({[(w['klasse'], w.get('ort')) for w in Dot['wahlen']]})")
 with tempfile.TemporaryDirectory() as td:
     AK.seite_bauen([dict(id=7, kopf="Stelle 7", satz="x.", technik="t", paare=[paar])], os.path.join(td, "s.html"), "lauf_x"); h = open(os.path.join(td, "s.html")).read()
     pruef("ohne_tipp:[]" in h and "if(!w.marken.length){offen.push(f.id);return}" in h, "K Seite v3: jede Markierung hat einen Punkt (ohne_tipp leer), Stelle ohne Markierung/Wahl = offen")
@@ -171,14 +187,16 @@ with tempfile.TemporaryDirectory() as td:
 # L export_0805 (16.12.): Seite ohne Gedaechtnis exportierte offen=[1..7] und notizen={} -> Leser uebernahm 'offen' und verlor Notizen 6, 8
 E5 = json.load(open(os.path.join(TD, "abweichung_wahl_v2_export_0805.json"))); A5 = json.load(open(os.path.join(TD, "abweichung_wahl_stand_vor_0805.json")))
 D5, f5 = AW.aus_export(E5, M1, alt=A5, log=lambda *a: None)
-pruef(not f5 and D5["offen"] == [6], f"L offen aus Wahlen vs. Manifest neu berechnet, nicht aus dem Export uebernommen (erwartet [6]: {D5 and D5['offen']})")
-pruef(sorted(D5["notizen"]) == ["1", "2", "5", "6", "7", "8"] and D5["notizen"]["6"]["text"] == A5["notizen"]["6"]["text"], f"L Notizen 1,2,5,6,7,8 erhalten, auch an abgelehnter/neu beurteilter Stelle ({sorted(D5['notizen'])})")
-pruef((8, "fehlt") in [(w["fleck"], w["klasse"]) for w in D5["wahlen"]] and [a["fleck"] for a in D5.get("abgelehnt") or []] == [6], "L Stelle 8 'fehlt' uebernommen, nur 6 abgelehnt")
+pruef(not f5 and D5["offen"] == [], f"L offen aus Wahlen vs. Manifest neu berechnet, nicht aus dem Export uebernommen (F0: erwartet []: {D5 and D5['offen']})")
+pruef(sorted(D5["notizen"]) == ["1", "2", "5", "6", "7", "8"] and D5["notizen"]["6"]["text"] == A5["notizen"]["6"]["text"], f"L Notizen 1,2,5,6,7,8 erhalten, auch an neu beurteilter Stelle ({sorted(D5['notizen'])})")
+pruef((8, "fehlt") in [(w["fleck"], w["klasse"]) for w in D5["wahlen"]] and not D5.get("abgelehnt") and sorted((w["klasse"], w.get("ort")) for w in D5["wahlen"] if w["fleck"] == 6) == [("fehlt", "fleckmitte"), ("form", None)],
+      "L Stelle 8 'fehlt' uebernommen, Stelle 6 = fehlt@fleckmitte + form mit Tipp, nichts abgelehnt")
 with tempfile.TemporaryDirectory() as td:
     od = os.path.join(td, "modelle", "obj"); os.makedirs(od); json.dump(dict(fotos_dir="fotos"), open(os.path.join(od, "objekt.json"), "w"))
     AW.schreiben(dict(D5, wahlen=[dict(w, foto=None) for w in D5["wahlen"]]), od, log=lambda *a: None); aus = os.path.join(od, "audit", "a.json")
     AW.stufe(os.path.join(od, "objekt.json"), aus, log=lambda *a: None); S5 = json.load(open(aus))
-    pruef(sorted(S5["notizen_ohne_klasse"]) == ["6"] and any(x.get("notiz") == A5["notizen"]["8"]["text"] for x in S5["arbeitsliste"] if x["fleck"] == 8), "L Stufe: Notiz 6 in notizen_ohne_klasse, Notiz 8 an der Wahl")
+    pruef(not S5["notizen_ohne_klasse"] and any(x.get("notiz") == A5["notizen"]["8"]["text"] for x in S5["arbeitsliste"] if x["fleck"] == 8)
+          and any(x.get("notiz") == A5["notizen"]["6"]["text"] for x in S5["arbeitsliste"] if x["fleck"] == 6), "L Stufe: Notizen 6 und 8 an ihren Wahlen")
 D5n, _ = AW.aus_export(dict(E5, notizen={"6": "neu"}), M1, alt=A5, log=lambda *a: None)
 pruef(D5n["notizen"]["6"]["text"] == "neu" and D5n["notizen"]["8"]["text"] == A5["notizen"]["8"]["text"], "L neue Notiz ersetzt nur die Notiz derselben Stelle")
 
@@ -207,6 +225,77 @@ for name, aend in (("Strich ausserhalb", dict(strich=[[480.0, 400.0], [10.0, 10.
 pruef(AW.pruefen(dict(Es, format="abweichung_wahl_v2", wahlen=Es["wahlen"][:1]), M) != [], "M v2-Export mit Strich abgelehnt (gibt es erst ab v3)")
 pruef(AW.pruefen(dict(Es, wahlen=[Es["wahlen"][2], Es["wahlen"][2]]), M) != [], "M identische Marke doppelt abgelehnt")
 
+# N F0 (16.12., KET184): Klasse 'gespiegelt' hat eine WIRKUNG - Orientierungsmessung per Foto-Rueckprojektion ueber >= 3 Fotos (gepaart je Foto, Rauschband)
+import trimesh
+from trimesh.ray.ray_pyembree import RayMeshIntersector
+def _f_form(sx=1.0):
+    """Asymmetrisches 'F' in der x-y-Ebene (Kamera blickt entlang +z), sx=-1 = links-rechts gespiegelt."""
+    teile = []
+    for x0, x1, y0, y1 in ((-0.6, -0.4, -1.0, 1.0), (-0.6, 0.6, -1.0, -0.8), (-0.6, 0.2, -0.1, 0.1)):
+        b = trimesh.creation.box(extents=[x1 - x0, y1 - y0, 0.3]); b.apply_translation([sx * (x0 + x1) / 2, (y0 + y1) / 2, 0.0]); teile.append(b)
+    return trimesh.util.concatenate(teile)
+def _kam(a):
+    return dict(rvec=[0.0, float(a), 0.0], t=[0.0, 0.0, 6.0], f_px=400.0, cx=200.0, cy=150.0, k1=0.0, bild=[400, 300])
+m_dir = _f_form(1.0); m_sp = _f_form(-1.0); r_dir = RayMeshIntersector(m_dir); r_sp = RayMeshIntersector(m_sp)
+wN = dict(fleck=2, klasse="gespiegelt", mitte=[0.0, 0.0, 0.0], kasten=[[-0.75, -1.1, -0.2], [0.75, 1.1, 0.2]], bauteil_finder="vorbau_f00_z106-120", seite="Nord")
+with tempfile.TemporaryDirectory() as td:
+    def fotos(mesh, ray, praefix):
+        out = []
+        for i, a in enumerate((-0.15, -0.05, 0.05, 0.15)):
+            Kc = _kam(a); p = os.path.join(td, f"{praefix}{i}.png"); cv2.imwrite(p, AK.modell_bild(ray, mesh, Kc, (0.0, 0.0, 400.0, 300.0), 400, 300)); out.append(dict(name=f"{praefix}{i}", K=Kc, pfad=p))
+        return out
+    F_sp = fotos(m_sp, r_sp, "sp"); F_ok = fotos(m_dir, r_dir, "ok")
+    O1 = AW.orientierung_messen(wN, m_dir, r_dir, F_sp, band_m=0.05, bilder=os.path.join(td, "bild"))
+    pruef(O1["urteil"] == "gespiegelt" and O1["beste"] == "links_rechts" and O1["n_gemessen"] >= AW.ORIENT_N_MIN and O1["stuetzt_nutzerwahl"] is True,
+          f"N Modell 'F' gegen gespiegelte Fotos: Messung = gespiegelt (links_rechts) ueber >= 3 Fotos ({O1['urteil']}, {O1.get('beste')}, n {O1['n_gemessen']}, {O1.get('grund')})")
+    pruef(O1.get("befund") and O1["befund"]["baustein"] == "vorbau" and O1["befund"]["fotos"] and O1["befund"]["variante"] == "links_rechts", f"N Befund fuer den zustaendigen Baustein mit Foto-Beleg ({O1.get('befund')})")
+    pruef(all(set(x["treffer"]) == {"direkt", "links_rechts", "oben_unten", "180_grad"} and x["tol_px"] >= AW.ORIENT_TOL_PX for x in O1["je_foto"]), "N je Foto 4 Lagen gepaart gemessen, Toleranz aus dem Rauschband (>= ORIENT_TOL_PX)")
+    pruef(O1.get("bild") and os.path.exists(O1["bild"]), f"N Bild Foto | Modell | gespiegelt-Variante geschrieben ({O1.get('bild')})")
+    O2 = AW.orientierung_messen(wN, m_dir, r_dir, F_ok, band_m=0.05)
+    pruef(O2["urteil"] == "ok" and O2["stuetzt_nutzerwahl"] is False and not O2.get("befund"), f"N richtige Lage: Messung = ok, stuetzt die Wahl nicht, kein Befund ({O2['urteil']}, {O2.get('grund')})")
+    m_sym = trimesh.creation.box(extents=[1.2, 2.0, 0.3]); r_sym = RayMeshIntersector(m_sym); F_sym = fotos(m_sym, r_sym, "sym")
+    O4 = AW.orientierung_messen(wN, m_sym, r_sym, F_sym, band_m=0.05)
+    pruef(O4["urteil"] == "unempfindlich" and O4["stuetzt_nutzerwahl"] is None and not O4.get("befund") and not any(e["empfindlich"] for e in O4["gewinn_je_lage"].values()),
+          f"N symmetrisches Teil: Gegenprobe (Foto gespiegelt) nicht erkennbar -> 'unempfindlich', nie 'ok' ({O4['urteil']}: {O4.get('grund')})")
+    pruef(all(e["empfindlich"] for e in O2["gewinn_je_lage"].values()), "N 'ok' nur mit bestandener Gegenprobe in allen 3 Lagen")
+    O3 = AW.orientierung_messen(wN, m_dir, r_dir, F_sp[:2], band_m=0.05)
+    pruef(O3["urteil"] == "unbestimmt" and O3["stuetzt_nutzerwahl"] is None and not O3.get("befund"), f"N nur 2 Fotos -> unbestimmt (nie Befund aus < 3 Fotos) ({O3['urteil']})")
+
+# O F0: Klasse 'ok' -> Finder-Fehlalarm-Liste mit Ursache je Fehlalarm (Eingabe Planschritt F1)
+Do_ = dict(wahlen=[dict(fleck=1, klasse="ok", mitte=[0, 0, 0]), dict(fleck=5, klasse="ok", mitte=[1, 0, 0]), dict(fleck=9, klasse="ok", mitte=[2, 0, 0]),
+                   dict(fleck=11, klasse="ok", mitte=[3, 0, 0]), dict(fleck=2, klasse="gespiegelt", mitte=[4, 0, 0])],
+           notizen={"5": dict(text="Der Baum stoert")}, quelle=dict(lauf="l", stl_sha1="s"))
+Fb = dict(stl_sha1="s", befunde=[dict(id=1, klasse="modell", farbkante_probe=dict(anteil_eben=0.74, fotos_eben=15), foto_klassen={"building": 1.0}),
+                                 dict(id=5, klasse="modell", farbkante_probe=dict(anteil_eben=0.54, fotos_eben=40), foto_klassen={"building": 0.99}),
+                                 dict(id=9, klasse="modell", farbkante_probe=dict(anteil_eben=0.1, fotos_eben=1), foto_klassen={"building": 0.6, "tree": 0.4}),
+                                 dict(id=11, klasse="modell", farbkante_probe=dict(anteil_eben=0.1, fotos_eben=1), foto_klassen={"building": 1.0})])
+FA = {x["fleck"]: x for x in AW.fehlalarm_liste(Do_, Fb)}
+pruef(sorted(FA) == [1, 5, 9, 11], f"O nur 'ok'-Stellen in der Fehlalarm-Liste ({sorted(FA)})")
+pruef(FA[1]["ursache"] == "malerei" and FA[1]["quelle"] == "finder_verdacht", f"O Stelle 1: Kanten eben in der Wand -> malerei (Verdacht, Finder-Schwelle verfehlt) ({FA[1]})")
+pruef(FA[5]["ursache"] == "vegetation" and FA[5]["quelle"] == "nutzer_notiz", f"O Stelle 5: Notiz 'Baum' -> vegetation (Nutzerhinweis) ({FA[5]})")
+pruef(FA[9]["ursache"] == "vegetation" and FA[9]["quelle"] == "finder_beleg", f"O Stelle 9: foto_klassen tree -> vegetation aus Finder-Beleg ({FA[9]})")
+pruef(FA[11]["ursache"] == "unbekannt" and all(x["auftrag"] == "finder_fehlalarm" for x in FA.values()), f"O ohne Beleg -> unbekannt (nie geraten) ({FA[11]})")
+FA2 = AW.fehlalarm_liste(Do_, dict(Fb, stl_sha1="anders"))
+pruef(all(x["quelle"] in ("nutzer_notiz", "kein_finder_beleg") for x in FA2) and any("stl_sha1" in str(x.get("finder_vermerk")) for x in FA2), "O Finder eines anderen STL wird nicht als Beleg benutzt (laut vermerkt)")
+
+# P Stufe: Wirkung in der Kette (orientierung + finder_fehlalarme im Audit), ohne STL laut 'nicht gemessen'
+with tempfile.TemporaryDirectory() as td:
+    od = os.path.join(td, "modelle", "obj"); os.makedirs(os.path.join(od, "messprotokoll")); os.makedirs(os.path.join(td, "fotos")); os.makedirs(os.path.join(td, "modelle", "stl")); os.makedirs(os.path.join(od, "bestand"))
+    json.dump(dict(fotos_dir="fotos"), open(os.path.join(od, "objekt.json"), "w"))
+    namen = []
+    for i, a in enumerate((-0.15, -0.05, 0.05, 0.15)):
+        Kc = _kam(a); p = os.path.join(td, "fotos", f"q{i}.png"); cv2.imwrite(p, AK.modell_bild(r_sp, m_sp, Kc, (0.0, 0.0, 400.0, 300.0), 400, 300))
+        json.dump(dict(kamera=dict(Kc, bild_datei=p)), open(os.path.join(od, "messprotokoll", f"K-q{i}.json"), "w")); namen.append(f"q{i}")
+    json.dump(dict(kamera_liste=namen), open(os.path.join(od, "bestand", "finder_fotosatz.json"), "w"))
+    AW.schreiben(dict(format=AW.FORMAT, quelle=dict(lauf="l", stl_sha1="s"), wahlen=[dict(wN), dict(fleck=1, klasse="ok", mitte=[5, 0, 0])], notizen={}, offen=[]), od, log=lambda *a: None)
+    aus = os.path.join(od, "audit", "a.json"); LP = []
+    AW.stufe(os.path.join(od, "objekt.json"), aus, log=LP.append); SP = json.load(open(aus))
+    pruef(SP["orientierung"] and SP["orientierung"][0]["urteil"] == "nicht_gemessen" and any("NICHT GEMESSEN" in z for z in LP), "P ohne STL: Orientierung laut 'nicht_gemessen' (nie still)")
+    sm = m_dir.copy(); sm.apply_scale(1000.0 / 87.0); sm.export(os.path.join(td, "modelle", "stl", "obj_1-87.stl"))
+    AW.stufe(os.path.join(od, "objekt.json"), aus, log=LP.append, rauschband_m=0.05); SP = json.load(open(aus))
+    o = SP["orientierung"][0]
+    pruef(o["urteil"] == "gespiegelt" and SP["befunde_baustein"] and SP["befunde_baustein"][0]["baustein"] == "vorbau", f"P Stufe misst mit dem Lauf-STL und dem festen Fotosatz: gespiegelt -> Befund fuer Baustein vorbau ({o.get('urteil')}, {o.get('grund')})")
+    pruef([x["fleck"] for x in SP["finder_fehlalarme"]] == [1] and SP["finder_fehlalarme"][0]["ursache"] == "unbekannt", "P Stufe schreibt finder_fehlalarme (Eingabe F1)")
 # H Kette
 pruef("bauplan_abweichung_wahl" in open(os.path.join(HIER, "gesamtkette.py")).read(), "H Lesestufe bauplan_abweichung_wahl in tools/gesamtkette.py")
 

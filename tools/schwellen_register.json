@@ -5648,6 +5648,18 @@
    "wert": 0.1,
    "beleg": "ANNAHME 16.12. (P-N): gespiegelte Variante muss 10 Prozentpunkte mehr Modellkanten an Fotokanten treffen; synthetischer Test test_abweichung_wahl",
    "wirkung": "Orientierungs-Test (Arbeitsliste), baut nichts"
+  },
+  "tools/abweichung_wahl.py:ORIENT_ZUFALL_MAX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 16.12. (F0): Zufallstreffer-Grenze - liegt mehr als die Haelfte der Fleck-Maske (richtungstreu) <= tol_px an Fotokanten, trifft jede Lage; Lauf 004625 Fleck 2/3: 0,56-0,99 ohne Kantenzug-Filter",
+   "wirkung": "Foto fuer die Orientierungsmessung unbestimmt (weniger Fotos -> eher 'unbestimmt'), baut nichts"
+  },
+  "tools/abweichung_wahl.py:RICHTUNG_TOL_GRAD": {
+   "klasse": "A",
+   "wert": 22.5,
+   "beleg": "Definitionsgroesse: 8 Richtungsklassen a 22,5 Grad wie abweichungsfinder (_kt_bits, Gradientrichtung +-22,5 Grad)",
+   "wirkung": "Orientierungsmessung richtungstreu, baut nichts"
   }
  },
  "weitere": [
