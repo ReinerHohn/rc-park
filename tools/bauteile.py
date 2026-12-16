@@ -2013,6 +2013,21 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
 ROEMISCH = ("I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")     # Turmuhren: IIII statt IV (am Foto gegengeprueft: uhren_wandbild.vektor_mass richtung)
 
 
+def gegen_umriss_punkte(Zg, d_min):
+    """UMRISS DES MINUTEN-GEGENARMS (17.12.2026 P-N, eigener Vergleich Foto/Modell Nord-Uhr: Endstueck am Gegenende fehlte, Stab konstanter Breite).
+    Zg['gegen_profil'] = [[s, b], ...] aus uhren_wandbild.zeiger_ebenen_ergaenzen (Breite je 2,5-cm-Abschnitt, Median >= 3 Fotos); Ende = Zg['gegen_ende']
+    (gesehene Enden) sonst Zg['gegen_r'] (Zeichenmasken). Jede Breite >= d_min (druckbar, 0,8 mm = 7 cm real); von der Nabe bis zum ersten Abschnitt die erste
+    Breite, vom letzten gemessenen Abschnitt bis zum Ende die letzte (ANNAHME, ausgewiesen in klassen 'zeiger.gegen_umriss'). Kerbe am Ende nur, wenn
+    Zg['gegen_kerbe'] >= d_min (sonst nicht druckbar). Rueckgabe Liste (s, t) eines geschlossenen Umrisses (s laengs, t quer) oder None (kein Profil)."""
+    P = [(float(s), max(float(b), d_min)) for s, b in (Zg.get("gegen_profil") or [])]
+    s_end = float(Zg.get("gegen_ende") or Zg.get("gegen_r") or 0.0)
+    if len(P) < 3 or s_end <= P[0][0]: return None
+    P = [p for p in P if p[0] < s_end]; b_end = P[-1][1]
+    oben = [(0.0, 0.5 * P[0][1])] + [(s, 0.5 * b) for s, b in P] + [(s_end, 0.5 * b_end)]
+    kerbe = float(Zg.get("gegen_kerbe") or 0.0); mitte = [(s_end - kerbe, 0.0)] if kerbe >= d_min and b_end >= 3 * d_min else []
+    return oben + mitte + [(s, -t) for s, t in oben[::-1]]
+
+
 def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005, teil="alle"):
     """VEKTOR-BAUKASTEN eines Zifferblatts (29.11.2026, Nutzerentscheid 17:10: Baukasten erlaubt, wenn die Rueckprojektion ins Kantenmodell gut passt - Tor tools/uhr_variante.py).
     V = Masse aus tools/uhren_wandbild.vektor_mass (alles aus der Zeichenmaske der Fotos): richtung, ra/ri, band (Randwulstbreiten), ziffer (r0/r1, Strichbreite b,
@@ -2081,10 +2096,17 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005, teil="alle"):
         # 16.12.2026 P-N Teil 3 (Befund KET195 uhr_f00/f01: Foto = Scheibe mit Strahlenkranz, Modell = unregelmaessiger Stern): Strahl = Trapez von der
         # Scheibe (gemessene Fussbreite) zur Spitze (gemessene Spitzenbreite), Phase RELATIV ZUM STUNDENZEIGER (uhren_wandbild.sonne_ergaenzen, >= 3 Fotos
         # einig). Die Druck-Oeffnung (0,45 d_min) kuerzt die spitzen Strahlenenden - druckbare Teilmenge der Fotoform, ausgewiesen in uhren_wandbild.sonne_ergaenzen (klassen sonne.strahlen druck).
-        fb = float(Zg["sonne_fuss_b"]); sb = max(0.0, float(Zg.get("sonne_spitze_b") or 0.0)); ph0 = hw + float(Zg.get("sonne_phase") or 0.0)
+        # 17.12.2026 P-N (eigener Vergleich Foto/Modell Nord-Uhr: Strahlen im Modell halb so lang, stumpfe Stummel): die Druck-Oeffnung kuerzte jeden Strahl
+        # um 0,065 m (Spitzenbreite 0,021 < 0,9 d_min). Jetzt druckbare Huelle mit kleinstem Kantenfehler: Breite = max(gemessenes Trapez, d_min) - bis zur
+        # Breite d_min die Fotoform, danach ein d_min-Steg bis zur GEMESSENEN Spitze (Kantenfehler quer <= (d_min - Spitze) / 2 = 2,4 cm statt 6,5 cm Laenge),
+        # wie Zeigerarme (>= d_min). Druckmerkmal: kein Strahlteil schmaler als d_min (0,8 mm = 7 cm real).
+        fb0 = float(Zg["sonne_fuss_b"]); sb0 = max(float(Zg.get("sonne_spitze_b") or 0.0), 0.0); ph0 = hw + float(Zg.get("sonne_phase") or 0.0); r0 = 0.9 * rs
+        r_d = r0 + (rst - r0) * min(1.0, max(0.0, (fb0 - d_min) / (fb0 - sb0))) if fb0 > d_min > sb0 else (rst if sb0 >= d_min else r0)
+        def breite(r_): return max(fb0 + (sb0 - fb0) * (r_ - r0) / max(rst - r0, 1e-9), d_min)
+        stuetz = sorted({r0, r_d, rst})
         for k in range(ns):
             a = np.radians(ph0 + 360.0 * k / ns); u_ = np.array([np.sin(a), np.cos(a)]); v_ = np.array([u_[1], -u_[0]])
-            G = G + poly([sonne + 0.9 * rs * u_ + 0.5 * fb * v_, sonne + rst * u_ + 0.5 * sb * v_, sonne + rst * u_ - 0.5 * sb * v_, sonne + 0.9 * rs * u_ - 0.5 * fb * v_])
+            G = G + poly([sonne + r_ * u_ + 0.5 * breite(r_) * v_ for r_ in stuetz] + [sonne + r_ * u_ - 0.5 * breite(r_) * v_ for r_ in stuetz[::-1]])
     elif ns >= 6 and rst > rs + d_min:
         for k in range(ns):
             a = 2 * np.pi * k / ns; u_ = np.array([np.sin(a), np.cos(a)]); v_ = np.array([u_[1], -u_[0]]); bb = max(0.6 * np.pi * rs / ns, d_min)
@@ -2104,6 +2126,8 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005, teil="alle"):
     else: Gm_ = stab(vec(mw + 180, float(Zg["gegen_r"])), vec(mw, basis_ + 0.5 * bs), bs)
     if basis_ < r_m:
         q_ = np.array([np.cos(np.radians(mw)), -np.sin(np.radians(mw))]); Gm_ = Gm_ + poly([vec(mw, basis_) + 0.5 * pb * q_, vec(mw, r_m), vec(mw, basis_) - 0.5 * pb * q_])
+    gp_ = gegen_umriss_punkte(Zg, d_min)
+    if gp_ is not None: Gm_ = Gm_ + poly([vec(mw + 180, s_) + t_ * np.array([np.cos(np.radians(mw + 180)), -np.sin(np.radians(mw + 180))]) for s_, t_ in gp_])
     G = G + Gm_; G_min = G_min + Gm_
     o = 0.45 * d_min; G = {"blatt": G_blatt, "zeiger": G, "stunde": G_stunde, "minute": G_min}.get(teil, G_blatt + G)
     return G.offset(-o, JoinType.Round).offset(o, JoinType.Round)
@@ -2137,6 +2161,10 @@ def uhr_zeiger_kapseln(V, punkt, d_min=None, punkt_minute=None):
     if punkt_minute is not None: kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), d_min))      # Nabenscheibe der Stundenplatte
     r_m = float(Zg["minute_r"]); pb = float(Zg.get("pfeil_b") or 0.0)
     kap(vec(mw + 180, float(Zg.get("gegen_r") or 0.0)), vec(mw, r_m), 0.5 * max(jb_("minute_b"), jb_("minute_b_gegen"), pb), pm_)
+    gp_ = gegen_umriss_punkte(Zg, d_min)                                   # 17.12.2026: Endstueck des Gegenarms (breiter als der Stab)
+    if gp_ is not None:
+        s_e = max(s for s, _ in gp_); t_m = max(t for _, t in gp_); s_b = min(s for s, t in gp_ if t >= 0.75 * t_m)
+        kap(vec(mw + 180, s_b), vec(mw + 180, s_e), t_m, pm_)
     return K
 
 

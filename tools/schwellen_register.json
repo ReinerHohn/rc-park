@@ -5945,6 +5945,18 @@
    "wert": 0.5,
    "beleg": "17.12.2026 P-N: Ausgleichsgerade a = a0 - dh g bzw. |y| = A - dh g braucht Streuung des Kamerahebels; bei 0,5 und 1 cm Messfehler je Foto dh auf ~2 cm bestimmt (synthetisch test_uhr_zwei_zeiger M1/M2)",
    "wirkung": "ohne Hebel keine Ebene (nie erfinden), Fotoauftrag"
+  },
+  "tools/uhren_wandbild.py:UHR_ARM_PROFIL_DS": {
+   "klasse": "B",
+   "wert": 0.025,
+   "beleg": "17.12.2026 P-N Gegenarm-Endstueck: Abschnittslaenge des Umrissprofils = d_min/3 (0,07/3), feiner als jedes druckbare Merkmal; Fotos an der Uhrenmitte 0,5..1,2 cm je Pixel -> 2..5 Pixel je Abschnitt; Ende/Kerbe +- 1 Abschnitt",
+   "wirkung": "Aufloesung des Gegenarm-Umrisses (Breite je Abschnitt, Ende)"
+  },
+  "tools/uhren_wandbild.py:UHR_ARM_PROFIL_T": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "17.12.2026 P-N: Endstueck Gegenarm Schwabentor bis ~0,1 m halbe Breite (Ausschnitte gegen_f00/f01, 120709: ~0,2 m ganz); Hintergrund 0,2..0,3 m neben der Achse",
+   "wirkung": "breitere Endstuecke gelten als unbegrenzt (keine Breite) statt falsch gemessen"
   }
  },
  "weitere": [

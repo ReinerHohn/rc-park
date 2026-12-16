@@ -8,6 +8,8 @@ auf der Blattebene von unten gegen den Innenring verschoben und abgeschnitten (P
   2 sonne_entscheiden: >= 3 Fotos gleich UND Mehrheit; sonst KEINE Strahlen (ANNAHME) + Abstand Median.
   3 zeigerebene_aus_parallaxe: Nabenversatz je Kamera aus h = 0,25 m -> h zurueck.
   4 Baukasten: gemessene Sonne (Fuss-/Spitzenbreite) -> 13 Strahlen im Druckbild, Strahlen an der Scheibe, Sonne haengt am Zeiger (keine Insel).
+    17.12.2026: Strahl behaelt die gemessene Laenge (Spitze r 0,45 +- 0,5 d_min, alt druckbedingt gekuerzt auf 0,355), Breite >= d_min; IoU gegen die ROHE
+    Fotoform >= 0,86 (alt 0,84; vorher Bezug = druckbar geoeffnete, also gekuerzte Form).
 Rote Probe: --alt <ordner> laedt uhren_wandbild_alt.py / bauteile_alt.py aus <ordner> (git show <alt>:tools/... dorthin) - muss ROT sein.
 """
 import os, sys, types, numpy as np, cv2
@@ -85,18 +87,22 @@ def main():
     lab = cv2.connectedComponents((M & (np.hypot(X, Y) < V["ri"] - 2 * D_MIN)).astype(np.uint8), connectivity=8)[1]
     js = lab[int(round((0.5 * N * 0.01 - sc[1]) / 0.01 - 0.5)), int(round((sc[0] + 0.5 * N * 0.01) / 0.01 - 0.5))]; jn = lab[N // 2, N // 2]
     pruef(js > 0 and js == jn, f"Sonne haengt am Zeiger/Nabe (Komponente {js} = {jn}), keine Insel")
-    # Gestalt: gebaute Sonne gegen die Fotoform (dieselbe Trapez-Sonne, druckbar geoeffnet wie der Baukasten) im Umkreis 0,5 m - IoU
+    # Gestalt: gebaute Sonne gegen die FOTOFORM (dieselbe Trapez-Sonne, roh) im Umkreis 0,5 m - IoU. 17.12.2026: vorher gegen die druckbar GEOEFFNETE
+    # Fotoform (Strahl um 0,065 m gekuerzt = Modell halb so lange Strahlen, eigener Vergleich Foto/Modell Nord-Uhr); jetzt behaelt der Strahl die Laenge
+    # und wird auf d_min verbreitert - Bezug ist das Foto selbst, nicht die gekuerzte Form.
     Gs, _, _, _ = sonne_bild(0.01, 1.64, w=hw, ph=5.0, dunkel=False); Ns = Gs.shape[0]
     gs = (np.arange(Ns) + 0.5) * 0.01 - 0.5 * Ns * 0.01; Xs, Ys = np.meshgrid(gs, -gs); nb = np.array([0.02, -0.03]); sc2 = nb + 1.10 * np.array([np.sin(np.radians(hw)), np.cos(np.radians(hw))])
-    o_ = max(1, int(round(0.45 * D_MIN / 0.01))); K_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * o_ + 1, 2 * o_ + 1))
-    Gs = cv2.morphologyEx(Gs.astype(np.uint8), cv2.MORPH_OPEN, K_).astype(bool)
+    # Strahllaenge: gebaute Strahlspitzen (Druckbild) reichen bis zur gemessenen Spitze 0,45 m (+- 0,5 d_min); alt: druckbedingt gekuerzt
+    rr_ = r[M & (r < 0.6) & (np.hypot(X, Y) < V["ri"] - 2 * D_MIN) & (np.abs(((a - hw) % 360) - 180) > 20)]          # ohne Zeigerschaft (Richtung Nabe) und Innenring
+    r_sp = float(rr_.max()) if rr_.size else 0.0
+    pruef(abs(r_sp - 0.45) <= 0.5 * D_MIN, f"Strahlspitze gebaut r {r_sp:.3f} (Soll 0,45 +- {0.5 * D_MIN:.3f}; alt druckbedingt gekuerzt)")
     zs = (np.hypot(Xs - sc2[0], Ys - sc2[1]) < 0.5) & (np.hypot(Xs - nb[0], Ys - nb[1]) > 0.75); zm = (r < 0.5) & (np.hypot(X, Y) > 0.75)
     A_ = np.zeros((101, 101), bool); B_ = np.zeros((101, 101), bool)
     for Mx, Xx, Yx, cc, zz, T in ((Gs, Xs, Ys, sc2, zs, A_), (M, X, Y, sc, zm, B_)):
         ii = np.flatnonzero((Mx & zz).ravel()); dx = np.round((Xx.ravel()[ii] - cc[0]) / 0.01).astype(int) + 50; dy = np.round((Yx.ravel()[ii] - cc[1]) / 0.01).astype(int) + 50
         ok = (dx >= 0) & (dx < 101) & (dy >= 0) & (dy < 101); T[dy[ok], dx[ok]] = True
     iou = (A_ & B_).sum() / max((A_ | B_).sum(), 1)
-    pruef(iou >= 0.85, f"Sonne gebaut vs. Fotoform (druckbar geoeffnet): IoU {iou:.2f} (>= 0,85)")
+    pruef(iou >= 0.86, f"Sonne gebaut vs. Fotoform (roh): IoU {iou:.2f} (>= 0,86; alt gekuerzt 0,84)")
     print(f"{'ROT' if F else 'GRUEN'}: {F} Fehler"); return 1 if F else 0
 
 
