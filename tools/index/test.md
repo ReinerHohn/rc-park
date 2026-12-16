@@ -1,4 +1,4 @@
-# Werkzeuge: test (623)
+# Werkzeuge: test (624)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -309,6 +309,7 @@
 - `tools/test_kurz_bedarf.py` [-] test_kurz_bedarf.py - KURZE STUFEN bekommen einen GEMESSENEN Bedarf (10.12.2026, Plan M2 'Beschleunigung', Kurzlauf kurz_20261210_004631). Befund: 9 Stufen (0-11 s) standen als 'Be
 - `tools/test_kurzkette.py` [-] Test tools/kurzkette.py (Sperre) + Einbau in tools/job_start.sh (30.11.2026, Irrfahrt-Bericht 2 B; < 10 s, startet keinen Dienst, rechnet nichts). A ROT-Probe: kein Kurzketten-Erge
 - `tools/test_kurzkette_ableiten.py` [-] test_kurzkette_ableiten.py - Kurzkette leitet ihre Stufenliste SELBST ab (07.12.2026, Befund TOR124 / Kurzkette kurz_20261207_152114 auf int-integration-1207e: rc 0 GRUEN, obwohl b
+- `tools/test_kurzkette_auslastung.py` [-] test_kurzkette_auslastung.py - P-O 16.12.2026: die Auslastungsmessung (tools/auslastung_messen.py) haengt an der gesamtkette (--eltern) und endete VOR der Auswertung der Kurzkette 
 - `tools/test_kurzkette_finder_rot.py` [-] test_kurzkette_finder_rot.py - Kurzkette: NICHT GELAUFENE Finder-Stufe ist ROT (09.12.2026, Methoden-Review Rangliste 1). WARUM: Laeufe 011134/021114/024352/032416 meldeten 'FINDER
 - `tools/test_kurzkette_parallel.py` [-] test_kurzkette_parallel.py - AUSWERTUNG NEBENEINANDER in tools/kurzkette.py (12.12.2026, Nutzer: "Investiere alles in Beschleunigung der Methode"). Ohne GPU, < 10 s. Echte Stufenfu
 - `tools/test_kurzkette_tiefenprobe.py` [-] test_kurzkette_tiefenprobe.py - Stufe tiefenprobe_flecken in tools/kurzkette.py (11.12.2026, MM79 automatisch, Klassen-Absicherung). Ohne GPU, < 5 s. A QUELLTEXT PRUEFSTUFEN nennt 
