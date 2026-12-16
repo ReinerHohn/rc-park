@@ -170,6 +170,19 @@ def kameras_gepaart(objp, obj, root, kameras, meshes):
     return kameras_vereinigen(L), n_alle
 
 
+def kameras_im_kasten(kams, kasten):
+    """16.12.2026 (P-O Schnellspur, tools/schnellspur.py): nur Kameras, die auf den Kasten (lo, hi im Kamerarahmen, also nach rahmen_verschiebung) blicken:
+    Kastenmitte VOR der Kamera und im Bild. Keine neue Schwelle - Sichtbarkeit/Verdeckung entscheidet danach das Rendern wie immer. Ohne --kasten
+    (Kette, Finder) unveraendert alle Kameras. Test tools/test_schnellspur.py."""
+    lo, hi = (np.asarray(x, float) for x in kasten); m = (lo + hi) / 2; aus = []
+    for c in kams:
+        k = c["k"]; X = np.asarray(c["R"], float) @ m + np.asarray(k["t"], float)
+        if X[2] <= 0: continue
+        u = float(k["f_px"]) * X[0] / X[2] + float(k.get("cx", float(k["bild"][0]) / 2)); v = float(k["f_px"]) * X[1] / X[2] + float(k.get("cy", float(k["bild"][1]) / 2))
+        if 0 <= u < float(k["bild"][0]) and 0 <= v < float(k["bild"][1]): aus.append(c)
+    return aus
+
+
 def umgebung(objp, obj, mN, kameras=0, seg_dir=None, himmel_dir=None, root=None, wolke=None, weitere=None):
     """Kameras (am NEUEN Modell gewaehlt, wie der Finder; mit weitere = Liste der Vergleichsmodelle: Vereinigung der Wahl an allen, kameras_gepaart),
     Himmel, Segmentierung, Fremdverdecker (Fotowolke nur Verdeckung) -> dict oder None (keine Kameras).
@@ -361,6 +374,8 @@ def main(argv=None):
     ap.add_argument("--seg_dir"); ap.add_argument("--himmel_dir"); ap.add_argument("--root"); ap.add_argument("--bilder", type=int, default=12)
     ap.add_argument("--wolke", help="Fotowolke (npy, Modellrahmen) nur fuer Fremdverdecker; Standard wie Finder aus wolken.json; 'aus' = keine")
     ap.add_argument("--nur_regionen", action="store_true", help="nur Abstimmung neu aus DIR/voxel_je_foto.pkl (ohne Rendern, ohne Bilder)")
+    ap.add_argument("--kasten", help="x0,y0,z0,x1,y1,z1 in m im STL-Rahmen (STL x stl_massstab/1000, vor Zentrierung): nur Kameras, die auf diesen Kasten "
+                    "blicken (tools/schnellspur.py, Zone eines Fixes) - Standard alle")
     a = ap.parse_args(argv); t0 = time.time()
     AF.KANTENTIEFE = False   # Tiefen-Sweep nur fuer Finder-Flecken, hier unbenutzt (Laufzeit)
     if a.nur_regionen:
@@ -380,6 +395,11 @@ def main(argv=None):
     U = umgebung(objp, obj, mN, a.kameras, a.seg_dir, a.himmel_dir, a.root, a.wolke, weitere=[mA])   # 10.12.: alt und neu mit demselben Kamerasatz
     if U is None: print("KEIN URTEIL: keine Kameras"); return 2
     kams, n_alle, hdirs, seg_dir, segnamen, rv = (U[k] for k in ("kams", "n_alle", "hdirs", "seg_dir", "segnamen", "rv"))
+    if a.kasten:
+        kx = np.array([float(x) for x in a.kasten.split(",")]).reshape(2, 3); n0 = len(kams)
+        kams = kameras_im_kasten(kams, (kx[0] - offN + rv, kx[1] - offN + rv))
+        print(f"  Kasten {a.kasten}: {len(kams)}/{n0} Kameras blicken darauf", flush=True)
+        if not kams: print("KEIN URTEIL: keine Kamera blickt auf den Kasten"); return 2
     mA.apply_translation(rv); mN.apply_translation(rv); A = (RayMeshIntersector(mA), mA); N = (RayMeshIntersector(mN), mN)
     print(f"aenderung_foto_tor: alt {os.path.basename(a.alt)} ({len(mA.faces)}), neu {os.path.basename(a.neu)} ({len(mN.faces)}), {len(kams)}/{n_alle} Kameras", flush=True)
     fotos = []; masken = {}; gruende = {}
