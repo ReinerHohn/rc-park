@@ -113,3 +113,7 @@ Messung am Lauf kurz_20261216_004625 (Bilder `/media/oem/rcdaten/tmp/f0_orientie
 - Foto: aus den Finder-Fotos der Zonen-Befunde, groesste Abbildung x |cos| zur Wandnormale (frontal vor schraeg); Zone gelb, ihre Befunde orange.
 - Leser: `stelle_art` in Wahl und Arbeitsliste (Zone: `element`, `zone_befunde`), Widerspruch Export/Manifest = Stelle abgelehnt, `offen` fuehrt Zonen als Text.
 - Test: `tools/test_abweichung_wahl.py` Abschnitt Z. Probe auf ket195_196: 21 Zonen-Stellen, 7 Scheiben ohne Stelle.
+
+## P-N 16.12.2026: Abnehmer der Zonen-Stellen
+
+`abweichung_wahl.zonen_pruefauftraege` macht aus jeder Zonen-Wahl (stelle_art zone, Klasse fehlt/form/lage/gespiegelt/erfunden) einen Pruefauftrag je Messzone (Bauteil-ids aus zone_befunde, Klickfotos als Beleg, nie Gestalt) -> `audit/abweichung_wahl.json` Feld `zonen_pruefauftraege`. `endmodell_tor.wahl_anhaengen` haengt ihn an die gleichnamige Zone: Zone BELEGT + Nutzerfehler = WIDERSPRUCH (Luecke im Tor), Auftrag ohne Zone = laut. Test `tools/test_wahl_messzone.py`.
