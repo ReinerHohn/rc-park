@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""abweichung_wahl.py - RUECKWEG + LESESTUFE der Klickseite "Was ist hier falsch?" (tools/abweichung_klickseite.py, Format abweichung_wahl_v1; 16.12.2026, P-N).
+"""abweichung_wahl.py - RUECKWEG + LESESTUFE der Klickseite "Was ist hier falsch?" (tools/abweichung_klickseite.py, Format abweichung_wahl_v2, liest v1; 16.12.2026, P-N).
+  v2 (16.12.): je Stelle MEHRERE Klassen (je Fehlerklasse ein eigener Tipp = eigene Zeile in 'wahlen'), Klasse 'paar_passt_nicht' (Bildpaar unbrauchbar ->
+     Finder-Befund + Auftrag besseres Foto-Paar, KEIN Modellfehler), Notiz je Stelle ('notizen' {fleck: text}; nur Beilage der Arbeitsliste, nie Gestalt).
+     v1 = Sonderfall von v2 (eine Klasse je Stelle, keine Notizen) und wird unveraendert gelesen.
   lesen <export.json> --manifest <abweichung_manifest.json> --od modelle/<obj> [--fotos DIR] [--neu]
      Prueft den Export (Format, seite_id im Manifest, Fleck bekannt, Klasse aus abweichung_klickseite.KLASSEN, Tipp im Ausschnitt, Tipp vorhanden wo noetig,
      Foto-Hash = Hash im Manifest) und schreibt <od>/wahlen/abweichung_wahl.json (tools/nutzer_wahl.py, versioniert, MM83: nie Umgebungsvariable).
@@ -18,11 +21,15 @@ import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import nutzer_wahl as NW
 
-FORMAT = "abweichung_wahl_v1"
+FORMAT = "abweichung_wahl_v2"
+FORMATE = ("abweichung_wahl_v1", FORMAT)   # lesbar (Export und Wahl-Datei); geschrieben wird immer FORMAT
+NOTIZ_MAX = 2000                   # Zeichen je Notiz (laenger = abgeschnitten mit Meldung); nur Schutz der Datei, kein Messwert
 WAHL_ART = "abweichung_wahl"
 SCHALTER = "ABWEICHUNG_WAHL"       # nur fuer Meldungen/Abschalten (nutzer_wahl.pfad_waehlen); Standard = versionierte Datei
 ORT_GLEICH_M = 1.0                 # m: zwei Wahlen mit Fleckmitten naeher als das betreffen denselben Ort -> neuere gilt (Arbeitswert, Register)
-KLASSEN = ("gespiegelt", "fehlt", "erfunden", "form", "lage", "ok", "unklar")
+KLASSEN = ("gespiegelt", "fehlt", "erfunden", "form", "lage", "ok", "paar_passt_nicht", "unklar")
+EXKLUSIV = ("ok", "paar_passt_nicht", "unklar")   # schliessen jede andere Klasse derselben Stelle aus (Modell ok / Paar unbrauchbar / kein Urteil)
+FINDER_KLASSEN = ("ok", "paar_passt_nicht")       # Befund fuer den FINDER, kein Modellfehler
 KLICK_NOETIG = ("gespiegelt", "fehlt", "erfunden", "form", "lage")
 # Klasse -> (Auftrag, Pruefung/Weg in der Kette). Daten, kein Sonderfall je Bauteil.
 AUFTRAG = {"gespiegelt": ("orientierung_pruefen", "Rueckprojektion Modell gegen Foto im Fleck: direkt vs. gespiegelt (links-rechts, oben-unten, 180 Grad); gespiegelt besser = ROT"),
@@ -31,6 +38,8 @@ AUFTRAG = {"gespiegelt": ("orientierung_pruefen", "Rueckprojektion Modell gegen 
            "form": ("formwahl", "Formfamilie am Foto neu bestimmen (Skill bauteil-runde / form_klickseite)"),
            "lage": ("peil_anker", "Lage-Anker laengs des Klick-Sehstrahls (peil_anker.peilen_strahl)"),
            "ok": ("finder_fehlalarm", "Modell stimmt laut Nutzer: Ursache im Finder suchen (Skill fehlersucher-luecke), Modell NICHT aendern"),
+           "paar_passt_nicht": ("finder_paar_pruefen", "Foto und Modell zeigen nicht dasselbe (andere Ansicht/anderes Teil/unscharf): Finder-Ausschnitt und Kamerapaarung pruefen "
+                                "(Kamera-Pose, rahmen_verschiebung, fotos_waehlen), besseres Foto-Paar waehlen (andere Finder-Kamera, --n_fotos 2); KEIN Modellfehler, Modell NICHT aendern"),
            "unklar": ("offen", "kein Urteil - Fleck bleibt offen, ggf. Fotoauftrag")}
 ORIENT_MARGE = 0.10                # Orientierung: gespiegelte Variante muss um so viel (Anteil Kantenpixel) besser passen als die direkte (Arbeitswert, Register)
 ORIENT_TOL_PX = 3                  # Pixelabstand Modellkante -> Fotokante, bis zu dem eine Kante als getroffen zaehlt (= ecken_peilung.TOL_PX-Groessenordnung; Arbeitswert, Register)
@@ -39,9 +48,19 @@ ORIENT_TOL_PX = 3                  # Pixelabstand Modellkante -> Fotokante, bis 
 def pruefen(E, M):
     """Export E gegen Manifest M -> Liste Fehler (leer = gut)."""
     f = []
-    if not isinstance(E, dict) or E.get("format") != FORMAT: return [f"Format ist nicht {FORMAT}"]
+    if not isinstance(E, dict) or E.get("format") not in FORMATE: return [f"Format ist nicht {' / '.join(FORMATE)}"]
+    if E["format"] == "abweichung_wahl_v1" and E.get("notizen"): f.append("v1-Export mit Notizen (gibt es erst ab v2)")
     sids = {s.get("seite_id") for s in M.get("seiten") or []}
     if E.get("seite_id") not in sids: f.append(f"seite_id {E.get('seite_id')} nicht im Manifest ({sorted(x for x in sids if x)})")
+    je = {}
+    for w in E.get("wahlen") or []: je.setdefault(str(w.get("fleck")), []).append(w.get("klasse"))
+    for fk, ks in je.items():
+        if len(ks) != len(set(ks)): f.append(f"Fleck {fk}: Klasse doppelt ({ks})")
+        if len(ks) > 1 and set(ks) & set(EXKLUSIV): f.append(f"Fleck {fk}: {sorted(set(ks) & set(EXKLUSIV))} schliesst weitere Klassen aus ({ks})")
+        if len(ks) > 1 and E["format"] == "abweichung_wahl_v1": f.append(f"Fleck {fk}: v1 erlaubt nur eine Klasse je Stelle")
+    for fk, t in (E.get("notizen") or {}).items():
+        if str(fk) not in (M.get("flecken") or {}): f.append(f"Notiz zu Fleck {fk}: Fleck nicht im Manifest")
+        elif not isinstance(t, str): f.append(f"Notiz zu Fleck {fk}: kein Text")
     for w in E.get("wahlen") or []:
         fl = (M.get("flecken") or {}).get(str(w.get("fleck"))); k = w.get("klasse")
         if fl is None: f.append(f"Fleck {w.get('fleck')} nicht im Manifest"); continue
@@ -66,18 +85,30 @@ def aus_export(E, M, alt=None):
     import ecken_klickseite as KS
     f = pruefen(E, M)
     if f: return None, f
-    neu = []
+    neu = []; notizen = {}
+    for fk, t in (E.get("notizen") or {}).items():
+        t = t.strip()
+        if not t: continue
+        if len(t) > NOTIZ_MAX: print(f"ABWEICHUNG-WAHL Notiz Fleck {fk}: {len(t)} Zeichen, auf {NOTIZ_MAX} gekuerzt")
+        notizen[str(fk)] = t[:NOTIZ_MAX]
     for w in E.get("wahlen") or []:
         fl = M["flecken"][str(w["fleck"])]; e = dict(fleck=w["fleck"], klasse=w["klasse"], auftrag=AUFTRAG[w["klasse"]][0], finder_art=fl.get("art"), seite=fl.get("seite"),
-                                                     bauteil_finder=fl.get("bauteil"), mitte=fl["mitte"], kasten=fl.get("kasten"), lauf=E.get("lauf"), zeit=E.get("zeit"))
+                                                     bauteil_finder=fl.get("bauteil"), mitte=fl["mitte"], kasten=fl.get("kasten"), lauf=E.get("lauf"), zeit=E.get("zeit"),
+                                                     befund_fuer="finder" if w["klasse"] in FINDER_KLASSEN else "modell", export_format=E["format"])
         if w.get("pixel"):
             fo = next(x for x in fl["fotos"] if x["name"] == w["foto"]); C, d = KS.strahl(fo["K"], w["pixel"])
             e.update(foto=w["foto"], pixel=w["pixel"], foto_sha256=w.get("foto_sha256") or fo.get("foto_sha256"), kamera_sha256=fo.get("kamera_sha256"),
                      strahl=dict(C=np.round(C, 4).tolist(), d=np.round(d, 6).tolist()), punkt_fleck_tiefe=np.round(strahl_punkt(C, d, fl["mitte"]), 3).tolist())
         neu.append(e)
-    bleib = [w for w in (alt or {}).get("wahlen") or [] if all(np.linalg.norm(np.asarray(w["mitte"]) - np.asarray(n["mitte"])) >= ORT_GLEICH_M for n in neu)]
-    return dict(format=FORMAT, quelle=dict(werkzeug="tools/abweichung_wahl.py", seite_id=E.get("seite_id"), lauf=E.get("lauf"), stl_sha1=M.get("stl_sha1")),
-                wahlen=bleib + neu, offen=sorted(set((alt or {}).get("offen") or []) | set(E.get("offen") or []))), []
+    orte = [n["mitte"] for n in neu] + [M["flecken"][k]["mitte"] for k in notizen]
+    weit = lambda m: all(np.linalg.norm(np.asarray(m) - np.asarray(n)) >= ORT_GLEICH_M for n in orte)
+    bleib = [w for w in (alt or {}).get("wahlen") or [] if weit(w["mitte"])]
+    alt_n = {k: v for k, v in ((alt or {}).get("notizen") or {}).items() if isinstance(v, dict) and weit(v.get("mitte") or [1e9] * 3)}
+    alt_n.update({k: dict(text=t, mitte=M["flecken"][k]["mitte"], lauf=E.get("lauf"), zeit=E.get("zeit")) for k, t in notizen.items()})
+    beurteilt = {w["fleck"] for w in neu}
+    return dict(format=FORMAT, quelle=dict(werkzeug="tools/abweichung_wahl.py", seite_id=E.get("seite_id"), lauf=E.get("lauf"), stl_sha1=M.get("stl_sha1"), export_format=E["format"]),
+                wahlen=bleib + neu, notizen=alt_n, notiz_hinweis="Notizen sind Beilage fuer die Arbeitsliste, NIE Quelle der Gestalt",
+                offen=sorted((set((alt or {}).get("offen") or []) | set(E.get("offen") or [])) - beurteilt)), []
 
 
 def schreiben(D, od, log=print):
@@ -86,11 +117,13 @@ def schreiben(D, od, log=print):
 
 def arbeitsliste(D):
     """Wahl-Datei -> Arbeitsliste je Klasse: [{auftrag, klasse, weg, mitte, kasten, seite, strahl?, fleck}] sortiert nach Auftrag."""
-    out = []
+    out = []; N = D.get("notizen") or {}
     for w in D.get("wahlen") or []:
-        a, weg = AUFTRAG.get(w["klasse"], ("offen", "unbekannte Klasse"))
+        a, weg = AUFTRAG.get(w["klasse"], ("offen", "unbekannte Klasse")); n = N.get(str(w.get("fleck")))
         out.append(dict(auftrag=a, klasse=w["klasse"], weg=weg, fleck=w.get("fleck"), seite=w.get("seite"), mitte=w.get("mitte"), kasten=w.get("kasten"),
-                        strahl=w.get("strahl"), punkt_fleck_tiefe=w.get("punkt_fleck_tiefe"), foto=w.get("foto")))
+                        strahl=w.get("strahl"), punkt_fleck_tiefe=w.get("punkt_fleck_tiefe"), foto=w.get("foto"),
+                        befund_fuer="finder" if w["klasse"] in FINDER_KLASSEN else ("offen" if w["klasse"] == "unklar" else "modell"),
+                        **({"notiz": n["text"] if isinstance(n, dict) else n, "notiz_ist": "Beilage, nie Gestalt"} if n else {})))
     return sorted(out, key=lambda x: (list(AUFTRAG).index(x["klasse"]) if x["klasse"] in AUFTRAG else 99, str(x["fleck"])))
 
 
@@ -133,7 +166,7 @@ def stufe(objekt, aus=None, fotos_dir=None, log=print):
     od = os.path.dirname(os.path.abspath(objekt)); p, herkunft = NW.pfad_waehlen(SCHALTER, od, WAHL_ART)
     if not p: log(f"ABWEICHUNG-WAHL keine Wahl ({herkunft}) - nichts zu tun"); return 3
     D = json.load(open(p))
-    if D.get("format") != FORMAT: raise SystemExit(f"{SCHALTER} ABGELEHNT ({p}): Format {D.get('format')} != {FORMAT}")
+    if D.get("format") not in FORMATE: raise SystemExit(f"{SCHALTER} ABGELEHNT ({p}): Format {D.get('format')} nicht in {FORMATE}")
     obj = json.load(open(objekt)); fd = fotos_dir or os.path.join(os.path.dirname(os.path.dirname(od)), obj.get("fotos_dir", ""))
     kl = [dict(foto=w["foto"], foto_sha256=w.get("foto_sha256"), kamera_sha256=w.get("kamera_sha256")) for w in D.get("wahlen") or [] if w.get("foto")]
     warn = NW.fotobezug_pruefen(kl, od, fd, SCHALTER, p, log=log)
@@ -143,7 +176,10 @@ def stufe(objekt, aus=None, fotos_dir=None, log=print):
     for x in A: log(f"  {x['klasse']:10s} -> {x['auftrag']}: Fleck {x['fleck']} {x.get('seite') or ''} z {x['mitte'][2]:.1f} m")
     if aus:
         os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True)
-        json.dump(dict(format="abweichung_wahl_arbeitsliste_v1", quelle=p, herkunft=herkunft, zaehlung=z, kamera_neu=warn, arbeitsliste=A), open(aus, "w"), indent=1, ensure_ascii=False)
+        Nf = {k: (v["text"] if isinstance(v, dict) else v) for k, v in (D.get("notizen") or {}).items() if str(k) not in {str(x["fleck"]) for x in A}}
+        json.dump(dict(format="abweichung_wahl_arbeitsliste_v2", quelle=p, herkunft=herkunft, zaehlung=z, kamera_neu=warn, arbeitsliste=[x for x in A if x["befund_fuer"] != "finder"],
+                       finder_befunde=[x for x in A if x["befund_fuer"] == "finder"], notizen_ohne_klasse=Nf, notiz_hinweis="Notizen = Beilage, nie Quelle der Gestalt"),
+                  open(aus, "w"), indent=1, ensure_ascii=False)
     return 0
 
 

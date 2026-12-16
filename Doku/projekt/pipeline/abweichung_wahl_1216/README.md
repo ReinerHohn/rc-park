@@ -4,12 +4,17 @@ Methodenregel Hybrid: erst die Automatik (Abweichungsfinder), dann die Klick-Wah
 
 ## Werkzeuge
 - `tools/abweichung_klickseite.py`: zeigt je Finder-Fleck (aus `finder/liste/abweichungen.json`) EIN Bildpaar aus derselben SfM-Kamera. Links ist das Foto, rechts das Modell (Strahl-Render des Lauf-STL, gleicher Ausschnitt). Der Fleck ist gelb umrandet. Fotos kommen nur aus `befund.fotos` (dort hat der Finder den Fleck gemessen); der ganze Kasten muss im Bild sein, die groesste Abbildung kommt zuerst.
-  Der Nutzer tippt auf die Stelle (rotes Kreuz in beiden Bildern) und waehlt eine Klasse: gespiegelt, fehlt, erfunden, form, lage, ok (+ unklar). Export `abweichung_wahl_v1` mit foto_sha256/kamera_sha256.
+  Seit v2 (16.12.) hakt der Nutzer je Stelle eine oder mehrere Klassen an: gespiegelt, fehlt, erfunden, form, lage. Fuer jede dieser Fehlerklassen setzt er einen eigenen Tipp; das Kreuz traegt Nummer und Farbe der Klasse und erscheint in beiden Bildern.
+  Diese Klassen schliessen alle anderen aus: ok ("Modell ist richtig"), paar_passt_nicht ("Bildpaar passt nicht") und unklar. Je Stelle gibt es ein freiwilliges Notizfeld.
+  Export `abweichung_wahl_v2`: je Klasse eine Zeile in `wahlen` (mit foto_sha256/kamera_sha256 des Klicks), dazu `notizen` {fleck: text}. Der Leser versteht weiterhin `abweichung_wahl_v1` (eine Klasse je Stelle, keine Notizen).
 - `tools/klick_buendel.py bauen` buendelt mehrere Seiten zu einer; `lesen` versteht jetzt auch `abweichung_wahl_v1` (Manifest `abweichung_klick_manifest_v1` mit `--manifest`).
 - `tools/abweichung_wahl.py lesen` -> `modelle/<obj>/wahlen/abweichung_wahl.json` (versioniert, `tools/nutzer_wahl.py`, MM83 ohne Umgebungsvariable). Je Wahl: Klasse, Fleck-Kasten, Klickpixel und Sehstrahl (C, d).
 - `tools/abweichung_wahl.py stufe` = Kettenstufe `bauplan_abweichung_wahl` (gesamtkette, neben `bauplan_peil_anker`). Sie liest nur und schreibt `audit/abweichung_wahl.json`, ohne ein Modell zu aendern.
   Arbeitsliste: gespiegelt -> `orientierung_pruefen` (Rueckprojektion, Kanten direkt gegen gespiegelt), erfunden -> `nicht_bauen` (`erfunden_veto(D, punkt)`), fehlt -> Bau aus Fotokanten/Fotoauftrag, form -> Formwahl/bauteil-runde, lage -> Peil-Anker laengs des Klick-Sehstrahls, ok -> Finder-Fehlalarm (Skill fehlersucher-luecke).
-- Test `tools/test_abweichung_wahl.py` (im Schnelltest).
+  Seit v2 stehen ok und paar_passt_nicht als **Finder-Befunde** in einem eigenen Feld `finder_befunde`, nicht in der Modell-Arbeitsliste. paar_passt_nicht bedeutet: Foto und Modell zeigen nicht dasselbe (andere Ansicht, anderes Teil, unscharf). Daraus folgt der Auftrag `finder_paar_pruefen`: Finder-Ausschnitt und Kamerapaarung pruefen (Kamera-Pose, rahmen_verschiebung, fotos_waehlen) und ein besseres Foto-Paar waehlen. Das Modell wird dabei nicht geaendert.
+  Notizen werden jeder Arbeitslisten-Zeile der Stelle als `notiz` beigelegt (`notiz_ist`: "Beilage, nie Gestalt"). Notizen ohne Klasse landen in `notizen_ohne_klasse`.
+  Eine neue Wahl am selben Ort (< ORT_GLEICH_M) ersetzt alle alten Klassen und die alte Notiz dieser Stelle.
+- Test `tools/test_abweichung_wahl.py` (im Schnelltest). Er liest auch den echten v1-Probeexport (`tools/testdaten/abweichung_wahl_v1_export_0734.json` + Manifest-Auszug `abweichung_manifest_kurz1216_s1.json`) und prueft die Hashes.
 
 ## Aufruf
 ```
@@ -29,3 +34,8 @@ Innen-Flecken 41 und 46 zeigen die Durchfahrt-Innenwand: Im Foto ist ein Stufenp
   Ursache 1: Das Foto ist keine Finder-Kamera. `fotokanten_tor.kameras_waehlen` verwirft 512 von 964 Kameras ohne `sfm_guete.klasse` (alle Handy-Zusatzfotos 26./28./29.11.). Die Eingabezaehlung meldet das ROT (53 %), der Lauf geht trotzdem weiter.
   Ursache 2: Die Uhr-Elemente (Finder 113/114) sind "ungeprueft", weil die Zonenableitung keinen Hoehenbereich hat. Damit gibt es keine Messzone.
 - **Durchfahrt-Gegenwand f01**: Element "Tordurchfahrt Fassade f01" (Finder 110) ist aus demselben Grund (kein Hoehenbereich) "ungeprueft". Gefuehrt werden nur Innen-Flecken an den Wangen (41, 46, 24, 82), und die stammen aus Commons- und Videofotos.
+
+## Erste Wahl uebernommen (16.12.2026, Probeklick)
+Der Probe-Export `export_0734.json` (v1, Seite e2179fb16db1, Stellen 1-8) wurde unveraendert ueber `abweichung_wahl.py lesen` uebernommen und liegt in `modelle/schwabentor-1122/wahlen/abweichung_wahl.json`.
+Er enthaelt 6 Wahlen: gespiegelt 2 und 3, fehlt 6, 7 und 8, ok 5. Offen sind die Stellen 1 und 4. Die Hashes stimmen mit dem Manifest und mit den Fotos ueberein (Stufe mit `--fotos <Haupt-Checkout>/daten/schwabentor-1122/fotos` gruen).
+Die v2-Seite derselben 8 Stellen hat dieselbe seite_id (e2179fb16db1), weil die Fotos gleich sind. Neue Klicks auf ihr passen deshalb zum selben Manifest.
