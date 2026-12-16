@@ -7,6 +7,7 @@ Finder-Rueckblick 08.12. (5 Faelle, fester Fotosatz, Nullkontrolle 0 / 2-cm-Kont
 Finder-Luecke KET147 09.12. (Flecken-Summe blind fuer Lot/Dach-Rueckschritt; gepaarter Restwert je Foto + Restkarte, Rauschband, STL nicht deterministisch): [pipeline/finder_restkarte_1209.md](pipeline/finder_restkarte_1209.md)
 Plan über die bekannten Befunde (06.12., Phasen 0–3, vier große Pakete): [pipeline/plan_befunde_1206.md](pipeline/plan_befunde_1206.md)
 Messgerät eingefroren + Nullkontrolle Finder 6d876e0a4b0c (17.12., P0-C: Finder bei festem Fotosatz bitgleich, 5 Fotos weg → Summe Schwere ±2,1, Restkarte Fehlurteil „besser“; Kurzkette bricht bei Messgerät ohne Eintrag / STL unverändert ab): [pipeline/messgeraet_nullkontrolle_1217.md](pipeline/messgeraet_nullkontrolle_1217.md)
+Abweichungs-Wahl 16.12. (je Finder-Fleck Foto|Modell gleicher Kamera, Nutzer waehlt Klasse gespiegelt/fehlt/erfunden/Form/Lage/ok, Lesestufe bauplan_abweichung_wahl): [pipeline/abweichung_wahl_1216/README.md](pipeline/abweichung_wahl_1216/README.md)
 Klick-Sammlung 15.12. (alle Finder-Flecken in Klassen a-e, EINE Sammelseite aus den bestehenden Klickseiten, Wahl versioniert in modelle/<obj>/wahlen/): [pipeline/klick_sammlung_1215/README.md](pipeline/klick_sammlung_1215/README.md)
 
 ## Gilt

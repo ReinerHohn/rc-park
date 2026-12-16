@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""abweichung_wahl.py - RUECKWEG + LESESTUFE der Klickseite "Was ist hier falsch?" (tools/abweichung_klickseite.py, Format abweichung_wahl_v1; 16.12.2026, P-N).
+  lesen <export.json> --manifest <abweichung_manifest.json> --od modelle/<obj> [--fotos DIR] [--neu]
+     Prueft den Export (Format, seite_id im Manifest, Fleck bekannt, Klasse aus abweichung_klickseite.KLASSEN, Tipp im Ausschnitt, Tipp vorhanden wo noetig,
+     Foto-Hash = Hash im Manifest) und schreibt <od>/wahlen/abweichung_wahl.json (tools/nutzer_wahl.py, versioniert, MM83: nie Umgebungsvariable).
+     Je Wahl: Klasse, Fleck-Kasten/-Mitte (Weltmeter, aus dem Finder), Klickfoto + Originalpixel + Sehstrahl (C, d; ecken_klickseite.strahl, wie
+     peil_anker.peilen_strahl ihn braucht), naechster Strahlpunkt zur Fleckmitte (ANNAHME Tiefe = Fleck-Tiefe, nur Ort fuer die Arbeitsliste, keine Gestalt).
+     Ohne --neu: zu bestehenden Wahlen dazulegen (gleicher Ort, < ORT_GLEICH_M = neue Wahl gilt). rc 0 geschrieben, 2 unbrauchbar (nichts geschrieben).
+  stufe <objekt.json> [--aus audit/abweichung_wahl.json]
+     LESESTUFE der Kette (gesamtkette 'bauplan_abweichung_wahl'): versionierte Wahl lesen, Fotobezug pruefen (nutzer_wahl.fotobezug_pruefen: Foto fehlt/anders = laut ab),
+     Klassen -> ARBEITSLISTE (Tabelle AUFTRAG = Daten): gespiegelt -> Orientierungs-Test per Foto-Rueckprojektion (orientierung_pruefen), erfunden -> Veto
+     'nicht bauen' im Fleck-Kasten (erfunden_veto), fehlt -> Bauauftrag aus Fotokanten (sonst Fotoauftrag), form -> Formwahl/Bauteil-Runde, lage -> Peil-Anker
+     laengs des Klick-Sehstrahls, ok -> Finder-Fehlalarm (Finder pruefen, nie Modell aendern). Aendert KEIN Modell. rc 0 gelesen, 3 keine Wahl.
+Gestalt kommt nie aus der Wahl: sie sagt WAS und WO, die Form kommt weiter aus Fotokanten (SPEC_GESTALT_AUS_FOTOKANTEN).
+Test: tools/test_abweichung_wahl.py. Doku: Doku/projekt/pipeline/abweichung_wahl_1216/README.md"""
+import argparse, json, os, sys
+import numpy as np
+HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+import nutzer_wahl as NW
+
+FORMAT = "abweichung_wahl_v1"
+WAHL_ART = "abweichung_wahl"
+SCHALTER = "ABWEICHUNG_WAHL"       # nur fuer Meldungen/Abschalten (nutzer_wahl.pfad_waehlen); Standard = versionierte Datei
+ORT_GLEICH_M = 1.0                 # m: zwei Wahlen mit Fleckmitten naeher als das betreffen denselben Ort -> neuere gilt (Arbeitswert, Register)
+KLASSEN = ("gespiegelt", "fehlt", "erfunden", "form", "lage", "ok", "unklar")
+KLICK_NOETIG = ("gespiegelt", "fehlt", "erfunden", "form", "lage")
+# Klasse -> (Auftrag, Pruefung/Weg in der Kette). Daten, kein Sonderfall je Bauteil.
+AUFTRAG = {"gespiegelt": ("orientierung_pruefen", "Rueckprojektion Modell gegen Foto im Fleck: direkt vs. gespiegelt (links-rechts, oben-unten, 180 Grad); gespiegelt besser = ROT"),
+           "fehlt": ("bauen_aus_fotokanten", "Teil fehlt: Form aus Fotokanten/Sweep im Fleck-Kasten (>= 3 Fotos), sonst Fotoauftrag"),
+           "erfunden": ("nicht_bauen", "Teil im Fleck-Kasten nicht bauen, bis Fotokanten es belegen (Veto erfunden_veto)"),
+           "form": ("formwahl", "Formfamilie am Foto neu bestimmen (Skill bauteil-runde / form_klickseite)"),
+           "lage": ("peil_anker", "Lage-Anker laengs des Klick-Sehstrahls (peil_anker.peilen_strahl)"),
+           "ok": ("finder_fehlalarm", "Modell stimmt laut Nutzer: Ursache im Finder suchen (Skill fehlersucher-luecke), Modell NICHT aendern"),
+           "unklar": ("offen", "kein Urteil - Fleck bleibt offen, ggf. Fotoauftrag")}
+ORIENT_MARGE = 0.10                # Orientierung: gespiegelte Variante muss um so viel (Anteil Kantenpixel) besser passen als die direkte (Arbeitswert, Register)
+ORIENT_TOL_PX = 3                  # Pixelabstand Modellkante -> Fotokante, bis zu dem eine Kante als getroffen zaehlt (= ecken_peilung.TOL_PX-Groessenordnung; Arbeitswert, Register)
+
+
+def pruefen(E, M):
+    """Export E gegen Manifest M -> Liste Fehler (leer = gut)."""
+    f = []
+    if not isinstance(E, dict) or E.get("format") != FORMAT: return [f"Format ist nicht {FORMAT}"]
+    sids = {s.get("seite_id") for s in M.get("seiten") or []}
+    if E.get("seite_id") not in sids: f.append(f"seite_id {E.get('seite_id')} nicht im Manifest ({sorted(x for x in sids if x)})")
+    for w in E.get("wahlen") or []:
+        fl = (M.get("flecken") or {}).get(str(w.get("fleck"))); k = w.get("klasse")
+        if fl is None: f.append(f"Fleck {w.get('fleck')} nicht im Manifest"); continue
+        if k not in KLASSEN: f.append(f"Fleck {w['fleck']}: Klasse {k!r} unbekannt"); continue
+        if k in KLICK_NOETIG and not w.get("pixel"): f.append(f"Fleck {w['fleck']}: Klasse {k} ohne Tipp auf die Stelle"); continue
+        if w.get("pixel"):
+            fo = next((x for x in fl["fotos"] if x["name"] == w.get("foto")), None)
+            if fo is None: f.append(f"Fleck {w['fleck']}: Foto {w.get('foto')} nicht im Manifest"); continue
+            u, v = w["pixel"]
+            if not (fo["x0"] - 1 <= u <= fo["x0"] + fo["w"] / fo["skala"] + 1 and fo["y0"] - 1 <= v <= fo["y0"] + fo["h"] / fo["skala"] + 1): f.append(f"Fleck {w['fleck']}: Tipp ausserhalb des Ausschnitts")
+            if w.get("foto_sha256") and fo.get("foto_sha256") and w["foto_sha256"] != fo["foto_sha256"]: f.append(f"Fleck {w['fleck']}: Foto-Hash anders als auf der Seite")
+    return f
+
+
+def strahl_punkt(C, d, X):
+    """Naechster Punkt auf dem Strahl C + s d (s >= 0) zu X."""
+    C, d, X = (np.asarray(a, float) for a in (C, d, X)); return C + max(0.0, float((X - C) @ d)) * d
+
+
+def aus_export(E, M, alt=None):
+    """-> (Wahl-Datei dict, fehler). Wahlen mit Sehstrahl; alt = bestehende Datei (dazulegen: gleicher Ort ersetzt)."""
+    import ecken_klickseite as KS
+    f = pruefen(E, M)
+    if f: return None, f
+    neu = []
+    for w in E.get("wahlen") or []:
+        fl = M["flecken"][str(w["fleck"])]; e = dict(fleck=w["fleck"], klasse=w["klasse"], auftrag=AUFTRAG[w["klasse"]][0], finder_art=fl.get("art"), seite=fl.get("seite"),
+                                                     bauteil_finder=fl.get("bauteil"), mitte=fl["mitte"], kasten=fl.get("kasten"), lauf=E.get("lauf"), zeit=E.get("zeit"))
+        if w.get("pixel"):
+            fo = next(x for x in fl["fotos"] if x["name"] == w["foto"]); C, d = KS.strahl(fo["K"], w["pixel"])
+            e.update(foto=w["foto"], pixel=w["pixel"], foto_sha256=w.get("foto_sha256") or fo.get("foto_sha256"), kamera_sha256=fo.get("kamera_sha256"),
+                     strahl=dict(C=np.round(C, 4).tolist(), d=np.round(d, 6).tolist()), punkt_fleck_tiefe=np.round(strahl_punkt(C, d, fl["mitte"]), 3).tolist())
+        neu.append(e)
+    bleib = [w for w in (alt or {}).get("wahlen") or [] if all(np.linalg.norm(np.asarray(w["mitte"]) - np.asarray(n["mitte"])) >= ORT_GLEICH_M for n in neu)]
+    return dict(format=FORMAT, quelle=dict(werkzeug="tools/abweichung_wahl.py", seite_id=E.get("seite_id"), lauf=E.get("lauf"), stl_sha1=M.get("stl_sha1")),
+                wahlen=bleib + neu, offen=sorted(set((alt or {}).get("offen") or []) | set(E.get("offen") or []))), []
+
+
+def schreiben(D, od, log=print):
+    p = NW.standard_pfad(od, WAHL_ART); os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(D, open(p, "w"), indent=1, ensure_ascii=False); log(f"ABWEICHUNG-WAHL -> {p} ({len(D['wahlen'])} Wahlen)"); return p
+
+
+def arbeitsliste(D):
+    """Wahl-Datei -> Arbeitsliste je Klasse: [{auftrag, klasse, weg, mitte, kasten, seite, strahl?, fleck}] sortiert nach Auftrag."""
+    out = []
+    for w in D.get("wahlen") or []:
+        a, weg = AUFTRAG.get(w["klasse"], ("offen", "unbekannte Klasse"))
+        out.append(dict(auftrag=a, klasse=w["klasse"], weg=weg, fleck=w.get("fleck"), seite=w.get("seite"), mitte=w.get("mitte"), kasten=w.get("kasten"),
+                        strahl=w.get("strahl"), punkt_fleck_tiefe=w.get("punkt_fleck_tiefe"), foto=w.get("foto")))
+    return sorted(out, key=lambda x: (list(AUFTRAG).index(x["klasse"]) if x["klasse"] in AUFTRAG else 99, str(x["fleck"])))
+
+
+def erfunden_veto(D, punkt, rand_m=0.0):
+    """Liegt punkt (Weltmeter) in einem Fleck-Kasten mit Klasse 'erfunden'? -> Liste der Wahlen (leer = kein Veto). Fuer Generatoren/Tore: 'Teil nicht bauen'."""
+    P = np.asarray(punkt, float); hit = []
+    for w in D.get("wahlen") or []:
+        if w.get("klasse") != "erfunden" or not w.get("kasten"): continue
+        a, b = np.minimum(*map(np.asarray, w["kasten"])) - rand_m, np.maximum(*map(np.asarray, w["kasten"])) + rand_m
+        if ((P >= a) & (P <= b)).all(): hit.append(w)
+    return hit
+
+
+def orientierung_pruefen(foto_kanten, modell_kanten, maske=None, tol_px=ORIENT_TOL_PX, marge=ORIENT_MARGE):
+    """ORIENTIERUNG PER FOTO-RUECKPROJEKTION (generisch, jedes Bauteil): Kantenbild des Fotos und des gerenderten Modells (gleiche Kamera, gleicher Ausschnitt,
+    bool HxW). Treffer = Anteil der Modellkantenpixel (in maske) mit Fotokante <= tol_px. Varianten: direkt, links-rechts, oben-unten, 180 Grad (gespiegelt im
+    Rahmen der Maske). -> dict(treffer{variante: anteil}, beste, urteil 'ok'|'gespiegelt'|'unbestimmt', grund). gespiegelt = beste Variante != direkt und
+    um >= marge besser; unbestimmt = zu wenig Modellkanten (< 20 px)."""
+    import cv2
+    F = np.asarray(foto_kanten, bool); Mk = np.asarray(modell_kanten, bool); H, W = F.shape
+    mk = np.ones((H, W), bool) if maske is None else np.asarray(maske, bool)
+    ys, xs = np.nonzero(mk); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    dist = cv2.distanceTransform((~F).astype(np.uint8), cv2.DIST_L2, 3)
+    def treffer(m):
+        m = m & mk; n = int(m.sum()); return (float((dist[m] <= tol_px).sum()) / n) if n else 0.0, n
+    var = {}
+    for name, fl in (("direkt", None), ("links_rechts", 1), ("oben_unten", 0), ("180_grad", -1)):
+        m = Mk.copy()
+        if fl is not None: m[y0:y1, x0:x1] = cv2.flip(Mk[y0:y1, x0:x1].astype(np.uint8), fl).astype(bool)
+        var[name] = treffer(m)
+    n0 = var["direkt"][1]; T = {k: round(v[0], 3) for k, v in var.items()}
+    if n0 < 20: return dict(treffer=T, beste=None, urteil="unbestimmt", grund=f"nur {n0} Modellkantenpixel im Fleck")
+    beste = max(T, key=T.get)
+    if beste != "direkt" and T[beste] >= T["direkt"] + marge: return dict(treffer=T, beste=beste, urteil="gespiegelt", grund=f"{beste} {T[beste]:.2f} > direkt {T['direkt']:.2f} + {marge}")
+    return dict(treffer=T, beste=beste, urteil="ok", grund=f"direkt {T['direkt']:.2f}, beste {beste} {T[beste]:.2f}")
+
+
+def stufe(objekt, aus=None, fotos_dir=None, log=print):
+    """Lesestufe: -> rc (0 gelesen, 3 keine Wahl). Schreibt aus (audit/abweichung_wahl.json): Arbeitsliste + Zaehlung je Klasse."""
+    od = os.path.dirname(os.path.abspath(objekt)); p, herkunft = NW.pfad_waehlen(SCHALTER, od, WAHL_ART)
+    if not p: log(f"ABWEICHUNG-WAHL keine Wahl ({herkunft}) - nichts zu tun"); return 3
+    D = json.load(open(p))
+    if D.get("format") != FORMAT: raise SystemExit(f"{SCHALTER} ABGELEHNT ({p}): Format {D.get('format')} != {FORMAT}")
+    obj = json.load(open(objekt)); fd = fotos_dir or os.path.join(os.path.dirname(os.path.dirname(od)), obj.get("fotos_dir", ""))
+    kl = [dict(foto=w["foto"], foto_sha256=w.get("foto_sha256"), kamera_sha256=w.get("kamera_sha256")) for w in D.get("wahlen") or [] if w.get("foto")]
+    warn = NW.fotobezug_pruefen(kl, od, fd, SCHALTER, p, log=log)
+    A = arbeitsliste(D); z = {}
+    for x in A: z[x["klasse"]] = z.get(x["klasse"], 0) + 1
+    log(f"ABWEICHUNG-WAHL {len(A)} Wahlen ({herkunft}): " + ", ".join(f"{k} {v}" for k, v in sorted(z.items())))
+    for x in A: log(f"  {x['klasse']:10s} -> {x['auftrag']}: Fleck {x['fleck']} {x.get('seite') or ''} z {x['mitte'][2]:.1f} m")
+    if aus:
+        os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True)
+        json.dump(dict(format="abweichung_wahl_arbeitsliste_v1", quelle=p, herkunft=herkunft, zaehlung=z, kamera_neu=warn, arbeitsliste=A), open(aus, "w"), indent=1, ensure_ascii=False)
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); sp = ap.add_subparsers(dest="befehl", required=True)
+    l = sp.add_parser("lesen"); l.add_argument("export"); l.add_argument("--manifest", required=True); l.add_argument("--od", required=True); l.add_argument("--neu", action="store_true")
+    s = sp.add_parser("stufe"); s.add_argument("objekt"); s.add_argument("--aus"); s.add_argument("--fotos")
+    a = ap.parse_args(argv)
+    if a.befehl == "stufe": return stufe(a.objekt, a.aus, a.fotos)
+    try: E = json.load(open(a.export)); M = json.load(open(a.manifest))
+    except (OSError, ValueError) as x: print("ABWEICHUNG-WAHL FEHLER: nicht lesbar:", x); return 2
+    p = NW.standard_pfad(a.od, WAHL_ART); alt = None if a.neu or not os.path.exists(p) else json.load(open(p))
+    D, f = aus_export(E, M, alt)
+    if f: print("ABWEICHUNG-WAHL FEHLER:", "; ".join(f)); return 2
+    schreiben(D, a.od); return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
