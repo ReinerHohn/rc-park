@@ -592,6 +592,68 @@ def quadern(f, objekt_json, Z_basis, art, ecken=(False, False), zone=None):
     return p, (info if p != f else None)
 
 
+def fotofeld_aus_wandbild(quelle, rfo, fab, objekt_json):
+    """Fotostein-Feld z >= fab aus dem WANDBILD, wenn die Fotostufe 5c keine Fotodaten hatte (16.12.2026, Planschritt P-S Klasse C, Test tools/test_fotostein_ausfall.py).
+    Anlass Kette 161602: w07 'STRENG: kein Ergebnis (kein Gegenfoto)' (die Einzelfoto-Paare stimmen auf 10-26 % ueberein) -> z 10-37 m nur Netz, obwohl das
+    Wandbild (fassade_fein, 34 entzerrte Fotos) dort ein Lagenraster zeigt. Gestalt bleibt aus Fotos: Steinlage/Fugen = quader_raster auf dem Wandbild (beim Bau,
+    fassaden_kette.quadern art 'foto'); hier nur der Traeger im Format von steine_aus_foto: Putzzellen (relief_putz) auf Putzniveau, Steinzellen auf
+    max(Netz, Putzniveau + 2 cm) (ANNAHME wie steine_aus_foto: Steinstirn >= Putz + 2 cm). Gate: quader_raster muss im Feld ein Lagenraster finden, sonst nichts.
+    -> dict(steine, fotos) und rfo geschrieben, oder dict(grund)."""
+    ffn = fein_ordner(objekt_json)
+    if not ffn: return dict(grund="kein Wandbild (fassade_fein)")
+    Z = dict(np.load(quelle))
+    if "putz" not in Z or "putz_niveau_m" not in Z: return dict(grund="Relief ohne Putzmaske")
+    rel = np.asarray(Z["rel"], np.float64); H, W = rel.shape; px = float(Z["px"]); z0 = float(Z["z0"])
+    zeilen = z0 + (H - 1 - np.arange(H) + 0.5) * px >= fab; k = int(zeilen.sum())
+    if k * px < 2.0: return dict(grund=f"Feld ab z {fab:.1f} m niedriger als 2 m")
+    for q_, v_ in list(Z.items()):
+        if np.ndim(v_) == 2 and np.shape(v_) == (H, W): Z[q_] = np.asarray(v_)[zeilen]
+    Z["z0"] = np.float64(z0 + (H - k) * px)                               # unten abgeschnitten, Oberkante (Bezug des Trends) bleibt
+    niv = float(Z["putz_niveau_m"]); pz = np.asarray(Z["putz"], bool); r_ = np.asarray(Z["rel"], np.float64)
+    Z["rel"] = np.where(pz, niv if abs(niv) > 1e-6 else 1e-4, np.where(r_ != 0, np.maximum(r_, niv + 0.02), 0.0)).astype(np.float32)
+    sys.path.insert(0, HIER); from quader_raster import quader_auf_relief
+    h_, info = quader_auf_relief(Z, ffn, nur_in=np.asarray(Z["rel"]) > niv + 0.01)
+    if h_ is None: return dict(grund="Wandbild: " + str(info.get("grund")))
+    Z.update(steine=np.int64(info.get("steine", 0)), fotos_einig=np.int64(info.get("fotos", 0)), fotofeld_quelle="wandbild", fein=np.ones(Z["rel"].shape, bool))
+    np.savez_compressed(rfo, **Z)
+    return dict(steine=int(info.get("steine", 0)), fotos=int(info.get("fotos", 0)))
+
+
+def fotostufe(w, quelle, rfo, fab, lauf_, cmd, objekt_json, leer):
+    """Stufe 5c einer Wand (fassaden_kette._wand) mit Buchfuehrung (16.12.2026, Planschritt P-S Klasse C): steine_aus_foto --streng im Feld z fab..z1.
+    rc 0 + Datei -> foto_feld (quelle 'foto'). Sonst IMMER foto_feld_aus {rc, grund = letzte Meldung des Werkzeugs} - frueher stand der Ausfall nur im Log
+    (161602: w05 rc 5, w07 rc 3, JSON ohne Grund). Fehlende Fotodaten (rc 2 'kaum Stein mit Fotodaten', rc 3 'kein Gegenfoto/zu grob/kein Foto') an einer
+    Steinwand (quader nicht False, Netz da) -> Ersatz aus dem Wandbild (fotofeld_aus_wandbild). rc 5 (Foto-Mehrheit: kein Fugenraster) = Fotobefund, KEIN Ersatz:
+    Fotos und Wandbild waeren uneinig -> fotostein_rot meldet die Wand mit Grund (Ursache klaeren, nicht bauen). lauf_(cmd, zeilen) -> rc; cmd None = Objekt-STL fehlt."""
+    zl = []; rc = lauf_(cmd, zl) if cmd else None
+    if rc == 0 and os.path.exists(rfo):
+        Zr = np.load(rfo); w["foto_feld"] = [0.0, round(float(w["laenge"]), 2), fab, round(float(w["z1"]), 2)]; w["foto_steine"] = int(Zr["steine"])
+        w["foto_feld_fotos"] = int(Zr["fotos_einig"]) if "fotos_einig" in Zr.files else 0; w["foto_feld_quelle"] = "foto"; return
+    grund = (zl[-1].strip() if zl and zl[-1].strip() else (f"rc {rc} ohne Meldung" if cmd else "Objekt-STL fehlt (Verdeckung) - Stufe 5c nicht gelaufen"))
+    w["foto_feld_aus"] = dict(rc=rc, grund=grund[:300])
+    if rc in (2, 3) and w.get("quader") is not False and not leer:
+        e_ = fotofeld_aus_wandbild(quelle, rfo, fab, objekt_json)
+        if e_.get("steine"):
+            w["foto_feld"] = [0.0, round(float(w["laenge"]), 2), fab, round(float(w["z1"]), 2)]; w["foto_steine"] = e_["steine"]; w["foto_feld_fotos"] = e_["fotos"]; w["foto_feld_quelle"] = "wandbild"
+            w["foto_feld_aus"]["ersatz"] = f"Wandbild: {e_['steine']} Steine aus {e_['fotos']} entzerrten Fotos (quader_raster)"
+        else: w["foto_feld_aus"]["wandbild"] = e_.get("grund")
+    print(f"    FOTOSTEIN-FELD {w['name']} z {fab:.0f}-{float(w['z1']):.0f} m: Fotostufe rc {rc} ({grund[:120]})" + (f" -> {w['foto_feld_aus']['ersatz']}" if w["foto_feld_aus"].get("ersatz") else f" - Wandbild: {w['foto_feld_aus'].get('wandbild') or 'nicht versucht'}"), flush=True)
+
+
+def fotostein_rot(W, foto_ab=10.0):
+    """ROT-Zeilen (16.12.2026, Planschritt P-S Klasse C): Steinwand (Quader-Tor True oder ohne Urteil None, nicht 'aus') mit Feld ueber foto_ab + 2 m OHNE Fotostein-Feld.
+    Grund aus foto_feld_aus (fotostufe); fehlt er (alte JSON, Stufe nie gelaufen), heisst die Zeile 'OHNE GRUND (stiller Eingabeverlust)'."""
+    rot = []
+    for w in W:
+        if w.get("aus") or w.get("quader") is False or w.get("foto_feld"): continue
+        fab = float(w.get("foto_ab", foto_ab))
+        if float(w.get("z1") or 0.0) <= fab + 2.0: continue
+        fa = w.get("foto_feld_aus")
+        g_ = (f"Fotostufe 5c rc {fa.get('rc')}: {fa.get('grund')}" + (f"; Wandbild: {fa['wandbild']}" if fa.get("wandbild") else "")) if fa else "OHNE GRUND (stiller Eingabeverlust)"
+        rot.append(f"FOTOSTEIN {w.get('name')}: {'Quader-Tor Stein' if w.get('quader') else 'Quader-Tor ohne Urteil'}, Fotostein-Feld z {fab:.0f}-{float(w['z1']):.0f} m fehlt - {g_}")
+    return rot
+
+
 def wand_vorbereiten(w, objekt_json, bereinigen=None):
     """Dateiteil von anbauen() fuer EINE Wand (24.11.2026, tools/bau_parallel.py): alle Relief-Umformungen, die nur Dateien lesen/schreiben (relief_bereinigen, Putz aus dem
     Wandbild, Vorbau flach, Kantenbeleg, Quaderraster) - kein Koerper. Jede Wand schreibt nur relief/<wand>_*.npz/.jpg, daher je Wand ein eigener Prozess moeglich.
@@ -952,13 +1014,15 @@ def main():
         if r.returncode < 0 or (r.returncode != 0 and "Traceback (most recent call last)" in (r.stderr or "")):
             t_ = f"{os.path.basename([c_ for c_ in cmd if str(c_).endswith('.py')][0])}: " + (f"vom System beendet (Signal {-r.returncode})" if r.returncode < 0 else (r.stderr.strip().splitlines() or ["?"])[-1][:200])
             abstuerze.append(t_); print("    FEHLER (Werkzeug abgestuerzt, NICHT 'kein Ergebnis'):", t_, flush=True)
-    def lauf(cmd):
+    def lauf(cmd, zeilen=None):                                       # zeilen: Liste, bekommt die letzte Meldung des Werkzeugs (Grund bei Ausfall, 16.12.2026)
         lf_ = _gpu_run if os.path.basename(cmd[0]) in GPU_TEILE else subprocess.run
         r = lf_([PY, "-W", "ignore", "-I"] + cmd, capture_output=True, text=True)
         if r.returncode < 0:                                              # 21.11.2026 (Nutzer: "wiederholst du Sachen, wo du wegen Arbeitsspeicher gescheitert bist?" - nein, w03 blieb in 1121p weg): vom System beendet -> EINMAL wiederholen, Wiederholungen nacheinander
             print(f"    WIEDERHOLUNG: {os.path.basename(cmd[0])} vom System beendet (Signal {-r.returncode}) - einmal neu, nacheinander", flush=True)
             with _WIEDERHOL: __import__("time").sleep(20); r = lf_([PY, "-W", "ignore", "-I"] + cmd, capture_output=True, text=True)
-        z = (r.stdout.strip().splitlines() or [r.stderr.strip()[-200:]])[-1]; print("   ", z[:200], flush=True); absturz_merken(r, cmd); return r.returncode
+        z = (r.stdout.strip().splitlines() or [r.stderr.strip()[-200:]])[-1]; print("   ", z[:200], flush=True); absturz_merken(r, cmd)
+        if zeilen is not None: zeilen.append(z)
+        return r.returncode
     nb_stl = nachbarn_stl(a.objekt, rd) if not a.wand else ""            # 17.11.2026: LoD2-Nachbarn als Verdecker der Fotostufe (am Kaufhaus zeigte das "beste Foto" der Ostwand das Nachbarhaus davor)
     def _wand(w):                                                     # 21.11.2026 (Tempo): Rumpf einer Wand; die Waende laufen parallel (_waende_parallel), Ablauf je Wand unveraendert
         A = np.array(w["a"]); Bp = np.array(w["b"]); L = float(np.linalg.norm(Bp - A)); t = (Bp - A) / L; n = np.array([t[1], -t[0]]); n = n if (np.array(w["aussen"]) - A) @ n > 0 else -n
@@ -1032,11 +1096,14 @@ def main():
         elif lauf([os.path.join(HIER, "steine_generieren.py"), quelle, r2, "--max_loch_m2", "1.5"]) == 0: w["generiert"] = round(float(np.load(r2)["generiert_anteil"]), 3)
         else: w["aus"] = "steine_generieren fehlgeschlagen"; return
         fab = 0.0 if leer else a.foto_ab
+        w["foto_ab"] = fab
         if a.fotosteine and "putz" in np.load(quelle).files and w["z1"] > fab + 2.0:      # 16.11.2026 Stufe 5c: oberhalb --foto_ab (Strassenfotos zu flach fuer brauchbares Scan-Relief) Quader/Gewaende/Baender
             rfo = os.path.join(rd, w["name"] + "_foto.npz")                                 # mit Fugen aus dem BESTEN Foto, direkt auf der Wandebene, Verdeckung gegen das Modell + Gegenfoto (Baeume)
-            if os.path.exists(stl_) and lauf([os.path.join(HIER, "steine_aus_foto.py"), quelle, rfo, "-", "0", "-", "--foto", "auto", "--objekt", a.objekt, "--stl", verd,
-                                              "--feld", "0.1", str(round(L - 0.1, 2)), str(fab), str(w["z1"]), "--px", "0.03", "--nah", "0", "--streng"] + (["--massstab", *a.massstab] if a.massstab else [])) == 0 and os.path.exists(rfo):
-                w["foto_feld"] = [0.0, round(L, 2), fab, round(float(w["z1"]), 2)]; w["foto_steine"] = int(np.load(rfo)["steine"]); w["foto_feld_fotos"] = int(np.load(rfo).get("fotos_einig", 0))
+            cmd5 = [os.path.join(HIER, "steine_aus_foto.py"), quelle, rfo, "-", "0", "-", "--foto", "auto", "--objekt", a.objekt, "--stl", verd,
+                    "--feld", "0.1", str(round(L - 0.1, 2)), str(fab), str(w["z1"]), "--px", "0.03", "--nah", "0", "--streng"] + (["--massstab", *a.massstab] if a.massstab else [])
+            fotostufe(w, quelle, rfo, fab, lauf, cmd5 if os.path.exists(stl_) else None, a.objekt, leer)      # 16.12.2026 P-S Klasse C: nie still (foto_feld_aus), Wandbild bei fehlenden Fotodaten
+        elif a.fotosteine and w.get("quader") is not False and w["z1"] > fab + 2.0:
+            w["foto_feld_aus"] = dict(rc=None, grund="Stufe 5c nicht gelaufen: Relief ohne Putzmaske (relief_putz ohne Ergebnis)"); print("    FOTOSTEIN-FELD FEHLT:", w["foto_feld_aus"]["grund"], flush=True)
         if leer:
             if not w.get("foto_feld"): w["aus"] = "kein Netz und kein brauchbares Foto fuer Steine"; print("    AUS:", w["aus"]); return
             w["nur_foto"] = True                                          # anbauen(): nur die Fotoplatte, keine leere Grundplatte (gab 193 Splitterkoerper am Haertetest)
@@ -1045,7 +1112,9 @@ def main():
         if a.fein and not leer and not FEIN_AUS[0]:                       # Steinzone = Zeilen mit >= 30 % echtem Nicht-Putz-Relief; zusammenhaengender Block von unten, hoechstens 12 m
             Zv = np.load(r2); fein_zone(steinzone_oben(Zv["rel"], Zv["putz"] if "putz" in Zv.files else None, a.px))
     _waende_parallel(W, _wand, a.objekt if not a.wand else None)
-    os.makedirs(os.path.join(od, "audit"), exist_ok=True); json.dump(dict(netz=a.netz, waende=W), open(os.path.join(od, "audit", "fassaden_kette.json"), "w"), indent=1, ensure_ascii=False)
+    rot = fotostein_rot(W, a.foto_ab) if a.fotosteine else []           # 16.12.2026 P-S Klasse C: Steinwand ohne Fotostein-Feld = ROT (tools/rot_inventar.py liest 'rot' der JSON)
+    for z_ in rot: print("FOTOSTEIN ROT:", z_, flush=True)
+    os.makedirs(os.path.join(od, "audit"), exist_ok=True); json.dump(dict(netz=a.netz, waende=W, rot=rot), open(os.path.join(od, "audit", "fassaden_kette.json"), "w"), indent=1, ensure_ascii=False)
     print("->", os.path.join(od, "audit", "fassaden_kette.json"), "| ANSEHEN: relief/<wand>_voll.jpg")
     n_rel = sum(1 for w in W if not w.get("aus"))                         # 17.11.2026 (Durchsicht): die Stufe endete IMMER mit rc 0 - auch ohne ein einziges Relief und nach Abstuerzen der Teilwerkzeuge
     abstuerze += _CODEFEHLER

@@ -16,7 +16,7 @@ Liest NUR vorhandene Ergebnisdateien der Stufen (kein Rechnen, kein Schreiben au
   dicht_bildwahl   Endmodell -> Bilder der dichten Wolke (dicht/sparse_dicht/dicht_bildwahl.json weg_*)
   kameras          Ausrichtung -> geschriebene K-Kameras (Gruende je Kamera aus dem Log-Abschnitt fototor_kameras dieses Laufs)
   fototor          gewaehlte Fotos -> beurteilbare Fotos (audit/fototor_vergleich.json)
-  fassaden_relief  Waende -> Waende mit Relief ('aus' = Grund), Mono-Relief (rc 4 = keine Fotos ueber der Korrelationsschwelle)
+  fassaden_relief  Waende -> Waende mit Relief ('aus' = Grund), Mono-Relief (rc 4 = keine Fotos ueber der Korrelationsschwelle); Steinwaende -> Fotostein-Feld z >= foto_ab (fassaden_fotostein, Grund = foto_feld_aus)
   fenster          erkannte -> gebaute Fenster (fenster_tiefe_tor VERWORFEN = Grund, Ergaenzungen der Nischenstufe mitgezaehlt)
   oeffnungen       erkannte Oeffnungen -> gebaut ('grund')
 Benannter Grund = die Stufe hat den Verlust selbst in eine Ergebnisdatei/den Bericht geschrieben. Alles andere ist STILL verloren.
@@ -260,6 +260,13 @@ def s_fassaden(Z, seit, **_):
         out.append(eintrag("fassaden_mono", "Waende", len(mo), sum(1 for w in mo if w["mono"].get("datei")),
                            [(sum(1 for w in mo if not w["mono"].get("datei") and w["mono"].get("rc") == 4), "rc 4: kein Foto ueber der Korrelationsschwelle")], fj, seit,
                            je={w["name"]: w["mono"].get("rc") for w in mo}))
+    # 16.12.2026 (Planschritt P-S Klasse C, Kette 161602: w05/w07 ohne Fotostein-Feld, Grund nur im Log): Steinwaende (Quader-Tor nicht False, Feld ueber foto_ab + 2 m)
+    # -> Waende mit Fotostein-Feld (Foto oder Wandbild-Ersatz); Grund = foto_feld_aus der Fassaden-Kette (fassaden_kette.fotostufe)
+    st = [w for w in W if not w.get("aus") and w.get("quader") is not False and float(w.get("z1") or 0.0) > float(w.get("foto_ab", 10.0)) + 2.0]
+    if st:
+        gr = Counter(f"Fotostufe 5c rc {w['foto_feld_aus'].get('rc')}: {w['foto_feld_aus'].get('grund')}" for w in st if not w.get("foto_feld") and w.get("foto_feld_aus"))
+        out.append(eintrag("fassaden_fotostein", "Steinwaende", len(st), sum(1 for w in st if w.get("foto_feld")), [(n, g) for g, n in gr.items()], fj, seit,
+                           je={w["name"]: (w.get("foto_feld_quelle") or "foto") if w.get("foto_feld") else "fehlt" for w in st}))
     return out
 
 
