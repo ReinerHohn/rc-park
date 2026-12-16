@@ -6,6 +6,7 @@ findet sie; (3) mehrere Orte in EINEM Lauf (Dach, Wand, Fuss) -> je ein Fleck an
 unter dem Band -> 0 Flecken; (6) Besserung -> kein Rueckschritt, 'besser'; (7) Fotosatz ungepaart / Restkarte fehlt -> KEIN URTEIL laut; (8) Band aus
 Nullpaar; (9) Finder: restkarte_beitrag summiert je Zelle, n_fotos je Foto einmal, Rahmenversatz abgezogen; (10) Quelltext ohne Objektwerte."""
 import os, sys, json, re, inspect
+for _k in ("RCPARK_JOB", "RCPARK_RAM_MB", "RCPARK_GPU_MB", "JOB_RAM_MB", "JOB_GPU_MB"): os.environ.pop(_k, None)   # hermetisch: Buchung des umgebenden Jobs gehoert nicht zum Test (16.12.)
 import numpy as np
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 import restkarte_vergleich as RV
