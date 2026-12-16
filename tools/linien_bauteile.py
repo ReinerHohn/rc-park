@@ -1068,6 +1068,71 @@ def bauteil_aus_profil(P, breite, elemente, dmin):
     return B
 
 
+def _profil_a(profil, zq):
+    """Ausladung des Profils (stueckweise linear) bei zq; ausserhalb z0..z1 = 0 (Wand)."""
+    pr = sorted((float(a), float(b)) for a, b in profil)
+    if not pr or zq < pr[0][0] or zq > pr[-1][0]: return 0.0
+    return float(np.interp(zq, [p[0] for p in pr], [p[1] for p in pr]))
+
+
+def nase_aus_zeilen(B, u, z, w, ref, kanten, dmin):
+    """17.12.2026 P-W (Kurzkette kurz_20261216_224400, Gesims West f03; Nord f00 und V3 genauso 'Ausladung 0,10'): kanten_finden vereint Nachbarzeilen
+    mit Tiefenschritt <= Druckmass - eine schraeg/gestuft zuruecklaufende Gesimsfront (Sweep-Zeilen z 27,20-27,50: +0,19 +0,23 +0,20 +0,15 +0,11 +0,10, 28-37
+    Fotos) wird EINE Kante, ihr Median nimmt die haeufigste hintere Tiefe (+0,10): die NASE fehlt, das Gesims ist zu flach (0,17 m statt ~0,45 m hoch).
+    Nachmessung am gebauten Bauteil mit denselben Fotokanten (Ebenen-Sweep): 5-cm-Zeilen von z0 - PAAR_MAX_M bis z1 im Bauteil-u-Bereich (ohne RAND_M an den
+    Enden: Ortsteine); eine Zeile steht VOR dem Profil, wenn >= MIN_PUNKTE Punkte, >= MIN_FOTOS Fotos und ihr q25 (drei Viertel der Punkte) >= Profil + Druckmass.
+    Nur Zeilenlaeufe, die das Bauteil beruehren (zusammenhaengend, keine fremde Leiste darunter) und mindestens Druckmass hoch sind (1 Zeile = 5 cm nicht). Veto: eine SICHERE kappa-Kante (kappa_sicher) dieser Wand
+    <= 2 Zeilen daneben, deren obere Grenze d + KOPF_VETO_SIGMA Streuung die Zeile um mehr als das Druckmass unterschreitet (Fotos uneinig: nicht bauen).
+    Profil = obere Huelle aus altem Profil und Zeilen-Medianen (bauteile.linien_profil baut die konvexe Huelle). Aendert B in place, liefert Vermerk oder None.
+    OHNE_NASE_AUS_ZEILEN=1 = alter Weg."""
+    if os.environ.get("OHNE_NASE_AUS_ZEILEN") == "1" or not B.get("profil"): return None
+    u0, u1 = float(B["u0"]), float(B["u1"])
+    if u1 - u0 > 4 * RAND_M: u0, u1 = u0 + RAND_M, u1 - RAND_M
+    # Unter z0 nur suchen, wenn die Unterseite ANNAHME ist (45-Grad-Unterseite, Unterkante der Stirn, Steinlage-Keil) - eine GEMESSENE Unterkante
+    # (Sued f01 z 26,85 'vor' aus 50 Fotos) begrenzt das Bauteil; was darunter vorsteht, ist ein eigenes Bauteil (eigene Kanten), kein Teil dieses Profils.
+    unten_offen = any(str(a).startswith(("Hoehe nicht als Kantenpaar", "ANNAHME Unterkante der Stirn", "ANNAHME Steinlage")) for a in B.get("annahmen", []))
+    zlo, zhi = float(B["z0"]) - (PAAR_MAX_M if unten_offen else 0.0), float(B["z1"])
+    m = (u >= u0) & (u <= u1) & (z >= zlo) & (z < zhi)
+    if m.sum() < MIN_PUNKTE: return None
+    ib = np.floor(z[m] / Z_BIN).astype(int); wm = w[m]; rm = ref[m]
+    sich = [K for K in kanten if isinstance(K.get("kappa"), dict) and kappa_sicher(K["kappa"])]
+    zeilen = {}
+    for b in np.unique(ib):
+        s = ib == b
+        if s.sum() < MIN_PUNKTE or fotos_belegt(rm[s]) < MIN_FOTOS: continue
+        zc = (b + 0.5) * Z_BIN; q25 = float(np.percentile(wm[s], 25)); med = float(np.median(wm[s]))
+        if q25 < _profil_a(B["profil"], zc) + dmin or med > MAX_AUSLADUNG: continue
+        veto = [K for K in sich if abs(float(K["z"]) - zc) <= 2 * Z_BIN
+                and float(K["kappa"].get("d_wand", K["kappa"]["d"])) + KOPF_VETO_SIGMA * float(K["kappa"]["streuung"]) < med - dmin]
+        if veto: continue
+        zeilen[int(b)] = (med, q25, int(s.sum()), fotos_belegt(rm[s]))
+    if not zeilen: return None
+    b_lo, b_hi = int(np.floor(float(B["z0"]) / Z_BIN)) - 1, int(np.floor(float(B["z1"]) / Z_BIN))
+    gut = set(); bs = sorted(zeilen)
+    for b in bs:                                                          # Laeufe zusammenhaengender Zeilen, die das Bauteil beruehren
+        if b in gut: continue
+        lauf = [b]
+        while lauf[-1] + 1 in zeilen: lauf.append(lauf[-1] + 1)
+        if lauf[-1] >= b_lo and lauf[0] <= b_hi and len(lauf) * Z_BIN >= dmin: gut.update(lauf)   # Lauf duenner als das Druckmass = keine eigene Stufe
+    if not gut: return None
+    alt_a, alt_z0 = float(B["ausladung"]), float(B["z0"])
+    pts = {round(float(a), 3): float(b) for a, b in B["profil"]}
+    for b in sorted(gut):
+        med = zeilen[b][0]
+        for zq in (round(b * Z_BIN, 3), round((b + 1) * Z_BIN, 3)): pts[zq] = max(pts.get(zq, 0.0), _profil_a(B["profil"], zq), med)
+    pr = sorted(pts.items())
+    pr = [p for p in pr if p[1] > 0 or p[0] in (pr[0][0], pr[-1][0])]   # alte Wandberuehrung (45-Grad-Fuss) liegt jetzt IM Profil
+    B["profil"] = [[round(a, 3), round(b, 3)] for a, b in pr]
+    B["z0"] = round(min(float(B["z0"]), pr[0][0]), 3); B["z1"] = round(max(float(B["z1"]), pr[-1][0]), 3)
+    B["ausladung"] = round(max(b for _, b in pr), 3)
+    zs = sorted(gut); n_f = max(zeilen[b][3] for b in zs)
+    t = (f"Nase aus Sweep-Zeilen z {zs[0] * Z_BIN:.2f}-{(zs[-1] + 1) * Z_BIN:.2f} ({len(zs)} Zeilen, bis {n_f} Fotos, q25 >= Profil + {dmin:.3f}): "
+         f"Ausladung {alt_a:.3f} -> {B['ausladung']:.3f} m, z0 {alt_z0:.2f} -> {B['z0']:.2f} (Zeilenkette hatte die Front zu einer Kante gemittelt)")
+    B.setdefault("annahmen", []).append(t); B["nase_aus_zeilen"] = dict(zeilen=[[round(b * Z_BIN, 3)] + [round(v, 3) if isinstance(v, float) else v for v in zeilen[b]] for b in zs],
+                                                                      ausladung_alt=alt_a, z0_alt=alt_z0)
+    return t
+
+
 # ------------------------------------------------------------------ 5. Balkenkoepfe
 def _haufen(u, z, w, ref, m, zone, R, linien_z, g=0.2, kern=False):
     """Kompakte Kantenhaufen (Zellen >= 3 Punkte, zusammenhaengend) unter Maske m, ausserhalb der Ausschlusszonen und langer Linien.
@@ -1537,6 +1602,8 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         B = bauteil_aus_profil(Pp, breite, elemente, dmin)
         g_ = stufe_statt_band(B, u, z, w, ref)                             # 30.11.2026 Befund 10: Einzelkante ohne Ruecksprung darunter = Wandstufe, kein Band
         if g_: verworfen.append(dict(typ=B["typ"], u0=B["u0"], u1=B["u1"], z0=B["z0"], z1=B["z1"], ausladung=B["ausladung"], grund=g_)); print(f"{fid}: {B['typ']} z {B['z0']:.2f} u {B['u0']:.2f}..{B['u1']:.2f} VERWORFEN - {g_}", flush=True); continue
+        n_ = nase_aus_zeilen(B, u, z, w, ref, kand + sch_, dmin)          # 17.12.2026 P-W: gemittelte Gesimsnase aus den Sweep-Zeilen nachmessen
+        if n_: print(f"{fid}: {B['typ']} z {B['z0']:.2f}-{B['z1']:.2f} {n_}", flush=True)
         B["haufen"] = haufen_zuordnen(haufen, F, B["u0"], B["u1"], B["z0"], B["z1"])
         B["wand_w"] = round(ebene_w(e, 0.5 * (B["u0"] + B["u1"]), B["z0"]), 3)
         bs_ = [x["bestand_schutz"] for x in Pp["vor"] + Pp["anschluss"] if x.get("bestand_schutz")]
