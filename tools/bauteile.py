@@ -2008,14 +2008,16 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
 ROEMISCH = ("I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")     # Turmuhren: IIII statt IV (am Foto gegengeprueft: uhren_wandbild.vektor_mass richtung)
 
 
-def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
+def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005, teil="alle"):
     """VEKTOR-BAUKASTEN eines Zifferblatts (29.11.2026, Nutzerentscheid 17:10: Baukasten erlaubt, wenn die Rueckprojektion ins Kantenmodell gut passt - Tor tools/uhr_variante.py).
     V = Masse aus tools/uhren_wandbild.vektor_mass (alles aus der Zeichenmaske der Fotos): richtung, ra/ri, band (Randwulstbreiten), ziffer (r0/r1, Strichbreite b,
     V/X-Breite wv, Abstand s), zeiger (Winkel Stunde/Minute im Ansichtsrahmen, Sonne mit Radius/Strahlen, Mond mit Mitte/Radius/Hoehlung, Pfeil, Schaft, Nabe).
     Baukasten (ANNAHME) ist nur die Glyphenform: I = senkrechter Strich, V = zwei Schraegstriche zur Fussmitte, X = zwei Diagonalen, Fuss zur Mitte, IIII statt IV;
     Mondsichel = Kreis minus Kreis 0,8 r um 0,45 r zur Hoehlung versetzt; Sonnenstrahlen Trapeze bis r_strahl.
     DRUCKBAR per Bau: jeder Strich/Abstand >= d_min (0,8 mm bei 1:87), am Ende morphologische Oeffnung mit 0,9 d_min (Spitzen/Haarstriche weg).
-    Rueckgabe manifold3d CrossSection (m um die Scheibenmitte, x = +u, y = +z) - fuer relief_einsatz.koerper_uhr(G=...)."""
+    Rueckgabe manifold3d CrossSection (m um die Scheibenmitte, x = +u, y = +z) - fuer relief_einsatz.koerper_uhr(G=...).
+    teil (16.12.2026 P-N Zeigerebene): "alle" (bisher: Blatt + Zeiger in EINER Flaeche), "blatt" (Randwulste + Ziffern) oder "zeiger" (Nabe/Nabenstern, Sonne,
+    Mond, Stundenschaft, Minutenzeiger mit Pfeil) - der Zeiger ist ein eigener Koerper VOR dem Blatt (koerper_uhr Gz=, Ebene aus uhren_wandbild.zeigerebene_aus_parallaxe)."""
     from manifold3d import CrossSection as CS, JoinType
     d_min = float(d_min if d_min is not None else float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0)
     sg = float(V.get("richtung", 1)); ra, ri = float(V["ra"]), float(V["ri"]); B = V["band"]; Zf = V["ziffer"]; Zg = V["zeiger"]
@@ -2050,7 +2052,7 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
         G = G + gl
     # Zeiger
     bs = max(float(Zg["schaft_b"]), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
-    G = G + kreis((0, 0), max(float(Zg["nabe_r"]), d_min))
+    G_blatt = G; G = kreis((0, 0), max(float(Zg["nabe_r"]), d_min))         # 16.12.2026: Zeiger als eigene Flaeche (teil="zeiger"), Blatt bleibt in G_blatt
     nn_ = int(Zg.get("nabe_strahlen") or 0); rn_ = float(Zg.get("nabe_r_strahl") or 0.0); ri_n = max(float(Zg["nabe_r"]), d_min)
     if nn_ >= 5 and rn_ > ri_n + d_min:                                    # 16.12.2026 P-N: Nabenstern (uhren_wandbild: Zackenzahl/Spitzenradius aus >= 3 Fotos), Zacken = Dreiecke ab der Nabe
         ph_ = float(Zg.get("nabe_phase") or 0.0)
@@ -2086,7 +2088,7 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
     G = G + stab(vec(mw + 180, float(Zg["gegen_r"])), vec(mw, basis_ + 0.5 * bs), bs)
     if basis_ < r_m:
         q_ = np.array([np.cos(np.radians(mw)), -np.sin(np.radians(mw))]); G = G + poly([vec(mw, basis_) + 0.5 * pb * q_, vec(mw, r_m), vec(mw, basis_) - 0.5 * pb * q_])
-    o = 0.45 * d_min
+    o = 0.45 * d_min; G = {"blatt": G_blatt, "zeiger": G}.get(teil, G_blatt + G)
     return G.offset(-o, JoinType.Round).offset(o, JoinType.Round)
 
 
@@ -2162,10 +2164,19 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 ra_v_ = (U.get("vektor") or {}).get("ra")
                 ra_ = float(ra_v_) if ra_v_ is not None else 0.5 * da; ra_ab_ = abs(0.5 * da - ra_); da_feld_ = da; da = 2.0 * ra_
                 V_ = U.get("vektor") or None
-                Gv_ = zifferblatt_vektor_flaeche(V_) if wahl_ == "vektor" and V_ else None
-                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_)
-                koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
                 Zz_ = np.load(zb_)
+                # 16.12.2026 P-N ZEIGEREBENE (Sichtpruefung k200237: Zeiger/Nabe/Sonne/Mond lagen IN der Blattflaeche, niedriger als die Ziffern; V3 Wand.zifferblatt
+                # staffelt sie 0,13..0,25 m vor der Wand): Klasse 'Reliefstaffelung im Vektor-Baukasten verloren' - Blatt und Zeiger waren EINE 2D-Flaeche auf EINER
+                # Hoehe, die gemessene Zeigerebene (uhren_wandbild.zeigerebene_aus_parallaxe, Nabenparallaxe >= 3 Fotos) kam im Bau nie an. Jetzt: Blatt-Flaeche +
+                # Zeiger als eigene Platte h vor der Randwulst-Vorderkante (Test tools/test_uhr_zeigerebene.py). Ohne Messung bisheriger Bau + Hinweis im Beleg.
+                ZE_ = U.get("zeigerebene") or {}; hz_ = ZE_.get("benutzt", ZE_.get("h"))
+                hz_ = float(hz_) if hz_ is not None and float(hz_) > 0 and int(ZE_.get("n") or 0) >= 3 else None
+                ze_ok_ = wahl_ == "vektor" and V_ and hz_ is not None
+                Gv_ = zifferblatt_vektor_flaeche(V_, teil="blatt" if ze_ok_ else "alle") if wahl_ == "vektor" and V_ else None
+                Gz_ = zifferblatt_vektor_flaeche(V_, teil="zeiger") if ze_ok_ else None
+                dz_ = float(Zz_["d_min"]); zf_rel_ = float(Zz_["w_ring"]) + 0.005 + float(Zz_["hoch"]) + (hz_ or 0.0)       # Vorderkante Zeiger ueber der Wandflaeche (Sockel 5 mm wie koerper_uhr)
+                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_, Gz=Gz_, h_zeiger=hz_, d_zeiger=dz_, r_achse=float(((V_ or {}).get("zeiger") or {}).get("nabe_r") or 0.0))
+                koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, max(1.0, b_ + zf_rel_ + 0.1)))
                 vk_ = Gv_ is not None
                 # 04.12.2026: gestalt_quelle aus der Massliste (tools/foto_suche.uebernehmen: Uhr-Umriss trianguliert, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M) -> Beleg
                 gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
@@ -2173,11 +2184,14 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 # (uhren_wandbild.gestalt_quelle_vektor: punkte_mass >= 3 gute Fotos, Kernmasse Ziffernband) - nur wenn es auch als Vektor gebaut wird.
                 if gq_ is None and vk_ and GQ.gueltig(U.get("gestalt_quelle_vektor"))[0]: gq_ = U["gestalt_quelle_vektor"]
                 gqf_ = "" if gq_ is not None else (f"OHNE gestalt_quelle: {U.get('gestalt_quelle_vektor_fehlt') or 'keine Foto-Messung der Vektor-Masse'}; " if vk_ else "")
-                hw_ = gqf_ + (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
+                hw_ = gqf_ + (f"Zeiger als eigene Platte {hz_:.3f} m vor dem Randwulst (Zeigerebene aus Nabenparallaxe, {ZE_.get('n')} Fotos, MAD {ZE_.get('mad')} m), Dicke {dz_:.3f} m = d_min, "
+                              f"freitragend an der Nabenachse (Druckmerkmal: Ueberhang, Luft {max(hz_ - dz_, 0):.3f} m unter dem Zeiger); " if ze_ok_ else
+                              ("OHNE Zeigerebene (keine Nabenparallaxe aus >= 3 Fotos): Zeiger in der Blattflaeche; " if wahl_ == "vektor" and V_ else "")) + (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
                 # 06.12.2026 (Fleck auto12051636#2) ZEITVERAENDERLICH: Zeigerstellung aus EINEM Foto (zeiger_foto), andere Fotos zeigen andere Uhrzeiten -> Zeiger als
                 # Kapseln in den Beleg; der Abweichungsfinder misst dort nicht (kein Formfehler). Mitte der Kapseln 10 cm vor der Wandflaeche (Feld 6 + Gold 7 cm ANNAHME).
                 sg_ = float((V_ or {}).get("richtung", 1))
-                zv_ = uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, b_ + UHR_ZEIGER_W_M))
+                w_k_ = b_ + zf_rel_ - 0.5 * dz_ if ze_ok_ else b_ + UHR_ZEIGER_W_M      # 16.12.2026: Kapseln in der gebauten Zeigerebene (Mitte der Zeigerplatte)
+                zv_ = uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, w_k_))
                 st_ = ((V_ or {}).get("punkte") or {}).get("stellung_je_foto") or {}
                 zv_ = dict(teile=zv_, art="zeiger", stellung_aus=U.get("zeiger_foto"), stellung_je_foto=st_,
                            beleg="Zeigerstellung aus EINEM Foto (Uhrzeit dieses Fotos); jedes andere Foto zeigt die Uhrzeit seiner Aufnahme") if zv_ else None

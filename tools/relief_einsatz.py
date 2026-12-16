@@ -244,7 +244,7 @@ def flaeche_raster(Z, sehne=0.01, ra=None):
     return G
 
 
-def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, ra=None):
+def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, ra=None, Gz=None, h_zeiger=None, d_zeiger=None, r_achse=None):
     """ZIFFERBLATT AUS VEKTORKONTUREN (25.11.2026, Nutzer: Uhr der Kette "verrauscht, ein bisschen verpixelt"). Liest die Konturen aus tools/uhren_wandbild.py
     (kontur_xy/kontur_n: Polygone in m um die Scheibenmitte, Loecher gerade/ungerade) und baut dieselbe Hoehenordnung wie koerper() auf dem Hoehenfeld -
     Ring bis w_ring, Innenfeld bis w_feld, Zeichen + hoch, Randwulst an den gemessenen Kreisen (Breite d_min) - aber als senkrecht extrudierte glatte Flaechen
@@ -253,6 +253,10 @@ def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, 
     ra (04.12.2026, Uhr EIN Mass - Auftrag Uebernahme foto_suche): Aussenradius aus der Massliste (bauteile.uhren_aus_json: JSON d_aussen/2) treibt Basis UND
     Randwulst; der npz-Radius ist dann nur noch Rahmen der Zeichenflaeche (Textur). Vorher: Basis kr(npz d/2), Wulst ring(ra - d_min, ra), Scheibe JSON d ->
     sichtbarer Rand = min(npz d, JSON d, 2 ra), eine Masskorrektur nach oben war wirkungslos (Test tools/test_uhr_ein_mass.py). None = npz (alter Aufruf).
+    Gz/h_zeiger (16.12.2026 P-N, Sichtpruefung k200237: Zeiger lagen IN der Blattflaeche, im Foto stehen sie davor): Zeigerflaeche (bauteile.zifferblatt_vektor_flaeche
+    teil="zeiger") als EIGENE Platte der Dicke d_zeiger (Standard d_min des npz = druckbare Mindestdicke), Vorderkante h_zeiger m vor der Vorderkante des
+    Randwulsts (= Ebene des in den Rohfotos gemessenen Aussenkreises; h aus uhren_wandbild.zeigerebene_aus_parallaxe). Eine Achse (Radius r_achse, mind. d_min/2)
+    von der Feldflaeche bis in die Platte traegt den Zeiger - Druckmerkmal: Zeiger freitragend an der Nabenachse, Luft darunter h_zeiger - d_zeiger.
     Rueckgabe manifold3d.Manifold im Fassadenrahmen (a, t, n) oder None (keine Konturen im npz bzw. OHNE_KONTUR=1 -> Aufrufer nimmt koerper())."""
     Z = np.load(npz)
     if G is None and ("kontur_xy" not in Z.files or os.environ.get("OHNE_KONTUR") == "1"): return None
@@ -266,6 +270,10 @@ def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, 
     G = flaeche_raster(Z, sehne, ra=ra) if G is None else G + (kr(ra) - kr(ra - dm))
     Gr = (G ^ kr(ra)) - kr(ri); Gf = G ^ kr(ri)
     m = basis + Gr.extrude(ho + e).translate((0, 0, hR - e)) + Gf.extrude(ho + e).translate((0, 0, hF - e))
+    if Gz is not None and h_zeiger is not None and float(h_zeiger) > 0:
+        dz = float(d_zeiger) if d_zeiger else dm; zf = hR + ho + float(h_zeiger); z0 = max(zf - dz, hF + ho)
+        ra_ = max(float(r_achse or 0.0), 0.5 * dm)
+        m = m + (Gz ^ kr(ra)).extrude(zf - z0).translate((0, 0, z0)) + kr(ra_).extrude(z0 - hF + 2 * e).translate((0, 0, hF - e))
     tl = m.decompose()                                                    # Ring- und Feldteil teilen sich den Innenkreis -> Splitter ohne Volumen (STL nicht sauber) weg
     if len(tl) > 1: m = Manifold.compose([p for p in tl if p.volume() > 1e-9])
     T = np.array([[t[0], 0.0, n[0], a[0] + uc * t[0]], [t[1], 0.0, n[1], a[1] + uc * t[1]], [0.0, 1.0, 0.0, zc]])
