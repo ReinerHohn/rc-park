@@ -97,7 +97,7 @@ class Wand:
         p = np.array(p, float); q = np.array(q, float); d = q - p; d = d / np.linalg.norm(d); s = np.array([-d[1], d[0]]) * b / 2
         return self.huelle([(c[0], c[1], w_) for c in (p + s, p - s, q + s, q - s) for w_ in (w0, w1)])
     def galerie(self, u0, u1, z_boden, z_holm, z_dach, w, pfosten=3, streben=6, z_fuss=None, boden=0.35, b=0.22, tafeln=True, knaggen=True, w_wand=-0.05,
-                bruestung=True, b_strebe=0.2, knagge_dicke=0.06, konsolen=None, nur_koepfe=False):
+                bruestung=True, b_strebe=0.2, knagge_dicke=0.06, konsolen=None, nur_koepfe=False, knagge_richtung=None):
         """Auskragende Holzgalerie / Holzerker vor einer Wand (GENERISCH, Nutzer 16.11.2026: "lerne daraus und baue generische Tools").
         u0..u1 Breite, z_boden Unterkante Schwelle, z_holm Oberkante Bruestung, z_dach Oberkante der Pfosten (Anschluss Vordach), w Ausladung.
         Teile: Bodenplatte, Schwelle und Holm als vorstehende Riegel, geschlossene Bruestung, 'pfosten' Pfosten (Zahl oder Liste von u-Lagen),
@@ -108,7 +108,9 @@ class Wand:
         (nur Holm + Schwelle + Knaggen, Feld dazwischen offen; Foto 113130: Wandbild hinter dem Holm sichtbar), b_strebe = Strebenbreite, knagge_dicke = Knaggenstaerke
         (Druck: >= 0,8 mm bei 1:87 = 0,07 m). Standardwerte = bisheriges Verhalten (schwab_v3 unveraendert).
         30.11.2026: konsolen = dict(h, b) -> BALKENKOPF/Konsole je Strebe: Balken unter dem Boden von der Wand bis zur Schwellenflucht, Hoehe h, Breite b
-        (gemessen: tools/galerie_punkte.konsole_mass); die Strebe laeuft in ihn hinein. None = keine (bisher)."""
+        (gemessen: tools/galerie_punkte.konsole_mass); die Strebe laeuft in ihn hinein. None = keine (bisher).
+        16.12.2026 (F2, Fleck #2 'gespiegelt', Foto commons_orig2__051): knagge_richtung = RICHTUNG der Knaggen aus den Fotokanten (galerie_punkte.knaggen_richtung):
+        'unten' = Lambda (breit auf der Schwelle, Spitze oben am Pfosten unter dem Holm, ganze Feldhoehe), 'oben'/None = V wie bisher (breit unter dem Holm, Spitze unten)."""
         K = self.kasten; ups = list(np.linspace(u0 + b / 2, u1 - b / 2, pfosten)) if np.isscalar(pfosten) else list(pfosten)
         g = K(u0, u1, z_boden, z_boden + boden, w_wand, w) + K(u0, u0 + 0.15, z_boden, z_holm, w_wand, w) + K(u1 - 0.15, u1, z_boden, z_holm, w_wand, w)
         if bruestung: g = g + K(u0, u1, z_boden, z_holm, w - 0.15, w)
@@ -118,7 +120,11 @@ class Wand:
             if knaggen:
                 for sg in (-1.0, 1.0):
                     kw_ = (w - 0.02, w - 0.02 + knagge_dicke)
-                    if u0 + 0.3 < up + sg * 0.5 < u1 - 0.3: g = g + self.huelle([(up + sg * b / 2, z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * b / 2, z_holm - 0.62, w_) for w_ in kw_])
+                    if not (u0 + 0.3 < up + sg * 0.5 < u1 - 0.3): continue
+                    if knagge_richtung == "unten":      # Lambda: Fuss auf der Schwelle (Oberkante z_boden + 0,22), Kopf am Pfosten unter dem Holm (z_holm - 0,20)
+                        zs_, zk_ = z_boden + 0.22, z_holm - 0.2
+                        g = g + self.huelle([(up + sg * b / 2, zk_, w_) for w_ in kw_] + [(up + sg * b / 2, zs_, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), zs_, w_) for w_ in kw_])
+                    else: g = g + self.huelle([(up + sg * b / 2, z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * b / 2, z_holm - 0.62, w_) for w_ in kw_])
         if tafeln:
             for ua, ub in zip(ups[:-1], ups[1:]): g = g + K(ua + b / 2 - 0.01, ub - b / 2 + 0.01, z_holm, z_dach, w - 0.17, w - 0.07)
             g = g + K(u0, u0 + 0.1, z_holm, z_dach, w_wand, w - 0.05) + K(u1 - 0.1, u1, z_holm, z_dach, w_wand, w - 0.05)                                      # Seiten geschlossen
@@ -2293,6 +2299,9 @@ def treppen_anteil(mesh, o, d, n, u0, u1, z0, z1, w_min=0.1, zelle=0.1, klein=(0
     return (kl / paare if paare else 0.0), paare
 
 
+GALERIE_STREBE_EINE_STANDARD = ""  # 16.12.2026 (F2, Stelle 6 'Balken ungenau'): 'kanten' = je Konsole EIN Kragbalken + EINE Strebe aus den triangulierten Fotokanten (Konsolen-Zweig),
+#   Wand.galerie baut dort weder Strebe noch Kopf. Gepaart auf kurz_20261216_004625 (Doku/projekt/kanten-messen/galerie_f2_1216.md): Fotos von vorn besser, Untersicht 113514
+#   schlechter (Einzelstrebe duenner als am Foto) -> Standard bleibt der Doppelbau ('' = bisher), bis die Strebenbreite aus Fotos gemessen ist. 'fotos' = Strebe aus galerie_punkte.
 GALERIE_BRUESTUNG_STANDARD = "offen"   # 29.11.2026 Baustein Wand.galerie in der Kette: Bruestungsfeld offen (Foto 113130: Wandbild zwischen Holm und Schwelle sichtbar); Wahl am Foto-F1 (Logbuch), GALERIE_BRUESTUNG=zu = geschlossen
 DRUCK_MIN_M = 0.8 * 87 / 1000.0        # Druck-Mindestmass 0,8 mm bei 1:87 in Metern (CLAUDE.md "Mindestmass 0,8 mm") - Knaggenstaerke der Ketten-Galerie
 
@@ -2439,7 +2448,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     for v_ in vphan_: ann.append("Strebe u %.2f NICHT gebaut (Phantom): %s" % (v_["u"], v_["grund"]))
                     bp_ = float(QS_["breite"]); z_top = (z_d + 0.02) if z_d and z_d > Kb["z_oben"] + 0.5 else Kb["z_oben"]
                     zf_ = St_.get("z_fuss") if St_.get("z_fuss") is not None else (G_ or {}).get("z_fuss")
-                    EINE_ = os.environ.get("GALERIE_STREBE_EINE", "")
+                    EINE_ = os.environ.get("GALERIE_STREBE_EINE", GALERIE_STREBE_EINE_STANDARD)        # 16.12.2026: Standard siehe GALERIE_STREBE_EINE_STANDARD
                     if EINE_ == "fotos" and St_.get("z_fuss") is None and (St or {}).get("z_fuss") is not None: zf_ = float(St["z_fuss"])
                     nur_koepfe_ = bool(EINE_ == "kanten" and Ko and St and St["z_fuss"] < Ko["z_unten"] - 0.3)
                     PH_ = GP_.get("pfosten_holm") or {}
@@ -2452,12 +2461,25 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                         ann.append("Pfosten am oberen Holm (Fotomehrheit je Ort, %d Fotos) bei u %s" % (PH_.get("fotos", 0), ", ".join("%.2f" % u_ for u_ in uh_)))
                     ups_ = [min(max(float(p_["u"]), Kb["u0"] + bp_ / 2), Kb["u1"] - bp_ / 2) for p_ in Pf] if z_top > Kb["z_oben"] else []
                     KN_ = St_.get("konsole") if (St_.get("konsole") or {}).get("gemessen") and os.environ.get("OHNE_KONSOLE_BAUKASTEN") != "1" else None
+                    if KN_ and nur_koepfe_:
+                        # 16.12.2026 (F2, Stelle 6 'Balken ungenau', Fotos 113514/051): der Konsolen-Zweig baut den Kragbalken schon aus den triangulierten Fotokanten
+                        # (Breite je Konsole 0,13-0,30 m); der Streifen-Balkenkopf (konsole_mass, dunkle Breite in EINEM Frontstreifen inkl. Strebenkopf) kam als zweiter,
+                        # breiterer Klotz dazu = dasselbe Bauteil doppelt. Ein Bauteil, eine Quelle: die 3D-Kantenmessung.
+                        ann.append("Balkenkoepfe = Kragbalken der Kanten-Konsolen; Streifenmass (Hoehe %.2f, Breite %.2f) NICHT zusaetzlich gebaut (sonst doppelt)" % (KN_["h"], KN_["b"])); KN_ = None
                     offen_ = os.environ.get("GALERIE_BRUESTUNG", GALERIE_BRUESTUNG_STANDARD) == "offen"
+                    # 16.12.2026 (F2, Fleck #2 'gespiegelt'): Knaggenrichtung aus den Fotokanten (galerie_punkte.knaggen) statt fester V-Form; Feld fehlt (alte JSON) = bisher (ANNAHME V);
+                    # gemessen, aber uneinig = Knaggen NICHT bauen (Fotos uneinig -> nicht raten). OHNE_KNAGGEN_RICHTUNG=1 = alter Bau (rote Probe).
+                    KR_ = GP_.get("knaggen") if os.environ.get("OHNE_KNAGGEN_RICHTUNG") != "1" else None
+                    kn_bau_ = bool(ups_) and not (KR_ is not None and not KR_.get("richtung"))
+                    if KR_ is None: ann.append("Knaggenrichtung nicht gemessen (V-Form = ANNAHME Baukasten)")
+                    elif KR_.get("richtung"): ann.append("Knaggen Richtung '%s' aus Fotokanten (%s; %d Fotos)" % (KR_["richtung"], ", ".join("u %.2f: %d unten/%d oben" % (e_["u"], e_["unten"], e_["oben"]) for e_ in KR_.get("je_pfosten") or []), KR_.get("fotos") or 0))
+                    else: ann.append("Knaggen NICHT gebaut: Richtung aus den Fotos uneinig (%s) - Fotoauftrag frontale Nahansicht der Pfostenfuesse" % (KR_.get("grund") or ""))
                     teile.append(WG.galerie(Kb["u0"], Kb["u1"], Kb["z_unten"], Kb["z_oben"], z_top, wf, pfosten=ups_, streben=[float(u_) for u_ in St_["u"]] if zf_ is not None else 0,
-                                            z_fuss=float(zf_) if zf_ is not None else None, b=bp_, tafeln=False, knaggen=bool(ups_), w_wand=wi, bruestung=not offen_,
-                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M), konsolen=KN_, nur_koepfe=nur_koepfe_))
+                                            z_fuss=float(zf_) if zf_ is not None else None, b=bp_, tafeln=False, knaggen=kn_bau_, w_wand=wi, bruestung=not offen_,
+                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M), konsolen=KN_, nur_koepfe=nur_koepfe_, knagge_richtung=(KR_ or {}).get("richtung")))
                     if KN_: ann.append("Balkenkoepfe je Strebe: Hoehe %.2f (MAD %.2f), Breite %.2f (MAD %.2f) aus %d guten Fotos; Tiefe Wand bis Schwelle = ANNAHME"
                                        % (KN_["h"], KN_["h_mad"], KN_["b"], KN_["b_mad"], KN_["fotos"]))
+                    if nur_koepfe_: ann.append("Streben je Kanten-Konsole aus dem Konsolen-Zweig (GALERIE_STREBE_EINE=kanten); die folgenden Wand.galerie-Streben sind NICHT gebaut")
                     ann.append("Baustein Wand.galerie (V3-Bauart): %d Streben bei u %s aus %d/%d guten Fotos (MAD max %.2f m), Fuss z %s; Bruestung %s; %d Pfosten; Bodenplatte 0,35 m, "
                                "Holm/Schwelle 0,28/0,22 m, Knaggenform = ANNAHME (Baukasten)" % (St_["anzahl"], ", ".join("%.2f" % u_ for u_ in St_["u"]), St_["einig"], St_["fotos_gut"],
                                max(St_.get("mad") or [0.0]), ("%.2f aus Fotos (MAD %.2f)" % (zf_, St_["z_fuss_mad"])) if St_.get("z_fuss") is not None else ("%s Sweep (Fotos uneinig)" % zf_),
