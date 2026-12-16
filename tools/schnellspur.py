@@ -225,15 +225,29 @@ def aussen_stempel(basis):
     return n, m
 
 
-def kasten_auto(alt, neu, massstab):
-    """Kasten der geaenderten Geometrie (STL-Rahmen, m): Oberflaechenpunkte beider STLs, Abstand zum jeweils anderen > AENDER_TOL_M."""
+def kasten_auto(alt, neu, massstab, n_max=40000):
+    """Kasten der geaenderten Geometrie (STL-Rahmen, m) oder (None, 0). (1) Kandidaten = Dreiecke, die es (auf 0,01 STL-Einheiten gerundet) nur in einem der
+    beiden STLs gibt; (2) Stichprobe darauf (hoechstens n_max je Seite), ECHTER Abstand zur Oberflaeche des anderen STL (trimesh closest_point) > AENDER_TOL_M.
+    16.12.2026: vorher Abstand zu Stichproben des anderen STL - bei 15 cm Stichprobenabstand galt der ganze Turm als geaendert (210 Kameras, 0 Fotos mit
+    Aenderung, Vergleich 8,5 min umsonst). Test tools/test_schnellspur.py (gleiche Geometrie anders vernetzt -> kein Kasten)."""
     import numpy as np, trimesh
-    from scipy.spatial import cKDTree
     s = massstab / 1000.0; A = trimesh.load(alt); N = trimesh.load(neu)
-    pa = trimesh.sample.sample_surface(A, 300000, seed=1)[0] * s; pn = trimesh.sample.sample_surface(N, 300000, seed=1)[0] * s
-    va = np.vstack([A.vertices * s, pa]); vn = np.vstack([N.vertices * s, pn])
-    da = cKDTree(vn).query(va)[0]; dn = cKDTree(va).query(vn)[0]
-    P = np.vstack([va[da > AENDER_TOL_M], vn[dn > AENDER_TOL_M]])
+    def schluessel(m):
+        V = np.round(m.triangles, 2); V = np.sort(V.view([("x", float), ("y", float), ("z", float)]).reshape(len(m.faces), 3), axis=1)
+        return np.ascontiguousarray(V).view(np.dtype((np.void, 72))).ravel()
+    kA, kN = schluessel(A), schluessel(N)
+    nurA = ~np.isin(kA, kN); nurN = ~np.isin(kN, kA)
+    P = []
+    rng = np.random.default_rng(1)
+    for M, maske, O in ((A, nurA, N), (N, nurN, A)):
+        f = np.flatnonzero(maske)
+        if not len(f): continue
+        sub = M.submesh([f], append=True)
+        pts = trimesh.sample.sample_surface(sub, min(n_max, max(1000, len(f) * 3)), seed=1)[0]
+        pts = np.vstack([pts, sub.triangles_center[rng.permutation(len(sub.faces))[:n_max]]])
+        d = trimesh.proximity.closest_point(O, pts)[1] * s
+        P.append(pts[d > AENDER_TOL_M] * s)
+    P = np.vstack(P) if P else np.zeros((0, 3))
     if len(P) == 0: return None, 0
     lo, hi = np.percentile(P, 0.5, axis=0), np.percentile(P, 99.5, axis=0)       # einzelne Ausreisser-Punkte spannen den Kasten nicht auf
     return (lo - 0.25, hi + 0.25), len(P)

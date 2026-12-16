@@ -93,5 +93,17 @@ try: json.dumps(AT.je_foto_bericht(F)); ok = True
 except (TypeError, AttributeError) as e: ok = False; print(e)
 pruef(ok, "aenderung_foto_tor je_foto nicht als JSON schreibbar (Tupel-Schluessel voxel_fein)")
 
+# 7 Zone 'auto': gleiche Geometrie anders vernetzt -> KEIN Kasten (16.12.: Stichproben-Abstand 15 cm > 2 cm Toleranz gab den ganzen Turm als Kasten,
+#   210 Kameras, 0 Fotos mit Aenderung); ein verschobenes Teil -> Kasten nur dort.
+import tempfile, trimesh
+d = tempfile.mkdtemp()
+A_ = trimesh.creation.box(extents=(400, 400, 400)); B_ = A_.subdivide().subdivide()
+kl = trimesh.creation.box(extents=(20, 20, 20)); kl.apply_translation((0, 0, 300)); C_ = trimesh.util.concatenate([A_, kl])
+for n, m in (("a", A_), ("b", B_), ("c", C_)): m.export(os.path.join(d, n + ".stl"))
+k, n_ = S.kasten_auto(os.path.join(d, "a.stl"), os.path.join(d, "b.stl"), 87)
+pruef(k is None, f"gleiche Geometrie, andere Vernetzung -> Kasten {k} ({n_} Punkte)")
+k, n_ = S.kasten_auto(os.path.join(d, "a.stl"), os.path.join(d, "c.stl"), 87)
+pruef(k is not None and k[0][2] > 290 * 0.087 - 0.5 and k[1][0] - k[0][0] < 3.0, f"verschobenes Teil: Kasten {k}")
+
 print("test_schnellspur:", "GRUEN" if not fehler else f"ROT ({len(fehler)})")
 sys.exit(1 if fehler else 0)
