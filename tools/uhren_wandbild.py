@@ -417,6 +417,28 @@ def _mass_maske(G, px, X, Y, rr, ra, ri, d_min=0.8 * 87 / 1000.0, richtung=None)
                 quelle="tools/uhren_wandbild.py vektor_mass (Zeichenmaske des Zifferblatts aus den Fotos: schaerfstes Foto + Mehrheit)")
 
 
+def mond_zeitfenster(frei_grad=25.0, von_h=8, bis_h=18):
+    """Uhrzeiten (Minutenraster), zu denen der Minutenzeiger UEBER dem Mond liegt (Mond gegenueber dem Stundenzeiger: Stunde*30 + Minute/2 + 180 Grad;
+    Minutenzeiger Minute*6 Grad; 'frei' wie oben: Abstand > frei_grad) -> Liste 'hh:mm-hh:mm' der zu meidenden Fenster zwischen von_h und bis_h Uhr."""
+    sperr = []
+    for t in range(von_h * 60, bis_h * 60):
+        h, m = divmod(t, 60); a = abs(((m * 6.0) - ((h % 12) * 30.0 + m * 0.5 + 180.0) + 180.0) % 360.0 - 180.0)
+        sperr.append(a <= frei_grad)
+    out = []; i = 0
+    while i < len(sperr):
+        if sperr[i]:
+            j = i
+            while j + 1 < len(sperr) and sperr[j + 1]: j += 1
+            t0, t1 = von_h * 60 + i, von_h * 60 + j; out.append(f"{t0 // 60:02d}:{t0 % 60:02d}-{t1 // 60:02d}:{t1 % 60:02d}"); i = j + 1
+        else: i += 1
+    return out
+
+
+def mond_fotoauftrag(n_frei, n_da, n_fotos):
+    return (f"Mond nur in {n_frei} von {n_fotos} guten Fotos frei (in {n_da} erkannt, sonst Minutenzeiger darueber) - mind. {UHR_PUNKTE_MIN_FOTOS} scharfe, "
+            "frontale Fotos des Zifferblatts zu einer Uhrzeit, zu der der Minutenzeiger NICHT ueber dem Mond liegt; meiden: " + ", ".join(mond_zeitfenster()))
+
+
 LAENGEN_UNTERGRENZE = ("zeiger.minute_r", "zeiger.gegen_r")   # zeitunabhaengige Laengen: Verdeckung kuerzt nur -> Untergrenze (12.12.2026)
 UHR_PUNKTE_MIN_FOTOS = 3       # Masse als Punkte: mindestens so viele gute Fotos je Mass (Rezept v3, Nutzer 29.11.), sonst bleibt das Gestaltfoto-Mass (Beleg 'zu_wenig')
 UHR_PUNKTE_PX = 0.01          # Messraster der Punkte je Foto (m); 2 cm verlor die Pfeilspitze (Flaechenmittel) - Test 8 rot
@@ -539,6 +561,14 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
         mr = mehrheit("mond.r", [m_["r"] for m_ in Mf], m0.get("r")); ma = mehrheit("mond.abstand", [m_["abstand"] for m_ in Mf], m0.get("abstand"))
         if mr is not None: mo["r"] = round(mr, 4)
         if ma is not None: w_ = np.radians(mo["w"]); mo["abstand"] = round(ma, 4); mo["x"], mo["y"] = round(ma * np.sin(w_), 4), round(ma * np.cos(w_), 4)
+        # P-D 16.12.2026 (Kurzkette kurz_20261216_092156, MASSLISTE TOR ROT 2/48 = mond.r + mond.abstand Uhr f00 aus 1 Foto): KEIN Messfehler des Tors -
+        # der Minutenzeiger lag in 9 von 11 guten Fotos (alle gegen 11:30 aufgenommen) ueber dem Mond (der Mond steht gegenueber dem Stundenzeiger). Klasse
+        # 'zeitveraenderliche Verdeckung': das Mass bleibt ROT, aber mit Ursache und Fotoauftrag (Uhrzeiten, zu denen der Mond frei ist) statt nur '1 Foto'.
+        if len(Mf) < UHR_PUNKTE_MIN_FOTOS:
+            n_da = sum(1 for Vi in M if (Vi["zeiger"].get("mond") or {}))
+            fa = mond_fotoauftrag(len(Mf), n_da, len(M))
+            for k_ in ("mond.r", "mond.abstand"):
+                if k_ in werte: werte[k_].update(verdeckung=dict(frei=len(Mf), mond_gesehen=n_da, fotos=len(M), grund="Minutenzeiger ueber dem Mond (< 25 Grad)"), fotoauftrag=fa)
     # 06.12.2026 (Fleck auto12051636#2): Zeigerstellung je gutem Foto als BELEG der Klasse 'zeitveraenderlich' (Stellung aus EINEM Foto, andere Fotos andere
     # Uhrzeit) - nur Beleg, die Winkel bleiben aus dem Gestaltfoto (bauteile.uhr_zeiger_kapseln -> elemente.json 'zeitveraenderlich' -> abweichungsfinder)
     stellung = {k_: [round(float(Vi["zeiger"][k_]), 1) for Vi in M if Vi["zeiger"].get(k_) is not None] for k_ in ("stunde_w", "minute_w")}

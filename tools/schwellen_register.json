@@ -6004,6 +6004,12 @@
    "wert": 0.05,
    "beleg": "16.12. (KET195/196): Finder rundet Zonenmitten auf 0,01 m; Probe ket195_196 Streuung 0,006 m ueber 61 Zonen; 0,05 m = deutlich ueber Rundung, weit unter Bauteilgroesse",
    "wirkung": "nur Kasten der Zonen-Stelle (Anzeige), keine Gestalt"
+  },
+  "tools/durchfahrt_innen_fotos.py:STIRN_MAX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "P-D 16.12.2026: Suchtiefe der Gegenstirn-Innenflaeche vor der Gegenfassade; tiefster gemessener Stirnpfeiler Schwabentor ~3 m (Doku 09.12., West-Pfeiler Nord)",
+   "wirkung": "stirn_sweep: Ebenen von dicke - 3 m bis dicke; tiefere Stirn = Minimum am Suchrand -> nicht gemessen"
   }
  },
  "weitere": [
