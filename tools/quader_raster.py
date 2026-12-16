@@ -169,13 +169,46 @@ STEIN_NETZ_MIN_ANTEIL = 0.6         # Anteil gueltiger Netzzellen im Stein, ab d
 STEIN_NETZ_HOEHE_MM = 0.1           # Hoehe in mm am Modell, ab der eine Struktur schmaler als das Mindestmass als 'unter Mindestmass' zaehlt (ANNAHME ~ eine Druckschicht)
 
 
-def stein_netz_an(pfad):
-    """Schalter RCPARK_STEIN_NETZ (16.12.2026, Spec-Ausnahme 'OpenMVS-Netz': je Einsatz, Standard AUS): '' / '0' aus, '1' alle Waende,
-    'w00,w05' nur diese Waende (Wand = Relief-Dateiname bis zum ersten '_')."""
-    v = os.environ.get("RCPARK_STEIN_NETZ", "").strip()
+def _schalter(name, pfad):
+    """Schalter je Wand: '' / '0' aus, '1' alle Waende, 'w00,w05' nur diese Waende (Wand = Relief-Dateiname bis zum ersten '_')."""
+    v = os.environ.get(name, "").strip()
     if v in ("", "0"): return False
     if v == "1": return True
     return os.path.basename(pfad).split("_")[0].split(".")[0] in {x.strip() for x in v.split(",") if x.strip()}
+
+
+def stein_netz_an(pfad):
+    """Schalter RCPARK_STEIN_NETZ (16.12.2026, Spec-Ausnahme 'OpenMVS-Netz': je Einsatz, Standard AUS)."""
+    return _schalter("RCPARK_STEIN_NETZ", pfad)
+
+
+def stein_rauh_an(pfad):
+    """Schalter RCPARK_STEIN_RAUH (16.12.2026, Nutzerentscheid P-S: Feinrechnung darf die Rauheit der Steinflaechen liefern; je Wand, Standard AUS)."""
+    return _schalter("RCPARK_STEIN_RAUH", pfad)
+
+
+STEIN_RAUH_KLEMME = 0.03        # m: Rauheit je Zelle hoechstens +-3 cm (Auftrag P-S 16.12.; gemessen Feinrechnung RMS 6-8 mm, V3 4-7 mm)
+STEIN_RAUH_SIGMA = 0.035        # m: Hochpass (Gauss) = Strukturen < 7 cm (V3-Vergleich rauheit.py)
+
+
+def stein_rauheit(t, maske, lab, px, klemme=None, sigma=None):
+    """Rauheit der Steinflaechen aus der lokalen Feinrechnung (w*_misch 'fein', COLMAP PatchMatch): Hochpass von t je Stein (normierte Faltung nur ueber
+    gemessene Zellen DESSELBEN Steins, damit Fugen/Nachbarn nicht einbluten), geklemmt, mittelwertfrei je Stein. Zellen ohne Messung: 0 (kein Erfinden).
+    Liefert (r, info)."""
+    kl = STEIN_RAUH_KLEMME if klemme is None else klemme; sg = (STEIN_RAUH_SIGMA if sigma is None else sigma) / px
+    lab = np.asarray(lab, np.int32); m = np.asarray(maske, bool) & (lab > 0) & np.isfinite(t); r = np.zeros(t.shape)
+    for k, s_ in enumerate(ndi.find_objects(lab), start=1):
+        if s_ is None: continue
+        s2 = tuple(slice(max(a.start - 6, 0), a.stop + 6) for a in s_); mk = m[s2] & (lab[s2] == k)
+        if mk.sum() < 5: continue
+        tt = np.where(mk, t[s2], 0.0); w_ = mk.astype(np.float64)
+        tp = ndi.gaussian_filter(tt, sg) / np.maximum(ndi.gaussian_filter(w_, sg), 1e-6)
+        d = np.clip(np.where(mk, t[s2] - tp, 0.0), -kl, kl); d[mk] -= d[mk].mean(); r[s2][mk] = np.clip(d[mk], -kl, kl)
+    st = lab > 0
+    info = dict(quelle="lokale Feinrechnung (Relief 'fein', COLMAP PatchMatch) - RCPARK_STEIN_RAUH", klemme_m=kl, sigma_m=round(sg * px, 4),
+                anteil_steinflaeche=round(float(m.sum() / max(st.sum(), 1)), 3), rms_mm=round(float(np.sqrt(np.mean(r[m] ** 2))) * 1000, 1) if m.any() else None,
+                druck="Rauheit seitlich < 7 cm (< 0,8 mm H0) und Hoehe meist < 0,1 mm H0: nur mit feiner Duese/Harz sichtbar")
+    return r, info
 
 
 def netz_datei(pfad):
@@ -225,7 +258,7 @@ def stein_netz_kissen(netz, netz_ok, lab, px, breite, massstab=None, klemme=None
     return d, traegt, info
 
 
-def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2, bossen=None, kissen=None, netz=None, netz_ok=None):
+def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2, bossen=None, kissen=None, netz=None, netz_ok=None, rauh=None):
     """Hoehenbild mit ebenen Steinen und druckbaren Rillen. tiefe: Relief (m, + = vor der Wand), lab: Steinnummern im selben Raster (0 = kein Stein),
     gueltig: Zellen mit gemessener Tiefe (sonst alle). Zellen ausserhalb der Steinflaeche bleiben unveraendert.
     Stirnflaeche = Median der gueltigen Tiefe im Stein (>= min_mess Anteil und >= 3 Zellen gemessen), sonst naechster gemessener Stein.
@@ -284,6 +317,8 @@ def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_
     elif kissen is not None:                                             # 16.12.2026 P-S: Bossen aus Fotos (stein_oberflaeche), Kuppe ohne Grate
         h[stein] = h[stein] + np.asarray(kissen, np.float64)[stein]; info["bossen"] = dict(quelle="stein_oberflaeche (Mehrfoto-Parallaxe)", gebaut=True)
     else: info["bossen"] = dict(gebaut=False, grund="keine Fotomessung der Woelbung - Stirnflaeche eben (Netz-Woelbung nur mit BOSSEN_NETZ=1)")
+    if rauh is not None:                                                 # 16.12.2026 RCPARK_STEIN_RAUH: Feinrechnungs-Rauheit auf die Stirnflaechen (Umriss/Rillen bleiben Fotos)
+        rr, rinfo = stein_rauheit(t, np.asarray(rauh, bool) & g, lab, px); h[stein] = h[stein] + rr[stein]; info["stein_rauh"] = rinfo
     h[rille] = boden[rille]
     info.update(gemessen=int(gem.sum()), front_p5_p95_m=[round(float(x), 3) for x in np.percentile(fr, [5, 95])], rille_breite_m=round(breite, 3), rille_tiefe_m=round(tief, 3),
                 rille_tiefe_gemessen_m=round(tief_gem, 3), rille_mm=[round(breite * 1000 / float(massstab or SCALE), 2), round(tief * 1000 / float(massstab or SCALE), 2)],
@@ -472,7 +507,7 @@ def _maske_umrechnen(Zq, key, Zz):
 
 
 def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke=(False, False), vorn_quelle=None, frei=(), nur_in=None, zone_unten=False, boegen=None,
-                      kamera_ordner=None, netz=None):
+                      kamera_ordner=None, netz=None, rauh=False):
     """Relief Z (dict/npz der Fassaden-Kette: rel, a, t, n, u0, z0, px; optional putz, oeffnung, vordergrund, wand) + Wandbild-Ordner (fassade_fein) ->
     (rel_neu, info) oder (None, info) ohne Fassade/Einzelbilder/Raster. Steinflaeche = Wandbild-Quaderflaeche (putz_wandbild.glatt_karte 'quader', Mehrfoto)
     ohne Oeffnungen; gemessene Tiefe = Relief ohne Putzmaske/Vordergrund/Loecher.
@@ -579,7 +614,11 @@ def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke
         else:
             for k_ in ("vordergrund", "oeffnung"):                       # Schild/Kabel vor der Wand und Oeffnungen sind kein Steinrelief
                 if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: ok_n &= ~np.asarray(Z[k_], bool)
-    h, qi_ = quader_relief(rel, lab, px, gueltig=g, massstab=massstab, min_mm=min_mm, kissen=kis, netz=hn, netz_ok=ok_n)
+    rm = None
+    if rauh:                                                              # nur gemessene Feinrechnung (nicht 'generiert'); ohne Feinrechnung keine Rauheit (gemeldet)
+        rm = np.asarray(Z["fein"], bool) if "fein" in Z and np.asarray(Z["fein"]).shape == rel.shape else np.zeros(rel.shape, bool)
+        if "generiert" in Z and np.asarray(Z["generiert"]).shape == rel.shape: rm = rm & ~np.asarray(Z["generiert"], bool)
+    h, qi_ = quader_relief(rel, lab, px, gueltig=g, massstab=massstab, min_mm=min_mm, kissen=kis, netz=hn, netz_ok=ok_n, rauh=rm)
     if netz_grund: qi_["stein_netz"] = dict(gebaut=False, grund=netz_grund)
     info = dict(fassade=F["id"], fotos=len(bilder), stein_m2=round(float(stein.sum()) * c * c, 1), weg_vorn_frei=weg_vorn, weg_zone=weg_zone, steinzone_z=info_zone, **si, **{("relief_" + k): v for k, v in qi_.items()})
     info["steinoberflaeche"] = so_info
@@ -630,6 +669,7 @@ def quader_datei(f_in, ffn, f_out=None, **kw):
         nd_ = netz_datei(f_in)
         if os.path.exists(nd_) and os.path.abspath(nd_) != os.path.abspath(f_in): kw = dict(kw, netz=nd_)
         else: print(f"    quader_raster {os.path.basename(f_in)}: RCPARK_STEIN_NETZ an, aber kein Netz-Hoehenbild {os.path.basename(nd_)} - Steine ohne Netz-Relief", flush=True)
+    if stein_rauh_an(f_in) and "rauh" not in kw: kw = dict(kw, rauh=True)   # 16.12.2026 RCPARK_STEIN_RAUH (Frische-Schluessel ueber kw)
     k = _frische(f_in, ffn, kw)
     if os.path.exists(f_out) and os.environ.get("QUADER_NEU") != "1":
         import stufen_cache as SC
