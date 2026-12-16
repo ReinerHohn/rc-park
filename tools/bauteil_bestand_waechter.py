@@ -260,14 +260,23 @@ def phantome_zurueck(gestrichen, neu, iou_min=IOU_MIN):
     out = []
     for g in gestrichen or []:
         b = (g or {}).get("bauteil") or {}
-        if not all(k in b for k in ("u0", "u1", "z0", "z1")): continue
         for n in neu:
-            dg = ((b["u1"] - b["u0"]) ** 2 + (b["z1"] - b["z0"]) ** 2) ** 0.5
-            dm = (((n["u0"] + n["u1"] - b["u0"] - b["u1"]) / 2) ** 2 + ((n["z0"] + n["z1"] - b["z0"] - b["z1"]) / 2) ** 2) ** 0.5
-            if n.get("familie") == b.get("familie") and n.get("fassade") == b.get("fassade") and (iou(b, n) >= iou_min or (dm <= PHANTOM_ABSTAND * dg and not str(b.get("familie")).startswith("linie_"))):
+            if gestrichen_deckt(b, n, iou_min):
+                dm = (((n["u0"] + n["u1"] - b["u0"] - b["u1"]) / 2) ** 2 + ((n["z0"] + n["z1"] - b["z0"] - b["z1"]) / 2) ** 2) ** 0.5
                 out.append(zeile(n, f"PHANTOM WIEDER GEBAUT: deckt gestrichenes Bauteil u {b['u0']:.2f}..{b['u1']:.2f} z {b['z0']:.2f}..{b['z1']:.2f} (IoU {iou(b, n):.2f}, Mittenabstand {dm:.2f} m; "
                                     f"{str(g.get('grund', ''))[:80]}; {g.get('freigabe', '')}; Beleg {g.get('beleg', '')})")); break
     return out
+
+
+def gestrichen_deckt(b, n, iou_min=IOU_MIN):
+    """True, wenn Bauteil n (familie, fassade, u0..z1) auf dem gestrichenen Kasten b liegt: gleiche Familie+Fassade und IoU >= iou_min oder Mittenabstand
+    <= PHANTOM_ABSTAND x Diagonale (nicht fuer Linien). EINE Zuordnung fuer Waechter (phantome_zurueck) UND Bau (fassaden_kette.fenster_gestrichen_anwenden),
+    17.12.2026 P-W: die Streichung galt bisher nur im Waechter, der Bau schnitt den gestrichenen Stein f03 z 19,8 jeden Lauf wieder."""
+    if not all(k in b for k in ("u0", "u1", "z0", "z1")) or not all(k in n for k in ("u0", "u1", "z0", "z1")): return False
+    if n.get("familie") != b.get("familie") or n.get("fassade") != b.get("fassade"): return False
+    dg = ((b["u1"] - b["u0"]) ** 2 + (b["z1"] - b["z0"]) ** 2) ** 0.5
+    dm = (((n["u0"] + n["u1"] - b["u0"] - b["u1"]) / 2) ** 2 + ((n["z0"] + n["z1"] - b["z0"] - b["z1"]) / 2) ** 2) ** 0.5
+    return iou(b, n) >= iou_min or (dm <= PHANTOM_ABSTAND * dg and not str(b.get("familie")).startswith("linie_"))
 
 
 def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=(), widerlegt=(), vorlauf=(), gestrichen=()):
