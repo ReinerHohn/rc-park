@@ -410,7 +410,30 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
                finder_liste=not getrennt and os.environ.get("RCPARK_KURZKETTE_FINDER", "1") != "0",
                kanten_guete=not getrennt and os.environ.get("RCPARK_KANTEN_GUETE", "1") != "0",
                tiefenprobe=not getrennt and os.environ.get("RCPARK_KURZKETTE_TIEFENPROBE", "1") != "0")      # M1d: Fliessband ohne (GPU/RAM neben dem naechsten Bau)     # Sammel/Fliessband: kein Finder (7,4 GB neben dem naechsten Bau)
-    return ctx if getrennt else auswerten(ctx)
+    if getrennt: return ctx
+    ap_ = auslastung_auswertung(P["daten"], env)                             # 16.12.2026 P-O: Auswertung (Finder ...) mitmessen - die Messung der gesamtkette endete schon
+    try: return auswerten(ctx)
+    finally: auslastung_ende(ap_)
+
+
+def auslastung_auswertung(daten, env, takt=10.0):
+    """P-O 16.12.2026 (kurz_20261216_182027: letzte Auslastungsprobe 18:45:26, Finder ab 18:47:39 -> Auswertung ~20 min ungemessen): tools/auslastung_messen.py
+    haengt an der gesamtkette (--eltern) und endet mit ihr. Fuer die Auswertung zweite Messung mit --eltern = Kurzkette in DIESELBE <daten>/auslastung/<job>.jsonl
+    (auslastung_messen haengt an). Wie gesamtkette nur mit RCPARK_JOB, RCPARK_AUSLASTUNG=0 schaltet ab. -> Popen oder None; nie ein Kettenfehler (laut)."""
+    job = env.get("RCPARK_JOB")
+    if not job or env.get("RCPARK_AUSLASTUNG") == "0": return None
+    try:
+        return subprocess.Popen([sys.executable, "-I", os.path.join(T, "auslastung_messen.py"), os.path.join(daten, "auslastung", job + ".jsonl"), "--eltern", str(os.getpid()),
+                                 "--takt", str(takt)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception as e: print(f"WARNUNG Auslastungsmessung der Auswertung nicht gestartet: {type(e).__name__}: {e}", flush=True); return None
+
+
+def auslastung_ende(p):
+    if p is None: return
+    try: p.terminate(); p.wait(timeout=30)
+    except Exception:
+        try: p.kill()
+        except Exception: pass
 
 
 def bestand_cmd(ctx):

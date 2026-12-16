@@ -194,7 +194,7 @@ def main(argv=None):
         while lebt(a.eltern) and time.time() - t0 < a.max_h * 3600:
             time.sleep(a.takt); neu = cpu_zeiten(); k, kp, ke = probe(alt, neu); alt = neu; g, v = gpu_lesen()
             apps = gpu_apps_lesen(); zu = vram_zuordnen(apps, a.eltern); bm = baum(a.eltern, os.getpid(), None if apps is None else dict(apps))    # Baum (bedarf-real) gewinnt bei vram_kette_mb; fremd/pids kommen aus vram_zuordnen
-            f.write(json.dumps(dict(t=round(time.time(), 1), kerne=k, kerne_p=kp, kerne_e=ke, gpu=g, vram_mb=v, ram_frei_mb=ram_frei(), **{**zu, **bm}, **speicher_druck(), **hardware_werte())) + "\n"); f.flush()
+            f.write(json.dumps(dict(t=round(time.time(), 1), kerne=k, kerne_p=kp, kerne_e=ke, gpu=g, vram_mb=v, ram_frei_mb=ram_frei(), **{**zu, **bm}, **speicher_druck(), **hardware_werte())) + "\n"); f.flush()      # 16.12.: Kurzkette beendet die Auswertungs-Messung per terminate; f.flush()
     return 0
 
 

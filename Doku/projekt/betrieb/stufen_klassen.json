@@ -1,0 +1,1969 @@
+{
+ "erzeugt": "2026-12-16 19:22",
+ "werkzeug": "tools/stufen_klassen.py",
+ "laeufe": [
+  "kurz_20261216_161602",
+  "kurz_20261216_182027"
+ ],
+ "regel": {
+  "gpu_arm_prozent": 5.0,
+  "vram_genutzt_mb": 300,
+  "klassen": "beides/nur_gpu/nur_cpu aus dem Code (siehe Kopf)"
+ },
+ "stufen": [
+  {
+   "stufe": "auswertung_finder_liste",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 358.5,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 444.3,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "abweichungsfinder.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "abweichungsfinder.py",
+    "aenderung_foto_tor.py",
+    "fassade_ortho.py",
+    "fehlteile_finden.py",
+    "foto_diff.py",
+    "foto_silhouette_gpu.py",
+    "foto_stoermaske.py",
+    "fotowahl.py",
+    "gpu_f32.py",
+    "kamera_kanten_guete.py",
+    "kante_gpu.py",
+    "kante_signiert.py",
+    "morph_gpu.py",
+    "neben_details.py",
+    "render_kern.py",
+    "strahl_gpu.py",
+    "teil_fotoform.py",
+    "vram_profil.py",
+    "wandbild_daten.py",
+    "wolke_verdeckung.py"
+   ],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 401.4,
+   "gpu_genutzt": null
+  },
+  {
+   "stufe": "auswertung_bestenliste_pruefung",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 380.1,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": true
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 415.6,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": true
+    }
+   },
+   "werkzeuge": [
+    "bestenliste_tor.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "abweichungsfinder.py",
+    "aenderung_foto_tor.py",
+    "fassade_ortho.py",
+    "kamera_kanten_guete.py",
+    "morph_gpu.py",
+    "strahl_gpu.py",
+    "wolke_verdeckung.py"
+   ],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 397.9,
+   "gpu_genutzt": null
+  },
+  {
+   "stufe": "auswertung_tiefenprobe_kurz",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 547.7,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": true
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 188.4,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": true
+    }
+   },
+   "werkzeuge": [
+    "tiefenprobe_flecken.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "abweichungsfinder.py",
+    "aenderung_foto_tor.py",
+    "fassade_ortho.py",
+    "foto_silhouette_gpu.py",
+    "fotowahl.py",
+    "kamera_kanten_guete.py",
+    "kante_gpu.py",
+    "kante_signiert.py",
+    "kanten_tiefenprobe_nah.py",
+    "morph_gpu.py",
+    "strahl_gpu.py",
+    "tiefenprobe_flecken.py",
+    "wolke_verdeckung.py"
+   ],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 368.1,
+   "gpu_genutzt": null
+  },
+  {
+   "stufe": "bauplan_durchfahrt_innen",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 253.0,
+     "proben": 25,
+     "kerne": 4.83,
+     "gpu": 8.0,
+     "vram_kette_mb": 1426,
+     "ram_kette_mb": 2753,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 224.0,
+     "proben": 22,
+     "kerne": 1.68,
+     "gpu": 4.55,
+     "vram_kette_mb": 1426,
+     "ram_kette_mb": 2761,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "durchfahrt_innen_fotos.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "durchfahrt_innen_fotos.py",
+    "fassade_ortho.py",
+    "kante_gpu.py",
+    "neben_details.py"
+   ],
+   "bedarf_ram_mb": 522,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 238.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_rund_umriss",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 96.0,
+     "proben": 10,
+     "kerne": 1.86,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1050,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 115.0,
+     "proben": 12,
+     "kerne": 4.74,
+     "gpu": 9.58,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1051,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "rund_aus_umriss.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": 1064,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 105.5,
+   "gpu_genutzt": true,
+   "beleg": [
+    "laufzeit-gpu.md:20: - rund_umriss 104 s (GPU 0) -> NICHT portiert, siehe unten",
+    "laufzeit-gpu.md:33: - rund_umriss: 477 015 flaeche_ortho.projektion auf Kleinstfeldern (23 s tottime) + grauwerte 109 614 x + imread 336 x; OPENBLAS 1 gemessen: alt 144/213 s, neu ",
+    "laufzeit-gpu.md:48: - 05.12. · VOLLERFASSUNG (Agent gpu-port-b; Laeufe auto12050327/-0603/-1152 + Profil cProfile auf Kopie der Eingaben, CPU, Last gleich) → ℹ Rangliste verlorene "
+   ]
+  },
+  {
+   "stufe": "bauplan_anschlussdach",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 88.0,
+     "proben": 8,
+     "kerne": 3.02,
+     "gpu": 38.88,
+     "vram_kette_mb": 1560,
+     "ram_kette_mb": 3607,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 102.0,
+     "proben": 10,
+     "kerne": 4.96,
+     "gpu": 42.9,
+     "vram_kette_mb": 1590,
+     "ram_kette_mb": 3419,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "anschlussdach_mass.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 95.0,
+   "gpu_genutzt": true,
+   "widerspruch": "Code ohne GPU, aber in jedem Lauf GPU/VRAM im Fenster: Unterprozess mit GPU oder mitlaufende Stufe - pruefen",
+   "beleg": [
+    "ungeprueft: laufzeit-gpu.md nennt Stufe/Werkzeug nicht"
+   ]
+  },
+  {
+   "stufe": "auswertung_erfindung_pruefung",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 58.4,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": true
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 104.8,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": true
+    }
+   },
+   "werkzeuge": [
+    "erfindung_tor.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "abweichungsfinder.py",
+    "aenderung_foto_tor.py",
+    "fassade_ortho.py",
+    "fehlteile_finden.py",
+    "foto_silhouette_gpu.py",
+    "fotowahl.py",
+    "kamera_kanten_guete.py",
+    "kante_gpu.py",
+    "morph_gpu.py",
+    "neben_details.py",
+    "render_kern.py",
+    "strahl_gpu.py",
+    "teil_fotoform.py",
+    "wandbild_daten.py",
+    "wolke_verdeckung.py"
+   ],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 81.6,
+   "gpu_genutzt": null
+  },
+  {
+   "stufe": "bauplan_peil_anker",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 84.0,
+     "proben": 9,
+     "kerne": 5.85,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 848,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 72.0,
+     "proben": 7,
+     "kerne": 3.01,
+     "gpu": 12.14,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 720,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "peil_anker.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 78.0,
+   "gpu_genutzt": true,
+   "beleg": [
+    "ungeprueft: laufzeit-gpu.md nennt Stufe/Werkzeug nicht"
+   ]
+  },
+  {
+   "stufe": "bauplan_uhren_variante",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 148.0,
+     "proben": 14,
+     "kerne": 7.75,
+     "gpu": 18.29,
+     "vram_kette_mb": 2724,
+     "ram_kette_mb": 4184,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 1.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "uhr_variante.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "dach_aus_fotos.py",
+    "foto_suche.py",
+    "fotowahl.py",
+    "gpu_f32.py",
+    "kante_gpu.py",
+    "wandbild_daten.py"
+   ],
+   "bedarf_ram_mb": 5584,
+   "bedarf_vram_mb": 3736,
+   "sekunden_mittel": 74.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_uhren",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 68.0,
+     "proben": 6,
+     "kerne": 10.0,
+     "gpu": 0.0,
+     "vram_kette_mb": 1586,
+     "ram_kette_mb": 5272,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 71.0,
+     "proben": 7,
+     "kerne": 9.24,
+     "gpu": 0.0,
+     "vram_kette_mb": 1366,
+     "ram_kette_mb": 5243,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "uhren_wandbild.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "foto_suche.py",
+    "fotowahl.py",
+    "gpu_f32.py",
+    "kante_gpu.py",
+    "kante_signiert.py",
+    "wandbild_daten.py"
+   ],
+   "bedarf_ram_mb": 252,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 69.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_linien",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 77.0,
+     "proben": 8,
+     "kerne": 12.21,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1097,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 54.0,
+     "proben": 5,
+     "kerne": 3.02,
+     "gpu": 13.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 988,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "linien_bauteile.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "bilder_holen.py",
+    "fehlteile_finden.py",
+    "gpu_f32.py",
+    "kante_gpu.py",
+    "render_kern.py",
+    "schatten.py",
+    "wandbild_daten.py"
+   ],
+   "bedarf_ram_mb": 1333,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 65.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_portal_profil",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 65.0,
+     "proben": 7,
+     "kerne": 4.38,
+     "gpu": 1.71,
+     "vram_kette_mb": 206,
+     "ram_kette_mb": 2601,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 54.0,
+     "proben": 6,
+     "kerne": 1.97,
+     "gpu": 9.33,
+     "vram_kette_mb": 206,
+     "ram_kette_mb": 2867,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "portal_profil.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "foto_suche.py",
+    "fotowahl.py",
+    "gpu_f32.py",
+    "kante_gpu.py",
+    "kante_signiert.py"
+   ],
+   "bedarf_ram_mb": 2907,
+   "bedarf_vram_mb": 116,
+   "sekunden_mittel": 59.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_abweichung",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 49.0,
+     "proben": 5,
+     "kerne": 3.85,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1081,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 60.0,
+     "proben": 6,
+     "kerne": 8.85,
+     "gpu": 0.67,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1352,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "ebenen_abweichung.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "gpu_knn.py",
+    "kantenstufe.py"
+   ],
+   "bedarf_ram_mb": 1339,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 54.5,
+   "gpu_genutzt": false
+  },
+  {
+   "stufe": "bauen_mit_bauplan",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 100.0,
+     "proben": 10,
+     "kerne": 13.11,
+     "gpu": 14.0,
+     "vram_kette_mb": 1192,
+     "ram_kette_mb": 5726,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [],
+   "klasse": "unbekannt (kein Python-Werkzeug im Befehl)",
+   "gpu_code": [],
+   "bedarf_ram_mb": 3749,
+   "bedarf_vram_mb": 892,
+   "sekunden_mittel": 50.0,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauen_mit_hoehen",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 97.0,
+     "proben": 9,
+     "kerne": 5.46,
+     "gpu": 10.0,
+     "vram_kette_mb": 848,
+     "ram_kette_mb": 4221,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [],
+   "klasse": "unbekannt (kein Python-Werkzeug im Befehl)",
+   "gpu_code": [],
+   "bedarf_ram_mb": 2902,
+   "bedarf_vram_mb": 848,
+   "sekunden_mittel": 48.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_schlitze",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 62.0,
+     "proben": 6,
+     "kerne": 10.44,
+     "gpu": 0.0,
+     "vram_kette_mb": 330,
+     "ram_kette_mb": 1643,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 34.0,
+     "proben": 3,
+     "kerne": 2.05,
+     "gpu": 0.0,
+     "vram_kette_mb": 330,
+     "ram_kette_mb": 1635,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "schlitze_wandbild.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "fassade_ortho.py",
+    "fehlteile_finden.py",
+    "foto_stoermaske.py",
+    "handy_masken_v2.py",
+    "kante_gpu.py",
+    "kantenstufe.py",
+    "teil_fotoform.py",
+    "wandbild_daten.py"
+   ],
+   "bedarf_ram_mb": 1144,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 48.0,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauen_mit_zylinder_oeffnungen",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 96.0,
+     "proben": 10,
+     "kerne": 5.04,
+     "gpu": 6.4,
+     "vram_kette_mb": 892,
+     "ram_kette_mb": 4511,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [],
+   "klasse": "unbekannt (kein Python-Werkzeug im Befehl)",
+   "gpu_code": [],
+   "bedarf_ram_mb": 3765,
+   "bedarf_vram_mb": 848,
+   "sekunden_mittel": 48.0,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bestand_tor",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 38.0,
+     "proben": 4,
+     "kerne": 1.88,
+     "gpu": 28.5,
+     "vram_kette_mb": 2162,
+     "ram_kette_mb": 2092,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 50.0,
+     "proben": 5,
+     "kerne": 2.1,
+     "gpu": 39.2,
+     "vram_kette_mb": 2142,
+     "ram_kette_mb": 2343,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "bestand_tor.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "fassade_ortho.py",
+    "fehlteile_finden.py",
+    "foto_diff.py",
+    "foto_stoermaske.py",
+    "gpu_f32.py",
+    "handy_masken_v2.py",
+    "kante_gpu.py",
+    "kante_signiert.py",
+    "kantenstufe.py",
+    "neben_details.py",
+    "np_summe_gpu.py",
+    "render_kern.py",
+    "schatten.py",
+    "teil_fotoform.py",
+    "vram_profil.py",
+    "wolke_verdeckung.py"
+   ],
+   "bedarf_ram_mb": 8217,
+   "bedarf_vram_mb": 7658,
+   "sekunden_mittel": 44.0,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_nischen_fenster",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 38.0,
+     "proben": 4,
+     "kerne": 5.63,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 594,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 28.0,
+     "proben": 3,
+     "kerne": 4.31,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 594,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "nischen_fenster.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": 783,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 33.0,
+   "gpu_genutzt": false,
+   "beleg": [
+    "laufzeit-gpu.md:27: - 20-60 s ohne GPU (nicht angefasst): abweichung 49, ortsteine 48, uhren 40, dachflaeche_foto 33, bogen_gewaende 33, vordach_profil 32, ebenen_masse 31, dach_pu",
+    "laufzeit-gpu.md:40: - 05.12. · LZ1 Ranking Lauf auto12050603 (Stufen mit GPU < 5 %, 42 von 83 min): draehte 214 s, fenster_ortho_fein 175 s, bauplan_nischen_fenster 113 s, bauplan_",
+    "laufzeit-gpu.md:42: - 05.12. · `nischen_fenster.umriss` ohne Segmentschleife (kein GPU-Port: Arrays < 200 Punkte) → ✓ bitgleich (4309 Faelle, `tools/test_umriss_vektor.py`), Stufe "
+   ]
+  },
+  {
+   "stufe": "bauplan_oeffnung_bauart",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 42.0,
+     "proben": 5,
+     "kerne": 7.35,
+     "gpu": 40.0,
+     "vram_kette_mb": 1586,
+     "ram_kette_mb": 5091,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 24.0,
+     "proben": 2,
+     "kerne": 8.12,
+     "gpu": 50.0,
+     "vram_kette_mb": 1362,
+     "ram_kette_mb": 4591,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "oeffnung_bauart.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "fehlteile_finden.py",
+    "foto_stoermaske.py",
+    "fotowahl.py",
+    "handy_masken_v2.py",
+    "kante_gpu.py",
+    "kante_signiert.py",
+    "kantenstufe.py",
+    "teil_fotoform.py"
+   ],
+   "bedarf_ram_mb": 2244,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 33.0,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_dachflaeche_foto",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 32.0,
+     "proben": 3,
+     "kerne": 18.82,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 769,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 34.0,
+     "proben": 3,
+     "kerne": 22.78,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 771,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "dach_veto_fototor.py"
+   ],
+   "klasse": "nur_gpu",
+   "gpu_code": [
+    "dach_aus_fotos.py"
+   ],
+   "bedarf_ram_mb": 15795,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 33.0,
+   "gpu_genutzt": false
+  },
+  {
+   "stufe": "bauen_mit_wolkenkoerpern",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 65.0,
+     "proben": 7,
+     "kerne": 6.16,
+     "gpu": 2.43,
+     "vram_kette_mb": 1080,
+     "ram_kette_mb": 4588,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [],
+   "klasse": "unbekannt (kein Python-Werkzeug im Befehl)",
+   "gpu_code": [],
+   "bedarf_ram_mb": 4045,
+   "bedarf_vram_mb": 892,
+   "sekunden_mittel": 32.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_rund_huelle",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 36.0,
+     "proben": 3,
+     "kerne": 1.53,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1935,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 25.0,
+     "proben": 2,
+     "kerne": 5.56,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1862,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "rund_aus_huelle.py"
+   ],
+   "klasse": "nur_gpu",
+   "gpu_code": [
+    "dach_aus_fotos.py",
+    "foto_silhouette_gpu.py"
+   ],
+   "bedarf_ram_mb": 2200,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 30.5,
+   "gpu_genutzt": false
+  },
+  {
+   "stufe": "bauplan_dach_punkte",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 28.0,
+     "proben": 3,
+     "kerne": 3.64,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1181,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 29.0,
+     "proben": 3,
+     "kerne": 4.16,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1200,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "dach_punkte.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": 1202,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 28.5,
+   "gpu_genutzt": false,
+   "beleg": [
+    "laufzeit-gpu.md:27: - 20-60 s ohne GPU (nicht angefasst): abweichung 49, ortsteine 48, uhren 40, dachflaeche_foto 33, bogen_gewaende 33, vordach_profil 32, ebenen_masse 31, dach_pu"
+   ]
+  },
+  {
+   "stufe": "bauplan_hoehen",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 23.0,
+     "proben": 2,
+     "kerne": 4.08,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1081,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 31.0,
+     "proben": 3,
+     "kerne": 10.25,
+     "gpu": 1.33,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 1352,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "hoehen_angleich.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "formsitz.py",
+    "foto_diff.py",
+    "render_kern.py"
+   ],
+   "bedarf_ram_mb": 931,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 27.0,
+   "gpu_genutzt": false
+  },
+  {
+   "stufe": "bauplan_umgang",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 33.0,
+     "proben": 4,
+     "kerne": 5.9,
+     "gpu": 50.0,
+     "vram_kette_mb": 1586,
+     "ram_kette_mb": 5091,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 18.0,
+     "proben": 2,
+     "kerne": 8.12,
+     "gpu": 50.0,
+     "vram_kette_mb": 1362,
+     "ram_kette_mb": 4591,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "umgang_aus_fotos.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "dach_aus_fotos.py",
+    "fotowahl.py"
+   ],
+   "bedarf_ram_mb": 1333,
+   "bedarf_vram_mb": 15,
+   "sekunden_mittel": 25.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_traufband_kanten",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 25.0,
+     "proben": 2,
+     "kerne": 3.6,
+     "gpu": 26.5,
+     "vram_kette_mb": 250,
+     "ram_kette_mb": 2824,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 26.0,
+     "proben": 3,
+     "kerne": 3.5,
+     "gpu": 18.0,
+     "vram_kette_mb": 250,
+     "ram_kette_mb": 2822,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "traufband_kanten.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "gpu_knn.py",
+    "kante_gpu.py",
+    "kantenstufe.py",
+    "nanmedian_gpu.py",
+    "traufband_kanten.py"
+   ],
+   "bedarf_ram_mb": 8649,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 25.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_fenster_form_tor",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 27.0,
+     "proben": 3,
+     "kerne": 8.47,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 733,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 23.0,
+     "proben": 2,
+     "kerne": 1.89,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 586,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "fenster_form_tor.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": 758,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 25.0,
+   "gpu_genutzt": false,
+   "beleg": [
+    "laufzeit-gpu.md:27: - 20-60 s ohne GPU (nicht angefasst): abweichung 49, ortsteine 48, uhren 40, dachflaeche_foto 33, bogen_gewaende 33, vordach_profil 32, ebenen_masse 31, dach_pu",
+    "laufzeit-gpu.md:48: - 05.12. · VOLLERFASSUNG (Agent gpu-port-b; Laeufe auto12050327/-0603/-1152 + Profil cProfile auf Kopie der Eingaben, CPU, Last gleich) → ℹ Rangliste verlorene ",
+    "laufzeit-gpu.md:51: - 05.12. · bild_cache (cv2.imread-LRU, `tools/bild_cache.py`): dieselben 3800x1300-PNG-Orthos 605x entkodiert (zlib, nicht GPU-faehig) → (b) ✓ oeffnung_bauart 2"
+   ]
+  },
+  {
+   "stufe": "neben_details",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 24.0,
+     "proben": 2,
+     "kerne": 2.83,
+     "gpu": 3.0,
+     "vram_kette_mb": 230,
+     "ram_kette_mb": 1066,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 24.0,
+     "proben": 2,
+     "kerne": 3.01,
+     "gpu": 6.0,
+     "vram_kette_mb": 230,
+     "ram_kette_mb": 1111,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "neben_details.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "fassade_ortho.py",
+    "fehlteile_finden.py",
+    "kante_gpu.py",
+    "neben_details.py",
+    "render_kern.py",
+    "strahl_gpu.py",
+    "wandbild_daten.py"
+   ],
+   "bedarf_ram_mb": 571,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 24.0,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_laibung",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 28.0,
+     "proben": 2,
+     "kerne": 13.77,
+     "gpu": 0.0,
+     "vram_kette_mb": 1366,
+     "ram_kette_mb": 4417,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 13.0,
+     "proben": 2,
+     "kerne": 7.15,
+     "gpu": 0.0,
+     "vram_kette_mb": 1366,
+     "ram_kette_mb": 4110,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "laibung_aus_fotos.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": 338,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 20.5,
+   "gpu_genutzt": true,
+   "widerspruch": "Code ohne GPU, aber in jedem Lauf GPU/VRAM im Fenster: Unterprozess mit GPU oder mitlaufende Stufe - pruefen",
+   "beleg": [
+    "laufzeit-gpu.md:69: - 10.12. mittags · M2 KRITISCHER PFAD der Kurzketten i/j2/k/main1210 (kurz_20261210_073400/091653/095354/104314, gesamtkette_bericht + Auslastung + Vorziehen-Lo"
+   ]
+  },
+  {
+   "stufe": "bauplan_dach_wandbild",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 20.0,
+     "proben": 2,
+     "kerne": 2.38,
+     "gpu": 0.0,
+     "vram_kette_mb": 380,
+     "ram_kette_mb": 1675,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 19.0,
+     "proben": 1,
+     "kerne": 3.22,
+     "gpu": 18.0,
+     "vram_kette_mb": 380,
+     "ram_kette_mb": 1675,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "dach_wandbild.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "dach_aus_fotos.py",
+    "fotowahl.py",
+    "kante_gpu.py",
+    "kante_signiert.py"
+   ],
+   "bedarf_ram_mb": 1064,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 19.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_vorbau_fototor",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 17.0,
+     "proben": 2,
+     "kerne": 5.01,
+     "gpu": 0.0,
+     "vram_kette_mb": 2470,
+     "ram_kette_mb": 2586,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 19.0,
+     "proben": 1,
+     "kerne": 13.5,
+     "gpu": 0.0,
+     "vram_kette_mb": 2652,
+     "ram_kette_mb": 2550,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "vorbau_fototor.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "dach_aus_fotos.py",
+    "fassade_ortho.py",
+    "fehlteile_finden.py",
+    "foto_diff.py",
+    "foto_stoermaske.py",
+    "fotowahl.py",
+    "gpu_f32.py",
+    "handy_masken_v2.py",
+    "kante_gpu.py",
+    "kante_signiert.py",
+    "kantenstufe.py",
+    "np_summe_gpu.py",
+    "render_kern.py",
+    "schatten.py",
+    "teil_fotoform.py",
+    "vram_profil.py",
+    "wolke_verdeckung.py"
+   ],
+   "bedarf_ram_mb": 5721,
+   "bedarf_vram_mb": 4570,
+   "sekunden_mittel": 18.0,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_traufe_foto",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 11.0,
+     "proben": 1,
+     "kerne": 2.43,
+     "gpu": 47.0,
+     "vram_kette_mb": 290,
+     "ram_kette_mb": 1116,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 12.0,
+     "proben": 2,
+     "kerne": 7.63,
+     "gpu": 25.5,
+     "vram_kette_mb": 290,
+     "ram_kette_mb": 1180,
+     "gpu_genutzt": true,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "traufe_aus_fotos.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "kante_gpu.py",
+    "traufe_aus_fotos.py"
+   ],
+   "bedarf_ram_mb": 323,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 11.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_loch_gewaende",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 11.0,
+     "proben": 1,
+     "kerne": 13.34,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 40,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 7.0,
+     "proben": 1,
+     "kerne": 2.38,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 944,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "loch_gewaende.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "fehlteile_finden.py",
+    "foto_diff.py",
+    "foto_stoermaske.py",
+    "gpu_knn.py",
+    "handy_masken_v2.py",
+    "kante_signiert.py",
+    "kantenstufe.py",
+    "render_kern.py",
+    "teil_fotoform.py",
+    "vram_profil.py",
+    "wolke_verdeckung.py"
+   ],
+   "bedarf_ram_mb": 5342,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 9.0,
+   "gpu_genutzt": false
+  },
+  {
+   "stufe": "bauplan_koerper_schleife",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 8.0,
+     "proben": 1,
+     "kerne": 2.06,
+     "gpu": 3.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 11,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 10.0,
+     "proben": 1,
+     "kerne": 8.24,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 6,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "koerper_schleife.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": 4401,
+   "bedarf_vram_mb": 15,
+   "sekunden_mittel": 9.0,
+   "gpu_genutzt": false,
+   "beleg": [
+    "laufzeit-gpu.md:66: - 10.12. · M2 \"Kann man echt nichts mehr parallelisieren?\" (Kurzlauf kurz_20261210_004631, 66 Stufen, Spur des vollen Laufs, Simulation der Vorzieh-Regeln = Lau"
+   ]
+  },
+  {
+   "stufe": "bauplan_galerie_punkte",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 11.0,
+     "proben": 1,
+     "kerne": 5.61,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 216,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 5.0,
+     "proben": 1,
+     "kerne": 6.56,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 445,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "galerie_punkte.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": 131,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 8.0,
+   "gpu_genutzt": false,
+   "beleg": [
+    "ungeprueft: laufzeit-gpu.md nennt Stufe/Werkzeug nicht"
+   ]
+  },
+  {
+   "stufe": "bauplan_bogen_gewaende",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 8.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 7.0,
+     "proben": 1,
+     "kerne": 2.01,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 218,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "bogen_gewaende.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "dach_aus_fotos.py",
+    "fehlteile_finden.py",
+    "foto_stoermaske.py",
+    "fotowahl.py",
+    "handy_masken_v2.py",
+    "kantenstufe.py",
+    "teil_fotoform.py"
+   ],
+   "bedarf_ram_mb": 186,
+   "bedarf_vram_mb": 0,
+   "sekunden_mittel": 7.5,
+   "gpu_genutzt": false
+  },
+  {
+   "stufe": "bauplan_zylinder_oeffnungen",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 8.0,
+     "proben": 1,
+     "kerne": 2.88,
+     "gpu": 85.0,
+     "vram_kette_mb": 820,
+     "ram_kette_mb": 2010,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 7.0,
+     "proben": 1,
+     "kerne": 5.08,
+     "gpu": 0.0,
+     "vram_kette_mb": 0,
+     "ram_kette_mb": 281,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "zylinder_oeffnung_mass.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "fehlteile_finden.py",
+    "foto_diff.py",
+    "foto_stoermaske.py",
+    "gpu_f32.py",
+    "gpu_knn.py",
+    "handy_masken_v2.py",
+    "kante_signiert.py",
+    "kantenstufe.py",
+    "render_kern.py",
+    "teil_fotoform.py",
+    "vram_profil.py",
+    "wolke_verdeckung.py"
+   ],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 7.5,
+   "gpu_genutzt": true
+  },
+  {
+   "stufe": "bauplan_sohlbank",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 7.0,
+     "proben": 1,
+     "kerne": 9.86,
+     "gpu": 0.0,
+     "vram_kette_mb": 1366,
+     "ram_kette_mb": 3393,
+     "gpu_genutzt": true,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 6.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "sohlbank_aus_fotos.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": 81,
+   "bedarf_vram_mb": 15,
+   "sekunden_mittel": 6.5,
+   "gpu_genutzt": true,
+   "widerspruch": "Code ohne GPU, aber in jedem Lauf GPU/VRAM im Fenster: Unterprozess mit GPU oder mitlaufende Stufe - pruefen",
+   "beleg": [
+    "ungeprueft: laufzeit-gpu.md nennt Stufe/Werkzeug nicht"
+   ]
+  },
+  {
+   "stufe": "bauplan_gewaende_vorderseite",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 4.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 4.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "gewaende_vorderseite.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "fehlteile_finden.py",
+    "foto_stoermaske.py",
+    "handy_masken_v2.py",
+    "kantenstufe.py",
+    "teil_fotoform.py"
+   ],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 4.0,
+   "gpu_genutzt": null
+  },
+  {
+   "stufe": "kanten_fertig",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 4.0,
+     "proben": 1,
+     "kerne": 3.48,
+     "gpu": 0.0,
+     "vram_kette_mb": 128,
+     "ram_kette_mb": 1021,
+     "gpu_genutzt": false,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 4.0,
+     "proben": 1,
+     "kerne": 5.51,
+     "gpu": 0.0,
+     "vram_kette_mb": 128,
+     "ram_kette_mb": 929,
+     "gpu_genutzt": false,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "kantenstufe.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "gpu_knn.py",
+    "kantenstufe.py"
+   ],
+   "bedarf_ram_mb": 606,
+   "bedarf_vram_mb": 16,
+   "sekunden_mittel": 4.0,
+   "gpu_genutzt": false
+  },
+  {
+   "stufe": "bauplan_abweichung_wahl",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 3.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 2.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "abweichung_wahl.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 2.5,
+   "gpu_genutzt": null,
+   "beleg": [
+    "ungeprueft: laufzeit-gpu.md nennt Stufe/Werkzeug nicht"
+   ]
+  },
+  {
+   "stufe": "bauplan_klick_peilpunkte",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 2.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 2.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "klick_peilpunkte.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 2.0,
+   "gpu_genutzt": null,
+   "beleg": [
+    "ungeprueft: laufzeit-gpu.md nennt Stufe/Werkzeug nicht"
+   ]
+  },
+  {
+   "stufe": "bauplan_turm_massliste",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "turm_vektor.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "dach_aus_fotos.py",
+    "fotowahl.py"
+   ],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 0.0,
+   "gpu_genutzt": null
+  },
+  {
+   "stufe": "bauplan_turm_massliste_stirn",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "turm_vektor.py"
+   ],
+   "klasse": "beides",
+   "gpu_code": [
+    "dach_aus_fotos.py",
+    "fotowahl.py"
+   ],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 0.0,
+   "gpu_genutzt": null
+  },
+  {
+   "stufe": "bauplan_massliste_tor",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "massliste_tor.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 0.0,
+   "gpu_genutzt": null,
+   "beleg": [
+    "ungeprueft: laufzeit-gpu.md nennt Stufe/Werkzeug nicht"
+   ]
+  },
+  {
+   "stufe": "hand_vergleich",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "hand_vergleich.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 0.0,
+   "gpu_genutzt": null,
+   "beleg": [
+    "laufzeit-gpu.md:66: - 10.12. · M2 \"Kann man echt nichts mehr parallelisieren?\" (Kurzlauf kurz_20261210_004631, 66 Stufen, Spur des vollen Laufs, Simulation der Vorzieh-Regeln = Lau"
+   ]
+  },
+  {
+   "stufe": "bauweise_bilanz",
+   "laeufe": {
+    "kurz_20261216_161602": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    },
+    "kurz_20261216_182027": {
+     "sekunden": 0.0,
+     "proben": 0,
+     "kerne": null,
+     "gpu": null,
+     "vram_kette_mb": null,
+     "ram_kette_mb": null,
+     "gpu_genutzt": null,
+     "parallel": false
+    }
+   },
+   "werkzeuge": [
+    "bauweise_bilanz.py"
+   ],
+   "klasse": "nur_cpu",
+   "gpu_code": [],
+   "bedarf_ram_mb": null,
+   "bedarf_vram_mb": null,
+   "sekunden_mittel": 0.0,
+   "gpu_genutzt": null,
+   "beleg": [
+    "laufzeit-gpu.md:66: - 10.12. · M2 \"Kann man echt nichts mehr parallelisieren?\" (Kurzlauf kurz_20261210_004631, 66 Stufen, Spur des vollen Laufs, Simulation der Vorzieh-Regeln = Lau"
+   ]
+  }
+ ],
+ "ueberlappung": [
+  {
+   "a": "bauplan_abweichung",
+   "b": "bauplan_hoehen",
+   "a_s": 60,
+   "b_s": 31,
+   "obergrenze_s": 31,
+   "ram_mb": 2270,
+   "vram_mb": 0,
+   "klassen": [
+    "beides",
+    "beides"
+   ]
+  },
+  {
+   "a": "bauplan_dach_punkte",
+   "b": "bauplan_rund_huelle",
+   "a_s": 29,
+   "b_s": 25,
+   "obergrenze_s": 25,
+   "ram_mb": 3402,
+   "vram_mb": 0,
+   "klassen": [
+    "nur_cpu",
+    "nur_gpu"
+   ]
+  },
+  {
+   "a": "bauplan_fenster_form_tor",
+   "b": "bauplan_uhren",
+   "a_s": 23,
+   "b_s": 71,
+   "obergrenze_s": 23,
+   "ram_mb": 1010,
+   "vram_mb": 0,
+   "klassen": [
+    "nur_cpu",
+    "beides"
+   ]
+  }
+ ],
+ "ueberlappung_kandidaten": 29,
+ "ueberlappung_budget": {
+  "ram_mb": 7500,
+  "vram_mb": 2500
+ }
+}
