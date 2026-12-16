@@ -1,0 +1,25 @@
+[
+ {
+  "wand": "w00",
+  "z": [
+   3.0,
+   9.0
+  ],
+  "steine": 188,
+  "rauheit_rms_mm": {
+   "alt": 7.9,
+   "neu": 9.5,
+   "v3": 6.4
+  },
+  "fugenkorr_hell": {
+   "alt": 0.292,
+   "neu": 0.256,
+   "neu_besser": 4,
+   "proben_wie_bosse": true
+  },
+  "hoehe_h0_mm": {
+   "neu_rms": 0.109,
+   "neu_p99": 0.269
+  }
+ }
+]
