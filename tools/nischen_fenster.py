@@ -143,6 +143,43 @@ def _ohne_innen(P, innen):
     return P[~((P[:, 0] > innen[0] - 0.04) & (P[:, 0] < innen[1] + 0.04) & (P[:, 1] < innen[3] + 0.04))]
 
 
+# 16.12.2026 P-N (Nutzer-/Wahlbefund zone:fenster_f00_u22_z235-254 'lage', Lauf kurz_20261216_092156: rechtes Rundbogenfenster Nord f00 sitzt seitlich
+# versetzt im Blendbogen). Gemessen: die rechte NISCHENLAIBUNG rastete auf die Aussenkante der Fenster-GEWAENDESTUFE (u 2,63, Gradient 8,8) statt auf die
+# weiche Nischenkante (u 3,39, Gradient 2,8; Licht von links) - Nische 1,28..2,64 (Mitte 1,96) statt ~1,28..3,39 (Mitte ~2,33), Fenster 0,25 m neben der
+# Bogenmitte. KLASSE: Stufe 1 waehlt die Laibungen eines RAHMENS (Nische um ein Anbauteil) einzeln nach Kantenstuetze im Rechteck-Unterteil, ohne Bezug zur
+# Mittellinie seines eigenen Bogens; eine staerkere innere Stufe (Gewaende, Rahmenprofil) gewinnt gegen die schwaechere Aussenkante. Abhilfe (generisch):
+# die Mittellinie des Bogens wird aus den Fotokanten gemessen (Spiegelsymmetrie des Gradientenbetrags im Bogenband UEBER dem Anbauteil, bogen_achse) und
+# die Laibungspaare muessen ihre Mitte darauf haben (+- ACHSE_TOL); gespiegelte Laibungskandidaten kommen hinzu und werden wie alle an den Kanten gewertet.
+# Ohne belastbare Achse (Korrelation < ACHSE_KORR_MIN, Bogenband zu klein) gilt das alte Verfahren (r['achse'] sagt warum). Test: tools/test_nische_bogenachse.py.
+ACHSE_KORR_MIN = 0.3     # ANNAHME: Spiegelkorrelation des Gradientenbetrags ab 0,3 = Bogen traegt eine Achse (gemessen 16.12.: Nischen f00 0,46-0,95 in 5 Orthos; Putz ohne Bogen < 0,2)
+ACHSE_TOL = 0.06         # m: Laibungsmitte gegen gemessene Bogenachse (Streuung der Achse ueber 4 Einzelfoto-Orthos 0,02-0,04 m, Raster 1 cm; 16.12.)
+
+
+def bogen_achse(B, kasten, innen=None, korr_min=ACHSE_KORR_MIN):
+    """Mittellinie eines Rahmenbogens aus den Bildkanten: Achse u, an der der Gradientenbetrag im Bogenband (ueber dem Anbauteil 'innen' bzw. obere
+    Zonenhaelfte bis Scheitelsuche) am besten spiegelsymmetrisch ist (Pearson-Korrelation linke gegen gespiegelte rechte Haelfte). Gesucht wird nur in der
+    Zonenmitte +- SUCH x Breite (die Zone sagt WO). Liefert dict(achse, korrelation, zweite) oder dict(fehler=...)."""
+    u0, u1, z0, z1 = kasten; w, h = u1 - u0, z1 - z0
+    zlo = (innen[3] + 0.05) if innen is not None else z0 + 0.5 * h
+    zhi = z1 + SUCH * h
+    if zhi - zlo < 0.1: return dict(fehler="Bogenband zu niedrig")
+    i0, j0 = B.ij(u0 - SUCH * w, zhi); i1, j1 = B.ij(u1 + SUCH * w, zlo)
+    i0, i1 = int(np.clip(round(float(i0)), 0, B.H)), int(np.clip(round(float(i1)), 0, B.H)); j0, j1 = int(np.clip(round(float(j0)), 0, B.W)), int(np.clip(round(float(j1)), 0, B.W))
+    G = (np.hypot(B.gu, B.gz) * B.belegt)[i0:i1, j0:j1]
+    if G.size == 0: return dict(fehler="Bogenband ohne Fotozellen")
+    erg = []; mitte = (u0 + u1) / 2
+    for m in np.arange(mitte - SUCH * w, mitte + SUCH * w + 1e-9, B.c):
+        jc = int(round((m - B.u0) / B.c)) - j0; half = min(jc, G.shape[1] - 1 - jc)
+        if half < max(10, int(0.25 * w / B.c)): continue
+        L = G[:, jc - half:jc][:, ::-1].ravel(); R = G[:, jc + 1:jc + 1 + half].ravel()
+        if L.std() == 0 or R.std() == 0: continue
+        erg.append((float(np.corrcoef(L, R)[0, 1]), float(m)))
+    if not erg: return dict(fehler="keine Achse pruefbar")
+    erg.sort(reverse=True); r = dict(achse=round(erg[0][1], 3), korrelation=round(erg[0][0], 3))
+    if erg[0][0] < korr_min: r["fehler"] = f"Bogen nicht symmetrisch belegt (Korrelation {erg[0][0]:.2f} < {korr_min})"
+    return r
+
+
 def form_aus_kanten(B, kasten, innen=None, anteil_min=0.5, kante=4.0, k=5):
     """Gestalt einer Oeffnung/Nische aus den Bildkanten in der Zone 'kasten' (u0, u1, z0, z1); die Zone sagt nur WO.
     Kandidaten je Kante: die k staerksten Spitzen der Median-Gradientenprofile im Suchbereich (Laibungen |d/du| im unteren Teil, Sohlbank |d/dz| quer,
@@ -159,6 +196,14 @@ def form_aus_kanten(B, kasten, innen=None, anteil_min=0.5, kante=4.0, k=5):
     if innen is not None: li_hi = min(li_hi, innen[0] - 0.08); re_lo = max(re_lo, innen[1] + 0.08)     # > Aussparung 4 cm + Glaettung: sonst faellt eine Laibung in die Aussparung und zaehlt nicht mit
     UL = spitzen(pu, au, u0 - SUCH * w, li_hi, k); UR = spitzen(pu, au, re_lo, u1 + SUCH * w, k)
     if not UL or not UR: return dict(fehler="keine Laibungskanten")
+    ax = bogen_achse(B, kasten, innen) if innen is not None else None      # 16.12.2026 P-N: Rahmen um ein Anbauteil -> Laibungen auf die Bogenachse beziehen
+    paar_ok = lambda uL, uR: True
+    if ax is not None and "fehler" not in ax:
+        m_ = ax["achse"]
+        UL = UL + [x for x in (2 * m_ - y for y in UR) if u0 - SUCH * w <= x <= li_hi and all(abs(x - q) >= 0.03 for q in UL)]
+        UR = UR + [x for x in (2 * m_ - y for y in UL) if re_lo <= x <= u1 + SUCH * w and all(abs(x - q) >= 0.03 for q in UR)]
+        if any(abs((a_ + b_) / 2 - m_) <= ACHSE_TOL for a_ in UL for b_ in UR): paar_ok = lambda uL, uR: abs((uL + uR) / 2 - m_) <= ACHSE_TOL
+        else: ax = dict(ax, fehler="kein Laibungspaar auf der Bogenachse - altes Verfahren")
     if innen is None: pz, az = B.profil(B.gz, u0 + 0.15 * w, u1 - 0.15 * w, z0 - SUCH * h, z1 + SUCH * h, "z")
     else:                                                                 # Sohlbank der Nische neben dem Fenster
         pa, az = B.profil(B.gz, u0 + 0.05 * w, innen[0] - 0.04, z0 - SUCH * h, z1 + SUCH * h, "z"); pb, _ = B.profil(B.gz, innen[1] + 0.04, u1 - 0.05 * w, z0 - SUCH * h, z1 + SUCH * h, "z")
@@ -168,7 +213,7 @@ def form_aus_kanten(B, kasten, innen=None, anteil_min=0.5, kante=4.0, k=5):
     zh = z0 + 0.5 * h; best = None                                         # Stufe 1: Rechteck-Unterteil (Laibungen bis zur Kastenmitte + Sohlbank)
     for uL in UL:
         for uR in UR:
-            if uR - uL < 0.1: continue
+            if uR - uL < 0.1 or not paar_ok(uL, uR): continue
             for zs in ZS:
                 if zh - zs < 0.1: continue
                 P = umriss("gerade", uL, uR, zs, zh, zh, schritt=0.02); s_ = stuetze(B, _ohne_innen(P[P[:, 1] < zh - 0.005], innen), thr)
@@ -188,6 +233,10 @@ def form_aus_kanten(B, kasten, innen=None, anteil_min=0.5, kante=4.0, k=5):
     top, zt, st = best; form = waehle(st); zk = st[form][1]; an = st[form][0][0]
     r = dict(u0=round(uL, 3), u1=round(uR, 3), z0=round(zs, 3), z1=round(zt, 3), bogen=dict(form=form, kaempfer=round(zk, 3), scheitel=round(zt, 3)),
              anteil=round(an, 2), stuetzen={f: round(v[0][0], 2) for f, v in st.items()}, kaempfer_je_form={f: round(v[1], 3) for f, v in st.items()}, kante_schwelle=round(thr, 2))
+    if ax is not None:
+        r["achse"] = ax
+        if innen is not None and "fehler" not in ax:                       # Bezug des Anbauteils auf die Mittellinie seines Rahmens (gemessen, nicht gesetzt)
+            r["anbau_versatz"] = round((innen[0] + innen[1]) / 2 - ax["achse"], 3)
     if an < anteil_min: r["fehler"] = f"nur {an:.0%} des Umrisses auf Bildkanten (< {anteil_min:.0%})"
     return r
 
@@ -491,7 +540,81 @@ def geschwister_passt(Z, G, tol=GESCHWISTER_TOL): return geschwister_abweichung(
 def _ueber(a, b): return min(a[1], b[1]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[2], b[2])
 
 
-def fassade_auswerten(B, kaesten, npz, a, vorbauten=(), bilder=None, liste=()):
+# 16.12.2026 P-N, zweite Klasse am selben Befund: das Fenster (Laden ~0,3 m hinter der Wandebene) lag im MITTEL-Wandbild 0,12 m links seiner Lage, weil
+# fassade_ortho je Zelle die besten Fotos mittelt und an dieser Stelle die schraegen (113128/113205, Blick -17..-21 Grad) gewannen: ein zurueckgesetztes
+# Anbauteil erscheint in der Wandebenen-Projektion um Tiefe x tan(Blickwinkel) verschoben (Parallaxe). Gemessen an 22 Einzelfoto-Orthos: Fenstermitte
+# gegen Bogenachse desselben Fotos = -0,026 + 0,134 x tan(w) (rechts, 12 Fotos, 22 Grad Spreizung, Rest 1,1 cm), links -0,010 + 0,203 x tan(w).
+# Abhilfe: die Lage des Anbauteils wird auf die MITTELLINIE SEINES RAHMENS bezogen - je Einzelfoto Versatz (Fenstermitte - Bogenachse, beides aus den
+# Kanten DIESES Fotos; Registrierfehler des Orthos fallen heraus), Geradenausgleich ueber tan(Blickwinkel der SfM-Kamera) -> Versatz bei senkrechtem
+# Blick. Nur mit >= MIN_FOTOS Fotos und >= SPREIZUNG_MIN Grad Blickspreizung (sonst ist die Steigung nicht bestimmt) - sonst bleibt die Wandbild-Lage
+# und 'lage_rahmen' sagt warum. Test: tools/test_nische_bogenachse.py.
+SPREIZUNG_MIN = 20.0     # Grad: Mindestspreizung der Blickwinkel fuer den Parallaxe-Ausgleich (Auftrag P-N 16.12.: >= 3 Fotos, Spreizung >= 20 Grad)
+
+
+def blick_tan_laden(mp, F):
+    """Lader tan(waagrechter Blickwinkel gegen die Wandnormale) je Foto an Wandstelle u aus den K-Dateien (messprotokoll mp, aktueller Rahmen).
+    F = Fassade aus fassade_fein/fassaden.json (o, d, n in der Grundrissebene). Liefert f(foto, u) -> tan oder None."""
+    import glob
+    try: import kamera_rahmen as KR; st_ = KR.aktuell(mp)
+    except Exception: KR, st_ = None, None
+    o, d, n = (np.asarray(F[k], float)[:2] for k in ("o", "d", "n")); C = {}
+    for kp in glob.glob(os.path.join(mp, "K-*.json")):
+        try: k = json.load(open(kp)).get("kamera")
+        except Exception: continue
+        if not isinstance(k, dict) or "rvec" not in k or "t" not in k: continue
+        if KR is not None and not KR.kamera_ok(kp, k, mp, st_): continue
+        rv = np.asarray(k["rvec"], float); th = np.linalg.norm(rv)
+        if th < 1e-12: R = np.eye(3)
+        else:
+            a_ = rv / th; K_ = np.array([[0, -a_[2], a_[1]], [a_[2], 0, -a_[0]], [-a_[1], a_[0], 0]]); R = np.eye(3) + np.sin(th) * K_ + (1 - np.cos(th)) * K_ @ K_
+        C[os.path.basename(kp)[2:-5]] = -R.T @ np.asarray(k["t"], float) - np.asarray(k.get("rahmen_verschiebung") or [0, 0, 0], float)
+    def f(foto, u):
+        c = C.get(foto)
+        if c is None: return None
+        v = c[:2] - (o + u * d); vn = float(v @ n)
+        return float(v @ d) / vn if vn > 1e-6 else None
+    f.anzahl = len(C); return f
+
+
+def lage_am_rahmen(f, bilder, zone_innen, zone_aussen, ax, blick, kante=4.0, anteil_min=0.5):
+    """Lage des Anbauteils f (in place) aus seinem Versatz gegen die Bogenachse des Rahmens, je Einzelfoto gemessen und auf senkrechten Blick ausgeglichen."""
+    if ax is None or "fehler" in ax: f["lage_rahmen"] = dict(fehler="keine Bogenachse im Wandbild: " + str((ax or {}).get("fehler"))); return f
+    if blick is None or not bilder: f["lage_rahmen"] = dict(fehler="keine Einzelfotos/Kameras"); return f
+    um = (zone_aussen[0] + zone_aussen[1]) / 2; X, Y, N, AX = [], [], [], []
+    for foto, Bi in bilder:
+        t = blick(foto, um)
+        if t is None: continue
+        fe = form_aus_kanten(Bi, zone_innen, anteil_min=anteil_min, kante=kante)
+        if "fehler" in fe: continue
+        ai = bogen_achse(Bi, zone_aussen, (fe["u0"], fe["u1"], fe["z0"], fe["z1"]))
+        if "fehler" in ai: continue
+        X.append(t); Y.append((fe["u0"] + fe["u1"]) / 2 - ai["achse"]); N.append(foto); AX.append(ai["achse"])
+    X, Y, AX = np.asarray(X), np.asarray(Y), np.asarray(AX)
+    r = dict(n_fotos=int(len(X)))
+    if len(X) < MIN_FOTOS: f["lage_rahmen"] = dict(r, fehler=f"nur {len(X)} Einzelfotos mit Fenster UND Bogenachse (< {MIN_FOTOS})"); return f
+    A_ = np.c_[np.ones_like(X), X]; c, *_ = np.linalg.lstsq(A_, Y, rcond=None); res = Y - A_ @ c
+    mad = float(np.median(np.abs(res - np.median(res)))); ok = np.abs(res - np.median(res)) <= 3 * 1.4826 * max(mad, 0.005)   # Registrier-Ausreisser
+    w = np.degrees(np.arctan(X[ok])); sp = float(w.max() - w.min()) if ok.any() else 0.0
+    r.update(n_fotos=int(ok.sum()), ausreisser=[N[i] for i in np.flatnonzero(~ok)], spreizung_grad=round(sp, 1))
+    if ok.sum() < MIN_FOTOS or sp < SPREIZUNG_MIN:
+        f["lage_rahmen"] = dict(r, fehler=f"{int(ok.sum())} Fotos, Spreizung {sp:.1f} Grad (< {MIN_FOTOS} bzw. < {SPREIZUNG_MIN}) - Parallaxe nicht bestimmt"); return f
+    c, *_ = np.linalg.lstsq(A_[ok], Y[ok], rcond=None); res = Y[ok] - A_[ok] @ c
+    se = float(np.sqrt((res ** 2).sum() / max(ok.sum() - 2, 1) * np.linalg.inv(A_[ok].T @ A_[ok])[0, 0]))
+    # Bogenachse selbst ebenfalls auf senkrechten Blick (Nischengrund liegt auch hinter der Messebene); Registrier-Ausreisser der Einzelorthos fallen per MAD heraus
+    ca, *_ = np.linalg.lstsq(A_[ok], AX[ok], rcond=None); ra = AX[ok] - A_[ok] @ ca; ka = np.abs(ra - np.median(ra)) <= 3 * 1.4826 * max(float(np.median(np.abs(ra - np.median(ra)))), 0.005)
+    achse0 = ax["achse"]
+    if ka.sum() >= MIN_FOTOS:
+        ca, *_ = np.linalg.lstsq(A_[ok][ka], AX[ok][ka], rcond=None); achse0 = float(ca[0]); r["achse_senkrecht"] = round(achse0, 3); r["achse_wandbild"] = ax["achse"]
+    alt = (f["u0"] + f["u1"]) / 2; neu = achse0 + float(c[0]); du = neu - alt
+    r.update(versatz_senkrecht=round(float(c[0]), 3), versatz_se=round(se, 3), tiefe_steigung=round(float(c[1]), 3), rest_rms=round(float(np.sqrt((res ** 2).mean())), 3),
+             achse=ax["achse"], mitte_wandbild=round(alt, 3), mitte_neu=round(neu, 3), fotos=[N[i] for i in np.flatnonzero(ok)])
+    if abs(du) > 2 * se + 0.01:                                            # > 2 Standardfehler + 1 Rasterzelle: Wandbild-Lage verschoben (Parallaxe) -> korrigieren
+        f["u0"] = round(f["u0"] + du, 3); f["u1"] = round(f["u1"] + du, 3); r["verschoben"] = round(du, 3)
+        if isinstance(f.get("gestalt_quelle"), dict): f["gestalt_quelle"]["u0"], f["gestalt_quelle"]["u1"] = f["u0"], f["u1"]
+    f["lage_rahmen"] = r; return f
+
+
+def fassade_auswerten(B, kaesten, npz, a, vorbauten=(), bilder=None, liste=(), blick=None):
     """Je Paar Nische + Fenster vermessen; danach jedes schon gelistete Fenster ('liste', fenster_auto.json) ohne Paar: Form aus den Bildkanten, Nische an der Stelle
     eines vermessenen GESCHWISTERS (gleiche Breite/Sohlbank derselben Wand; die Zone kommt vom Geschwister, der Umriss nur aus den Kanten hier). Formfamilie je
     Umriss an den Einzelfotos bestaetigt (form_bestaetigen, >= 3 Fotos). Liefert (eintraege, bericht)."""
@@ -505,7 +628,9 @@ def fassade_auswerten(B, kaesten, npz, a, vorbauten=(), bilder=None, liste=()):
         if vor(A): r["urteil"] = "uebersprungen: hinter einem Vorbau"; br.append(r); continue
         f = form_aus_kanten(B, I[:4], anteil_min=a.anteil_min, kante=a.kante); r["fenster"] = f
         if "fehler" in f: r["urteil"] = "kein Fenster: " + f["fehler"]; br.append(r); continue
-        bil = lade(A[:4]); form_bestaetigen(f, bil, I[:4], **kw); fi = (f["u0"], f["u1"], f["z0"], f["z1"])
+        bil = lade(A[:4]); form_bestaetigen(f, bil, I[:4], **kw)
+        lage_am_rahmen(f, bil, I[:4], A[:4], bogen_achse(B, A[:4], (f["u0"], f["u1"], f["z0"], f["z1"])), blick, **kw)   # 16.12.2026 P-N: Anbauteil auf die Bogenachse beziehen
+        fi = (f["u0"], f["u1"], f["z0"], f["z1"])
         n = form_aus_kanten(B, A[:4], innen=fi, anteil_min=a.anteil_min, kante=a.kante); r["nische"] = n
         if "fehler" not in n: form_bestaetigen(n, bil, A[:4], innen=fi, **kw)
         t = tiefen(npz, n, f, fremd=fremd(n)) if (npz is not None and "fehler" not in n) else dict(nische=None, fenster=None); r["tiefe"] = t
@@ -619,8 +744,10 @@ def main():
     ap.add_argument("--kante", type=float, default=4.0, help="ANNAHME: Kante = Normalengradient > 4 x Median-Gradient (Rauschen) der Zone")
     ap.add_argument("--nische_min", type=float, default=0.05, help="Nische gilt ab so viel m hinter der Wand (= ein Sweep-Schritt 5 cm)")
     ap.add_argument("--flaeche_max_anteil", type=float, default=0.5); ap.add_argument("--fenster_tiefe", type=float, default=0.12, help="ANNAHME, wenn der Sweep im Fenster nichts misst (wie bauteile.fenster_aus_json)")
+    ap.add_argument("--kameras", help="messprotokoll-Ordner mit K-*.json (Standard: <Objekt>/messprotokoll neben audit/) - Blickwinkel fuer lage_am_rahmen")
     a = ap.parse_args()
     import cv2
+    mp_ = a.kameras or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.fenster))), "messprotokoll")
     aus = a.aus or os.path.dirname(os.path.abspath(a.fenster)); os.makedirs(aus, exist_ok=True)
     J = json.load(open(a.fenster)); E = json.load(open(os.path.join(a.ordner, "elemente.json")))["fassaden"]
     FF = {F["id"]: F for F in json.load(open(os.path.join(a.fein, "fassaden.json")))["fassaden"]}
@@ -641,7 +768,9 @@ def main():
         weg_ = [x for x in k if in_durchblick(DB, x)]; k = [x for x in k if not in_durchblick(DB, x)]
         for x in weg_: print(f"{fid}: Zone u {x[0]:.2f}..{x[1]:.2f} z {x[2]:.2f}..{x[3]:.2f} uebersprungen: Mitte in gebauter Oeffnung (Durchblick, kein Wandfenster)")
         bil = lambda kasten, fid=fid, rs=rs: einzelbilder(a.fein, fid, (rs["u0"], rs["z1"], rs["zelle"]), kasten)     # je Zone zugeschnitten laden (Speicher)
-        neu, br = fassade_auswerten(B, k, npz, a, VB.get(fid, ()), bil, [q for q in F["fenster"] if not in_durchblick(DB, (q["u0"], q["u1"], q["z0"], q["z1"]))])
+        blick = blick_tan_laden(mp_, FF[fid]) if os.path.isdir(mp_) else None
+        if blick is None or not blick.anzahl: print(f"{fid}: WARNUNG keine Kameras in {mp_} - Fensterlage ohne Parallaxe-Ausgleich (lage_rahmen.fehler)"); blick = None
+        neu, br = fassade_auswerten(B, k, npz, a, VB.get(fid, ()), bil, [q for q in F["fenster"] if not in_durchblick(DB, (q["u0"], q["u1"], q["z0"], q["z1"]))], blick=blick)
         bericht[fid] = br
         if not neu: continue
         ub = lambda q: (q.get("nische") or q)

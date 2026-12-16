@@ -33,3 +33,8 @@ Ein Bauteilmaß trägt seine Werte aus den guten Fotos, den daraus übernommenen
 ## P-D 16.12.2026: 2 rot / 48 = Mond Uhr f00
 
 - mond.r / mond.abstand aus 1 Foto: KEIN Messfehler des Tors. Der Minutenzeiger lag in 9 von 11 guten Fotos (alle ~11:30) ueber dem Mond (Mond gegenueber dem Stundenzeiger); `uhren_wandbild` zaehlt nur freie Monde (> 25 Grad). Klasse zeitveraenderliche Verdeckung: bleibt ROT, Tor-Zeile traegt jetzt Ursache + Fotoauftrag mit zu meidenden Uhrzeiten (`uhren_wandbild.mond_zeitfenster`, `massliste_tor.aus_uhr`), Test `tools/test_mond_verdeckung.py`.
+
+## P-N 16.12.2026: Uhr Mond-Hoehlung und Nabenstern
+
+- Mond f00/f01 war 'innen' gebaut (Hoehlung zur Mitte, Schaft durch die Hoehlung); Foto 113205: Ruecken zur Mitte. Ursache `_mass_maske`: Mitte = aeusserer Rand - R gilt nur fuer Hoehlung innen. Jetzt Ruecken = Ende der Sichel-Mittellinie mit Masse; Mehrheit ueber alle Fotos mit Mond (`punkte.klassen['mond.hoehlung']`, f00 9/9, f01 3/3 'aussen'). mond.r/abstand bleiben ROT (1 freies Foto, Fotoauftrag P-D).
+- Nabenstern (Foto: 8 Zacken auf dem Drehpunkt): Messung + Baukasten da, Zackenzahl je Foto aber uneinig (5..12) -> NICHT gebaut, `klassen['nabe.stern']` = ANNAHME/ungemessen. Test `tools/test_mond_hoehlung.py`.

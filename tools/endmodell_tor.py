@@ -559,6 +559,25 @@ def verwaist_zeile(z, v, urteil_nachfolger=None):
     return f"{z}: kein Element dieses Laufs deckt den Kasten {v['kasten_alt']} (beste IoU {v['iou']}) - Bauteil verworfen? Verwurf am Foto pruefen (Phantom im Bestand oder echter Verlust)"
 
 
+def wahl_anhaengen(zonen, pfad):
+    """16.12.2026 P-N: ABNEHMER der Zonen-Wahlen (abweichung_wahl.zonen_pruefauftraege in audit/abweichung_wahl.json): je Auftrag die gleichnamige Messzone
+    -> e['wahl'] = Auftrag (Pruefungen, Bauteil-ids, Klickfotos). Zone hier BELEGT, Nutzer sagt fehlt/form/lage/... = WIDERSPRUCH (Tor sieht den Fehler nicht ->
+    fehlersucher-luecke); Auftrag ohne Zone dieses Laufs = 'ohne_zone' (laut, Zone umbenannt/verschwunden). Aendert keine Urteile (keine neue Annahme)."""
+    out = dict(quelle=pfad, angehaengt=[], widerspruch=[], ohne_zone=[], zeilen=[])
+    try: A = (json.load(open(pfad)) or {}).get("zonen_pruefauftraege") or []
+    except (OSError, ValueError): return out
+    for a_ in A:
+        z = a_.get("zone"); e = zonen.get(z)
+        if e is None:
+            out["ohne_zone"].append(z); out["zeilen"].append(f"{z}: Pruefauftrag {[p_['art'] for p_ in a_.get('pruefungen') or []]} OHNE Messzone in diesem Lauf (Zone umbenannt/verschwunden?)"); continue
+        e["wahl"] = a_; out["angehaengt"].append(z)
+        if e.get("urteil") == "BELEGT":
+            out["widerspruch"].append(z); e["wahl_widerspruch"] = f"Tor BELEGT, Nutzer-Wahl {a_.get('klassen')} - Luecke im Tor (Skill fehlersucher-luecke)"
+        out["zeilen"].append(f"{z}: {', '.join(p_['art'] for p_ in a_.get('pruefungen') or [])} (Bauteil-Befunde {a_.get('bauteil_ids')}, Urteil {e.get('urteil')})"
+                             + (" - WIDERSPRUCH" if z in out["widerspruch"] else ""))
+    return out
+
+
 def modell_rahmen(stl, obj):
     import neben_details as ND
     fk = float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0
@@ -639,6 +658,9 @@ def main(argv=None):
         if z in U["zonen"]: U["zonen"][z]["verwaist"] = v
         if z in rot_z: print("ENDMODELL VERWAIST: " + verwaist_zeile(z, v, (U["zonen"].get(v.get("nachfolger")) or {}).get("urteil")), flush=True)   # nur an roten Zonen (Sortierhilfe)
     if VW: print(f"ENDMODELL verwaiste Bestandszonen: {len(VW)} (davon rot {len(rot_z & set(VW))}) - Feld 'verwaist' im Bericht", flush=True)
+    WA = wahl_anhaengen(U["zonen"], os.path.join(od, "audit", "abweichung_wahl.json"))
+    for r in WA["zeilen"]: print("ENDMODELL WAHL: " + r, flush=True)
+    U["wahl_pruefauftraege"] = {k: v for k, v in WA.items() if k != "zeilen"}
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), zonen_neu_zugeschnitten=NEU_ZU, verwaist=VW, u_fallback=FB_, stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U,
                    fotowahl=dict(quelle="tools/fotowahl.py (vorrat_waehlen je Zone, eingefrorene Bestandszonen behalten ihre Fotos)", zonen=FWI))
     for z, e in sorted(U["zonen"].items()):

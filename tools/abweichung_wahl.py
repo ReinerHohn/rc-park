@@ -253,6 +253,33 @@ def arbeitsliste(D):
     return sorted(out, key=lambda x: (list(AUFTRAG).index(x["klasse"]) if x["klasse"] in AUFTRAG else 99, str(x["fleck"])))
 
 
+# 16.12.2026 P-N (KET 'Zonen-Stellen ohne Abnehmer'): eine Zonen-Wahl (stelle_art zone, id 'zone:<element>') wird zum PRUEFAUFTRAG der gleichnamigen
+# MESSZONE der Kette (endmodell_tor.zonen_ableiten: gleiche Namen). Klasse -> Pruefung ist Daten; die Wahl liefert nur WO (Zone, Foto, Pixel) und WAS
+# zu pruefen ist - nie ein Mass oder eine Gestalt (keine neue Annahme). Leser: endmodell_tor.wahl_anhaengen (Zone gemessen BELEGT, Nutzer sagt Fehler
+# = WIDERSPRUCH -> Luecke im Tor; Zone fehlt in der Kette = laut).
+ZONE_PRUEFUNG = {"fehlt": ("zone_fehlt", "Fotokanten im Zonenkasten ohne Modellkante (Recall der Zone) - bleibt ROT bis das Teil aus Fotokanten gebaut ist"),
+                 "form": ("zone_form", "Formfamilie der Zone an >= 3 Fotos gegen die gebaute Form (Rueckprojektion)"),
+                 "lage": ("zone_lage", "Versatz Modellkante gegen Fotokante in der Zone (Rueckprojektion mit den SfM-Kameras der Klickfotos)"),
+                 "gespiegelt": ("zone_orientierung", "Orientierung direkt vs. gespiegelt in der Zone (orientierung_messen)"),
+                 "erfunden": ("zone_erfunden", "Modellkanten ohne Fotokante in der Zone (Praezision) - Veto bis Fotokanten es belegen")}
+
+
+def zonen_pruefauftraege(D):
+    """Wahl-Datei -> je Zonen-Element EIN Pruefauftrag: dict(zone, bauteil_ids (zone_befunde, vereinigt), klassen, pruefungen [{art, weg}], belege [{klasse, foto,
+    pixel, foto_sha256, kamera_sha256}], seite, kasten). Nur Modellbefunde (ok/paar_passt_nicht/unklar = Finder bzw. offen, kein Auftrag an die Zone)."""
+    Z = {}
+    for w in D.get("wahlen") or []:
+        if (w.get("stelle_art") or "fleck") != "zone" or w.get("klasse") not in ZONE_PRUEFUNG: continue
+        el = w.get("element") or str(w.get("fleck", "")).split("zone:", 1)[-1]
+        z = Z.setdefault(el, dict(zone=el, bauteil_ids=[], klassen=[], pruefungen=[], belege=[], seite=w.get("seite"), kasten=w.get("kasten"), quelle="Nutzer-Wahl (abweichung_wahl), nur Ort + Pruefauftrag, nie Gestalt"))
+        for b in w.get("zone_befunde") or []:
+            if b not in z["bauteil_ids"]: z["bauteil_ids"].append(b)
+        if w["klasse"] not in z["klassen"]:
+            z["klassen"].append(w["klasse"]); a, weg = ZONE_PRUEFUNG[w["klasse"]]; z["pruefungen"].append(dict(art=a, klasse=w["klasse"], weg=weg))
+        if w.get("foto"): z["belege"].append({k: w.get(k) for k in ("klasse", "foto", "pixel", "foto_sha256", "kamera_sha256", "punkt_fleck_tiefe")})
+    return sorted(Z.values(), key=lambda z: z["zone"])
+
+
 def erfunden_veto(D, punkt, rand_m=0.0):
     """Liegt punkt (Weltmeter) in einem Fleck-Kasten mit Klasse 'erfunden'? -> Liste der Wahlen (leer = kein Veto). Fuer Generatoren/Tore: 'Teil nicht bauen'."""
     P = np.asarray(punkt, float); hit = []
@@ -572,13 +599,15 @@ def stufe(objekt, aus=None, fotos_dir=None, log=print, stl=None, finder=None, bi
     O, sha = wirkung_orientierung(D, od, fd, stl=stl, finder=finder, bilder=bilder, band_m=rauschband_m, log=log)
     Fl, fp = _finder_laden(od, finder); FA = fehlalarm_liste(D, Fl)
     for x in FA: log(f"ABWEICHUNG-WAHL FEHLALARM Fleck {x['fleck']}: Ursache {x['ursache']} ({x['quelle']}: {x['grund'][:90]})")
+    ZP = zonen_pruefauftraege(D)
+    for z_ in ZP: log(f"ABWEICHUNG-WAHL MESSZONE {z_['zone']}: {', '.join(p_['art'] for p_ in z_['pruefungen'])} (Bauteil-Befunde {z_['bauteil_ids']}, {len(z_['belege'])} Klickfotos)")
     if aus:
         os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True)
         Nf = {k: (v["text"] if isinstance(v, dict) else v) for k, v in (D.get("notizen") or {}).items() if str(k) not in {str(x["fleck"]) for x in A}}
         json.dump(dict(format="abweichung_wahl_arbeitsliste_v3", quelle=p, herkunft=herkunft, zaehlung=z, kamera_neu=warn, arbeitsliste=[x for x in A if x["befund_fuer"] != "finder"],
                        finder_befunde=[x for x in A if x["befund_fuer"] == "finder"], notizen_ohne_klasse=Nf, abgelehnt=Ab, notiz_hinweis="Notizen = Beilage, nie Quelle der Gestalt",
                        orientierung=O, orientierung_stl_sha1=sha, befunde_baustein=[x["befund"] for x in O if x.get("befund")],
-                       finder_fehlalarme=FA, finder_liste=fp),
+                       finder_fehlalarme=FA, finder_liste=fp, zonen_pruefauftraege=ZP),
                   open(aus, "w"), indent=1, ensure_ascii=False)
     return 0
 
