@@ -17,8 +17,8 @@ Lehre 29.11.: Invarianten 1-4 standen seit 28.11. hier als OFFEN - die Regel war
 ## Aenderungsregel
 Wer Code anfasst, der Gestalt formt (bauteile.py, dach_bauen.py, fassaden_kette.py, koerper_schleife.py, Bau-Stufen in gesamtkette.py), liest diese Datei zuerst (pfadabhaengige Regel `.claude/rules/gestalt-aus-fotokanten.md`) und nennt im Commit die Quelle der Gestalt.
 
-## Ausnahme Steinflaechen-Relief (Nutzerentscheid 16.12.2026)
-Nutzer (16.12.): V3 habe das Mauerwerk an einem Tag so gut hinbekommen, weil das Feinrelief der Steinflaechen aus dem OpenMVS-Netz (Hoehenbild 5 cm) kommt; er erlaubt dies ausnahmsweise fuer STEINFLAECHEN (Wahl "Ja, Ausnahme nur fuer Steinflaechen").
-- Gilt NUR fuer das Oberflaechenrelief von Stein-/Mauerwerksflaechen (Bossen, Fugentiefe, Kissen). Umriss, Lage, Steinlage, Dach, Kaesten, Baender, Oeffnungen und alles uebrige bleiben Fotokanten; Wolke/Netz sonst nur Veto/Hoehe/Gegenprobe.
-- Pflicht: Ergebnis gegen Foto-Fugen messen (gepaarte Fugenkorrelation), Bild gegen V3 und Bestand; Schalter (Standard aus, bis belegt), nie als Rueckfall fuer fehlende Fotokanten.
-- OFFEN: OpenMVS steht unter AGPL-3.0 (Netz-Ergebnisse frei, Verkaufstauglichkeit ungeklaert) - vor einem Verkauf klaeren; bis dahin Testlizenz-Status wie NC (nur Test).
+## Ausnahme OpenMVS-Netz (Nutzerentscheid 16.12.2026)
+Nutzer (16.12.): V3 habe das Mauerwerk an einem Tag so gut hinbekommen, weil das Feinrelief der Steinflaechen aus dem OpenMVS-Netz (Hoehenbild 5 cm) kommt. Erlaubt zuerst fuer STEINFLAECHEN, dann erweitert: "wobei OpenMVS, wo das eine Verbesserung bringt, ist es auch erlaubt" - also ueberall, wo es BELEGT besser wird.
+- Bedingung je Einsatz (keine pauschale Freigabe): gepaarte Messung gegen Foto (Fugenkorrelation bzw. Foto-F1/Kantenrichter der Zone), Bild gegen V3 und Bestand, nicht schlechter als der Fotokanten-Stand. Nur dann darf das Netz die Gestalt dort mitbestimmen.
+- Schalter je Einsatz (Standard aus, bis belegt); nie als stiller Rueckfall fuer fehlende Fotokanten; Einsatzstellen im Bericht nennen. Umriss/Lage/Steinlage bleiben Fotokanten, solange das Netz dort nicht belegt besser ist.
+- OFFEN: OpenMVS steht unter AGPL-3.0 (Netz-Ergebnisse frei, Verkaufstauglichkeit ungeklaert) - vor einem Verkauf klaeren; bis dahin gilt es wie eine NC-Lizenz (nur Test).
