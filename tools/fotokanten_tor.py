@@ -90,6 +90,32 @@ def gruppe_info(s, konv, z_m, quer_m, kl_anteile=None):
 
 
 # ---------------------------------------------------------------- Kameras
+ZUSATZ_MARKE = "zusatz:"      # kameras_zusatz.MARKE: kamera.quelle = 'zusatz:<ordner> (...)', Netz <ordner>/sparse_handy/0
+_ZUSATZ_GUETE = {}            # Netzpfad -> {foto ohne Endung: kamera_sfm_guete-Eintrag} (je Prozess einmal, ~2 s je Netz)
+
+
+def klasse_nachtrag(nr, k):
+    """KET195 (16.12.2026): SfM-Klasse einer Zusatzkamera, deren K-Datei vor dem 08.12. geschrieben wurde (kameras_zusatz speicherte nur n_beob; Fix
+    f5990ae83 ohne Daten-Nachzug -> 512 Kameras ohne Klasse, alle Handyfotos 26./28./29.11.). Gleiche Rechnung wie kameras_zusatz heute
+    (kamera_sfm_guete.guete auf <ordner>/sparse_handy/0, gleiche Schwellen). Nur wenn n_beob des Netzes == n_beob der K-Datei (dasselbe Netz, aus dem
+    die Pose stammt). -> Klasse oder None (dann bleibt die Kamera unbewertet). RCPARK_KLASSE_NACHTRAG=0 schaltet ab (Nullkontrolle/altes Messgeraet)."""
+    if os.environ.get("RCPARK_KLASSE_NACHTRAG", "1") == "0": return None
+    q = str(k.get("quelle") or "")
+    if not q.startswith(ZUSATZ_MARKE): return None
+    sp = os.path.join(q[len(ZUSATZ_MARKE):].split(" (")[0].strip(), "sparse_handy", "0")
+    if sp not in _ZUSATZ_GUETE:
+        G = {}
+        if os.path.isfile(os.path.join(sp, "images.bin")):
+            try:
+                import kamera_sfm_guete as KG
+                G = {os.path.splitext(n_)[0]: v for n_, v in KG.guete(sp).items()}
+            except Exception as ex: print(f"WARNUNG klasse_nachtrag: Netz {sp} nicht lesbar ({ex!r})", file=sys.stderr, flush=True)
+        _ZUSATZ_GUETE[sp] = G
+    g = _ZUSATZ_GUETE[sp].get(nr) or {}
+    if not g.get("klasse") or int(g.get("n_beob") or -1) != int((k.get("sfm_guete") or {}).get("n_beob") or -2): return None
+    return g["klasse"]
+
+
 def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
     """Registrierte Kameras mit Foto, gleichmaessig ueber die Blickrichtung (Azimut um den Rahmen) verteilt. teil 'a'/'b' = jede zweite je Sektor (Tauschtest)."""
     od = os.path.dirname(os.path.abspath(objp)); L = []
@@ -98,7 +124,7 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
     # M1 10.12.2026: POSENBELEG AUS DEN FOTOKANTEN (tools/kamera_kanten_guete.py -> audit/kamera_kanten_guete.json): Kamera ohne SfM-Klasse oder 'grob'
     # mit 'kanten_gut' (Modell-Rueckprojektion mind. so gut wie Q_REF der SfM-'gut'-Kameras, gleiche Pose-Kennung) ist belegt -> zugelassen, gezaehlt.
     import kamera_kanten_guete as KKG
-    kg = KKG.laden(od) if "gut" in gute else {}; gehoben = []
+    kg = KKG.laden(od) if "gut" in gute else {}; gehoben = []; nachgetragen = []
     for kp in sorted(glob.glob(os.path.join(od, "messprotokoll", "K-*.json"))):
         try: K = json.load(open(kp))
         except Exception: continue
@@ -106,6 +132,9 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
         if not k or "rvec" not in k: continue
         nr = os.path.basename(kp)[2:-5]; alle.append(nr); kl = (k.get("sfm_guete") or {}).get("klasse")
         # REGEL (08.12.2026): ohne sfm_guete.klasse = Pose unbewertet (kamera_verfeinern, alte kameras_zusatz-Eintraege) -> nicht im Finder, aber gezaehlt
+        if not kl:                                                           # KET195 16.12.: alte kameras_zusatz-Eintraege -> Klasse aus ihrem SfM-Netz nachtragen
+            kl = klasse_nachtrag(nr, k)
+            if kl: nachgetragen.append(nr)
         kb = kg.get(nr)
         if kl in KKG.ZULASSBAR and kb and kb[0] == "kanten_gut" and kb[1] == KKG.pose_kennung(k): gehoben.append(nr); kl = "gut"
         if not kl: unbewertet.append(nr); continue
@@ -115,11 +144,13 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
         if not fp: ohne_foto.append(nr); continue
         R, _ = cv2.Rodrigues(np.array(k["rvec"], float)); C = -R.T @ np.array(k["t"], float)
         az = math.degrees(math.atan2(C[1], C[0])) % 360
-        L.append(dict(nr=nr, k=k, foto=fp[0], az=az, R=R, C=C, **({"beleg": "kanten"} if nr in gehoben else {})))     # M1d: Messgeraet-Kennung im Finder
+        L.append(dict(nr=nr, k=k, foto=fp[0], az=az, R=R, C=C, **({"beleg": "kanten"} if nr in gehoben else {}),          # M1d: Messgeraet-Kennung im Finder
+                      **({"klasse_quelle": "nachtrag"} if nr in nachgetragen else {})))                                    # KET195: Klasse aus dem Zusatz-Netz
     import eingabe_zaehlung as EZ
     au = os.path.join(od, "audit")
     EZ.lade(len(alle) - len(andere_klasse), len(L), "fotokanten_tor.kameras_waehlen", audit=au, was="Kameras",
             grund=f"ohne Klasse {len(unbewertet)} (sfm_guete nie bewertet), ohne Foto {len(ohne_foto)}; Finder-Kameraquelle"
+                  + (f"; Klasse nachgetragen {len(nachgetragen)} (Zusatz-Netz, klasse_nachtrag)" if nachgetragen else "")
                   + (f"; {len(gehoben)} per Kantenbeleg zugelassen (kamera_kanten_guete)" if kg else ""), leer_rot=bool(alle))
     EZ.lade(len(alle), len(alle) - len(andere_klasse), "fotokanten_tor.kameras_waehlen.klasse", audit=au, was="Kameras", art="vorfilter", schwelle=1.0,
             grund=f"Klasse nicht in {list(gute)} (bewusster Filter, nur gezaehlt)", leer_rot=False)
