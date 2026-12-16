@@ -4,7 +4,9 @@
   B Fotowahl: Fleck hinter der Kamera / halb aus dem Bild = verworfen mit Grund; groesste Abbildung zuerst
   C Rueckweg: pruefen lehnt unbekannte Klasse, fehlenden Tipp, Tipp ausserhalb, fremde seite_id ab; Sehstrahl trifft die Fleckmitte
   D Versioniert (MM83): schreiben -> stufe liest OHNE Umgebungsvariable, Arbeitsliste je Klasse; Foto mit anderem Hash -> SystemExit (laut)
-  E erfunden_veto; F orientierung_pruefen erkennt Spiegelung (synthetisch), direkt = ok; G klick_buendel liest abweichung_wahl_v1; H Kettenstufe eingetragen"""
+  E erfunden_veto; F orientierung_pruefen erkennt Spiegelung (synthetisch), direkt = ok; G klick_buendel liest abweichung_wahl_v1; H Kettenstufe eingetragen
+  I v1-Probeexport (kurz_20261216_004625, tools/testdaten) bleibt lesbar, Hashes = Manifest, versionierte Schwabentor-Wahl = genau die v1-Daten
+  J v2: mehrere Klassen je Stelle (je Klasse eigener Tipp), ausschliessende Klassen, 'paar_passt_nicht' = Finder-Befund ohne Modellauftrag, Notiz = Beilage"""
 import json, os, sys, tempfile
 import numpy as np, cv2
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -24,7 +26,9 @@ with tempfile.TemporaryDirectory() as td:
     r = AK.seite_bauen([dict(id=7, kopf="Stelle 7", satz="x.", technik="t", paare=[paar])], os.path.join(td, "s.html"), "lauf_x")
     h = open(os.path.join(td, "s.html")).read()
     pruef("<title>" in h and 'name="claude:search"' in h, "A Seite hat <title> und meta claude:search")
-    pruef(all(v[0] in h for v in AK.KLASSEN.values()) and "Kann ich nicht erkennen" in h and len(AK.KLASSEN) == 6, "A alle 6 Klassen + 'Kann ich nicht erkennen' als Tasten")
+    pruef(all(v[0] in h for v in AK.KLASSEN.values()) and "Kann ich nicht erkennen" in h and len(AK.KLASSEN) == 7 and "Bildpaar passt nicht" in h, "A alle 7 Klassen (mit 'Bildpaar passt nicht') + 'Kann ich nicht erkennen' als Tasten")
+    pruef("mehrere fehler an einer stelle: alle antippen" in h.lower() and 'class="notiz"' in h and "notizen" in h, "A Anleitung 'mehrere Fehler: alle antippen', Notizfeld, Export mit notizen")
+    pruef(set(AK.EXKLUSIV) == set(AW.EXKLUSIV) and set(AK.FARBE) == set(AK.KLICK_NOETIG) and len(set(AK.FARBE.values())) == len(AK.FARBE), "A je Fehlerklasse eigene Kreuzfarbe, gleiche ausschliessende Klassen in Seite und Leser")
     pruef("window.exportJson" in h and AK.FORMAT in h and r["seite_id"] in h, "A Export abweichung_wahl_v1 + seite_id + exportJson (klick_buendel)")
     pruef(set(AK.KLASSEN) | {AK.UNKLAR} == set(AW.KLASSEN) and set(AK.KLICK_NOETIG) == set(AW.KLICK_NOETIG), "A Seite und Leser nutzen dieselben Klassen")
 
@@ -81,6 +85,45 @@ modell_direkt = foto.astype(bool); modell_lr = cv2.flip(foto, 1).astype(bool); m
 r1 = AW.orientierung_pruefen(foto.astype(bool), modell_direkt, maske); r2 = AW.orientierung_pruefen(foto.astype(bool), modell_lr, maske)
 pruef(r1["urteil"] == "ok", f"F direkt = ok ({r1['treffer']})"); pruef(r2["urteil"] == "gespiegelt" and r2["beste"] == "links_rechts", f"F gespiegeltes Modell erkannt ({r2['treffer']})")
 pruef(AW.orientierung_pruefen(foto.astype(bool), np.zeros((100, 100), bool), maske)["urteil"] == "unbestimmt", "F ohne Modellkanten = unbestimmt")
+
+# I v1-Probeexport
+TD = os.path.join(HIER, "testdaten"); E1 = json.load(open(os.path.join(TD, "abweichung_wahl_v1_export_0734.json"))); M1 = json.load(open(os.path.join(TD, "abweichung_manifest_kurz1216_s1.json")))
+pruef(E1["format"] == "abweichung_wahl_v1" and AW.pruefen(E1, M1) == [], f"I v1-Probeexport ohne Fehler gelesen ({AW.pruefen(E1, M1)})")
+D1, f1 = AW.aus_export(E1, M1)
+pruef(not f1 and len(D1["wahlen"]) == 6 and D1["offen"] == [1, 4] and D1["format"] == AW.FORMAT and D1["quelle"]["export_format"] == "abweichung_wahl_v1", "I v1 -> 6 Wahlen, offen [1, 4], als v2 geschrieben mit export_format v1")
+pruef(all(w["foto_sha256"] == next(x["foto_sha256"] for x in M1["flecken"][str(w["fleck"])]["fotos"] if x["name"] == w["foto"]) for w in D1["wahlen"] if w.get("foto")), "I Foto-Hashes = Manifest")
+E1b = json.loads(json.dumps(E1)); E1b["wahlen"][0]["foto_sha256"] = "0" * 64
+pruef(any("Hash" in x for x in AW.pruefen(E1b, M1)), "I v1 mit falschem Foto-Hash abgelehnt")
+pruef(not D1["notizen"] and all(w["befund_fuer"] == ("finder" if w["klasse"] == "ok" else "modell") for w in D1["wahlen"]), "I v1 erfindet nichts dazu (keine Notizen, Klassen unveraendert)")
+SW = os.path.join(os.path.dirname(HIER), "modelle", "schwabentor-1122", "wahlen", "abweichung_wahl.json")
+if os.path.exists(SW):
+    S = json.load(open(SW)); kern = lambda W: sorted((w["fleck"], w["klasse"], w.get("foto"), tuple(w.get("pixel") or ()), w.get("foto_sha256")) for w in W)
+    pruef(kern(S["wahlen"]) == kern(E1["wahlen"]) and S["offen"] == [1, 4] and not S.get("notizen"), "I versionierte Schwabentor-Wahl = genau die v1-Probedaten")
+else: pruef(False, f"I {SW} fehlt (Probe-Export nicht uebernommen)")
+
+# J v2 Mehrfachwahl / Bildpaar / Notiz
+w_f = dict(fleck=7, klasse="fehlt", foto="a", pixel=[495.0, 398.0], foto_sha256="f" * 64); w_g = dict(fleck=7, klasse="gespiegelt", foto="a", pixel=[505.0, 402.0], foto_sha256="f" * 64)
+E2 = dict(format=AW.FORMAT, seite_id="s1", lauf="l", zeit="z", wahlen=[w_f, w_g], offen=[], notizen={"7": "Aufsatz steht verkehrt, Zinne links fehlt"})
+pruef(AW.pruefen(E2, M) == [], f"J zwei Fehlerklassen an einer Stelle erlaubt ({AW.pruefen(E2, M)})")
+D2v, _ = AW.aus_export(E2, M)
+pruef(sorted(w["klasse"] for w in D2v["wahlen"]) == ["fehlt", "gespiegelt"] and D2v["wahlen"][0]["pixel"] != D2v["wahlen"][1]["pixel"] and all(w.get("strahl") for w in D2v["wahlen"]), "J je Klasse eigene Wahl mit eigenem Tipp und Sehstrahl")
+A2 = AW.arbeitsliste(D2v)
+pruef(sorted(x["auftrag"] for x in A2) == ["bauen_aus_fotokanten", "orientierung_pruefen"] and all(x.get("notiz") == E2["notizen"]["7"] and x["notiz_ist"].startswith("Beilage") for x in A2), "J Arbeitsliste: zwei Auftraege, Notiz beigelegt (nie Gestalt)")
+pruef(not any(k in json.dumps(A2) for k in ("vertices", "faces", "masse")), "J Notiz erzeugt keine Geometrie-Felder")
+for name, W_ in (("ok + fehlt", [w_f, dict(fleck=7, klasse="ok")]), ("paar_passt_nicht + fehlt", [w_f, dict(fleck=7, klasse="paar_passt_nicht")]), ("Klasse doppelt", [w_f, w_f])):
+    pruef(AW.pruefen(dict(E2, wahlen=W_), M) != [], f"J abgelehnt: {name}")
+pruef(AW.pruefen(dict(E2, format="abweichung_wahl_v1", notizen={}), M) != [], "J v1 mit zwei Klassen an einer Stelle abgelehnt")
+pruef(AW.pruefen(dict(E2, notizen={"99": "x"}), M) != [], "J Notiz zu unbekanntem Fleck abgelehnt")
+Ep = dict(E2, wahlen=[dict(fleck=7, klasse="paar_passt_nicht")], notizen={})
+Dp, fp_ = AW.aus_export(Ep, M); Ap = AW.arbeitsliste(Dp)
+pruef(not fp_ and Ap[0]["auftrag"] == "finder_paar_pruefen" and Ap[0]["befund_fuer"] == "finder" and "KEIN Modellfehler" in Ap[0]["weg"], "J 'Bildpaar passt nicht' ohne Tipp -> Finder-Befund (Paarung pruefen), kein Modellauftrag")
+with tempfile.TemporaryDirectory() as td:
+    od = os.path.join(td, "modelle", "obj"); os.makedirs(od); json.dump(dict(fotos_dir="fotos"), open(os.path.join(od, "objekt.json"), "w"))
+    AW.schreiben(dict(Dp, wahlen=Dp["wahlen"] + [dict(D2v["wahlen"][0], fleck=8, mitte=[5, 0, 0], foto=None)]), od, log=lambda *a: None)
+    aus = os.path.join(od, "audit", "a.json"); AW.stufe(os.path.join(od, "objekt.json"), aus, log=lambda *a: None); S2 = json.load(open(aus))
+    pruef([x["auftrag"] for x in S2["finder_befunde"]] == ["finder_paar_pruefen"] and [x["auftrag"] for x in S2["arbeitsliste"]] == ["bauen_aus_fotokanten"], "J Stufe trennt Finder-Befunde von der Modell-Arbeitsliste")
+D3v, _ = AW.aus_export(dict(E2, wahlen=[dict(fleck=7, klasse="ok")], notizen={"7": "doch alles gut"}), M, alt=D2v)
+pruef([w["klasse"] for w in D3v["wahlen"]] == ["ok"] and D3v["notizen"]["7"]["text"] == "doch alles gut", "J neue Wahl am selben Ort ersetzt beide alten Klassen und die Notiz")
 
 # H Kette
 pruef("bauplan_abweichung_wahl" in open(os.path.join(HIER, "gesamtkette.py")).read(), "H Lesestufe bauplan_abweichung_wahl in tools/gesamtkette.py")

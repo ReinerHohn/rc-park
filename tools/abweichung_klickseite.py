@@ -2,12 +2,14 @@
 """abweichung_klickseite.py - KLICKSEITE "WAS IST HIER FALSCH?" je Finder-Fleck (16.12.2026, Planschritt P-N, Methodenregel Hybrid: erst Automatik, dann Klick-Wahl).
 Allgemein fuer JEDEN Fleck des Abweichungsfinders (finder/liste/abweichungen.json, Feld befunde) - kein Sonderfall je Bauteil:
   je Fleck EIN Paar aus derselben SfM-Kamera: Foto links, Modell rechts (Strahl-Render des Lauf-STL, gleicher Ausschnitt, gleiche Pixel), Fleck gelb umrandet.
-  Der Nutzer tippt im Foto (oder im Modell - gleiche Pixel) auf die Stelle und waehlt EINE feste Klasse (KLASSEN): gespiegelt/falsch herum, fehlt im Modell,
-  im Modell erfunden, falsche Form, falsche Lage, Modell ok (+ 'kann ich nicht erkennen'). Der Tipp ist ein Foto-Peilpunkt (verzeichnete Originalpixel ->
+  Der Nutzer hakt je Stelle EINE ODER MEHRERE feste Klassen an (KLASSEN, v2 16.12.): gespiegelt/falsch herum, fehlt im Modell, im Modell erfunden, falsche Form,
+  falsche Lage - je Fehlerklasse ein eigener Tipp (Kreuz mit Nummer + Farbe der Klasse); ausschliessend (EXKLUSIV): Modell ok, Bildpaar passt nicht (Foto und
+  Modell zeigen nicht dasselbe -> Finder-Befund, kein Modellfehler), 'kann ich nicht erkennen'. Optional Notiz je Stelle (Beilage, nie Gestalt). Der Tipp ist ein Foto-Peilpunkt (verzeichnete Originalpixel ->
   Sehstrahl wie ecken_klickseite.strahl / peil_anker.peilen_strahl); Gestalt kommt NIE aus dieser Seite (SPEC_GESTALT_AUS_FOTOKANTEN).
   Fotowahl je Fleck NUR aus den Fotos, in denen der Finder den Fleck gemessen hat (befund.fotos): ganzer Fleck-Kasten vor der Kamera und im Bild, groesste
   Abbildung zuerst; optional ein zweites Foto mit moeglichst anderer Blickrichtung (--n_fotos 2).
-  Export (Taste 'Text kopieren', window.exportJson fuer tools/klick_buendel.py): Format abweichung_wahl_v1 mit foto_sha256/kamera_sha256 je Klick.
+  Export (Taste 'Text kopieren', window.exportJson fuer tools/klick_buendel.py): Format abweichung_wahl_v2 (je Klasse eine Zeile mit foto_sha256/kamera_sha256
+  des Klicks, 'notizen' {fleck: text}); der Leser versteht auch v1.
   Rueckweg: tools/abweichung_wahl.py lesen -> modelle/<obj>/wahlen/abweichung_wahl.json (versioniert, tools/nutzer_wahl.py, MM83: nie Umgebungsvariable).
 Seiten mit Fotos NIE ins Repo (rcdaten/tmp oder Scratchpad). Kopf: <title> + <meta name="claude:search">.
 
@@ -19,15 +21,19 @@ import argparse, base64, hashlib, html as _html, json, math, os, sys
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 
-FORMAT = "abweichung_wahl_v1"
+FORMAT = "abweichung_wahl_v2"
 # Klasse -> (Tastentext, Alltagssatz). Reihenfolge = Tastenreihenfolge. Daten, kein Sonderfall je Bauteil.
 KLASSEN = {"gespiegelt": ("Falsch herum / gespiegelt", "Im Modell ist es seitenverkehrt oder steht auf dem Kopf"),
            "fehlt": ("Fehlt im Modell", "Im Foto ist etwas, das im Modell fehlt"),
            "erfunden": ("Im Modell erfunden", "Im Modell ist etwas, das es im Foto nicht gibt"),
            "form": ("Falsche Form", "Das Teil gibt es, aber es sieht anders aus"),
            "lage": ("Falsche Lage", "Das Teil stimmt, sitzt aber an der falschen Stelle"),
-           "ok": ("Modell ist richtig", "Foto und Modell passen hier")}
+           "ok": ("Modell ist richtig", "Foto und Modell passen hier"),
+           "paar_passt_nicht": ("Bildpaar passt nicht", "Foto und Modell zeigen nicht dasselbe (andere Ansicht, anderes Teil, unscharf)")}
 UNKLAR = "unklar"                 # 'Kann ich nicht erkennen' (kein Urteil, Fleck bleibt offen)
+EXKLUSIV = ("ok", "paar_passt_nicht", UNKLAR)   # schliessen alle anderen Klassen der Stelle aus
+# Kreuzfarbe je Fehlerklasse (Nummer = Reihenfolge in KLICK_NOETIG); nur Anzeige
+FARBE = {"gespiegelt": "#e00000", "fehlt": "#c000c0", "erfunden": "#ff7a00", "form": "#0060ff", "lage": "#00a040"}
 KLICK_NOETIG = ("gespiegelt", "fehlt", "erfunden", "form", "lage")   # diese Klassen brauchen den Tipp auf die Stelle (Peilpunkt)
 BREITE = 460                      # px laengste Seite je Bild (zwei Bilder nebeneinander auf dem Handy); nur Anzeige
 RAND_ANTEIL = 0.6                 # Ausschnitt = Fleck-Rahmen + so viel seiner Groesse je Seite (wie abweichungsfinder.befund_bild); nur Anzeige
@@ -179,8 +185,9 @@ def kameras_laden(od, fd, namen):
 
 
 def seite_html(flecken, seite_id, titel, lauf):
-    D = dict(format=FORMAT, seite_id=seite_id, lauf=lauf, klassen=[[k, v[0], v[1]] for k, v in KLASSEN.items()], klick_noetig=list(KLICK_NOETIG), flecken=flecken)
-    return (SEITE.replace("__TITEL__", _html.escape(titel)).replace("__SUCHE__", "Klickseite Abweichung Finder-Fleck Foto Modell gespiegelt fehlt erfunden Form Lage Nutzerwahl abweichung_wahl_v1")
+    D = dict(format=FORMAT, seite_id=seite_id, lauf=lauf, klassen=[[k, v[0], v[1]] for k, v in KLASSEN.items()], klick_noetig=list(KLICK_NOETIG), exklusiv=list(EXKLUSIV),
+             farbe=FARBE, flecken=flecken)
+    return (SEITE.replace("__TITEL__", _html.escape(titel)).replace("__SUCHE__", "Klickseite Abweichung Finder-Fleck Foto Modell gespiegelt fehlt erfunden Form Lage Bildpaar Notiz Mehrfachwahl Nutzerwahl abweichung_wahl_v2")
             .replace("__DATEN__", json.dumps(D, ensure_ascii=False).replace("</", "<\\/")))
 
 
@@ -255,7 +262,12 @@ h1{font-size:24px;margin:4px 0 8px}.anl{background:#fff8d6;border:2px solid #d4b
 .tasten{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .tasten button{font-size:18px;padding:12px 8px;min-height:64px;border-radius:12px;border:2px solid #345;background:#e8eef5;text-align:left;line-height:1.2}
 .tasten button small{display:block;font-size:13px;font-weight:normal;color:#444}.tasten button.an{background:#2b6cb0;color:#fff;border-color:#2b6cb0}.tasten button.an small{color:#e8eef5}
-.tasten button.ok{border-color:#2f855a}.tasten button.ok.an{background:#2f855a}
+.tasten button.ok{border-color:#2f855a}.tasten button.ok.an{background:#2f855a}.tasten button.ex{border-style:dashed}
+.tasten button .haken{display:inline-block;width:22px;height:22px;border:2px solid #345;border-radius:5px;margin-right:6px;vertical-align:-4px;background:#fff;text-align:center;line-height:20px;font-size:17px;font-weight:bold;color:#2b6cb0}
+.tasten button .nr{display:inline-block;min-width:22px;border-radius:11px;color:#fff;font-size:14px;text-align:center;margin-left:4px;padding:0 4px}
+.chips{margin-top:8px;font-size:16px}.chips button{font-size:16px;padding:8px 10px;margin:3px;border-radius:18px;border:3px solid #ccc;background:#fff;min-height:44px}
+.chips button.aktiv{background:#fffbe0;box-shadow:0 0 0 2px #000}
+textarea.notiz{height:56px;font-family:system-ui,sans-serif;font-size:16px}
 button.unklar{font-size:16px;padding:10px;min-height:48px;border-radius:10px;border:2px solid #999;background:#f2f2f2;margin-top:8px;width:100%}button.unklar.an{background:#777;color:#fff}
 .hinweis{color:#b00;font-weight:bold;min-height:24px;margin-top:6px}
 .ende{background:#fff;border-radius:12px;padding:12px;margin:18px 0}button.gross{font-size:20px;padding:14px;width:100%;min-height:56px;border-radius:12px;border:0;background:#2f855a;color:#fff}
@@ -264,36 +276,53 @@ textarea{width:100%;height:120px;font-family:monospace;font-size:12px;margin-top
 <h1>__TITEL__</h1>
 <div class="anl"><b>So geht es (je Bild-Paar):</b><ol>
 <li>Links ist das <b>Foto</b>, rechts das <b>Modell</b> - aus genau derselben Sicht. Die Stelle, die der Computer fuer falsch haelt, ist <span class="gelb"></span> <b>gelb umrandet</b>.</li>
-<li><b>Tippe</b> im Foto (oder im Modell) genau auf das, was nicht stimmt. Es erscheint ein <span class="kreuz">rotes Kreuz</span> - in beiden Bildern an derselben Stelle.</li>
-<li>Tippe dann unten die <b>grosse Taste</b>, die sagt, was falsch ist. Passt alles: <b>Modell ist richtig</b>.</li>
+<li>Tippe unten die <b>grosse Taste</b>, die sagt, was falsch ist (sie bekommt einen Haken). <b>Mehrere Fehler an einer Stelle: alle antippen.</b> Passt alles: <b>Modell ist richtig</b>.</li>
+<li>Tippe dann im Foto (oder im Modell) genau auf das, was nicht stimmt. Es erscheint ein <span class="kreuz">Kreuz mit Nummer</span> in der Farbe des Fehlers - in beiden Bildern an derselben Stelle. Bei mehreren Fehlern: unter "Kreuz setzen fuer" den Fehler waehlen, dann tippen.</li>
+<li>Zeigen Foto und Modell gar nicht dasselbe (andere Seite, anderes Teil, Foto unscharf): <b>Bildpaar passt nicht</b>.</li>
+<li>Wenn du willst: ins <b>Notizfeld</b> schreiben, was dir auffaellt.</li>
 <li>Ganz unten: <b>Text kopieren</b> und an Claude schicken.</li></ol></div>
 <div id="stand"></div><div id="liste"></div>
 <div class="ende"><button class="gross" id="kop">Text kopieren</button><div class="hinweis" id="msg"></div><textarea id="ta" readonly placeholder="Hier erscheint der Text."></textarea></div>
 <script>
-const D=__DATEN__;const W={};const KL=Object.fromEntries(D.klassen.map(k=>[k[0],k]));
-function stand(){const n=D.flecken.filter(f=>W[f.id]&&W[f.id].klasse&&(W[f.id].klasse==='ok'||W[f.id].klasse==='unklar'||W[f.id].px)).length;
- document.getElementById('stand').textContent=n+' von '+D.flecken.length+' Stellen erledigt'}
-function zeichne(f){const w=W[f.id]||{};f.paare.forEach((p,i)=>{['f','m'].forEach(s=>{const c=document.getElementById('c'+s+f.id+'_'+i);const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
- if(w.px&&w.paar===i){const x=(w.px[0]-p.x0)*p.skala,y=(w.px[1]-p.y0)*p.skala,r=Math.max(10,c.width/28);g.lineWidth=Math.max(3,c.width/120);
- [['#fff',g.lineWidth+3],['#e00',g.lineWidth]].forEach(([col,lw])=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x+r,y-r);g.lineTo(x-r,y+r);g.stroke();g.beginPath();g.arc(x,y,r*1.3,0,7);g.stroke()})}})})}
-function pruef(f){const w=W[f.id]||{};const h=document.getElementById('h'+f.id);const el=document.getElementById('fl'+f.id);
- if(w.klasse&&D.klick_noetig.includes(w.klasse)&&!w.px){h.textContent='Bitte noch im Foto auf die Stelle tippen.';el.classList.remove('fertig')}
- else{h.textContent='';el.classList.toggle('fertig',!!w.klasse)}stand()}
-function tipp(f,i,ev){const p=f.paare[i];const c=ev.target;const r=c.getBoundingClientRect();const sx=c.width/r.width,sy=c.height/r.height;
- const x=(ev.clientX-r.left)*sx,y=(ev.clientY-r.top)*sy;W[f.id]=Object.assign(W[f.id]||{},{paar:i,px:[p.x0+x/p.skala,p.y0+y/p.skala]});zeichne(f);pruef(f)}
-function waehle(f,k){W[f.id]=Object.assign(W[f.id]||{},{klasse:k});document.querySelectorAll('#fl'+f.id+' button[data-k]').forEach(b=>b.classList.toggle('an',b.dataset.k===k));pruef(f)}
+const D=__DATEN__;const W={};const NR=Object.fromEntries(D.klick_noetig.map((k,i)=>[k,i+1]));const KT=Object.fromEntries(D.klassen.map(k=>[k[0],k[1]]));
+function st(f){return W[f.id]||(W[f.id]={klassen:[],tipp:{},aktiv:null,notiz:''})}
+function fertig(f){const w=st(f);return w.klassen.length>0&&w.klassen.every(k=>!D.klick_noetig.includes(k)||w.tipp[k])}
+function stand(){const n=D.flecken.filter(fertig).length;document.getElementById('stand').textContent=n+' von '+D.flecken.length+' Stellen erledigt'}
+function kreuz(g,x,y,r,lw,col,nr){[['#fff',lw+3],[col,lw]].forEach(([c,l])=>{g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x+r,y-r);g.lineTo(x-r,y+r);g.stroke();g.beginPath();g.arc(x,y,r*1.3,0,7);g.stroke()});
+ const fs=Math.round(r*1.6);g.font='bold '+fs+'px system-ui';g.lineWidth=4;g.strokeStyle='#fff';g.strokeText(nr,x+r*1.25,y-r*1.1);g.fillStyle=col;g.fillText(nr,x+r*1.25,y-r*1.1)}
+function zeichne(f){const w=st(f);f.paare.forEach((p,i)=>{['f','m'].forEach(s=>{const c=document.getElementById('c'+s+f.id+'_'+i);const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+ w.klassen.forEach(k=>{const t=w.tipp[k];if(!t||t.paar!==i)return;kreuz(g,(t.px[0]-p.x0)*p.skala,(t.px[1]-p.y0)*p.skala,Math.max(10,c.width/28),Math.max(3,c.width/120),D.farbe[k]||'#e00',String(NR[k]))})})})}
+function zeige(f){const w=st(f);const el=document.getElementById('fl'+f.id);
+ el.querySelectorAll('button[data-k]').forEach(b=>{const an=w.klassen.includes(b.dataset.k);b.classList.toggle('an',an);const h=b.querySelector('.haken');if(h)h.textContent=an?'✓':''});
+ const ck=w.klassen.filter(k=>D.klick_noetig.includes(k));const C=document.getElementById('ch'+f.id);
+ C.innerHTML=ck.length?'Kreuz setzen fuer: '+ck.map(k=>'<button data-c="'+k+'" class="'+(w.aktiv===k?'aktiv':'')+'" style="border-color:'+D.farbe[k]+'"><b style="color:'+D.farbe[k]+'">'+NR[k]+'</b> '+KT[k]+(w.tipp[k]?' ✓':' - bitte tippen')+'</button>').join(''):'';
+ C.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{w.aktiv=b.dataset.c;zeige(f)});
+ const fehlt=ck.filter(k=>!w.tipp[k]);document.getElementById('h'+f.id).textContent=fehlt.length?('Bitte noch im Foto auf die Stelle tippen fuer: '+fehlt.map(k=>NR[k]+' '+KT[k]).join(', ')):'';
+ el.classList.toggle('fertig',fertig(f));zeichne(f);stand()}
+function tipp(f,i,ev){const w=st(f);if(!w.aktiv){document.getElementById('h'+f.id).textContent='Erst unten antippen, was falsch ist - dann die Stelle.';return}
+ const p=f.paare[i];const c=ev.target;const r=c.getBoundingClientRect();const sx=c.width/r.width,sy=c.height/r.height;const x=(ev.clientX-r.left)*sx,y=(ev.clientY-r.top)*sy;
+ w.tipp[w.aktiv]={paar:i,px:[p.x0+x/p.skala,p.y0+y/p.skala]};const rest=w.klassen.filter(k=>D.klick_noetig.includes(k)&&!w.tipp[k]);if(rest.length)w.aktiv=rest[0];zeige(f)}
+function waehle(f,k){const w=st(f);const an=w.klassen.includes(k);
+ if(an){w.klassen=w.klassen.filter(x=>x!==k);delete w.tipp[k];if(w.aktiv===k)w.aktiv=w.klassen.find(x=>D.klick_noetig.includes(x)&&!w.tipp[x])||w.klassen.find(x=>D.klick_noetig.includes(x))||null}
+ else if(D.exklusiv.includes(k)){w.klassen=[k];w.tipp={};w.aktiv=null}
+ else{w.klassen=w.klassen.filter(x=>!D.exklusiv.includes(x)).concat([k]);if(D.klick_noetig.includes(k))w.aktiv=k}
+ zeige(f)}
 const L=document.getElementById('liste');
 D.flecken.forEach(f=>{const d=document.createElement('div');d.className='fleck';d.id='fl'+f.id;
  let h='<div class="kopf">'+f.kopf+'</div><div class="satz">Computer meint: '+f.satz+'</div>';
  f.paare.forEach((p,i)=>{h+='<div class="paar"><div><div class="lab">Foto</div><div class="box"><img src="data:image/jpeg;base64,'+p.foto_b64+'"><canvas id="cf'+f.id+'_'+i+'" width="'+p.w+'" height="'+p.h+'"></canvas></div></div>'+
   '<div><div class="lab">Modell</div><div class="box"><img src="data:image/jpeg;base64,'+p.modell_b64+'"><canvas id="cm'+f.id+'_'+i+'" width="'+p.w+'" height="'+p.h+'"></canvas></div></div></div>'});
- h+='<div class="tasten">'+D.klassen.map(k=>'<button data-k="'+k[0]+'"'+(k[0]==='ok'?' class="ok"':'')+'>'+k[1]+'<small>'+k[2]+'</small></button>').join('')+'</div>';
- h+='<button class="unklar" data-k="unklar">Kann ich nicht erkennen</button><div class="hinweis" id="h'+f.id+'"></div><div class="technik">'+f.technik+' | Foto '+f.paare.map(p=>p.foto).join(', ')+'</div>';
+ h+='<div class="tasten">'+D.klassen.map(k=>{const ex=D.exklusiv.includes(k[0]);return '<button data-k="'+k[0]+'" class="'+(k[0]==='ok'?'ok ':'')+(ex?'ex':'')+'"><span class="haken"></span>'+k[1]+
+  (NR[k[0]]?'<span class="nr" style="background:'+D.farbe[k[0]]+'">'+NR[k[0]]+'</span>':'')+'<small>'+k[2]+'</small></button>'}).join('')+'</div>';
+ h+='<button class="unklar" data-k="unklar">Kann ich nicht erkennen</button><div class="chips" id="ch'+f.id+'"></div><div class="hinweis" id="h'+f.id+'"></div>'+
+  '<textarea class="notiz" id="n'+f.id+'" placeholder="Notiz (freiwillig): was faellt dir hier auf?"></textarea><div class="technik">'+f.technik+' | Foto '+f.paare.map(p=>p.foto).join(', ')+'</div>';
  d.innerHTML=h;L.appendChild(d);d.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>waehle(f,b.dataset.k));
+ document.getElementById('n'+f.id).addEventListener('input',ev=>{st(f).notiz=ev.target.value});
  f.paare.forEach((p,i)=>['f','m'].forEach(s=>document.getElementById('c'+s+f.id+'_'+i).addEventListener('click',ev=>tipp(f,i,ev))))});
-function exportJson(){const wahlen=[],offen=[];D.flecken.forEach(f=>{const w=W[f.id];if(!w||!w.klasse){offen.push(f.id);return}
- const p=w.px?f.paare[w.paar]:null;wahlen.push({fleck:f.id,klasse:w.klasse,foto:p?p.foto:null,pixel:w.px?w.px.map(v=>Math.round(v*10)/10):null,foto_sha256:p?p.foto_sha256:null,kamera_sha256:p?p.kamera_sha256:null})});
- return {format:D.format,seite_id:D.seite_id,lauf:D.lauf,zeit:new Date().toISOString(),wahlen:wahlen,offen:offen}}
+function exportJson(){const wahlen=[],offen=[],notizen={};D.flecken.forEach(f=>{const w=st(f);if(w.notiz.trim())notizen[f.id]=w.notiz.trim();if(!w.klassen.length){offen.push(f.id);return}
+ w.klassen.forEach(k=>{const t=w.tipp[k];const p=t?f.paare[t.paar]:null;wahlen.push({fleck:f.id,klasse:k,foto:p?p.foto:null,pixel:t?t.px.map(v=>Math.round(v*10)/10):null,foto_sha256:p?p.foto_sha256:null,kamera_sha256:p?p.kamera_sha256:null})})});
+ return {format:D.format,seite_id:D.seite_id,lauf:D.lauf,zeit:new Date().toISOString(),wahlen:wahlen,offen:offen,notizen:notizen}}
+window.waehle=waehle;window.tippPx=(id,i,px)=>{const f=D.flecken.find(x=>x.id===id);const w=st(f);if(w.aktiv){w.tipp[w.aktiv]={paar:i,px:px};const rest=w.klassen.filter(k=>D.klick_noetig.includes(k)&&!w.tipp[k]);if(rest.length)w.aktiv=rest[0]}zeige(f)};window.D_=D;
 window.exportJson=exportJson;
 document.getElementById('kop').onclick=()=>{const t=JSON.stringify(exportJson());const ta=document.getElementById('ta'),m=document.getElementById('msg');ta.value=t;ta.focus();ta.select();let ok=false;
  try{ok=document.execCommand('copy')}catch(x){}if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).then(()=>{m.textContent='Text kopiert'},()=>{m.textContent='Kopieren gesperrt: Text markieren und kopieren'})}else m.textContent=ok?'Text kopiert':'Kopieren gesperrt: Text markieren und kopieren'};
