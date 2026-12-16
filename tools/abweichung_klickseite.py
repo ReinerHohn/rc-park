@@ -256,7 +256,7 @@ def alltag(b):
         arten = "; ".join(TEXT_ART.get(a, a) for a in b.get("befund_arten") or [])
         return dict(kopf=f"Bauteil {b['element'][:40]}: {s}ca. {zz[0]:.0f}-{zz[1]:.0f} m hoch",
                     satz=f"Der Computer hat in diesem Bauteil {len(b['befunde'])} Abweichung(en) gemessen ({arten}). Ganzes Bauteil gelb, einzelne Stellen orange. Stimmt das Bauteil?",
-                    technik=f"Zone {b['element'][:60]} ({b.get('herkunft') or ''}) Befunde {b['befunde'][:12]} Schwere {b.get('schwere')} | Kasten {'ANNAHME-Ersatz' if b.get('kasten_quelle') == ZONE_KASTEN_ANNAHME else 'Finder'}")
+                    technik=f"Zone {b['element'][:60]} ({b.get('herkunft') or ''}) Befunde {b['befunde'][:12]} Schwere {b.get('schwere')} | Kasten {'ANNAHME-Ersatz' if b.get('kasten_quelle') == ZONE_KASTEN_ANNAHME else ('Zonen-Ableitung' if str(b.get('kasten_quelle')).startswith('endmodell_tor') else 'Finder')}")
     s = f"{b['seite']}seite, " if b.get("seite") and b["seite"] != "Innen" else ("innen (im Grundriss), " if b.get("seite") == "Innen" else "")
     return dict(kopf=f"Stelle {b['id']}: {s}ca. {b['mitte'][2]:.0f} m hoch", satz=TEXT_ART.get(b.get("art"), "Hier weicht das Modell vom Foto ab") + ".",
                 technik=f"Finder #{b['id']} {b.get('art')} {str(b.get('bauteil') or '')[:40]} Schwere {b.get('schwere')}")
