@@ -71,6 +71,15 @@ WAND_Z0 = 0.3
 WAND_ZELLE = 0.2
 WAND_MIN_ZELLEN = MIN_ZELLEN // 2
 STIRN_MAX = 3.0       # P-D 16.12.: Suchtiefe der hinteren Stirn-Innenflaeche vor der Gegenfassade (stirn_sweep); Herkunft B: tiefster gemessener Stirnpfeiler ~3 m (09.12.)
+# Gegenbogen (P-D 16.12.2026, gegenbogen_messen): Bogenkante der Gegenoeffnung von innen aus Fotokanten (Durchblick), Herkunft B je Wert:
+GB_MAX_KAM = 12       # Fotos je Messung (gierig: Aufloesung, je Standort/Richtung eines - Serienbilder 153635/36/37 zaehlen einmal); Laufzeit linear
+GB_MIN_PUNKTE = 40    # sichtbare Kurvenpunkte (5 cm) je Foto: ein Kaempferstueck (~2 m) - weniger = Bogen fast ganz vom Stirnpfeiler verdeckt
+GB_KANTE_PX = 4       # Halbbreite der Kontrastprobe quer zur Kurve (px bei BILD_B): Stufe Stein | Durchblick, nicht Fugenlinie (Fuge ~1-2 px)
+GB_DW = 0.15          # Tiefenschritt des Bogen-Sweeps (m); Feinsuche Nelder-Mead der Bogenmasse je Tiefe
+GB_SPREIZUNG_MIN = 20.0  # Grad zwischen den Blickrichtungen der einigen Fotos (Triangulation; CLAUDE.md Kernmethode, Auftrag P-D 16.12.)
+GB_SUCH_PX = 8        # Suchfenster der Kante quer zur Linie (px bei BILD_B, ~8 cm am Bogen in 15 m)
+GB_WERT_MIN = 2.0     # Kante = Stufe >= 2 x Median-Stufe des Fotos (Stein vor Stein ~1)
+GB_RUECK_PX = 3.0     # Rueckprojektion Kante-zu-Kante: Median-Abstand Kurve -> naechste Fotokante (Canny, px bei BILD_B) je einigem Foto
 WAND_SPANNE_M = 1.0   # Ruecksprung ueber mindestens 1 m Torwegtiefe (5 Zellen); kuerzer = Nische/Fehlgriff, kein Wandverlauf
 # Kamerawahl je Innenwand nach Sicht (M1 10.12.2026, kameras_sicht): Herkunft B wie erfindung_tor.FREI_MIN/MAX_KAM - Anteil der Wandproben im Bild und frei
 # durch die Stirnoeffnung (Trichter-Messung Pfeilerenden mit 0,5); Laufzeit des Sweeps waechst linear mit der Kamerazahl -> die MAX_KAM_WAND groessten Ansichten.
@@ -824,6 +833,8 @@ def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None, oe=None):
             je[nm_s] = (fs, ns); B["kameras_sicht"][nm_s] = dict(Zs, gewaehlt=sicht, mit_hinein=len(ns))
         if any(len(v[0]) >= MIN_FOTOS for v in je.values()): B["waende"] = waende_messen(fotos, namen, o, d, n, x, w_wand, dicke, je_seite=je)
     elif len(fotos) >= MIN_FOTOS: B["waende"] = waende_messen(fotos, namen, o, d, n, x, w_wand, dicke)
+    gb_ = gegenoeffnung_im_rahmen(oe, fid, x, o, d)                              # P-D 16.12.: Bogenkante der Gegenoeffnung von innen (unabhaengig von Decke/Waenden)
+    if gb_ is not None: B["gegen_bogen"] = gegenbogen_messen(kams, o, d, n, x, w_wand, dicke, gb_)
     if S is None or len(fotos) < MIN_FOTOS:
         B.update(ok=False, grund=f"nur {len(fotos)} passende Kameras hinein (von {len(nm_)}; < {MIN_FOTOS})", fotoauftrag=GQ.fotoauftrag("Innenform Tordurchfahrt", fid, wo)); return B
     U = form_urteil(S, x); B.update(U, sichere_zellen=int(S["sicher"].sum()), zellen=int(S["sicher"].size), referenzen=S["referenzen"])
@@ -849,6 +860,170 @@ def stirn_gegen_messen(fotos, namen, o, d, n, x, w_wand, dicke, U, oe, fid):
     return R
 
 
+def gegenbogen_kurve(p, form, w, o, d, n, unten=0.0, ds=0.05):
+    """Bogenlinie (Kaempferpfosten + Bogen) p = (u, breite, kaempfer, scheitel) in Tiefe w (ab Fassadenebene o nach innen, -n) als Weltpunkte P und
+    Nachbarpunkte PN = P + 5 cm quer zur Linie (Normale in der Stirnebene, fuer die Kantenrichtung im Bild)."""
+    u, b, k, s = (float(v) for v in p); hb = max(b / 2, 0.2); k = min(k, s - 0.05)
+    a = np.linspace(-hb, hb, max(int(np.pi * hb / ds), 20)); zb = _bogen_z(form, hb, k, s, a); zl = np.arange(unten + WAND_Z0, k, ds)
+    U = np.r_[np.full(len(zl), -hb), a, np.full(len(zl), hb)]; Z = np.r_[zl, zb, zl[::-1]]
+    T = np.gradient(np.c_[U, Z], axis=0); N2 = np.c_[-T[:, 1], T[:, 0]]; N2 /= np.linalg.norm(N2, axis=1, keepdims=True) + 1e-9
+    P = np.c_[o[0] + (u + U) * d[0] - w * n[0], o[1] + (u + U) * d[1] - w * n[1], Z]
+    return P, P + 0.05 * np.c_[N2[:, 0] * d[0], N2[:, 0] * d[1], N2[:, 1]]
+
+
+def _gb_sicht(K, P, o, d, n, x, w_wand):
+    """Kurvenpunkt durch DIESE Stirnoeffnung sichtbar (Vorder- und Hinterkante der eigenen Stirn, _offen) und vor der Kamera."""
+    C = ND.kamera_matrix(K)[5]; ok = _offen(C, P, o, d, n, x, w_wand) & _offen(C, P, o, d, n, x, w_wand + WAND_RUECK_MAX / 2)
+    # Torweg-Waende: der Strahl bleibt zwischen Stirnoeffnung und Kurvenpunkt quer innerhalb der Oeffnungsbreite + WAND_RUECK_MAX (gemessener Ruecksprung-
+    # Suchbereich der Innenwaende) - sonst zaehlten Kameras schraeg von der Seite, deren Strahl durch die Torweg-Wand liefe (Probe 16.12.: 60-76 Grad)
+    wc = -float((C[:2] - o) @ n); wp = -((P[:, :2] - o) @ n); uc = float((C[:2] - o) @ d); up = (P[:, :2] - o) @ d
+    for f_ in (0.25, 0.5, 0.75, 0.95):
+        ww = max(wc, w_wand) + f_ * (wp - max(wc, w_wand)); lam = (ww - wc) / np.maximum(wp - wc, 1e-6)
+        ok &= np.abs(uc + lam * (up - uc) - x["u"]) < x["breite"] / 2 + WAND_RUECK_MAX
+    return ok
+
+
+def gegenbogen_kameras(kams, o, d, n, x, w_wand, dicke, gb):
+    """Fotos, die durch DIESE Oeffnung die Gegenoeffnung sehen (>= GB_MIN_PUNKTE Kurvenpunkte der Gegenoeffnung in der Gegenfassade sichtbar), nach
+    Aufloesung (px je m am Bogen), je Standort (1 m) und Blickrichtung (2 Grad) nur eines (Serienbilder sind keine unabhaengige Richtung). -> [(name, richtung_grad)]."""
+    P0, _ = gegenbogen_kurve((gb["u"], gb["breite"], gb["kaempfer"], gb["scheitel"]), gb.get("form"), dicke, o, d, n, float(x.get("unten", 0.0) or 0.0))
+    M = P0.mean(0); L = []
+    for nm, (K, pf) in kams.items():
+        R, t, f, cx, cy, C = ND.kamera_matrix(K); Wb, Hb = ND.bildgroesse(K)
+        if -float((C[:2] - o) @ n) > dicke - STIRN_MAX: continue                     # Kamera hinter der Gegenstirn
+        X = P0 @ R.T + t; z = X[:, 2]; uu = f * X[:, 0] / np.maximum(z, 1e-6) + cx; vv = f * X[:, 1] / np.maximum(z, 1e-6) + cy
+        ok = (z > 0.5) & (uu > 0) & (uu < Wb) & (vv > 0) & (vv < Hb) & _gb_sicht(K, P0, o, d, n, x, w_wand)
+        if ok.sum() < GB_MIN_PUNKTE: continue
+        v = M[:2] - C[:2]; L.append((f * BILD_B / Wb / np.linalg.norm(M - C), nm, C, float(np.degrees(np.arctan2(v @ d, v @ -n)))))
+    L.sort(key=lambda e: -e[0]); out = []
+    for _, nm, C, ri in L:
+        if any(np.linalg.norm(C - C2) < 1.0 and abs(ri - r2) < 2.0 for _, C2, r2 in out): continue
+        out.append((nm, C, ri))
+        if len(out) >= GB_MAX_KAM: break
+    return [(nm, round(ri, 1)) for nm, _, ri in out]
+
+
+def _gb_foto(K, pf):
+    g, s = foto_grau(K, pf)
+    if g is None: return None
+    gb_ = cv2.GaussianBlur(g, (0, 0), 1.5); kn = cv2.Canny(np.clip(g, 0, 255).astype(np.uint8), 50, 150)
+    return dict(K=K, s=s, g=gb_, norm=float(np.median(np.abs(gb_[:, 2 * GB_KANTE_PX:] - gb_[:, :-2 * GB_KANTE_PX]))) + 1.0,
+                dist=cv2.distanceTransform((kn == 0).astype(np.uint8), cv2.DIST_L2, 3))
+
+
+def gegenbogen_wert(F, p, form, w, o, d, n, x, w_wand, unten=0.0, kante=False, lage=2):
+    """Kantenwert der Bogenlinie in EINEM Foto: Mittel ueber sichtbare Kurvenpunkte des Grauwertsprungs quer zur Linie (+-GB_KANTE_PX, Lage +-2 px),
+    geteilt durch den Median-Sprung des Fotos (gedeckelt 4). kante=True: zusaetzlich Median-Abstand (px) zur naechsten Canny-Kante. -> (wert|None, punkte, px)."""
+    P, PN = gegenbogen_kurve(p, form, w, o, d, n, unten); K, s, g = F["K"], F["s"], F["g"]
+    u, v, z = _projektion(K, s, P); u2, v2, _ = _projektion(K, s, PN); H, W = g.shape
+    ok = (z > 0.5) & (u > 1) & (v > 1) & (u < W - 2) & (v < H - 2) & _gb_sicht(K, P, o, d, n, x, w_wand)
+    if ok.sum() < GB_MIN_PUNKTE: return None, int(ok.sum()), None
+    u, v = u[ok], v[ok]; nx, ny = u2[ok] - u, v2[ok] - v; nn = np.hypot(nx, ny) + 1e-9; nx, ny = nx / nn, ny / nn; best = np.zeros(len(u))
+    for dd in range(-lage, lage + 1):                                           # lage: Lagetoleranz px (Sweep 2, Feinschritt 0)
+        a = [g[np.clip(np.round(v + (dd + sg) * ny).astype(int), 0, H - 1), np.clip(np.round(u + (dd + sg) * nx).astype(int), 0, W - 1)] for sg in (-GB_KANTE_PX, GB_KANTE_PX)]
+        best = np.maximum(best, np.abs(a[0] - a[1]))
+    px = float(np.median(F["dist"][np.clip(np.round(v).astype(int), 0, H - 1), np.clip(np.round(u).astype(int), 0, W - 1)])) if kante else None
+    return float(np.mean(np.minimum(best / F["norm"], 4.0))), int(len(u)), px
+
+
+def _gb_abstand_px(F, p, form, w, o, d, n, x, w_wand, unten=0.0):
+    """Rueckprojektion Kante-zu-Kante: je sichtbarem Punkt der Bogenlinie p die staerkste Grauwertstufe (+-GB_KANTE_PX) entlang der Bildnormale im
+    Suchfenster +-GB_SUCH_PX; Punkte ohne Stufe >= GB_WERT_MIN x Median-Stufe des Fotos zaehlen nicht (keine Kante dort, z. B. Stein vor Stein).
+    -> (Median des VORZEICHEN-behafteten Versatzes px bei BILD_B = systematische Verschiebung der Linie gegen die Fotokante, Anteil Punkte mit Kante)
+    oder (None, Anteil). Betrag-Median waere bei Fugen/Fasen im Fenster ~ halbes Fenster auch fuer eine richtige Linie (Probe 16.12.: 4-7 px ueberall)."""
+    P, PN = gegenbogen_kurve(p, form, w, o, d, n, unten); K, s, g = F["K"], F["s"], F["g"]
+    u, v, z = _projektion(K, s, P); u2, v2, _ = _projektion(K, s, PN); H, W = g.shape
+    ok = (z > 0.5) & (u > 1) & (v > 1) & (u < W - 2) & (v < H - 2) & _gb_sicht(K, P, o, d, n, x, w_wand)
+    if ok.sum() < GB_MIN_PUNKTE: return None, 0.0
+    u, v = u[ok], v[ok]; nx, ny = u2[ok] - u, v2[ok] - v; nn = np.hypot(nx, ny) + 1e-9; nx, ny = nx / nn, ny / nn
+    ts = np.arange(-GB_SUCH_PX, GB_SUCH_PX + 1); C = np.zeros((len(ts), len(u)))
+    for i_, t_ in enumerate(ts):
+        a = [g[np.clip(np.round(v + (t_ + sg) * ny).astype(int), 0, H - 1), np.clip(np.round(u + (t_ + sg) * nx).astype(int), 0, W - 1)] for sg in (-GB_KANTE_PX, GB_KANTE_PX)]
+        C[i_] = np.abs(a[0] - a[1]) / F["norm"]
+    hat = C.max(0) >= GB_WERT_MIN
+    if hat.sum() < GB_MIN_PUNKTE // 2: return None, float(hat.mean())
+    return float(np.median(ts[C.argmax(0)][hat])), float(hat.mean())
+
+
+def gegenbogen_messen(kams, o, d, n, x, w_wand, dicke, gb, fotos=None):
+    """P-D 16.12.2026 (Befund ERFINDUNG OHNE FOTOBELEG Tordurchfahrt, Foto 153636: am Ende des Torwegs zeigt das Foto die Gegenoeffnung als Rundbogen,
+    das Modell einen Kasten mit gerader Oberkante; die Gegenstirn liess sich per Flaechen-Sweep (stirn_sweep) nicht messen - 0 Fotos unter der Balkendecke).
+    BOGENKANTE DER GEGENOEFFNUNG VON INNEN aus Fotokanten: Fotos, die durch DIESE Oeffnung den Torweg entlang sehen (gegenbogen_kameras, >= 3, Spreizung
+    >= GB_SPREIZUNG_MIN), Kanten-Tiefen-Sweep: je Tiefe w (dicke - STIRN_MAX .. dicke + RAND, GB_DW) und Formfamilie (rund = Halbellipse, spitz = zwei
+    Kreisboegen, wie _bogen_z) die Bogenmasse (u, breite, kaempfer, scheitel) mit dem groessten gemeinsamen Kantenwert (gegenbogen_wert) - die Tiefe
+    kommt aus der Triangulation selbst (Parallaxe zwischen den Blickrichtungen). Einig = Rueckprojektion Kante-zu-Kante (_gb_abstand_px) <= GB_RUECK_PX
+    an >= 50 % der sichtbaren Punkte mit Kante, mittlere Stufe auf der Linie >= GB_WERT_MIN. Ergebnis im u-Rahmen DIESER Fassade, Tiefe w ab ihrer Ebene; stirn_hinten = dicke - w.
+    Nur CPU (12 Fotos x ~280 Kurvenpunkte, Sekunden; keine GPU-Last). gb = Gegenoeffnung (gegenoeffnung_im_rahmen) nur als Startwert + Kamerawahl."""
+    from scipy.optimize import minimize
+    if gb is None: return dict(ok=False, grund="Gegenseite ohne eigene Durchfahrt")
+    unten = float(x.get("unten", 0.0) or 0.0)
+    wahl = gegenbogen_kameras(kams, o, d, n, x, w_wand, dicke, gb) if fotos is None else fotos
+    F = {}
+    for nm, ri in wahl:
+        K, pf = kams[nm]; f_ = _gb_foto(K, pf)
+        if f_ is not None: f_["richtung"] = ri; F[nm] = f_
+    R = dict(fotos_gewaehlt=list(F), quelle="durchfahrt_innen_fotos.gegenbogen_messen (Kanten-Tiefen-Sweep der Bogenlinie, Fotos durch diese Oeffnung)")
+    if len(F) < MIN_FOTOS: return dict(R, ok=False, grund=f"nur {len(F)} Fotos sehen die Gegenoeffnung (< {MIN_FOTOS})")
+
+    def gesamt(p, form, w, nms, lage=2):
+        v = [gegenbogen_wert(F[k], p, form, w, o, d, n, x, w_wand, unten, lage=lage)[0] for k in nms]; v = [a for a in v if a is not None]
+        return float(np.mean(v)) if len(v) >= min(MIN_FOTOS, len(nms)) else 0.0
+    def fit(st, form, w, nms, it=200, schritt=1.0):
+        st = np.asarray(st, float)
+        r = minimize(lambda p: -gesamt(p, form, w, nms), st, method="Nelder-Mead",
+                     options=dict(xatol=0.005, fatol=1e-4, maxiter=it, initial_simplex=st + schritt * np.vstack([np.zeros(4), np.diag([0.3, 0.4, 0.4, 0.3])])))
+        return -float(r.fun), r.x
+    p0 = np.array([gb["u"], gb["breite"], gb["kaempfer"], gb["scheitel"]], float); nms = list(F)
+    starts = [p0, p0 + [0, 0.6, 0.3, 0.3], p0 + [0, -0.4, 0, -0.2]]
+    kurve = {}; best = None
+    for form in ("rund", "spitz"):
+        prev = None
+        for w in np.arange(dicke - STIRN_MAX, dicke + RAND + 1e-9, GB_DW):
+            cand = [fit(st, form, w, nms) for st in (starts + ([prev] if prev is not None else []))]
+            v, p = max(cand, key=lambda c: c[0]); prev = p; kurve.setdefault(form, []).append((round(float(w), 2), round(v, 3)))
+            if best is None or v > best[0]: best = (v, form, float(w), p)
+    v, form, w, p = best
+    # Feinschritt: Tiefe und Masse gemeinsam (Tiefe und Bogengroesse sind fast parallel - nur die Parallaxe trennt sie; das Raster GB_DW allein liess
+    # im synthetischen Test 0,3 m Tiefenfehler stehen)
+    r5 = minimize(lambda q: -gesamt(q[:4], form, q[4], nms, lage=0), np.r_[p, w], method="Nelder-Mead",
+                  options=dict(xatol=0.003, fatol=1e-5, maxiter=400, initial_simplex=np.r_[p, w] + np.vstack([np.zeros(5), np.diag([0.05, 0.08, 0.08, 0.05, GB_DW])])))
+    if -r5.fun >= gesamt(p, form, w, nms, lage=0): p, w = r5.x[:4], float(r5.x[4]); v = gesamt(p, form, w, nms)
+    andere ="spitz" if form == "rund" else "rund"; v_and = max(c[1] for c in kurve[andere])
+    Pa, _ = gegenbogen_kurve(p, form, w, o, d, n, unten); Pb, _ = gegenbogen_kurve(p, andere, w, o, d, n, unten)
+    form_abstand = float(np.max(np.abs(Pa[:, 2] - Pb[:, 2])))                       # gleiche Masse, andere Familie: groesste Hoehenabweichung
+    je = {}; einig = []
+    for k in nms:
+        vk, npk, px = gegenbogen_wert(F[k], p, form, w, o, d, n, x, w_wand, unten, kante=True)
+        if vk is None: je[k] = dict(sichtbar=npk, einig=False, grund="Bogen verdeckt"); continue
+        rk, ant = _gb_abstand_px(F[k], p, form, w, o, d, n, x, w_wand, unten)      # Rueckprojektion Kante-zu-Kante: gemeinsame Linie gegen die Fotokante
+        ok_k = rk is not None and abs(rk) <= GB_RUECK_PX and ant >= 0.5 and vk >= GB_WERT_MIN   # Linie liegt AUF einer Kante, ohne systematischen Versatz
+        je[k] = dict(wert=round(vk, 3), sichtbar=npk, rueck_px=None if rk is None else round(rk, 2), anteil_kante=round(ant, 2), canny_px=round(px, 2),
+                     richtung=F[k]["richtung"], einig=bool(ok_k))
+        if ok_k: einig.append(k)
+    ri = [F[k]["richtung"] for k in einig]; spr = (max(ri) - min(ri)) if ri else 0.0
+    wk = [c for c in kurve[form] if c[1] >= v - 0.02 * abs(v)]                     # Tiefenbereich im 2-%-Band des Bestwerts (Schaerfe der Triangulation)
+    # Familienname wie bauteile.bogen_querschnitt: Halbellipse (_bogen_z 'rund') = 'korb'; 'rund' nur, wenn die Pfeilhoehe die halbe Breite ist (Halbkreis)
+    form_bau = "spitz" if form == "spitz" else ("rund" if abs((p[3] - p[2]) - p[1] / 2) <= 0.05 else "korb")
+    R.update(form=form_bau, familie_sweep=form, u=round(float(p[0]), 3), breite=round(float(p[1]), 3), kaempfer=round(float(min(p[2], p[3] - 0.05)), 3), scheitel=round(float(p[3]), 3),
+             w=round(w, 3), stirn_hinten=round(dicke - w, 3), w_bereich=[min(c[0] for c in wk), max(c[0] for c in wk)], wert=round(v, 3),
+             form_wert=dict({form: round(v, 3), andere: round(v_and, 3)}), form_abstand_m=round(form_abstand, 3), je_foto=je, n_fotos=len(einig),
+             spreizung_grad=round(spr, 1), rueck_px_median=round(float(np.median([abs(je[k]["rueck_px"]) for k in einig])), 2) if einig else None,
+             tiefenkurve={k_: v_ for k_, v_ in kurve.items()}, gegenoeffnung_start=gb)
+    if len(einig) < MIN_FOTOS: return dict(R, ok=False, grund=f"nur {len(einig)} von {len(F)} Fotos einig (Kante-zu-Kante <= {GB_RUECK_PX} px an >= 50 % der Punkte)")
+    if spr < GB_SPREIZUNG_MIN: return dict(R, ok=False, grund=f"Spreizung der einigen Fotos {spr:.1f} Grad < {GB_SPREIZUNG_MIN} (Tiefe nicht trianguliert)")
+    if form_abstand > TOL_M and v - v_and < 0.02 * abs(v):
+        return dict(R, ok=False, grund=f"Formfamilie unentschieden ({form} {v:.3f} / {andere} {v_and:.3f}, Abstand {form_abstand:.2f} m > {TOL_M})")
+    R["gestalt_quelle"] = GQ.messung("durchfahrt_innen_fotos", einig, art_innen="gegenbogen", form=R["form"], breite=R["breite"], scheitel=R["scheitel"], w=R["w"])
+    return dict(R, ok=True)
+
+
+def gegenbogen_eigen(GB, oG, dG, nG, o, d, n):
+    """Gegenbogen-Messung der Gegenseite (GB im Rahmen oG/dG/nG, Tiefe w ab Gegenfassade) in den Rahmen DIESER Fassade (o, d, n) -> dict(u, tiefe ab dieser
+    Fassadenebene, form, breite, kaempfer, scheitel). Bogen symmetrisch: Mitte genuegt."""
+    P = np.asarray(oG, float) + float(GB["u"]) * np.asarray(dG, float) - float(GB["w"]) * np.asarray(nG, float)
+    return dict(form=GB["form"], u=round(float((P - o) @ d), 3), tiefe=round(float(-(P - o) @ n), 3), breite=GB["breite"], kaempfer=GB["kaempfer"], scheitel=GB["scheitel"])
+
+
 def stirn_quellen(B_eigen, B_gegen, wer="diese Seite", gegen="Gegenseite"):
     """GEMESSENE Tiefen der Stirn einer Seite (B_eigen = Messung von DIESER Seite aus, B_gegen = von der Gegenseite aus), nie gespiegelt (P-D 16.12.2026,
     ERFINDUNG OHNE FOTOBELEG: 'Stirntiefe hinten = vorn' / 'Stirntiefe dieser Seite = Gegenseite'): (1) eigene flache Decke ab stirn_vorn, (2) eigene Innenwand:
@@ -860,6 +1035,8 @@ def stirn_quellen(B_eigen, B_gegen, wer="diese Seite", gegen="Gegenseite"):
         if (U or {}).get("ok") and U.get("pfeiler_vorn") is not None: k.append((float(U["pfeiler_vorn"]), f"Innenwand {s_} Pfeilertiefe (Fotos {wer})"))
     sg = B_gegen.get("stirn_gegen") or {}
     if sg.get("ok"): k.append((float(sg["stirn_hinten"]), f"Durchblick von {gegen} ({sg.get('n_fotos')} Fotos)"))
+    gg = B_gegen.get("gegen_bogen") or {}                                         # P-D 16.12.: Bogenkante dieser Stirn, von der Gegenseite trianguliert
+    if gg.get("ok"): k.append((float(gg["stirn_hinten"]), f"Bogenkante Durchblick von {gegen} ({gg.get('n_fotos')} Fotos, {gg.get('spreizung_grad')} Grad)"))
     return k
 
 
@@ -898,6 +1075,21 @@ def eintragen(x, B, gegen_B=None, oe=None, fid=None, w=None, od=None, fd=None):
     x["innen"] = dict(decke=Q["decke"], u_links=round(x["u"] - hb, 3), u_rechts=round(x["u"] + hb, 3), stirn_vorn=sv, stirn_hinten=sh,
                       dicke=round(dicke, 3), gestalt_quelle=Q["gestalt_quelle"], annahmen=an, stirn_beleg=beleg_st)
     F_ = (oe or {}).get(fid)
+    # P-D 16.12.2026 (Foto 153636: Gegenoeffnung im Foto Rundbogen, Modell Kasten mit gerader Oberkante): die Bogenkante DIESER Stirn von innen, von der
+    # Gegenseite trianguliert (gegenbogen_messen), als eigener Querschnitt der Stirn-Innenseite -> bauteile.oeffnungen_aus_json schneidet ihn (gleicher
+    # Bogen-Baustein wie die Aussenoeffnung). Nur gemessen (>= 3 einige Fotos, Spreizung); sonst nichts gebaut, Grund + Fotoauftrag im Beleg.
+    GB_ = (gegen_B or {}).get("gegen_bogen") or {}; G_ = (oe or {}).get(x.get("gegen"))
+    if GB_.get("ok") and isinstance(F_, dict) and isinstance(G_, dict) and "o" in G_:
+        sb = gegenbogen_eigen(GB_, G_["o"], G_["d"], G_["n"], np.array(F_["o"], float), np.array(F_["d"], float), np.array(F_["n"], float))
+        sb.update(n_fotos=GB_["n_fotos"], spreizung_grad=GB_["spreizung_grad"], rueck_px_median=GB_.get("rueck_px_median"), form_abstand_m=GB_.get("form_abstand_m"),
+                  tiefe_bereich=[round(dicke - b_, 2) for b_ in sorted(GB_.get("w_bereich") or [GB_["w"]], reverse=True)], gestalt_quelle=GB_.get("gestalt_quelle"),
+                  quelle=f"gegenbogen_messen von {x.get('gegen')}")
+        x["innen"]["stirn_vorn_bogen"] = sb
+        an.append(f"Bogen der Stirn-Innenseite {sb['form']} b {sb['breite']:.2f} k {sb['kaempfer']:.2f} s {sb['scheitel']:.2f} in Tiefe {sb['tiefe']:.2f} m gemessen "
+                  f"({sb['n_fotos']} Fotos von {x.get('gegen')}, {sb['spreizung_grad']} Grad); ANNAHME: Uebergang zur lichten Oeffnung als 45-Grad-Fase (nicht gemessen)")
+    elif GB_ and not GB_.get("ok"):
+        an.append(f"Bogen der Stirn-Innenseite NICHT gemessen ({GB_.get('grund')}) - Stirn-Innenseite = lichte Oeffnung (ANNAHME); Fotoauftrag: "
+                  + GQ.fotoauftrag("Bogen Stirn-Innenseite Tordurchfahrt (durch den Torweg, von der Gegenseite)", fid))
     if isinstance(F_, dict) and "o" in F_ and "d" in F_ and (B.get("waende") or (gegen_B or {}).get("waende")):    # G5 09.12.: Innenwaende gemessen statt Stirnkante
         waende_eintragen(x["innen"], x, B, gegen_B, np.array(F_["o"], float), np.array(F_["d"], float), bool(beleg_st["vorn"]), bool(beleg_st["hinten"]))
     if _wd and "innen" in x: x["innen"].update(u_links=round(float(_wd["links"]), 3), u_rechts=round(float(_wd["rechts"]), 3)); x["innen"]["annahmen"] = list(x["innen"].get("annahmen", [])) + ["Formwahl (Klick): Innenwaende zurueckgesetzt (" + str((B.get("form_wahl") or {}).get("variante")) + ", wahlen/form_wahl.json bzw. RCPARK_FORM_WAHL)"]

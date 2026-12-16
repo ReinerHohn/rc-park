@@ -6094,6 +6094,54 @@
    "wert": 20.0,
    "beleg": "Auftrag P-N 16.12. (>= 3 Fotos, Spreizung >= 20 Grad); gemessen f00: 22-26 Grad Spreizung -> Steigung 0,13-0,20 m, Standardfehler Versatz 3-10 mm",
    "wirkung": "Parallaxe-Ausgleich der Anbauteil-Lage nur bei bestimmter Steigung; sonst bleibt die Wandbild-Lage mit Vermerk"
+  },
+  "tools/durchfahrt_innen_fotos.py:GB_MAX_KAM": {
+   "klasse": "C",
+   "wert": 12,
+   "beleg": "P-D 16.12.2026 gegenbogen_messen: Laufzeit linear in der Fotozahl (12 Fotos ~100 s CPU je Seite); Probe 16.12. f01: 12 gewaehlte, 4 einig",
+   "wirkung": "nur Fotozahl der Messung, keine Gestaltschwelle"
+  },
+  "tools/durchfahrt_innen_fotos.py:GB_MIN_PUNKTE": {
+   "klasse": "B",
+   "wert": 40,
+   "beleg": "P-D 16.12.2026: 40 Kurvenpunkte a 5 cm = ~2 m Bogenlinie (ein Kaempferstueck); Foto 153636 sieht 93-107 Punkte (linker Pfosten + Bogenanfang)",
+   "wirkung": "Foto zaehlt fuer die Gegenbogen-Messung nur mit mindestens so viel sichtbarer Bogenlinie"
+  },
+  "tools/durchfahrt_innen_fotos.py:GB_KANTE_PX": {
+   "klasse": "B",
+   "wert": 4,
+   "beleg": "P-D 16.12.2026: Kontrastprobe +-4 px bei BILD_B 1600 = Stufe Stein | Durchblick (Fuge 1-2 px breit zaehlt kaum)",
+   "wirkung": "Kantenwert der Bogenlinie (gegenbogen_wert)"
+  },
+  "tools/durchfahrt_innen_fotos.py:GB_DW": {
+   "klasse": "C",
+   "wert": 0.15,
+   "beleg": "P-D 16.12.2026: Tiefenraster des Bogen-Sweeps, danach Feinschritt Nelder-Mead ueber Tiefe + Masse (synthetisch 0,18 m Tiefenfehler bei 23 Grad Spreizung)",
+   "wirkung": "Rechenraster, Feinschritt bestimmt die Tiefe"
+  },
+  "tools/durchfahrt_innen_fotos.py:GB_SPREIZUNG_MIN": {
+   "klasse": "A",
+   "wert": 20.0,
+   "beleg": "Auftrag P-D 16.12.2026 (Nutzerplan): Triangulation der Gegenoeffnung nur mit Spreizung >= 20 Grad zwischen den Blickrichtungen",
+   "wirkung": "weniger Spreizung -> Gegenbogen nicht gemessen, nicht gebaut (ANNAHME + Fotoauftrag)"
+  },
+  "tools/durchfahrt_innen_fotos.py:GB_SUCH_PX": {
+   "klasse": "B",
+   "wert": 8,
+   "beleg": "P-D 16.12.2026: Suchfenster der Kante quer zur Linie +-8 px (~8 cm am Bogen in 15 m); +-12 px fand Nachbarfugen (|Versatz| 4-7 px ueberall)",
+   "wirkung": "Rueckprojektion Kante-zu-Kante je Foto"
+  },
+  "tools/durchfahrt_innen_fotos.py:GB_WERT_MIN": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "P-D 16.12.2026: Kante = Grauwertstufe >= 2 x Median-Stufe des Fotos; Probe f01: Fotos ohne Bogenkante (verdeckt/Fehlregistrierung) 0,9-1,6, Bogenkante 2,2-3,8",
+   "wirkung": "Foto einig nur, wenn die gemeinsame Linie auf einer Kante liegt"
+  },
+  "tools/durchfahrt_innen_fotos.py:GB_RUECK_PX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "P-D 16.12.2026: systematischer Versatz Linie -> Fotokante <= 3 px bei BILD_B 1600 (~3 cm in 15 m); Probe f01 einige Fotos 0-1,5 px, uneinige 4-6 px",
+   "wirkung": "Foto einig nur ohne systematischen Versatz; < 3 einige Fotos -> nicht gebaut"
   }
  },
  "weitere": [

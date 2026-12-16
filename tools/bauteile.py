@@ -2633,6 +2633,28 @@ def fase_huelle(W, x, vor=0.8, t_min=FASE_MIN_M):
                 + ("(Parallaxe der Innenkante)" if tt else "(ANNAHME 45-Grad-Fase: Tiefe = Gewaendebreite, Innenkante ohne Parallaxe)") + "; ANNAHME: gerade Fase statt Stufe/Profil")
 
 
+def stirn_innenbogen(koerper, W, x, sb, wa, wv=0.0):
+    """BOGEN DER STIRN-INNENSEITE einer Tordurchfahrt (P-D 16.12.2026, Foto 153636: am Ende des Torwegs zeigt das Foto die Gegenoeffnung als Rundbogen,
+    das Modell einen Kasten mit gerader Oberkante bzw. nur die lichte Aussenoeffnung). sb = x['innen']['stirn_vorn_bogen'] aus
+    durchfahrt_innen_fotos.gegenbogen_messen (Fotokanten von der Gegenseite durch den Torweg, >= 3 einige Fotos, Spreizung, Tiefe trianguliert):
+    form/u/breite/kaempfer/scheitel im u-Rahmen dieser Fassade, tiefe ab ihrer Ebene. Gleicher Baustein wie die Aussenoeffnung (bogen_querschnitt + W.prisma):
+    Prisma des gemessenen Querschnitts von der gemessenen Tiefe bis zum Kastenbeginn wa (Stirn-Innenflaeche), davor konvexe Huelle zur lichten Oeffnung
+    (ANNAHME 45-Grad-Fase wie fase_huelle ohne Parallaxe: Tiefe = halber Breitenunterschied). Nur wenn der Innenbogen groesser als die lichte Oeffnung ist
+    (sonst muesste Mauer ergaenzt werden - nicht gebaut, Text). Tiefe tiefer als wa (im Kasten) -> der Kasten reicht schon weiter, nichts zu tun.
+    -> (koerper, Beleg-Text oder None)."""
+    if not sb or sb.get("breite") is None: return koerper, None
+    b, k, s = float(sb["breite"]), float(sb["kaempfer"]), float(sb["scheitel"])
+    if b <= x["breite"] + FASE_MIN_M and s <= x["scheitel"] + FASE_MIN_M:
+        return koerper, f"Stirn-Innenbogen b {b:.2f} s {s:.2f} nicht groesser als die lichte Oeffnung - nicht gebaut (Mauer ergaenzen waere Erfindung)"
+    t = min(float(sb["tiefe"]) + wv, wa); tf = min(max(0.5 * (b - x["breite"]), FASE_MIN_M), max(t, FASE_MIN_M))
+    un = x.get("unten", 0.0) - 0.5
+    QB = bogen_querschnitt(sb.get("form") or x["form"], b, k, s, un); QI = bogen_querschnitt(x["form"], x["breite"], x["kaempfer"], x["scheitel"], un)
+    H_ = M.batch_hull([W.prisma(QB, u=float(sb["u"]), w0=-t - 0.005, w1=-t), W.prisma(QI, u=x["u"], w0=-(t - tf) - 0.005, w1=-(t - tf))])
+    koerper = koerper - W.prisma(QB, u=float(sb["u"]), w0=-wa - 0.01, w1=-t) - H_
+    return koerper, (f"Stirn-Innenbogen {sb.get('form')} b {b:.2f} k {k:.2f} s {s:.2f} ab Tiefe {t:.2f} bis Kasten {wa:.2f} m aus Fotokanten ({sb.get('quelle')}, "
+                     f"{sb.get('n_fotos')} Fotos, {sb.get('spreizung_grad')} Grad); ANNAHME: Uebergang zur lichten Oeffnung 45-Grad-Fase {tf:.2f} m")
+
+
 def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None):
     """Automatisch erkannte Bogenoeffnungen / Tordurchfahrten (tools/oeffnungen_bogen.py: je Fassade o, d, n und 'oeffnungen' mit form, u, breite, kaempfer, scheitel, unten, tiefe_m)
     in den Koerper schneiden. Nur Eintraege mit gebaut = true (Durchblick im Ebenen-Sweep belegt, Form gegengeprueft). Der Schnitt reicht von 'vor' m vor der Fassadenebene
@@ -2676,6 +2698,8 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                     print(f"WARNUNG oeffnungen_aus_json {fid}: innen.dicke {I_['dicke']} < Gebaeudedicke {dg_:.2f} (Gegenseite {x.get('gegen')}) - Innenkasten {wb_:.2f} -> {wb_n_:.2f} m (TOR101)")
                     wb_ = wb_n_
                 koerper = koerper - W.prisma(QS_, u=x["u"], w0=-wa_ - 0.01, w1=vor) - W.kasten(I_["u_links"], I_["u_rechts"], x.get("unten", 0.0) - 0.5, I_["decke"], -wb_, -wa_)
+                koerper, sb_txt_ = stirn_innenbogen(koerper, W, x, I_.get("stirn_vorn_bogen"), wa_, wv_)
+                if sb_txt_: x = dict(x, annahmen=list(x.get("annahmen", [])) + [sb_txt_])
                 if not hinten_eigen_: koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=-wb_ + 0.01)
                 tief_ = wb_ if hinten_eigen_ else max(T_, wb_)
                 x = dict(x, annahmen=list(x.get("annahmen", [])) + [f"Innen: Kasten u {I_['u_links']:+.2f}..{I_['u_rechts']:+.2f} bis Decke {I_['decke']:.2f}, Bogen nur an den Stirnen "
