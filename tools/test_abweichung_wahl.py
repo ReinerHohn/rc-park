@@ -99,9 +99,12 @@ pruef(not D1["notizen"] and all(w["befund_fuer"] == ("finder" if w["klasse"] == 
 SW = os.path.join(os.path.dirname(HIER), "modelle", "schwabentor-1122", "wahlen", "abweichung_wahl.json")
 if os.path.exists(SW):
     S = json.load(open(SW)); kern = lambda W: sorted((w["fleck"], w["klasse"], w.get("foto"), tuple(w.get("pixel") or ()), w.get("foto_sha256")) for w in W)
-    E8s = json.load(open(os.path.join(TD, "abweichung_wahl_v2_export_0748.json"))); gut8 = [w for w in E8s["wahlen"] if w["fleck"] not in (6, 8)]
-    pruef(kern(S["wahlen"]) == kern(gut8) and sorted(a["fleck"] for a in S.get("abgelehnt") or []) == [6, 8] and sorted(S.get("notizen") or {}) == ["1", "2", "5", "6", "7", "8"],
-          "I versionierte Schwabentor-Wahl = genau die gueltigen Wahlen aus export_0748 (6, 8 abgelehnt, 6 Notizen)")
+    E8s = json.load(open(os.path.join(TD, "abweichung_wahl_v2_export_0748.json"))); E5s = json.load(open(os.path.join(TD, "abweichung_wahl_v2_export_0805.json")))
+    A5s = json.load(open(os.path.join(TD, "abweichung_wahl_stand_vor_0805.json"))); gut8 = [w for w in E8s["wahlen"] if w["fleck"] not in (6, 8)]
+    pruef(kern(A5s["wahlen"]) == kern(gut8), "I Stand vor 0805 = genau die gueltigen Wahlen aus export_0748")
+    R5, _ = AW.aus_export(E5s, M1, alt=A5s, log=lambda *a: None)
+    pruef(kern(S["wahlen"]) == kern(R5["wahlen"]) and S["offen"] == [6] and sorted(a["fleck"] for a in S.get("abgelehnt") or []) == [6] and sorted(S.get("notizen") or {}) == ["1", "2", "5", "6", "7", "8"],
+          "I versionierte Schwabentor-Wahl = 0748 + 0805 durch den heutigen Leser (offen [6], nur 6 abgelehnt, 6 Notizen)")
 else: pruef(False, f"I {SW} fehlt (Probe-Export nicht uebernommen)")
 
 # J v2 Mehrfachwahl / Bildpaar / Notiz
@@ -164,6 +167,20 @@ pruef(AW.pruefen_je_stelle(dict(E, ohne_tipp=[dict(fleck=7, klassen=["fehlt"])])
 with tempfile.TemporaryDirectory() as td:
     AK.seite_bauen([dict(id=7, kopf="Stelle 7", satz="x.", technik="t", paare=[paar])], os.path.join(td, "s.html"), "lauf_x"); h = open(os.path.join(td, "s.html")).read()
     pruef("ohne_tipp" in h and "noch ohne Tipp" in h and ".fleck.unvoll" in h and "offen.push(f.id)}" in h, "K Seite: Stelle mit Fehlerklasse ohne Tipp zaehlt nicht als erledigt (ohne_tipp + offen im Export, Warnung, roter Rahmen)")
+
+# L export_0805 (16.12.): Seite ohne Gedaechtnis exportierte offen=[1..7] und notizen={} -> Leser uebernahm 'offen' und verlor Notizen 6, 8
+E5 = json.load(open(os.path.join(TD, "abweichung_wahl_v2_export_0805.json"))); A5 = json.load(open(os.path.join(TD, "abweichung_wahl_stand_vor_0805.json")))
+D5, f5 = AW.aus_export(E5, M1, alt=A5, log=lambda *a: None)
+pruef(not f5 and D5["offen"] == [6], f"L offen aus Wahlen vs. Manifest neu berechnet, nicht aus dem Export uebernommen (erwartet [6]: {D5 and D5['offen']})")
+pruef(sorted(D5["notizen"]) == ["1", "2", "5", "6", "7", "8"] and D5["notizen"]["6"]["text"] == A5["notizen"]["6"]["text"], f"L Notizen 1,2,5,6,7,8 erhalten, auch an abgelehnter/neu beurteilter Stelle ({sorted(D5['notizen'])})")
+pruef((8, "fehlt") in [(w["fleck"], w["klasse"]) for w in D5["wahlen"]] and [a["fleck"] for a in D5.get("abgelehnt") or []] == [6], "L Stelle 8 'fehlt' uebernommen, nur 6 abgelehnt")
+with tempfile.TemporaryDirectory() as td:
+    od = os.path.join(td, "modelle", "obj"); os.makedirs(od); json.dump(dict(fotos_dir="fotos"), open(os.path.join(od, "objekt.json"), "w"))
+    AW.schreiben(dict(D5, wahlen=[dict(w, foto=None) for w in D5["wahlen"]]), od, log=lambda *a: None); aus = os.path.join(od, "audit", "a.json")
+    AW.stufe(os.path.join(od, "objekt.json"), aus, log=lambda *a: None); S5 = json.load(open(aus))
+    pruef(sorted(S5["notizen_ohne_klasse"]) == ["6"] and any(x.get("notiz") == A5["notizen"]["8"]["text"] for x in S5["arbeitsliste"] if x["fleck"] == 8), "L Stufe: Notiz 6 in notizen_ohne_klasse, Notiz 8 an der Wahl")
+D5n, _ = AW.aus_export(dict(E5, notizen={"6": "neu"}), M1, alt=A5, log=lambda *a: None)
+pruef(D5n["notizen"]["6"]["text"] == "neu" and D5n["notizen"]["8"]["text"] == A5["notizen"]["8"]["text"], "L neue Notiz ersetzt nur die Notiz derselben Stelle")
 
 # H Kette
 pruef("bauplan_abweichung_wahl" in open(os.path.join(HIER, "gesamtkette.py")).read(), "H Lesestufe bauplan_abweichung_wahl in tools/gesamtkette.py")

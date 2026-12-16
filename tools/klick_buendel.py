@@ -8,7 +8,7 @@
   lesen <buendel_export.json> --manifest sammel_manifest.json --od modelle/<obj> [--neu]
      Teilt den Text auf: ecken_wahl_v1 -> tools/klick_peilpunkte.aus_exporten -> <od>/wahlen/klick_peilpunkte.json; form_wahl_v1 -> tools/form_wahl_lesen (pruefen,
      gewaehlt_aus_export) -> <od>/wahlen/form_wahl.json. Ohne --neu wird zu bestehenden Wahlen dazugelegt (gleiches Bauteil/gleicher Punkt = neue Wahl gilt).
-     abweichung_wahl_v1/_v2 (tools/abweichung_klickseite.py, 16.12.; v2 = mehrere Klassen + Notiz je Stelle) -> tools/abweichung_wahl.aus_exporten -> <od>/wahlen/abweichung_wahl.json (Manifest
+     abweichung_wahl_v1/_v2/_v3 (tools/abweichung_klickseite.py, 16.12.; v2 = mehrere Klassen + Notiz je Stelle; v3 = Tipp zuerst, Strich/Rahmen, alle Stellen gemerkt) -> tools/abweichung_wahl.aus_exporten -> <od>/wahlen/abweichung_wahl.json (Manifest
      abweichung_klick_manifest_v1 mit --manifest dazugeben).
      Danach liest die Kette die Dateien OHNE Umgebungsvariable (tools/nutzer_wahl.py). rc 0 geschrieben, 2 unbrauchbar (nichts geschrieben).
 Test: tools/test_klick_sammlung.py"""
@@ -48,13 +48,16 @@ def bauen(teile, aus, titel="Klick-Sammlung", suche="Klickseite Sammlung Ecken F
     return os.path.getsize(aus)
 
 
+ABW_FORMATE = ("abweichung_wahl_v1", "abweichung_wahl_v2", "abweichung_wahl_v3")   # = abweichung_wahl.FORMATE (Test prueft Gleichheit)
+
+
 def lesen(B, manifest, od, neu=False, log=print):
     """Buendel-Export -> schreibt <od>/wahlen/klick_peilpunkte.json und/oder form_wahl.json. -> (geschrieben[], fehler[])."""
     import klick_peilpunkte as KP, form_wahl_lesen as FW
     if not isinstance(B, dict) or B.get("format") != FORMAT: return [], [f"Format ist nicht {FORMAT}"]
     E = [t["export"] for t in B.get("teile") or [] if isinstance(t.get("export"), dict) and t["export"].get("format") == "ecken_wahl_v1"]
     Fm = [t["export"] for t in B.get("teile") or [] if isinstance(t.get("export"), dict) and t["export"].get("format") == FW.FORMAT]
-    Ab = [t["export"] for t in B.get("teile") or [] if isinstance(t.get("export"), dict) and t["export"].get("format") in ("abweichung_wahl_v1", "abweichung_wahl_v2")]
+    Ab = [t["export"] for t in B.get("teile") or [] if isinstance(t.get("export"), dict) and t["export"].get("format") in ABW_FORMATE]
     fe = [f"Teil {t.get('titel')}: Export nicht lesbar ({t.get('fehler')})" for t in B.get("teile") or [] if not isinstance(t.get("export"), dict)]
     if fe: return [], fe
     wd = os.path.join(od, "wahlen"); out = {}; f = []
