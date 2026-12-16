@@ -330,6 +330,59 @@
     10.615,
     23.394
    ]
+  },
+  {
+   "fleck": 8,
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "fehlt_umriss",
+   "seite": "West",
+   "bauteil_finder": "feinrelief_z0-100",
+   "mitte": [
+    1.7100000381469727,
+    24.940000534057617,
+    3.7699999809265137
+   ],
+   "kasten": [
+    [
+     -5.090000152587891,
+     21.739999771118164,
+     1.3700000047683716
+    ],
+    [
+     8.109999656677246,
+     28.540000915527344,
+     6.570000171661377
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T07:05:20.274Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "foto": "online2_orig__od_16",
+   "pixel": [
+    1947.3,
+    3697.9
+   ],
+   "foto_sha256": "a1fa7e3ea7556b5d6139d6d973dc8e919bc4312d94302ea7e2126ffa8f78040b",
+   "kamera_sha256": "2c51487fefff645c707952619fba90f1ff164ae57c2eef6165f6ddec8089c615",
+   "strahl": {
+    "C": [
+     -42.7038,
+     -69.6772,
+     36.4019
+    ],
+    "d": [
+     0.431147,
+     0.844824,
+     -0.316836
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    4.474,
+    22.766,
+    1.733
+   ]
   }
  ],
  "notizen": {
@@ -363,16 +416,6 @@
    "lauf": "kurz_20261216_004625",
    "zeit": "2026-12-16T06:48:13.092Z"
   },
-  "6": {
-   "text": "Balken ungenau",
-   "mitte": [
-    3.509999990463257,
-    16.940000534057617,
-    10.569999694824219
-   ],
-   "lauf": "kurz_20261216_004625",
-   "zeit": "2026-12-16T06:48:13.092Z"
-  },
   "7": {
    "text": "Gesims fehlt",
    "mitte": [
@@ -382,28 +425,24 @@
    ],
    "lauf": "kurz_20261216_004625",
    "zeit": "2026-12-16T06:48:13.092Z"
-  },
-  "8": {
-   "text": "Wir haben nur den Turm",
-   "mitte": [
-    1.7100000381469727,
-    24.940000534057617,
-    3.7699999809265137
-   ],
-   "lauf": "kurz_20261216_004625",
-   "zeit": "2026-12-16T06:48:13.092Z"
   }
  },
  "notiz_hinweis": "Notizen sind Beilage fuer die Arbeitsliste, NIE Quelle der Gestalt",
  "offen": [
+  1,
+  2,
+  3,
+  4,
+  5,
   6,
-  8
+  7
  ],
  "abgelehnt": [
   {
    "fleck": 6,
    "klassen": [
-    "fehlt"
+    "fehlt",
+    "form"
    ],
    "gruende": [
     "Klasse fehlt ohne Tipp auf die Stelle"
@@ -415,44 +454,10 @@
    ],
    "seite": "Nord",
    "lauf": "kurz_20261216_004625",
-   "zeit": "2026-12-16T06:48:13.092Z",
-   "notiz": "Balken ungenau",
+   "zeit": "2026-12-16T07:05:20.274Z",
+   "notiz": null,
    "tun": "Stelle bitte erneut beurteilen und im Foto tippen (Klickseite neu)",
-   "alte_wahl_entfernt": [
-    {
-     "fleck": 6,
-     "klasse": "fehlt",
-     "zeit": "2026-12-16T06:34:46.970Z",
-     "export_format": "abweichung_wahl_v1"
-    }
-   ]
-  },
-  {
-   "fleck": 8,
-   "klassen": [
-    "fehlt"
-   ],
-   "gruende": [
-    "Klasse fehlt ohne Tipp auf die Stelle"
-   ],
-   "mitte": [
-    1.7100000381469727,
-    24.940000534057617,
-    3.7699999809265137
-   ],
-   "seite": "West",
-   "lauf": "kurz_20261216_004625",
-   "zeit": "2026-12-16T06:48:13.092Z",
-   "notiz": "Wir haben nur den Turm",
-   "tun": "Stelle bitte erneut beurteilen und im Foto tippen (Klickseite neu)",
-   "alte_wahl_entfernt": [
-    {
-     "fleck": 8,
-     "klasse": "fehlt",
-     "zeit": "2026-12-16T06:34:46.970Z",
-     "export_format": "abweichung_wahl_v1"
-    }
-   ]
+   "alte_wahl_entfernt": []
   }
  ]
 }
