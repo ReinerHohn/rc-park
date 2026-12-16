@@ -11,7 +11,8 @@
      abweichung_wahl_v1/_v2/_v3 (tools/abweichung_klickseite.py, 16.12.; v2 = mehrere Klassen + Notiz je Stelle; v3 = Tipp zuerst, Strich/Rahmen, alle Stellen gemerkt) -> tools/abweichung_wahl.aus_exporten -> <od>/wahlen/abweichung_wahl.json (Manifest
      abweichung_klick_manifest_v1 mit --manifest dazugeben).
      Danach liest die Kette die Dateien OHNE Umgebungsvariable (tools/nutzer_wahl.py). rc 0 geschrieben, 2 unbrauchbar (nichts geschrieben).
-Test: tools/test_klick_sammlung.py"""
+Test: tools/test_klick_sammlung.py
+Verwandt: tools/klick_arbeitsliste.py, tools/klick_peilpunkte.py, tools/ecken_wahl_lesen.py"""
 import argparse, html as _html, json, os, sys
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 FORMAT = "klick_buendel_v1"

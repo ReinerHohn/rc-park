@@ -20,7 +20,8 @@
      'nicht bauen' im Fleck-Kasten (erfunden_veto), fehlt -> Bauauftrag aus Fotokanten (sonst Fotoauftrag), form -> Formwahl/Bauteil-Runde, lage -> Peil-Anker
      laengs des Klick-Sehstrahls, ok -> Finder-Fehlalarm (Finder pruefen, nie Modell aendern). Aendert KEIN Modell. rc 0 gelesen, 3 keine Wahl.
 Gestalt kommt nie aus der Wahl: sie sagt WAS und WO, die Form kommt weiter aus Fotokanten (SPEC_GESTALT_AUS_FOTOKANTEN).
-Test: tools/test_abweichung_wahl.py. Doku: Doku/projekt/pipeline/abweichung_wahl_1216/README.md"""
+Test: tools/test_abweichung_wahl.py. Doku: Doku/projekt/pipeline/abweichung_wahl_1216/README.md
+Verwandt: tools/abweichung_klickseite.py, tools/klick_buendel.py, tools/nutzer_wahl.py"""
 import argparse, json, os, sys
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -394,7 +395,7 @@ def _regel(d, marge):
 def orientierung_messen(w, mesh, ray, fotos, band_m=None, n_max=ORIENT_N_MAX, marge=ORIENT_MARGE, bilder=None, log=print):
     """WIRKUNG der Klasse 'gespiegelt' (16.12., F0, KET184): Modellkanten gegen Fotokanten in 4 Lagen (direkt, links-rechts, oben-unten, 180 Grad) im Fleck-Kasten,
     je Foto GEPAART (gleiches Foto, gleiche Maske, gleiche Toleranz), richtungstreu, gewertet an den EIGENEN Kanten jeder Lage (orientierung_pruefen 'eigen').
-    Fotos = fotos_waehlen (ganzer Kasten im Bild, groesste Abbildung + andere Blickrichtungen), hoechstens n_max. Toleranz je Foto = Rauschband band_m (m,
+    Fotos = anzeige_fotos (ganzer Kasten im Bild, groesste Abbildung + andere Blickrichtungen), hoechstens n_max. Toleranz je Foto = Rauschband band_m (m,
     tools/tiefenprobe_rauschen.json) in die Fleck-Tiefe projiziert, mind. ORIENT_TOL_PX.
     Urteil je Stelle: 'gespiegelt' nur wenn eine Lage in >= ORIENT_N_MIN Fotos UND >= ORIENT_MEHRHEIT der messbaren um >= marge besser trifft UND Median >= marge.
     EMPFINDLICHKEIT (Gegenprobe im selben Lauf): derselbe Fotoausschnitt im Maskenrahmen gespiegelt muss nach derselben Regel als diese Lage erkannt werden;
@@ -402,7 +403,7 @@ def orientierung_messen(w, mesh, ray, fotos, band_m=None, n_max=ORIENT_N_MAX, ma
     'unempfindlich' (stuetzt_nutzerwahl None, kein Befund, Wahl bleibt). < ORIENT_N_MIN messbare Fotos = 'unbestimmt'. gespiegelt -> 'befund' fuer den Baustein.
     Gestalt kommt nie daraus: der Befund sagt nur 'Orientierung pruefen', die Form kommt aus Fotokanten des Bausteins."""
     import cv2, abweichung_klickseite as AK, ecken_klickseite as KS, fotokanten_tor as FK
-    b = dict(mitte=w["mitte"], kasten=w.get("kasten")); g, weg = AK.fotos_waehlen(b, fotos, n=n_max); je = []
+    b = dict(mitte=w["mitte"], kasten=w.get("kasten")); g, weg = AK.anzeige_fotos(b, fotos, n=n_max); je = []
     for f in g:
         x = _messausschnitt(f, b, ray, mesh)
         if x is None: weg.append((f["name"], "Foto unlesbar / Ausschnitt leer")); continue

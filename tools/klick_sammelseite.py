@@ -11,7 +11,8 @@ Rueckweg: tools/ecken_wahl_lesen.py (unveraendert) -> tools/klick_peilpunkte.py 
 Seiten mit Fotos NIE ins Repo (rcdaten/tmp). Gestalt kommt nicht aus dieser Seite: Klickpunkte sind Foto-Peilpunkte (SPEC_GESTALT_AUS_FOTOKANTEN).
 
 Aufruf: tools/py tools/klick_sammelseite.py --arbeitsliste A.json --objekt <kurzkette repo>/modelle/<obj>/objekt.json [--stl modell.stl] [--max 24] [--je_seite 8] [--n 4] --aus_ordner DIR
-Test: tools/test_klick_sammlung.py"""
+Test: tools/test_klick_sammlung.py
+Verwandt: tools/klick_buendel.py, tools/ecken_klickseite.py, tools/abweichung_klickseite.py"""
 import argparse, json, math, os, sys
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)

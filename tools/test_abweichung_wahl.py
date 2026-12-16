@@ -35,10 +35,10 @@ with tempfile.TemporaryDirectory() as td:
 
 # B Fotowahl
 hinten = dict(K, t=[0.0, 0.0, -5.0]); rand = dict(K, cx=-300.0)
-g, weg = AK.fotos_waehlen(B, [dict(name="hinten", K=hinten), dict(name="rand", K=rand), dict(name="fern", K=dict(K, t=[0, 0, 20.0])), dict(name="nah", K=K)], 1)
+g, weg = AK.anzeige_fotos(B, [dict(name="hinten", K=hinten), dict(name="rand", K=rand), dict(name="fern", K=dict(K, t=[0, 0, 20.0])), dict(name="nah", K=K)], 1)
 pruef([x["name"] for x in g] == ["nah"], f"B groesste Abbildung zuerst ({[x['name'] for x in g]})")
 pruef({w[0] for w in weg} == {"hinten", "rand"}, f"B verworfen mit Grund: {weg}")
-g2, _ = AK.fotos_waehlen(B, [dict(name="fern", K=dict(K, t=[0, 0, 20.0])), dict(name="nah", K=K)], 2)
+g2, _ = AK.anzeige_fotos(B, [dict(name="fern", K=dict(K, t=[0, 0, 20.0])), dict(name="nah", K=K)], 2)
 pruef(len(g2) == 2, "B --n_fotos 2 liefert zwei Fotos")
 
 # C Rueckweg
