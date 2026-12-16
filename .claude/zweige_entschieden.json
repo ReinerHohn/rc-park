@@ -361,5 +361,6 @@
  "uhr-mond-sonne-1216": "Verworfen 16.12.: Agent gestoppt, weil Auftrag Spezialfall (Einzelfund Mond/Sonne) statt allgemeiner Klickweg; keine eigenen Commits ueber uhr-wahl-1215 hinaus; Worktree nicht geloescht (Nutzer-Ja noetig)",
  "worktree-agent-a81ed51a405b5ab85": "Verworfen 16.12.: Agent gestoppt, weil Auftrag Spezialfall (Einzelfund Mond/Sonne) statt allgemeiner Klickweg; keine eigenen Commits ueber uhr-wahl-1215 hinaus; Worktree nicht geloescht (Nutzer-Ja noetig)",
  "p-d-durchfahrt-gegenwand": "Verworfen 16.12.: Agent gestoppt (Spezialfall statt allgemeiner Klickweg); keine Commits ueber formwahl-1215 hinaus",
- "worktree-agent-ae94bc434b2bea127": "Verworfen 16.12.: Agent gestoppt (Spezialfall statt allgemeiner Klickweg); keine Commits ueber formwahl-1215 hinaus"
+ "worktree-agent-ae94bc434b2bea127": "Verworfen 16.12.: Agent gestoppt (Spezialfall statt allgemeiner Klickweg); keine Commits ueber formwahl-1215 hinaus",
+ "abweichung-wahl-1216": "Zurueckgestellt 16.12.: allgemeine Klickseite 'Was ist hier falsch' (6 Klassen) + Lesestufe bauplan_abweichung_wahl, 27 Tests gruen, keine Modelllaeufe; baut auf klick-anker-1215 auf, Merge erst mit Sammel-Merge nach gruenem Schnelltest; Nutzer-Klicks stehen aus"
 }
