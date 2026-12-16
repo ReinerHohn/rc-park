@@ -12,9 +12,12 @@ Je Seite +x und -y drei Kameras (frontal und schraeg, 24-30 m). Wolke = Abtastun
 Nur CPU, ~1 min. Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_formsitz.py
 """
 import sys, os, json, io, contextlib, shutil
-os.environ["CUDA_VISIBLE_DEVICES"] = ""
-import numpy as np, cv2, trimesh
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import testgeraet as TG
+os.environ.update({k: v for k, v in TG.env_cpu().items() if k.endswith("_NUM_THREADS")})   # Rechenfaeden begrenzen, BEVOR torch/numpy/cv2 ihre Pools anlegen (auch auf der GPU rechnet der Rest numpy)
+if TG.geraet() == "cpu": os.environ["CUDA_VISIBLE_DEVICES"] = ""   # GERAET-CPU: ohne freie CUDA-Karte ist der CPU-Weg der Pruefling
+import numpy as np, cv2, trimesh
+cv2.setNumThreads(int(TG.FAEDEN))
 from pfade import temp_ordner
 import formsitz as FS
 
