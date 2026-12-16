@@ -101,3 +101,15 @@ Messung am Lauf kurz_20261216_004625 (Bilder `/media/oem/rcdaten/tmp/f0_orientie
 - **Stelle 3** (laterne, Nutzer: "fehlt + gespiegelt"): `ok`. In allen drei Lagen passt direkt besser: Median -0,36 (links-rechts), -0,49 (oben-unten), -0,30 (180 Grad).
   Die Gegenprobe besteht jeweils mit 3/4 Fotos. Die Messung stuetzt die Wahl "gespiegelt" also nicht. Die Fehler an der Laterne sind Form und Fehlen (F3).
 - Fehlalarme: Stelle 1 = malerei (finder_verdacht, anteil_eben 0,74 < 0,8), Stelle 5 = vegetation (Nutzernotiz "Der Baum stoert").
+
+## Zonen-Stellen (16.12.2026, KET195/196, Planschritt P-N)
+- Luecke: die Seite zeigte nur Finder-Flecken (`befunde`). Messzonen mit Befund (`abdeckung`, urteil BEFUND, z. B. uhr_f01 1 Befund, tordurchfahrt_f01 7 Befunde)
+  waren nie eine Stelle - Uhr-Zifferblatt-Mitte und Durchfahrt-Gegenwand konnte der Nutzer nicht als Bauteil beurteilen.
+- Jetzt: jede verortete Messzone mit Befund = eigene Stelle `zone:<element>` (`stelle_art` zone; Flecken `stelle_art` fleck), eigene Seiten
+  `<praefix>_zonen_N.html` ("Stimmt dieses Bauteil?"). Fleck-Seiten unveraendert (gleiche seite_id, alte Exporte/Wahl-Datei gueltig).
+  Grundriss-Scheiben (`lage`) ohne Stelle, mit Grund im Manifest (`ohne_seite`).
+- Zonen-Kasten: Finder schreibt ab jetzt `abdeckung[].kasten` + `normale` (`abweichungsfinder.zone_kasten`). Aeltere Listen: dieselbe Ableitung
+  (`endmodell_tor.zonen_ableiten`, Rahmen-Versatz aus allen Zonenmitten, Streuung <= 0,05 m), sonst ANNAHME-Ersatz aus Zonenmitte/-hoehe + Befund-Kaesten.
+- Foto: aus den Finder-Fotos der Zonen-Befunde, groesste Abbildung x |cos| zur Wandnormale (frontal vor schraeg); Zone gelb, ihre Befunde orange.
+- Leser: `stelle_art` in Wahl und Arbeitsliste (Zone: `element`, `zone_befunde`), Widerspruch Export/Manifest = Stelle abgelehnt, `offen` fuehrt Zonen als Text.
+- Test: `tools/test_abweichung_wahl.py` Abschnitt Z. Probe auf ket195_196: 21 Zonen-Stellen, 7 Scheiben ohne Stelle.

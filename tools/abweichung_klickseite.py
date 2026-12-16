@@ -18,14 +18,21 @@ Allgemein fuer JEDEN Fleck des Abweichungsfinders (finder/liste/abweichungen.jso
   ihn selbst nach, Form = Beilage). Ohne Tipp bleiben "Modell ist richtig", "Bildpaar passt nicht", "Kann ich nicht erkennen". GEMERKT: localStorage-Schluessel
   'abweichung_wahl:<seite_id>' (Neuladen/Zurueckkehren behaelt alles, Stand-Zeile "gemerkt HH:MM", rot wenn der Browser sperrt); Export enthaelt immer ALLE
   Stellen der Seite ('alle_stellen': true). 'ohne_tipp' bleibt leer (jede Markierung hat einen Punkt).
+  ZONEN-STELLEN (16.12., KET195/196: Uhr-Zifferblatt und Durchfahrt-Gegenwand waren nie eine Stelle, die Seite zeigte nur Finder-Flecken): JEDE Messzone
+  der Abdeckungskarte (finder abdeckung, urteil BEFUND) mit Lage im Grundriss wird eine eigene Stelle (id 'zone:<element>', stelle_art 'zone'; Flecken
+  stelle_art 'fleck'), allgemein fuer alle Zonen: Kasten = Finder-Kasten der Zone (abdeckung.kasten) oder ANNAHME-Ersatz aus Zonenmitte/-hoehe + Befund-
+  Kaesten (nur Anzeige); Fotos = Vereinigung der Finder-Fotos ihrer Befunde; bester Blickwinkel = groesste Abbildung x |cos| zur Zonen-Normale (frontal
+  vor schraeg); Befund-Kaesten der Zone orange im Bild. Eigene Seiten <praefix>_zonen_N.html (Fleck-Seiten und ihre seite_id bleiben unveraendert, alte
+  Exporte gueltig); Grundriss-Scheiben (lage, ganzer Grundriss im z-Band) ohne Stelle mit Grund im Manifest. Export-Zeilen tragen 'stelle_art'.
   Rueckweg: tools/abweichung_wahl.py lesen -> modelle/<obj>/wahlen/abweichung_wahl.json (versioniert, tools/nutzer_wahl.py, MM83: nie Umgebungsvariable).
 Seiten mit Fotos NIE ins Repo (rcdaten/tmp oder Scratchpad). Kopf: <title> + <meta name="claude:search">.
 
 Aufruf: tools/py tools/abweichung_klickseite.py --finder <lauf>/finder/liste/abweichungen.json --objekt <lauf>/repo/modelle/<obj>/objekt.json
         [--stl <lauf>/repo/modelle/stl/<obj>_1-87.stl] [--max 24] [--ids 24,41] [--seiten Innen] [--je_seite 8] [--n_fotos 1] --aus_ordner DIR [--praefix abweichung]
+        [--zonen_max 24] [--keine_zonen]
 rc 0 Seiten geschrieben, 2 Eingabefehler. Test: tools/test_abweichung_wahl.py. Doku: Doku/projekt/pipeline/abweichung_wahl_1216/README.md
 Verwandt: tools/abweichung_wahl.py, tools/klick_sammelseite.py, tools/ecken_klickseite.py, tools/klick_buendel.py, tools/nutzer_wahl.py, tools/peil_anker.py"""
-import argparse, base64, hashlib, html as _html, json, math, os, sys
+import argparse, base64, hashlib, html as _html, json, math, os, re, sys
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 
@@ -48,6 +55,10 @@ RAND_ANTEIL = 0.6                 # Ausschnitt = Fleck-Rahmen + so viel seiner G
 RAND_MIN_PX = 90                  # Originalpixel Mindestrand um den Fleck (Umgebung erkennbar); nur Anzeige
 IM_BILD_MIN = 0.9                 # Anteil des projizierten Fleck-Rahmens im Bild, darunter wird das Foto nicht gezeigt (Arbeitswert, Register)
 TIEFE_MIN_M = 0.5                 # Kasten-Ecke naeher als das / hinter der Kamera -> Foto nicht gezeigt (Arbeitswert, Register)
+RAND_ZONE_ANTEIL = 0.25           # Zonen-Stelle: Ausschnitt = Zonen-Rahmen + so viel seiner Groesse je Seite (Zone ist selbst das Bauteil); nur Anzeige
+ZONE_VERSATZ_TOL_M = 0.05         # Zonen-Ableitung der Seite vs. Finder-Zonenmitten: Rahmen-Versatz darf hoechstens so streuen (Finder rundet Mitten auf 0,01 m; Arbeitswert, Register)
+DUENN_ANTEIL = 0.3                # Zone ohne Normale: waagrechte Achse mit Ausdehnung < so viel der anderen = Wandnormale (Frontalwahl); nur Anzeige
+ZONE_KASTEN_ANNAHME = "ANNAHME: Zone ohne Finder-Kasten - Ersatz aus Zonenmitte/-hoehe und Befund-Kaesten (nur Anzeige, nie Gestalt)"
 SEITE_MAX_BYTES = 1_900_000       # wie ecken_klickseite: Seite < 2 MB, sonst JPEG-Qualitaet runter
 TEXT_ART = {"fehlt_kante": "Im Foto ist hier eine Kante, im Modell nicht", "zuviel_kante": "Das Modell hat hier eine Kante, das Foto nicht",
             "versetzt": "Eine Kante im Modell liegt neben der im Foto", "fehlt_umriss": "Im Foto geht der Umriss weiter als im Modell",
@@ -80,6 +91,67 @@ def klickbar(b):
     return True, ""
 
 
+def zonen_geometrie(F, od, daten, bounds_m, log=print):
+    """Zonen-Kaesten fuer Finder-Listen OHNE abdeckung.kasten (Finder vor 16.12.): dieselbe Ableitung wie abweichungsfinder.abdeckung (endmodell_tor.zonen_ableiten,
+    bbox/ztop = STL-Meterrahmen) -> {element: (kasten, normale, quelle)} im Rahmen der Befunde. Rahmen-Versatz = Median (Zonenmitte abgeleitet - Zonenmitte Finder)
+    ueber alle gleichnamigen Zonen; streut er > ZONE_VERSATZ_TOL_M -> {} + laute Meldung (Ableitung passt nicht zum Lauf, Ersatzkasten-ANNAHME greift)."""
+    import endmodell_tor as ET, abweichungsfinder as AF
+    b = np.asarray(bounds_m, float)
+    try: Z = ET.zonen_ableiten(od, daten, (b[0, 0], b[0, 1], b[1, 0], b[1, 1]), float(b[1, 2]))
+    except Exception as x: log(f"ABWEICHUNG-KLICK WARNUNG Zonen-Ableitung nicht moeglich ({x!r}) - Zonen-Kasten als ANNAHME-Ersatz"); return {}
+    paare = []
+    for z in F.get("abdeckung") or []:
+        e = Z.get(z.get("element"))
+        if not e or not z.get("mitte"): continue
+        g = e["geo"]; zc = (np.asarray(g["achse"][:2], float) if g.get("art") == "rund" else
+                            np.asarray(g["o"][:2], float) + 0.5 * (g["u0"] + g["u1"]) * np.asarray(g["d"][:2], float) + 0.5 * (g["w0"] + g["w1"]) * np.asarray(g["n"][:2], float))
+        paare.append((z["element"], g, np.r_[zc, 0.5 * (g["z0"] + g["z1"])] - np.asarray(z["mitte"], float)))
+    if not paare: log("ABWEICHUNG-KLICK WARNUNG Zonen-Ableitung: keine Finder-Zone wiedergefunden - Zonen-Kasten als ANNAHME-Ersatz"); return {}
+    O = np.asarray([x[2] for x in paare]); off = np.median(O, 0); st = float(np.abs(O - off).max())
+    if st > ZONE_VERSATZ_TOL_M: log(f"ABWEICHUNG-KLICK WARNUNG Zonen-Ableitung passt nicht zum Lauf (Versatz streut {st:.2f} m > {ZONE_VERSATZ_TOL_M} m) - ANNAHME-Ersatz"); return {}
+    q = f"endmodell_tor.zonen_ableiten wie Finder ({len(paare)} Zonen, Rahmen-Versatz {np.round(off, 3).tolist()}, Streuung {st:.3f} m)"
+    log(f"ABWEICHUNG-KLICK Zonen-Kaesten aus {q}")
+    return {el: AF.zone_kasten(g, off) + (q,) for el, g, _ in paare}
+
+
+def zonen_stellen(F, geo=None):
+    """ZONEN-STELLEN: Finder-Liste F -> ([Zonen-Stelle wie ein Befund: id 'zone:<element>', stelle_art 'zone', mitte, kasten, fotos, befunde, ...], weg[(element, grund)]).
+    Nur Zonen mit urteil BEFUND und Befund-ids; Grundriss-Scheiben (lage) / unbekannte Lage -> weg mit Grund (ihre Befunde stehen als Fleck-Stellen)."""
+    B = {b.get("id"): b for b in F.get("befunde") or []}; out, weg = [], []
+    for z in F.get("abdeckung") or []:
+        if z.get("urteil") != "BEFUND" or not z.get("befunde"): continue
+        el = str(z.get("element"))
+        if z.get("lage") or z.get("lage_unbekannt"): weg.append((el, f"{z.get('lage') or 'lage_unbekannt'}: Zone ohne Lage im Grundriss - ihre Befunde stehen als Fleck-Stellen")); continue
+        bs = [B[i] for i in z["befunde"] if i in B and B[i].get("art") != "ungeprueft"]
+        if not bs: weg.append((el, f"Befunde {z['befunde'][:6]} nicht in der Fleckliste")); continue
+        m = np.asarray(z.get("mitte") or bs[0]["mitte"], float); q = None
+        nz = z.get("normale")
+        if z.get("kasten"): k = [[float(x) for x in z["kasten"][0]], [float(x) for x in z["kasten"][1]]]
+        elif (geo or {}).get(el): k, nz, q = geo[el]
+        else:
+            P = [m] + [e for b in bs for e in (fleck_ecken(b) if fleck_ecken(b) is not None else [])]; P = np.asarray(P, float)
+            h = np.abs(P[:, :2] - m[:2]).max(0); r0 = 0.5 * math.sqrt(max(float(z.get("messflaeche_m2") or 0.0), 0.0)); h[int(np.argmax(h))] = max(h.max(), r0)
+            zb = z.get("z") or [m[2], m[2]]; z0 = min(float(zb[0]), float(P[:, 2].min())); z1 = max(float(zb[1]), float(P[:, 2].max()))
+            k = [[round(float(m[0] - h[0]), 3), round(float(m[1] - h[1]), 3), round(z0, 3)], [round(float(m[0] + h[0]), 3), round(float(m[1] + h[1]), 3), round(z1, 3)]]; q = ZONE_KASTEN_ANNAHME
+        fotos = list(dict.fromkeys(f for b in bs if isinstance(b.get("fotos"), list) for f in b["fotos"]))
+        sei = [b.get("seite") for b in bs if b.get("seite")]
+        out.append(dict(id="zone:" + re.sub(r"[^A-Za-z0-9_.\-]", "_", el), stelle_art="zone", element=el, herkunft=z.get("herkunft"), art="zone", klasse="modell", bauteil=el,
+                        mitte=m.round(3).tolist(), kasten=k, kasten_quelle=q or "finder abdeckung.kasten", normale=nz, fotos=fotos,
+                        befunde=[b["id"] for b in bs], befund_arten=sorted({str(b.get("art")) for b in bs}), befund_kaesten=[b["kasten"] for b in bs if b.get("kasten")],
+                        seite=max(set(sei), key=sei.count) if sei else None, schwere=round(sum(float(b.get("schwere") or 0) for b in bs), 3),
+                        fotos_messen=z.get("fotos_messen"), z=z.get("z")))
+    return sorted(out, key=lambda x: -x["schwere"]), weg
+
+
+def zone_normale(b):
+    """Wandnormale einer Zonen-Stelle (Finder 'normale' oder duenne waagrechte Kastenachse) -> Einheitsvektor oder None (Fleck / keine Richtung)."""
+    if b.get("stelle_art") != "zone": return None
+    if b.get("normale"): n = np.asarray(b["normale"], float); return n / (np.linalg.norm(n) + 1e-12)
+    if not b.get("kasten"): return None
+    a = np.abs(np.asarray(b["kasten"][1], float) - np.asarray(b["kasten"][0], float))[:2]; i = int(np.argmin(a))
+    return np.eye(3)[i] if a[i] < DUENN_ANTEIL * a[1 - i] else None
+
+
 def bildrahmen(K, E):
     """Projizierter Fleck-Kasten -> (x0, y0, x1, y1, Anteil im Bild) in verzeichneten Originalpixeln oder None (Ecke hinter/zu nah an der Kamera)."""
     import ecken_klickseite as KS
@@ -94,14 +166,14 @@ def anzeige_fotos(b, fotos, n=1):
     """ANZEIGE-Auswahl fuer die Klickseite (keine Mess-Fotowahl, die steht in tools/fotowahl.py): fotos: [{name, K, pfad, ...}] (nur Finder-Fotos des Flecks). Ganzer Rahmen >= IM_BILD_MIN im Bild; groesste Abbildung zuerst (Diagonale, gedeckelt bei
     halber Bildbreite - ein Fleck, der das Bild fuellt, zeigt keine Umgebung); weitere mit groesstem Blickwinkel zur ersten. -> (gewaehlt, verworfen[(name, grund)])."""
     import ecken_klickseite as KS
-    E = fleck_ecken(b); m = np.asarray(b["mitte"], float); ok, weg = [], []
+    E = fleck_ecken(b); m = np.asarray(b["mitte"], float); ok, weg = [], []; nz = zone_normale(b)   # Zone: frontal vor schraeg (|cos| zur Wandnormale)
     for f in fotos:
         r = bildrahmen(f["K"], E)
         if r is None: weg.append((f["name"], "Fleck-Kasten hinter/zu nah an der Kamera")); continue
         if r[4] < IM_BILD_MIN: weg.append((f["name"], f"Fleck nur zu {r[4]:.0%} im Bild")); continue
         W = (f["K"].get("bild") or [2 * f["K"]["cx"]])[0]; d = math.hypot(r[2] - r[0], r[3] - r[1])
         C, _ = KS.strahl(f["K"], [f["K"]["cx"], f["K"]["cy"]]); v = C - m; v /= np.linalg.norm(v) + 1e-12
-        ok.append((min(d, W / 2.0), f, r, v))
+        ok.append((min(d, W / 2.0) * (abs(float(v @ nz)) if nz is not None else 1.0), f, r, v))
     ok.sort(key=lambda x: -x[0]); aus = ok[:1]
     while len(aus) < n and len(ok) > len(aus):
         rest = [x for x in ok if all(x[1] is not y[1] for y in aus)]
@@ -109,10 +181,10 @@ def anzeige_fotos(b, fotos, n=1):
     return [dict(x[1], rahmen=x[2][:4]) for x in aus], weg
 
 
-def ausschnitt_fenster(K, rahmen):
+def ausschnitt_fenster(K, rahmen, anteil=RAND_ANTEIL):
     """Fleck-Rahmen -> Ausschnitt (x0, y0, w, h) in Originalpixeln, im Bild gehalten."""
     W, H = (K.get("bild") or [2 * K["cx"], 2 * K["cy"]])[:2]; x0, y0, x1, y1 = rahmen
-    r = max(RAND_MIN_PX, RAND_ANTEIL * max(x1 - x0, y1 - y0)); a, c = max(0.0, x0 - r), min(float(W), x1 + r); b_, d = max(0.0, y0 - r), min(float(H), y1 + r)
+    r = max(RAND_MIN_PX, anteil * max(x1 - x0, y1 - y0)); a, c = max(0.0, x0 - r), min(float(W), x1 + r); b_, d = max(0.0, y0 - r), min(float(H), y1 + r)
     return a, b_, max(c - a, 8.0), max(d - b_, 8.0)
 
 
@@ -145,11 +217,11 @@ def modell_bild(ray, mesh, K, fen, ow, oh):
     return np.repeat(g.astype(np.uint8)[:, :, None], 3, 2)
 
 
-def umriss_zeichnen(bild, K, E, fen, skala):
+def umriss_zeichnen(bild, K, E, fen, skala, farbe=(0, 230, 255), dicke=3):
     """Projizierte Kasten-Ecken -> konvexe Huelle, gelb (mit dunklem Rand) ins Anzeigebild; gleiche Linie im Foto und im Modell."""
     import cv2, ecken_klickseite as KS
     uv = (KS.projiziere(K, E) - [fen[0], fen[1]]) * skala; hull = cv2.convexHull(uv.astype(np.float32)).astype(np.int32)
-    cv2.polylines(bild, [hull], True, (0, 0, 0), 5, cv2.LINE_AA); cv2.polylines(bild, [hull], True, (0, 230, 255), 3, cv2.LINE_AA)
+    cv2.polylines(bild, [hull], True, (0, 0, 0), dicke + 2, cv2.LINE_AA); cv2.polylines(bild, [hull], True, farbe, dicke, cv2.LINE_AA)
 
 
 def _jpg(bild, q):
@@ -162,18 +234,29 @@ def paar_bauen(f, b, ray, mesh, q=78):
     import cv2
     K = f["K"]; im = cv2.imread(f["pfad"])
     if im is None: return None
-    WK = (K.get("bild") or [2 * K["cx"]])[0]; sf = im.shape[1] / float(WK); fen = ausschnitt_fenster(K, f["rahmen"]); s = BREITE / max(fen[2], fen[3])
+    WK = (K.get("bild") or [2 * K["cx"]])[0]; sf = im.shape[1] / float(WK); fen = ausschnitt_fenster(K, f["rahmen"], RAND_ZONE_ANTEIL if b.get("stelle_art") == "zone" else RAND_ANTEIL); s = BREITE / max(fen[2], fen[3])
     ow, oh = max(8, int(round(fen[2] * s))), max(8, int(round(fen[3] * s)))
     crop = im[int(fen[1] * sf):int(math.ceil((fen[1] + fen[3]) * sf)), int(fen[0] * sf):int(math.ceil((fen[0] + fen[2]) * sf))]
     fb = cv2.resize(crop, (ow, oh), interpolation=cv2.INTER_AREA); mb = modell_bild(ray, mesh, K, fen, ow, oh) if ray is not None else np.full((oh, ow, 3), 235, np.uint8)
     E = fleck_ecken(b)
-    for x in (fb, mb): umriss_zeichnen(x, K, E, fen, s)
+    import ecken_klickseite as KS
+    for x in (fb, mb):
+        for bk in b.get("befund_kaesten") or []:                                   # Zone: ihre Finder-Befunde orange, duenn (nur Anzeige)
+            Eb = fleck_ecken(dict(kasten=bk))
+            if min(KS._tiefe(K, e) for e in Eb) >= TIEFE_MIN_M: umriss_zeichnen(x, K, Eb, fen, s, (0, 140, 255), 2)
+        umriss_zeichnen(x, K, E, fen, s)
     return dict(foto=f["name"], foto_sha256=_sha(f["pfad"]), kamera_sha256=f.get("kamera_sha256"), w=ow, h=oh, x0=round(fen[0], 2), y0=round(fen[1], 2), skala=s,
                 foto_b64=_jpg(fb, q), modell_b64=_jpg(mb, q))
 
 
 def alltag(b):
-    """Alltagssatz je Fleck: Seite, Hoehe, was der Finder sieht (TEXT_ART), Bauteil nur klein."""
+    """Alltagssatz je Fleck: Seite, Hoehe, was der Finder sieht (TEXT_ART), Bauteil nur klein. Zone: Bauteil + Zahl/Art ihrer Befunde."""
+    if b.get("stelle_art") == "zone":
+        s = f"{b['seite']}seite, " if b.get("seite") and b["seite"] != "Innen" else ""; zz = b.get("z") or [b["kasten"][0][2], b["kasten"][1][2]]
+        arten = "; ".join(TEXT_ART.get(a, a) for a in b.get("befund_arten") or [])
+        return dict(kopf=f"Bauteil {b['element'][:40]}: {s}ca. {zz[0]:.0f}-{zz[1]:.0f} m hoch",
+                    satz=f"Der Computer hat in diesem Bauteil {len(b['befunde'])} Abweichung(en) gemessen ({arten}). Ganzes Bauteil gelb, einzelne Stellen orange. Stimmt das Bauteil?",
+                    technik=f"Zone {b['element'][:60]} ({b.get('herkunft') or ''}) Befunde {b['befunde'][:12]} Schwere {b.get('schwere')} | Kasten {'ANNAHME-Ersatz' if b.get('kasten_quelle') == ZONE_KASTEN_ANNAHME else ('Zonen-Ableitung' if str(b.get('kasten_quelle')).startswith('endmodell_tor') else 'Finder')}")
     s = f"{b['seite']}seite, " if b.get("seite") and b["seite"] != "Innen" else ("innen (im Grundriss), " if b.get("seite") == "Innen" else "")
     return dict(kopf=f"Stelle {b['id']}: {s}ca. {b['mitte'][2]:.0f} m hoch", satz=TEXT_ART.get(b.get("art"), "Hier weicht das Modell vom Foto ab") + ".",
                 technik=f"Finder #{b['id']} {b.get('art')} {str(b.get('bauteil') or '')[:40]} Schwere {b.get('schwere')}")
@@ -213,12 +296,15 @@ def main(argv=None):
     ap.add_argument("--ids", default="", help="diese Fleck-ids zusaetzlich (Komma)"); ap.add_argument("--seiten", default="", help="alle Flecken dieser Seiten zusaetzlich (z. B. Innen)")
     ap.add_argument("--je_seite", type=int, default=8); ap.add_argument("--n_fotos", type=int, default=1); ap.add_argument("--fotos"); ap.add_argument("--aus_ordner", required=True)
     ap.add_argument("--praefix", default="abweichung"); ap.add_argument("--lauf", default="")
+    ap.add_argument("--zonen_max", type=int, default=24, help="hoechstens so viele Zonen-Stellen (Messzonen mit Befund), eigene Seiten <praefix>_zonen_N.html")
+    ap.add_argument("--keine_zonen", action="store_true", help="nur Fleck-Stellen (alter Stand)")
+    ap.add_argument("--daten", help="Datenordner der Zonen-Ableitung (wie abweichungsfinder --daten; Standard /media/oem/scan/rc-park_daten/<objekt>)")
     a = ap.parse_args(argv)
     try: F = json.load(open(a.finder)); obj = json.load(open(a.objekt))
     except (OSError, ValueError) as x: print("ABWEICHUNG-KLICK FEHLER:", x); return 2
     od = os.path.dirname(os.path.abspath(a.objekt)); fd = a.fotos or os.path.join(os.path.dirname(os.path.dirname(od)), obj.get("fotos_dir", ""))
     import ecken_klickseite as KS
-    stl = a.stl or KS.stl_finden(a.objekt); ray = mesh = None
+    stl = a.stl or KS.stl_finden(a.objekt); ray = mesh = m_ = None
     if stl:
         import fotokanten_tor as FK, trimesh
         from trimesh.ray.ray_pyembree import RayMeshIntersector
@@ -233,23 +319,32 @@ def main(argv=None):
     wahl = gut[:a.max] + [b for b in gut[a.max:] if b["id"] in ids or b.get("seite") in seiten]
     for i in sorted(ids - {b["id"] for b in wahl}): print(f"ABWEICHUNG-KLICK Fleck {i}: nicht klickbar ({next((o['grund'] for o in ohne if o['id'] == i), 'nicht im Finder')})")
     print(f"ABWEICHUNG-KLICK {len(gut)} klickbare Flecken von {len(B)}, Seite fuer {len(wahl)}; nicht klickbar {len(ohne)}")
+    geo = None
+    if not a.keine_zonen and m_ is not None and any(z.get("urteil") == "BEFUND" and not z.get("kasten") for z in F.get("abdeckung") or []):
+        geo = zonen_geometrie(F, od, a.daten or os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(od)), m_.bounds)
+    Z, zweg = ([], []) if a.keine_zonen else zonen_stellen(F, geo)
+    for el, g in zweg: ohne.append(dict(id="zone:" + el, stelle_art="zone", grund=g))
+    print(f"ABWEICHUNG-KLICK {len(Z)} Zonen-Stellen (Messzonen mit Befund, verortet), Seite fuer {min(len(Z), a.zonen_max)}; ohne Stelle {len(zweg)}")
     fl, man = [], {}
-    for b in wahl:
+    for b in wahl + Z[:a.zonen_max]:
         fotos, weg = kameras_laden(od, fd, b["fotos"]); g, weg2 = anzeige_fotos(b, fotos, a.n_fotos)
         paare = [p for p in (paar_bauen(f, b, ray, mesh) for f in g) if p]
         if not paare: ohne.append(dict(id=b["id"], grund=f"kein Foto zeigt den ganzen Fleck ({len(weg) + len(weg2)} verworfen: {'; '.join(x[1] for x in (weg + weg2)[:3])})")); continue
-        t = alltag(b); fl.append(dict(id=b["id"], **t, paare=paare))
-        man[str(b["id"])] = dict(art=b.get("art"), seite=b.get("seite"), bauteil=b.get("bauteil"), schwere=b.get("schwere"), mitte=b["mitte"], kasten=b.get("kasten"),
+        t = alltag(b); sa = b.get("stelle_art") or "fleck"; fl.append(dict(id=b["id"], **t, paare=paare, **({"stelle_art": sa} if sa != "fleck" else {})))
+        zx = dict(element=b["element"], herkunft=b.get("herkunft"), befunde=b["befunde"], kasten_quelle=b.get("kasten_quelle")) if sa == "zone" else {}
+        man[str(b["id"])] = dict(stelle_art=sa, **zx, art=b.get("art"), seite=b.get("seite"), bauteil=b.get("bauteil"), schwere=b.get("schwere"), mitte=b["mitte"], kasten=b.get("kasten"),
                                  fotos=[dict(name=p["foto"], K=next(f["K"] for f in g if f["name"] == p["foto"]), foto_sha256=p["foto_sha256"], kamera_sha256=p["kamera_sha256"],
                                              x0=p["x0"], y0=p["y0"], skala=p["skala"], w=p["w"], h=p["h"]) for p in paare])
         print(f"ABWEICHUNG-KLICK #{b['id']} {b.get('art')} {b.get('seite')}: {len(paare)} Paar(e) aus {len(fotos)} Finder-Fotos ({paare[0]['foto'][:40]})")
     os.makedirs(a.aus_ordner, exist_ok=True); seiten_aus = []
-    for i in range(0, len(fl), a.je_seite):
-        teil = fl[i:i + a.je_seite]; aus = os.path.join(a.aus_ordner, f"{a.praefix}_{i // a.je_seite + 1}.html")
-        r = seite_bauen(teil, aus, a.lauf or os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(a.finder))))))
+    gruppen = [(a.praefix, [f for f in fl if not f.get("stelle_art")], "Was ist hier falsch?"), (a.praefix + "_zonen", [f for f in fl if f.get("stelle_art") == "zone"], "Stimmt dieses Bauteil?")]
+    for pf, fl_g, ti in gruppen:                 # Fleck-Seiten zuerst und unveraendert (seite_id alter Exporte bleibt gueltig), Zonen-Stellen auf eigenen Seiten
+      for i in range(0, len(fl_g), a.je_seite):
+        teil = fl_g[i:i + a.je_seite]; aus = os.path.join(a.aus_ordner, f"{pf}_{i // a.je_seite + 1}.html")
+        r = seite_bauen(teil, aus, a.lauf or os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(a.finder))))), ti)
         if r["bytes"] > SEITE_MAX_BYTES: print(f"ABWEICHUNG-KLICK WARNUNG {aus}: {r['bytes'] / 1e6:.1f} MB > {SEITE_MAX_BYTES / 1e6:.1f} MB (--je_seite kleiner)")
         seiten_aus.append(dict(datei=aus, seite_id=r["seite_id"], bytes=r["bytes"], flecken=[f["id"] for f in teil])); print(f"ABWEICHUNG-KLICK Seite {aus} ({r['bytes'] / 1024:.0f} kB): {[f['id'] for f in teil]}")
-    M = dict(format="abweichung_klick_manifest_v1", werkzeug="tools/abweichung_klickseite.py", finder=os.path.abspath(a.finder), objekt=os.path.abspath(a.objekt), stl=stl,
+    M = dict(format="abweichung_klick_manifest_v1", stelle_arten=["fleck", "zone"], werkzeug="tools/abweichung_klickseite.py", finder=os.path.abspath(a.finder), objekt=os.path.abspath(a.objekt), stl=stl,
              stl_sha1=F.get("stl_sha1"), seiten=seiten_aus, flecken=man, ohne_seite=ohne)
     mp = os.path.join(a.aus_ordner, f"{a.praefix}_manifest.json"); json.dump(M, open(mp, "w"), indent=1, ensure_ascii=False)
     print(f"ABWEICHUNG-KLICK {len(fl)} Flecken auf {len(seiten_aus)} Seite(n), {len(ohne)} ohne Seite -> {mp}"); return 0 if fl else 2
@@ -304,6 +399,11 @@ function merken(){gemerkt=new Date().toISOString();try{localStorage.setItem(SCHL
 function st(f){const w=W[f.id]||(W[f.id]={});if(!Array.isArray(w.marken))w.marken=[];if(w.exkl===undefined)w.exkl=null;if(typeof w.notiz!=='string')w.notiz='';if(!w.modus)w.modus='tipp';return w}
 function beurteilt(f){const w=st(f);return w.marken.length>0||!!w.exkl}
 function uhr(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+var ARM=null;
+function nochmal(key,txt,fn){ // ersetzt das Browser-Bestaetigungsfenster: der Artefakt-Viewer blockiert es (16.12.), darum zweimal tippen
+  if(ARM&&ARM.key===key&&Date.now()-ARM.t<5000){ARM=null;var t0=document.getElementById('toast');if(t0)t0.remove();fn();return}
+  ARM={key:key,t:Date.now()};var t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:8px;right:8px;top:70px;z-index:99;background:#222;color:#fff;padding:12px;border-radius:10px;font-size:17px';document.body.appendChild(t)}
+  t.textContent=txt+' - zum Bestaetigen nochmal auf dieselbe Taste tippen';clearTimeout(window._tt);window._tt=setTimeout(function(){var e=document.getElementById('toast');if(e)e.remove();ARM=null},5000)}
 function stand(){const n=D.flecken.filter(beurteilt).length;const s=document.getElementById('stand');s.classList.toggle('warn',merkFehler);
  s.textContent=n+' von '+D.flecken.length+' Stellen beurteilt - '+(merkFehler?'NICHT gemerkt (Browser sperrt Speicher): vor dem Schliessen Text kopieren!':(gemerkt?'gemerkt '+uhr(gemerkt):'noch nichts gemerkt'))}
 function art(m){return m.strich?'strich':(m.rahmen?'rahmen':'tipp')}
@@ -326,7 +426,7 @@ function zeige(f){const w=st(f);const el=document.getElementById('fl'+f.id);
  f.paare.forEach((p,i)=>['f','m'].forEach(s=>{document.getElementById('c'+s+f.id+'_'+i).style.touchAction=w.modus==='tipp'?'manipulation':'none'}));
  const M=document.getElementById('mk'+f.id);
  M.innerHTML=w.marken.length?w.marken.map((m,j)=>'<button data-j="'+j+'" style="border-color:'+D.farbe[m.klasse]+'"><b style="color:'+D.farbe[m.klasse]+'">'+(j+1)+'</b> '+KT[m.klasse]+' ('+ART[art(m)]+') &#10005;</button>').join(''):'';
- M.querySelectorAll('button[data-j]').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;if(confirm('Markierung '+(j+1)+' ('+KT[w.marken[j].klasse]+') loeschen?')){w.marken.splice(j,1);merken();zeige(f)}});
+ M.querySelectorAll('button[data-j]').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;nochmal('m'+f.id+'_'+j,'Markierung '+(j+1)+' ('+KT[w.marken[j].klasse]+') loeschen',function(){w.marken.splice(j,1);merken();zeige(f)})});
  el.querySelectorAll('.ex button').forEach(b=>b.classList.toggle('an',w.exkl===b.dataset.x));
  const n=document.getElementById('n'+f.id);if(document.activeElement!==n)n.value=w.notiz;
  el.classList.toggle('fertig',beurteilt(f));zeichne(f);stand()}
@@ -340,7 +440,7 @@ function menuZu(){const f=PEND&&PEND.f;PEND=null;document.getElementById('menu')
 function waehle(k){if(!PEND)return;const f=PEND.f,w=st(f);const m=Object.assign({},PEND.m,{klasse:k});delete m.quelle;
  const sig=x=>JSON.stringify([x.klasse,x.paar,x.px||null,x.strich||null,x.rahmen||null]);
  if(!w.marken.some(x=>sig(x)===sig(m)))w.marken.push(m);if(w.exkl){w.exkl=null}menuZu();merken();zeige(f)}
-function exWahl(f,x){const w=st(f);if(w.exkl===x){w.exkl=null}else{if(w.marken.length&&!confirm('"'+KT[x]+'" loescht die '+w.marken.length+' Markierung(en) dieser Stelle. Weiter?'))return;w.marken=[];w.exkl=x}merken();zeige(f)}
+function exWahl(f,x){const w=st(f);if(w.exkl===x){w.exkl=null}else{if(w.marken.length){nochmal('x'+f.id+'_'+x,'"'+KT[x]+'" loescht die '+w.marken.length+' Markierung(en) dieser Stelle',function(){w.marken=[];w.exkl=x;merken();zeige(f)});return}w.marken=[];w.exkl=x}merken();zeige(f)}
 const L=document.getElementById('liste');
 D.flecken.forEach(f=>{const d=document.createElement('div');d.className='fleck';d.id='fl'+f.id;
  let h='<div class="kopf">'+f.kopf+'</div><div class="satz">Computer meint: '+f.satz+'</div>';
@@ -365,15 +465,15 @@ D.flecken.forEach(f=>{const d=document.createElement('div');d.className='fleck';
  zeige(f)});
 document.getElementById('mab').onclick=menuZu;document.getElementById('menu').addEventListener('click',ev=>{if(ev.target.id==='menu')menuZu()});
 function exportJson(){const wahlen=[],offen=[],notizen={};D.flecken.forEach(f=>{const w=st(f);if(w.notiz.trim())notizen[f.id]=w.notiz.trim();
- if(w.exkl){wahlen.push({fleck:f.id,klasse:w.exkl,foto:null,pixel:null,foto_sha256:null,kamera_sha256:null});return}
+ const sa=f.stelle_art||'fleck';if(w.exkl){wahlen.push({fleck:f.id,stelle_art:sa,klasse:w.exkl,foto:null,pixel:null,foto_sha256:null,kamera_sha256:null});return}
  if(!w.marken.length){offen.push(f.id);return}
- w.marken.forEach(m=>{const p=f.paare[m.paar];const e={fleck:f.id,klasse:m.klasse,foto:p.foto,pixel:punkt(m).map(r1),foto_sha256:p.foto_sha256,kamera_sha256:p.kamera_sha256};
+ w.marken.forEach(m=>{const p=f.paare[m.paar];const e={fleck:f.id,stelle_art:sa,klasse:m.klasse,foto:p.foto,pixel:punkt(m).map(r1),foto_sha256:p.foto_sha256,kamera_sha256:p.kamera_sha256};
   if(m.strich)e.strich=m.strich.map(q=>q.map(r1));if(m.rahmen)e.rahmen=m.rahmen.map(r1);wahlen.push(e)})});
  return {format:D.format,seite_id:D.seite_id,lauf:D.lauf,zeit:new Date().toISOString(),alle_stellen:true,gemerkt:gemerkt,wahlen:wahlen,offen:offen,ohne_tipp:[],notizen:notizen}}
 // Haken fuer Probe/Screenshot (eigene Namen: Funktionsdeklarationen SIND window-Eigenschaften, gleicher Name = Endlosrekursion)
 window.exportJson=exportJson;window.D_=D;const FID=id=>D.flecken.find(x=>x.id===id);window.menuFuer=(id,m)=>menuAuf(FID(id),m);window.waehleKlasse=waehle;
 window.markeSetzen=(id,m,k)=>{menuAuf(FID(id),m);waehle(k)};window.exFuer=(id,x)=>exWahl(FID(id),x);
-document.getElementById('weg').onclick=()=>{if(!confirm('Wirklich ALLE Eingaben dieser Seite loeschen?'))return;W={};gemerkt=null;try{localStorage.removeItem(SCHL)}catch(e){}D.flecken.forEach(zeige)};
+document.getElementById('weg').onclick=()=>{nochmal('weg','ALLE Eingaben dieser Seite loeschen',function(){W={};gemerkt=null;try{localStorage.removeItem(SCHL)}catch(e){}D.flecken.forEach(zeige)})};
 document.getElementById('kop').onclick=()=>{const X=exportJson();const t=JSON.stringify(X);const ta=document.getElementById('ta'),m=document.getElementById('msg');ta.value=t;ta.focus();ta.select();let ok=false;
  const info=' ('+X.wahlen.length+' Markierungen, alle '+D.flecken.length+' Stellen der Seite'+(X.offen.length?', offen: '+X.offen.join(', '):'')+')';
  try{ok=document.execCommand('copy')}catch(x){}if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).then(()=>{m.textContent='Text kopiert'+info},()=>{m.textContent='Kopieren gesperrt: Text markieren und kopieren'+info})}else m.textContent=(ok?'Text kopiert':'Kopieren gesperrt: Text markieren und kopieren')+info};
