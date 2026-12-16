@@ -13,7 +13,7 @@ Methodenregel Hybrid: erst die Automatik (Abweichungsfinder), dann die Klick-Wah
   Arbeitsliste: gespiegelt -> `orientierung_pruefen` (Rueckprojektion, Kanten direkt gegen gespiegelt), erfunden -> `nicht_bauen` (`erfunden_veto(D, punkt)`), fehlt -> Bau aus Fotokanten/Fotoauftrag, form -> Formwahl/bauteil-runde, lage -> Peil-Anker laengs des Klick-Sehstrahls, ok -> Finder-Fehlalarm (Skill fehlersucher-luecke).
   Seit v2 stehen ok und paar_passt_nicht als **Finder-Befunde** in einem eigenen Feld `finder_befunde`, nicht in der Modell-Arbeitsliste. paar_passt_nicht bedeutet: Foto und Modell zeigen nicht dasselbe (andere Ansicht, anderes Teil, unscharf). Daraus folgt der Auftrag `finder_paar_pruefen`: Finder-Ausschnitt und Kamerapaarung pruefen (Kamera-Pose, rahmen_verschiebung, fotos_waehlen) und ein besseres Foto-Paar waehlen. Das Modell wird dabei nicht geaendert.
   Notizen werden jeder Arbeitslisten-Zeile der Stelle als `notiz` beigelegt (`notiz_ist`: "Beilage, nie Gestalt"). Notizen ohne Klasse landen in `notizen_ohne_klasse`.
-  Eine neue Wahl am selben Ort (< ORT_GLEICH_M) ersetzt alle alten Klassen und die alte Notiz dieser Stelle.
+  Eine neue Wahl am selben Ort (< ORT_GLEICH_M) ersetzt alle alten Klassen dieser Stelle. Die alte Notiz ersetzt nur eine neue Notiz derselben Stelle (seit 16.12., export_0805).
 - Test `tools/test_abweichung_wahl.py` (im Schnelltest). Er liest auch den echten v1-Probeexport (`tools/testdaten/abweichung_wahl_v1_export_0734.json` + Manifest-Auszug `abweichung_manifest_kurz1216_s1.json`) und prueft die Hashes.
 
 ## Aufruf
@@ -47,3 +47,22 @@ Der v2-Export `export_0748.json` brach zuerst ganz ab ("Fleck 6/8: Klasse fehlt 
 - Fix Leser: Nur bei Format- oder seite_id-Fehlern wird alles verworfen (rc 2). Eine ungueltige Stelle wird einzeln zurueckgewiesen und laut gemeldet (`ABWEICHUNG-WAHL ABGELEHNT Fleck N ... bitte erneut tippen`). Sie steht in `abgelehnt` und `offen`, ihre Notiz bleibt erhalten (Stufe: `notizen_ohne_klasse`). Alle gueltigen Wahlen werden uebernommen (rc 4 = RC_TEILWEISE). Die alte Wahl derselben Stelle wird nicht weiterverwendet (`alte_wahl_entfernt`, ohne Pixel).
 - Ortsgleichheit: Im gleichen Lauf zaehlt die gleiche Fleck-id. Fleck 2 und 6 liegen 0,8 m auseinander, das ist weniger als ORT_GLEICH_M; die alte Abstandsregel haette sie vermischt. Nur bei einem anderen Lauf gilt der Abstand.
 - Uebernommen: 7 Wahlen (1 ok, 2 gespiegelt, 3 fehlt + gespiegelt, 4 lage, 5 ok, 7 fehlt) und 6 Notizen (1, 2, 5, 6, 7, 8). Zurueckgewiesen: Stellen 6 und 8 (fehlt ohne Tipp), sie sind offen. Die v1-Wahlen an 6 und 8 sind entfernt.
+
+## Dritte Wahl (export_0805) und Seite v3 (16.12.2026)
+Leserfehler beim Dazulegen von `export_0805.json` (Seite ohne Gedaechtnis, `offen` [1..7], `notizen` {}):
+- `offen` wurde aus dem Export uebernommen (vereinigt mit dem alten Stand). Ergebnis war [1..7], obwohl 1-5 und 7 gueltige Wahlen hatten und 8 neu uebernommen war.
+  Fix: `offen` wird nie aus dem Export gelesen. Es wird neu berechnet als die Manifest-Stellen ohne gueltige Wahl (alte und neue, gleicher Ort; `unklar` zaehlt als offen). Feld `offen_quelle` nennt das.
+- Die Notizen 6 und 8 gingen verloren, weil jede neu beurteilte oder abgelehnte Stelle ihre alte Notiz mitriss.
+  Fix: Eine alte Notiz wird nur durch eine neue Notiz derselben Stelle ersetzt. Loeschen geht nur durch neuen Text.
+- Die versionierte Wahl ist mit dem heutigen Leser neu eingelesen (Stand vor 0805 + export_0805, beide in `tools/testdaten`). Ergebnis: offen [6], Stelle 8 "fehlt" uebernommen, nur Stelle 6 abgelehnt, Notizen 1, 2, 5, 6, 7 und 8 erhalten.
+  Test L in `tools/test_abweichung_wahl.py` war vorher rot.
+
+Seite v3 (Format `abweichung_wahl_v3`; der Leser versteht weiterhin v1 und v2):
+- **Tipp zuerst**: Ein Tipp ins Foto oder ins Modell oeffnet sofort das Menue "Was ist das?" mit den 5 Fehlerklassen (grosse Tasten, Handy). Jeder Tipp ist eine Markierung mit Klasse. Dieselbe Klasse darf an mehreren Orten einer Stelle stehen; nur identische Marken sind doppelt. Das ersetzt "Klasse haken -> Kreuz-Nummer waehlen -> tippen".
+  "Modell ist richtig", "Bildpaar passt nicht" und "Kann ich nicht erkennen" bleiben eigene Tasten ohne Tipp und loeschen nach Rueckfrage die Markierungen der Stelle.
+- **Zeichnen**: Mit dem Modus "Strich" oder "Rahmen" ueber den Bildern zeichnet der Finger einen Strich oder zieht einen Rahmen. Im Export steht `strich` [[u, v], ...] (hoechstens 64 Punkte) oder `rahmen` [u0, v0, u1, v1], beides in Originalpixeln.
+  Der Leser rechnet den Peilpunkt selbst nach (`marke_punkt`: Strich = laengengewichteter Schwerpunkt, Rahmen = Mitte) und legt die Form als Beilage bei (`form_ist`, nie Gestalt). Eine Form ausserhalb des Ausschnitts, ein kaputter Strich, Strich und Rahmen zugleich oder mehr als STRICH_MAX Punkte werden fuer die Stelle abgelehnt.
+  Im Modus "Tippen" bleibt das Scrollen ueber den Bildern moeglich. Nur in den Zeichenmodi sperrt die Seite die Touch-Gesten der Stelle.
+- **Gemerkt**: Der Zustand liegt in localStorage unter dem Schluessel `abweichung_wahl:<seite_id>` und bleibt beim Neuladen oder Zurueckkehren erhalten. Die Stand-Zeile zeigt "gemerkt HH:MM"; sperrt der Browser den Speicher, wird sie rot.
+  Der Export enthaelt immer alle Stellen der Seite (`alle_stellen`: true). Eine Taste loescht alle Eingaben der Seite.
+- Probe (Firefox headless, Touch ueber WebDriver BiDi, Skript im Scratchpad): Tipp -> Menue offen, Strich und Rahmen -> Menue, nach Neuladen identische Wahlen, Export -> `abweichung_wahl.py lesen` rc 0 (offen [6], Strich/Rahmen als Beilage).

@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as td:
     h = open(os.path.join(td, "s.html")).read()
     pruef("<title>" in h and 'name="claude:search"' in h, "A Seite hat <title> und meta claude:search")
     pruef(all(v[0] in h for v in AK.KLASSEN.values()) and "Kann ich nicht erkennen" in h and len(AK.KLASSEN) == 7 and "Bildpaar passt nicht" in h, "A alle 7 Klassen (mit 'Bildpaar passt nicht') + 'Kann ich nicht erkennen' als Tasten")
-    pruef("mehrere fehler an einer stelle: alle antippen" in h.lower() and 'class="notiz"' in h and "notizen" in h, "A Anleitung 'mehrere Fehler: alle antippen', Notizfeld, Export mit notizen")
+    pruef("mehrere fehler: einfach mehrmals tippen" in h.lower() and 'class="notiz"' in h and "notizen" in h, "A Anleitung 'mehrere Fehler: mehrmals tippen', Notizfeld, Export mit notizen")
     pruef(set(AK.EXKLUSIV) == set(AW.EXKLUSIV) and set(AK.FARBE) == set(AK.KLICK_NOETIG) and len(set(AK.FARBE.values())) == len(AK.FARBE), "A je Fehlerklasse eigene Kreuzfarbe, gleiche ausschliessende Klassen in Seite und Leser")
     pruef("window.exportJson" in h and AK.FORMAT in h and r["seite_id"] in h, "A Export abweichung_wahl_v1 + seite_id + exportJson (klick_buendel)")
     pruef(set(AK.KLASSEN) | {AK.UNKLAR} == set(AW.KLASSEN) and set(AK.KLICK_NOETIG) == set(AW.KLICK_NOETIG), "A Seite und Leser nutzen dieselben Klassen")
@@ -166,7 +166,7 @@ if D8:
 pruef(AW.pruefen_je_stelle(dict(E, ohne_tipp=[dict(fleck=7, klassen=["fehlt"])]), M)[1].get("7"), "K Export-Feld ohne_tipp der Seite -> Stelle zurueckgewiesen")
 with tempfile.TemporaryDirectory() as td:
     AK.seite_bauen([dict(id=7, kopf="Stelle 7", satz="x.", technik="t", paare=[paar])], os.path.join(td, "s.html"), "lauf_x"); h = open(os.path.join(td, "s.html")).read()
-    pruef("ohne_tipp" in h and "noch ohne Tipp" in h and ".fleck.unvoll" in h and "offen.push(f.id)}" in h, "K Seite: Stelle mit Fehlerklasse ohne Tipp zaehlt nicht als erledigt (ohne_tipp + offen im Export, Warnung, roter Rahmen)")
+    pruef("ohne_tipp:[]" in h and "if(!w.marken.length){offen.push(f.id);return}" in h, "K Seite v3: jede Markierung hat einen Punkt (ohne_tipp leer), Stelle ohne Markierung/Wahl = offen")
 
 # L export_0805 (16.12.): Seite ohne Gedaechtnis exportierte offen=[1..7] und notizen={} -> Leser uebernahm 'offen' und verlor Notizen 6, 8
 E5 = json.load(open(os.path.join(TD, "abweichung_wahl_v2_export_0805.json"))); A5 = json.load(open(os.path.join(TD, "abweichung_wahl_stand_vor_0805.json")))
@@ -181,6 +181,31 @@ with tempfile.TemporaryDirectory() as td:
     pruef(sorted(S5["notizen_ohne_klasse"]) == ["6"] and any(x.get("notiz") == A5["notizen"]["8"]["text"] for x in S5["arbeitsliste"] if x["fleck"] == 8), "L Stufe: Notiz 6 in notizen_ohne_klasse, Notiz 8 an der Wahl")
 D5n, _ = AW.aus_export(dict(E5, notizen={"6": "neu"}), M1, alt=A5, log=lambda *a: None)
 pruef(D5n["notizen"]["6"]["text"] == "neu" and D5n["notizen"]["8"]["text"] == A5["notizen"]["8"]["text"], "L neue Notiz ersetzt nur die Notiz derselben Stelle")
+
+# M v3 (16.12., Bedienbefunde export_0805): Tipp zuerst -> Menue, Zeichnen (Strich/Rahmen), Zustand gemerkt, Export = alle Stellen
+with tempfile.TemporaryDirectory() as td:
+    AK.seite_bauen([dict(id=7, kopf="Stelle 7", satz="x.", technik="t", paare=[paar])], os.path.join(td, "s.html"), "lauf_x"); h = open(os.path.join(td, "s.html")).read()
+    pruef(AK.FORMAT == AW.FORMAT == "abweichung_wahl_v3" and AW.FORMATE == KB.ABW_FORMATE, "M Seite, Leser und klick_buendel kennen dasselbe Format v3")
+    pruef("Was ist das?" in h and "menuAuf(f,{paar:i,px:koord(c,p,ev)" in h and "D.klick_noetig.map(k=>'<button data-k=" in h, "M Tipp ins Bild oeffnet sofort das Menue 'Was ist das?' mit den Fehlerklassen")
+    pruef('data-x="' in h and "D.exklusiv.map" in h and 'class="haken"' not in h and 'class="tasten"' not in h, "M ausschliessende Wahl (ok / Bildpaar / unklar) ohne Tipp als eigene Tasten, keine Haken-Klassentasten mehr")
+    pruef("'abweichung_wahl:'+D.seite_id" in h and "localStorage.setItem" in h and "gemerkt '+uhr(gemerkt)" in h and "NICHT gemerkt" in h, "M Zustand in localStorage je seite_id, Stand-Zeile 'gemerkt HH:MM', laut wenn gesperrt")
+    pruef("alle_stellen:true" in h and "D.flecken.forEach(f=>{const w=st(f)" in h, "M Export enthaelt immer alle Stellen der Seite")
+    pruef("pointerdown" in h and "e.strich=" in h and "e.rahmen=" in h and "duenn(z.pts,64)" in h, "M Zeichnen: Strich (<= 64 Punkte) / Rahmen im Export")
+Es = dict(format=AW.FORMAT, seite_id="s1", lauf="l", zeit="z", notizen={}, offen=[], wahlen=[
+    dict(fleck=7, klasse="fehlt", foto="a", pixel=[0, 0], strich=[[480.0, 400.0], [520.0, 400.0]], foto_sha256="f" * 64),
+    dict(fleck=7, klasse="fehlt", foto="a", rahmen=[490.0, 390.0, 510.0, 410.0], foto_sha256="f" * 64),
+    dict(fleck=7, klasse="form", foto="a", pixel=[505.0, 402.0], foto_sha256="f" * 64)])
+pruef(AW.pruefen(Es, M) == [], f"M v3: Strich, Rahmen und zweimal dieselbe Klasse an verschiedenen Orten gueltig ({AW.pruefen(Es, M)})")
+Ds, _ = AW.aus_export(Es, M, log=lambda *a: None)
+pruef(Ds["wahlen"][0]["pixel"] == [500.0, 400.0] and Ds["wahlen"][1]["pixel"] == [500.0, 400.0] and Ds["wahlen"][0]["strich"] and Ds["wahlen"][1]["rahmen"] and all("Beilage" in w["form_ist"] for w in Ds["wahlen"][:2]),
+      "M Leser: Schwerpunkt (nicht das Seiten-'pixel') = Peilpunkt, Form als Beilage")
+pruef(np.linalg.norm(np.array(Ds["wahlen"][0]["punkt_fleck_tiefe"])) < 1e-3, "M Sehstrahl aus dem Schwerpunkt trifft die Fleckmitte")
+pruef(AW.marke_punkt(dict(strich=[[0, 0], [10, 0], [10, 30]])) == [8.8, 11.2], f"M Strich-Schwerpunkt laengengewichtet ({AW.marke_punkt(dict(strich=[[0, 0], [10, 0], [10, 30]]))})")
+for name, aend in (("Strich ausserhalb", dict(strich=[[480.0, 400.0], [10.0, 10.0]])), ("Strich kaputt", dict(strich=[[1, 2, 3]])), ("Strich+Rahmen", dict(rahmen=[490.0, 390.0, 510.0, 410.0])),
+                   ("Strich zu lang", dict(strich=[[500.0, 400.0]] * (AW.STRICH_MAX + 1)))):
+    pruef(len(AW.pruefen(dict(Es, wahlen=[dict(Es["wahlen"][0], **aend)]), M)) == 1, f"M abgelehnt: {name}")
+pruef(AW.pruefen(dict(Es, format="abweichung_wahl_v2", wahlen=Es["wahlen"][:1]), M) != [], "M v2-Export mit Strich abgelehnt (gibt es erst ab v3)")
+pruef(AW.pruefen(dict(Es, wahlen=[Es["wahlen"][2], Es["wahlen"][2]]), M) != [], "M identische Marke doppelt abgelehnt")
 
 # H Kette
 pruef("bauplan_abweichung_wahl" in open(os.path.join(HIER, "gesamtkette.py")).read(), "H Lesestufe bauplan_abweichung_wahl in tools/gesamtkette.py")

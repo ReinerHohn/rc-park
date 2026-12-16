@@ -8,10 +8,16 @@ Allgemein fuer JEDEN Fleck des Abweichungsfinders (finder/liste/abweichungen.jso
   Sehstrahl wie ecken_klickseite.strahl / peil_anker.peilen_strahl); Gestalt kommt NIE aus dieser Seite (SPEC_GESTALT_AUS_FOTOKANTEN).
   Fotowahl je Fleck NUR aus den Fotos, in denen der Finder den Fleck gemessen hat (befund.fotos): ganzer Fleck-Kasten vor der Kamera und im Bild, groesste
   Abbildung zuerst; optional ein zweites Foto mit moeglichst anderer Blickrichtung (--n_fotos 2).
-  Export (Taste 'Text kopieren', window.exportJson fuer tools/klick_buendel.py): Format abweichung_wahl_v2 (je Klasse eine Zeile mit foto_sha256/kamera_sha256
+  Export (Taste 'Text kopieren', window.exportJson fuer tools/klick_buendel.py): Format abweichung_wahl_v3 (je Markierung eine Zeile mit foto_sha256/kamera_sha256
   des Klicks, 'notizen' {fleck: text}); der Leser versteht auch v1.
   16.12. (export_0748): Stelle mit Fehlerklasse OHNE Tipp zaehlt nicht als erledigt: Export listet sie in 'ohne_tipp' [{fleck, klassen}] und in 'offen',
   Stand-Zeile + roter Rahmen + Warnung beim Kopieren nennen sie (vorher: offen = nur Stellen ganz ohne Klasse -> 'offen: []' trotz fehlender Tipps).
+  v3 (16.12., Bedienbefunde export_0805): TIPP ZUERST - Tipp ins Foto/Modell oeffnet sofort das Menue "Was ist das?" (Fehlerklassen, gross); jeder Tipp = eine
+  Markierung mit Klasse (dieselbe Klasse an mehreren Orten erlaubt; ersetzt "Klasse haken -> Kreuz-Nummer waehlen -> tippen"). ZEICHNEN: Modus "Strich malen" /
+  "Rahmen ziehen" -> Export-Feld 'strich' [[u, v], ...] (<= 64 Punkte) bzw. 'rahmen' [u0, v0, u1, v1] in Originalpixeln, 'pixel' = Schwerpunkt (Leser rechnet
+  ihn selbst nach, Form = Beilage). Ohne Tipp bleiben "Modell ist richtig", "Bildpaar passt nicht", "Kann ich nicht erkennen". GEMERKT: localStorage-Schluessel
+  'abweichung_wahl:<seite_id>' (Neuladen/Zurueckkehren behaelt alles, Stand-Zeile "gemerkt HH:MM", rot wenn der Browser sperrt); Export enthaelt immer ALLE
+  Stellen der Seite ('alle_stellen': true). 'ohne_tipp' bleibt leer (jede Markierung hat einen Punkt).
   Rueckweg: tools/abweichung_wahl.py lesen -> modelle/<obj>/wahlen/abweichung_wahl.json (versioniert, tools/nutzer_wahl.py, MM83: nie Umgebungsvariable).
 Seiten mit Fotos NIE ins Repo (rcdaten/tmp oder Scratchpad). Kopf: <title> + <meta name="claude:search">.
 
@@ -23,7 +29,7 @@ import argparse, base64, hashlib, html as _html, json, math, os, sys
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 
-FORMAT = "abweichung_wahl_v2"
+FORMAT = "abweichung_wahl_v3"
 # Klasse -> (Tastentext, Alltagssatz). Reihenfolge = Tastenreihenfolge. Daten, kein Sonderfall je Bauteil.
 KLASSEN = {"gespiegelt": ("Falsch herum / gespiegelt", "Im Modell ist es seitenverkehrt oder steht auf dem Kopf"),
            "fehlt": ("Fehlt im Modell", "Im Foto ist etwas, das im Modell fehlt"),
@@ -187,9 +193,9 @@ def kameras_laden(od, fd, namen):
 
 
 def seite_html(flecken, seite_id, titel, lauf):
-    D = dict(format=FORMAT, seite_id=seite_id, lauf=lauf, klassen=[[k, v[0], v[1]] for k, v in KLASSEN.items()], klick_noetig=list(KLICK_NOETIG), exklusiv=list(EXKLUSIV),
+    D = dict(format=FORMAT, seite_id=seite_id, lauf=lauf, klassen=[[k, v[0], v[1]] for k, v in KLASSEN.items()], klick_noetig=list(KLICK_NOETIG), exklusiv=list(EXKLUSIV), unklar=UNKLAR,
              farbe=FARBE, flecken=flecken)
-    return (SEITE.replace("__TITEL__", _html.escape(titel)).replace("__SUCHE__", "Klickseite Abweichung Finder-Fleck Foto Modell gespiegelt fehlt erfunden Form Lage Bildpaar Notiz Mehrfachwahl Nutzerwahl abweichung_wahl_v2")
+    return (SEITE.replace("__TITEL__", _html.escape(titel)).replace("__SUCHE__", "Klickseite Abweichung Finder-Fleck Foto Modell gespiegelt fehlt erfunden Form Lage Bildpaar Notiz Mehrfachwahl Nutzerwahl Tipp-Menue Strich Rahmen gemerkt localStorage abweichung_wahl_v3")
             .replace("__DATEN__", json.dumps(D, ensure_ascii=False).replace("</", "<\\/")))
 
 
@@ -256,83 +262,121 @@ SEITE = r"""<!DOCTYPE html>
 body{font-family:system-ui,sans-serif;margin:0;padding:10px;background:#f4f1ea;color:#222;font-size:18px}
 h1{font-size:24px;margin:4px 0 8px}.anl{background:#fff8d6;border:2px solid #d4b106;border-radius:10px;padding:10px;font-size:18px;margin-bottom:10px}
 .anl ol{margin:6px 0 0 0;padding-left:24px}.anl li{margin:4px 0}.gelb{display:inline-block;width:22px;height:14px;border:3px solid #ffe600;outline:2px solid #000;vertical-align:middle}
-.kreuz{color:#e00;font-weight:bold}#stand{position:sticky;top:0;background:#2b6cb0;color:#fff;font-weight:bold;padding:8px 10px;border-radius:8px;z-index:5;font-size:18px}
-.fleck{background:#fff;border-radius:12px;padding:10px;margin:14px 0;box-shadow:0 1px 4px #0003;border:3px solid transparent}.fleck.fertig{border-color:#2f855a}.fleck.unvoll{border-color:#d00000}
+.kreuz{color:#e00;font-weight:bold}#stand{position:sticky;top:0;background:#2b6cb0;color:#fff;font-weight:bold;padding:8px 10px;border-radius:8px;z-index:5;font-size:17px}
+#stand.warn{background:#b00}
+.fleck{background:#fff;border-radius:12px;padding:10px;margin:14px 0;box-shadow:0 1px 4px #0003;border:3px solid transparent}.fleck.fertig{border-color:#2f855a}
 .kopf{font-size:21px;font-weight:bold}.satz{font-size:18px;margin:4px 0 8px}.technik{font-size:13px;color:#777;margin-top:6px}
+.modus{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px;margin:4px 0}.modus button{font-size:16px;padding:8px 10px;min-height:44px;border-radius:10px;border:2px solid #345;background:#fff}
+.modus button.an{background:#2b6cb0;color:#fff;border-color:#2b6cb0}
 .paar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.paar .lab{font-size:15px;font-weight:bold;text-align:center;line-height:1.6}
 .box{position:relative;line-height:0}.box img{width:100%;height:auto;display:block;border-radius:6px}.box canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:manipulation}
-.tasten{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.tasten button{font-size:18px;padding:12px 8px;min-height:64px;border-radius:12px;border:2px solid #345;background:#e8eef5;text-align:left;line-height:1.2}
-.tasten button small{display:block;font-size:13px;font-weight:normal;color:#444}.tasten button.an{background:#2b6cb0;color:#fff;border-color:#2b6cb0}.tasten button.an small{color:#e8eef5}
-.tasten button.ok{border-color:#2f855a}.tasten button.ok.an{background:#2f855a}.tasten button.ex{border-style:dashed}
-.tasten button .haken{display:inline-block;width:22px;height:22px;border:2px solid #345;border-radius:5px;margin-right:6px;vertical-align:-4px;background:#fff;text-align:center;line-height:20px;font-size:17px;font-weight:bold;color:#2b6cb0}
-.tasten button .nr{display:inline-block;min-width:22px;border-radius:11px;color:#fff;font-size:14px;text-align:center;margin-left:4px;padding:0 4px}
-.chips{margin-top:8px;font-size:16px}.chips button{font-size:16px;padding:8px 10px;margin:3px;border-radius:18px;border:3px solid #ccc;background:#fff;min-height:44px}
-.chips button.aktiv{background:#fffbe0;box-shadow:0 0 0 2px #000}
+.marken{margin:6px 0;font-size:16px}.marken button{font-size:16px;padding:8px 10px;margin:3px;border-radius:18px;border:3px solid #ccc;background:#fff;min-height:44px}
+.ex{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.ex button{font-size:16px;padding:10px 6px;min-height:56px;border-radius:12px;border:2px dashed #345;background:#e8eef5;line-height:1.15}
+.ex button.an{background:#2f855a;color:#fff;border-style:solid}
 textarea.notiz{height:56px;font-family:system-ui,sans-serif;font-size:16px}
-button.unklar{font-size:16px;padding:10px;min-height:48px;border-radius:10px;border:2px solid #999;background:#f2f2f2;margin-top:8px;width:100%}button.unklar.an{background:#777;color:#fff}
-.hinweis{color:#b00;font-weight:bold;min-height:24px;margin-top:6px}
+.hinweis{color:#b00;font-weight:bold;min-height:20px;margin-top:6px}
 .ende{background:#fff;border-radius:12px;padding:12px;margin:18px 0}button.gross{font-size:20px;padding:14px;width:100%;min-height:56px;border-radius:12px;border:0;background:#2f855a;color:#fff}
+button.weg{font-size:15px;padding:10px;width:100%;min-height:44px;border-radius:10px;border:2px solid #b00;background:#fff;color:#b00;margin-top:10px}
 textarea{width:100%;height:120px;font-family:monospace;font-size:12px;margin-top:8px}
+#menu{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}#menu[hidden]{display:none}
+#menu .blatt{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:14px 12px 18px;box-shadow:0 -4px 16px #0005}
+#menu .mkopf{font-size:24px;font-weight:bold}#menu .msatz{font-size:15px;color:#555;margin:2px 0 10px}
+#menu .mt button{display:block;width:100%;font-size:20px;text-align:left;padding:12px 12px 12px 16px;min-height:62px;margin:6px 0;border-radius:12px;border:2px solid #345;border-left-width:14px;background:#f6f8fb;line-height:1.2}
+#menu .mt button small{display:block;font-size:14px;color:#444}#menu button.mab{width:100%;font-size:18px;min-height:52px;margin-top:6px;border-radius:12px;border:2px solid #999;background:#eee}
 </style></head><body>
 <h1>__TITEL__</h1>
 <div class="anl"><b>So geht es (je Bild-Paar):</b><ol>
 <li>Links ist das <b>Foto</b>, rechts das <b>Modell</b> - aus genau derselben Sicht. Die Stelle, die der Computer fuer falsch haelt, ist <span class="gelb"></span> <b>gelb umrandet</b>.</li>
-<li>Tippe unten die <b>grosse Taste</b>, die sagt, was falsch ist (sie bekommt einen Haken). <b>Mehrere Fehler an einer Stelle: alle antippen.</b> Passt alles: <b>Modell ist richtig</b>.</li>
-<li>Tippe dann im Foto (oder im Modell) genau auf das, was nicht stimmt. Es erscheint ein <span class="kreuz">Kreuz mit Nummer</span> in der Farbe des Fehlers - in beiden Bildern an derselben Stelle. Bei mehreren Fehlern: unter "Kreuz setzen fuer" den Fehler waehlen, dann tippen.</li>
-<li>Zeigen Foto und Modell gar nicht dasselbe (andere Seite, anderes Teil, Foto unscharf): <b>Bildpaar passt nicht</b>.</li>
-<li>Wenn du willst: ins <b>Notizfeld</b> schreiben, was dir auffaellt.</li>
-<li>Ganz unten: <b>Text kopieren</b> und an Claude schicken.</li></ol></div>
+<li><b>Tippe im Foto (oder im Modell) auf das, was nicht stimmt.</b> Es oeffnet sich ein Menue <b>"Was ist das?"</b> - dort den Fehler waehlen. Es erscheint ein <span class="kreuz">Kreuz mit Nummer</span> in der Farbe des Fehlers, in beiden Bildern. Mehrere Fehler: einfach mehrmals tippen.</li>
+<li>Statt Tippen geht auch <b>Zeichnen</b>: ueber den Bildern "Strich" oder "Rahmen" waehlen und mit dem Finger ueber die Stelle fahren.</li>
+<li>Ohne Tippen: <b>Modell ist richtig</b>, <b>Bildpaar passt nicht</b> (Foto und Modell zeigen nicht dasselbe) oder <b>Kann ich nicht erkennen</b>.</li>
+<li>Wenn du willst: ins <b>Notizfeld</b> schreiben, was dir auffaellt. Eine Markierung loeschen: ihre Taste unter den Bildern antippen.</li>
+<li>Alles wird <b>im Browser gemerkt</b> (auch nach Neuladen). Ganz unten: <b>Text kopieren</b> und an Claude schicken - er enthaelt immer alle Stellen.</li></ol></div>
 <div id="stand"></div><div id="liste"></div>
-<div class="ende"><button class="gross" id="kop">Text kopieren</button><div class="hinweis" id="msg"></div><textarea id="ta" readonly placeholder="Hier erscheint der Text."></textarea></div>
+<div class="ende"><button class="gross" id="kop">Text kopieren</button><div class="hinweis" id="msg"></div><textarea id="ta" readonly placeholder="Hier erscheint der Text."></textarea>
+<button class="weg" id="weg">Alle Eingaben dieser Seite loeschen</button></div>
+<div id="menu" hidden><div class="blatt"><div class="mkopf">Was ist das?</div><div class="msatz" id="msatz"></div><div class="mt" id="mt"></div><button class="mab" id="mab">Abbrechen</button></div></div>
 <script>
-const D=__DATEN__;const W={};const NR=Object.fromEntries(D.klick_noetig.map((k,i)=>[k,i+1]));const KT=Object.fromEntries(D.klassen.map(k=>[k[0],k[1]]));
-function st(f){return W[f.id]||(W[f.id]={klassen:[],tipp:{},aktiv:null,notiz:''})}
-function fertig(f){const w=st(f);return w.klassen.length>0&&w.klassen.every(k=>!D.klick_noetig.includes(k)||w.tipp[k])}
-function ohneTipp(f){const w=st(f);return w.klassen.filter(k=>D.klick_noetig.includes(k)&&!w.tipp[k])}
-function stand(){const n=D.flecken.filter(fertig).length;const u=D.flecken.filter(f=>ohneTipp(f).length).map(f=>f.id);
- document.getElementById('stand').textContent=n+' von '+D.flecken.length+' Stellen erledigt'+(u.length?' - noch ohne Tipp: Stelle '+u.join(', '):'')}
-function kreuz(g,x,y,r,lw,col,nr){[['#fff',lw+3],[col,lw]].forEach(([c,l])=>{g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x+r,y-r);g.lineTo(x-r,y+r);g.stroke();g.beginPath();g.arc(x,y,r*1.3,0,7);g.stroke()});
- const fs=Math.round(r*1.6);g.font='bold '+fs+'px system-ui';g.lineWidth=4;g.strokeStyle='#fff';g.strokeText(nr,x+r*1.25,y-r*1.1);g.fillStyle=col;g.fillText(nr,x+r*1.25,y-r*1.1)}
-function zeichne(f){const w=st(f);f.paare.forEach((p,i)=>{['f','m'].forEach(s=>{const c=document.getElementById('c'+s+f.id+'_'+i);const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
- w.klassen.forEach(k=>{const t=w.tipp[k];if(!t||t.paar!==i)return;kreuz(g,(t.px[0]-p.x0)*p.skala,(t.px[1]-p.y0)*p.skala,Math.max(10,c.width/28),Math.max(3,c.width/120),D.farbe[k]||'#e00',String(NR[k]))})})})}
+const D=__DATEN__;const KT=Object.fromEntries(D.klassen.map(k=>[k[0],k[1]]));const KS=Object.fromEntries(D.klassen.map(k=>[k[0],k[2]]));
+const SCHL='abweichung_wahl:'+D.seite_id;const ART={tipp:'Tipp',strich:'Strich',rahmen:'Rahmen'};let W={},gemerkt=null,merkFehler=false,PEND=null,ZUG=null;
+try{const x=JSON.parse(localStorage.getItem(SCHL)||'null');if(x&&x.W&&x.seite_id===D.seite_id){W=x.W;gemerkt=x.zeit}}catch(e){merkFehler=true}
+function merken(){gemerkt=new Date().toISOString();try{localStorage.setItem(SCHL,JSON.stringify({seite_id:D.seite_id,lauf:D.lauf,zeit:gemerkt,W:W}));merkFehler=false}catch(e){merkFehler=true}}
+function st(f){const w=W[f.id]||(W[f.id]={});if(!Array.isArray(w.marken))w.marken=[];if(w.exkl===undefined)w.exkl=null;if(typeof w.notiz!=='string')w.notiz='';if(!w.modus)w.modus='tipp';return w}
+function beurteilt(f){const w=st(f);return w.marken.length>0||!!w.exkl}
+function uhr(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function stand(){const n=D.flecken.filter(beurteilt).length;const s=document.getElementById('stand');s.classList.toggle('warn',merkFehler);
+ s.textContent=n+' von '+D.flecken.length+' Stellen beurteilt - '+(merkFehler?'NICHT gemerkt (Browser sperrt Speicher): vor dem Schliessen Text kopieren!':(gemerkt?'gemerkt '+uhr(gemerkt):'noch nichts gemerkt'))}
+function art(m){return m.strich?'strich':(m.rahmen?'rahmen':'tipp')}
+function punkt(m){if(m.rahmen){const r=m.rahmen;return[(r[0]+r[2])/2,(r[1]+r[3])/2]}if(m.strich){const P=m.strich;if(P.length===1)return P[0];let L=0,x=0,y=0;
+ for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);L+=l;x+=l*(P[i][0]+P[i-1][0])/2;y+=l*(P[i][1]+P[i-1][1])/2}return L>0?[x/L,y/L]:P[0]}return m.px}
+const r1=v=>Math.round(v*10)/10;
+function linie(g,col,lw,fn){[['#fff',lw+3],[col,lw]].forEach(([c,l])=>{g.strokeStyle=c;g.lineWidth=l;g.lineJoin='round';g.lineCap='round';g.beginPath();fn();g.stroke()})}
+function marke(g,c,p,m,nr,vor){const col=vor?'#ffe600':(D.farbe[m.klasse]||'#e00');const S=q=>[(q[0]-p.x0)*p.skala,(q[1]-p.y0)*p.skala];const lw=Math.max(3,c.width/120),r=Math.max(10,c.width/28);
+ g.setLineDash(vor?[8,6]:[]);const [x,y]=S(punkt(m));
+ if(m.strich)linie(g,col,lw,()=>m.strich.forEach((q,i)=>{const s=S(q);i?g.lineTo(s[0],s[1]):g.moveTo(s[0],s[1])}));
+ else if(m.rahmen){const a=S([m.rahmen[0],m.rahmen[1]]),b=S([m.rahmen[2],m.rahmen[3]]);linie(g,col,lw,()=>g.rect(a[0],a[1],b[0]-a[0],b[1]-a[1]))}
+ else linie(g,col,lw,()=>{g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x+r,y-r);g.lineTo(x-r,y+r);g.moveTo(x+r*1.3,y);g.arc(x,y,r*1.3,0,7)});
+ g.setLineDash([]);if(nr){const fs=Math.round(r*1.6);g.font='bold '+fs+'px system-ui';g.lineWidth=4;g.strokeStyle='#fff';g.strokeText(nr,x+r*1.25,y-r*1.1);g.fillStyle=col;g.fillText(nr,x+r*1.25,y-r*1.1)}}
+function zeichne(f){const w=st(f);f.paare.forEach((p,i)=>['f','m'].forEach(s=>{const c=document.getElementById('c'+s+f.id+'_'+i);const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+ w.marken.forEach((m,j)=>{if(m.paar===i)marke(g,c,p,m,String(j+1),false)});
+ if(PEND&&PEND.f===f&&PEND.m.paar===i)marke(g,c,p,PEND.m,'?',true);
+ if(ZUG&&ZUG.f===f&&ZUG.i===i&&ZUG.pts.length>1)marke(g,c,p,ZUG.modus==='rahmen'?{rahmen:rahmenAus(ZUG.pts)}:{strich:ZUG.pts},'',true)}))}
 function zeige(f){const w=st(f);const el=document.getElementById('fl'+f.id);
- el.querySelectorAll('button[data-k]').forEach(b=>{const an=w.klassen.includes(b.dataset.k);b.classList.toggle('an',an);const h=b.querySelector('.haken');if(h)h.textContent=an?'✓':''});
- const ck=w.klassen.filter(k=>D.klick_noetig.includes(k));const C=document.getElementById('ch'+f.id);
- C.innerHTML=ck.length?'Kreuz setzen fuer: '+ck.map(k=>'<button data-c="'+k+'" class="'+(w.aktiv===k?'aktiv':'')+'" style="border-color:'+D.farbe[k]+'"><b style="color:'+D.farbe[k]+'">'+NR[k]+'</b> '+KT[k]+(w.tipp[k]?' ✓':' - bitte tippen')+'</button>').join(''):'';
- C.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{w.aktiv=b.dataset.c;zeige(f)});
- const fehlt=ck.filter(k=>!w.tipp[k]);document.getElementById('h'+f.id).textContent=fehlt.length?('Bitte noch im Foto auf die Stelle tippen fuer: '+fehlt.map(k=>NR[k]+' '+KT[k]).join(', ')):'';
- el.classList.toggle('fertig',fertig(f));el.classList.toggle('unvoll',ohneTipp(f).length>0);zeichne(f);stand()}
-function tipp(f,i,ev){const w=st(f);if(!w.aktiv){document.getElementById('h'+f.id).textContent='Erst unten antippen, was falsch ist - dann die Stelle.';return}
- const p=f.paare[i];const c=ev.target;const r=c.getBoundingClientRect();const sx=c.width/r.width,sy=c.height/r.height;const x=(ev.clientX-r.left)*sx,y=(ev.clientY-r.top)*sy;
- w.tipp[w.aktiv]={paar:i,px:[p.x0+x/p.skala,p.y0+y/p.skala]};const rest=w.klassen.filter(k=>D.klick_noetig.includes(k)&&!w.tipp[k]);if(rest.length)w.aktiv=rest[0];zeige(f)}
-function waehle(f,k){const w=st(f);const an=w.klassen.includes(k);
- if(an){w.klassen=w.klassen.filter(x=>x!==k);delete w.tipp[k];if(w.aktiv===k)w.aktiv=w.klassen.find(x=>D.klick_noetig.includes(x)&&!w.tipp[x])||w.klassen.find(x=>D.klick_noetig.includes(x))||null}
- else if(D.exklusiv.includes(k)){w.klassen=[k];w.tipp={};w.aktiv=null}
- else{w.klassen=w.klassen.filter(x=>!D.exklusiv.includes(x)).concat([k]);if(D.klick_noetig.includes(k))w.aktiv=k}
- zeige(f)}
+ el.querySelectorAll('.modus button').forEach(b=>b.classList.toggle('an',b.dataset.mod===w.modus));
+ f.paare.forEach((p,i)=>['f','m'].forEach(s=>{document.getElementById('c'+s+f.id+'_'+i).style.touchAction=w.modus==='tipp'?'manipulation':'none'}));
+ const M=document.getElementById('mk'+f.id);
+ M.innerHTML=w.marken.length?w.marken.map((m,j)=>'<button data-j="'+j+'" style="border-color:'+D.farbe[m.klasse]+'"><b style="color:'+D.farbe[m.klasse]+'">'+(j+1)+'</b> '+KT[m.klasse]+' ('+ART[art(m)]+') &#10005;</button>').join(''):'';
+ M.querySelectorAll('button[data-j]').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;if(confirm('Markierung '+(j+1)+' ('+KT[w.marken[j].klasse]+') loeschen?')){w.marken.splice(j,1);merken();zeige(f)}});
+ el.querySelectorAll('.ex button').forEach(b=>b.classList.toggle('an',w.exkl===b.dataset.x));
+ const n=document.getElementById('n'+f.id);if(document.activeElement!==n)n.value=w.notiz;
+ el.classList.toggle('fertig',beurteilt(f));zeichne(f);stand()}
+function koord(c,p,ev){const r=c.getBoundingClientRect();const x=(ev.clientX-r.left)*c.width/r.width,y=(ev.clientY-r.top)*c.height/r.height;return [r1(p.x0+x/p.skala),r1(p.y0+y/p.skala)]}
+function rahmenAus(P){const u=P.map(q=>q[0]),v=P.map(q=>q[1]);return [Math.min(...u),Math.min(...v),Math.max(...u),Math.max(...v)]}
+function duenn(P,n){if(P.length<=n)return P;const o=[];for(let i=0;i<n-1;i++)o.push(P[Math.round(i*(P.length-1)/(n-1))]);o.push(P[P.length-1]);return o}
+function menuAuf(f,m){PEND={f:f,m:m};document.getElementById('msatz').textContent='Stelle '+f.id+' - '+ART[art(m)]+' im '+(m.quelle==='m'?'Modell':'Foto')+'. Was stimmt hier nicht?';
+ const T=document.getElementById('mt');T.innerHTML=D.klick_noetig.map(k=>'<button data-k="'+k+'" style="border-left-color:'+D.farbe[k]+'">'+KT[k]+'<small>'+KS[k]+'</small></button>').join('');
+ T.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>waehle(b.dataset.k));document.getElementById('menu').hidden=false;zeichne(f)}
+function menuZu(){const f=PEND&&PEND.f;PEND=null;document.getElementById('menu').hidden=true;if(f)zeichne(f)}
+function waehle(k){if(!PEND)return;const f=PEND.f,w=st(f);const m=Object.assign({},PEND.m,{klasse:k});delete m.quelle;
+ const sig=x=>JSON.stringify([x.klasse,x.paar,x.px||null,x.strich||null,x.rahmen||null]);
+ if(!w.marken.some(x=>sig(x)===sig(m)))w.marken.push(m);if(w.exkl){w.exkl=null}menuZu();merken();zeige(f)}
+function exWahl(f,x){const w=st(f);if(w.exkl===x){w.exkl=null}else{if(w.marken.length&&!confirm('"'+KT[x]+'" loescht die '+w.marken.length+' Markierung(en) dieser Stelle. Weiter?'))return;w.marken=[];w.exkl=x}merken();zeige(f)}
 const L=document.getElementById('liste');
 D.flecken.forEach(f=>{const d=document.createElement('div');d.className='fleck';d.id='fl'+f.id;
  let h='<div class="kopf">'+f.kopf+'</div><div class="satz">Computer meint: '+f.satz+'</div>';
+ h+='<div class="modus">Finger im Bild: <button data-mod="tipp">Tippen</button><button data-mod="strich">Strich</button><button data-mod="rahmen">Rahmen</button></div>';
  f.paare.forEach((p,i)=>{h+='<div class="paar"><div><div class="lab">Foto</div><div class="box"><img src="data:image/jpeg;base64,'+p.foto_b64+'"><canvas id="cf'+f.id+'_'+i+'" width="'+p.w+'" height="'+p.h+'"></canvas></div></div>'+
   '<div><div class="lab">Modell</div><div class="box"><img src="data:image/jpeg;base64,'+p.modell_b64+'"><canvas id="cm'+f.id+'_'+i+'" width="'+p.w+'" height="'+p.h+'"></canvas></div></div></div>'});
- h+='<div class="tasten">'+D.klassen.map(k=>{const ex=D.exklusiv.includes(k[0]);return '<button data-k="'+k[0]+'" class="'+(k[0]==='ok'?'ok ':'')+(ex?'ex':'')+'"><span class="haken"></span>'+k[1]+
-  (NR[k[0]]?'<span class="nr" style="background:'+D.farbe[k[0]]+'">'+NR[k[0]]+'</span>':'')+'<small>'+k[2]+'</small></button>'}).join('')+'</div>';
- h+='<button class="unklar" data-k="unklar">Kann ich nicht erkennen</button><div class="chips" id="ch'+f.id+'"></div><div class="hinweis" id="h'+f.id+'"></div>'+
-  '<textarea class="notiz" id="n'+f.id+'" placeholder="Notiz (freiwillig): was faellt dir hier auf?"></textarea><div class="technik">'+f.technik+' | Foto '+f.paare.map(p=>p.foto).join(', ')+'</div>';
- d.innerHTML=h;L.appendChild(d);d.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>waehle(f,b.dataset.k));
- document.getElementById('n'+f.id).addEventListener('input',ev=>{st(f).notiz=ev.target.value});
- f.paare.forEach((p,i)=>['f','m'].forEach(s=>document.getElementById('c'+s+f.id+'_'+i).addEventListener('click',ev=>tipp(f,i,ev))))});
-function exportJson(){const wahlen=[],offen=[],notizen={},ohne_tipp=[];D.flecken.forEach(f=>{const w=st(f);if(w.notiz.trim())notizen[f.id]=w.notiz.trim();if(!w.klassen.length){offen.push(f.id);return}
- const ot=ohneTipp(f);if(ot.length){ohne_tipp.push({fleck:f.id,klassen:ot});offen.push(f.id)}
- w.klassen.forEach(k=>{const t=w.tipp[k];const p=t?f.paare[t.paar]:null;wahlen.push({fleck:f.id,klasse:k,foto:p?p.foto:null,pixel:t?t.px.map(v=>Math.round(v*10)/10):null,foto_sha256:p?p.foto_sha256:null,kamera_sha256:p?p.kamera_sha256:null})})});
- return {format:D.format,seite_id:D.seite_id,lauf:D.lauf,zeit:new Date().toISOString(),wahlen:wahlen,offen:offen,ohne_tipp:ohne_tipp,notizen:notizen}}
-window.waehle=waehle;window.tippPx=(id,i,px)=>{const f=D.flecken.find(x=>x.id===id);const w=st(f);if(w.aktiv){w.tipp[w.aktiv]={paar:i,px:px};const rest=w.klassen.filter(k=>D.klick_noetig.includes(k)&&!w.tipp[k]);if(rest.length)w.aktiv=rest[0]}zeige(f)};window.D_=D;
-window.exportJson=exportJson;
+ h+='<div class="marken" id="mk'+f.id+'"></div><div class="ex">'+D.exklusiv.map(x=>'<button data-x="'+x+'">'+(x===D.unklar?'Kann ich nicht erkennen':KT[x])+'</button>').join('')+'</div>';
+ h+='<textarea class="notiz" id="n'+f.id+'" placeholder="Notiz (freiwillig): was faellt dir hier auf?"></textarea><div class="technik">'+f.technik+' | Foto '+f.paare.map(p=>p.foto).join(', ')+'</div>';
+ d.innerHTML=h;L.appendChild(d);
+ d.querySelectorAll('.modus button').forEach(b=>b.onclick=()=>{st(f).modus=b.dataset.mod;merken();zeige(f)});
+ d.querySelectorAll('.ex button').forEach(b=>b.onclick=()=>exWahl(f,b.dataset.x));
+ document.getElementById('n'+f.id).addEventListener('input',ev=>{st(f).notiz=ev.target.value;merken();stand()});
+ f.paare.forEach((p,i)=>['f','m'].forEach(s=>{const c=document.getElementById('c'+s+f.id+'_'+i);
+  c.addEventListener('click',ev=>{if(st(f).modus!=='tipp')return;menuAuf(f,{paar:i,px:koord(c,p,ev),quelle:s})});
+  c.addEventListener('pointerdown',ev=>{const w=st(f);if(w.modus==='tipp')return;ev.preventDefault();try{c.setPointerCapture(ev.pointerId)}catch(e){}
+   ZUG={f:f,i:i,c:c,s:s,modus:w.modus,pts:[koord(c,p,ev)],weg:0,lx:ev.clientX,ly:ev.clientY}});
+  c.addEventListener('pointermove',ev=>{if(!ZUG||ZUG.c!==c)return;ev.preventDefault();const dd=Math.hypot(ev.clientX-ZUG.lx,ev.clientY-ZUG.ly);if(dd<3)return;
+   ZUG.weg+=dd;ZUG.lx=ev.clientX;ZUG.ly=ev.clientY;ZUG.pts.push(koord(c,p,ev));zeichne(f)});
+  const ende=ev=>{if(!ZUG||ZUG.c!==c)return;const z=ZUG;ZUG=null;if(ev.type==='pointercancel'){zeichne(f);return}
+   const m=z.weg<10?{paar:i,px:z.pts[0]}:(z.modus==='rahmen'?{paar:i,rahmen:rahmenAus([z.pts[0],z.pts[z.pts.length-1]])}:{paar:i,strich:duenn(z.pts,64)});m.quelle=s;menuAuf(f,m)};
+  c.addEventListener('pointerup',ende);c.addEventListener('pointercancel',ende)}));
+ zeige(f)});
+document.getElementById('mab').onclick=menuZu;document.getElementById('menu').addEventListener('click',ev=>{if(ev.target.id==='menu')menuZu()});
+function exportJson(){const wahlen=[],offen=[],notizen={};D.flecken.forEach(f=>{const w=st(f);if(w.notiz.trim())notizen[f.id]=w.notiz.trim();
+ if(w.exkl){wahlen.push({fleck:f.id,klasse:w.exkl,foto:null,pixel:null,foto_sha256:null,kamera_sha256:null});return}
+ if(!w.marken.length){offen.push(f.id);return}
+ w.marken.forEach(m=>{const p=f.paare[m.paar];const e={fleck:f.id,klasse:m.klasse,foto:p.foto,pixel:punkt(m).map(r1),foto_sha256:p.foto_sha256,kamera_sha256:p.kamera_sha256};
+  if(m.strich)e.strich=m.strich.map(q=>q.map(r1));if(m.rahmen)e.rahmen=m.rahmen.map(r1);wahlen.push(e)})});
+ return {format:D.format,seite_id:D.seite_id,lauf:D.lauf,zeit:new Date().toISOString(),alle_stellen:true,gemerkt:gemerkt,wahlen:wahlen,offen:offen,ohne_tipp:[],notizen:notizen}}
+// Haken fuer Probe/Screenshot (eigene Namen: Funktionsdeklarationen SIND window-Eigenschaften, gleicher Name = Endlosrekursion)
+window.exportJson=exportJson;window.D_=D;const FID=id=>D.flecken.find(x=>x.id===id);window.menuFuer=(id,m)=>menuAuf(FID(id),m);window.waehleKlasse=waehle;
+window.markeSetzen=(id,m,k)=>{menuAuf(FID(id),m);waehle(k)};window.exFuer=(id,x)=>exWahl(FID(id),x);
+document.getElementById('weg').onclick=()=>{if(!confirm('Wirklich ALLE Eingaben dieser Seite loeschen?'))return;W={};gemerkt=null;try{localStorage.removeItem(SCHL)}catch(e){}D.flecken.forEach(zeige)};
 document.getElementById('kop').onclick=()=>{const X=exportJson();const t=JSON.stringify(X);const ta=document.getElementById('ta'),m=document.getElementById('msg');ta.value=t;ta.focus();ta.select();let ok=false;
- const warn=X.ohne_tipp.length?' - ACHTUNG: Stelle '+X.ohne_tipp.map(o=>o.fleck+' ('+o.klassen.map(k=>KT[k]).join(', ')+')').join('; ')+' noch ohne Tipp. Diese Stellen zaehlen NICHT und werden zurueckgewiesen: bitte im Foto tippen und neu kopieren.':'';
- if(X.ohne_tipp.length){const e=document.getElementById('fl'+X.ohne_tipp[0].fleck);if(e&&e.scrollIntoView)e.scrollIntoView({block:'center'})}
- try{ok=document.execCommand('copy')}catch(x){}if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).then(()=>{m.textContent='Text kopiert'+warn},()=>{m.textContent='Kopieren gesperrt: Text markieren und kopieren'+warn})}else m.textContent=(ok?'Text kopiert':'Kopieren gesperrt: Text markieren und kopieren')+warn};
+ const info=' ('+X.wahlen.length+' Markierungen, alle '+D.flecken.length+' Stellen der Seite'+(X.offen.length?', offen: '+X.offen.join(', '):'')+')';
+ try{ok=document.execCommand('copy')}catch(x){}if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).then(()=>{m.textContent='Text kopiert'+info},()=>{m.textContent='Kopieren gesperrt: Text markieren und kopieren'+info})}else m.textContent=(ok?'Text kopiert':'Kopieren gesperrt: Text markieren und kopieren')+info};
 stand();
 </script></body></html>"""
 
