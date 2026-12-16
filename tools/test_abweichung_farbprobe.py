@@ -63,11 +63,19 @@ def szene(rauschen_px=0.0, stoer=0, versatz=0.0, quote=1.0, kanten=14, seed=1):
     return fl, infos
 
 
-def szene_kt(versatz=0.0, stoer=25, quote_maske=0.35, rauschen_px=1.0, kanten=14, seed=5, mit_kt=True):
+def szene_kt(versatz=0.0, stoer=25, quote_maske=0.35, rauschen_px=1.0, kanten=14, seed=5, mit_kt=True, baum=0, textur=0, maske_fotos=None):
     """WIE DAS GEORGSBILD (07.12., AF3): echte Kanten erscheinen in JEDEM Foto als gerade Fotokante (kt-Karte, Richtungsklasse), in der fehlt_kante-Maske aber
     nur zu quote_maske (lange Linie abseits der Modellkanten); je Foto 'stoer' andere Ast-/Drahtlinien (in Maske UND kt-Karte, je Foto anders).
-    fl_ traegt E (3D-Richtung je Punkt auf der Wand) wie flecken(); mit_kt=False = alte Infos ohne kt (Rueckfall auf die Maske)."""
-    rng = np.random.default_rng(seed); segs = []
+    fl_ traegt E (3D-Richtung je Punkt auf der Wand) wie flecken(); mit_kt=False = alte Infos ohne kt (Rueckfall auf die Maske).
+    baum = Zahl ECHTER 3D-Aeste 1,5-4 m VOR der Wand (16.12., F1 Fleck kurz_20261216_004625#5): in jedem Foto am selben 3D-Ort, also von den Partnern
+    gezeigt und ausserhalb des Sweeps +-FARB_SWEEP_M (kein Tiefengipfel); immer in Maske und kt-Karte. textur = je Foto so viele kurze Zufallskanten NUR
+    in der kt-Karte (feines Geaest, Putz, Fugen - echte Fotos haben ueberall kurze LSD-Kanten): Partner 'zeigen' dann fast jeden Punkt irgendwo im Sweep
+    -> 'einmalig' greift nicht mehr (echt: Fleck #5 einmalig 0 von 600, unklar 351). maske_fotos = nur die ersten n Fotos tragen die echten Kanten in der
+    fehlt_kante-Maske (Blendnische #4: Kante nur in wenigen Fotos lang genug), in der kt-Karte stehen sie immer."""
+    rng = np.random.default_rng(seed); segs = []; aeste = []
+    for _ in range(baum):
+        x0, y0, z0 = rng.uniform(1.5, 4.0), rng.uniform(-4, 4), rng.uniform(6, 18); a = rng.uniform(0, np.pi); L = rng.uniform(0.6, 1.8)
+        aeste.append((np.array([x0, y0, z0]), np.array([x0 + rng.uniform(-0.3, 0.3), y0 + L * np.cos(a), z0 + L * np.sin(a)])))
     for _ in range(kanten):
         y0, z0 = rng.uniform(-3, 3), rng.uniform(8, 16); a = rng.uniform(0, np.pi); L = rng.uniform(0.8, 2.0)
         segs.append((np.array([versatz, y0, z0]), np.array([versatz, y0 + L * np.cos(a), z0 + L * np.sin(a)])))
@@ -80,10 +88,15 @@ def szene_kt(versatz=0.0, stoer=25, quote_maske=0.35, rauschen_px=1.0, kanten=14
             cv2.line(kb, tuple(p0), tuple(p1), int(a // 22.5) % 8 + 1, 1)
             if in_maske: cv2.line(m, tuple(p0), tuple(p1), 1, 1); cv2.line(ang, tuple(p0), tuple(p1), float(a), 1)
         for a_, b_ in segs:
-            p = np.round(proj(np.vstack([a_, b_]), k) + sh).astype(int); zeichne(p[0], p[1], rng.random() < quote_maske)
+            p = np.round(proj(np.vstack([a_, b_]), k) + sh).astype(int); zeichne(p[0], p[1], rng.random() < quote_maske and (maske_fotos is None or i < maske_fotos))
         for _ in range(stoer):
             p0 = rng.uniform([200, 100], [1080, 860]); a = rng.uniform(0, np.pi); L = rng.uniform(40, 220)
             zeichne(p0.astype(int), (p0 + L * np.array([np.cos(a), np.sin(a)])).astype(int), True)
+        for a_, b_ in aeste:
+            p = np.round(proj(np.vstack([a_, b_]), k) + sh).astype(int); zeichne(p[0], p[1], True)
+        for _ in range(textur):
+            p0 = rng.uniform([0, 0], [1280, 960]); a = rng.uniform(0, np.pi); L = rng.uniform(8, 25)
+            zeichne(p0.astype(int), (p0 + L * np.array([np.cos(a), np.sin(a)])).astype(int), False)
         mb = m.astype(bool); k["erg"] = {"fehlt_kante": np.packbits(mb.ravel())}; k["tol_med_px"] = max(2.0, 2.0 * rauschen_px); nr = f"f{i}"
         if mit_kt: k["kt"] = dict(bin=kb)
         infos[nr] = k
@@ -132,6 +145,22 @@ def main():
     for seed in (6, 7):
         ja, p = AF.farb_probe(*szene_kt(seed=seed)); jl, pl = AF.farb_probe(*szene_kt(seed=seed, versatz=-0.5))
         pruef(ja and not jl, f"T8/T9 weitere Zufallsszene {seed}: Malerei {ja} (eben {p['eben']}, einmalig {p['einmalig']}), Laibung {jl} (Relief {pl['relief']})")
+    # T12-T15 (16.12.2026, F1, Finder-Fehlalarm kurz_20261216_004625#5 = Georgsbild Sued hinter Aesten/Fahrdraehten, Nutzerwahl 'ok, Finder-Fehlalarm'):
+    # echte Fotos haben ueberall kurze Kanten (Geaest, Putz, Fugen) -> die Partner 'zeigen' fast jeden Punkt, 'einmalig' greift nicht (echt einmalig 0 von 600),
+    # unklar ueberwiegt (351 von 600), und die Stoertreffer streuen BEIDSEITIG (Relief hinter 51 / vor 63). Die Punktregel 'eben >= MIN_QUOTE aller Punkte'
+    # (135 < 180) sprach die Malerei nie frei, obwohl 40 von 63 Fotos ebene Kanten zeigen und die Wolke flach sagt (-0,03 m).
+    # REGEL NEU (nur mit kt-Beleg UND Wolken-Gegenprobe flach): Foto-Quote 'Fotos mit ebenen Kanten >= MIN_QUOTE der Gruppenfotos' statt Punktquote,
+    # Relief nur als Gegenbeleg, soweit es EINSEITIG ist (|hinter - vor|, Vorzeichen-Konsistenz wie kantentiefe KT_VORZEICHEN).
+    sz = dict(baum=40, stoer=10, textur=3000)
+    ja, p = AF.farb_probe(*szene_kt(**sz), wolke_flach=True)
+    pruef(ja, f"T12 Malerei hinter echten Aesten + dichter Fototextur, Wolke flach -> Malerei (ALT: nein): {ja} {p}")
+    ja, p = AF.farb_probe(*szene_kt(**sz))
+    pruef(not ja, f"T13 dieselbe Szene OHNE Wolken-Gegenprobe (Wolke fehlt/widerspricht) -> alte Punktregel, keine Malerei: {ja} {p}")
+    for vs, name in ((-0.5, "T14 Laibung 0,5 m"), (0.4, "T14 Vorsprung 0,4 m")):
+        ja, p = AF.farb_probe(*szene_kt(versatz=vs, **sz), wolke_flach=True)
+        pruef(not ja, f"{name} hinter Aesten + Textur, auch mit Wolke flach nie Malerei (einseitiges Relief): {ja} {p}")
+    ja, p = AF.farb_probe(*szene_kt(maske_fotos=2, **sz), wolke_flach=True)
+    pruef(not ja, f"T15 flache Kante nur in wenigen Fotos (wie Blendnische #4: 3 von 22 Fotos eben) -> keine Malerei: {ja} {p}")
     print(f"\n{'ALLE PRUEFUNGEN BESTANDEN' if not F else f'{len(F)} FEHLER'}")
     return 1 if F else 0
 
