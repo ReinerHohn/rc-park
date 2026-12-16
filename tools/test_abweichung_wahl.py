@@ -8,7 +8,7 @@
   I v1-Probeexport (kurz_20261216_004625, tools/testdaten) bleibt lesbar, Hashes = Manifest, versionierte Schwabentor-Wahl = genau die v1-Daten
   J v2: mehrere Klassen je Stelle (je Klasse eigener Tipp), ausschliessende Klassen, 'paar_passt_nicht' = Finder-Befund ohne Modellauftrag, Notiz = Beilage
   K export_0748 (16.12.): Stelle ohne Tipp -> nur diese Stelle 'abgelehnt' (laut, offen, Notiz bleibt), Rest uebernommen, rc RC_TEILWEISE; Seite meldet ohne_tipp"""
-import json, os, sys, tempfile
+import json, math, os, sys, tempfile
 import numpy as np, cv2
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import abweichung_klickseite as AK, abweichung_wahl as AW, klick_buendel as KB, ecken_klickseite as KS
@@ -296,6 +296,59 @@ with tempfile.TemporaryDirectory() as td:
     o = SP["orientierung"][0]
     pruef(o["urteil"] == "gespiegelt" and SP["befunde_baustein"] and SP["befunde_baustein"][0]["baustein"] == "vorbau", f"P Stufe misst mit dem Lauf-STL und dem festen Fotosatz: gespiegelt -> Befund fuer Baustein vorbau ({o.get('urteil')}, {o.get('grund')})")
     pruef([x["fleck"] for x in SP["finder_fehlalarme"]] == [1] and SP["finder_fehlalarme"][0]["ursache"] == "unbekannt", "P Stufe schreibt finder_fehlalarme (Eingabe F1)")
+# Z ZONEN-STELLEN (16.12., KET195/196): jede Messzone mit Befund (abdeckung urteil BEFUND, verortet) = eigene Stelle der Klickseite, stelle_art zone|fleck
+import hashlib
+Fz = dict(befunde=[dict(id=33, art="zuviel_kante", klasse="modell", seite="Sued", schwere=0.5, mitte=[-7.89, 15.74, 29.77], kasten=[[-7.89, 14.94, 29.37], [-7.89, 16.94, 30.57]], fotos=["a", "b"]),
+                   dict(id=34, art="versetzt", klasse="modell", seite="Sued", schwere=0.2, mitte=[-7.89, 15.0, 33.0], kasten=[[-7.9, 14.5, 32.5], [-7.88, 15.5, 33.5]], fotos=["b", "c"]),
+                   dict(id=40, art="fehlt_kante", klasse="modell", schwere=0.1, mitte=[0, 0, 1], fotos=["d"])],
+          abdeckung=[dict(element="uhr_f01_z294-344", herkunft="elemente.json#133", z=[29.44, 34.42], mitte=[-7.95, 15.03, 31.93], fotos_messen=73, messflaeche_m2=7.6, befunde=[33, 34], urteil="BEFUND"),
+                     dict(element="eckquader_z100-267", z=[10, 26.7], mitte=[-1.9, 16.5, 18.4], befunde=[40], urteil="BEFUND", lage="grundriss_scheibe"),
+                     dict(element="gesims_x", z=[1, 2], mitte=[0, 0, 1.5], befunde=[], urteil="gemessen, ohne Befund"),
+                     dict(element="neu mit kasten", z=[0, 2], mitte=[0, 0, 1], befunde=[40], urteil="BEFUND", kasten=[[-1, -0.1, 0], [1, 0.1, 2]], normale=[0, 1, 0])])
+ZS, Zweg = AK.zonen_stellen(Fz)
+zid = {z["id"]: z for z in ZS}
+pruef(set(zid) == {"zone:uhr_f01_z294-344", "zone:neu_mit_kasten"} and all(z["stelle_art"] == "zone" for z in ZS), f"Z nur verortete Zonen mit Befund werden Stellen, id 'zone:<element>' ({sorted(zid)})")
+pruef(any("grundriss_scheibe" in g for _, g in Zweg), f"Z Grundriss-Scheibe ohne Lage laut ohne Stelle ({Zweg})")
+zu = zid.get("zone:uhr_f01_z294-344") or {}; kz = np.asarray(zu.get("kasten") or [[0, 0, 0], [0, 0, 0]], float)
+pruef(kz[0, 2] <= 29.44 + 1e-6 and kz[1, 2] >= 34.42 - 1e-6 and np.all(kz[0] <= [-7.95, 14.5, 29.37]) and np.all(kz[1] >= [-7.88, 16.94, 30.57]) and "ANNAHME" in str(zu.get("kasten_quelle")),
+      f"Z Zone ohne Kasten: Ersatzkasten umfasst Zonenhoehe, Zonenmitte und alle Befund-Kaesten, als ANNAHME markiert ({kz.tolist()}, {zu.get('kasten_quelle')})")
+pruef(zu.get("fotos") == ["a", "b", "c"] and zu.get("befunde") == [33, 34] and zu.get("seite") == "Sued", f"Z Fotos = Vereinigung der Befund-Fotos, Befunde + Seite der Zone ({zu.get('fotos')}, {zu.get('befunde')})")
+pruef(zid.get("zone:neu_mit_kasten", {}).get("kasten") == [[-1, -0.1, 0], [1, 0.1, 2]], "Z Finder-Kasten der Zone hat Vorrang")
+ok_, g_ = AK.klickbar(zu); pruef(ok_, f"Z Zonen-Stelle ist klickbar ({g_})")
+ZS2, _ = AK.zonen_stellen(Fz, geo={"uhr_f01_z294-344": ([[-8.8, 12.4, 29.4], [-7.1, 17.7, 34.4]], [-1.0, 0.0, 0.0], "zonen_ableiten")})
+zu2 = next(z for z in ZS2 if z["element"] == "uhr_f01_z294-344")
+pruef(zu2["kasten"][0] == [-8.8, 12.4, 29.4] and zu2["normale"] == [-1.0, 0.0, 0.0] and zu2["kasten_quelle"] == "zonen_ableiten", "Z alte Finder-Liste: Zonen-Kasten aus der Zonen-Ableitung vor ANNAHME-Ersatz")
+import abweichungsfinder as AF
+kf, nf_ = AF.zone_kasten(dict(art="fassade", o=[0, 0, 0], d=[0, 1, 0], n=[1, 0, 0], u0=-2, u1=2, w0=-0.1, w1=0.1, z0=29, z1=34), np.array([1.0, 0, 0]))
+kr, nr_ = AF.zone_kasten(dict(art="rund", achse=[1, 2], r=0.5, z0=0, z1=3))
+pruef(kf == [[-1.1, -2.0, 29.0], [-0.9, 2.0, 34.0]] and nf_ == [1.0, 0.0, 0.0] and kr == [[0.5, 1.5, 0.0], [1.5, 2.5, 3.0]] and nr_ is None,
+      f"Z Finder schreibt Zonen-Kasten (Rahmen der Befunde) + Wandnormale je Abdeckungszone ({kf}, {nf_}, {kr})")
+pruef("kasten=zk" in open(os.path.join(HIER, "abweichungsfinder.py")).read(), "Z abdeckung() fuehrt kasten/normale in der Fleckliste")
+# bester Blickwinkel: frontale Kamera vor schraeger bei gleicher Groesse (Zone mit Normale)
+Zf = dict(id="zone:w", mitte=[0, 0, 0], kasten=[[-1, -1, -0.02], [1, 1, 0.02]], normale=[0, 0, 1], stelle_art="zone", fotos=["f", "s"])
+gz, _ = AK.anzeige_fotos(Zf, [dict(name="s", K=dict(K, rvec=[0.0, 0.9, 0.0], t=[0.0, 0.0, 8.0])), dict(name="f", K=dict(K, t=[0.0, 0.0, 10.0]))], 1)
+pruef([x["name"] for x in gz] == ["f"], f"Z Zone: frontale Sicht vor naeherer Schraegsicht (52 Grad) ({[x['name'] for x in gz]})")
+# Seite: Fleck-only seite_id unveraendert, Export traegt stelle_art
+paar = dict(foto="a", foto_sha256="f" * 64, kamera_sha256="k" * 64, w=40, h=30, x0=400.0, y0=330.0, skala=0.2, foto_b64="", modell_b64="")
+with tempfile.TemporaryDirectory() as td:
+    r_alt = AK.seite_bauen([dict(id=7, kopf="k", satz="s", technik="t", paare=[paar])], os.path.join(td, "a.html"))
+    pruef(r_alt["seite_id"] == hashlib.sha1(json.dumps([[7, ["a"]]]).encode()).hexdigest()[:12], "Z seite_id reiner Fleck-Seiten unveraendert (alte Exporte bleiben gueltig)")
+    AK.seite_bauen([dict(id="zone:uhr", stelle_art="zone", kopf="k", satz="s", technik="t", paare=[paar])], os.path.join(td, "z.html"))
+    hz = open(os.path.join(td, "z.html")).read()
+    pruef("stelle_art" in hz.split("function exportJson")[1][:900], "Z Export-Zeilen tragen stelle_art")
+# Leser: zone-Stelle
+Mz = dict(seiten=[dict(seite_id="s1")], stl_sha1="x", flecken={"7": M["flecken"]["7"], "zone:uhr": dict(M["flecken"]["7"], stelle_art="zone", art=None, bauteil="uhr_f01", befunde=[33, 34]),
+                                                               "zone:tor": dict(M["flecken"]["7"], stelle_art="zone", art=None, bauteil="tor", mitte=[9, 9, 9])})
+Ez = dict(E, wahlen=[dict(fleck="zone:uhr", stelle_art="zone", klasse="form", foto="a", pixel=[500.0, 400.0], foto_sha256="f" * 64), dict(fleck=7, stelle_art="fleck", klasse="ok")])
+pruef(AW.pruefen(Ez, Mz) == [], f"Z Leser nimmt zone-Stelle an ({AW.pruefen(Ez, Mz)})")
+Dz, fz = AW.aus_export(Ez, Mz, log=lambda *a: None)
+wz = {str(w["fleck"]): w for w in (Dz or {}).get("wahlen") or []}
+pruef(not fz and wz.get("zone:uhr", {}).get("stelle_art") == "zone" and wz.get("7", {}).get("stelle_art") == "fleck" and wz["zone:uhr"].get("zone_befunde") == [33, 34] and wz["zone:uhr"].get("strahl"),
+      f"Z Wahl traegt stelle_art zone|fleck, Zone mit Befund-ids und Sehstrahl ({ {k: v.get('stelle_art') for k, v in wz.items()} })")
+pruef((Dz or {}).get("offen") == ["zone:tor"], f"Z unbeurteilte zone-Stelle steht in offen ({(Dz or {}).get('offen')})")
+pruef(any("stelle_art" in str(x) for x in AW.pruefen(dict(Ez, wahlen=[dict(Ez["wahlen"][0], stelle_art="fleck")]), Mz)), "Z stelle_art im Export widerspricht Manifest -> abgelehnt")
+pruef(all(x.get("stelle_art") for x in AW.arbeitsliste(Dz)), "Z Arbeitsliste nennt stelle_art")
+
 # H Kette
 pruef("bauplan_abweichung_wahl" in open(os.path.join(HIER, "gesamtkette.py")).read(), "H Lesestufe bauplan_abweichung_wahl in tools/gesamtkette.py")
 

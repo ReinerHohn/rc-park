@@ -19,6 +19,9 @@
      Klassen -> ARBEITSLISTE (Tabelle AUFTRAG = Daten): gespiegelt -> Orientierungs-Test per Foto-Rueckprojektion (orientierung_pruefen), erfunden -> Veto
      'nicht bauen' im Fleck-Kasten (erfunden_veto), fehlt -> Bauauftrag aus Fotokanten (sonst Fotoauftrag), form -> Formwahl/Bauteil-Runde, lage -> Peil-Anker
      laengs des Klick-Sehstrahls, ok -> Finder-Fehlalarm (Finder pruefen, nie Modell aendern). Aendert KEIN Modell. rc 0 gelesen, 3 keine Wahl.
+  ZONEN-STELLEN (16.12., KET195/196): Manifest-Stellen tragen 'stelle_art' fleck|zone (fehlt = fleck, alte Manifeste/Exporte unveraendert gueltig); Zonen-Stelle
+     = ganze Messzone mit Befund (id 'zone:<element>', Kasten der Zone, 'befunde' = Finder-Fleck-ids). Wahl-Zeile traegt stelle_art (+ zone_befunde, element);
+     Export-stelle_art, die dem Manifest widerspricht, wird je Stelle abgelehnt; 'offen' fuehrt auch Zonen-Stellen (Fleck-ids als Zahl, Zonen als Text).
 Gestalt kommt nie aus der Wahl: sie sagt WAS und WO, die Form kommt weiter aus Fotokanten (SPEC_GESTALT_AUS_FOTOKANTEN).
 Test: tools/test_abweichung_wahl.py. Doku: Doku/projekt/pipeline/abweichung_wahl_1216/README.md
 Verwandt: tools/abweichung_klickseite.py, tools/klick_buendel.py, tools/nutzer_wahl.py"""
@@ -121,6 +124,7 @@ def pruefen_je_stelle(E, M):
     for w in E.get("wahlen") or []:
         fk = w.get("fleck"); fl = (M.get("flecken") or {}).get(str(fk)); k = w.get("klasse")
         if fl is None: weg(fk, "Fleck nicht im Manifest"); continue
+        if w.get("stelle_art") is not None and w["stelle_art"] != (fl.get("stelle_art") or "fleck"): weg(fk, f"stelle_art {w['stelle_art']!r} widerspricht Manifest ({fl.get('stelle_art') or 'fleck'})"); continue
         if k not in KLASSEN: weg(fk, f"Klasse {k!r} unbekannt"); continue
         if (w.get("strich") is not None or w.get("rahmen") is not None) and E["format"] != FORMAT: weg(fk, f"Klasse {k}: Strich/Rahmen gibt es erst ab {FORMAT}"); continue
         ff = form_fehler(w)
@@ -186,7 +190,8 @@ def aus_export(E, M, alt=None, log=print):
         if str(w.get("fleck")) in je_f: continue
         fl = M["flecken"][str(w["fleck"])]; e = dict(fleck=w["fleck"], klasse=w["klasse"], auftrag=AUFTRAG[w["klasse"]][0], finder_art=fl.get("art"), seite=fl.get("seite"),
                                                      bauteil_finder=fl.get("bauteil"), mitte=fl["mitte"], kasten=fl.get("kasten"), lauf=E.get("lauf"), zeit=E.get("zeit"),
-                                                     befund_fuer="finder" if w["klasse"] in FINDER_KLASSEN else "modell", export_format=E["format"])
+                                                     befund_fuer="finder" if w["klasse"] in FINDER_KLASSEN else "modell", export_format=E["format"], stelle_art=fl.get("stelle_art") or "fleck")
+        if e["stelle_art"] == "zone": e.update(element=fl.get("element"), zone_befunde=fl.get("befunde"))
         px = marke_punkt(w)
         if px:
             fo = next(x for x in fl["fotos"] if x["name"] == w["foto"]); C, d = KS.strahl(fo["K"], px)
@@ -220,7 +225,9 @@ def aus_export(E, M, alt=None, log=print):
     # offen NIE aus dem Export (Seite kennt nur ihre Sitzung, 16.12. export_0805: offen=[1..7] trotz gueltiger Wahlen): neu aus Manifest-Stellen vs. allen Wahlen
     # (alte + neue, gleicher Ort); 'unklar' zaehlt als offen.
     urteil = [w for w in bleib + neu if w.get("klasse") != "unklar"]
-    offen = sorted(int(k) for k, fl in (M.get("flecken") or {}).items() if str(k).isdigit() and not any(gleich(w, k, fl.get("mitte")) for w in urteil))
+    of = [k for k, fl in (M.get("flecken") or {}).items() if not any(gleich(w, k, fl.get("mitte")) for w in urteil)]
+    offen = sorted(int(k) for k in of if str(k).isdigit()) + sorted(str(k) for k in of if not str(k).isdigit())   # Fleck-ids als Zahl, Zonen-Stellen 'zone:...'
+
     D = dict(format=FORMAT, quelle=dict(werkzeug="tools/abweichung_wahl.py", seite_id=E.get("seite_id"), lauf=E.get("lauf"), stl_sha1=M.get("stl_sha1"), export_format=E["format"]),
              wahlen=bleib + neu, notizen=alt_n, notiz_hinweis="Notizen sind Beilage fuer die Arbeitsliste, NIE Quelle der Gestalt",
              offen=offen, offen_quelle="Manifest-Stellen ohne gueltige Wahl (nie aus dem Export)")
@@ -238,7 +245,7 @@ def arbeitsliste(D):
     out = []; N = D.get("notizen") or {}
     for w in D.get("wahlen") or []:
         a, weg = AUFTRAG.get(w["klasse"], ("offen", "unbekannte Klasse")); n = N.get(str(w.get("fleck")))
-        out.append(dict(auftrag=a, klasse=w["klasse"], weg=weg, fleck=w.get("fleck"), seite=w.get("seite"), mitte=w.get("mitte"), kasten=w.get("kasten"),
+        out.append(dict(auftrag=a, klasse=w["klasse"], weg=weg, fleck=w.get("fleck"), stelle_art=w.get("stelle_art") or "fleck", seite=w.get("seite"), mitte=w.get("mitte"), kasten=w.get("kasten"),
                         strahl=w.get("strahl"), punkt_fleck_tiefe=w.get("punkt_fleck_tiefe"), foto=w.get("foto"), bauteil_finder=w.get("bauteil_finder"),
                         **({"ort": w["ort"], "ort_annahme": w.get("ort_annahme")} if w.get("ort") else {}),
                         befund_fuer="finder" if w["klasse"] in FINDER_KLASSEN else ("offen" if w["klasse"] == "unklar" else "modell"),

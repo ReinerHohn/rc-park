@@ -2666,6 +2666,20 @@ def in_geo(P, g, rand=0.0):
     return m & (P[:, 2] >= g["z0"] - rand) & (P[:, 2] <= g["z1"] + rand)
 
 
+def zone_kasten(g, rahmen_off=None):
+    """ZONEN-KASTEN (16.12.2026, KET195/196 Klickseite): Zonengeometrie (in_geo) -> (kasten [[x0,y0,z0],[x1,y1,z1]] achsparallel, normale [nx,ny,0] oder None),
+    im Rahmen der Befunde (minus rahmen_off). Nur fuer Anzeige/Stelle der Klickseite (tools/abweichung_klickseite.zonen_stellen), nie Gestalt."""
+    off = np.zeros(3) if rahmen_off is None else np.asarray(rahmen_off, float)
+    if g.get("art") == "rund":
+        a = np.asarray(g["achse"][:2], float); r = float(g["r"]); xy = np.array([a - r, a + r]); n = None
+    else:
+        o = np.asarray(g["o"][:2], float); d = np.asarray(g["d"][:2], float); nn = np.asarray(g["n"][:2], float)
+        P = np.array([o + u * d + w * nn for u in (g["u0"], g["u1"]) for w in (g["w0"], g["w1"])]); xy = np.array([P.min(0), P.max(0)])
+        n = (np.r_[nn, 0.0] / (np.linalg.norm(nn) + 1e-12)).round(4).tolist()
+    k = np.array([np.r_[xy[0], g["z0"]], np.r_[xy[1], g["z1"]]]) - off
+    return np.round(k, 3).tolist(), n
+
+
 def bauteil_beschriftung(befunde, abd):
     """BAUTEIL-BESCHRIFTUNG je Befund aus der Abdeckungskarte: Elemente, deren Zone die Befundmitte enthaelt; VERORTETE Zonen zuerst, darin kleinste
     Messflaeche zuerst. 06.12.2026 (AF-KEGELDACH, Lauf main1206d Fleck #3): Zonen ohne Lage im Grundriss (lage 'grundriss_scheibe' = ganzer Grundriss im
@@ -2713,7 +2727,9 @@ def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
         else: urteil, grund = "gemessen, ohne Befund", f"{len(mess)} messende Fotos"
         zc = (np.asarray([g["achse"][0], g["achse"][1]]) if g.get("art") == "rund" else
               np.asarray(g["o"][:2]) + 0.5 * (g["u0"] + g["u1"]) * np.asarray(g["d"][:2]) + 0.5 * (g["w0"] + g["w1"]) * np.asarray(g["n"][:2]))
+        zk, zn = zone_kasten(g, rahmen_off)
         out.append(dict(element=nm, herkunft=e.get("herkunft"), z=[round(g["z0"], 2), round(g["z1"], 2)], mitte=np.round(np.r_[zc, 0.5 * (g["z0"] + g["z1"])] - rahmen_off, 2).tolist(),
+                        kasten=zk, **({"normale": zn} if zn else {}),
                         fotos_sehen=len(je), fotos_messen=len(mess), messflaeche_m2=round(float(np.median([je[k][0] for k in mess])) if mess else 0.0, 3),
                         kantenpunkte=int(sum(je[k][1] for k in mess)), befunde=bf, urteil=urteil, grund=grund, **({"lage": e["lage"]} if e.get("lage") else {})))
     sm = False                                                                               # Steinoberflaeche-Bericht im Bau (wie bauweise_bilanz.bilanz)
