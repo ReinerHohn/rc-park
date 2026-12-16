@@ -2063,7 +2063,15 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
         G = G + poly(pk_)
     sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg["sonne_r"]), d_min); G = G + kreis(sonne, rs)
     ns = int(Zg.get("sonne_strahlen") or 0); rst = float(Zg.get("sonne_r_strahl") or rs)
-    if ns >= 6 and rst > rs + d_min:
+    if ns >= 6 and rst > rs + d_min and Zg.get("sonne_fuss_b") is not None:
+        # 16.12.2026 P-N Teil 3 (Befund KET195 uhr_f00/f01: Foto = Scheibe mit Strahlenkranz, Modell = unregelmaessiger Stern): Strahl = Trapez von der
+        # Scheibe (gemessene Fussbreite) zur Spitze (gemessene Spitzenbreite), Phase RELATIV ZUM STUNDENZEIGER (uhren_wandbild.sonne_ergaenzen, >= 3 Fotos
+        # einig). Die Druck-Oeffnung (0,45 d_min) kuerzt die spitzen Strahlenenden - druckbare Teilmenge der Fotoform, ausgewiesen in uhren_wandbild.sonne_ergaenzen (klassen sonne.strahlen druck).
+        fb = float(Zg["sonne_fuss_b"]); sb = max(0.0, float(Zg.get("sonne_spitze_b") or 0.0)); ph0 = hw + float(Zg.get("sonne_phase") or 0.0)
+        for k in range(ns):
+            a = np.radians(ph0 + 360.0 * k / ns); u_ = np.array([np.sin(a), np.cos(a)]); v_ = np.array([u_[1], -u_[0]])
+            G = G + poly([sonne + 0.9 * rs * u_ + 0.5 * fb * v_, sonne + rst * u_ + 0.5 * sb * v_, sonne + rst * u_ - 0.5 * sb * v_, sonne + 0.9 * rs * u_ - 0.5 * fb * v_])
+    elif ns >= 6 and rst > rs + d_min:
         for k in range(ns):
             a = 2 * np.pi * k / ns; u_ = np.array([np.sin(a), np.cos(a)]); v_ = np.array([u_[1], -u_[0]]); bb = max(0.6 * np.pi * rs / ns, d_min)
             G = G + poly([sonne + 0.85 * rs * u_ + bb * v_, sonne + rst * u_ + 0.5 * d_min * v_, sonne + rst * u_ - 0.5 * d_min * v_, sonne + 0.85 * rs * u_ - bb * v_])

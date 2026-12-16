@@ -5786,6 +5786,36 @@
    "wert": 40,
    "beleg": "16.12.2026 P-N Teil 2: Rechenbegrenzung wie UHR_MITTE_FOTOS_MAX; f00 35 / f01 26 Fotos in 2-3 s",
    "wirkung": "Laufzeit bauplan_uhren"
+  },
+  "tools/uhren_wandbild.py:UHR_SONNE_K_MAX": {
+   "klasse": "A",
+   "wert": 24,
+   "beleg": "16.12.2026 P-N Teil 3: Sonne Schwabentor f00 12 Strahlen (8 Fotos einig); 24 = doppelt, laesst Raum nach oben ohne Rauschperioden (Abstand >= 15 Grad = 3 Ortho-Zellen auf r 0,3 m)",
+   "wirkung": "groesste gepruefte Strahlenzahl der Sonne"
+  },
+  "tools/uhren_wandbild.py:UHR_SONNE_RAND": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "16.12.2026 P-N Teil 3: Innenring der Scheibe ab ri - 0,5 d_min (Baukasten ring(ri - 0,5 d_min, ...)); bei 1,0 d_min schnitt das Feld die obersten Strahlen ab (f00 120724)",
+   "wirkung": "Innenfeld der Sonnenmessung; dahinter ungemessen (gesperrt)"
+  },
+  "tools/uhren_wandbild.py:UHR_STERN_ABSTAND_MIN": {
+   "klasse": "A",
+   "wert": 6,
+   "beleg": "16.12.2026 P-N Teil 3: halber freier Umfang einer 12er-Sonne = 6 Abstaende; weniger -> keine Zahl",
+   "wirkung": "Zaehlung per Zackenabstand ja/nein"
+  },
+  "tools/uhren_wandbild.py:UHR_STERN_ABSTAND_MAD": {
+   "klasse": "A",
+   "wert": 0.12,
+   "beleg": "16.12.2026 P-N Teil 3: f00 einige Fotos MAD 0,75..1,5 Grad bei 30 Grad Abstand (0,03..0,05), unklare Fotos 3..7 Grad (> 0,1); 0,12 = 3,6 Grad bei 12 Strahlen",
+   "wirkung": "Zaehlung per Zackenabstand ja/nein"
+  },
+  "tools/test_uhr_sonne.py:IOU_MIN": {
+   "klasse": "A",
+   "wert": 0.85,
+   "beleg": "16.12.2026 P-N Teil 3: gemessene Trapez-Sonne gebaut gegen dieselbe Fotoform (druckbar geoeffnet) IoU 0,93; alter Baukasten (Strahl 0,6 pi r / n, Spitze d_min) 0,54",
+   "wirkung": "Test Baukasten-Sonne rot/gruen"
   }
  },
  "weitere": [
