@@ -6313,6 +6313,24 @@
    "wert": "Mediane >= 0,5 x Gewaende-Chroma, je Gruppe >= 20 Zellen",
    "beleg": "16.12.2026 P-W: Schlitz f03 West z 17,8-18,8 (14/14 Fotos) - Lochinneres L 6-8 mit Steinfarbton (Projektion 3-10, Chroma 11,7), einheitlich; alter Zellausschluss bei 0,5 x Chroma zerlegte ihn auf 0,08 x 0,20 m. Gleiche Schwelle 0,5 x Chroma wie der bestehende Ausschluss (f04 Portal-Laibung im Schatten), 20 Zellen wie hell.sum() >= 20 in loch_messen. Gepaarte Messung 18 Zonen des Laufs: 4 geaendert, wirksam in der Kette nur der Schlitz (Rest uebersprungen/oeffnung_bauart)",
    "wirkung": "Farbton-Ausschluss dunkler Zellen nur bei zwei Farbgruppen (Laibung neben Tuerblatt); LOCH_FARBTON_GRUPPEN=0 = alter Stand"
+  },
+  "tools/uhren_wandbild.py:UHR_ZEIGER_TRENN_SIGMA": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "17.12.2026 P-N: zwei Zeigerebenen nur bei |h_minute - h_stunde| > 2 Standardfehler (Bootstrap, ~95 %); Schwabentor f00 5,6 SE, f01 4,7 SE",
+   "wirkung": "getrennt -> zwei Zeigerplatten, sonst EINE Platte + Fotoauftrag"
+  },
+  "tools/uhren_wandbild.py:UHR_ZEIGER_KONTRAST_MIN": {
+   "klasse": "B",
+   "wert": 15.0,
+   "beleg": "17.12.2026 P-N: Querprofil eines Zeigerarms; steile Fotos (113340/113300, g ~3) liefern Stundenarme mit 3..12 Grauwerten = Rauschen, gute Fotos 30..150",
+   "wirkung": "Arm ohne Kontrast liefert weder Linie noch Breite"
+  },
+  "tools/uhren_wandbild.py:UHR_ZEIGER_HEBEL_MIN": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "17.12.2026 P-N: Ausgleichsgerade a = a0 - dh g bzw. |y| = A - dh g braucht Streuung des Kamerahebels; bei 0,5 und 1 cm Messfehler je Foto dh auf ~2 cm bestimmt (synthetisch test_uhr_zwei_zeiger M1/M2)",
+   "wirkung": "ohne Hebel keine Ebene (nie erfinden), Fotoauftrag"
   }
  },
  "weitere": [
