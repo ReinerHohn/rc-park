@@ -5738,6 +5738,24 @@
    "wert": 0.03,
    "beleg": "16.12. (P-B): Fotos einig, wenn Ober- und Unterkante je <= 3 cm beisammen (3 Rasterschritte); synthetisch Fehler 0-3 cm",
    "wirkung": "nur traufdicke"
+  },
+  "tools/nischen_fenster.py:ACHSE_KORR_MIN": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 16.12. (P-N): Spiegelkorrelation des Gradientenbetrags im Bogenband; gemessen Blendnischen Schwabentor f00 0,46-0,97 in 22 Einzelfoto-Orthos, gestoerte Orthos (Mast/Kabel) 0,07-0,25",
+   "wirkung": "nur ob die Nischenlaibungen auf eine gemessene Bogenachse bezogen werden; sonst altes Verfahren (Achse mit Fehlervermerk)"
+  },
+  "tools/nischen_fenster.py:ACHSE_TOL": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "gemessen 16.12.: Streuung der Bogenachse ueber 4-13 Einzelfoto-Orthos 0,02-0,04 m (Rest-RMS 0,008-0,014), Raster 1 cm",
+   "wirkung": "Laibungspaar der Nische muss seine Mitte innerhalb dieser Spanne um die Bogenachse haben; Kanten entscheiden weiter"
+  },
+  "tools/nischen_fenster.py:SPREIZUNG_MIN": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "Auftrag P-N 16.12. (>= 3 Fotos, Spreizung >= 20 Grad); gemessen f00: 22-26 Grad Spreizung -> Steigung 0,13-0,20 m, Standardfehler Versatz 3-10 mm",
+   "wirkung": "Parallaxe-Ausgleich der Anbauteil-Lage nur bei bestimmter Steigung; sonst bleibt die Wandbild-Lage mit Vermerk"
   }
  },
  "weitere": [
