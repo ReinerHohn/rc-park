@@ -371,5 +371,7 @@
  "worktree-agent-abdb4aaaed06c4136": "Zurueckgestellt 16.12.: Klickseite v3 (Stelle ohne Tipp nicht erledigt, Teilimport rc 4), Nutzerwahl export_0748 uebernommen (7 Wahlen, 6 und 8 zurueckgewiesen); nur Werkzeug, Tests gruen; Merge im Sammel-Merge nach gruenem Schnelltest",
  "abweichung-wahl-v4-1216": "Zurueckgestellt 16.12.: Klickseite v3-Format (Tipp zuerst, Strich/Rahmen, Zustand gemerkt), Leserfehler offen/Notizen behoben, Wahl neu eingelesen; nur Werkzeug, Tests gruen; Merge im Sammel-Merge nach gruenem Schnelltest",
  "worktree-agent-a63d19465b2dc9bea": "Zurueckgestellt 16.12.: Klickseite v3-Format (Tipp zuerst, Strich/Rahmen, Zustand gemerkt), Leserfehler offen/Notizen behoben, Wahl neu eingelesen; nur Werkzeug, Tests gruen; Merge im Sammel-Merge nach gruenem Schnelltest",
- "finder-satz-handy-1216": "In Arbeit 16.12.: Kurzkette kurz-ket195-1216 mit Finder-Satz +16 Handykameras (neue Konvergenzreihe); Merge erst nach Auswertung"
+ "finder-satz-handy-1216": "In Arbeit 16.12.: Kurzkette kurz-ket195-1216 mit Finder-Satz +16 Handykameras (neue Konvergenzreihe); Merge erst nach Auswertung",
+ "int-integration-1216a": "Zurueckgestellt 16.12.: Integrationszweig mit abweichung-wahl-v4, fix-ket195-196, fix-schnelltest; formwahl-1215 wegen 5 Code-Konflikten nicht drin; Abnehmer fuer gespiegelt/ok/ohne Tipp, Tests einzeln gruen; Merge nach main erst nach gruenem Schnelltest und formwahl-Abgleich",
+ "worktree-agent-a8aa09a385675eab4": "Zurueckgestellt 16.12.: Integrationszweig mit abweichung-wahl-v4, fix-ket195-196, fix-schnelltest; formwahl-1215 wegen 5 Code-Konflikten nicht drin; Abnehmer fuer gespiegelt/ok/ohne Tipp, Tests einzeln gruen; Merge nach main erst nach gruenem Schnelltest und formwahl-Abgleich"
 }
