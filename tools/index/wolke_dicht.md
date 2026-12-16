@@ -1,4 +1,4 @@
-# Werkzeuge: wolke_dicht (110)
+# Werkzeuge: wolke_dicht (111)
 - `tools/bauteil_element_wolke.py` [gen] bauteil_element_wolke.py - Elemente, die die AUTOMATISCHE Elementschleife (generator_elemente_schleife.py) aus dem Restfeld der Wolke ableitet.
 - `tools/bauteil_rumpf_wolke.py` [-] bauteil_rumpf_wolke.py - Rumpf + Dach AUS DER DICHTEN PUNKTWOLKE (Spec S3b, Nutzerregel 6.11.: Wolke = erste Wahrheit).
 - `tools/bogen_aus_wolke.py` [seg] bogen_aus_wolke.py - Bogenoeffnungen als LOECHER in einer duennen Platte der Wolke um die Fassadenebene messen (3D-Lage, keine Foto-Ebenenannahme). Schritte: Rahmen (Umeyama) -> Ti
@@ -18,6 +18,7 @@
 - `tools/dichte_diagnose.py` [col] dichte_diagnose.py - WARUM ist die dichte Wolke an einer Stelle duenn? Foto-Bedarf oder Rechen-Bedarf? (Nutzer 26.11.2026, generisch fuer jedes Objekt)
 - `tools/dichte_nachtrag.py` [col] dichte_nachtrag.py <voll-sparse> <dicht-ordner> <bilder-ordner> <aus-ordner> --zelle x0 x1 y0 y1 --ausrichtung SFM-AUSRICHTUNG.json [--min_punkte 20]
 - `tools/drehprofil_punkte.py` [-] drehprofil_punkte.py - DREHPROFIL ALS PUNKTE aus guten Fotos (V3-Rezept, 29.11.2026): Laterne/Haube = wenige Profilpunkte (Krempe, Haubenfuss, Bauch, Hals, Knauf, Spitze + Formbeiw
+- `tools/endpunkt_tor_meter.py` [-] Verwandt: tools/ecken_peilung_tor.py, tools/anschlussdach_mass.py (Projektion), Doku/projekt/pipeline/restfehler_ursache_1213. Unabhaengiges Endpunkt-Tor (Abnahme, nicht Eingabe) M
 - `tools/fassade_tiefe.py` [seg] fassade_tiefe.py <objekt.json> <fassaden-ordner> <nr> [--zelle 0.04] [--w -0.8 2.5] [--dw 0.05] [--fotos a,b,...] [--min_m2 0.5] [--min_w 0.25]
 - `tools/fenster_tiefe_tor.py` [-] fenster_tiefe_tor.py - Fensterliste (audit/fenster_auto.json) mit dem Ebenen-Sweep pruefen und ergaenzen (21.11.2026, Kettenstufe 'bauplan').
 - `tools/foto_punkt_picker.py` [seg] foto_punkt_picker.py — erzeugt eine eigenständige HTML-Seite zum PRÄZISEN Markieren von Modell-Passpunkten in einem Foto (Handy/Desktop). Du klickst die bekannten Bauwerks-Punkte (

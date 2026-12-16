@@ -1465,6 +1465,14 @@ def main():
     #   (a) "innenwaende": innenwaende_finden.py (Ebenen-Sweep durch grosse Erkennerzonen; Kriterium im Kopf des Werkzeugs; Tiefe nur LAGE)
     #   (b) "innenwand_oeffnungen": je Innenwand Sicht-Modell (Zonen davor offen) -> fassade_ortho 5 cm + 1 cm -> fassade_fein --fein_ausrichten 1 -> fassade_parsing -> oeffnungen_wandbild.py
     # Von Hand eingetragene Werte (ohne "auto") bleiben unberuehrt (die Werkzeuge melden rc 3).
+    # 15.12.2026 (P-D, klick-bau-1215 / klick-anker-1215): Nutzer-Peilpunkte als LAGE-ANKER - Ecke aus Fotokanten LAENGS DES KLICK-SEHSTRAHLS (peil_anker.peilen_strahl),
+    # Abgleich mit dem Klick (> Toleranz = verworfen/warnung mit Grund). VOR dem Bauplan-Neubau, damit bauteile.vorbau_lage_anker (Vorbauten) den Anker im SELBEN Lauf liest
+    # (vorher danach: Anker wirkte erst im naechsten Lauf). STL = Stand der Stufe 'bauen' (nur Modell-Abgleich + Sichtwahl). rc 3 = keine Wahl.
+    if dran("bauplan") and not TEILLAUF:
+        lauf(B, "bauplan_peil_anker", [PY, "-u", "-W", "ignore", "-I", "tools/peil_anker.py", ZJ, "--aus", os.path.join(Z, "audit", "peil_anker.json")], log, ok=(0, 3))
+        # 16.12.2026 (P-N): Nutzer-Klassen je Finder-Fleck (tools/abweichung_klickseite.py -> wahlen/abweichung_wahl.json) als ARBEITSLISTE lesen - nur Lesestufe,
+        # aendert kein Modell; rc 3 = keine Wahl. Foto fehlt/anderer Hash = rc 1 (laut, nutzer_wahl.fotobezug_pruefen).
+        lauf(B, "bauplan_abweichung_wahl", [PY, "-u", "-W", "ignore", "-I", "tools/abweichung_wahl.py", "stufe", ZJ, "--aus", os.path.join(Z, "audit", "abweichung_wahl.json")], log, ok=(0, 3))
     if dran("bauplan") and os.path.exists(AU):
         fo = os.path.join(D, "fassade"); ffn = fo + "_fein"; bp_ = os.path.join(D, "bauplan"); os.makedirs(bp_, exist_ok=True); stl_ = os.path.join(ROOT, "modelle", "stl", f"{a.ziel}_1-87.stl"); erg_ = {}
         if os.path.exists(gp_) and not all(w_ in open(gp_).read() for w_ in ("rueckwaende", "laube_aus_wandbild", "vorbauten_aus_json", "uhren_aus_json", "korrekturen_aus_json", "wolkenrest_koerper", "dach_aus_profil", "umgang_aus_json", "loch_gewaende_spaet", "bogen_gewaende_spaet", "hoehen_aus_json", "linien_aus_json")): lauf(B, "generator_erneuern_bauplan", ["python3", "tools/objekt_anlegen.py", a.ziel, "--generator-erneuern"], log, ok=(0, 3))
@@ -1695,7 +1703,14 @@ def main():
             zs_ = lauf(B, "bauplan_zylinder_schlitze", [PY, "-u", "-W", "ignore", "-I", "tools/zylinder_oeffnung_mass.py", ZJ, "--koerper", kz_, "--art", "schlitz", "--stl", stl_z_,
                        "--aus", os.path.join(Z, "audit")], log, ok=(0, 3))[0] if os.path.exists(kz_) and os.path.isfile(stl_z_) else 3
             erg_["zylinder_schlitze_rc"] = zs_
-            if zy_ == 0 or zs_ == 0: bauen(B, "bauen_mit_zylinder_oeffnungen", a.ziel, log)
+            # 13.12.2026 KET185/KET184 (Finder stein1212 Fleck 4 fehlt_kante am Treppenturm; seit 28.11. fehlte das Anschlussdach Kegel -> Wand): ANSCHLUSSDACH
+            # zwischen Rundkoerper-Dach und Wand aus Fotokanten (tools/anschlussdach_mass.py: Wandanschluss/Traufe/First als Hypothesenkanten gegen Bildgradienten,
+            # Kamerawahl automatisch, >= 3 Fotos je Seite, Rueckprojektions-Tor) -> audit/anschlussdach.json; bauteile.anschlussdach_spaet baut es im spaeten Schritt.
+            # rc 3 = kein Rundkoerper/keine Wand/Guard, rc 4 = zu wenig Fotos (beides: nichts gebaut, Grund im JSON).
+            ad_ = lauf(B, "bauplan_anschlussdach", [PY, "-u", "-W", "ignore", "-I", "tools/anschlussdach_mass.py", ZJ, "--koerper", kz_, "--stl", stl_z_,
+                       "--aus", os.path.join(Z, "audit"), "--bild"], log, ok=(0, 3, 4))[0] if os.path.exists(kz_) and os.path.isfile(stl_z_) else 3
+            erg_["anschlussdach_rc"] = ad_
+            if zy_ == 0 or zs_ == 0 or ad_ == 0: bauen(B, "bauen_mit_zylinder_oeffnungen", a.ziel, log)
             # 27.11.2026 K7 hinter RCPARK_EBENEN_SCHLEIFE=1 (Standard aus): Schichtstapel als Ebenenfinder + Abweichungsschleife, VOR der Schluss-Abweichung (misst dann den Endstand)
             k7_ = ebenen_schleife_stufe(B, ZR, Z, D, fo, KD, eb_, W, a.ziel, log, gp_)
             if k7_ is not None: erg_.update(k7_)
@@ -1756,6 +1771,10 @@ def main():
             erg_["massliste_tor_rc"] = ml_rc
         else:
             notiz(B, "bauplan_massliste_tor", True, nicht_anwendbar="keine Punkt-Massquelle Uhr/Dach im ersten Umfang")
+    # 15.12.2026 (P-D, klick-sammlung-1215): Nutzer-Peilpunkte der Sammel-Klickseite (versioniert modelle/<obj>/wahlen/klick_peilpunkte.json, Standard AN,
+    # tools/nutzer_wahl.py) als dauerhafte Foto-Pruefpunkte: Abstand Modell -> Punkt > tor_meter.METER_TOR = Zeile 'KLICK-PEILPUNKT ... ROT'. rc 3 = keine Wahl.
+    if dran("bauplan") and not TEILLAUF:
+        lauf(B, "bauplan_klick_peilpunkte", [PY, "-u", "-W", "ignore", "-I", "tools/klick_peilpunkte.py", "pruefen", ZJ, "--aus", os.path.join(Z, "audit", "klick_peilpunkte.json")], log, ok=(0, 3))
     if dran("seiten") and os.path.exists(AU):                           # 16.11.2026 Nutzer (Schwabentor Ostseite): "Er muss doch wissen, dass dort Bilder fehlen und die sich dann holen, notfalls downloaden. Alles muss in die Pipeline."
         # 18.11.2026: dicht/sparse (ENTZERRT, PINHOLE) ans Ende - Nachregistrieren braucht das Modell der Originalbilder zur Datenbank (Kaufhaus gk2i: Absturz nach 90 min)
         fo = os.path.join(D, "fassade"); sp = next((q_ for q_ in (os.path.join(P, "sparse_ba"), os.path.join(P, "sparse", "0"), os.path.join(P, "sfm", "sparse", "0"), os.path.join(P, "sfm", "sparse_dicht"), os.path.join(P, "sfm", "sparse"), os.path.join(P, "dicht", "sparse")) if os.path.exists(os.path.join(q_, "images.bin"))), None); db = next((q_ for q_ in (os.path.join(P, "db.db"), os.path.join(P, "sfm", "db.db")) if os.path.exists(q_)), os.path.join(P, "db.db"))

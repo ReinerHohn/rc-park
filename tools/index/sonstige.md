@@ -1,8 +1,9 @@
-# Werkzeuge: sonstige (219)
+# Werkzeuge: sonstige (226)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
+- `tools/anschluss_ecken_messen.py` [-] anschluss_ecken_messen.py ALT.json NEU.json --marken fotomarken.json --mp messprotokoll [--aus out.json] Restfehler der Anschlussdach-Ecken L/R/First in METERN, ALT (mit Projektion
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
 - `tools/aufloesung_karte.py` [seg] aufloesung_karte.py - wo reichen die vorhandenen Fotos aufloesungsmaessig, wo fehlen bessere Ansichten? (Auswahl fuer gezielte Nachbeschaffung je Ausschnitt) Je Oberflaechenpunkt d
 - `tools/auslastung_messen.py` [-] auslastung_messen.py <aus.jsonl> --eltern PID [--takt 10] [--max_h 12] - AUSLASTUNG WAEHREND DER KETTE (28.11.2026, Nutzer: "parallelisieren soll immer mitlaufen, bei jedem Lauf pr
@@ -32,6 +33,10 @@
 - `tools/drahtmaske.py` [seg] drahtmaske.py - DETEKTOR fuer Oberleitungen/Spanndraehte in EINEM Foto (nur cv2 + numpy, CPU, ~1 s je 12-MP-Foto). Rueckgabe: Maske 255 = Draht.
 - `tools/drahtmasken.py` [seg] drahtmasken.py - Draht-Masken je Foto (Detektor tools/drahtmaske.py) mit Zwischenspeicher, fuer alle Verbraucher der Kette.
 - `tools/ebene_sicht.py` [seg] ebene_sicht.py - SICHT JE BILDSTELLE: welche Kamera sieht an welcher Stelle einer Ebene wirklich die Ebene (25.11.2026, Befund Galerie 1122ze f00_vb0). Synonyme: Sichtbarkeit je Ze
+- `tools/ecken_klickseite.py` [seg] ecken_klickseite.py - eigenstaendige Klickseite (ein HTML, ohne Server, Handy/Desktop) zur menschlichen Wahl der richtigen Ecke (14.12.2026, Plan G1).
+- `tools/ecken_peilung.py` [seg] Ecken-Peilung (13.12.2026, Plan F): findet EINE Ecke/einen Endpunkt (Schnitt zweier Fotokanten, Strebenende, Eckpunkt) in 3D aus kalibrierten Fotos.
+- `tools/ecken_wahl_lesen.py` [-] ecken_wahl_lesen.py <export.json> --aus <ecken_gewaehlt.json> - Rueckweg der Klickseite (tools/ecken_klickseite.py, 14.12.2026). Liest den Export der Klickseite (Format ecken_wahl_
+- `tools/ecken_wahl_zusammen.py` [-] ecken_wahl_zusammen.py <datei1> <datei2> ... --aus <ecken_gewaehlt.json> - mehrere Klickseiten-Ergebnisse zu EINER Ecken-Datei vereinen (14.12.2026). Eingaben: Exporte der Klicksei
 - `tools/edge_diag.py` [seg] edge_diag.py — DIAGNOSE (Draufsicht): der EINSCHNITT als EINE Platte mit GERADEN Kanten. Signal ist NICHT Canny/Hough (Rauschen auf Natur), sondern die Grenze flach<->steil: - flac
 - `tools/ergebnis_wiederverwendung.py` [-] ergebnis_wiederverwendung.py - STUFENERGEBNIS EINES VORLAUFS UEBERNEHMEN, WENN STL + EINGABEN + CODE GLEICH SIND (10.12.2026, Plan B1 Laufzeit). Synonyme: Ergebnis wiederverwenden,
 - `tools/exif_brennweite.py` [-] exif_brennweite.py - GENERISCH: Brennweite eines Fotos in Pixeln aus EXIF (Prior fuer den Buendelausgleich, Kaufhaus 2026-11-04).
@@ -115,6 +120,8 @@
 - `tools/portal_profil.py` [-] portal_profil.py - PORTAL MIT PROFIL (Gewaende mit Fase/Stufe, lichte Oeffnung, Sturz) und OEFFNUNGS-VORDERKANTEN aus TRIANGULIERTEN Fotokanten (04.12.2026, Befund TOR55 Tuer f04: 
 - `tools/pose_vertrauen.py` [col] pose_vertrauen.py - Vertrauensmass je registriertem Zusatzfoto (Handyfotos) aus Daten abgeleitet.
 - `tools/pose_vertrauen_gruppen.py` [col] pose_vertrauen_gruppen.py - Posenunsicherheit der Zusatzfotos je Kameragruppe (Register DF, 2026-11-06). Nur Lesen der Eingaben.
+- `tools/projektion_verlust.py` [-] projektion_verlust.py - Protokoll, wie viel die Reliefstufen den gemessenen Werten an Modellvorgaben aufzwingen (nur PROTOKOLL, aendert kein Ergebnis).
+- `tools/projektion_verlust_lesen.py` [-] projektion_verlust_lesen.py <ordner> [--schwelle 0.05] [--json] - liest alle *_projektion_verlust_<stufe>.json unter <ordner> (rekursiv) und fasst je Stufe zusammen.
 - `tools/quellen_inventar.py` [-] quellen_inventar.py — ERSCHÖPFENDE, ERZWUNGENE Quellen-Inventur für ein Bauwerk.
 - `tools/quellen_waechter.py` [-] quellen_waechter.py - QUELLEN-WAECHTER: Gestalt (Masse/Konturen) darf nicht aus dichter Wolke / LoD2 / DOM1 kommen, wenn kein Fotomass vorliegt (28.11.2026). Anlass (Audit 28.11.):
 - `tools/quellfilter.py` [col] quellfilter.py <workspace> [--ply <workspace>/fused.ply] [--stichprobe N] [--nur_messen] [--threads 4] FREIRAUM-NACHFILTER DER DICHTEN WOLKE (24.11.2026, Kette schwabentor 1122z: b

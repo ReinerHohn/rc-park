@@ -1,0 +1,14 @@
+{
+ "urteil": "gleich",
+ "text": "Restwert je Foto gepaart +0.003 m (Band 0.031), 17 Fotos schlechter / 6 besser (p 0.0173) -> gleich; Restkarte 11949.1 -> 11947.9 m2, gepaart Delta +0.8 m2 (Band 6.2); 0 Rueckschritt-Flecken (0.0 m2, Schwere 0.00), 0 besser-Flecken; 1961 von 5218 Zellen unbelegt (< 3 Standpunkte, Delta +0.1 m2, 0 Flecken 'rest_unbelegt' ohne Schwere); Urteil gleich",
+ "restwert_je_foto_m": 0.0025,
+ "fotos_schlechter": 17,
+ "fotos_besser": 6,
+ "rueckschritt_flecken": 0,
+ "besser_flecken": 0,
+ "hinweise": [],
+ "tag": "ohneproj1214b",
+ "alt": "/media/oem/rcdaten/tmp/anschluss_ohne_projektion_1214/alt.stl",
+ "neu": "/media/oem/rcdaten/tmp/anschluss_ohne_projektion_1214/neu.stl",
+ "ergebnisdatei": "/media/oem/rcdaten/tmp/anschluss_ohne_projektion_1214/paar2/finder_neu/liste/abweichungen.json"
+}

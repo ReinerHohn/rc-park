@@ -1,4 +1,4 @@
-# Werkzeuge: test (618)
+# Werkzeuge: test (638)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -29,6 +29,11 @@
 - `tools/test_aenderung_foto_tor.py` [-] test_aenderung_foto_tor.py - Abstimmung des Aenderungs-Tors (tools/aenderung_foto_tor.py, Befund TOR124 Vordach flach, 07.12.2026). Prueft die reine Abstimmung regionen() mit kuens
 - `tools/test_anbau_wandlage_absatz.py` [gen] test_anbau_wandlage_absatz.py - synthetischer Test (07.12.2026, Befund ABW108 Schwabentor-1122: Turmkoerper ueber z 28,5 gestuft (ABW107), aber Reliefplatten, Uhr und - ueber die R
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
+- `tools/test_anschlussdach.py` [seg] test_anschlussdach.py - Kettenstufe ANSCHLUSSDACH zwischen Rundkoerper-Dach und Wand (tools/anschlussdach_mass.py + bauteile.anschlussdach_spaet), 13.12.2026.
+- `tools/test_anschlussdach_ecken.py` [seg] test_anschlussdach_ecken.py - Anschlussdach-Endpunkte aus der Ecken-Peilung (tools/anschlussdach_ecken.py, 13.12.2026, Branch anschlussdach-ecken-1213), synthetisch, CPU, < 20 s. E
+- `tools/test_anschlussdach_kamerawahl.py` [gen] test_anschlussdach_kamerawahl.py - KAMERAWAHL der Anschlussdach-Stufe verwirft keine guten Fotos (Folgeauftrag 13.12.2026, Klasse 'stiller Eingabeverlust / Kamerawahl ohne Sicht', 
+- `tools/test_anschlussdach_ohne_projektion.py` [gen] test_anschlussdach_ohne_projektion.py - Schalter ANSCHLUSSDACH_OHNE_PROJEKTION (14.12.2026, Zweig anschluss-ohne-projektion-1214), synthetisch, CPU, < 20 s. P1 Schalter AUS: Traufe
+- `tools/test_anschlussdach_spaet_import.py` [gen] test_anschlussdach_spaet_import.py - Klasse 'Stufe laeuft nie': bauteile.anschlussdach_spaet importiert tools/anschlussdach_mass.py; das darf im Generator-Python (~/.venvs/rcpark, 
 - `tools/test_arbeitsordner.py` [-] test_arbeitsordner.py - Fehlerklasse "Werkzeug legt grosse Zwischendateien im System-/tmp (Root) ab und raeumt bei Abbruch/Fehler/Ende nicht auf" (29.11.2026: /tmp/endmodell_zonen_
 - `tools/test_ausrichtung_zusatz.py` [-] Mini-Test (< 2 s, ohne pycolmap) tools/ausrichtung_zusatz.py + gesamtkette.kanten_mit_zusatz (28.11.2026: registrierte Handyfotos gingen nur in die dichte Wolke, nicht in die Kante
 - `tools/test_auto_schleife.py` [-] test_auto_schleife.py - Merge-Tor, Klassenwahl, Auftrag, Worktree-Pfad, STOP und Trockenlauf von tools/auto_schleife.py (04.12.2026). Keine echte Kette/Kurzkette, kein echtes claud
@@ -103,6 +108,7 @@
 - `tools/test_drehprofil_punkte.py` [-] test_drehprofil_punkte.py - DREHPROFIL ALS PUNKTE (V3-Rezept) fuer Laterne/Haube: tools/drehprofil_punkte.py + bauteile.laterne_aus_block (29.11.2026). Ohne Dateien, < 10 s.
 - `tools/test_druck_duenn.py` [gen] test_druck_duenn.py - DRUCKBARKEIT Hohlwand + Spitze (30.11.2026, Blindpruefer Befund 6 und 17), synthetisch, venv-seg (manifold3d, trimesh, shapely).
 - `tools/test_durchfahrt_dichte.py` [-] test_durchfahrt_dichte.py - Rueckwand-Pruefung in tools/durchfahrt_pruefen.py DICHTEUNABHAENGIG (28.11.2026). Synthetisch < 10 s, Realfall ~1 min (liest nur).
+- `tools/test_durchfahrt_gpu_rueckfall.py` [-] test_durchfahrt_gpu_rueckfall.py - 14.12.2026 (Befund GPU-bauplan_durchfahrt_innen, Klasse 'CPU-Stufe ohne GPU').
 - `tools/test_durchfahrt_innen.py` [gen] test_durchfahrt_innen.py - Innenform einer Tordurchfahrt: Bogen nur an den Stirnen, innen flache Decke + gerade Waende (26.11.2026). Ohne Dateien, < 30 s.
 - `tools/test_durchfahrt_innen_gpu.py` [seg] test_durchfahrt_innen_gpu.py - WER180 (11.12.2026): Sweep-Kern von tools/durchfahrt_innen_fotos.py auf der GPU BITGLEICH zum CPU-Weg, Fotospeicher.
 - `tools/test_durchfahrt_kamerawahl.py` [seg] test_durchfahrt_kamerawahl.py - KAMERAWAHL DER DURCHFAHRT NACH SICHT AUF DIE INNENWAND (M1, 10.12.2026). Ohne Dateien, ohne GPU, < 60 s.
@@ -117,7 +123,17 @@
 - `tools/test_ebenen_stapel_schleife.py` [-] test_ebenen_stapel_schleife.py - fester synthetischer Test (27.11.2026, K7: Schichtstapel + Abweichungsschleife in der Kette hinter RCPARK_EBENEN_SCHLEIFE=1). Rot ohne die K7-Aende
 - `tools/test_eck_reproj.py` [col] Test seiten_eck_koppeln REPROJ (23.11.2026): Kopplungsweg pycolmap.align_reconstructions_via_reprojections, dieselben Tore wie der Punkt-Weg. (1) Synthetisch (pycolmap.synthesize_d
 - `tools/test_eck_teilkameras.py` [-] Test seiten_eck_koppeln, Stand 23.11.2026 (Befund 1122t: Teil 1 'Massstab nicht belegt', Haelften 2,3 %): (1) KAMERA-PROBE: flache Wand + gespiegelter Teil - die Punkte allein best
+- `tools/test_ecken_beispiel.py` [seg] Test Beispiel/Schema/Taste "nicht erkennbar"/Kantenpruefung der Klickseite (14.12.2026, Plan G1; synthetisch, < 15 s; braucht cv2 -> tools/py). B1 jede Ecken-Art hat ein SVG-Schema
+- `tools/test_ecken_fotowahl.py` [gen] Test Verdeckungspruefung der Ecken-Fotowahl (tools/ecken_peilung.py sicht_frei, 13.12.2026, synthetisch, < 5 s, CPU; braucht trimesh -> tools/py). V1 Wand verdeckt den Punkt (Kamer
+- `tools/test_ecken_fotowahl_pose.py` [-] test_ecken_fotowahl_pose.py - Posen-/Herkunftsfilter der Ecken-Fotowahl (14.12.2026, synthetisch, < 2 s). Tore: Doku/projekt/pipeline/ecken_klickseite_1214/regel_fotowahl.md T1. Au
+- `tools/test_ecken_fotozahl.py` [-] test_ecken_fotozahl.py - Fotozahl der per Klick gewaehlten Ecke (n_fotos = unabhaengige Fotos, die den gewaehlten Punkt mit Restfehler <= METER_TOR stuetzen, NICHT die Klickzahl) u
+- `tools/test_ecken_klickseite.py` [seg] Test Klickseite Ecken (14.12.2026, synthetisch, ohne Fotos aus dem Archiv, < 10 s, CPU; braucht cv2/numpy -> tools/py). K1 Kandidatenprojektion stimmt mit dem Kameramodell (cv2.pro
+- `tools/test_ecken_lesbar.py` [seg] Test Lesbarkeit der Klickseite (14.12.2026, Plan G1; synthetisch, < 10 s, CPU; braucht cv2/numpy -> tools/py). Tore: Doku/projekt/pipeline/ecken_klickseite_1214/regel_lesbar.md L1 
+- `tools/test_ecken_peilung.py` [seg] Test tools/ecken_peilung.py (13.12.2026, synthetisch, < 10 s, rechnet nur CPU). S1 Ecke zweier 3D-Kanten in 6 verzeichneten Kameras -> gueltig, Punkt <= 0,15 m, Fehler je Foto <= 4
+- `tools/test_ecken_relevanz.py` [seg] test_ecken_relevanz.py - Relevanzfilter der Ecken-Fotowahl (14.12.2026, synthetisch, < 3 s). Tore: Doku/projekt/pipeline/ecken_klickseite_1214/regel_relevanz.md T1. Aufruf: tools/p
+- `tools/test_ecken_wahl_stufe.py` [seg] test_ecken_wahl_stufe.py - Schalter ANSCHLUSSDACH_ECKEN_WAHL der Anschlussdach-Stufe (14.12.2026): gewaehlte Ecken (Klickseite) ersetzen die Peilung. Synthetisch (< 5 s). rc 0 alle
 - `tools/test_ecken_zonen.py` [-] test_ecken_zonen.py - bestand_tor.ecken_zonen (29.11.2026, Grundkoerper aus Fotokanten R3): Gebaeudeecke als eigene Foto-Zone, < 5 s, nur CPU.
+- `tools/test_ecken_zufall.py` [-] test_ecken_zufall.py - Zufallsprobe der per Klick gewaehlten Ecke (Zahl stuetzender Fotos am Punkt gegen Zufallspunkte im Suchfenster, z gegen ecken_peilung.ZUFALL_Z_MIN). Syntheti
 - `tools/test_eine_fotowahl.py` [-] test_eine_fotowahl.py - WAECHTER "eine Fotowahl" (03.12.2026, Nutzer: "Warum haben wir es nicht schon lange drin? Ich dachte, das ist die Methode"). Lehre: Bis 03.12. hatte jede St
 - `tools/test_eingabe_zaehlung.py` [-] test_eingabe_zaehlung.py - Klasse STILLER EINGABEVERLUST (08.12.2026, TOR78 Kranz: kameras_laden verlor im Worktree still 893 von 1319 Kameras; Messung Kurzkette 1208: dach_punkte 
 - `tools/test_ekern_waechter.py` [-] test_ekern_waechter.py - Hook .claude/hooks/ekern_waechter.py (Nutzer 01.12.2026: "Vollgas", dann 15:10 zweites htop-Foto MIT Kette). JEDE Teilbereich-Bindung (16-27, 16-23, 0-3,16
@@ -192,6 +208,7 @@
 - `tools/test_galerie_streben_phantom.py` [-] test_galerie_streben_phantom.py - fester Test (05.12.2026, Befund BL1/BL2 Nordgalerie, Ist-Pruefung auf Stand auto12050603). Bild audit/neben_detail_vorbau_f00.jpg: offene Laube + 
 - `tools/test_generator_elemente_schleife.py` [gen] test_generator_elemente_schleife.py - BEWEIS (bekannte Wahrheit) fuer generator_elemente_schleife.py. Synthetisch, ohne Fotos (Foto-Tor = eigener Lauf auf Kaufhaus). A Wahrheit = H
 - `tools/test_generator_schleife.py` [seg] test_generator_schleife.py - BEWEIS (bekannte Wahrheit, OHNE echte Fotos) fuer generator_schleife.py (2026-11-06).
+- `tools/test_gepaart_messen_worktree.py` [-] test_gepaart_messen_worktree.py - Klasse 'Messgeraet falsch verdrahtet': gepaart_messen.py muss aus einem Worktree/einer Kopie ohne messprotokoll und bestand/finder_*.json die Date
 - `tools/test_geraet_cpu_begruendet.py` [-] test_geraet_cpu_begruendet.py - Quelltext-Pruefung (10.12.2026, Befund WER170, Nutzerregel 03.12.: alles was auf die GPU kann, auf die GPU).
 - `tools/test_gesamtkette_abdeckung.py` [-] Mini-Test (< 2 s) Stufe 'abdeckung_zusatz' in tools/gesamtkette.py (Abdeckungsmeldung nach der Registrierung von Zusatzfotos, 26.11.2026). lauf() ist ersetzt (kein Rechnen): er pru
 - `tools/test_gestalt_vorgang_beleg.py` [gen] Test TOR78 (04.12.2026, Kette 1204b2: 93 Elemente "keine Foto-Messung (Feld gestalt_quelle fehlt)"): Belege tragen ihre Herkunft als FELD. C Druck-Vorgaenge (Drucktechnik, keine Ba
@@ -401,6 +418,7 @@
 - `tools/test_portal_profil.py` [gen] test_portal_profil.py - synthetischer Test 'Portal mit Profil' + 'Lage des Rundkoerpers aus Fotokanten' (04.12.2026, Befund TOR55 Tuer f04), < 15 s, nur CPU.
 - `tools/test_pose_vertrauen.py` [-] Synthetischer Test fuer pose_vertrauen.py: /media/oem/scan/venv-colmap/bin/python -I tools/test_pose_vertrauen.py
 - `tools/test_profil_diff.py` [-] Beweis profil_diff: synthetische Wand + 2 Erker; Modell = Wahrheit -> 0 Abweichungen; rechter Erker um 0,8 m verschoben -> Abweichung erkannt (Exit-Logik, nicht Zufall).
+- `tools/test_projektion_verlust.py` [-] test_projektion_verlust.py - synthetisch, ohne GPU, < 10 s. T1: Protokoll aendert Ergebnis nicht (rel byte-identisch mit/ohne), T2: JSON enthaelt Trend, Klemmanteil, Betrag; Format
 - `tools/test_putz_gemischt.py` [-] test_putz_gemischt.py - synthetisch, < 5 s (30.11.2026, Blindpruefung wand1 Befund 14: 'Kritzel' im Putz der Westwand ueber dem Quadersockel).
 - `tools/test_putz_uhr.py` [seg] test_putz_uhr.py - fester synthetischer Test (21.11.2026, Nutzerbild schwabentor-1120 umgang_bau_ansicht: Kruemel auf dem Putz, Uhr nur flacher Kreis) fuer (1) putz_wandbild.glatt_
 - `tools/test_py_umgebung.py` [-] test_py_umgebung.py - rote Probe fuer die Umgebungswahl von tools/py (25.11.2026).
@@ -481,6 +499,7 @@
 - `tools/test_stand_fortschreiben.py` [-] test_stand_fortschreiben.py - STAND FORTSCHREIBEN aus einer Kurzkette (12.12.2026, Nutzer: "lange Zyklen eine Katastrophe"; Kurzkette kurz_20261212_102242 rechnete 50 min auf stand
 - `tools/test_stand_huelle.py` [-] test_stand_huelle.py - EINGEFROREN IST EINGEFROREN: ein Stand darf nicht still an Live-Dateien ausserhalb haengen (29.11.2026, synthetisch, CPU, < 5 s). Verwandt/Vorlaeufer: tools/
 - `tools/test_standort_und_svd.py` [-] test_standort_und_svd.py - Kette 1122r (23.11.2026): zwei Abstuerze, die das vereinte Sued-Modell zerstoerten.
+- `tools/test_stein_einigkeit.py` [seg] test_stein_einigkeit.py - Steinurteil und Fugen aus MEHRFOTO-EINIGKEIT (steine_aus_foto.mehrfoto_urteil), 12.12.2026, Befund BL4 (Buckelquader Sockel).
 - `tools/test_steine_materialzone.py` [-] test_steine_materialzone.py - Materialzone (Stein/Putz) darf nicht an EINEM Fotopaar haengen (29.11.2026, Schwabentor Nord w02/w00, Kette 1129a -> 1129b).
 - `tools/test_steine_paar.py` [seg] Test steine_aus_foto.py Paar-Probe (21.11.2026, Schwabentor West w00): synthetische Quaderwand (3 x 3 m, Schichten 35 cm, Fugen 2 cm) und vier Fotos. A1 = naechstes Foto, aber verw
 - `tools/test_steine_standort.py` [seg] Test steine_aus_foto.py Fotowahl je STANDORT (23.11.2026, Schwabentor Sued w05/w07 "STRENG: kein Ergebnis (kein Gegenfoto)"). Befund: die Rangliste nahm die 12 Fotos mit der feinst
@@ -528,6 +547,7 @@
 - `tools/test_tor_elementbuch.py` [-] test_tor_elementbuch.py - Beweise fuer Uebernahmetor + Elementbuch (SPEC_S1b_TOR_ELEMENTBUCH Abschnitt 4, 2026-11-06).
 - `tools/test_tor_gemeinsame_fotos.py` [-] Test Torluecke 3 (11.11.): Foto-Gewinn nur auf GEMEINSAMEN Fotos (bauteil_kreis.angleichen). 1) synthetisch: Nachher verliert ein schlechtes Foto -> scheinbarer Gewinn muss verschw
 - `tools/test_tor_gewaende_abschluss.py` [-] test_tor_gewaende_abschluss.py - Befund TOR41 (Kette 1201c gegen Bestand, 01.12.2026): oeffnung_bogen_f01 F1 0,516 -> 0,318. Verwandt/Vorlaeufer: tools/test_kette_1122c.py (Teil B:
+- `tools/test_tor_meter.py` [seg] test_tor_meter.py - Meter-Auswertung der Ecken-Tore (13.12.2026, Plan F, Zweig tore-meter-1213). Synthetisch + Rohdaten (wenn vorhanden), < 5 s, CPU. 1 px -> m: m = px * Entfernung
 - `tools/test_tor_verschiebung.py` [seg] test_tor_verschiebung.py - BEWEIS fuer tools/tor_verschiebung.py (Nullkontrolle des Foto-Tors) auf synthetischer Wahrheit.
 - `tools/test_tor_wirkung.py` [gen] test_tor_wirkung.py [--liste] - WAECHTER 'Wirkung still abgeschaltet' (25.11.2026). Synthetisch, CPU, ~10-30 s.
 - `tools/test_tore_nan.py` [-] Fester Test (< 2 s, ohne GPU): KEIN VERGLEICHS-TOR WERTET EINEN NICHT-ENDLICHEN MESSWERT STILL ALS 'gleich'/gruen (04.12.2026, Klasse NaN). Befund (M4-Stufigkeit-Agent, Zweig workt

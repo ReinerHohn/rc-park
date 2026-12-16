@@ -1,6 +1,8 @@
-# Werkzeuge: bauteil_generator (73)
+# Werkzeuge: bauteil_generator (75)
 - `tools/_test_baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/abdeckung_bauteile.py` [-] abdeckung_bauteile.py - ABDECKUNGS-TOR: ist JEDES gebaute Bauteil am Foto gemessen? (29.11.2026)
+- `tools/anschlussdach_an_stl.py` [gen] anschlussdach_an_stl.py BASIS.stl anschlussdach.json --aus NEU.stl [--stl_massstab 87] Fuegt das Anschlussdach (bauteile.anschlussdach_spaet, letzter, rein additiver Schritt des Ge
+- `tools/anschlussdach_ecken.py` [seg] anschlussdach_ecken.py <objekt.json> <anschlussdach.json> --aus <neu.json> [--beleg DIR] [--max_fotos 60] ANSCHLUSSDACH-ENDPUNKTE aus der ECKEN-PEILUNG (13.12.2026, Plan F, Branch 
 - `tools/baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/baum_erzeugen.py` [-] baum_erzeugen.py - Wissensbaum fuer KI-Suche (Nutzer 20.11.2026: "Informationen baumartig, damit der Kontext nicht vollballert"). Erzeugt (nie von Hand pflegen, nach neuen Dateien 
 - `tools/bauteil_bestand_waechter.py` [-] bauteil_bestand_waechter.py - BESTANDS-WAECHTER BAUTEILZAHL: je Familie und Wand Zahl und Lage der GEBAUTEN Bauteile gegen den besten Stand (29.11.2026).

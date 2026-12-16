@@ -1,0 +1,112 @@
+{
+ "kopf": {
+  "stimmen": [
+   17,
+   14,
+   10,
+   9,
+   9,
+   9
+  ],
+  "kamera_sha_gleich_codex": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "seite_bytes": 143555,
+  "ausschnitt_px": [
+   [
+    339,
+    339
+   ],
+   [
+    492,
+    492
+   ],
+   [
+    522,
+    522
+   ],
+   [
+    385,
+    385
+   ]
+  ],
+  "seite_id": "4feb6f1f0b9be987"
+ },
+ "T1": {
+  "richtig": "4 von 4",
+  "median_abstand_px": 6.46,
+  "bestanden": true,
+  "je_foto": [
+   {
+    "foto": "IMG_20261126_164134_1",
+    "gewaehlt": 2,
+    "abstand_gewaehlt_px": 6.08,
+    "zweitbester_px": 37.46,
+    "unklar": false,
+    "abstand_richtig_zur_marke_px": 6.08
+   },
+   {
+    "foto": "eigen__eigen__IMG_20261123_153404_b4e0a6fa",
+    "gewaehlt": 2,
+    "abstand_gewaehlt_px": 2.74,
+    "zweitbester_px": 80.81,
+    "unklar": false,
+    "abstand_richtig_zur_marke_px": 2.74
+   },
+   {
+    "foto": "eigen__IMG_20261106_113538",
+    "gewaehlt": 2,
+    "abstand_gewaehlt_px": 6.84,
+    "zweitbester_px": 84.38,
+    "unklar": false,
+    "abstand_richtig_zur_marke_px": 6.84
+   },
+   {
+    "foto": "IMG_20261126_164120",
+    "gewaehlt": 2,
+    "abstand_gewaehlt_px": 15.02,
+    "zweitbester_px": 36.99,
+    "unklar": false,
+    "abstand_richtig_zur_marke_px": 15.02
+   }
+  ]
+ },
+ "zweiklick": {
+  "je_paar": [
+   {
+    "erstes": 1,
+    "zweites": 4,
+    "wahl": 2
+   },
+   {
+    "erstes": 2,
+    "zweites": 4,
+    "wahl": 2
+   },
+   {
+    "erstes": 3,
+    "zweites": 2,
+    "wahl": 2
+   },
+   {
+    "erstes": 4,
+    "zweites": 2,
+    "wahl": 2
+   }
+  ],
+  "alle_gleich": true
+ },
+ "T2": {
+  "n": 20,
+  "gewaehlt": 0,
+  "bestanden": true,
+  "kleinster_abstand_px": 45.2
+ },
+ "T3": {
+  "rc": 0,
+  "bestanden": true
+ }
+}

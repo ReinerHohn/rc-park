@@ -1,0 +1,1241 @@
+{
+ "A": [
+  {
+   "stelle": "null_wand01",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Durchfahrt Innenwand: Fenster liegt auf Putz knapp neben der senkrechten Grenze Werkstein-Bogen/Putz (Fotos 2,3); die Grenze laeuft gerade durch das Fenster, kein Endpunkt, kein Zusammenlauf. Foto 4 zeigt Quader (Fotos uneinig, Kalibrierung/Verdeckung in der Durchfahrt).",
+   "fotos": [
+    "IMG_20261126_154756",
+    "eigen__IMG_20261106_113504",
+    "eigen__IMG_20261106_113418",
+    "eigen__eigen__IMG_20261123_153651_b7417403"
+   ],
+   "projektion_px": {
+    "IMG_20261126_154756": [
+     1845.0,
+     655.0
+    ],
+    "eigen__IMG_20261106_113504": [
+     1403.0,
+     3107.1
+    ],
+    "eigen__IMG_20261106_113418": [
+     710.0,
+     2029.4
+    ],
+    "eigen__eigen__IMG_20261123_153651_b7417403": [
+     1340.8,
+     3912.8
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand03",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Glatter Putz der Durchfahrt; durch das Fenster laufen nur Zuganker/Kabel (Fotos 2,3) - Gegenstand vor der Wand, wandert mit dem Blickwinkel; Foto 4 leer.",
+   "fotos": [
+    "eigen__IMG_20261106_113503",
+    "eigen__IMG_20261106_113514",
+    "eigen__eigen__IMG_20261123_153637_usb0",
+    "eigen__IMG_20261106_113743"
+   ],
+   "projektion_px": {
+    "eigen__IMG_20261106_113503": [
+     84.1,
+     2239.3
+    ],
+    "eigen__IMG_20261106_113514": [
+     855.3,
+     3225.9
+    ],
+    "eigen__eigen__IMG_20261123_153637_usb0": [
+     398.1,
+     1194.7
+    ],
+    "eigen__IMG_20261106_113743": [
+     2009.9,
+     3460.1
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand05",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Keine Koerperkante im Fenster: Foto 1 Quaderflaeche (nur Fugen), Fotos 3,4 dunkle Putzflaeche, Foto 2 Putz mit dunkler Farbfigur (Malerei/Fleck). Fotos uneinig im Inhalt, keines zeigt eine Ecke.",
+   "fotos": [
+    "eigen__eigen__IMG_20261123_153632_74a24c6a",
+    "eigen__IMG_20261106_113457",
+    "eigen__eigen__IMG_20261123_153652_7ce8fe24",
+    "eigen__IMG_20261106_113646"
+   ],
+   "projektion_px": {
+    "eigen__eigen__IMG_20261123_153632_74a24c6a": [
+     1289.2,
+     3696.2
+    ],
+    "eigen__IMG_20261106_113457": [
+     493.9,
+     1511.0
+    ],
+    "eigen__eigen__IMG_20261123_153652_7ce8fe24": [
+     1887.2,
+     3989.1
+    ],
+    "eigen__IMG_20261106_113646": [
+     2969.8,
+     3814.8
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand07",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Quaderwand/dunkler Gewoelbeschatten; Foto 3 Bogenkante der Durchfahrt laeuft gerade durch (kein Endpunkt); Fotos 2,4 zu dunkel. Unsicher.",
+   "fotos": [
+    "eigen__IMG_20261106_113510",
+    "eigen__IMG_20261106_113646",
+    "eigen__IMG_20261106_113338_1",
+    "eigen__eigen__IMG_20261123_153653_85333077"
+   ],
+   "projektion_px": {
+    "eigen__IMG_20261106_113510": [
+     2873.4,
+     1642.4
+    ],
+    "eigen__IMG_20261106_113646": [
+     2663.2,
+     3283.1
+    ],
+    "eigen__IMG_20261106_113338_1": [
+     180.3,
+     3423.5
+    ],
+    "eigen__eigen__IMG_20261123_153653_85333077": [
+     1192.5,
+     3970.2
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand09",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Quadermauerwerk in der Durchfahrt (Fotos 1,3,4): nur Fugenkreuze im Verband, keine Bauteilecke; Foto 2 dunkle Pfeilerkante laeuft durch.",
+   "fotos": [
+    "eigen__eigen__IMG_20261123_153632_74a24c6a",
+    "eigen__IMG_20261106_113457",
+    "eigen__eigen__IMG_20261123_153651_b7417403",
+    "eigen__IMG_20261106_113337"
+   ],
+   "projektion_px": {
+    "eigen__eigen__IMG_20261123_153632_74a24c6a": [
+     1168.8,
+     3860.8
+    ],
+    "eigen__IMG_20261106_113457": [
+     631.6,
+     1928.4
+    ],
+    "eigen__eigen__IMG_20261123_153651_b7417403": [
+     1741.0,
+     3649.1
+    ],
+    "eigen__IMG_20261106_113337": [
+     372.5,
+     3676.1
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand11",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Westseite Wandmalerei (Ritterfigur, Lanze/Hand) in Fotos 1,2 und Ausschnitt 3,4: gemalte Linien ohne Tiefe -> ausgeschlossen.",
+   "fotos": [
+    "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+    "commons_orig2__211",
+    "eigen__eigen__IMG_20261123_153631_6ab9b9ea",
+    "eigen__eigen__IMG_20261123_153650_0cddb32e"
+   ],
+   "projektion_px": {
+    "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051": [
+     730.1,
+     3026.2
+    ],
+    "commons_orig2__211": [
+     361.1,
+     1400.3
+    ],
+    "eigen__eigen__IMG_20261123_153631_6ab9b9ea": [
+     104.9,
+     63.5
+    ],
+    "eigen__eigen__IMG_20261123_153650_0cddb32e": [
+     752.9,
+     115.4
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand13",
+   "haelfte": "B",
+   "ecke": null,
+   "grund": "Nicht beurteilbar: Foto 1 unscharf/Malerei, Foto 2 Aeste vor der Wand, Foto 3 Dachziegelfeld, Foto 4 andere Fassade - keine 3 freien, einigen Fotos (Verdeckung, Fotowahl ohne Sichtpruefung).",
+   "fotos": [
+    "eigen__eigen__IMG_20261123_153631_6ab9b9ea",
+    "eigen__eigen__IMG_20261123_153538_usb0",
+    "IMG_20261128_114405",
+    "IMG_20261126_163834"
+   ],
+   "projektion_px": {
+    "eigen__eigen__IMG_20261123_153631_6ab9b9ea": [
+     298.4,
+     73.5
+    ],
+    "eigen__eigen__IMG_20261123_153538_usb0": [
+     173.5,
+     86.3
+    ],
+    "IMG_20261128_114405": [
+     709.2,
+     1610.4
+    ],
+    "IMG_20261126_163834": [
+     657.5,
+     439.6
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand15",
+   "haelfte": "B",
+   "ecke": null,
+   "grund": "Nicht beurteilbar: Fotos zeigen Nachbarfassade/Fensterrahmen, Holzgeruest und Dunkel - Inhalt uneinig, keine 3 freien Fotos auf derselben Wandstelle.",
+   "fotos": [
+    "eigen__IMG_20261106_113642",
+    "eigen__IMG_20261106_113341",
+    "eigen__IMG_20261106_113744_1",
+    "IMG_20261126_163834"
+   ],
+   "projektion_px": {
+    "eigen__IMG_20261106_113642": [
+     2235.6,
+     86.2
+    ],
+    "eigen__IMG_20261106_113341": [
+     2855.2,
+     493.8
+    ],
+    "eigen__IMG_20261106_113744_1": [
+     2984.7,
+     1521.3
+    ],
+    "IMG_20261126_163834": [
+     698.8,
+     818.8
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand17",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Durchfahrt: glatter Putz neben der senkrechten Grenze Werkstein/Putz (Fotos 1-3), Grenze laeuft durch, kein Endpunkt.",
+   "fotos": [
+    "eigen__IMG_20261106_113504",
+    "IMG_20261126_154756",
+    "eigen__IMG_20261106_113418",
+    "eigen__IMG_20261106_113744_1"
+   ],
+   "projektion_px": {
+    "eigen__IMG_20261106_113504": [
+     1441.0,
+     3348.4
+    ],
+    "IMG_20261126_154756": [
+     1918.6,
+     949.1
+    ],
+    "eigen__IMG_20261106_113418": [
+     762.1,
+     2186.3
+    ],
+    "eigen__IMG_20261106_113744_1": [
+     1927.4,
+     3994.0
+    ]
+   }
+  },
+  {
+   "stelle": "null_dach01",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Unter der Traufe: Foto 2 glatte Putz-/Giebelflaeche, Foto 3 gemalte Verzierung (Malerei), Foto 4 knapp unter der Traufkante mit Sparrenkoepfen - Traufkante laeuft gerade durch, keine Ecke im Fenster; Foto 1 falscher Ort (andere Ansicht).",
+   "fotos": [
+    "commons_orig2__032",
+    "IMG_20261128_114405",
+    "eigen__eigen__IMG_20261123_153632_74a24c6a",
+    "IMG_20261128_113959"
+   ],
+   "projektion_px": {
+    "commons_orig2__032": [
+     935.9,
+     2523.2
+    ],
+    "IMG_20261128_114405": [
+     569.6,
+     941.1
+    ],
+    "eigen__eigen__IMG_20261123_153632_74a24c6a": [
+     810.1,
+     601.1
+    ],
+    "IMG_20261128_113959": [
+     344.0,
+     189.1
+    ]
+   }
+  },
+  {
+   "stelle": "null_dach03",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Durchfahrt (z 7,8): Quaderflaeche (Fotos 1,4) bzw. dunkles Gewoelbe mit Kabel (Fotos 2,3) - keine Ecke.",
+   "fotos": [
+    "eigen__IMG_20261106_113416",
+    "eigen__IMG_20261106_113744_1",
+    "eigen__IMG_20261106_113646",
+    "eigen__eigen__IMG_20261123_153134_usb0"
+   ],
+   "projektion_px": {
+    "eigen__IMG_20261106_113416": [
+     962.6,
+     2805.2
+    ],
+    "eigen__IMG_20261106_113744_1": [
+     2701.6,
+     2479.4
+    ],
+    "eigen__IMG_20261106_113646": [
+     2595.7,
+     2964.3
+    ],
+    "eigen__eigen__IMG_20261123_153134_usb0": [
+     2868.6,
+     3292.9
+    ]
+   }
+  },
+  {
+   "stelle": "null_dach05",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Dachflaeche unterhalb Dachreiter: Fotos 2,3 reines Ziegelfeld; Foto 1 Fenster reicht knapp an den Fuss des Dachreiter-Pfostens (Grenzfall). Mehrheit freier Fotos: keine Ecke.",
+   "fotos": [
+    "dl_openverse__ov_0035",
+    "IMG_20261128_114405",
+    "dl_commons__007_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8016",
+    "eigen__IMG_20261106_113814"
+   ],
+   "projektion_px": {
+    "dl_openverse__ov_0035": [
+     2008.9,
+     838.0
+    ],
+    "IMG_20261128_114405": [
+     895.2,
+     483.9
+    ],
+    "dl_commons__007_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8016": [
+     2021.2,
+     1016.8
+    ],
+    "eigen__IMG_20261106_113814": [
+     1711.2,
+     1.2
+    ]
+   }
+  },
+  {
+   "stelle": "null_dach07",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Ziegelfeld (Fotos 1,3), Foto 2 dunkle Traufuntersicht, Foto 4 Uhr-Malerei - keine Koerperecke im Fenster.",
+   "fotos": [
+    "dl_openverse__ov_0035",
+    "IMG_20261128_114405",
+    "dl_commons__007_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8016",
+    "eigen__eigen__IMG_20261123_153632_74a24c6a"
+   ],
+   "projektion_px": {
+    "dl_openverse__ov_0035": [
+     1968.6,
+     975.3
+    ],
+    "IMG_20261128_114405": [
+     471.7,
+     741.4
+    ],
+    "dl_commons__007_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8016": [
+     1678.2,
+     1192.5
+    ],
+    "eigen__eigen__IMG_20261123_153632_74a24c6a": [
+     1118.4,
+     415.7
+    ]
+   }
+  },
+  {
+   "stelle": "null_rot_alt",
+   "haelfte": "B",
+   "ecke": false,
+   "grund": "Glatter Putz (Fotos 1,3,4); in Foto 2 Laternenarm vor Putz/Quaderkante - Gegenstand vor der Wand (Verdeckungsstoss), keine Bauecke.",
+   "fotos": [
+    "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+    "eigen__IMG_20261106_113503",
+    "eigen__IMG_20261106_113428",
+    "eigen__eigen__IMG_20261123_153215_usb0"
+   ],
+   "projektion_px": {
+    "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051": [
+     400.8,
+     6008.7
+    ],
+    "eigen__IMG_20261106_113503": [
+     2835.0,
+     1221.8
+    ],
+    "eigen__IMG_20261106_113428": [
+     2704.1,
+     1471.7
+    ],
+    "eigen__eigen__IMG_20261123_153215_usb0": [
+     404.8,
+     434.2
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand00",
+   "haelfte": "A",
+   "ecke": false,
+   "grund": "Durchfahrt: glatter Putz (Fotos 1-3); Foto 4 an der waagerechten Grenze Putz/dunkler Sockelstreifen, die gerade durchlaeuft - kein Endpunkt, keine Ecke.",
+   "fotos": [
+    "eigen__IMG_20261106_113504",
+    "eigen__eigen__IMG_20261123_153633_usb0",
+    "eigen__IMG_20261106_113418",
+    "eigen__IMG_20261106_113744_1"
+   ],
+   "projektion_px": {
+    "eigen__IMG_20261106_113504": [
+     1556.4,
+     3088.2
+    ],
+    "eigen__eigen__IMG_20261123_153633_usb0": [
+     2421.1,
+     2741.4
+    ],
+    "eigen__IMG_20261106_113418": [
+     1001.8,
+     2104.7
+    ],
+    "eigen__IMG_20261106_113744_1": [
+     2195.0,
+     3929.9
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand02",
+   "haelfte": "A",
+   "ecke": null,
+   "grund": "Nicht beurteilbar: Aeste vor der Wand (Foto 1), Malerei/Ueberbelichtung (Foto 2), zwei dunkle Fotos ohne Inhalt - keine 3 freien Fotos.",
+   "fotos": [
+    "eigen__eigen__IMG_20261123_153157_usb0",
+    "eigen__eigen__IMG_20261123_153632_74a24c6a",
+    "IMG_20261126_154819_1",
+    "IMG_20261126_163834"
+   ],
+   "projektion_px": {
+    "eigen__eigen__IMG_20261123_153157_usb0": [
+     685.0,
+     0.2
+    ],
+    "eigen__eigen__IMG_20261123_153632_74a24c6a": [
+     193.5,
+     1209.7
+    ],
+    "IMG_20261126_154819_1": [
+     1573.9,
+     207.4
+    ],
+    "IMG_20261126_163834": [
+     445.6,
+     1047.4
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand04",
+   "haelfte": "A",
+   "ecke": false,
+   "grund": "Westseite: glatter weisser Putz im Fenster (Fotos 1,3,4), Malerei/Inschrift nur ausserhalb; Foto 2 Aeste. Keine Ecke.",
+   "fotos": [
+    "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+    "commons_orig2__211",
+    "eigen__eigen__IMG_20261123_153632_74a24c6a",
+    "eigen__IMG_20261106_113730"
+   ],
+   "projektion_px": {
+    "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051": [
+     302.7,
+     1520.6
+    ],
+    "commons_orig2__211": [
+     82.8,
+     592.7
+    ],
+    "eigen__eigen__IMG_20261123_153632_74a24c6a": [
+     395.5,
+     886.5
+    ],
+    "eigen__IMG_20261106_113730": [
+     1087.7,
+     496.7
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand06",
+   "haelfte": "A",
+   "ecke": null,
+   "grund": "Nicht beurteilbar: Fotos zeigen Verschiedenes (Fensterrahmen eines Nachbarhauses, Holzbretter, Ziegelfeld, Eckquader-Kante) - Inhalt uneinig, Ort in den Fotos nicht dieselbe Stelle (Verdeckung).",
+   "fotos": [
+    "eigen__eigen__IMG_20261123_153655_usb0",
+    "eigen__IMG_20261106_113744_1",
+    "IMG_20261128_114405",
+    "dl_openverse__ov_0035"
+   ],
+   "projektion_px": {
+    "eigen__eigen__IMG_20261123_153655_usb0": [
+     85.7,
+     772.0
+    ],
+    "eigen__IMG_20261106_113744_1": [
+     1616.1,
+     339.1
+    ],
+    "IMG_20261128_114405": [
+     677.0,
+     1780.2
+    ],
+    "dl_openverse__ov_0035": [
+     2504.1,
+     2393.7
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand08",
+   "haelfte": "A",
+   "ecke": false,
+   "grund": "Durchfahrt-Pfeiler: Quaderflaeche nahe der senkrechten Pfeilerkante (Fotos 1,3,4) - Kante laeuft durch, im Fenster nur Fugen, kein Endpunkt.",
+   "fotos": [
+    "eigen__IMG_20261106_113418",
+    "IMG_20261126_163807",
+    "eigen__IMG_20261106_113606",
+    "eigen__eigen__IMG_20261123_153637_usb0"
+   ],
+   "projektion_px": {
+    "eigen__IMG_20261106_113418": [
+     180.6,
+     2065.2
+    ],
+    "IMG_20261126_163807": [
+     151.3,
+     2502.2
+    ],
+    "eigen__IMG_20261106_113606": [
+     2796.5,
+     3321.2
+    ],
+    "eigen__eigen__IMG_20261123_153637_usb0": [
+     1763.2,
+     2269.2
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand10",
+   "haelfte": "A",
+   "ecke": false,
+   "grund": "Nordseite Sockel: Foto 3 Grenze Quader/Tuergewaende (senkrecht, laeuft durch), Fotos 1,4 glatter Putz, Foto 2 Quaderflaeche. Keine Ecke im Fenster; unsicher.",
+   "fotos": [
+    "IMG_20261126_163652",
+    "eigen__IMG_20261106_113501",
+    "eigen__IMG_20261106_113426",
+    "IMG_20261126_163416_1"
+   ],
+   "projektion_px": {
+    "IMG_20261126_163652": [
+     1662.7,
+     2123.0
+    ],
+    "eigen__IMG_20261106_113501": [
+     2413.8,
+     1414.5
+    ],
+    "eigen__IMG_20261106_113426": [
+     2346.7,
+     2513.3
+    ],
+    "IMG_20261126_163416_1": [
+     320.0,
+     2365.1
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand12",
+   "haelfte": "A",
+   "ecke": false,
+   "grund": "Durchfahrt Suedausgang: Putz mit scharfen Hell/Dunkel-Flaechen (Fotos 2,3) = Schlagschatten, Foto 4 Gewoelbeputz, Foto 1 dunkel. Keine Koerperecke; unsicher.",
+   "fotos": [
+    "dl_openverse__ov_0040",
+    "eigen__eigen__IMG_20261123_153653_85333077",
+    "eigen__IMG_20261106_113646",
+    "IMG_20261126_155227"
+   ],
+   "projektion_px": {
+    "dl_openverse__ov_0040": [
+     4874.9,
+     248.9
+    ],
+    "eigen__eigen__IMG_20261123_153653_85333077": [
+     835.5,
+     3431.4
+    ],
+    "eigen__IMG_20261106_113646": [
+     2233.6,
+     3350.2
+    ],
+    "IMG_20261126_155227": [
+     1655.5,
+     726.5
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand14",
+   "haelfte": "A",
+   "ecke": false,
+   "grund": "Foto 2 auf dem gekruemmten Bogenprofil (Kante laeuft durch), Foto 1 Putz neben Quaderkante, Fotos 3,4 dunkel. Keine Ecke.",
+   "fotos": [
+    "eigen__IMG_20261106_113336",
+    "eigen__IMG_20261106_113642",
+    "eigen__eigen__IMG_20261123_153650_0cddb32e",
+    "IMG_20261126_163834"
+   ],
+   "projektion_px": {
+    "eigen__IMG_20261106_113336": [
+     30.2,
+     1370.3
+    ],
+    "eigen__IMG_20261106_113642": [
+     2140.5,
+     949.9
+    ],
+    "eigen__eigen__IMG_20261123_153650_0cddb32e": [
+     2977.3,
+     875.0
+    ],
+    "IMG_20261126_163834": [
+     431.2,
+     1276.2
+    ]
+   }
+  },
+  {
+   "stelle": "null_wand16",
+   "haelfte": "A",
+   "ecke": null,
+   "grund": "Nicht beurteilbar: Traufe mit Aesten (Foto 1), Traufuntersicht mit Sparren/Konsolen (Foto 2), Malerei Drache (Foto 3), Balken (Foto 4) - Fotos uneinig.",
+   "fotos": [
+    "eigen__eigen__IMG_20261123_153208_usb0",
+    "eigen__IMG_20261106_113514",
+    "eigen__eigen__IMG_20261123_153631_6ab9b9ea",
+    "eigen__eigen__IMG_20261123_153055_usb0"
+   ],
+   "projektion_px": {
+    "eigen__eigen__IMG_20261123_153208_usb0": [
+     278.6,
+     378.0
+    ],
+    "eigen__IMG_20261106_113514": [
+     1559.2,
+     600.4
+    ],
+    "eigen__eigen__IMG_20261123_153631_6ab9b9ea": [
+     243.8,
+     637.7
+    ],
+    "eigen__eigen__IMG_20261123_153055_usb0": [
+     2256.5,
+     571.3
+    ]
+   }
+  },
+  {
+   "stelle": "null_dach00",
+   "haelfte": "A",
+   "ecke": false,
+   "grund": "Ziegelfeld (Fotos 1,3), Foto 2 dunkle Traufuntersicht, Foto 4 Uhr-Malerei - keine Koerperecke im Fenster.",
+   "fotos": [
+    "dl_openverse__ov_0035",
+    "IMG_20261128_114405",
+    "dl_commons__007_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8016",
+    "eigen__eigen__IMG_20261123_153632_74a24c6a"
+   ],
+   "projektion_px": {
+    "dl_openverse__ov_0035": [
+     1950.6,
+     964.0
+    ],
+    "IMG_20261128_114405": [
+     479.0,
+     738.3
+    ],
+    "dl_commons__007_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8016": [
+     1677.4,
+     1188.6
+    ],
+    "eigen__eigen__IMG_20261123_153632_74a24c6a": [
+     1105.0,
+     425.1
+    ]
+   }
+  },
+  {
+   "stelle": "null_dach02",
+   "haelfte": "A",
+   "ecke": false,
+   "grund": "Ziegelfeld nahe Ortgang/Grat (Foto 1, Kante laeuft durch), Foto 2 Traufuntersicht, Foto 3 Uhr-Malerei, Foto 4 Balken - keine Ecke.",
+   "fotos": [
+    "dl_openverse__ov_0035",
+    "IMG_20261128_114405",
+    "eigen__eigen__IMG_20261123_153631_6ab9b9ea",
+    "IMG_20261126_163906"
+   ],
+   "projektion_px": {
+    "dl_openverse__ov_0035": [
+     1736.1,
+     1007.2
+    ],
+    "IMG_20261128_114405": [
+     811.4,
+     774.7
+    ],
+    "eigen__eigen__IMG_20261123_153631_6ab9b9ea": [
+     809.0,
+     147.3
+    ],
+    "IMG_20261126_163906": [
+     706.7,
+     39.2
+    ]
+   }
+  },
+  {
+   "stelle": "null_dach04",
+   "haelfte": "A",
+   "ecke": false,
+   "grund": "Knapp unter der Traufe: Putz (Foto 1), Traufkante laeuft gerade durch (Fotos 3,4); Ecke der Traufe liegt ausserhalb des Fensters.",
+   "fotos": [
+    "IMG_20261128_114405",
+    "eigen__eigen__IMG_20261123_153058_usb0",
+    "eigen__IMG_20261106_113646",
+    "dl_openverse__ov_0035"
+   ],
+   "projektion_px": {
+    "IMG_20261128_114405": [
+     1219.2,
+     958.0
+    ],
+    "eigen__eigen__IMG_20261123_153058_usb0": [
+     2037.6,
+     104.4
+    ],
+    "eigen__IMG_20261106_113646": [
+     2255.6,
+     488.3
+    ],
+    "dl_openverse__ov_0035": [
+     1908.7,
+     1414.0
+    ]
+   }
+  },
+  {
+   "stelle": "null_dach06",
+   "haelfte": "A",
+   "ecke": false,
+   "grund": "Dachflaeche neben dem Dachreiter-Fuss (Foto 1, Fuss knapp ausserhalb), Ziegelfeld (Foto 2), Grat laeuft durch (Foto 4), Foto 3 Uhr-Malerei. Keine Ecke.",
+   "fotos": [
+    "dl_openverse__ov_0035",
+    "IMG_20261128_114405",
+    "eigen__eigen__IMG_20261123_153631_6ab9b9ea",
+    "dl_commons__007_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8016"
+   ],
+   "projektion_px": {
+    "dl_openverse__ov_0035": [
+     1860.4,
+     795.8
+    ],
+    "IMG_20261128_114405": [
+     782.4,
+     555.0
+    ],
+    "eigen__eigen__IMG_20261123_153631_6ab9b9ea": [
+     964.9,
+     121.0
+    ],
+    "dl_commons__007_Freiburg_im_Breisgau_Schwabentor_--_2025_--_8016": [
+     1879.9,
+     1049.2
+    ]
+   }
+  }
+ ],
+ "B": [
+  {
+   "name": "traufe_xmym",
+   "bauteil": "Hauptdach Traufecke (-x,-y)",
+   "marken": [
+    {
+     "foto": "online_orig__od_03",
+     "px": [
+      3881,
+      2161
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153655_usb0",
+     "px": [
+      390,
+      68
+     ]
+    },
+    {
+     "foto": "dl_openverse__ov_0038",
+     "px": [
+      3016,
+      1337
+     ]
+    },
+    {
+     "foto": "dl_openverse__ov_0035",
+     "px": [
+      2595,
+      1159
+     ]
+    }
+   ],
+   "trianguliert_m": [
+    -8.222,
+    8.361,
+    37.943
+   ],
+   "rest_px": [
+    28.0,
+    10.7,
+    20.4,
+    30.7
+   ],
+   "protokoll": "M-eckeC-003",
+   "regel_bestanden": false,
+   "status": "verworfen: Restfehler > 8 px"
+  },
+  {
+   "name": "traufe_xpym",
+   "bauteil": "Hauptdach Traufecke (+x,-y)",
+   "marken": [
+    {
+     "foto": "eigen__IMG_20261106_113205",
+     "px": [
+      675,
+      843
+     ]
+    },
+    {
+     "foto": "eigen__IMG_20261106_113416",
+     "px": [
+      1044,
+      100
+     ]
+    },
+    {
+     "foto": "IMG_20261128_114405",
+     "px": [
+      1475,
+      733
+     ]
+    },
+    {
+     "foto": "eigen__IMG_20261106_113646",
+     "px": [
+      1673,
+      161
+     ]
+    }
+   ],
+   "trianguliert_m": [
+    4.361,
+    8.672,
+    37.682
+   ],
+   "rest_px": [
+    45.0,
+    17.5,
+    20.4,
+    11.4
+   ],
+   "protokoll": "M-eckeC-004",
+   "regel_bestanden": false,
+   "status": "verworfen: Restfehler > 8 px"
+  },
+  {
+   "name": "traufe_xmyp",
+   "bauteil": "Hauptdach Traufecke (-x,+y)",
+   "marken": [
+    {
+     "foto": "dl_openverse__ov_0035",
+     "px": [
+      1268,
+      1203
+     ]
+    },
+    {
+     "foto": "dl_openverse__ov_0038",
+     "px": [
+      2343,
+      133
+     ]
+    },
+    {
+     "foto": "online_orig__od_03",
+     "px": [
+      2210,
+      566
+     ]
+    },
+    {
+     "foto": "online_orig__od_02",
+     "px": [
+      1854,
+      482
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153632_74a24c6a",
+     "px": [
+      423,
+      255
+     ]
+    }
+   ],
+   "trianguliert_m": [
+    -8.881,
+    21.649,
+    37.574
+   ],
+   "rest_px": [
+    13.9,
+    12.0,
+    10.8,
+    34.9,
+    23.5
+   ],
+   "protokoll": "M-eckeC-005",
+   "regel_bestanden": false,
+   "status": "verworfen: Restfehler > 8 px"
+  },
+  {
+   "name": "fenster_uhr_ol",
+   "bauteil": "Fenster unter der Uhr (Westseite -x): Oeffnung links, Bogenansatz",
+   "marken": [
+    {
+     "foto": "dl_openverse__ov_0035",
+     "px": [
+      1897,
+      2552
+     ]
+    },
+    {
+     "foto": "online_orig__od_02",
+     "px": [
+      2377,
+      2000
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153632_74a24c6a",
+     "px": [
+      845,
+      545
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153136_usb0",
+     "px": [
+      462,
+      307
+     ]
+    }
+   ],
+   "trianguliert_m": [
+    -7.756,
+    15.555,
+    24.449
+   ],
+   "rest_px": [
+    1.0,
+    1.3,
+    2.5,
+    4.8
+   ],
+   "protokoll": "M-eckeC-006",
+   "regel_bestanden": true,
+   "status": "gilt"
+  },
+  {
+   "name": "wetterdach_l",
+   "bauteil": "Wetterdach ueber Georgsbild: linkes Ende",
+   "marken": [
+    {
+     "foto": "dl_openverse__ov_0035",
+     "px": [
+      1813,
+      3079
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153632_74a24c6a",
+     "px": [
+      559,
+      741
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153136_usb0",
+     "px": [
+      121,
+      600
+     ]
+    }
+   ],
+   "trianguliert_m": [
+    -7.876,
+    16.42,
+    19.119
+   ],
+   "rest_px": [
+    3.1,
+    8.3,
+    6.9
+   ],
+   "protokoll": "M-eckeC-007",
+   "regel_bestanden": false,
+   "status": "verworfen: Restfehler > 8 px"
+  },
+  {
+   "name": "wetterdach_r",
+   "bauteil": "Wetterdach ueber Georgsbild: rechtes Ende am Eckquader",
+   "marken": [
+    {
+     "foto": "dl_openverse__ov_0035",
+     "px": [
+      2267,
+      3082
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153631_6ab9b9ea",
+     "px": [
+      1273,
+      219
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153136_usb0",
+     "px": [
+      917,
+      792
+     ]
+    },
+    {
+     "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+     "px": [
+      2778,
+      369
+     ]
+    }
+   ],
+   "trianguliert_m": [
+    -7.618,
+    11.845,
+    19.049
+   ],
+   "rest_px": [
+    5.4,
+    12.3,
+    10.3,
+    28.5
+   ],
+   "protokoll": "M-eckeC-008",
+   "regel_bestanden": false,
+   "status": "verworfen: Restfehler > 8 px"
+  },
+  {
+   "name": "fenster_uhr_or",
+   "bauteil": "Fenster unter der Uhr: Oeffnung rechts, Bogenansatz",
+   "marken": [
+    {
+     "foto": "dl_openverse__ov_0035",
+     "px": [
+      1991,
+      2552
+     ]
+    },
+    {
+     "foto": "online_orig__od_02",
+     "px": [
+      2452,
+      2038
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153632_74a24c6a",
+     "px": [
+      975,
+      532
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153136_usb0",
+     "px": [
+      598,
+      341
+     ]
+    }
+   ],
+   "trianguliert_m": [
+    -7.675,
+    14.634,
+    24.478
+   ],
+   "rest_px": [
+    3.6,
+    7.3,
+    2.7,
+    5.2
+   ],
+   "protokoll": "M-eckeC-009",
+   "regel_bestanden": true,
+   "status": "gilt"
+  },
+  {
+   "name": "fenster_uhr_ul",
+   "bauteil": "Fenster unter der Uhr: Oeffnung unten links (Bank)",
+   "marken": [
+    {
+     "foto": "dl_openverse__ov_0035",
+     "px": [
+      1899,
+      2675
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153632_74a24c6a",
+     "px": [
+      850,
+      576
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153136_usb0",
+     "px": [
+      440,
+      378
+     ]
+    }
+   ],
+   "trianguliert_m": [
+    -7.765,
+    15.445,
+    23.213
+   ],
+   "rest_px": [
+    9.5,
+    13.5,
+    3.8
+   ],
+   "protokoll": "M-eckeC-010",
+   "regel_bestanden": false,
+   "status": "verworfen: Restfehler > 8 px"
+  },
+  {
+   "name": "fenster_uhr_ur",
+   "bauteil": "Fenster unter der Uhr: Oeffnung unten rechts (Bank)",
+   "marken": [
+    {
+     "foto": "dl_openverse__ov_0035",
+     "px": [
+      1991,
+      2675
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153632_74a24c6a",
+     "px": [
+      963,
+      568
+     ]
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153136_usb0",
+     "px": [
+      575,
+      422
+     ]
+    }
+   ],
+   "trianguliert_m": [
+    -7.669,
+    14.582,
+    23.201
+   ],
+   "rest_px": [
+    3.8,
+    5.0,
+    7.9
+   ],
+   "protokoll": "M-eckeC-011",
+   "regel_bestanden": false,
+   "status": "unvollstaendig: < 4 Fotos"
+  }
+ ],
+ "C": "# Entscheidungsregel Claude (Teil C) - VOR den Urteilen festgelegt (13.12.2026)\n\nZweck: Zeitstempel dieser Datei (Commit) liegt vor jedem Urteil in `rueckgabe_claude.json`. Gilt fuer Teil A (Stellen) und Teil B (neue Ecken).\nQuelle: nur Fotos + SfM-Kameras der Kurzkette `kurz_20261213_003812` (K-Dateien mit k1). Keine Wolke/LoD2/Modellform als Urteilsgrund.\n\n## Ablauf je Stelle (Teil A)\n1. Fotowahl: kalibrierte Fotos, die den Stellen-Mittelpunkt im Bild haben (Bundle-Guete nicht \"schlecht\"), Auswahl per\n   `ecken_peilung.fotos_laden` (Richtungsfaecher reihum), davon die 4-6 mit groesstem Fensterradius in px und verschiedenen Faechern.\n2. Ausschnitt je Foto um die Projektion des Mittelpunkts, Fenster = Ellipsoid rh/rv der Stelle (projiziert als Kreis mit Radius\n   f*max(rh,rv)/Tiefe), Pixelgitter 50 px (Originalpixel), Mittelpunkt als Kreuz.\n3. Freie Sicht: Foto zaehlt nur, wenn der Fensterbereich nicht von Baum/Fahrzeug/Person/Schild/Bildrand verdeckt ist. < 3 freie Fotos\n   -> Urteil \"ecke\": null (nicht beurteilbar), Grund nennen.\n4. Urteil \"Ecke ja\" nur, wenn in >= 3 freien Fotos aus verschiedenen Richtungen INNERHALB des Fensters dieselbe physische Ecke liegt.\n\n## Was als Ecke zaehlt\n- Ein Punkt, an dem zwei oder mehr KOERPERKANTEN des Baus zusammenlaufen bzw. eine Koerperkante endet: Gebaeude-/Turmecke\n  (Kante zwischen zwei Wandflaechen) mit Traufe/Sockel/Gesims, Fenster-/Tuerleibungsecke (Rahmen/Laibung mit Tiefe), Gesimsecke,\n  Dachanschluss (Dachflaeche trifft Wand), Gratende/Firstende, Uhr-/Erkerrahmen-Ecke mit Relief.\n- Merkmal einer Koerperkante: Helligkeitssprung durch unterschiedliche Flaechenneigung (Licht-/Schattenseite), die in Fotos aus\n  verschiedenen Richtungen am GLEICHEN Bauort liegt (wandert nicht mit dem Blickwinkel) und deren Lage sich gegen die Wand\n  parallaktisch passend verschiebt (Vorsprung/Ruecksprung).\n\n## Was ausgeschlossen wird (keine Ecke)\n- Gemalte Linie/Wandmalerei (Schwabentor-Ostseite Bild!), Farbgrenze ohne Tiefe: gleicher Helligkeitssprung unabhaengig vom Licht,\n  keine Parallaxe gegen die Wandflaeche.\n- Mauerfuge/Steinkante im Quaderverband: Fugenkreuz ist kein Bauteil-Eckpunkt (zu klein, wiederholt sich im Raster).\n- Ast/Baum/Laterne/Kabel/Schild vor der Wand: Kreuzung wandert mit dem Blickwinkel (Verdeckungsstoss), Ort in den Fotos uneinig.\n- Schattenkante/Schlagschatten: Lage haengt vom Aufnahmezeitpunkt ab, in Fotos anderer Tageszeit woanders.\n- Verdeckungsstoss (T-Stoss): eine Kante endet scheinbar an einer naeheren Kante - Endpunkt liegt je Blickrichtung woanders.\n- Bildrand/Ueberbelichtung/Unschaerfe: nicht beurteilbar statt \"nein\".\n- Glatte Flaeche (Putz, Dachziegel-Feld, Quaderflaeche ohne Bauteilwechsel) im ganzen Fenster -> \"Ecke nein\".\n\n## Endpunkt einer Firstkante (Teil C, Frage)\n- First = Schnitt zweier Dachflaechen (Helligkeitswechsel hell/dunkel entlang einer geraden Linie). Endpunkt = dort, wo diese\n  Linie in mehreren Fotos an derselben Stelle aufhoert: an der Wand (Anschluss) oder an der Kegel-/Turmspitze. Pruefung: der\n  Endpunkt muss in >= 3 Fotos aus verschiedenen Richtungen auf dieselbe 3D-Lage triangulieren (Restfehler wenige px); liegt der\n  scheinbare Endpunkt je Foto woanders, ist es ein Verdeckungsstoss (First verschwindet hinter naeherer Dachflaeche/Wand), keine Ecke.\n\n## Teil B (neue Ecken)\n- Nur Ecken an anderen Bauteilen als dem Treppenturm-Dach. Je Ecke >= 4 Fotos, Spreizung der Sehstrahlen >= 30 Grad,\n  Pixel im kalibrierten Originalbild (inkl. k1), Triangulation `tools/foto_mass.py --tri` (Kurzketten-K-Dateien), Restfehler je Foto\n  aus Rueckprojektion. Ecke wird verworfen, wenn ein Restfehler > 8 px (nach Nachklicken) oder Fotos uneinig sind.\n\n## Haelften (Teil A, aus Ziehungsregel stellen.json: je Schicht abwechselnd A/B)\n- Haelfte B (zuerst): null_wand01,03,05,07,09,11,13,15,17, null_dach01,03,05,07, null_rot_alt (Holdout extra).\n- Haelfte A (danach): null_wand00,02,...,16, null_dach00,02,04,06.\n- Die 6 Stellen echt_* sind nicht Teil der 27 und werden nicht beurteilt (Id verraet die Klasse).\n",
+ "D": "weggelassen (Auftrag: Teil D nicht bearbeiten)",
+ "meta": {
+  "von": "Claude (opus), Zweig claude-ecken-rueckgabe-1213",
+  "kurzkette": "kurz_20261213_003812",
+  "pixelraum": "kalibriertes Originalbild, Ursprung oben links (k1 der K-Datei; bei diesen Fotos k1=0)",
+  "regel_commit": "6da2d50c8 (vor allen Urteilen)",
+  "reihenfolge": "Haelfte B zuerst beurteilt, dann Haelfte A"
+ }
+}

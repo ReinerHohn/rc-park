@@ -1,0 +1,100 @@
+{
+ "ohne_stl": {
+  "trichter": {
+   "k_dateien": 1351,
+   "im_bild": 736,
+   "frei": 736,
+   "verdeckt": 0,
+   "streifend": 0,
+   "pose": 21,
+   "vegetation": 0,
+   "ohne_struktur": 1,
+   "relevanz_verworfen": 21,
+   "nach_filter": 58,
+   "gewaehlt": 2,
+   "lage_geprueft": 16,
+   "lage_belegt": 3,
+   "lage_unbelegt": 13,
+   "weitere": 4
+  },
+  "gewaehlt": [
+   [
+    "eigen__IMG_20261106_113428",
+    false,
+    true
+   ],
+   [
+    "eigen__IMG_20261106_113514",
+    false,
+    true
+   ],
+   [
+    "eigen__IMG_20261106_113604",
+    true,
+    false
+   ],
+   [
+    "dl_openverse__ov_0038",
+    true,
+    false
+   ],
+   [
+    "eigen__IMG_20261106_113142",
+    true,
+    false
+   ],
+   [
+    "IMG_20261128_120837",
+    true,
+    false
+   ]
+  ],
+  "lage_zeile": "Lagebeleg: 3 von 16 geprueften Fotos belegt, 13 verworfen (nur eingeklappt unter 'Weitere Fotos'), 2 gezeigt",
+  "hinweis": "",
+  "notfall": false
+ },
+ "mit_stl": {
+  "trichter": {
+   "k_dateien": 1351,
+   "im_bild": 708,
+   "frei": 101,
+   "verdeckt": 574,
+   "streifend": 33,
+   "pose": 3,
+   "vegetation": 2,
+   "ohne_struktur": 1,
+   "relevanz_verworfen": 0,
+   "nach_filter": 77,
+   "gewaehlt": 1,
+   "lage_geprueft": 16,
+   "lage_belegt": 5,
+   "lage_unbelegt": 11,
+   "weitere": 3
+  },
+  "gewaehlt": [
+   [
+    "IMG_20261128_112411",
+    false,
+    true
+   ],
+   [
+    "IMG_20261128_113729",
+    true,
+    false
+   ],
+   [
+    "IMG_20261128_112406",
+    true,
+    false
+   ],
+   [
+    "IMG_20261126_163430",
+    true,
+    false
+   ]
+  ],
+  "lage_zeile": "Lagebeleg: 5 von 16 geprueften Fotos belegt, 11 verworfen (nur eingeklappt unter 'Weitere Fotos'), 1 gezeigt",
+  "hinweis": "Zu wenige Fotos mit belegter Lage - Ecke kann auf dieser Seite nicht sicher gewaehlt werden",
+  "notfall": true
+ }
+}

@@ -12,7 +12,7 @@ tools/wand_ortho.py. Reihenfolge im Generator: Relief (relief_einsatz.koerper) z
 Kein Kommandozeilenwerkzeug: Bibliothek, nur per import (Generator laeuft mit ~/.venvs/rcpark, braucht manifold3d/trimesh).
 Neue Bauteile nur hier als generische Funktion (Katalog in modelle/PIPELINE_FASSADEN.md); am Generatorende bauteile.aushoehlen (Fenster = Loecher).
 """
-import json, math, os, random, sys
+import json, math, os, random, re, sys
 import numpy as np
 from manifold3d import Manifold as M, CrossSection, OpType, JoinType, FillRule
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -808,6 +808,8 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
     # 30.11.2026: Oeffnungen in GEKRUEMMTEN Waenden (tools/zylinder_oeffnung_mass.py -> audit/zylinder_oeffnungen.json) im selben spaeten Schritt
     koerper, b_zt = zylinder_tuer_spaet(koerper, os.path.join(os.path.dirname(os.path.abspath(datei)), "zylinder_oeffnungen.json")); belege += b_zt
     koerper, b_zs = zylinder_schlitze_spaet(koerper, os.path.join(os.path.dirname(os.path.abspath(datei)), "zylinder_schlitze.json")); belege += b_zs
+    # 13.12.2026 KET185: Anschlussdach Rundkoerper-Dach -> Wand (tools/anschlussdach_mass.py -> audit/anschlussdach.json), nach allen Wand-/Rundkoerper-Schritten
+    koerper, b_ad = anschlussdach_spaet(koerper, os.path.join(os.path.dirname(os.path.abspath(datei)), "anschlussdach.json")); belege += b_ad
     return koerper, belege
 
 
@@ -2331,7 +2333,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
     vorbau_kasten_ersatz (Galerie-Messung / Grobkoerper); MIT_HOEHENFELD=1 nur fuer Vergleich und rote Probe (tools/test_vorbau_keine_treppe.py).
     Liefert (koerper, belege); ohne Datei unveraendert."""
     if not os.path.exists(datei): return koerper, []
-    J = json.load(open(datei)); teile = []; belege = []; VPJ = {}
+    J = json.load(open(datei)); teile = []; belege = []; VPJ = {}; grenzen = []
     vpd = os.path.join(os.path.dirname(os.path.abspath(datei)), "vordach_profil.json")       # tools/vordach_profil.py (Kettenstufe 'bauplan'); OHNE_VORDACH_PROFIL=1 = ebene Platte wie bisher
     if os.path.exists(vpd) and os.environ.get("OHNE_VORDACH_PROFIL") != "1":
         try: VPJ = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(vpd)).get("fassaden", []) if e.get("profil")}
@@ -2347,7 +2349,9 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
         # 24.11.2026 (Risiko b, wandlage_fotokanten): Einbindung bis hinter die GESETZTE Wand (Front bleibt gemessen ww + Ausladung) - sonst Spalt, wenn die Wand hinter w_wand liegt
         wv_ = wandversatz_fassade(os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"), o, n); w0 = min(0.0, ww, wv_) - einbinden
         P = lambda u, z, w: [o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z]
+        grenzen.append((F.get("id"), None, len(teile), n, len(belege)))
         for gi_, g in enumerate(F["gruppen"]):
+            grenzen.append((F.get("id"), gi_, len(teile), n, len(belege)))   # 15.12.2026 Lage-Anker: Teile je Gruppe (Bereich in 'teile')
             if g.get("verworfen"): continue      # 23.11.2026: Beleg-/Fototor (tools/vorbau_fototor.py) hat die Gruppe verworfen (Phantom f03 1122t) - Index gi_ bleibt fuer vordach_profil gleich
             KM_ = g.get("kanten_mass"); G_ = g.get("galerie")
             if not (KM_ and KM_.get("kasten")) and os.environ.get("MIT_HOEHENFELD") != "1":
@@ -2527,8 +2531,45 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                                quelle="Ebenen-Sweep tools/fassade_tiefe.py -> tools/vorbauten_bauplan.py (Hoehenfeld je Zelle)", breite=round(g["u1"] - g["u0"], 2),
                                ausladung_front=k_["w_median"], dach_ausladung=d_["w_median"] if d_ else None, kaesten=nk,
                                hinweis="Gestalt = gemessene Tiefe je %.2f-m-Zelle (3x3-Median); Unterseite geschlossen (Konsolen/Streben nicht einzeln) = ANNAHME" % r_))
+    teile = vorbau_lage_anker(teile, grenzen, datei, einbinden, belege)
     if teile: koerper = koerper + M.batch_boolean(teile, OpType.Add)
     return koerper, belege
+
+
+def vorbau_lage_anker(teile, grenzen, datei, einbinden, belege):
+    """15.12.2026 (P-D, klick-anker-1215): Nutzer-Peilpunkte als LAGE-ANKER fuer die Vorbauten. Anker = Foto-Ecke am Klick-Sehstrahl (tools/peil_anker.py, Stufe
+    bauplan_peil_anker -> audit/peil_anker.json neben vorbauten_auto.json), nur angenommene, Bauteilname 'vorbau_<fassade>_...'. Je Gruppe Verschiebung zur naechsten
+    gebauten Oberflaeche NUR innerhalb der Anker-Toleranz und hoechstens 'einbinden' aus der Wand (peil_anker.anker_angleichen), sonst Warnung im Beleg. Absolut je Lauf
+    (kein Aufsummieren). Abschalten: OHNE_PEIL_ANKER=1 (rote Probe / gepaarte Messung)."""
+    if os.environ.get("OHNE_PEIL_ANKER") == "1" or not teile or not grenzen: return teile
+    import peil_anker as PA
+    od = os.path.dirname(os.path.dirname(os.path.abspath(datei))); pj = os.path.join(os.path.dirname(os.path.abspath(datei)), PA.AUDIT); A = PA.anker_fuer(od, bauteil=r"^vorbau_", datei=pj)
+    if not A: return teile
+    tor_m = PA.tor_m_aus_audit(od, pj) or 0.12   # 0,12 = tor_meter.METER_TOR (Stufe schreibt tor_m immer; Rueckfall nur fuer Altdateien)
+    ber = {}; bel = {}
+    for i, (fid, gi, s0, n, b0) in enumerate(grenzen):
+        s1 = grenzen[i + 1][2] if i + 1 < len(grenzen) else len(teile); b1 = grenzen[i + 1][4] if i + 1 < len(grenzen) else len(belege)
+        if gi is not None and s1 > s0: ber[(fid, gi)] = (s0, s1, n); bel[(fid, gi)] = (b0, b1)
+    teile = list(teile)
+    for fid in sorted({k[0] for k in ber}, key=str):
+        Af = [a for a in A if re.match(r"^vorbau_%s(_|$)" % re.escape(str(fid)), a.get("bauteil") or "")]
+        if not Af: continue
+        G = {}
+        for k, (s0, s1, _n) in ber.items():
+            if k[0] != fid: continue
+            m_ = M.batch_boolean(teile[s0:s1], OpType.Add).to_mesh() if s1 - s0 > 1 else teile[s0].to_mesh()
+            G[k] = (np.asarray(m_.vert_properties)[:, :3], np.asarray(m_.tri_verts))   # Netz: Verschiebung zum naechsten OBERFLAECHENpunkt (kleinste noetige)
+        n_ = next(v[2] for k, v in ber.items() if k[0] == fid)
+        for k, r in PA.anker_angleichen(G, Af, normale=n_, max_aussen_m=einbinden, streu_max_m=tor_m).items():
+            s0, s1, _n = ber[k]
+            if r["verschiebung"] is not None:
+                for j in range(s0, s1): teile[j] = teile[j].translate([float(x) for x in r["verschiebung"]])
+            # KEIN eigener Beleg (Kurzkette 231326: eigener Beleg zaehlte in bauweise_bilanz als neues, ungemessenes Bauteil) - Feld am Beleg der Gruppe + Logzeile
+            la = dict(status=r["status"], anker=r["anker"], quelle="tools/peil_anker.py", verschiebung_m=None if r["verschiebung"] is None else [round(float(x), 4) for x in r["verschiebung"]], grund=r["grund"])
+            b0, b1 = bel.get(k, (0, 0)); ziel = next((belege[j] for j in range(b0, b1) if str(belege[j].get("element", "")).startswith("Vorbau")), None)
+            if ziel is not None: ziel["lage_anker"] = la
+            print(f"VORBAU-LAGE-ANKER {k[0]} Gruppe {k[1]}: {r['status']} - {r['grund']}")
+    return teile
 
 
 FASE_MIN_M = 0.02   # 06.12.2026 Paket D: Aussenkante muss die lichte Oeffnung um mehr als das ueberragen bzw. Parallaxentiefe der Innenkante mindestens das (Messauflösung Einzelfoto-Ortho 1-2 cm)
@@ -2754,6 +2795,58 @@ def zylinder_schlitze_spaet(koerper, datei):
                            gestalt_quelle=o["gestalt_quelle"], hinweis=f"Einschnitt-Tiefe {t_quelle}; {o['n_fotos']}/{o['gesehen_von']} Fotos einig",
                            schwellen_herleitung=[dict(name="SCHLITZ_TIEFE", wert=tiefe, quelle=t_quelle, annahme=tiefe == SCHLITZ_TIEFE)]))
     return koerper, belege
+
+
+def anschlussdach_spaet(koerper, datei):
+    """13.12.2026 (KET185/KET184, Finder stein1212 Fleck 4 fehlt_kante am Schwabentor-Treppenturm): ANSCHLUSSDACH zwischen dem Kegeldach eines Rundkoerpers und der
+    Wand, an die er stoesst - generischer Baustein (Satteldach-Anschluss: First vom Kegel zur Wand, zwei Traufen, Wandanschluss). Masse aus tools/anschlussdach_mass.py
+    (audit/anschlussdach.json: First z_B und je Seite Traufe w/z_E an der Wand aus Fotokanten, >= 3 Fotos je Seite, Rueckprojektions-Tor).
+    Vektor-Koerper: Querschnitt an der Wand (Traufe L -> First -> Traufe R, Unterseite eben zwischen den Traufen um die Druckdicke darunter) von EIN m in der Wand
+    bis zur Achsebene; dort ist jeder Querschnittspunkt seitlich auf den Radius des Rundkoerpers in seiner Hoehe geklemmt (Einbindung in Kegel/Haube).
+    Huelle beider Querschnitte. ANNAHMEN im Beleg: Unterseite eben, Eingreifen in die Wand, Kanten gerade. Nur gueltig + gestalt_quelle. OHNE_ANSCHLUSSDACH=1 = rote Probe."""
+    import json, os
+    if os.environ.get("OHNE_ANSCHLUSSDACH") == "1" or not datei or not os.path.exists(datei): return koerper, []
+    J = json.load(open(datei))
+    if not J.get("gueltig") or not GQ.gueltig(J.get("gestalt_quelle"))[0]:
+        g_ = J.get("grund") or "; ".join(str(d_.get("grund")) for d_ in J.get("daecher", []) if d_.get("grund")) or GQ.gueltig(J.get("gestalt_quelle"))[1]
+        return koerper, [dict(seite="dach", rolle="bericht", element="Anschlussdach Rundkoerper -> Wand NICHT gebaut", quelle="tools/anschlussdach_mass.py", hinweis=str(g_)[:400])]
+    import anschlussdach_mass as AM
+    dmin = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
+    W0 = np.array(J["wand"]["fuss"] + [0.0]); d = np.array(J["wand"]["d"] + [0.0]); e = np.array(J["wand"]["e"] + [0.0]); Dw = float(J["wand"]["abstand"])
+    H_ = dict(kreis=dict(r=J["schaft_profil"][0][1] if J.get("schaft_profil") else J["kegel"]["r_traufe"]), profil=J.get("schaft_profil") or [], dach=J["kegel"]); rk_ = AM.r_koerper(H_)
+    (tl, zl), (_, zb), (tr, zr) = J["querschnitt_wand"]
+    Q = [(tl, zl), (0.0, zb), (tr, zr), (tr, zr - dmin), (tl, zl - dmin)]                        # Dachhaut an der Traufe = Druckmindestmass, Unterseite eben (ANNAHME)
+    P = lambda t, z, q: (W0 + t * e - q * d + z * np.array([0, 0, 1.0])).tolist()
+    TE = J.get("tiefe_ecken")                                                                     # nur mit Schalter ANSCHLUSSDACH_OHNE_PROJEKTION: Tiefe der Ecken je Wandnormale d (m), sonst None = unveraendert
+    def huelle(Q_):
+        wand_q = [P(t, z, -AM.EIN) for t, z in Q_]
+        if TE:                                                                                    # Wandkontakt am triangulierten Eckpunkt (ANNAHME): Dachfuss je Ecke auf der Tiefe s der Peilung (+ = hinter der Wand: zusaetzlich EIN eingreifen; - = vor der Wand: Fuss endet am Eckpunkt)
+            sk = lambda t: float(TE["L"] if t < 0 else TE["R"] if t > 0 else TE["B"])
+            wand_q = [P(t, z, -(sk(t) + (AM.EIN if sk(t) > 0 else 0.0)) if abs(sk(t)) > 1e-6 else -AM.EIN) for t, z in Q_]
+        fern = [P(float(np.sign(t) * min(abs(t), max(float(rk_(z)) - 0.01, dmin / 2))), z, Dw) for t, z in Q_]   # an der Achsebene im Rundkoerper (seitlich auf dessen Radius)
+        return M.hull_points(wand_q + fern)
+    KW = J.get("kehle_wand")
+    if KW and len(KW) >= 4:                                                                       # mind. eine Seite Polylinie (gerade beide: 3 Punkte = alte Huelle)
+        # KEHLLINIE ALS POLYLINIE (Folgeauftrag 13.12.: geschweiftes Kehlblech): je Abschnitt ein konvexer Streifen (Oberkante = Abschnitt, Unterseite eben wie oben),
+        # Vereinigung der Streifen folgt der gemessenen Polylinie (eine Huelle wuerde die Schweifung ueberbruecken)
+        zu = lambda t: (zl - dmin) + (t - tl) / max(tr - tl, 1e-9) * ((zr - dmin) - (zl - dmin))
+        teil = None
+        for (t0, z0), (t1, z1) in zip(KW[:-1], KW[1:]):
+            st_ = huelle([(t0, z0), (t1, z1), (t1, min(zu(t1), z1 - dmin)), (t0, min(zu(t0), z0 - dmin))])
+            if not st_.is_empty(): teil = st_ if teil is None else teil + st_
+        teil = teil if teil is not None else M()
+    else:
+        teil = huelle(Q)
+    if teil.is_empty() or teil.volume() <= 0: return koerper, [dict(seite="dach", rolle="bericht", element="Anschlussdach: Huelle leer (Guard)", quelle="bauteile.anschlussdach_spaet")]
+    v0 = koerper.volume(); koerper = koerper + teil
+    S = J["seiten"]
+    return koerper, [dict(seite="dach", element=f"Anschlussdach Rundkoerper {J.get('rund_id')} -> Wand (Vektor): First z {zb:.2f}, Traufe L w {-tl:.2f} z {zl:.2f} / R w {tr:.2f} z {zr:.2f}, "
+                                                  f"Wand {Dw:.2f} m vor der Achse, +{koerper.volume() - v0:.2f} m3",
+                          quelle=f"tools/anschlussdach_mass.py: Wandanschluss/Traufe/First als Hypothesenkanten gegen Bildgradienten, L {S['L']['n_fotos']}/{S['L']['gesehen']} und R {S['R']['n_fotos']}/{S['R']['gesehen']} Fotos, "
+                                 f"Einigkeit {S['L']['einigkeit']}/{S['R']['einigkeit']}, Tor {J.get('tor', {}).get('anteil')}; bauteile.anschlussdach_spaet",
+                          gestalt_quelle=J["gestalt_quelle"], hinweis="; ".join(J.get("annahmen") or []),
+                          schwellen_herleitung=[dict(name="anschlussdach_mass.EIN", wert=AM.EIN, quelle="ANNAHME: verdecktes Eingreifen in die Wand", annahme=True),
+                                                dict(name="Dachhaut", wert=round(dmin, 4), quelle="Druckmindestmass MINMM x SCALE", annahme=True)])]
 
 
 def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None, decke=None, tiefe_gemessen=None, eck_beleg=None, eckpfosten=None):
