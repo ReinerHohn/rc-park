@@ -189,6 +189,34 @@ def _stuetz_standard(od, fd, max_fotos, log):
 ZUFALL_HART = False   # True: Zufallsprobe z < ZUFALL_Z_MIN macht die gewaehlte Ecke ungueltig; False (Standard): nur Warnung 'zufall_warnung' (Befund 14.12.: trennt nicht sicher, regel_zufall.md)
 
 
+def _wahl_spreizung(punkt, stz, kamera_fn):
+    """16.12.2026 (P-B): Richtungsspreizung (Grad, ecken_peilung.spreizung) der Kameras der STUETZENDEN Fotos am gewaehlten Punkt - bisher None (nie gerechnet),
+    obwohl die Kehllinie an der Wand nur mit >= 3 Fotos UND Spreizung >= anschlussdach_mass.MIN_SPREIZ als trianguliert gilt. None = keine Kamera bekannt."""
+    if not stz or kamera_fn is None: return None
+    import ecken_peilung as EP, tor_meter as TM
+    C = []
+    for f in stz.get("fotos") or []:
+        try:
+            K = kamera_fn(f.get("foto"))
+            if K is not None: C.append(dict(C=np.asarray(TM.kamera_zentrum(K), float)))
+        except (KeyError, TypeError, ValueError): continue
+    return round(EP.spreizung(np.asarray(punkt, float), C, range(len(C))), 1) if C else None
+
+
+def kehle_beleg(P):
+    """Beleg der Kehllinie (Schnitt Dach/Wand = Strecken L-B und B-R an der Wand): Endpunkte je >= MIN_FOTOS stuetzende Fotos UND Spreizung >= MIN_SPREIZ.
+    Der Verlauf ZWISCHEN den Endpunkten ist gerade (ANNAHME), solange keine gueltige Kehl-Polylinie gemessen ist. -> dict(belegt, je_ecke, annahme, fotoauftrag)."""
+    from gestalt_quelle import MIN_FOTOS
+    import ecken_peilung as EP; MIN_SPREIZ = EP._AM().MIN_SPREIZ
+    je = {k: dict(n_fotos=int(P[k].get("n_fotos") or 0), spreizung_grad=P[k].get("spreizung_grad"),
+                  ok=bool(P[k].get("gueltig")) and int(P[k].get("n_fotos") or 0) >= MIN_FOTOS and (P[k].get("spreizung_grad") or 0.0) >= MIN_SPREIZ) for k in ECKEN if k in P}
+    fehlt = [k for k, v in je.items() if not v["ok"]]
+    return dict(belegt=not fehlt, je_ecke=je, min_fotos=MIN_FOTOS, min_spreizung_grad=MIN_SPREIZ,
+                annahme="ANNAHME: Kehllinie zwischen den belegten Endpunkten gerade (Kehl-Polylinie der Stufe ungueltig)" + (f"; Endpunkte {','.join(fehlt)} NICHT trianguliert belegt" if fehlt else ""),
+                fotoauftrag=(f"Endpunkt(e) {','.join(fehlt)} der Kehle: mind. {MIN_FOTOS} scharfe Fotos aus Richtungen >= {MIN_SPREIZ:.0f} Grad auseinander, dann Klickseite (anschlussdach_ecken) neu waehlen"
+                             if fehlt else "Kehlverlauf (gerade/geschweift): Fotos frontal auf die Kehle Turmdach/Wand aus >= 3 Richtungen, dann tools/anschlussdach_mass.py (Polylinie)"))
+
+
 def _wahl_ecke(k, w, kamera_fn, je_foto=None, zufall=None):
     """Peilungs-Ersatz (gleiche Felder wie ecken_peilung.peilen) fuer eine per Klick gewaehlte Ecke. n_fotos = Zahl der Fotos, die den gewaehlten Punkt stuetzen (stuetzende_fotos,
     neu gerechnet, NICHT die Klick- oder Stimmenzahl); Klickfotos separat (klick_fotos). gueltig nur bei >= gestalt_quelle.MIN_FOTOS stuetzenden Fotos; je_foto None = nicht pruefbar = ungueltig."""
@@ -205,7 +233,7 @@ def _wahl_ecke(k, w, kamera_fn, je_foto=None, zufall=None):
             msg = f"Zufallsprobe: z {zf['z']} < {zf['z_min']} (am Punkt {zf['n']} Fotos, Zufall erwartet {zf['erwartet']} +- {zf['streu']}, max {zf['max_zufall']} bei {zf['n_punkte']} Zufallspunkten)"
             if ZUFALL_HART and ok: ok = False; grund = msg
             elif ok: warn = msg
-    return dict(gueltig=ok, grund=grund, punkt=[float(x) for x in w["punkt"]], n_fotos=n, spreizung_grad=None, fehler_px_median=rf["median_px"] if rf else None, zufall=zf, zufall_warnung=warn, klick_fotos=kf,
+    return dict(gueltig=ok, grund=grund, punkt=[float(x) for x in w["punkt"]], n_fotos=n, spreizung_grad=_wahl_spreizung(w["punkt"], stz, kamera_fn), fehler_px_median=rf["median_px"] if rf else None, zufall=zf, zufall_warnung=warn, klick_fotos=kf,
                 fotos=[dict(foto=x["foto"]) for x in (stz["fotos"] if stz else [])], quelle="klickwahl", kandidat=w.get("kandidat"), restfehler_m=rf["median_m"] if rf else None, restfehler=rf, stuetzung=stz, **(dict(verfahren="freier_punkt") if w.get("verfahren") == "freier_punkt" else {}))
 
 
@@ -282,8 +310,9 @@ def anwenden(E, od, fd, max_fotos=24, log=print, peil=None, ohne_projektion=None
     nL, nR = P["L"]["n_fotos"], P["R"]["n_fotos"]; fn = sorted({f["foto"] for k in "LR" for f in P[k].get("fotos", [])})
     E["gestalt_quelle"] = dict(id=f"anschlussdach_ecken_{E.get('rund_id')}", werkzeug="anschlussdach_mass", art="foto", n_fotos=int(min(nL, nR)), fotos_gesehen=int(min(nL, nR)), fotos=fn[:16],
                                ecken_quelle=f"ecken_peilung L {nL} / R {nR}" + (" (klickwahl: " + ",".join(sorted(gew)) + ")" if gew else "") + (f" / B {P['B']['n_fotos']}" if fq == "peilung" else " / First Stufe-Fallback"))
-    E["gueltig"] = True; E["grund"] = None
+    E["gueltig"] = True; E["grund"] = None; E["kehle_beleg"] = kb = kehle_beleg(P)
     E.setdefault("annahmen", []).append("ANNAHME: Ecken L/R aus der Ecken-Peilung (VORSCHLAG, Zufallsgegenprobe schwach) auf die Wandebene projiziert; Dach gerade Kehllinie")
+    E["annahmen"].append(kb["annahme"] + " | Endpunkte " + ", ".join(f"{k} {v['n_fotos']} Fotos / {v['spreizung_grad']} Grad" for k, v in kb["je_ecke"].items()))
     if E.get("tiefe_ecken"): E["annahmen"].append("ANNAHME (ohne Projektion): Dachfuss reicht bis zum triangulierten Eckpunkt (Tiefe je Wandnormale), Wandkontakt am Eckpunkt; Kante Ecke-Ecke gerade; Tiefe der Peilung = Fotomessung, Streuung ~0,02-0,05 m")
     if fq != "peilung": E["annahmen"].append("ANNAHME: First z_B aus der Stufe (Peilung des Firsts mehrdeutig)")
     return res

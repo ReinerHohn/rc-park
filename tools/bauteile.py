@@ -2819,6 +2819,25 @@ def zylinder_schlitze_spaet(koerper, datei):
     return koerper, belege
 
 
+def _eingriff_nur_in_wand(teil, koerper, W0, d, e, ein, t_ber, z_ber, schritt=0.05):
+    """16.12.2026 (P-B, tools/anschlussdach_luecke.py): das verdeckte Eingreifen eines Anbauteils in die Wand (ANNAHME, nur zur Vereinigung) bleibt nur dort, wo
+    hinter der Wandebene WIRKLICH Modell ist. Klasse: ein Anbauteil ragt ueber die Wandkante (Traufecke der Fotos ausserhalb der Modellwand) - dann wird der
+    erfundene Stummel hinter der Wandebene sichtbar. Wandmaterial im Streifen q in [-ein - schritt, schritt] (q = Abstand vor der Wandebene, Richtung -d) wird
+    in Schritten nach vorn geschoben (Spur der Wand laengs der Normalen): Wand liegt etwas zurueck -> Stummel bleibt bis zu ihr (keine Luecke); keine Wand -> weg.
+    Leerer koerper (anschlussdach_an_stl, Einzelteil): unveraendert. -> (teil, entferntes Volumen m3)."""
+    if koerper.is_empty(): return teil, 0.0
+    off = float(-np.dot(d, W0)); vorn, hinten = teil.split_by_plane((-d[0], -d[1], 0.0), off)
+    if hinten.is_empty(): return teil, 0.0
+    P = lambda t, q, z: (W0 + t * e - q * d + np.array([0, 0, z])).tolist()
+    box = M.hull_points([P(t, q, z) for t in t_ber for q in (-ein - schritt, schritt) for z in z_ber])
+    K2 = koerper ^ box
+    if K2.is_empty(): return vorn, float(hinten.volume())
+    n = int(np.ceil((ein + schritt) / schritt)) + 1
+    spur = M.batch_boolean([K2.translate(tuple((-s * schritt * d).tolist())) for s in range(n + 1)], OpType.Add)
+    bleibt = hinten ^ spur
+    return vorn + bleibt, float(hinten.volume() - bleibt.volume())
+
+
 def anschlussdach_spaet(koerper, datei):
     """13.12.2026 (KET185/KET184, Finder stein1212 Fleck 4 fehlt_kante am Schwabentor-Treppenturm): ANSCHLUSSDACH zwischen dem Kegeldach eines Rundkoerpers und der
     Wand, an die er stoesst - generischer Baustein (Satteldach-Anschluss: First vom Kegel zur Wand, zwei Traufen, Wandanschluss). Masse aus tools/anschlussdach_mass.py
@@ -2837,7 +2856,12 @@ def anschlussdach_spaet(koerper, datei):
     W0 = np.array(J["wand"]["fuss"] + [0.0]); d = np.array(J["wand"]["d"] + [0.0]); e = np.array(J["wand"]["e"] + [0.0]); Dw = float(J["wand"]["abstand"])
     H_ = dict(kreis=dict(r=J["schaft_profil"][0][1] if J.get("schaft_profil") else J["kegel"]["r_traufe"]), profil=J.get("schaft_profil") or [], dach=J["kegel"]); rk_ = AM.r_koerper(H_)
     (tl, zl), (_, zb), (tr, zr) = J["querschnitt_wand"]
-    Q = [(tl, zl), (0.0, zb), (tr, zr), (tr, zr - dmin), (tl, zl - dmin)]                        # Dachhaut an der Traufe = Druckmindestmass, Unterseite eben (ANNAHME)
+    # DACHHAUT an der Traufe (16.12.2026 P-B): Unterkante der Stirn aus Fotokanten (anschlussdach_mass.traufdicke, Profilschnitt Ober-/Unterkante), nie duenner als
+    # das Druckmindestmass; ohne gueltige Messung Druckmindestmass (ANNAHME, Beleg). Unterseite eben zwischen den beiden Traufen (ANNAHME, von aussen unsichtbar).
+    TP = J.get("traufprofil") or {}
+    hs_ = {k: (max(dmin, float(z_) - float(TP[k]["unterkante_z"])) if (TP.get(k) or {}).get("gueltig") and TP[k].get("unterkante_z") is not None else None) for k, z_ in (("L", zl), ("R", zr))}
+    hL, hR = hs_["L"] or dmin, hs_["R"] or dmin
+    Q = [(tl, zl), (0.0, zb), (tr, zr), (tr, zr - hR), (tl, zl - hL)]
     P = lambda t, z, q: (W0 + t * e - q * d + z * np.array([0, 0, 1.0])).tolist()
     TE = J.get("tiefe_ecken")                                                                     # nur mit Schalter ANSCHLUSSDACH_OHNE_PROJEKTION: Tiefe der Ecken je Wandnormale d (m), sonst None = unveraendert
     def huelle(Q_):
@@ -2851,7 +2875,7 @@ def anschlussdach_spaet(koerper, datei):
     if KW and len(KW) >= 4:                                                                       # mind. eine Seite Polylinie (gerade beide: 3 Punkte = alte Huelle)
         # KEHLLINIE ALS POLYLINIE (Folgeauftrag 13.12.: geschweiftes Kehlblech): je Abschnitt ein konvexer Streifen (Oberkante = Abschnitt, Unterseite eben wie oben),
         # Vereinigung der Streifen folgt der gemessenen Polylinie (eine Huelle wuerde die Schweifung ueberbruecken)
-        zu = lambda t: (zl - dmin) + (t - tl) / max(tr - tl, 1e-9) * ((zr - dmin) - (zl - dmin))
+        zu = lambda t: (zl - hL) + (t - tl) / max(tr - tl, 1e-9) * ((zr - hR) - (zl - hL))
         teil = None
         for (t0, z0), (t1, z1) in zip(KW[:-1], KW[1:]):
             st_ = huelle([(t0, z0), (t1, z1), (t1, min(zu(t1), z1 - dmin)), (t0, min(zu(t0), z0 - dmin))])
@@ -2860,15 +2884,20 @@ def anschlussdach_spaet(koerper, datei):
     else:
         teil = huelle(Q)
     if teil.is_empty() or teil.volume() <= 0: return koerper, [dict(seite="dach", rolle="bericht", element="Anschlussdach: Huelle leer (Guard)", quelle="bauteile.anschlussdach_spaet")]
+    teil, stummel_ = _eingriff_nur_in_wand(teil, koerper, W0, d, e, AM.EIN + max([0.0] + [float(v) for v in (TE or {}).values()]),   # Tiefe hinter der Wand: EIN + Eckentiefe (ohne Projektion)
+                                             (tl - 0.2, tr + 0.2), (min(zl - hL, zr - hR) - 0.1, zb + 0.1))
     v0 = koerper.volume(); koerper = koerper + teil
     S = J["seiten"]
     return koerper, [dict(seite="dach", element=f"Anschlussdach Rundkoerper {J.get('rund_id')} -> Wand (Vektor): First z {zb:.2f}, Traufe L w {-tl:.2f} z {zl:.2f} / R w {tr:.2f} z {zr:.2f}, "
                                                   f"Wand {Dw:.2f} m vor der Achse, +{koerper.volume() - v0:.2f} m3",
                           quelle=f"tools/anschlussdach_mass.py: Wandanschluss/Traufe/First als Hypothesenkanten gegen Bildgradienten, L {S['L']['n_fotos']}/{S['L']['gesehen']} und R {S['R']['n_fotos']}/{S['R']['gesehen']} Fotos, "
                                  f"Einigkeit {S['L']['einigkeit']}/{S['R']['einigkeit']}, Tor {J.get('tor', {}).get('anteil')}; bauteile.anschlussdach_spaet",
-                          gestalt_quelle=J["gestalt_quelle"], hinweis="; ".join(J.get("annahmen") or []),
+                          gestalt_quelle=J["gestalt_quelle"], hinweis="; ".join((J.get("annahmen") or []) + ([f"Eingreifen EIN nur wo Wand dahinter: {stummel_:.3f} m3 Stummel ohne Wand entfernt (tools/anschlussdach_luecke.py)"] if stummel_ > 0 else [])),
                           schwellen_herleitung=[dict(name="anschlussdach_mass.EIN", wert=AM.EIN, quelle="ANNAHME: verdecktes Eingreifen in die Wand", annahme=True),
-                                                dict(name="Dachhaut", wert=round(dmin, 4), quelle="Druckmindestmass MINMM x SCALE", annahme=True)])]
+                                                *[dict(name=f"Dachhaut {k}", wert=round(hs_[k], 4), quelle=f"anschlussdach_mass.traufdicke: Stirn-Unterkante z {TP[k]['unterkante_z']} aus {TP[k]['n_fotos']} Fotos "
+                                                       f"(Spreizung {TP[k]['spreizung_grad']} Grad), mind. Druckmindestmass", annahme=False) if hs_[k] is not None else
+                                                  dict(name=f"Dachhaut {k}", wert=round(dmin, 4), quelle="Druckmindestmass MINMM x SCALE (traufdicke: " + str((TP.get(k) or {}).get("grund") or "nicht gemessen")[:120] + ")", annahme=True)
+                                                  for k in ("L", "R")]])]
 
 
 def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None, decke=None, tiefe_gemessen=None, eck_beleg=None, eckpfosten=None):

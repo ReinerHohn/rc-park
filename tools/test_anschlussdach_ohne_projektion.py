@@ -24,7 +24,7 @@ def pruefe(ok, text):
 
 def lauf(tiefe, an, tmp):
     E = hyp(); AE.anwenden(E, "", "", ohne_projektion=an, peil=lambda k, E_: ({"L": pg([-1.3, 10.0 + tiefe, 10.55]), "R": pg([1.6, 10.0 + tiefe, 10.3]), "B": pu("mehrdeutig")}[k], []))
-    f = os.path.join(tmp, "a.json"); json.dump(dict(E, daecher=[E]), open(f, "w")); k0 = M.cube([1, 1, 1]).translate([20, -20, 0])
+    f = os.path.join(tmp, "a.json"); json.dump(dict(E, daecher=[E]), open(f, "w")); k0 = M()     # leerer Koerper = Einzelteil (16.12.: bei Koerper OHNE Wand dahinter schneidet anschlussdach_spaet das Eingreifen ab, test_anschlussdach_luecke L5)
     k1, _ = B.anschlussdach_spaet(k0, f); bb = k1.bounding_box()
     return E, k1.volume() - k0.volume(), bb[4]          # bb = (xmin,ymin,zmin,xmax,ymax,zmax)
 
