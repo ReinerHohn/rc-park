@@ -2022,7 +2022,9 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005, teil="alle"):
     DRUCKBAR per Bau: jeder Strich/Abstand >= d_min (0,8 mm bei 1:87), am Ende morphologische Oeffnung mit 0,9 d_min (Spitzen/Haarstriche weg).
     Rueckgabe manifold3d CrossSection (m um die Scheibenmitte, x = +u, y = +z) - fuer relief_einsatz.koerper_uhr(G=...).
     teil (16.12.2026 P-N Zeigerebene): "alle" (bisher: Blatt + Zeiger in EINER Flaeche), "blatt" (Randwulste + Ziffern) oder "zeiger" (Nabe/Nabenstern, Sonne,
-    Mond, Stundenschaft, Minutenzeiger mit Pfeil) - der Zeiger ist ein eigener Koerper VOR dem Blatt (koerper_uhr Gz=, Ebene aus uhren_wandbild.zeigerebene_aus_parallaxe)."""
+    Mond, Stundenschaft, Minutenzeiger mit Pfeil) - der Zeiger ist ein eigener Koerper VOR dem Blatt (koerper_uhr Gz=, Ebene aus uhren_wandbild.zeigerebene_aus_parallaxe).
+    17.12.2026: "stunde" (Sonne, Mond, Stundenschaft + Nabenscheibe) und "minute" (Nabe/Nabenstern + Minutenzeiger mit Gegenarm und Pfeil) je eigene Platte
+    (koerper_uhr platten=, Ebenen aus uhren_wandbild.zeiger_ebenen_ergaenzen); Breite je Arm aus V['zeiger'] stunde_b/_b_mond, minute_b/_b_gegen (>= d_min)."""
     from manifold3d import CrossSection as CS, JoinType
     d_min = float(d_min if d_min is not None else float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0)
     sg = float(V.get("richtung", 1)); ra, ri = float(V["ra"]), float(V["ri"]); B = V["band"]; Zf = V["ziffer"]; Zg = V["zeiger"]
@@ -2058,6 +2060,10 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005, teil="alle"):
     # Zeiger
     bs = max(float(Zg["schaft_b"]), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
     G_blatt = G; G = kreis((0, 0), max(float(Zg["nabe_r"]), d_min))         # 16.12.2026: Zeiger als eigene Flaeche (teil="zeiger"), Blatt bleibt in G_blatt
+    # 17.12.2026 P-N ZWEI ZEIGEREBENEN: Breite je Arm aus den Rohfotos (uhren_wandbild.zeiger_ebenen_ergaenzen: stunde_b/_b_mond, minute_b/_b_gegen), sonst bs.
+    # Minutenplatte = Nabe/Nabenstern + Minutenzeiger (Nabe liegt in der Minutenebene: Quer-Parallaxe 0,01 m); Stundenplatte = Sonne, Mond, Stundenschaft + Nabenscheibe
+    # (ANNAHME: Nabenscheibe r = nabe_r verbindet die Stundenplatte mit der Achse - Druckverbindung, im Foto vom Nabenstern verdeckt).
+    jb_ = lambda k_: max(float(Zg[k_]), d_min) if Zg.get(k_) else None
     nn_ = int(Zg.get("nabe_strahlen") or 0); rn_ = float(Zg.get("nabe_r_strahl") or 0.0); ri_n = max(float(Zg["nabe_r"]), d_min)
     if nn_ >= 5 and rn_ > ri_n + d_min:                                    # 16.12.2026 P-N: Nabenstern (uhren_wandbild: Zackenzahl/Spitzenradius aus >= 3 Fotos), Zacken = Dreiecke ab der Nabe
         ph_ = float(Zg.get("nabe_phase") or 0.0)
@@ -2068,6 +2074,7 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005, teil="alle"):
             a_ = ph_ + 360.0 * j / nn_; q_ = np.array([np.cos(np.radians(a_)), -np.sin(np.radians(a_))])
             pk_ += ([vec(a_, rn_) - 0.5 * sb_ * q_, vec(a_, rn_) + 0.5 * sb_ * q_] if sb_ > 1e-4 else [vec(a_, rn_)]) + [vec(a_ + 180.0 / nn_, ri_n)]
         G = G + poly(pk_)
+    G_nabe = G                                                             # Nabe + Nabenstern (Minutenplatte)
     sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg["sonne_r"]), d_min); G = G + kreis(sonne, rs)
     ns = int(Zg.get("sonne_strahlen") or 0); rst = float(Zg.get("sonne_r_strahl") or rs)
     if ns >= 6 and rst > rs + d_min and Zg.get("sonne_fuss_b") is not None:
@@ -2087,40 +2094,49 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005, teil="alle"):
         c = np.array([float(M_["x"]), float(M_["y"])]); R = max(float(M_["r"]), 2 * d_min); zu = -c / max(np.linalg.norm(c), 1e-9)
         if M_.get("hoehlung") == "aussen": zu = -zu
         G = G + (kreis(c, R) - kreis(c + 0.45 * R * zu, 0.8 * R)); start = c - 0.6 * R * zu            # Schaft endet im Ruecken der Sichel
-    G = G + stab(start, sonne, bs)
-    r_m = float(Zg["minute_r"]); pl = float(Zg.get("pfeil_l") or 0.0); pb = float(Zg.get("pfeil_b") or 0.0)
-    basis_ = r_m - pl if pl > d_min and pb > 2 * bs else r_m
-    G = G + stab(vec(mw + 180, float(Zg["gegen_r"])), vec(mw, basis_ + 0.5 * bs), bs)
+    G_arme = (stab(start, np.zeros(2), jb_("stunde_b_mond") or bs) + stab(np.zeros(2), sonne, jb_("stunde_b") or bs)) if (jb_("stunde_b") or jb_("stunde_b_mond")) else stab(start, sonne, bs)
+    G = G + G_arme
+    G_stunde = (G - G_nabe) + G_arme + kreis((0, 0), max(float(Zg["nabe_r"]), d_min)); G_min = G_nabe          # Arme durchgehend bis zur Nabenscheibe (Stern liegt davor)
+    r_m = float(Zg["minute_r"]); pl = float(Zg.get("pfeil_l") or 0.0); pb = float(Zg.get("pfeil_b") or 0.0); bm_ = jb_("minute_b") or bs
+    basis_ = r_m - pl if pl > d_min and pb > 2 * bm_ else r_m
+    if jb_("minute_b") or jb_("minute_b_gegen"):
+        Gm_ = stab(vec(mw + 180, float(Zg["gegen_r"])), np.zeros(2), jb_("minute_b_gegen") or bs) + stab(np.zeros(2), vec(mw, basis_ + 0.5 * bm_), bm_)
+    else: Gm_ = stab(vec(mw + 180, float(Zg["gegen_r"])), vec(mw, basis_ + 0.5 * bs), bs)
     if basis_ < r_m:
-        q_ = np.array([np.cos(np.radians(mw)), -np.sin(np.radians(mw))]); G = G + poly([vec(mw, basis_) + 0.5 * pb * q_, vec(mw, r_m), vec(mw, basis_) - 0.5 * pb * q_])
-    o = 0.45 * d_min; G = {"blatt": G_blatt, "zeiger": G}.get(teil, G_blatt + G)
+        q_ = np.array([np.cos(np.radians(mw)), -np.sin(np.radians(mw))]); Gm_ = Gm_ + poly([vec(mw, basis_) + 0.5 * pb * q_, vec(mw, r_m), vec(mw, basis_) - 0.5 * pb * q_])
+    G = G + Gm_; G_min = G_min + Gm_
+    o = 0.45 * d_min; G = {"blatt": G_blatt, "zeiger": G, "stunde": G_stunde, "minute": G_min}.get(teil, G_blatt + G)
     return G.offset(-o, JoinType.Round).offset(o, JoinType.Round)
 
 
 UHR_ZEIGER_W_M = 0.10   # B Mitte der Zeigerkapseln vor der gemessenen Wandflaeche (ANNAHME Feld 6 + Gold 7 cm; Finder-Toleranz TOL_M 0,2 m deckt +-0,2 m Tiefe)
 
 
-def uhr_zeiger_kapseln(V, punkt, d_min=None):
+def uhr_zeiger_kapseln(V, punkt, d_min=None, punkt_minute=None):
     """ZEITVERAENDERLICHE TEILE einer Uhr als 3D-Kapseln (06.12.2026, Fleck auto12051636#2: Zeigerstellung aus EINEM Foto, die anderen Fotos zeigen andere
     Uhrzeiten -> der Abweichungsfinder zaehlte die Zeiger als 'zuviel_kante'). Dieselben Masse und Formeln wie zifferblatt_vektor_flaeche (Nabe, Sonne samt
     Strahlen, Mond, Stundenschaft, Minutenzeiger mit Gegengewicht und Pfeil). punkt(x, y) -> 3D-Punkt im Modellrahmen (x im Ansichtsrahmen, also schon mit
     V['richtung'] auf u abzubilden, y = Hoehe ueber der Uhrmitte). Rueckgabe Liste dict(a, b, r) fuer elemente.json 'zeitveraenderlich.teile'
-    (Verbraucher: tools/abweichungsfinder.py, maskiert Modellpixel in r + TOL_M wie einen Stoerer). Ohne Zeigermasse -> []."""
+    (Verbraucher: tools/abweichungsfinder.py, maskiert Modellpixel in r + TOL_M wie einen Stoerer). Ohne Zeigermasse -> [].
+    punkt_minute (17.12.2026, zwei Zeigerebenen): eigene Abbildung fuer Nabe + Minutenzeiger (Minutenplatte), punkt dann nur fuer den Stundenzeiger; Breiten je Arm
+    (stunde_b/_b_mond, minute_b/_b_gegen) wie zifferblatt_vektor_flaeche."""
     Zg = (V or {}).get("zeiger") or {}
     if not Zg or Zg.get("stunde_w") is None or Zg.get("minute_w") is None: return []
     d_min = 0.8 * 87 / 1000.0 if d_min is None else d_min
     vec = lambda w, r: np.array([np.sin(np.radians(w)), np.cos(np.radians(w))]) * r
     bs = max(float(Zg.get("schaft_b") or 0.0), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
     K = []
-    def kap(p, q, r): K.append(dict(a=[round(float(x_), 4) for x_ in punkt(*p)], b=[round(float(x_), 4) for x_ in punkt(*q)], r=round(float(r), 4)))
-    kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), float(Zg.get("nabe_r_strahl") or 0.0) if int(Zg.get("nabe_strahlen") or 0) >= 5 else 0.0, d_min))   # 16.12.: Nabenstern
+    pm_ = punkt_minute or punkt; jb_ = lambda k_: max(float(Zg[k_]), d_min) if Zg.get(k_) else bs
+    def kap(p, q, r, f=None): f = f or punkt; K.append(dict(a=[round(float(x_), 4) for x_ in f(*p)], b=[round(float(x_), 4) for x_ in f(*q)], r=round(float(r), 4)))
+    kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), float(Zg.get("nabe_r_strahl") or 0.0) if int(Zg.get("nabe_strahlen") or 0) >= 5 else 0.0, d_min), pm_)   # 16.12.: Nabenstern
     sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg.get("sonne_r") or 0.0), d_min); kap(sonne, sonne, max(rs, float(Zg.get("sonne_r_strahl") or rs)))
     M_ = Zg.get("mond"); start = np.zeros(2)
     if M_:
         c = np.array([float(M_["x"]), float(M_["y"])]); R = max(float(M_["r"]), 2 * d_min); kap(c, c, R); start = c
-    kap(start, sonne, 0.5 * bs)
+    kap(start, sonne, 0.5 * max(jb_("stunde_b"), jb_("stunde_b_mond")))
+    if punkt_minute is not None: kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), d_min))      # Nabenscheibe der Stundenplatte
     r_m = float(Zg["minute_r"]); pb = float(Zg.get("pfeil_b") or 0.0)
-    kap(vec(mw + 180, float(Zg.get("gegen_r") or 0.0)), vec(mw, r_m), 0.5 * max(bs, pb))
+    kap(vec(mw + 180, float(Zg.get("gegen_r") or 0.0)), vec(mw, r_m), 0.5 * max(jb_("minute_b"), jb_("minute_b_gegen"), pb), pm_)
     return K
 
 
@@ -2178,9 +2194,20 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 hz_ = float(hz_) if hz_ is not None and float(hz_) > 0 and int(ZE_.get("n") or 0) >= 3 else None
                 ze_ok_ = wahl_ == "vektor" and V_ and hz_ is not None
                 Gv_ = zifferblatt_vektor_flaeche(V_, teil="blatt" if ze_ok_ else "alle") if wahl_ == "vektor" and V_ else None
-                Gz_ = zifferblatt_vektor_flaeche(V_, teil="zeiger") if ze_ok_ else None
-                dz_ = float(Zz_["d_min"]); zf_rel_ = float(Zz_["w_ring"]) + 0.005 + float(Zz_["hoch"]) + (hz_ or 0.0)       # Vorderkante Zeiger ueber der Wandflaeche (Sockel 5 mm wie koerper_uhr)
-                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_, Gz=Gz_, h_zeiger=hz_, d_zeiger=dz_, r_achse=float(((V_ or {}).get("zeiger") or {}).get("nabe_r") or 0.0))
+                dz_ = float(Zz_["d_min"])
+                # 17.12.2026 P-N ZWEI ZEIGEREBENEN (ANNAHME 4/5 des Zeigerabstand-Fixes): Stunden- und Minutenzeiger lagen in EINER Platte auf der Nabenebene, Breite =
+                # Druckminimum. uhren_wandbild.zeiger_ebenen_ergaenzen misst je Zeiger die Ebene (Parallaxe) und je Arm die Breite -> je Zeiger eine Platte; nur wenn
+                # die Fotos die Ebenen trennen ('getrennt'), sonst EINE Platte + Hinweis 'Zeigerebenen NICHT getrennt' (Fotoauftrag im Vektor-Beleg). Test tools/test_uhr_zwei_zeiger.py
+                ZZ_ = U.get("zeigerebenen") or {}; zz_ok_ = bool(ze_ok_ and ZZ_.get("getrennt") and ZZ_.get("minute") and ZZ_.get("stunde"))
+                hm_ = float(ZZ_["minute"]["h"]) if zz_ok_ else hz_; hs_ = float(ZZ_["stunde"]["h"]) if zz_ok_ else hz_; hs_druck_ = None
+                if zz_ok_ and min(hm_, hs_) <= 0: zz_ok_ = False; hm_ = hs_ = hz_
+                if zz_ok_ and hm_ > hs_ > hm_ - dz_: hs_druck_ = hs_; hs_ = hm_ - dz_             # Druck: Platten (Dicke d_min) duerfen sich nicht durchdringen
+                elif zz_ok_ and hs_ > hm_ > hs_ - dz_: hs_druck_ = hs_; hs_ = hm_ + dz_
+                Gz_ = zifferblatt_vektor_flaeche(V_, teil="zeiger") if ze_ok_ and not zz_ok_ else None
+                pl_ = [(zifferblatt_vektor_flaeche(V_, teil="stunde"), hs_), (zifferblatt_vektor_flaeche(V_, teil="minute"), hm_)] if zz_ok_ else None
+                h_vorn_ = max(hm_, hs_) if zz_ok_ else hz_
+                zf_rel_ = float(Zz_["w_ring"]) + 0.005 + float(Zz_["hoch"]) + (h_vorn_ or 0.0)       # Vorderkante Zeiger ueber der Wandflaeche (Sockel 5 mm wie koerper_uhr)
+                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_, Gz=Gz_, h_zeiger=hz_, d_zeiger=dz_, platten=pl_, r_achse=float(((V_ or {}).get("zeiger") or {}).get("nabe_r") or 0.0))
                 koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, max(1.0, b_ + zf_rel_ + 0.1)))
                 vk_ = Gv_ is not None
                 # 04.12.2026: gestalt_quelle aus der Massliste (tools/foto_suche.uebernehmen: Uhr-Umriss trianguliert, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M) -> Beleg
@@ -2189,14 +2216,21 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 # (uhren_wandbild.gestalt_quelle_vektor: punkte_mass >= 3 gute Fotos, Kernmasse Ziffernband) - nur wenn es auch als Vektor gebaut wird.
                 if gq_ is None and vk_ and GQ.gueltig(U.get("gestalt_quelle_vektor"))[0]: gq_ = U["gestalt_quelle_vektor"]
                 gqf_ = "" if gq_ is not None else (f"OHNE gestalt_quelle: {U.get('gestalt_quelle_vektor_fehlt') or 'keine Foto-Messung der Vektor-Masse'}; " if vk_ else "")
-                hw_ = gqf_ + (f"Zeiger als eigene Platte {hz_:.3f} m vor dem Randwulst (Zeigerebene aus Nabenparallaxe, {ZE_.get('n')} Fotos, MAD {ZE_.get('mad')} m), Dicke {dz_:.3f} m = d_min, "
-                              f"freitragend an der Nabenachse (Druckmerkmal: Ueberhang, Luft {max(hz_ - dz_, 0):.3f} m unter dem Zeiger); " if ze_ok_ else
-                              ("OHNE Zeigerebene (keine Nabenparallaxe aus >= 3 Fotos): Zeiger in der Blattflaeche; " if wahl_ == "vektor" and V_ else "")) + (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
+                hw_ = gqf_ + ((f"Zwei Zeigerplatten ({ZZ_.get('grund')}): Minutenzeiger + Nabe {hm_:.3f} m, Stundenzeiger {hs_:.3f} m vor dem Randwulst"
+                               + (f" (gemessen {hs_druck_:.3f}; Druck: Platten der Dicke d_min duerfen sich nicht durchdringen)" if hs_druck_ is not None else "")
+                               + f", Dicke je {dz_:.3f} m = d_min, Armbreiten aus den Fotos (>= d_min), beide an der Nabenachse (Druckmerkmal: zwei Ueberhaenge, Luft "
+                               f"{max(min(hm_, hs_) - dz_, 0):.3f} m unter dem hinteren, {max(abs(hm_ - hs_) - dz_, 0):.3f} m zwischen den Zeigern); ") if zz_ok_ else
+                              (f"Zeigerebenen NICHT getrennt ({ZZ_.get('grund') or 'nicht gemessen'}): EINE Zeigerplatte; " if ze_ok_ else "")) + (f"Zeiger als eigene Platte {hz_:.3f} m vor dem Randwulst (Zeigerebene aus Nabenparallaxe, {ZE_.get('n')} Fotos, MAD {ZE_.get('mad')} m), Dicke {dz_:.3f} m = d_min, "
+                              f"freitragend an der Nabenachse (Druckmerkmal: Ueberhang, Luft {max(hz_ - dz_, 0):.3f} m unter dem Zeiger); " if ze_ok_ and not zz_ok_ else
+                              ("OHNE Zeigerebene (keine Nabenparallaxe aus >= 3 Fotos): Zeiger in der Blattflaeche; " if wahl_ == "vektor" and V_ and not ze_ok_ else "")) + (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
                 # 06.12.2026 (Fleck auto12051636#2) ZEITVERAENDERLICH: Zeigerstellung aus EINEM Foto (zeiger_foto), andere Fotos zeigen andere Uhrzeiten -> Zeiger als
                 # Kapseln in den Beleg; der Abweichungsfinder misst dort nicht (kein Formfehler). Mitte der Kapseln 10 cm vor der Wandflaeche (Feld 6 + Gold 7 cm ANNAHME).
                 sg_ = float((V_ or {}).get("richtung", 1))
                 w_k_ = b_ + zf_rel_ - 0.5 * dz_ if ze_ok_ else b_ + UHR_ZEIGER_W_M      # 16.12.2026: Kapseln in der gebauten Zeigerebene (Mitte der Zeigerplatte)
-                zv_ = uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, w_k_))
+                w0_ = b_ + float(Zz_["w_ring"]) + 0.005 + float(Zz_["hoch"]) - 0.5 * dz_  # 17.12.2026: zwei Platten -> Kapseln je Zeiger in SEINER Ebene
+                zv_ = (uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, w0_ + hs_),
+                                          punkt_minute=lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, w0_ + hm_)) if zz_ok_ else
+                       uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, w_k_)))
                 st_ = ((V_ or {}).get("punkte") or {}).get("stellung_je_foto") or {}
                 zv_ = dict(teile=zv_, art="zeiger", stellung_aus=U.get("zeiger_foto"), stellung_je_foto=st_,
                            beleg="Zeigerstellung aus EINEM Foto (Uhrzeit dieses Fotos); jedes andere Foto zeigt die Uhrzeit seiner Aufnahme") if zv_ else None

@@ -614,6 +614,186 @@ def sonne_ergaenzen(V, U, F, kams, bild_laden, d_min=0.8 * 87 / 1000.0, bilder_a
     kl["sonne.strahlen"] = K; return K
 
 
+UHR_ZEIGER_TRENN_SIGMA = 2.0    # zwei Zeigerebenen gelten als getrennt, wenn |h_minute - h_stunde| > so viele Standardfehler (Bootstrap) - sonst Fleck + Fotoauftrag
+UHR_ZEIGER_KONTRAST_MIN = 15.0  # Zeigerarm im Rohfoto-Ortho: Querprofil muss so viele Grauwerte ueber dem Hintergrund liegen (sonst keine Linie/Breite)
+UHR_ZEIGER_HEBEL_MIN = 0.5      # Parallaxe-Ausgleich: Kamerahebel (g quer bzw. g laengs) muss ueber die Fotos mindestens so weit streuen
+
+
+def _theil_sen(x, y):
+    """Robuste Gerade y = a0 + b x (Median der Paarsteigungen, Paare mit |dx| >= 0,2). -> (a0, b) oder (None, None)."""
+    x, y = np.asarray(x, float), np.asarray(y, float); sl = [(y[j] - y[i]) / (x[j] - x[i]) for i in range(len(x)) for j in range(i + 1, len(x)) if abs(x[j] - x[i]) >= 0.2]
+    if not sl: return None, None
+    b = float(np.median(sl)); return float(np.median(y - b * x)), b
+
+
+def zeiger_ebenen_aus_rohfotos(F, U, kams, bild_laden, V, h_nabe, d_min=0.8 * 87 / 1000.0, px=None, bilder_aus=None):
+    """STUNDEN- UND MINUTENZEIGER JE EIGENE EBENE (17.12.2026 P-N, ANNAHME 4/5 des Zeigerabstand-Fixes: nur die Nabe war gemessen, beide Zeiger in EINER Ebene,
+    Zeigerbreite = Druckminimum). Je SfM-Kamera das Rohfoto-Ortho auf der NABENEBENE (mitte_orthos w_vor = h_nabe); die Nabe liegt dort unverschoben, ein Zeiger
+    Delta h vor/hinter ihr um -Delta h g (g = seitlicher Kameraversatz / Abstand, (u, z)). Nabe + Sonne je Foto aus sonne_stimme, Stundenachse = Nabe -> Sonne,
+    Minutenachse = staerkste Maskenrichtung ausserhalb der Stundenachse (+- 12 Grad; decken sich die Zeiger: Foto ohne Stimme).
+    (a) QUER: je Arm Linie (gewichtete Kleinste Quadrate der Helligkeit im Korridor) -> Versatz a an der Nabe = -Delta h (g . e_quer) (+ fester Formversatz).
+    (b) LAENGS (Punkt auf dem Zeiger, hier die Sonne): Nabe->Sonne im Ortho = A e - Delta h g -> |y + Delta h g| = A (Laenge A, ohne Uhrzeit).
+    (c) Breite je Arm = Aussenbreite des Querprofils auf halber Hoehe (Doppelstaebe zaehlen als EIN Zeiger, Spalt nicht druckbar).
+    Rueckgabe Liste dict je Foto (g, sonne_rel, Arme stunde/minute + je Seite, grund)."""
+    px = UHR_STERN_ROH_PX if px is None else px; sg = int(V.get("richtung", 1)); ri = float(V["ri"]); Zg = V["zeiger"]
+    rs_ref = float(Zg["sonne_r"]); h_n = float(h_nabe or 0.0); halb = ri + 2 * d_min
+    K = mitte_orthos(F, U, kams, px, halb, w_vor=h_n); erg = []; vis = []
+    if not K: return erg
+    o, d, n = (np.asarray(F[k], float) for k in ("o", "d", "n")); w = float((U.get("mitte_fotos") or {}).get("w") or 0.0)
+    M = np.array([o[0] + float(U["u"]) * d[0] + (w + h_n) * n[0], o[1] + float(U["u"]) * d[1] + (w + h_n) * n[1], float(U["z"])])
+    nn3 = np.array([n[0], n[1], 0.0]); dd3 = np.array([d[0], d[1], 0.0])
+    N = K[0][2].shape[0]; g_ = (np.arange(N) + 0.5) * px - 0.5 * N * px; Uu, Zz = np.meshgrid(g_, -g_)
+    inn = np.hypot(Uu, Zz) < ri - UHR_SONNE_RAND * d_min
+    rn_sp = max(float(Zg.get("nabe_r_strahl") or 0.0), float(Zg["nabe_r"])); M_ = Zg.get("mond") or {}
+    s_ab = float(Zg["sonne_abstand"]); rs_sp = max(float(Zg.get("sonne_r_strahl") or 0.0), rs_ref)
+    m_ab = float(M_.get("abstand") or 0.0); m_r = float(M_.get("r") or 0.0)
+    pb, pl, gr_ = float(Zg.get("pfeil_basis") or Zg["minute_r"]), float(Zg.get("pfeil_l") or 0.0), float(Zg.get("gegen_r") or 0.0)
+    pbr = 0.5 * max(float(Zg.get("pfeil_b") or 0.2), 0.1); s_in = rn_sp + 0.05
+    for m_px, nm, x, y in K[:UHR_STERN_ROH_FOTOS_MAX]:
+        b = bild_laden(nm)
+        if b is None: continue
+        B = cv2.remap(b, x, y, cv2.INTER_LINEAR).astype(np.float32); med, p98 = np.percentile(B[inn], [50, 98]); e0 = dict(foto=nm, m_je_fotopx=round(m_px, 4))
+        if p98 - med < 20: erg.append(dict(e0, grund=f"kein Kontrast ({p98 - med:.0f})")); continue
+        Gm = cv2.morphologyEx((B > 0.5 * (med + p98)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool) & inn
+        S = sonne_stimme(Gm, inn, px, sg, ri, d_min, rs_ref)
+        if not S.get("mitte") or not S.get("nabe_gefunden"): erg.append(dict(e0, grund="Nabe/Sonne nicht gefunden: " + str(S.get("grund", "")))); continue
+        cn = np.array([sg * S["nabe_mitte"][0], S["nabe_mitte"][1]]); cs = np.array([sg * S["mitte"][0], S["mitte"][1]])
+        eh = (cs - cn) / max(np.linalg.norm(cs - cn), 1e-9)
+        k = kams.get(nm); v = np.asarray(k.C, float) - M; D = float(v @ nn3)
+        if D <= 0: erg.append(dict(e0, grund="Kamera hinter der Wand")); continue
+        T = v - D * nn3; gv = np.array([float(T @ dd3), float(T[2])]) / D
+        Pu, Pz = Uu - cn[0], Zz - cn[1]; R = np.hypot(Pu, Pz)
+        frei = inn & (R > s_in) & (np.hypot(Uu - cs[0], Zz - cs[1]) > rs_sp + 0.03)
+        cm = cn - eh * m_ab
+        if m_ab > 0: frei &= np.hypot(Uu - cm[0], Zz - cm[1]) > m_r + 0.05
+        A = np.degrees(np.arctan2(Pz, Pu)) % 360.0; ah = float(np.degrees(np.arctan2(eh[1], eh[0])) % 360.0)
+        hst = np.bincount((A[Gm & frei & (R < 0.9 * ri)] // 1).astype(int) % 360, minlength=360).astype(float)
+        hst = np.convolve(np.r_[hst[-3:], hst, hst[:3]], np.ones(5) / 5, "same")[3:-3]
+        da = np.abs((np.arange(360) + 0.5 - ah + 180) % 360 - 180); da = np.minimum(da, 180 - da); hst = np.where(da > 12, hst, 0)
+        j = int(np.argmax(hst)); hm = hst[j] + hst[(j + 180) % 360]
+        e1 = dict(e0, g=[round(float(q), 4) for q in gv], sonne_rel=[round(float(q), 4) for q in cs - cn], g_laengs_sonne=round(float(gv @ eh), 4), winkel_stunde=round(ah, 1))
+        if hm * px < 0.15: erg.append(dict(e1, minute_grund=f"Minutenzeiger deckt sich mit der Stundenachse (bester Winkel {j} Grad, {hm * px:.2f} m Maske)")); continue
+        em = np.array([np.cos(np.radians(j + 0.5)), np.sin(np.radians(j + 0.5))])
+
+        def masse(c_): return float((Gm & (np.hypot(Uu - c_[0], Zz - c_[1]) < pbr)).sum())
+        if masse(cn - em * (pb + pl / 3)) > masse(cn + em * (pb + pl / 3)): em = -em       # Pfeilseite = mehr Masse am Pfeilansatz
+
+        def linie(e, segs, andere):
+            ep = np.array([-e[1], e[0]]); s = Pu * e[0] + Pz * e[1]; t = Pu * ep[0] + Pz * ep[1]; to = -Pu * andere[1] + Pz * andere[0]
+            ins = np.zeros_like(frei)
+            for s0, s1 in segs: ins |= (s >= s0) & (s <= s1)
+            ins &= frei & (np.abs(to) > 0.08); a_, b_ = 0.0, 0.0
+            for c_ in (0.10, 0.06):
+                tt = t - (a_ + b_ * s); m_ = ins & (np.abs(tt) <= c_ + 0.04); kern = m_ & (np.abs(tt) <= c_); rand = m_ & (np.abs(tt) > c_)
+                if kern.sum() < 20 or rand.sum() < 20: return None
+                wgt = np.clip(B[kern] - float(np.median(B[rand])), 0, None); sx, tx = s[kern], t[kern]
+                if wgt.sum() <= 0 or np.ptp(sx) < 0.25: return None
+                Aw = np.c_[np.ones_like(sx), sx] * np.sqrt(wgt)[:, None]; a_, b_ = np.linalg.lstsq(Aw, tx * np.sqrt(wgt), rcond=None)[0]
+            tt = t - (a_ + b_ * s); kern = ins & (np.abs(tt) <= 0.08); rand = ins & (np.abs(tt) > 0.08) & (np.abs(tt) <= 0.12)
+            bg = float(np.median(B[rand])) if rand.sum() > 10 else float(np.median(B[kern]))
+            bins = np.round(tt[kern] / (0.5 * px)).astype(int); vv = B[kern] - bg; ub = np.arange(bins.min(), bins.max() + 1)
+            prof = np.array([vv[bins == q].mean() if (bins == q).any() else 0.0 for q in ub]); pk = float(prof.max()); br = None
+            if pk >= UHR_ZEIGER_KONTRAST_MIN:
+                # Breite je 0,1-m-Abschnitt entlang des Arms, Median: Nabenstern-Zacken/Strahlen am Armende verbreitern nur einzelne Abschnitte (f01: 0,11 statt 0,06)
+                sk = s[kern]; ab_ = np.floor((sk - sk.min()) / 0.1).astype(int); bw_ = []
+                for j_ in np.unique(ab_):
+                    mj = ab_ == j_
+                    if mj.sum() < 30: continue
+                    pj = np.array([vv[mj & (bins == q)].mean() if (mj & (bins == q)).any() else 0.0 for q in ub]); pkj = float(pj.max())
+                    if pkj >= UHR_ZEIGER_KONTRAST_MIN: ii = np.flatnonzero(pj >= 0.5 * pkj); bw_.append((ub[ii[-1]] - ub[ii[0]] + 1) * 0.5 * px)
+                if bw_: br = round(float(np.median(bw_)), 4)
+            return dict(a=round(float(a_), 4), b=round(float(b_), 4), g_quer=round(float(gv @ ep), 4), breite=br, kontrast=round(pk, 1), laenge=round(float(np.ptp(s[kern])), 3))
+
+        segS = [(s_in, s_ab - rs_sp - 0.03)] + ([(-(m_ab - m_r - 0.05), -s_in)] if m_ab > m_r + 0.05 + s_in else [])
+        segM = [(s_in, pb - 0.05)] + ([(-(gr_ - 0.15), -s_in)] if gr_ > s_in + 0.2 else [])
+        L = dict(stunde=linie(eh, segS, em), minute=linie(em, segM, eh), stunde_sonne=linie(eh, segS[:1], em), minute_pfeil=linie(em, segM[:1], eh),
+                 stunde_mond=linie(eh, segS[1:], em) if len(segS) > 1 else None, minute_gegen=linie(em, segM[1:], eh) if len(segM) > 1 else None)
+        erg.append(dict(e1, winkel_minute=round(float(np.degrees(np.arctan2(em[1], em[0])) % 360), 1), **L))
+        if bilder_aus is not None and len(vis) < 24:
+            a_ = cv2.cvtColor(B.clip(0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR); q = lambda p: (int(round((sg * p[0] + 0.5 * N * px) / px)), int(round((0.5 * N * px - p[1]) / px)))
+            for e_, L_, col in ((eh, L["stunde"], (0, 200, 255)), (em, L["minute"], (255, 120, 0))):
+                if L_: ep = np.array([-e_[1], e_[0]]); cv2.line(a_, q(cn - 1.8 * e_ + ep * (L_["a"] - 1.8 * L_["b"])), q(cn + 1.8 * e_ + ep * (L_["a"] + 1.8 * L_["b"])), col, 1)
+            cv2.circle(a_, q(cn), 3, (0, 0, 255), -1); a_ = cv2.resize(a_, (300, 300)); cv2.putText(a_, nm[-12:], (3, 14), 0, 0.42, (0, 255, 0), 1); vis.append(a_)
+    if bilder_aus is not None and vis:
+        while len(vis) % 6: vis.append(np.zeros_like(vis[0]))
+        cv2.imwrite(bilder_aus, np.vstack([np.hstack(vis[i:i + 6]) for i in range(0, len(vis), 6)]))
+    return erg
+
+
+def zeiger_ebenen_entscheiden(roh, h_nabe, d_min=0.8 * 87 / 1000.0, k_min=None, n_boot=200):
+    """Ebenen und Breiten je Zeiger aus den Fotostimmen (zeiger_ebenen_aus_rohfotos). Minutenzeiger: QUER-Parallaxe der ganzen Linie, a_i = a0 - Delta h g_quer,i
+    (Theil-Sen; a0 = fester Formversatz). Stundenzeiger: LAENGS-Parallaxe der Sonne, |y_i| = A - Delta h (g_i . e_i) (Theil-Sen; A = Laenge Nabe->Sonne).
+    Standardfehler per Bootstrap (fester Keim, gleiche Fotos -> gleiche Zahl). Je >= k_min Fotos und Hebelstreuung >= UHR_ZEIGER_HEBEL_MIN, sonst None.
+    getrennt = beide gemessen und |Differenz| > UHR_ZEIGER_TRENN_SIGMA x SE. Breiten je Arm = Median der Fotos mit Kontrast (>= k_min).
+    -> dict(nabe, minute{h, dh, se, n, methode}, stunde{h, dh, se, n, laenge, methode}, getrennt, grund, breiten{arm: {wert, n, mad}})."""
+    k_min = UHR_PUNKTE_MIN_FOTOS if k_min is None else k_min; rng = np.random.default_rng(1217); h_n = float(h_nabe or 0.0)
+    erg = dict(nabe=round(h_n, 3), n_fotos=len(roh), n_stimmen=sum(1 for e in roh if e.get("sonne_rel")))
+    mi = [(e["minute"]["g_quer"], e["minute"]["a"]) for e in roh if e.get("minute") and e["minute"]["kontrast"] >= UHR_ZEIGER_KONTRAST_MIN]
+
+    def dh_min(P):
+        g, a = np.array(P).T
+        if len(P) < k_min or np.ptp(g) < UHR_ZEIGER_HEBEL_MIN: return None
+        a0, b = _theil_sen(g, a); return None if b is None else -b
+    st = [(np.array(e["sonne_rel"]), np.array(e["g"])) for e in roh if e.get("sonne_rel")]
+
+    def dh_std(P):
+        x = np.array([g @ (y / np.linalg.norm(y)) for y, g in P]); r = np.array([np.linalg.norm(y) for y, g in P])
+        if len(P) < k_min or np.ptp(x) < UHR_ZEIGER_HEBEL_MIN: return None
+        A_, b = _theil_sen(x, r)                                            # |y| = A - dh (g . e) (erste Ordnung von |y + dh g| = A)
+        if b is None: return None
+        rr = np.array([np.linalg.norm(y - b * g) for y, g in P]); return (float(np.median(np.abs(rr - np.median(rr)))), -b, float(np.median(rr)))
+    for nm, P, f in (("minute", mi, dh_min), ("stunde", st, dh_std)):
+        v0 = f(P)
+        if v0 is None: erg[nm] = None; continue
+        dh = v0 if nm == "minute" else v0[1]; bs = []
+        for _ in range(n_boot):
+            Q = [P[i] for i in rng.integers(0, len(P), len(P))]; vb = f(Q)
+            if vb is not None: bs.append(vb if nm == "minute" else vb[1])
+        se = float(np.std(bs)) if len(bs) >= 20 else float("inf")
+        erg[nm] = dict(dh=round(dh, 3), h=round(h_n + dh, 3), se=round(se, 4), n=len(P),
+                       methode=("Quer-Parallaxe der Zeigerlinie (Theil-Sen a = a0 - dh g_quer)" if nm == "minute" else "Laengs-Parallaxe der Sonne (Theil-Sen |y| = Laenge - dh g_laengs)"))
+        if nm == "stunde": erg[nm].update(laenge=round(v0[2], 4), mad_laenge=round(v0[0], 4))
+    Mi, St = erg.get("minute"), erg.get("stunde")
+    if Mi and St:
+        df = Mi["h"] - St["h"]; se = float(np.hypot(Mi["se"], St["se"]))
+        erg["getrennt"] = bool(abs(df) > UHR_ZEIGER_TRENN_SIGMA * se); erg["abstand"] = round(df, 3)
+        erg["grund"] = (f"Minutenzeiger {'vor' if df > 0 else 'hinter'} dem Stundenzeiger um {abs(df):.3f} m ({abs(df) / max(se, 1e-9):.1f} SE)" if erg["getrennt"]
+                        else f"Ebenen nicht getrennt: Abstand {df:+.3f} m <= {UHR_ZEIGER_TRENN_SIGMA} x SE {se:.3f}")
+    else:
+        erg["getrennt"] = False; erg["grund"] = "zu wenige Fotos mit Hebel fuer " + ", ".join(k for k in ("minute", "stunde") if not erg.get(k))
+    br = {}
+    for arm in ("stunde_sonne", "stunde_mond", "minute_pfeil", "minute_gegen"):
+        b_ = [e[arm]["breite"] for e in roh if e.get(arm) and e[arm].get("breite")]
+        if len(b_) >= k_min: m_ = float(np.median(b_)); br[arm] = dict(wert=round(m_, 4), n=len(b_), mad=round(float(np.median(np.abs(np.array(b_) - m_))), 4))
+    erg["breiten"] = br; return erg
+
+
+def zeiger_ebenen_ergaenzen(V, U, F, kams, bild_laden, d_min=0.8 * 87 / 1000.0, bilder_aus=None):
+    """Kettenschritt (zifferblaetter, nach sonne_ergaenzen): zeiger_ebenen_aus_rohfotos -> zeiger_ebenen_entscheiden -> U['zeigerebenen'], V['zeiger']
+    (stunde_b/_b_mond, minute_b/_b_gegen = gemessene Armbreiten; sonne_abstand = Laenge aus der Laengs-Parallaxe) und V['punkte']['klassen']['zeiger.ebenen']
+    (nicht getrennt -> Fotoauftrag, der Bau bleibt bei EINER Zeigerplatte). Rueckgabe der Entscheid."""
+    P = V.setdefault("punkte", {}); kl = P.setdefault("klassen", {}); Zg = V["zeiger"]; ZE = U.get("zeigerebene") or {}
+    h_n = ZE.get("benutzt", ZE.get("h"))
+    if h_n is None or int(ZE.get("n") or 0) < UHR_PUNKTE_MIN_FOTOS:
+        K = dict(getrennt=False, grund="keine Nabenebene (zeigerebene_aus_parallaxe < 3 Fotos)"); kl["zeiger.ebenen"] = K; U["zeigerebenen"] = K; return K
+    roh = zeiger_ebenen_aus_rohfotos(F, U, kams, bild_laden, V, float(h_n), d_min, bilder_aus=bilder_aus); K = zeiger_ebenen_entscheiden(roh, float(h_n), d_min)
+    W = P.setdefault("werte", {})
+    for arm, key in (("stunde_sonne", "stunde_b"), ("stunde_mond", "stunde_b_mond"), ("minute_pfeil", "minute_b"), ("minute_gegen", "minute_b_gegen")):
+        if arm in K["breiten"]:
+            Zg[key] = float(K["breiten"][arm]["wert"])
+            W["zeiger." + key] = dict(K["breiten"][arm], art="exakt", quelle="zeiger_ebenen_entscheiden: Aussenbreite des Querprofils (halbe Hoehe) in Rohfoto-Orthos der Nabenebene")
+    if (K.get("stunde") or {}).get("laenge"):
+        St = K["stunde"]; Zg["sonne_abstand"] = float(St["laenge"])
+        W["zeiger.sonne_abstand"] = dict(wert=St["laenge"], n=St["n"], mad=St["mad_laenge"], art="exakt",
+                                         quelle="zeiger_ebenen_entscheiden: Nabe->Sonne mit Laengs-Parallaxe der Stundenebene (vorher Nabenebene angenommen)")
+    if not K.get("getrennt"):
+        K["fotoauftrag"] = (f"Zeigerebenen {F.get('id', '')}: mind. {UHR_PUNKTE_MIN_FOTOS} Fotos der Uhr von deutlich verschiedenen Standpunkten (links/rechts UND "
+                            "steil von unten), beide Zeiger getrennt sichtbar (nicht uebereinander)")
+    K["je_foto"] = [{k_: e.get(k_) for k_ in ("foto", "grund", "minute_grund", "g", "g_laengs_sonne", "sonne_rel")} | {a_: ({k2: e[a_][k2] for k2 in ("a", "g_quer", "breite", "kontrast")} if e.get(a_) else None)
+                    for a_ in ("stunde", "minute")} for e in roh]
+    kl["zeiger.ebenen"] = K; U["zeigerebenen"] = {k_: v_ for k_, v_ in K.items() if k_ != "je_foto"}; return K
+
+
 def stern_setzen(V0, K):
     """Entscheid K (stern_entscheiden) in die Vektor-Masse V0['zeiger'] schreiben (nabe_strahlen/_r_strahl/_phase; ohne Stern 0/None). Rueckgabe K."""
     if K.get("wert"): V0["zeiger"].update(nabe_strahlen=int(K["wert"]), nabe_r_strahl=float(K["r_spitze"]), nabe_phase=float(K.get("phase") or 0.0),
@@ -1346,6 +1526,13 @@ def zifferblaetter(od, fein, uhren, px=0.8 * 87 / 1000.0 / 3, kam_=None, objekt=
                                                               else f"OHNE Strahlen: {S_.get('grund')}") + f", Abstand Nabe->Sonne {S_.get('abstand')} m ({S_.get('n_abstand')} Fotos), Zeigerebene {U['zeigerebene']}")
                     except Exception as e_:
                         print(f"{fid}: Uhr {k}: ROT Sonne aus Rohfotos Absturz {type(e_).__name__}: {e_} - es bleibt die Masken-Messung")
+                    try:                                                   # 17.12.2026 P-N: Stunden- und Minutenzeiger je eigene Ebene + Breite je Arm (Parallaxe)
+                        if "kams" in (kam_ or {}) and U.get("zeigerebene"):
+                            Z_ = zeiger_ebenen_ergaenzen(U["vektor"], U, F_fass[fid], kam_["kams"], kam_["bild"], bilder_aus=aus[:-4] + "_zeigerebenen.jpg")
+                            print(f"{fid}: Uhr {k}: Zeigerebenen " + ("GETRENNT" if Z_.get("getrennt") else "NICHT getrennt (Fotoauftrag)") +
+                                  f" - {Z_.get('grund')}; Minute {Z_.get('minute')}, Stunde {Z_.get('stunde')}, Breiten {Z_.get('breiten')}")
+                    except Exception as e_:
+                        print(f"{fid}: Uhr {k}: ROT Zeigerebenen Absturz {type(e_).__name__}: {e_} - Zeiger bleiben in EINER Ebene")
                 gqv_, gqg_ = gestalt_quelle_vektor(U["vektor"], E["fotos"])          # 07.12.2026 UHR-VEKTOR: Feld gestalt_quelle der Vektor-Masse (BAUWEISE)
                 U.pop("gestalt_quelle_vektor", None); U.pop("gestalt_quelle_vektor_fehlt", None)
                 if gqv_: U["gestalt_quelle_vektor"] = gqv_
