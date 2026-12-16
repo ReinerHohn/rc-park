@@ -2819,6 +2819,25 @@ def zylinder_schlitze_spaet(koerper, datei):
     return koerper, belege
 
 
+def _eingriff_nur_in_wand(teil, koerper, W0, d, e, ein, t_ber, z_ber, schritt=0.05):
+    """16.12.2026 (P-B, tools/anschlussdach_luecke.py): das verdeckte Eingreifen eines Anbauteils in die Wand (ANNAHME, nur zur Vereinigung) bleibt nur dort, wo
+    hinter der Wandebene WIRKLICH Modell ist. Klasse: ein Anbauteil ragt ueber die Wandkante (Traufecke der Fotos ausserhalb der Modellwand) - dann wird der
+    erfundene Stummel hinter der Wandebene sichtbar. Wandmaterial im Streifen q in [-ein - schritt, schritt] (q = Abstand vor der Wandebene, Richtung -d) wird
+    in Schritten nach vorn geschoben (Spur der Wand laengs der Normalen): Wand liegt etwas zurueck -> Stummel bleibt bis zu ihr (keine Luecke); keine Wand -> weg.
+    Leerer koerper (anschlussdach_an_stl, Einzelteil): unveraendert. -> (teil, entferntes Volumen m3)."""
+    if koerper.is_empty(): return teil, 0.0
+    off = float(-np.dot(d, W0)); vorn, hinten = teil.split_by_plane((-d[0], -d[1], 0.0), off)
+    if hinten.is_empty(): return teil, 0.0
+    P = lambda t, q, z: (W0 + t * e - q * d + np.array([0, 0, z])).tolist()
+    box = M.hull_points([P(t, q, z) for t in t_ber for q in (-ein - schritt, schritt) for z in z_ber])
+    K2 = koerper ^ box
+    if K2.is_empty(): return vorn, float(hinten.volume())
+    n = int(np.ceil((ein + schritt) / schritt)) + 1
+    spur = M.batch_boolean([K2.translate(tuple((-s * schritt * d).tolist())) for s in range(n + 1)], OpType.Add)
+    bleibt = hinten ^ spur
+    return vorn + bleibt, float(hinten.volume() - bleibt.volume())
+
+
 def anschlussdach_spaet(koerper, datei):
     """13.12.2026 (KET185/KET184, Finder stein1212 Fleck 4 fehlt_kante am Schwabentor-Treppenturm): ANSCHLUSSDACH zwischen dem Kegeldach eines Rundkoerpers und der
     Wand, an die er stoesst - generischer Baustein (Satteldach-Anschluss: First vom Kegel zur Wand, zwei Traufen, Wandanschluss). Masse aus tools/anschlussdach_mass.py
@@ -2865,13 +2884,15 @@ def anschlussdach_spaet(koerper, datei):
     else:
         teil = huelle(Q)
     if teil.is_empty() or teil.volume() <= 0: return koerper, [dict(seite="dach", rolle="bericht", element="Anschlussdach: Huelle leer (Guard)", quelle="bauteile.anschlussdach_spaet")]
+    teil, stummel_ = _eingriff_nur_in_wand(teil, koerper, W0, d, e, AM.EIN + max([0.0] + [float(v) for v in (TE or {}).values()]),   # Tiefe hinter der Wand: EIN + Eckentiefe (ohne Projektion)
+                                             (tl - 0.2, tr + 0.2), (min(zl - hL, zr - hR) - 0.1, zb + 0.1))
     v0 = koerper.volume(); koerper = koerper + teil
     S = J["seiten"]
     return koerper, [dict(seite="dach", element=f"Anschlussdach Rundkoerper {J.get('rund_id')} -> Wand (Vektor): First z {zb:.2f}, Traufe L w {-tl:.2f} z {zl:.2f} / R w {tr:.2f} z {zr:.2f}, "
                                                   f"Wand {Dw:.2f} m vor der Achse, +{koerper.volume() - v0:.2f} m3",
                           quelle=f"tools/anschlussdach_mass.py: Wandanschluss/Traufe/First als Hypothesenkanten gegen Bildgradienten, L {S['L']['n_fotos']}/{S['L']['gesehen']} und R {S['R']['n_fotos']}/{S['R']['gesehen']} Fotos, "
                                  f"Einigkeit {S['L']['einigkeit']}/{S['R']['einigkeit']}, Tor {J.get('tor', {}).get('anteil')}; bauteile.anschlussdach_spaet",
-                          gestalt_quelle=J["gestalt_quelle"], hinweis="; ".join(J.get("annahmen") or []),
+                          gestalt_quelle=J["gestalt_quelle"], hinweis="; ".join((J.get("annahmen") or []) + ([f"Eingreifen EIN nur wo Wand dahinter: {stummel_:.3f} m3 Stummel ohne Wand entfernt (tools/anschlussdach_luecke.py)"] if stummel_ > 0 else [])),
                           schwellen_herleitung=[dict(name="anschlussdach_mass.EIN", wert=AM.EIN, quelle="ANNAHME: verdecktes Eingreifen in die Wand", annahme=True),
                                                 *[dict(name=f"Dachhaut {k}", wert=round(hs_[k], 4), quelle=f"anschlussdach_mass.traufdicke: Stirn-Unterkante z {TP[k]['unterkante_z']} aus {TP[k]['n_fotos']} Fotos "
                                                        f"(Spreizung {TP[k]['spreizung_grad']} Grad), mind. Druckmindestmass", annahme=False) if hs_[k] is not None else

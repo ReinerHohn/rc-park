@@ -6022,6 +6022,36 @@
    "wert": 22.5,
    "beleg": "Definitionsgroesse: 8 Richtungsklassen a 22,5 Grad wie abweichungsfinder (_kt_bits, Gradientrichtung +-22,5 Grad)",
    "wirkung": "Orientierungsmessung richtungstreu, baut nichts"
+  },
+  "tools/anschlussdach_luecke.py:TOL_MM": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Auftrag P-B 16.12.2026: 'keine Luecke > 2 mm Modell' (0,174 m bei 1:87); Test tools/test_anschlussdach_luecke.py L1-L5",
+   "wirkung": "nur tools/anschlussdach_luecke.py (Verbindungs-Tor Anschlussdach, misst; baut nichts)"
+  },
+  "tools/anschlussdach_luecke.py:MIN_BEDECKT": {
+   "klasse": "B",
+   "wert": 0.95,
+   "beleg": "16.12. (P-B): Rastertreppen/Kegelfacetten kosten einzelne Punkte; synthetisch mit Dach 1,00, ohne Dach 0,37-0,39, Dach 0,5 m zu kurz 0,83-0,85; echt 092156 1,00, 210817 (ohne Dach) 0,36",
+   "wirkung": "nur tools/anschlussdach_luecke.py (Verbindungs-Tor Anschlussdach, misst; baut nichts)"
+  },
+  "tools/anschlussdach_luecke.py:RASTER": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "16.12. (P-B): feiner als Druckmindestmass 0,07 m",
+   "wirkung": "nur tools/anschlussdach_luecke.py (Verbindungs-Tor Anschlussdach, misst; baut nichts)"
+  },
+  "tools/anschlussdach_luecke.py:RAND": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "16.12. (P-B): ein Rasterschritt Abstand zu Wand/Traufe, damit der Strahl nicht auf der Kante kippt",
+   "wirkung": "nur tools/anschlussdach_luecke.py (Verbindungs-Tor Anschlussdach, misst; baut nichts)"
+  },
+  "tools/anschlussdach_luecke.py:UEBER": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "16.12. (P-B): Raster laeuft 0,2 m (> tol 0,174) ueber den Kegelkontakt hinaus - dort muss der Kegel bedecken",
+   "wirkung": "nur tools/anschlussdach_luecke.py (Verbindungs-Tor Anschlussdach, misst; baut nichts)"
   }
  },
  "weitere": [

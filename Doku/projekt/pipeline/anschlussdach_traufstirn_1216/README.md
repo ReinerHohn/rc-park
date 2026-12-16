@@ -29,3 +29,17 @@ Zweig `agent-pb-anschlussdach` (von `int-integration-1216c`).
   `eigen__IMG_20261106_114133` (41,5°), `IMG_20261126_163723` (38,9°), `eigen__eigen__IMG_20261123_153502_298aa66f` (33,9°), `eigen__eigen__IMG_20261123_153522_usb0` (12,6°).
 - Erzeugung: `tools/py tools/ecken_klickseite.py --kandidaten /media/oem/rcdaten/tmp/anschlussdach_1213/ecken_peilung/n_L.json --ecke L --objekt <kurzkette>/repo/modelle/schwabentor-1122/objekt.json --stl <kurzkette>/repo/modelle/stl/schwabentor-1122_1-87.stl --fotoliste <4 Fotos> --kamera_bezug kurz_20261216_004625 --aus <seite.html>`
 - Rückweg: Export → `tools/ecken_wahl_lesen.py export_L.json --aus …`. Danach mit der bisherigen Wahl zusammenführen: `tools/ecken_wahl_zusammen.py` → `modelle/schwabentor-1122/wahlen/anschlussdach_ecken.json` (nutzer_wahl).
+
+## Verbindungs-Tor: Dachfläche zwischen Wand und Kegel (16.12., P-B, KET185)
+- Werkzeug `tools/anschlussdach_luecke.py STL anschlussdach.json` (rc 0 grün, 1 rot, 3 nicht prüfbar). Es misst am fertigen STL mit senkrechten Strahlen, ob die Dachfläche den Raum zwischen Kehllinie (Wand) und Kegel deckt. Dazu kommen der Wandabstand an der Kehle, ob der Kegel verfehlt wird, und ob das verdeckte Eingreifen (EIN, ANNAHME) hinter der Wandebene sichtbar wird. Toleranz 2 mm Modell (0,174 m).
+- Test `tools/test_anschlussdach_luecke.py` L1–L6, im Schnelltest eingetragen. Zwei synthetische Szenen: mit Dach grün, ohne Dach rot, Dach endet zu kurz rot, Wand schmaler als die Traufe (alter Bau rot, neuer grün). Dazu der Kehl-Beleg mit Spreizung.
+- Echtdaten, gleiches anschlussdach.json:
+  - `kurz_20261215_210817` (ohne Dach, Zustand KET185): rot, Lücke 1,25 m, bedeckt 0,36.
+  - `kurz_20261216_092156`: Lücke 0, bedeckt 1,00, Wandabstand max 0,022 m, Kegel nicht verfehlt. Trotzdem rot, weil das Eingreifen bei t 1,65–1,75 sichtbar ist: Die Traufecke R (Klickwahl, t 1,84) liegt 0,15–0,19 m außerhalb der Wandkante des Modells (t ≈ 1,65–1,70).
+- Fix in `bauteile._eingriff_nur_in_wand`: Das Eingreifen bleibt nur dort, wo hinter der Wandebene Modell liegt. Dazu wird die Wandspur in Schritten nach vorn geschoben, damit eine leicht zurückliegende Wand keine Lücke bekommt. Bei leerem Körper (`anschlussdach_an_stl`) ändert sich nichts.
+  - Gepaart auf der Basis 210817: 0,71 m³ Stummel ohne Wand entfernt. Das Tor wird grün (Lücke 0, Wandabstand 0,022 m). Bilder: `luecke_neben_b.jpg`, `luecke_neben_c.jpg` (links vorher, rechts nachher). Kamera a (frontal) ändert 13 Pixel.
+- `anschlussdach_ecken._wahl_spreizung`: Für Klick-Ecken wurde die Spreizung bisher nie gerechnet (immer None). Jetzt steht sie im JSON. Neues Feld `kehle_beleg`: Endpunkte mit ≥ 3 Fotos und ≥ MIN_SPREIZ, sonst ANNAHME + Fotoauftrag.
+  - Echt: L 3 Fotos / 92°, R 8 / 108°, B 7 / 153°, also belegt. Der Verlauf dazwischen ist gerade (ANNAHME), weil die Kehl-Polylinie der Stufe ungültig ist (Fotos uneinig).
+- Offen:
+  - Wandkante gegen Traufecke R: Entweder ist die Wand im Modell um ~0,17 m zu schmal oder die Traufe steht real über. Zu klären am Foto (Klick: Wandkante unter der Traufecke R).
+  - Fotopunkte liegen 0,16 (L) / 0,10 (R) / −0,07 (B) m vor bzw. hinter der Modellwand und werden auf die Wand projiziert.
