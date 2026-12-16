@@ -5702,6 +5702,42 @@
    "wert": 0.05,
    "beleg": "16.12. (KET195/196): Finder rundet Zonenmitten auf 0,01 m; Probe ket195_196 Streuung 0,006 m ueber 61 Zonen; 0,05 m = deutlich ueber Rundung, weit unter Bauteilgroesse",
    "wirkung": "nur Kasten der Zonen-Stelle (Anzeige), keine Gestalt"
+  },
+  "tools/anschlussdach_mass.py:DICKE_MIN": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "ANNAHME 16.12. (P-B): duennste Traufstirn Blech/Schiefer 4 cm; Suchraum Stirn 0,04-0,50 m, Schritt DICKE_SCHRITT 0,01; Test tools/test_anschlussdach_traufdicke.py (0,15/0,25 m)",
+   "wirkung": "nur traufdicke (Dachhaut an der Traufe des Anschlussdachs); ungueltig = Druckmindestmass (Beleg ANNAHME)"
+  },
+  "tools/anschlussdach_mass.py:DICKE_MAX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 16.12. (P-B): Sparren + Schalung + Deckung hoechstens 0,5 m; Suchraum +-0,5 m um die Traufecke",
+   "wirkung": "nur traufdicke (Dachhaut an der Traufe des Anschlussdachs); ungueltig = Druckmindestmass (Beleg ANNAHME)"
+  },
+  "tools/anschlussdach_mass.py:DICKE_SCHRITT": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "16.12. (P-B): 1 cm Raster, ~0,3 px bei 30 px/m (synthetisch) - feiner als die Kantenbreite",
+   "wirkung": "nur traufdicke"
+  },
+  "tools/anschlussdach_mass.py:DICKE_PX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "16.12. (P-B): Ober-/Unterkante mind. 3 px getrennt (Gauss 1 px + Sobel), sonst misst man die Unschaerfe einer Kante",
+   "wirkung": "nur traufdicke"
+  },
+  "tools/anschlussdach_mass.py:DICKE_KONTRAST": {
+   "klasse": "B",
+   "wert": 1.3,
+   "beleg": "16.12. (P-B): schwaechere Stirnkante >= 1,3 x Profilmedian; Nullkontrolle D4 (ohne Stirn) 2/10 Fotos, nie gueltig; mit Stirn 5-7 stuetzend",
+   "wirkung": "nur traufdicke"
+  },
+  "tools/anschlussdach_mass.py:DICKE_TOL": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "16.12. (P-B): Fotos einig, wenn Ober- und Unterkante je <= 3 cm beisammen (3 Rasterschritte); synthetisch Fehler 0-3 cm",
+   "wirkung": "nur traufdicke"
   }
  },
  "weitere": [

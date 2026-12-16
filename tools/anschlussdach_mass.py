@@ -33,6 +33,9 @@ Verfahren (Analyse durch Synthese mit Fotokanten, keine Wolke, kein LoD2):
 Ausgabe: <aus>/anschlussdach.json {gueltig, grund, rund_id, achse, wand{fuss,d,e,abstand}, punkte{B,L,R} (Welt m), querschnitt_wand [[t,z]...], seiten{n_fotos,
 gesehen, spreizung, einigkeit}, tor, gestalt_quelle, annahmen, trichter}; Bau: bauteile.anschlussdach_spaet (Vektor-Koerper: Querschnitt an der Wand -> geklemmt an den
 Kegel; Unterseite/Eingreifen in die Wand = ANNAHME). Bild <aus>/anschlussdach.jpg mit --bild.
+ 8. TRAUFSTIRN (16.12.2026 P-B, traufdicke): Profilschnitt an jeder Traufecke - Ober- und Unterkante der Stirn als zwei parallele Fotokanten (>= 3 Fotos einig,
+    Spreizung >= MIN_SPREIZ) -> traufprofil {L, R: oberkante_z, unterkante_z, dicke}; der Bau nimmt die Unterkante (sonst Druckmindestmass, Beleg ANNAHME).
+    ANSCHLUSSDACH_TRAUFDICKE=0 = rote Probe. Test tools/test_anschlussdach_traufdicke.py.
 rc 0 = gemessen + gueltig, rc 3 = kein Rundkoerper/keine Wand/Guard (nichts zu bauen), rc 4 = zu wenig Fotos.
 Test: tools/test_anschlussdach.py (synthetisch: Rundkoerper an Wand mit/ohne Anschlussdach im Foto).
 """
@@ -84,6 +87,10 @@ POLY_TOL = 0.10      # m: Foto stuetzt einen Knoten, wenn sein eigenes Maximum h
 FACH_GRAD = 30.0     # Grad: Richtungsfach der Kamerawahl (Azimut x Hoehenwinkel), reihum je Fach ein Foto
 DOPPEL_M = 2.0        # m: zwei Fotos mit Standorten naeher als 2 m sind eine Peilung (Videofahrt/Serie), nicht zwei (Richtungsspreizung bei 15-20 m Abstand < 7 Grad)
 EIN = 0.30          # m Eingreifen in die Wand (ANNAHME, Bau): verdeckte Kontaktflaeche, nur zur Vereinigung; kleiner als jede Wanddicke am Turm
+DICKE_MIN, DICKE_MAX, DICKE_SCHRITT = 0.04, 0.50, 0.01   # m Suchraum Traufstirn (Dachhaut an der Traufe, 16.12.2026 P-B): Blech/Schiefer ab 4 cm, Sparren+Schalung+Deckung bis 0,5 m; Schritt 1 cm
+DICKE_PX = 3.0        # px: Unterkanten-Hypothese mind. 3 px unter der Traufkante im Ausschnitt (darunter misst man die Unschaerfe der Traufkante selbst, Gauss 1 px + Sobel)
+DICKE_KONTRAST = 1.3  # Foto stuetzt eine Stirn, wenn sein bestes h mind. 1,3 x den Median seines Profils hat (flaches Profil = keine zweite Kante = Wand/Himmel)
+DICKE_TOL = 0.03      # m: Foto stimmt der Mehrheit zu, wenn sein bestes h <= 3 cm vom Median der stuetzenden Fotos liegt (3 Rasterschritte)
 AUFLOESUNG = 500      # px laengste Seite des Fotoausschnitts (Ausschnitt etwas groesser als der Hypothesenraum)
 N_KANTE = 12          # Abtastpunkte je Kante
 
@@ -465,6 +472,66 @@ def messen(fotos, geo, rk_, zt, zs, rt, log=print):
     return out
 
 
+def traufdicke(fotos, geo, rk_, querschnitt, log=print):
+    """DACHHAUT-DICKE an der Traufe aus Fotokanten (16.12.2026, Planschritt P-B; generisch fuer jede Traufkante eines Anschluss-/Vordachs).
+    PROFILSCHNITT der Traufstirn: an der gemessenen Traufecke (querschnitt_wand L/R: seitlich t, Hoehe z_E) laeuft die Traufkante waagrecht von der Wand zum
+    Rundkoerper. Hypothesen = dieselbe Kante um o senkrecht verschoben (o in +-DICKE_MAX); je Foto Profil g(o) = mittlerer Gradient quer zur Kante (Foto.kante:
+    nur sichtbare Punkte, ohne Modellumrisse, Stoermaske). Die Stirn zeigt sich als ZWEI parallele Kanten: Oberkante (Traufkante) und Unterkante (Stirn ->
+    Untersicht/Wand darunter). Je Foto bestes Paar lokaler Maxima (Abstand DICKE_MIN..DICKE_MAX und >= DICKE_PX im Bild, Wert = schwaechere der beiden Kanten),
+    stuetzend wenn >= DICKE_KONTRAST x Profil-Median. Mehrheit = groesste Gruppe mit Ober- UND Unterkante je <= DICKE_TOL beisammen; gueltig nur mit
+    >= MIN_FOTOS zustimmenden, Mehrheit der stuetzenden, Raumwinkel-Spreizung >= MIN_SPREIZ. Beide Kanten ABSOLUT (die gemessene Traufecke kann laengs gleiten,
+    Grenze LAENGS; die Ecke liegt dann auf Ober- oder Unterkante).
+    -> {L: {...}, R: {...}} je Seite dict(gueltig, grund, oberkante_z, unterkante_z, dicke, mad, n_fotos, gesehen, spreizung_grad, je_foto, fotos)."""
+    W0, d, e, Dw, ax = geo["W0"], geo["d"], geo["e"], geo["D"], geo["ax"]; nz = np.array([0, 0, 1.0])
+    P = lambda t, z, q: W0 + t * e - q * d + z * nz
+    def innen(X):
+        return np.hypot(X[:, 0] - ax[0], X[:, 1] - ax[1]) < rk_(X[:, 2]) + KOERPER_RAND
+    os_ = np.round(np.arange(-DICKE_MAX, DICKE_MAX + 1e-9, DICKE_SCHRITT), 4); out = {}
+    for nm, (t, z) in (("L", querschnitt[0]), ("R", querschnitt[-1])):
+        t, z = float(t), float(z); q0 = 0.05
+        def q_e(zz):                                                                                  # Wand -> Rundkoerper in Hoehe zz (je Hoehe eigene Laenge), Endpunkt radial ausserhalb innen()
+            r = float(np.asarray(rk_(np.array([zz]))).ravel()[0]) + KOERPER_RAND + 0.02; return Dw - math.sqrt(max(r * r - t * t, 0.0)) if r > abs(t) else Dw
+        q1 = q_e(z)
+        if q1 - q0 < 0.1:
+            out[nm] = dict(gueltig=False, grund=f"Traufkante zwischen Wand und Rundkoerper nur {max(q1 - q0, 0):.2f} m lang (< 0,1 m)"); continue
+        A = np.array([P(t, z + o, q0) for o in os_]); B_ = np.array([P(t, z + o, max(q_e(z + o), q0 + 0.1)) for o in os_]); M0 = P(t, z, (q0 + q1) / 2)
+        je, best, ges, ra_ = {}, {}, [], {}
+        for F in fotos:
+            g = F.kante(A, B_, innen)
+            if np.isfinite(g).sum() < max(5, len(os_) // 4): continue
+            uh, vh, _ = F.pr(np.array([M0 + o * nz for o in os_])); uh, vh = F.abb(uh, vh); px_m = float(np.hypot(uh[-1] - uh[0], vh[-1] - vh[0])) / max(os_[-1] - os_[0], 1e-9)
+            gg = np.nan_to_num(g, nan=-1.0); pk = [i for i in range(len(os_)) if gg[i] > 0 and gg[i] >= gg[max(i - 2, 0):i + 3].max()]   # lokale Maxima (+-2 Schritte)
+            ges.append(F.name); med = float(np.nanmedian(g)); paar = None
+            for i in pk:
+                for j in pk:
+                    dz = float(os_[j] - os_[i])
+                    if DICKE_MIN - 1e-9 <= dz <= DICKE_MAX + 1e-9 and dz * px_m >= DICKE_PX:
+                        w_ = min(gg[i], gg[j])
+                        if paar is None or w_ > paar[0]: paar = (w_, float(os_[j]), float(os_[i]))       # (Wert, oben, unten)
+            if paar is None: je[F.name] = dict(paar=None, px_je_m=round(px_m, 1)); continue
+            k_ = paar[0] / max(med, 1e-6); je[F.name] = dict(oben=round(z + paar[1], 3), unten=round(z + paar[2], 3), kontrast=round(k_, 2), px_je_m=round(px_m, 1))
+            if k_ >= DICKE_KONTRAST: best[F.name] = (z + paar[1], z + paar[2]); ra_[F.name] = (F.C - M0) / np.linalg.norm(F.C - M0)
+        rs_ = float(np.asarray(rk_(np.array([z - 1.0]))).ravel()[0])                                 # Schaft 1 m unter der Traufe (Foto-Umriss des Rundkoerpers)
+        S = dict(gesehen=len(ges), je_foto=je, n_fotos=0, dicke=None, oberkante_z=None, unterkante_z=None, mad=None, spreizung_grad=0.0, fotos=[], traufecke_z=z,
+                 ueberstand_wand_m=round(abs(t) - math.sqrt(max(rs_ * rs_ - Dw * Dw, 0.0)), 3),
+                 ueberstand_quelle="ABGELEITET (nicht eigens gemessen): |t| der Traufecke - halbe Sehne des Schafts (Foto-Umriss) an der Wand; Seitenueberstand ueber dem Schaft an der Wand")
+        if len(best) < MIN_FOTOS:
+            out[nm] = dict(S, gueltig=False, grund=f"nur {len(best)} von {len(ges)} sehenden Fotos zeigen zwei parallele Stirnkanten (< {MIN_FOTOS})"); continue
+        # Mehrheit = groesste Gruppe (nicht der Median aller: bei zwei Lagern faellt der Median zwischen sie und niemand stimmt zu)
+        gruppe = {n_: [m_ for m_, b2 in best.items() if abs(b2[0] - b[0]) <= DICKE_TOL and abs(b2[1] - b[1]) <= DICKE_TOL] for n_, b in best.items()}
+        zu = max(gruppe.values(), key=lambda g_: (len(g_), -float(np.std([best[m_][1] for m_ in g_]))))
+        ob = float(np.median([best[n_][0] for n_ in zu])); un = float(np.median([best[n_][1] for n_ in zu])); dk = ob - un
+        mad = float(np.median([abs((best[n_][0] - best[n_][1]) - dk) for n_ in zu]))
+        spr = float(max((math.degrees(math.acos(float(np.clip(np.dot(ra_[a], ra_[b]), -1, 1)))) for a in zu for b in zu), default=0.0))
+        S.update(n_fotos=len(zu), dicke=round(dk, 3), oberkante_z=round(ob, 3), unterkante_z=round(un, 3), mad=round(mad, 3), spreizung_grad=round(spr, 1), fotos=sorted(zu), stuetzend=len(best))
+        grund = (f"nur {len(zu)} zustimmende Fotos (< {MIN_FOTOS})" if len(zu) < MIN_FOTOS else f"Fotos uneinig ({len(zu)} von {len(best)} stuetzenden)" if 2 * len(zu) <= len(best)
+                 else f"zustimmende Fotos nur {spr:.0f} Grad gespreizt (< {MIN_SPREIZ})" if spr < MIN_SPREIZ else None)
+        out[nm] = dict(S, gueltig=grund is None, grund=grund)
+        log(f"ANSCHLUSSDACH TRAUFDICKE {nm}: Stirn z {un:.3f}..{ob:.3f} (Dicke {dk:.3f} m, MAD {mad:.3f}; Traufecke z_E {z:.3f}), {len(zu)}/{len(best)} stuetzende von {len(ges)} sehenden Fotos einig, "
+            f"Spreizung {spr:.0f} Grad -> {'gueltig' if grund is None else 'NICHT gueltig: ' + grund}")
+    return out
+
+
 def sicht_punkte(W0, d, e, Dw, ax, rk_, zt, zs, rt):
     """Pruefpunkte auf den beiden NENN-DACHFLAECHEN (First an der Wand t=0 z_spitze -> Traufe t=+-r_traufe z_traufe, von der Wand bis zum Kegel), je Seite ein Array.
     Folgeauftrag 13.12.: vorher lag die Sichtpruefung auf dem WANDDREIECK HINTER dem Anschlussdach - das verdeckt im Modell ohne Anschlussdach der Kegel selbst
@@ -603,7 +670,8 @@ def main(argv=None):
         E.update(rund_id=H.get("id"), achse=[x, y], wand=w, kegel=dict(z_traufe=zt, r_traufe=rt, z_spitze=zs, profil=D.get("profil")),
                  schaft_profil=[[float(p[0]), float(p[1])] for p in (H.get("profil") or []) if float(p[0]) < zt], trichter=tr,
                  annahmen=["ANNAHME: First in der senkrechten Ebene Achse -> Wand (t = 0), nicht gemessen", "ANNAHME: Kehllinie gerade ODER Polylinie aus 4 Knoten (Seite form), Traufkante gerade",
-                           f"ANNAHME (Bau): Unterseite eben zwischen den Traufen, Dachhaut >= Druckmindestmass, {EIN} m Eingreifen in die Wand (verdeckt)"],
+                           f"ANNAHME (Bau): Unterseite eben zwischen den Traufen, {EIN} m Eingreifen in die Wand (verdeckt); Dachhaut an der Traufe = Stirn-Unterkante aus traufprofil "
+                           "(Fotokanten, je Seite), ohne gueltige Messung Druckmindestmass (ANNAHME)"],
                  quelle="tools/anschlussdach_mass.py: Hypothesenkanten (Wandanschluss, Traufe, First) gegen Bildgradienten quer zur Kante in kalibrierten Fotos, je Foto normiert")
         _ae_an = a.ecken or os.environ.get("ANSCHLUSSDACH_ECKEN") == "1"
         if not _ae_an and os.environ.get("ANSCHLUSSDACH_ECKEN") != "0" and "wand" in E:   # 15.12.2026 P-D: versionierte Nutzerwahl (modelle/<obj>/wahlen/anschlussdach_ecken.json) schaltet die Ecken-Stufe ein, ohne Umgebungsvariable
@@ -612,6 +680,8 @@ def main(argv=None):
         if _ae_an and "wand" in E:                  # SCHALTER (Standard AUS bis zur Nutzerabnahme, Branch anschlussdach-ecken-1213)
             import anschlussdach_ecken as AE
             AE.anwenden(E, od, fd, log=print, ohne_projektion=a.ohne_projektion); print("ANSCHLUSSDACH ECKEN-PEILUNG:", "gueltig" if E.get("gueltig") else "nicht gebaut", "-", E.get("grund"))
+        if E.get("gueltig") and E.get("querschnitt_wand") and os.environ.get("ANSCHLUSSDACH_TRAUFDICKE") != "0":   # 16.12.2026 P-B: Dachhaut-Dicke an der Traufe aus Fotokanten (0 = rote Probe)
+            E["traufprofil"] = traufdicke(fotos, geo, rk_, E["querschnitt_wand"])
         alle.append(E)
         if E.get("gueltig"): rc = 0
         if a.bild and "punkte" in E: bild(fotos, E, geo, os.path.join(a.aus, f"anschlussdach_{H.get('id')}.jpg"))

@@ -2837,7 +2837,12 @@ def anschlussdach_spaet(koerper, datei):
     W0 = np.array(J["wand"]["fuss"] + [0.0]); d = np.array(J["wand"]["d"] + [0.0]); e = np.array(J["wand"]["e"] + [0.0]); Dw = float(J["wand"]["abstand"])
     H_ = dict(kreis=dict(r=J["schaft_profil"][0][1] if J.get("schaft_profil") else J["kegel"]["r_traufe"]), profil=J.get("schaft_profil") or [], dach=J["kegel"]); rk_ = AM.r_koerper(H_)
     (tl, zl), (_, zb), (tr, zr) = J["querschnitt_wand"]
-    Q = [(tl, zl), (0.0, zb), (tr, zr), (tr, zr - dmin), (tl, zl - dmin)]                        # Dachhaut an der Traufe = Druckmindestmass, Unterseite eben (ANNAHME)
+    # DACHHAUT an der Traufe (16.12.2026 P-B): Unterkante der Stirn aus Fotokanten (anschlussdach_mass.traufdicke, Profilschnitt Ober-/Unterkante), nie duenner als
+    # das Druckmindestmass; ohne gueltige Messung Druckmindestmass (ANNAHME, Beleg). Unterseite eben zwischen den beiden Traufen (ANNAHME, von aussen unsichtbar).
+    TP = J.get("traufprofil") or {}
+    hs_ = {k: (max(dmin, float(z_) - float(TP[k]["unterkante_z"])) if (TP.get(k) or {}).get("gueltig") and TP[k].get("unterkante_z") is not None else None) for k, z_ in (("L", zl), ("R", zr))}
+    hL, hR = hs_["L"] or dmin, hs_["R"] or dmin
+    Q = [(tl, zl), (0.0, zb), (tr, zr), (tr, zr - hR), (tl, zl - hL)]
     P = lambda t, z, q: (W0 + t * e - q * d + z * np.array([0, 0, 1.0])).tolist()
     TE = J.get("tiefe_ecken")                                                                     # nur mit Schalter ANSCHLUSSDACH_OHNE_PROJEKTION: Tiefe der Ecken je Wandnormale d (m), sonst None = unveraendert
     def huelle(Q_):
@@ -2851,7 +2856,7 @@ def anschlussdach_spaet(koerper, datei):
     if KW and len(KW) >= 4:                                                                       # mind. eine Seite Polylinie (gerade beide: 3 Punkte = alte Huelle)
         # KEHLLINIE ALS POLYLINIE (Folgeauftrag 13.12.: geschweiftes Kehlblech): je Abschnitt ein konvexer Streifen (Oberkante = Abschnitt, Unterseite eben wie oben),
         # Vereinigung der Streifen folgt der gemessenen Polylinie (eine Huelle wuerde die Schweifung ueberbruecken)
-        zu = lambda t: (zl - dmin) + (t - tl) / max(tr - tl, 1e-9) * ((zr - dmin) - (zl - dmin))
+        zu = lambda t: (zl - hL) + (t - tl) / max(tr - tl, 1e-9) * ((zr - hR) - (zl - hL))
         teil = None
         for (t0, z0), (t1, z1) in zip(KW[:-1], KW[1:]):
             st_ = huelle([(t0, z0), (t1, z1), (t1, min(zu(t1), z1 - dmin)), (t0, min(zu(t0), z0 - dmin))])
@@ -2868,7 +2873,10 @@ def anschlussdach_spaet(koerper, datei):
                                  f"Einigkeit {S['L']['einigkeit']}/{S['R']['einigkeit']}, Tor {J.get('tor', {}).get('anteil')}; bauteile.anschlussdach_spaet",
                           gestalt_quelle=J["gestalt_quelle"], hinweis="; ".join(J.get("annahmen") or []),
                           schwellen_herleitung=[dict(name="anschlussdach_mass.EIN", wert=AM.EIN, quelle="ANNAHME: verdecktes Eingreifen in die Wand", annahme=True),
-                                                dict(name="Dachhaut", wert=round(dmin, 4), quelle="Druckmindestmass MINMM x SCALE", annahme=True)])]
+                                                *[dict(name=f"Dachhaut {k}", wert=round(hs_[k], 4), quelle=f"anschlussdach_mass.traufdicke: Stirn-Unterkante z {TP[k]['unterkante_z']} aus {TP[k]['n_fotos']} Fotos "
+                                                       f"(Spreizung {TP[k]['spreizung_grad']} Grad), mind. Druckmindestmass", annahme=False) if hs_[k] is not None else
+                                                  dict(name=f"Dachhaut {k}", wert=round(dmin, 4), quelle="Druckmindestmass MINMM x SCALE (traufdicke: " + str((TP.get(k) or {}).get("grund") or "nicht gemessen")[:120] + ")", annahme=True)
+                                                  for k in ("L", "R")]])]
 
 
 def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None, decke=None, tiefe_gemessen=None, eck_beleg=None, eckpfosten=None):
