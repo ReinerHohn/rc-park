@@ -11,7 +11,8 @@ Rueckweg der Seiten aus tools/klick_sammelseite.py (Export ecken_wahl_v1, geprue
          Abstand > tor_meter.METER_TOR (0,12 m) = ROT 'KLICK-PEILPUNKT <id> ... ROT' (die Nutzerwahl wird zum dauerhaften Foto-Pruefpunkt; ein Generator, der den
          Punkt verfehlt, faellt in JEDEM Lauf auf). rc 0 gemessen (auch mit ROT), 3 keine Wahl (nicht anwendbar), 2 Fehler.
   Bauteil-Stufen lesen die Punkte ueber punkte_fuer(od, klasse=, bauteil=) als Foto-Peilpunkte (z. B. Anschlusskanten, Fensterlage); Gestalt nie aus Wolke/LoD2.
-Test: tools/test_klick_sammlung.py. Doku: Doku/projekt/pipeline/klick_sammlung_1215/README.md"""
+Test: tools/test_klick_sammlung.py. Doku: Doku/projekt/pipeline/klick_sammlung_1215/README.md
+Verwandt: tools/klick_buendel.py, tools/peil_anker.py, tools/nutzer_wahl.py"""
 import argparse, json, os, re, sys
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 

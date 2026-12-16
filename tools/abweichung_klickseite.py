@@ -90,8 +90,8 @@ def bildrahmen(K, E):
     return float(x0), float(y0), float(x1), float(y1), ix / fl
 
 
-def fotos_waehlen(b, fotos, n=1):
-    """fotos: [{name, K, pfad, ...}] (nur Finder-Fotos des Flecks). Ganzer Rahmen >= IM_BILD_MIN im Bild; groesste Abbildung zuerst (Diagonale, gedeckelt bei
+def anzeige_fotos(b, fotos, n=1):
+    """ANZEIGE-Auswahl fuer die Klickseite (keine Mess-Fotowahl, die steht in tools/fotowahl.py): fotos: [{name, K, pfad, ...}] (nur Finder-Fotos des Flecks). Ganzer Rahmen >= IM_BILD_MIN im Bild; groesste Abbildung zuerst (Diagonale, gedeckelt bei
     halber Bildbreite - ein Fleck, der das Bild fuellt, zeigt keine Umgebung); weitere mit groesstem Blickwinkel zur ersten. -> (gewaehlt, verworfen[(name, grund)])."""
     import ecken_klickseite as KS
     E = fleck_ecken(b); m = np.asarray(b["mitte"], float); ok, weg = [], []
@@ -235,7 +235,7 @@ def main(argv=None):
     print(f"ABWEICHUNG-KLICK {len(gut)} klickbare Flecken von {len(B)}, Seite fuer {len(wahl)}; nicht klickbar {len(ohne)}")
     fl, man = [], {}
     for b in wahl:
-        fotos, weg = kameras_laden(od, fd, b["fotos"]); g, weg2 = fotos_waehlen(b, fotos, a.n_fotos)
+        fotos, weg = kameras_laden(od, fd, b["fotos"]); g, weg2 = anzeige_fotos(b, fotos, a.n_fotos)
         paare = [p for p in (paar_bauen(f, b, ray, mesh) for f in g) if p]
         if not paare: ohne.append(dict(id=b["id"], grund=f"kein Foto zeigt den ganzen Fleck ({len(weg) + len(weg2)} verworfen: {'; '.join(x[1] for x in (weg + weg2)[:3])})")); continue
         t = alltag(b); fl.append(dict(id=b["id"], **t, paare=paare))

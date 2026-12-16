@@ -11,7 +11,8 @@ Klickbar heisst: es gibt einen BESTEHENDEN Seitenbaustein fuer die Klasse (a/c: 
 Schwere = Finder-Schwere (ROT-Eintraege ohne Schwere zaehlen 0, aber mit). Gestalt kommt hier nirgends her: Liste, keine Geometrie.
 
 Aufruf: python3 -I tools/klick_arbeitsliste.py --finder <.../finder/liste/abweichungen.json> [--rot <.../audit/rot_inventar.json>] --aus <arbeitsliste.json> [--md <arbeitsliste.md>]
-Test: tools/test_klick_sammlung.py. Doku: Doku/projekt/pipeline/klick_sammlung_1215/README.md"""
+Test: tools/test_klick_sammlung.py. Doku: Doku/projekt/pipeline/klick_sammlung_1215/README.md
+Verwandt: tools/klick_buendel.py, tools/abweichung_wahl.py, tools/nutzer_wahl.py"""
 import argparse, json, os, re, sys
 
 FORMAT = "klick_arbeitsliste_v1"
