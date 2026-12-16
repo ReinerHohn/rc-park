@@ -2033,6 +2033,10 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
     G = ring(ra - max(float(B["rand_aussen"]), d_min), ra) + ring(ri - 0.5 * d_min, ri + max(float(B["rand_innen"]), 0.5 * d_min))
     # Ziffern
     bw = max(float(Zf["b"]), d_min); sp = max(float(Zf["s"]), d_min); wv = max(float(Zf["wv"]), 2 * bw + d_min); y0, y1 = float(Zf["r0"]), float(Zf["r1"])
+    # 16.12.2026 P-N Teil 2 (Uhr f00: Luecke 0,053 < d_min 0,070 -> auf d_min geweitet, jede Ziffer um (k-1) x 1,7 cm breiter als im Foto, IIII-Striche bis 5 cm
+    # neben den Fotostrichen): ist nur der Abstand zu klein, bleibt die gemessene TEILUNG (Strichmitten wie im Foto) und der Strich gibt den Rest ab
+    # (b' = b + s - d_min, nur wenn b' >= d_min; sonst wie bisher beides auf d_min).
+    if float(Zf["s"]) < d_min <= float(Zf["b"]) + float(Zf["s"]) - d_min: bw = float(Zf["b"]) + float(Zf["s"]) - d_min; sp = d_min; wv = max(float(Zf["wv"]), 2 * bw + d_min)
     for n_, txt in enumerate(ROEMISCH, 1):
         psi = np.radians(30.0 * n_); rh = np.array([np.sin(psi), np.cos(psi)]); th_ = np.array([np.cos(psi), -np.sin(psi)])
         P = lambda x, y: (x * th_ + y * rh).tolist()
@@ -2050,7 +2054,13 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
     nn_ = int(Zg.get("nabe_strahlen") or 0); rn_ = float(Zg.get("nabe_r_strahl") or 0.0); ri_n = max(float(Zg["nabe_r"]), d_min)
     if nn_ >= 5 and rn_ > ri_n + d_min:                                    # 16.12.2026 P-N: Nabenstern (uhren_wandbild: Zackenzahl/Spitzenradius aus >= 3 Fotos), Zacken = Dreiecke ab der Nabe
         ph_ = float(Zg.get("nabe_phase") or 0.0)
-        G = G + poly([vec(ph_ + 180.0 * j / nn_, rn_ if j % 2 == 0 else ri_n) for j in range(2 * nn_)])
+        # 16.12.2026 P-N Teil 2: Zacke = Trapez mit der GEMESSENEN Spitzenbreite (uhren_wandbild.stern_polar 'spitze_b', Median der einigen Fotos; fehlt sie:
+        # spitz). Die Druck-Oeffnung (0,45 d_min) kuerzt zu spitze Zacken - das ist die druckbare Teilmenge der Fotoform, keine Annahme.
+        sb_ = max(0.0, float(Zg.get("nabe_spitze_b") or 0.0)); pk_ = []
+        for j in range(nn_):
+            a_ = ph_ + 360.0 * j / nn_; q_ = np.array([np.cos(np.radians(a_)), -np.sin(np.radians(a_))])
+            pk_ += ([vec(a_, rn_) - 0.5 * sb_ * q_, vec(a_, rn_) + 0.5 * sb_ * q_] if sb_ > 1e-4 else [vec(a_, rn_)]) + [vec(a_ + 180.0 / nn_, ri_n)]
+        G = G + poly(pk_)
     sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg["sonne_r"]), d_min); G = G + kreis(sonne, rs)
     ns = int(Zg.get("sonne_strahlen") or 0); rst = float(Zg.get("sonne_r_strahl") or rs)
     if ns >= 6 and rst > rs + d_min:

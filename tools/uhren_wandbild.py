@@ -247,6 +247,203 @@ def vektor_mass(npz, d_min=0.8 * 87 / 1000.0):
     return V
 
 
+UHR_STERN_MIN_SNR = 3.0        # Nabenstern: staerkste Periode muss > so viel x Median-Spektrum sein (sonst keine Zackenzahl)
+UHR_STERN_SPERR_MAX = 0.5      # Nabenstern: hoechstens dieser Anteil des Umfangs darf durch Zeiger/Strahlen gesperrt sein
+UHR_STERN_ROH_PX = 0.005       # Nabenstern aus Rohfotos: Raster der Einzelfoto-Orthos der Uhrenmitte (m); Fotos liefern 0,55..1,5 cm/px (Schwabentor 16.12.)
+UHR_STERN_ROH_FOTOPX_MAX = 0.015   # Nabenstern aus Rohfotos: nur Fotos mit hoechstens so viel m je Fotopixel an der Uhrenmitte (8 Zacken bei r 0,18 m = >= 9 px je Zacke)
+UHR_STERN_ROH_FOTOS_MAX = 40   # Nabenstern aus Rohfotos: hoechstens so viele Fotos (feinste zuerst; Rechenzeit)
+
+
+def stern_polar(G, px, sg, c0=(0.0, 0.0), such_r=0.3, d_min=0.8 * 87 / 1000.0, sperr_w=(), r_nabe_min=None):
+    """NABENSTERN AUS EINER ZEICHENMASKE (16.12.2026 P-N Teil 2). G bool (N x N, Raster px, Mitte = Rastermitte, Spalte = (sg * x + N px / 2) / px - 0,5,
+    x im Ansichtsrahmen = sg * u). KLASSE der Uneinigkeit 5..12 Zacken (Uhr f00, 11 Fotos): das Polarprofil lief um die SCHEIBENMITTE, der Stern sitzt aber vor
+    dem Zifferblatt auf der Zeigerachse und liegt in jedem Einzelfoto-Ortho (Ebene = Zifferblatt) per Parallaxe 0,1..0,25 m daneben (alle Fotos von unten: f00
+    im Mittel +0,04 / +0,12 m) - der Kreis um die falsche Mitte schneidet Zacken schraeg und Zeiger mit. Jetzt: Mitte = dickste Stelle (Abstandstransformation)
+    innerhalb such_r um c0, Polarprofil um DIESE Mitte. Gesperrt: Winkel, unter denen ausserhalb der Zacken (2,6..3,4 x Nabenradius) Masse liegt (Zeiger,
+    Kabel) +- 6 Grad, und sperr_w (+- 10 Grad). Spitzenradius = erster Radius mit Deckung < 3 % (frei); Zackenzahl/Phase = staerkste Periode 4..16 der
+    gemittelten Spektren in der Zackenzone, nur wenn > UHR_STERN_MIN_SNR x Median. Rueckgabe dict(n, r_spitze, r_nabe, phase, snr, mitte, sperr) oder None."""
+    N = G.shape[0]; dt = cv2.distanceTransform(G.astype(np.uint8), cv2.DIST_L2, 5) * px
+    g = (np.arange(N) + 0.5) * px - 0.5 * N * px; Xa, Ya = np.meshgrid(sg * g, -g)                 # Ansichtsrahmen
+    such = np.hypot(Xa - c0[0], Ya - c0[1]) <= such_r; d_ = np.where(such, dt, 0); j = np.unravel_index(np.argmax(d_), d_.shape); rn = float(d_[j])
+    if rn < max(d_min, r_nabe_min or 0.0): return None
+    cx, cy = float(Xa[j]), float(Ya[j]); ph = np.linspace(0, 2 * np.pi, 720, endpoint=False); t_ = np.degrees(ph)
+    def kreis(rho):
+        qx = np.round((sg * (cx + rho * np.sin(ph)) + 0.5 * N * px) / px - 0.5).astype(int); qy = np.round((0.5 * N * px - (cy + rho * np.cos(ph))) / px - 0.5).astype(int)
+        ok = (qx >= 0) & (qx < N) & (qy >= 0) & (qy < N); v = np.full(len(ph), np.nan); v[ok] = G[qy[ok], qx[ok]]; return v
+    aussen = np.array([kreis(r_) for r_ in np.linspace(2.6 * rn, 3.4 * rn, 5)])
+    if np.isnan(aussen).any(): return None                                      # Stern + Sperrzone nicht ganz im Raster
+    sperr = aussen.mean(0) >= 0.5
+    for w_ in sperr_w: sperr |= np.abs((t_ - w_ + 180) % 360 - 180) < 10.0
+    k6 = int(round(6.0 / (360.0 / len(ph)))); sperr = np.convolve(np.r_[sperr[-k6:], sperr, sperr[:k6]].astype(float), np.ones(2 * k6 + 1), "valid") > 0
+    if sperr.mean() > UHR_STERN_SPERR_MAX: return None
+    frei = ~sperr; rt = rn
+    for rho in np.arange(rn + px, 2.6 * rn, 0.5 * px):
+        if np.nanmean(kreis(rho)[frei]) < 0.03: break
+        rt = float(rho)
+    erg = dict(n=0, r_spitze=round(rt, 4), r_nabe=round(rn, 4), phase=None, snr=0.0, mitte=[round(cx, 3), round(cy, 3)], sperr=round(float(sperr.mean()), 3))
+    if rt <= rn + d_min: return erg
+    # Periode per Ausgleich NUR auf den freien Winkeln (a + B cos k phi + C sin k phi je Kreis, erklaerter Anteil R2): die FFT mit Mittelwert in den gesperrten
+    # Boegen verschmierte das Spektrum (Fenster) - f00 Fotos 9/12 lasen 9 statt 8 Zacken, sobald die Zeigerkegel gesperrt waren.
+    # Kreise in der ZACKENZONE nach Deckung (0,2..0,7 der freien Winkel), nicht relativ zum Nabenradius: liegt ein Zeiger auf dem Sternkoerper, ist die dickste
+    # Stelle kleiner (f00 Foto 2: 0,08 statt 0,12 m) und die relativen Kreise lagen im vollen Koerper.
+    rz = np.arange(rn, rt + 0.5 * px, 0.5 * px); dz = np.array([np.nanmean(kreis(r_)[frei]) for r_ in rz]); rz = rz[(dz >= 0.2) & (dz <= 0.7)]
+    rz = rz[np.linspace(0, len(rz) - 1, 5).round().astype(int)] if len(rz) >= 2 else np.linspace(rn + 0.25 * (rt - rn), rt - 0.15 * (rt - rn), 5)
+    k_ = np.arange(4, 17); R2 = np.zeros(len(k_)); BC = np.zeros((len(k_), 2)); pf = ph[frei]
+    for rho in rz:
+        p_ = kreis(rho)[frei]; ok = np.isfinite(p_); y = p_[ok] - p_[ok].mean(); v0 = float(y @ y)
+        if v0 <= 0: continue
+        for i_, k in enumerate(k_):
+            A_ = np.c_[np.cos(k * pf[ok]), np.sin(k * pf[ok])]; x_, *_ = np.linalg.lstsq(A_, y, rcond=None); R2[i_] += 1.0 - float(((y - A_ @ x_) ** 2).sum()) / v0; BC[i_] += x_
+    R2 /= len(rz); i_ = int(np.argmax(R2)); jn = int(k_[i_]); snr = float(R2[i_] / max(np.median(R2), 1e-9))
+    if snr > UHR_STERN_MIN_SNR:
+        erg.update(n=jn, phase=round(float(np.degrees(np.arctan2(BC[i_, 1], BC[i_, 0])) / jn) % (360.0 / jn), 1))
+        # Zackenbreite: je Kreis der Zackenzone Breite einer Zacke = Deckung x Umfang / n; Gerade ueber den Radius, an der Spitze ausgewertet (>= 0).
+        # Der Baukasten baut die Zacke als Trapez mit dieser Spitzenbreite (Bild 16.12.: reine Dreiecke kuerzte die Druck-Oeffnung zu Stummeln).
+        wz = np.array([np.nanmean(kreis(r_)[frei]) * 2 * np.pi * r_ / jn for r_ in rz])
+        if len(rz) >= 2 and np.ptp(rz) > 0: a1, a0 = np.polyfit(rz, wz, 1); erg["spitze_b"] = round(max(0.0, float(a0 + a1 * rt)), 4)
+    erg.update(snr=round(snr, 1), r2=round(float(R2[i_]), 3)); return erg
+
+
+def nabenstern_aus_rohfotos(F, U, kams, bild_laden, V, d_min=0.8 * 87 / 1000.0, px=None, such_r=0.3, halb=0.75, bilder_aus=None):
+    """NABENSTERN AUS EINZELFOTO-ORTHOS DER UHRENMITTE (16.12.2026 P-N Teil 2). Die Zeichenmasken je Foto (zifferblatt_aus_fotos) gibt es nur fuer Fotos, die
+    >= 60 % der GANZEN Scheibe zeigen (Uhr f01: 5 Fotos, 2 mit Stern) - fuer die Nabe reicht die Uhrenmitte. Je SfM-Kamera (Blick <= UHR_MITTE_BLICK_GRAD auf die
+    Wand, Fenster ganz im Bild, <= UHR_STERN_ROH_FOTOPX_MAX m je Fotopixel) das Rohfoto auf die Zifferblattebene (Mitte U u/z, Tiefe U['mitte_fotos'].w)
+    im Raster UHR_STERN_ROH_PX entzerren (+- halb m), Zeichen = heller als die Mitte zwischen Median und 98. Perzentil des Fensters (Gold/Weiss vor Blatt oder
+    Wand; Schlagschatten dunkel), dann stern_polar (Mitte im Umkreis such_r, Parallaxe). Stimme nur, wenn der Nabenradius zur Zeichenmaske passt
+    (|r - V nabe_r| <= 0,5 V nabe_r). Rueckgabe Liste dict(foto, quelle='rohfoto', n, r_spitze, phase, snr, ...) je gemessenem Foto."""
+    px = UHR_STERN_ROH_PX if px is None else px; sg = int(V.get("richtung", 1)); rn_ref = float(V["zeiger"]["nabe_r"])
+    o, d, n = (np.asarray(F[k], float) for k in ("o", "d", "n")); w = float((U.get("mitte_fotos") or {}).get("w") or 0.0); u0, z0 = float(U["u"]), float(U["z"])
+    N = int(round(2 * halb / px)); g = (np.arange(N) + 0.5) * px - halb; UU, ZZ = np.meshgrid(g, -g)
+    P = np.stack([o[0] + (u0 + UU) * d[0] + w * n[0], o[1] + (u0 + UU) * d[1] + w * n[1], z0 + ZZ], -1).reshape(-1, 3)
+    M = np.array([o[0] + u0 * d[0] + w * n[0], o[1] + u0 * d[1] + w * n[1], z0]); cos_min = np.cos(np.radians(UHR_MITTE_BLICK_GRAD)); K = []
+    for nm, k in kams.items():
+        v = M - np.asarray(k.C, float); h = np.linalg.norm(v[:2])
+        if h < 1e-6 or float(-(v[:2] @ n[:2]) / h) < cos_min: continue
+        x, y, zc = k.proj(P)
+        if (zc <= 0).any() or x.min() < 0 or y.min() < 0 or x.max() >= k.W or y.max() >= k.H: continue
+        m_px = 2 * halb / max(float(x.max() - x.min()), 1e-6)                      # m je Fotopixel (waagerecht)
+        if m_px <= UHR_STERN_ROH_FOTOPX_MAX: K.append((m_px, nm, x.reshape(N, N).astype(np.float32), y.reshape(N, N).astype(np.float32)))
+    K.sort(key=lambda t: t[0]); erg = []; vis = []
+    for m_px, nm, x, y in K[:UHR_STERN_ROH_FOTOS_MAX]:
+        b = bild_laden(nm)
+        if b is None: continue
+        B = cv2.remap(b, x, y, cv2.INTER_LINEAR).astype(np.float32); med, p98 = np.percentile(B, [50, 98])
+        if p98 - med < 20: erg.append(dict(foto=nm, quelle="rohfoto", n=0, grund=f"kein Kontrast ({p98 - med:.0f})")); continue
+        Gm = cv2.morphologyEx((B > 0.5 * (med + p98)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
+        S = stern_polar(Gm, px, sg, (0.0, 0.0), such_r, d_min)
+        if not S: erg.append(dict(foto=nm, quelle="rohfoto", n=0, grund="kein Sternkoerper/Sperrzone voll")); continue
+        if abs(S["r_nabe"] - rn_ref) > 0.5 * rn_ref:
+            erg.append(dict(foto=nm, quelle="rohfoto", n=0, grund=f"Nabe {S['r_nabe']:.3f} passt nicht zur Zeichenmaske {rn_ref:.3f}", r_nabe=S["r_nabe"])); continue
+        erg.append(dict(S, foto=nm, quelle="rohfoto", m_je_fotopx=round(m_px, 4)))
+        if bilder_aus is not None and len(vis) < 28:
+            a_ = cv2.cvtColor(cv2.resize(B.clip(0, 255).astype(np.uint8), (220, 220)), cv2.COLOR_GRAY2BGR); a_[cv2.resize(Gm.astype(np.uint8), (220, 220)) > 0, 2] = 255
+            cv2.putText(a_, f"{nm[-12:]} n{S['n']}", (3, 14), 0, 0.42, (0, 255, 0), 1); vis.append(a_)
+    if bilder_aus is not None and vis:
+        while len(vis) % 7: vis.append(np.zeros_like(vis[0]))
+        cv2.imwrite(bilder_aus, np.vstack([np.hstack(vis[i:i + 7]) for i in range(0, len(vis), 7)]))
+    return erg
+
+
+def nabenstern_ergaenzen(V, U, F, kams, bild_laden, fotos, d_min=0.8 * 87 / 1000.0, bilder_aus=None):
+    """Kettenschritt (zifferblaetter): Stimmen der Zeichenmasken (punkte_mass, Foto-Index -> Name ueber fotos) + Stimmen der Rohfoto-Orthos der Uhrenmitte
+    (nabenstern_aus_rohfotos; dasselbe Foto: das Rohfoto ersetzt die Maske, wenn es eine Zackenzahl misst) -> stern_entscheiden -> V['zeiger'] und
+    V['punkte']['klassen']['nabe.stern'] (mit 'quellen' und ohne Stern einem Fotoauftrag). Rueckgabe der Entscheid."""
+    P = V.setdefault("punkte", {}); kl = P.setdefault("klassen", {}); st = {}
+    for s in (kl.get("nabe.stern") or {}).get("je_foto") or []:
+        nm = fotos[s["foto"]] if isinstance(s.get("foto"), int) and s["foto"] < len(fotos) else s.get("foto")
+        st[nm] = dict(foto=nm, quelle="maske", n=int(s.get("n") or 0), r_spitze=s.get("r"), phase=s.get("phase"), spitze_b=s.get("spitze_b"))
+    roh = nabenstern_aus_rohfotos(F, U, kams, bild_laden, V, d_min, bilder_aus=bilder_aus)
+    for e in roh:
+        if e.get("n") or e["foto"] not in st: st[e["foto"]] = e
+    K = stern_entscheiden(list(st.values()), float(V["zeiger"]["nabe_r"]), d_min)
+    K["quellen"] = dict(maske=sum(1 for s in st.values() if s.get("quelle") == "maske"), rohfoto=sum(1 for s in st.values() if s.get("quelle") == "rohfoto"),
+                        rohfoto_gemessen=sum(1 for e in roh if e.get("n")), rohfoto_versucht=len(roh))
+    if K.get("wert"):
+        rs = [float(s["r_spitze"]) for s in st.values() if int(s.get("n") or 0) == K["wert"] and s.get("r_spitze")]
+        P.setdefault("werte", {})["zeiger.nabe_r_strahl"] = dict(wert=K["r_spitze"], n=len(rs), mad=round(float(np.median(np.abs(np.array(rs) - np.median(rs)))), 4),
+                                                                 je_foto=[round(r, 4) for r in rs], art="exakt", quelle="stern_entscheiden (Masken + Rohfoto-Orthos)")
+    else:
+        K["fotoauftrag"] = (f"Nabenstern {F.get('id', '')}: mind. {UHR_PUNKTE_MIN_FOTOS} scharfe, frontale Fotos der Uhrenmitte bei DIFFUSEM Licht (bedeckt/Schatten: "
+                            "im Streiflicht ist eine Seite jeder Zacke dunkel, der Schlagschatten liegt daneben) und mit den Zeigern nicht ueber dem Stern")
+    kl["nabe.stern"] = stern_setzen(V, K); return K
+
+
+def stern_setzen(V0, K):
+    """Entscheid K (stern_entscheiden) in die Vektor-Masse V0['zeiger'] schreiben (nabe_strahlen/_r_strahl/_phase; ohne Stern 0/None). Rueckgabe K."""
+    if K.get("wert"): V0["zeiger"].update(nabe_strahlen=int(K["wert"]), nabe_r_strahl=float(K["r_spitze"]), nabe_phase=float(K.get("phase") or 0.0),
+                                       nabe_spitze_b=float(K.get("spitze_b") or 0.0))
+    else: V0["zeiger"].update(nabe_strahlen=0, nabe_r_strahl=None, nabe_phase=None, nabe_spitze_b=None)
+    return K
+
+
+def stern_entscheiden(stimmen, nabe_r, d_min=0.8 * 87 / 1000.0, k_min=None):
+    """Nabenstern aus den Stimmen je Foto (stern_polar, Masken und/oder Rohfoto-Orthos): Zackenzahl nur, wenn >= k_min (UHR_PUNKTE_MIN_FOTOS) Fotos GENAU
+    dieselbe Zahl messen und das mehr als die Haelfte der Fotos mit Zackenzahl ist; Spitzenradius = Median dieser Fotos (muss > Nabe + d_min sein); Phase =
+    Kreismedian dieser Fotos, 'fest' nur wenn alle innerhalb einer Viertel-Zackenteilung liegen (Stern dreht nicht mit den Zeigern), sonst ANNAHME.
+    -> dict(wert, r_spitze, phase, phase_quelle, n, je_foto, grund)."""
+    k_min = UHR_PUNKTE_MIN_FOTOS if k_min is None else k_min
+    st = [s for s in stimmen if s and s.get("n")]; nn = [int(s["n"]) for s in st]
+    je = [dict(foto=s.get("foto"), n=int(s.get("n") or 0), r=s.get("r_spitze"), phase=s.get("phase"), spitze_b=s.get("spitze_b"), quelle=s.get("quelle")) for s in stimmen if s]
+    if not nn: return dict(wert=0, n=len(je), je_foto=je, grund=f"ANNAHME/ungemessen: in keinem Foto eine Zackenperiode (> {UHR_STERN_MIN_SNR} x Rauschen)")
+    w_, c_ = np.unique(nn, return_counts=True); i = int(np.argmax(c_)); nw, cw = int(w_[i]), int(c_[i])
+    if cw < k_min or cw * 2 <= len(nn) or (c_ == cw).sum() > 1:
+        return dict(wert=0, n=len(je), je_foto=je, grund=f"ANNAHME/ungemessen: Zackenzahl nicht in >= {k_min} Fotos gleich und in der Mehrheit ({dict(zip(w_.tolist(), c_.tolist()))})")
+    sel = [s for s in st if int(s["n"]) == nw]; rs = float(np.median([s["r_spitze"] for s in sel]))
+    if rs <= nabe_r + d_min: return dict(wert=0, n=len(je), je_foto=je, grund=f"Spitzenradius {rs:.3f} nicht > Nabe {nabe_r:.3f} + d_min")
+    per = 360.0 / nw; a_ = np.radians(np.array([s["phase"] for s in sel if s.get("phase") is not None]) * 360.0 / per)
+    m_ = float(np.degrees(np.angle(np.mean(np.exp(1j * a_)))) % 360.0) * per / 360.0 if len(a_) else 0.0
+    abw = np.abs((np.array([s["phase"] for s in sel if s.get("phase") is not None]) - m_ + 0.5 * per) % per - 0.5 * per) if len(a_) else np.array([per])
+    fest = len(a_) >= k_min and float(abw.max()) <= 0.25 * per
+    sb_ = [float(s["spitze_b"]) for s in sel if s.get("spitze_b") is not None]
+    return dict(wert=nw, r_spitze=round(rs, 4), phase=round(m_, 1), spitze_b=round(float(np.median(sb_)), 4) if sb_ else 0.0, n=len(je), n_einig=cw, je_foto=je,
+                phase_quelle=(f"fest: {len(a_)} Fotos innerhalb {abw.max():.1f} Grad" if fest else f"ANNAHME: Phase streut bis {float(abw.max()):.1f} Grad (> 1/4 Zackenteilung) - Kreismedian"))
+
+
+def ziffer_laeufe(G, px, sg, n, rm, halb=0.45, min_b=0.02):
+    """Strichlaeufe der Ziffer n (1..12, Achse 30 n Grad im Ansichtsrahmen) auf der Querlinie im Radius rm: [(t0, t1)] tangential (m), Laeufe < min_b weg."""
+    psi = np.radians(30.0 * n); rh = np.array([np.sin(psi), np.cos(psi)]); th = np.array([np.cos(psi), -np.sin(psi)]); N = G.shape[0]
+    t = np.arange(-halb, halb, 0.25 * px); P = rm * rh[None] + t[:, None] * th[None]
+    qx = np.clip(np.round((sg * P[:, 0] + 0.5 * N * px) / px - 0.5).astype(int), 0, N - 1); qy = np.clip(np.round((0.5 * N * px - P[:, 1]) / px - 0.5).astype(int), 0, N - 1)
+    v = np.r_[False, G[qy, qx], False].astype(np.int8); dv = np.diff(v); a = np.flatnonzero(dv == 1); b = np.flatnonzero(dv == -1)
+    return [(float(t[i]), float(t[j - 1] + 0.25 * px)) for i, j in zip(a, b) if t[j - 1] + 0.25 * px - t[i] >= min_b]
+
+
+def strich_mass(G, px, sg, r0, r1, roem):
+    """STRICHBREITE UND ABSTAND DIREKT AUS DEN STRICHEN (16.12.2026 P-N Teil 2). KLASSE: Uhr f01 hatte Strich b 0,066 / Abstand s 0,100 (Ziffern duenn, weit
+    auseinander), die Striche im Foto sind 0,09 / 0,05 m. Ursache: b und s kamen aus kleinsten Quadraten ueber die GESAMTBREITE je Ziffer (nI b + nVX wv + (k-1) s);
+    b und s sind dort nur ueber den Achsenabschnitt getrennt (I..IIII: n (b+s) - s), ein Ausreisser (f01: 'I' weg) oder der Unschaerfesaum (+2 Saum je Ziffer,
+    unabhaengig von der Strichzahl) kippt die Aufteilung. Jetzt: auf Querlinien im mittleren Band (r0 + 0,25..0,75 h) die Strichlaeufe der reinen I-Ziffern
+    (I, II, III, IIII) - nur Querlinien mit genau so vielen Laeufen wie Strichen (Zeiger/Kabel davor = andere Zahl) -> b = Median der Laufbreiten,
+    Teilung = Median der Mittenabstaende, s = Teilung - b. Rueckgabe dict(b, s, teilung, n_striche, n_luecken) oder None (< 6 Striche / < 3 Luecken)."""
+    h = r1 - r0; B, T_ = [], []
+    for n, t in enumerate(roem, 1):
+        if set(t) != {"I"}: continue
+        for rm in np.linspace(r0 + 0.25 * h, r1 - 0.25 * h, 5):
+            L = ziffer_laeufe(G, px, sg, n, rm)
+            if len(L) != len(t): continue
+            B += [l1 - l0 for l0, l1 in L]; T_ += [0.5 * (L[k + 1][0] + L[k + 1][1] - L[k][0] - L[k][1]) for k in range(len(L) - 1)]
+    if len(B) < 6 or len(T_) < 3: return None
+    b = float(np.median(B)); tl = float(np.median(T_))
+    return dict(b=b, s=tl - b, teilung=tl, n_striche=len(B), n_luecken=len(T_))
+
+
+def ziffern_kantenfehler(G_foto, G_modell, px, sg, r0, r1, roem):
+    """KANTE-ZU-KANTE je Ziffer (16.12.2026 P-N Teil 2, Rueckprojektions-Pruefung der Ziffernmasse): auf 5 Querlinien im mittleren Band je Ziffer die
+    Strichkanten im Foto (Zeichenmaske) und im Modell (gerasterte Vektorflaeche); je Modellkante Abstand zur naechsten Fotokante, Mittel je Ziffer (m).
+    Querlinien, deren Fotolaufzahl nicht zur Modelllaufzahl passt, zaehlen nicht (Zeiger/Kabel davor).
+    -> liste (12, je Ziffer Fehler oder None)."""
+    h = r1 - r0; erg = []
+    for n, t in enumerate(roem, 1):
+        e_ = []
+        for rm in np.linspace(r0 + 0.25 * h, r1 - 0.25 * h, 5):
+            Lf = ziffer_laeufe(G_foto, px, sg, n, rm); Lm = ziffer_laeufe(G_modell, px, sg, n, rm)
+            if not Lm or len(Lf) != len(Lm): continue
+            kf = np.array([k for l in Lf for k in l]); km = np.array([k for l in Lm for k in l])
+            e_.append(float(np.mean(np.min(np.abs(km[:, None] - kf[None, :]), 1))))
+        erg.append(round(float(np.median(e_)), 4) if e_ else None)
+    return erg
+
+
 def _mass_maske(G, px, X, Y, rr, ra, ri, d_min=0.8 * 87 / 1000.0, richtung=None):
     """Kern von vektor_mass auf EINER Zeichenmaske G (Raster px, X/Y/rr um die Scheibenmitte). richtung fest vorgeben (Einzelfotos) oder None = messen."""
     if G.sum() < 50: return None
@@ -283,6 +480,13 @@ def _mass_maske(G, px, X, Y, rr, ra, ri, d_min=0.8 * 87 / 1000.0, richtung=None)
         aus_.append(ok_[j][0]); A_ = np.delete(A_, j, 0); w_ = np.delete(w_, j); ok_ = ok_[:j] + ok_[j + 1:]
     b_m, wv_m, s_m = [float(x) for x in x_]
     z_r0 = float(np.median([z["r0"] for _, z in ok_])); z_r1 = float(np.median([z["r1"] for _, z in ok_]))
+    # 16.12.2026 P-N Teil 2: Strich/Abstand direkt aus den Strichlaeufen der I-Ziffern (strich_mass), V/X-Breite dann mit festem b, s je V/X-Ziffer (Median);
+    # die Ausgleichsrechnung bleibt nur als Rueckfall (zu wenige saubere Querlinien).
+    sm_ = strich_mass(G, px, ri_, z_r0, z_r1, ROEMISCH); strich_quelle = "ausgleich_gesamtbreiten"
+    if sm_ and sm_["b"] >= 0.5 * d_min and sm_["s"] > 0:
+        b_m, s_m = sm_["b"], sm_["s"]; strich_quelle = f"strichlaeufe ({sm_['n_striche']} Striche, {sm_['n_luecken']} Luecken)"
+        wvs = [(z["breite"] - t.count("I") * b_m - (len(t) - 1) * s_m) / sum(c in "VX" for c in t) for t, z in ok_ if any(c in "VX" for c in t)]
+        if wvs: wv_m = float(np.median(wvs))
     # Ziffernenden bis an den Wulst (29.11. abends): je Ziffer radiales Deckungsprofil im Fussabdruck (|tangential| < Breite/2) gegen das Profil der Luecken zwischen
     # den Ziffern (30 n + 15 Grad: dort nur Wulst/Kreislinien). Von der Bandmitte nach aussen/innen: Ende, wo die Ziffer abreisst (< 0,35 Kernwert) oder der Wulst
     # beginnt (Luecke > 0,5) - im zweiten Fall beruehrt die Ziffer den Wulst, ihr Ende ist dessen Kante.
@@ -393,23 +597,10 @@ def _mass_maske(G, px, X, Y, rr, ra, ri, d_min=0.8 * 87 / 1000.0, richtung=None)
     # Nabe - die Zeichenmaske trug ihn, der Baukasten las nur den Inkreis 'nabe_r'). Stern = Deckung je Kreis um die Mitte AUSSERHALB der Zeigerkegel (+-10 Grad um
     # Stunden-/Minutenachse und Gegenrichtungen): Zackenspitzen = groesster Radius mit Deckung >= 2 %; Zackenzahl/Phase = staerkste Periode 5..16 auf dem Kreis in
     # halber Zackenhoehe (Kegelwerte = Mittel), nur wenn > 3 x Rauschen. Kein Stern (0): keine Periode oder Zacken < d_min ueber der Nabe.
-    n_nst, r_nst, ph_nst = 0, r_nabe, 0.0
-    phn = np.linspace(0, 2 * np.pi, 360, endpoint=False)
-    def _frei_n(rho):                                                       # Zeigerkegel: halbe Schaftbreite (+ 2 Zellen) unter dem Kreisradius, mindestens 10 Grad
-        k_ = max(10.0, float(np.degrees(np.arctan2(0.5 * max(b_schaft, d_min) + 2 * px, rho))) + 2.0); t_ = np.degrees(phn)
-        return ~((ab(t_, h_w) < k_) | (ab(t_, h_w + 180) < k_) | (ab(t_, m_w) < k_) | (ab(t_, m_w + 180) < k_))
-    def _kreis_n(rho):
-        qx_ = np.round((ri_ * rho * np.sin(phn) + 0.5 * G.shape[1] * px) / px - 0.5).astype(int); qy_ = np.round((0.5 * G.shape[0] * px - rho * np.cos(phn)) / px - 0.5).astype(int)
-        ok_ = (qx_ >= 0) & (qx_ < G.shape[1]) & (qy_ >= 0) & (qy_ < G.shape[0]); v_ = np.zeros(len(phn)); v_[ok_] = G[qy_[ok_], qx_[ok_]]; return v_
-    for rho in np.arange(r_nabe + px, 0.3 * ri, 0.5 * px):
-        if _kreis_n(rho)[_frei_n(rho)].mean() < 0.02: break
-        r_nst = float(rho)
-    if r_nst > r_nabe + d_min:
-        Fs_ = []                                                           # Spektren mehrerer Kreise in der Zackenzone gemittelt (ein Kreis allein: Raster/Zeigerreste)
-        for rho in np.linspace(r_nabe + 0.25 * (r_nst - r_nabe), r_nst - 0.15 * (r_nst - r_nabe), 5):
-            pr_ = _kreis_n(rho); fr_ = _frei_n(rho); mu_ = float(pr_[fr_].mean()); Fs_.append(np.fft.rfft(np.where(fr_, pr_, mu_) - mu_))
-        Fa_ = np.mean(np.abs(Fs_), axis=0); kn = np.arange(5, 17); jn = int(kn[np.argmax(Fa_[kn])])
-        if Fa_[jn] > 3 * np.median(Fa_[1:60]): n_nst = jn; ph_nst = float(np.degrees(-np.angle(np.sum(Fs_, axis=0)[jn])) / jn) % (360.0 / jn)   # Winkel der ersten Zacke ab 12 Uhr
+    # 16.12.2026 P-N Teil 2: Polarprofil um die STERNMITTE (dickste Stelle nahe der Scheibenmitte) statt um die Scheibenmitte - stern_polar (Klasse Parallaxe).
+    # Zeiger sperrt stern_polar selbst (Masse ausserhalb der Zacken); feste Kegel um die an der SCHEIBENmitte gemessenen Zeigerwinkel trafen Zacken (f00 Foto 9: 9 statt 8).
+    St_ = stern_polar(I, px, ri_, (0.0, 0.0), 0.3 * ri, d_min) or {}
+    n_nst, r_nst, ph_nst = int(St_.get('n') or 0), float(St_.get('r_spitze') or r_nabe), float(St_.get('phase') or 0.0)
     # Mond: auf der Gegenachse der Sonne (+- 35 Grad), Minutenzeiger samt Pfeil (senkrechter Abstand <= Pfeilbreite/2 + px) weg; entlang der Achse q, quer p:
     # wo die Querbreite > 2,5 x Schaft (mind. d_min) wird, beginnt der Mond; Radius = halbe groesste Querbreite, Mitte = aeusserer Rand - Radius
     gw = np.radians(h_w + 180); ax_ = np.array([np.sin(gw), np.cos(gw)]); mw_ = np.radians(m_w); amw = np.array([np.sin(mw_), np.cos(mw_)])
@@ -440,9 +631,9 @@ def _mass_maske(G, px, X, Y, rr, ra, ri, d_min=0.8 * 87 / 1000.0, richtung=None)
     r4 = lambda x: round(float(x), 4)
     return dict(richtung=ri_, richtung_korrelation={"+1": round(kor[1], 3), "-1": round(kor[-1], 3)}, ra=r4(ra), ri=r4(ri),
                 band=dict(r_g0=r4(r_g0), r_g1=r4(r_g1), rand_aussen=r4(ra - r_g1), rand_innen=r4(r_g0 - ri), plateau=r4(p_m)),
-                ziffer=dict(r0=r4(z_r0), r1=r4(z_r1), hoehe=r4(z_r1 - z_r0), b=r4(b_m), wv=r4(wv_m), s=r4(s_m), ausreisser=aus_, breiten=[r4(z["breite"]) if z else None for z in ziff]),
+                ziffer=dict(r0=r4(z_r0), r1=r4(z_r1), hoehe=r4(z_r1 - z_r0), b=r4(b_m), wv=r4(wv_m), s=r4(s_m), strich_quelle=strich_quelle, ausreisser=aus_, breiten=[r4(z["breite"]) if z else None for z in ziff]),
                 zeiger=dict(stunde_w=r4(h_w), sonne_r=r4(r_sonne), sonne_abstand=r4(h_r), sonne_strahlen=n_str, sonne_r_strahl=r4(r_str),
-                            minute_w=float(m_w), minute_r=r4(r_pf), minute_verdeckt=bool(gesperrt), pfeil_basis=r4(r_pf - pf_l) if pf_l > 0 else None, gegen_r=r4(r_sw), pfeil_b=r4(pf_b), pfeil_l=r4(pf_l), schaft_b=r4(b_schaft), nabe_r=r4(r_nabe), nabe_strahlen=int(n_nst), nabe_r_strahl=r4(r_nst) if n_nst else None, nabe_phase=round(ph_nst, 1) if n_nst else None,
+                            minute_w=float(m_w), minute_r=r4(r_pf), minute_verdeckt=bool(gesperrt), pfeil_basis=r4(r_pf - pf_l) if pf_l > 0 else None, gegen_r=r4(r_sw), pfeil_b=r4(pf_b), pfeil_l=r4(pf_l), schaft_b=r4(b_schaft), nabe_r=r4(r_nabe), nabe_strahlen=int(n_nst), nabe_r_strahl=r4(r_nst) if n_nst else None, nabe_phase=round(ph_nst, 1) if n_nst else None, nabe_stern_snr=St_.get('snr'), nabe_spitze_b=St_.get('spitze_b'), nabe_mitte=St_.get('mitte'),
                             mond=dict({k: (r4(v) if isinstance(v, float) else v) for k, v in mond.items()}, frei=bool(ab(mond["w"], m_w) > 25)) if mond else None),
                 quelle="tools/uhren_wandbild.py vektor_mass (Zeichenmaske des Zifferblatts aus den Fotos: schaerfstes Foto + Mehrheit)")
 
@@ -562,15 +753,13 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
     # 16.12.2026 P-N: Nabenstern nur mit Beleg aus >= UHR_PUNKTE_MIN_FOTOS Fotos (Zackenzahl haeufigster Wert, Spitzenradius Mehrheit); sonst KEIN Stern gebaut
     # (nichts aus einem Foto erfinden) und klassen['nabe.stern'] sagt warum. Die Phase dreht sich nicht mit den Zeigern (Stern fest auf der Achse? ANNAHME,
     # nur Gestaltfoto) - der Bau nimmt die Phase des Gestaltfotos.
-    nn_ = [int(Vi["zeiger"].get("nabe_strahlen") or 0) for Vi in M]; nn_w = haeufigster([x for x in nn_ if x])
-    if nn_w is not None and sum(1 for x in nn_ if x == nn_w) >= UHR_PUNKTE_MIN_FOTOS and sum(1 for x in nn_ if x == nn_w) > len(nn_) / 2:   # klare Mehrheit (f00 16.12.: 5,9,6,8,7,12,... -> kein Stern)
-        mr_ = mehrheit("zeiger.nabe_r_strahl", [Vi["zeiger"].get("nabe_r_strahl") for Vi in M if Vi["zeiger"].get("nabe_strahlen") == nn_w], (g0 or {}).get("zeiger", {}).get("nabe_r_strahl"))
-        if mr_ is not None and mr_ > V0["zeiger"]["nabe_r"] + d_min:
-            V0["zeiger"].update(nabe_strahlen=int(nn_w), nabe_r_strahl=round(mr_, 4)); V0["zeiger"]["nabe_phase"] = V0["zeiger"].get("nabe_phase") or 0.0
-            klassen["nabe.stern"] = dict(wert=int(nn_w), n=len(nn_), je_foto=nn_, phase_quelle="ANNAHME: Phase aus dem Gestaltfoto")
-        else: V0["zeiger"].update(nabe_strahlen=0, nabe_r_strahl=None); klassen["nabe.stern"] = dict(wert=0, n=len(nn_), je_foto=nn_, grund="Spitzenradius ohne Mehrheit")
-    else:
-        V0["zeiger"].update(nabe_strahlen=0, nabe_r_strahl=None); klassen["nabe.stern"] = dict(wert=0, n=len(nn_), je_foto=nn_, grund=f"ANNAHME/ungemessen: Zackenzahl nicht in >= {UHR_PUNKTE_MIN_FOTOS} Fotos UND Mehrheit gleich - Stern nicht gebaut (nichts erfinden); Messauftrag: Nabe feiner aufloesen", gesehen=sum(1 for x in nn_ if x))
+    # 16.12.2026 P-N Teil 2: Stimmen je Foto (stern_polar um die Sternmitte) -> stern_entscheiden (>= 3 Fotos genau gleiche Zackenzahl + Mehrheit); die Kette
+    # ergaenzt danach Stimmen aus Rohfoto-Orthos der Uhrenmitte (nabenstern_aus_rohfotos in zifferblaetter) und entscheidet neu.
+    st_ = [dict(foto=int(g_["foto"]), quelle="maske", n=int(Vi["zeiger"].get("nabe_strahlen") or 0), r_spitze=Vi["zeiger"].get("nabe_r_strahl"), phase=Vi["zeiger"].get("nabe_phase"), spitze_b=Vi["zeiger"].get("nabe_spitze_b"))
+           for g_, Vi in zip(gut, M)]
+    klassen["nabe.stern"] = stern_setzen(V0, stern_entscheiden(st_, float(V0["zeiger"]["nabe_r"]), d_min))
+    if klassen["nabe.stern"].get("wert"):
+        mehrheit("zeiger.nabe_r_strahl", [s["r_spitze"] for s in st_ if s["n"] == klassen["nabe.stern"]["wert"]])   # Beleg fuers Massliste-Tor (Wert setzt stern_setzen)
     mb = mehrheit("zeiger.pfeil_basis", [Vi["zeiger"].get("pfeil_basis") for Vi in M], (g0 or {}).get("zeiger", {}).get("pfeil_basis"))   # Basis im Innenfeld: in jedem Foto sichtbar
     if mb is not None and V0["zeiger"]["minute_r"] - mb > d_min: V0["zeiger"]["pfeil_l"] = round(V0["zeiger"]["minute_r"] - mb, 4); V0["zeiger"]["pfeil_basis"] = round(mb, 4)
     mo = V0["zeiger"].get("mond")
@@ -872,11 +1061,11 @@ def zifferblatt_aus_fotos(fein, fid, raster, U, aus, px=0.8 * 87 / 1000.0 / 3, r
     return erg
 
 
-def zifferblaetter(od, fein, uhren, px=0.8 * 87 / 1000.0 / 3):
+def zifferblaetter(od, fein, uhren, px=0.8 * 87 / 1000.0 / 3, kam_=None, objekt=None):
     """Fuer jede Uhr in uhren (dict wie audit/uhren_auto.json) das Zifferblatt-Relief rechnen -> audit/uhr_<fid>_<k>.npz, Eintrag U['zifferblatt'] (relativ zu audit/).
     px (24.11.2026) = Mindestmass / 3 (2,32 cm = 0,27 mm H0): ein Strich mit genau Mindestbreite sind 3 Zellen. Bei 2 cm wurde ein 7-cm-Strich auf 5 Zellen = 10 cm
     gerundet (druckbar wirkt in ungeraden Zellenzahlen um die Mittellinie) und schloss die Luecken zwischen den Ziffernstrichen."""
-    FF = {f["id"]: f for f in json.load(open(os.path.join(fein, "fassaden.json")))["fassaden"]}; n = 0
+    FF = {f["id"]: f for f in json.load(open(os.path.join(fein, "fassaden.json")))["fassaden"]}; n = 0; F_fass = FF
     for fid, F in uhren.items():
         R_ = (FF.get(fid) or {}).get("raster")
         for k, U in enumerate(F.get("uhren", [])):
@@ -892,6 +1081,17 @@ def zifferblaetter(od, fein, uhren, px=0.8 * 87 / 1000.0 / 3):
             U["zifferblatt"] = os.path.basename(aus); U["zifferblatt_fotos"] = E["fotos"]; U["zeiger_foto"] = E["zeiger_foto"]; U["gold_anteil"] = round(E["gold_anteil"], 3); n += 1
             try:                                                           # 29.11.2026: Masse fuer den Vektor-Baukasten + Druckbar-Pruefung beider Varianten (Wahl: tools/uhr_variante.py)
                 U["vektor"] = vektor_mass(aus)
+                if objekt is not None and U["vektor"] is not None:      # 16.12.2026 P-N Teil 2: Nabenstern auch aus Rohfoto-Orthos der Uhrenmitte (Masken: nur ganze Scheiben)
+                    try:
+                        kam_ = {} if kam_ is None else kam_
+                        if "kams" not in kam_:
+                            import foto_suche as FS
+                            kam_["kams"], kam_["bild"], _ = FS.kameras_objekt(objekt, os.path.dirname(os.path.abspath(fein)))
+                        K_ = nabenstern_ergaenzen(U["vektor"], U, F_fass[fid], kam_["kams"], kam_["bild"], E["fotos"], bilder_aus=aus[:-4] + "_nabe.jpg")
+                        print(f"{fid}: Uhr {k}: Nabenstern " + (f"{K_['wert']} Zacken, Spitze {K_['r_spitze']:.3f} m ({K_['n_einig']} Fotos einig, Phase {K_['phase_quelle']})" if K_.get("wert")
+                                                               else f"NICHT gebaut: {K_.get('grund')}") + f" - Quellen {K_['quellen']}")
+                    except Exception as e_:
+                        print(f"{fid}: Uhr {k}: ROT Nabenstern aus Rohfotos Absturz {type(e_).__name__}: {e_} - es bleibt der Entscheid der Masken")
                 gqv_, gqg_ = gestalt_quelle_vektor(U["vektor"], E["fotos"])          # 07.12.2026 UHR-VEKTOR: Feld gestalt_quelle der Vektor-Masse (BAUWEISE)
                 U.pop("gestalt_quelle_vektor", None); U.pop("gestalt_quelle_vektor_fehlt", None)
                 if gqv_: U["gestalt_quelle_vektor"] = gqv_
@@ -966,7 +1166,7 @@ def main():
         for v in e_["verworfen"]: print(f"{fid}: verworfen {v['kasten']}: {v['grund']}")
         erg[fid] = e_
     os.makedirs(os.path.dirname(aus), exist_ok=True)
-    if n_uhr and os.environ.get("OHNE_ZIFFERBLATT") != "1": zifferblaetter(os.path.dirname(os.path.dirname(os.path.abspath(aus))), a.fein, erg)   # 21.11.2026: Zifferblatt-Relief aus den Einzelfotos
+    if n_uhr and os.environ.get("OHNE_ZIFFERBLATT") != "1": zifferblaetter(os.path.dirname(os.path.dirname(os.path.abspath(aus))), a.fein, erg, kam_=kam_, objekt=a.objekt)   # 21.11.2026: Zifferblatt-Relief aus den Einzelfotos
     json.dump(erg, open(aus, "w"), indent=1)
     if bilder:
         h = max(b.shape[0] for b in bilder); cv2.imwrite(aus[:-5] + ".jpg", np.hstack([np.pad(b, ((0, h - b.shape[0]), (0, 6), (0, 0))) for b in bilder]))
