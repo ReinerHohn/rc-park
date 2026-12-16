@@ -123,10 +123,26 @@ def kanten_proben(mesh, kasten, normale, schritt=PROBE_M, knick_grad=None):
 
 
 # ------------------------------------------------------------------------------------------------ Sicht
+# 16.12.2026 LAUFZEIT P-O (Profil kurz_20261216_161602, Fleck 10: 35 Kameras, 17,3 von 60 s im Embree-Szenenaufbau): sichtbar() baute JE KAMERA einen neuen
+# RayMeshIntersector (0,49 s Szene) - je Tiefenprobe-Lauf ~584 Aufbauten ~ 285 s von 539 s. Jetzt EIN Intersector je Mesh-Objekt (gleiches Mesh, gleiche
+# Szene, gleiche Treffer; trimesh baut die Szene selbst neu, wenn sich das Mesh aendert - Schluessel = Mesh-Hash). Schalter RCPARK_TIEFENPROBE_RAY_CACHE=0
+# = alter Weg (Neubau je Aufruf). Nullprobe: tools/test_tiefenprobe_laufzeit.py + gepaarter Lauf (Kopie 161602, nachprobe.json gleich).
+_RAY = {}
+
+
+def _ray_fuer(mesh):
+    from trimesh.ray.ray_pyembree import RayMeshIntersector
+    if os.environ.get("RCPARK_TIEFENPROBE_RAY_CACHE", "1") == "0": return RayMeshIntersector(mesh)
+    e = _RAY.get(id(mesh))
+    if e is None or e[0] is not mesh:
+        _RAY.clear(); e = _RAY[id(mesh)] = (mesh, RayMeshIntersector(mesh))       # nur das juengste Mesh halten (Speicher)
+    return e[1]
+
+
 def sichtbar(mesh, C, P, tol=SICHT_TOL_M):
     """bool (n,): Strahl Kamera -> Probe trifft das Modell nicht frueher als |P-C| - tol."""
     try:
-        from trimesh.ray.ray_pyembree import RayMeshIntersector; ray = RayMeshIntersector(mesh)
+        ray = _ray_fuer(mesh)
     except Exception:
         ray = mesh.ray
     D = P - C[None]; d = np.linalg.norm(D, axis=1); D = D / d[:, None]
@@ -317,10 +333,15 @@ def zusammenfassen(abschnitte, vorn_m=None):
 
 
 # ------------------------------------------------------------------------------------------------ Kameras
-def nahkameras(objp, kasten, normale, aufl_max_m=None, n_max=12, namen=None):
-    """EINE Fotowahl (fotowahl.fotowahl) auf eine Flaechenzone vor dem Kasten; nur SfM-Klasse 'gut'. -> (kams {name: Kam}, bild_laden, wahl-dict)."""
+def nahkameras(objp, kasten, normale, aufl_max_m=None, n_max=12, namen=None, vorrat=None):
+    """EINE Fotowahl (fotowahl.fotowahl) auf eine Flaechenzone vor dem Kasten; nur SfM-Klasse 'gut'. -> (kams {name: Kam}, bild_laden, wahl-dict).
+    vorrat = (kams, bild_laden, maske_laden) aus EINEM fotowahl.kameras_kdateien(objp) des Aufrufers (16.12.2026 LAUFZEIT P-O: je Fleck neu gelesen = 2,3 s
+    K-Dateien + Glob und Masken-Cache verloren; gleiche Dateien, gleiche Kameras). Ohne vorrat: wie bisher je Aufruf neu."""
     import fotowahl as FW, rueckprojektion as RP, vordach_profil as VP
-    kams, bl, ml = FW.kameras_kdateien(objp, namen)
+    if vorrat is None: kams, bl, ml = FW.kameras_kdateien(objp, namen)
+    else:
+        kams, bl, ml = vorrat
+        if namen is not None: kams = {n: k for n, k in kams.items() if n in namen}
     gut = {n: k for n, k in kams.items() if k.guete == "gut"}
     lo, hi = np.asarray(kasten[0::2], float), np.asarray(kasten[1::2], float); N = _norm(normale)
     ez = np.array([0.0, 0.0, 1.0]); eu = _norm(np.cross(ez, N)); M = 0.5 * (lo + hi)
