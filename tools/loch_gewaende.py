@@ -163,6 +163,15 @@ def _otsu(v):
     k = int(np.argmax(w0 * w1 * (mu0 - mu1) ** 2)); return float(e[k + 1])
 
 
+def _zwei_farbgruppen(v, abstand, min_n=20):
+    """Farbton-Projektion v der dunklen Zellen einer Zone -> True, wenn sie in ZWEI Gruppen zerfaellt (Otsu; je Gruppe >= min_n Zellen, Mediane >= abstand
+    auseinander): beschattete Laibung (Steinfarbe) neben dunklem Loch/Tuerblatt. Eine Gruppe (einheitlich steinfarbenes Loch) -> False (16.12.2026 P-W)."""
+    v = np.asarray(v, float); t = _otsu(v)
+    if t is None: return False
+    lo, hi = v[v <= t], v[v > t]
+    return bool(lo.size >= min_n and hi.size >= min_n and float(np.median(hi)) - float(np.median(lo)) >= abstand)
+
+
 class Raster:
     """Wandbild-Ausschnitt: Pixel (i, j) <-> (u, z); u0, z1 = linke obere Ecke des GANZEN Bildes, c = Zellgroesse (m)."""
     def __init__(self, u0, z1, c, H, W): self.u0, self.z1, self.c, self.H, self.W = float(u0), float(z1), float(c), int(H), int(W)
@@ -232,7 +241,11 @@ def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_mi
     # ist das Gewaende deutlich farbig (|a,b| > 8), zaehlen dunkle Zellen mit >= halbem Gewaende-Farbanteil nicht zum Loch (f04: Portal-Laibung im Schatten)
     hell = kand & (Lf > tL); gab = np.median(lab[hell][:, 1:], axis=0) if hell.sum() >= 20 else np.zeros(2); gn = float(np.hypot(*gab))
     if gn > 8.0:
-        proj = (lab[..., 1] * gab[0] + lab[..., 2] * gab[1]) / gn; dk &= proj < 0.5 * gn
+        proj = (lab[..., 1] * gab[0] + lab[..., 2] * gab[1]) / gn
+        # 16.12.2026 P-W (Kurzkette kurz_20261216_170815, Schlitz f03 West z 17,8-18,8 aus 14/14 Fotos -> Loch 0,08 x 0,20 m, Bestand-Tor rot): traegt das LOCH selbst
+        # den Steinfarbton (Lichtschlitz in Sandsteinlaibung, L 6-8, Projektion 3-10 bei Chroma 11,7), streuen seine Zellen um 0,5 x Chroma und der Ausschluss zerlegt
+        # EIN schwarzes Loch. Ausschluss nur, wenn der Farbton der dunklen Zellen ZWEI Gruppen bildet (Mediane >= 0,5 x Chroma auseinander, wie Laibung neben Tuerblatt).
+        if os.environ.get("LOCH_FARBTON_GRUPPEN", "1") == "0" or _zwei_farbgruppen(proj[dk & (d == 0)], 0.5 * gn): dk &= proj < 0.5 * gn
     k = max(3, 2 * int(round(0.02 / c)) + 1); dk = cv2.morphologyEx(dk.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
     dk = cv2.morphologyEx(dk, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     n, lab_k, st, _ = cv2.connectedComponentsWithStats(dk, 8)
