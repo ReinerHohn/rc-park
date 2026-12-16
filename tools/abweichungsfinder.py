@@ -874,12 +874,15 @@ def kanten_pixel(fid):
     return k
 
 
+_GPU_LOCK = _threading.Lock()     # Triton/CUDA nie aus zwei Faeden gleichzeitig (Render-Vorlauf + Hauptfaden)
+
+
 def erster_treffer_bild(ray, mesh, O, D, H, W):
     """Dreiecksnummer je Pixel (H, W), -1 = kein Treffer. Embree (Standard) oder GPU + Embree-Nachpruefung der Kantenpixel (RCPARK_STRAHL_GPU=1)."""
     if STRAHL_GPU[0] and len(O) and np.array_equal(O[0], O[-1]):
         try:
             import strahl_gpu as SG
-            fid = SG.erster_treffer(O[0], D, np.asarray(mesh.triangles, np.float64)).cpu().numpy().astype(np.int64).reshape(H, W)
+            with _GPU_LOCK: fid = SG.erster_treffer(O[0], D, np.asarray(mesh.triangles, np.float64)).cpu().numpy().astype(np.int64).reshape(H, W)
             if STRAHL_GPU_KANTE:
                 k = kanten_pixel(fid); f1 = fid.ravel(); h = np.flatnonzero(f1 >= 0)
                 if len(h):                                                                   # Treffer nahe der Dreieckskante (Gleichstand mit dem Nachbardreieck)
@@ -898,8 +901,58 @@ def erster_treffer_bild(ray, mesh, O, D, H, W):
     return np.asarray(ray.intersects_first(O, D)).reshape(H, W)
 
 
+# RENDER-VORLAUF (P-O 16.12.2026): EIN Hilfsfaden laedt Foto (foto_arbeit, JPG-Decode) und rendert Modell + Nachbar-Verdecker fuer die naechsten
+# RCPARK_FINDER_VORLAUF Fotos, waehrend der Hauptfaden das aktuelle Foto auswertet. rendern() nimmt das fertige Ergebnis (gleiche Funktion, gleiche Eingaben
+# -> bitgleich), sonst rechnet es selbst. 0 = aus (altes Verhalten, Standard bis Messung/Nutzerentscheid). Speicher: ~25 MB je Render (1280 px).
+VORLAUF_N = int(os.environ.get("RCPARK_FINDER_VORLAUF", "0") or 0)
+_VL = {}; _VL_LOCK = _threading.Lock(); _VL_EX = [None]; VORLAUF_STAT = dict(genommen=0, selbst=0, verworfen=0)
+
+
+def _vl_key(ray, P0):
+    return (id(ray), P0["W"], P0["H"], float(P0["f"]), float(P0["cx"]), float(P0["cy"]))
+
+
+def vorlauf_anstossen(kams, i, breite, ray, mesh):
+    """Hauptfaden vor Foto i: Fotos i..i+VORLAUF_N im Hilfsfaden anstossen (je Foto einmal), Ergebnisse vor i verwerfen."""
+    if VORLAUF_N <= 0: return
+    if _VL_EX[0] is None:
+        from concurrent.futures import ThreadPoolExecutor
+        _VL_EX[0] = ThreadPoolExecutor(1, thread_name_prefix="finder_vorlauf")
+    with _VL_LOCK:
+        for c in [c for c, (j, _) in _VL.items() if j < i]: _VL.pop(c); VORLAUF_STAT["verworfen"] += 1
+        for j in range(i, min(len(kams), i + 1 + VORLAUF_N)):
+            if id(kams[j]) not in _VL: _VL[id(kams[j])] = (j, _VL_EX[0].submit(_vorlauf_eins, kams[j], breite, ray, mesh))
+
+
+def _vorlauf_eins(cam, breite, ray, mesh):
+    """-> {render-schluessel: Ergebnis} fuer Modell und Nachbar-Verdecker. Fehler -> leer (Hauptfaden rechnet selbst, laut)."""
+    out = {}
+    try:
+        im, P0 = foto_arbeit(cam, breite)
+        if im is None: return out
+        for r_, m_ in [(ray, mesh)] + ([(NACHBAR["ray"], NACHBAR["mesh"])] if NACHBAR is not None else []):
+            out[_vl_key(r_, P0)] = _rendern_rechnen(cam, r_, m_, P0)
+    except Exception as e: print(f"  WARNUNG Render-Vorlauf Foto {cam.get('nr')}: {type(e).__name__}: {e} (Hauptfaden rechnet selbst)", flush=True)
+    return out
+
+
+def vorlauf_ende():
+    if _VL_EX[0] is not None: _VL_EX[0].shutdown(wait=True); _VL_EX[0] = None
+    with _VL_LOCK: VORLAUF_STAT["verworfen"] += len(_VL); _VL.clear()
+
+
 def rendern(cam, ray, mesh, P0):
-    """Strahl-Render: Treffer, Tiefe (z), Normale, Kosinus. P0 = Arbeitskamera (W, H, f, cx, cy)."""
+    """Strahl-Render: Treffer, Tiefe (z), Normale, Kosinus. P0 = Arbeitskamera (W, H, f, cx, cy). Mit Render-Vorlauf: fertiges Ergebnis des Hilfsfadens."""
+    if VORLAUF_N > 0:
+        with _VL_LOCK: e = _VL.get(id(cam))
+        if e is not None:
+            v = e[1].result().pop(_vl_key(ray, P0), None)
+            if v is not None: VORLAUF_STAT["genommen"] += 1; return v
+        VORLAUF_STAT["selbst"] += 1
+    return _rendern_rechnen(cam, ray, mesh, P0)
+
+
+def _rendern_rechnen(cam, ray, mesh, P0):
     k = cam["k"]; R = cam["R"]; t = np.array(k["t"], float); W, H = P0["W"], P0["H"]
     O, D, Dc = FK.strahlen(R, t, P0["f"], P0["cx"], P0["cy"], W, H)
     fid = erster_treffer_bild(ray, mesh, O, D, H, W); hit = fid >= 0
@@ -2942,7 +2995,7 @@ def main(argv=None):
     alle = []; infos = {}; gruende = {}; infos_zusatz = {}
     for i, cam in enumerate(kams):
         if np.linalg.norm(np.asarray(cam["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - rv) > 1e-6: gruende[cam["nr"]] = "anderer Rahmen"; continue
-        t1 = time.time()
+        t1 = time.time(); vorlauf_anstossen(kams, i, a.breite, ray, mesh)
         r, g = foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, a.breite)
         if r is None: gruende[cam["nr"]] = g; continue
         F, info = r
@@ -2955,7 +3008,9 @@ def main(argv=None):
         alle += F; info["t_rahmen"] = rv + vs; infos[cam["nr"]] = info
         if a.fotobilder: foto_ueberlagerung(info, os.path.join(aus, "fotos", cam["nr"] + ".jpg"))
         if i % 8 == 0: print(f"  [{i + 1}/{len(kams)}] {cam['nr'][:30]}: {len(F)} Flecken, kam_px {info['kam_px']}, tol {info['tol_med_px']:.1f} px, {time.time() - t1:.1f} s", flush=True)
+    vorlauf_ende()
     print(f"  {len(infos)} Fotos gemessen, {len(alle)} Flecken, {time.time() - t0:.0f} s", flush=True)
+    if VORLAUF_N > 0: print(f"  RENDER_VORLAUF {VORLAUF_N}: {VORLAUF_STAT}", flush=True)
     print(f"  STRAHL_RENDER: GPU {STRAHL_STAT['gpu']} Bilder (Kantenpixel per Embree nachgeprueft {STRAHL_STAT['kante_px']} von {STRAHL_STAT['px']}), "
           f"Embree {STRAHL_STAT['embree']} Bilder (RCPARK_STRAHL_GPU={'1' if STRAHL_GPU[0] else '0'}, KANTE={'1' if STRAHL_GPU_KANTE else '0'})", flush=True)
     if not infos:
