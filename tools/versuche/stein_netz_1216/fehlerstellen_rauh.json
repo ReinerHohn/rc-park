@@ -1,0 +1,42 @@
+[
+ {
+  "wand": "w00",
+  "rauh_zellen": 64711,
+  "auf_putz": 0,
+  "in_oeffnung_laibung": 0,
+  "vordergrund": 0,
+  "generiert": 0,
+  "unter_1_3m": 51,
+  "unter_1_3m_anteil": 0.002
+ },
+ {
+  "wand": "w05",
+  "rauh_zellen": 45632,
+  "auf_putz": 0,
+  "in_oeffnung_laibung": 0,
+  "vordergrund": 0,
+  "generiert": 0,
+  "unter_1_3m": 1954,
+  "unter_1_3m_anteil": 0.174
+ },
+ {
+  "wand": "w01",
+  "rauh_zellen": 24022,
+  "auf_putz": 0,
+  "in_oeffnung_laibung": 0,
+  "vordergrund": 0,
+  "generiert": 0,
+  "unter_1_3m": 989,
+  "unter_1_3m_anteil": 0.087
+ },
+ {
+  "wand": "w07",
+  "rauh_zellen": 39863,
+  "auf_putz": 0,
+  "in_oeffnung_laibung": 0,
+  "vordergrund": 0,
+  "generiert": 0,
+  "unter_1_3m": 450,
+  "unter_1_3m_anteil": 0.039
+ }
+]

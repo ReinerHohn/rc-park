@@ -235,8 +235,19 @@ def stein_rauheit(t, maske, lab, px, klemme=None, sigma=None):
         tt = np.where(mk, t[s2], 0.0); w_ = mk.astype(np.float64)
         tp = ndi.gaussian_filter(tt, sg) / np.maximum(ndi.gaussian_filter(w_, sg), 1e-6)
         d = np.clip(np.where(mk, t[s2] - tp, 0.0), -kl, kl); d[mk] -= d[mk].mean(); r[s2][mk] = np.clip(d[mk], -kl, kl)
-    st = lab > 0
+    st = lab > 0; rms_roh = float(np.sqrt(np.mean(r[m] ** 2))) if m.any() else 0.0
+    # Rauschabzug (16.12.2026, Auftrag 'auf V3-Niveau daempfen, Faktor aus Messung'): Zellrauschen der Feinrechnung ist von Zelle zu Zelle unkorreliert,
+    # echte Steinkoernung ueber 2 cm korreliert -> Signalanteil = Korrelation benachbarter Zellen (gleicher Stein, beide gemessen), Faktor = Wurzel daraus.
+    rho = []
+    for ax in (0, 1):
+        a_ = r[1:, :] if ax == 0 else r[:, 1:]; b_ = r[:-1, :] if ax == 0 else r[:, :-1]
+        la_ = lab[1:, :] if ax == 0 else lab[:, 1:]; lb_ = lab[:-1, :] if ax == 0 else lab[:, :-1]; ma_ = m[1:, :] if ax == 0 else m[:, 1:]; mb_ = m[:-1, :] if ax == 0 else m[:, :-1]
+        q = ma_ & mb_ & (la_ == lb_)
+        if q.sum() > 50: rho.append(float(np.mean(a_[q] * b_[q]) / max(np.mean(np.r_[a_[q], b_[q]] ** 2), 1e-12)))
+    faktor = float(np.sqrt(np.clip(np.mean(rho), 0.0, 1.0))) if rho else 1.0
+    r = r * faktor
     info = dict(quelle="lokale Feinrechnung (Relief 'fein', COLMAP PatchMatch) - RCPARK_STEIN_RAUH", klemme_m=kl, sigma_m=round(sg * px, 4),
+                nachbar_korrelation=round(float(np.mean(rho)), 3) if rho else None, faktor=round(faktor, 3), rms_roh_mm=round(rms_roh * 1000, 1),
                 anteil_steinflaeche=round(float(m.sum() / max(st.sum(), 1)), 3), rms_mm=round(float(np.sqrt(np.mean(r[m] ** 2))) * 1000, 1) if m.any() else None,
                 druck="Rauheit seitlich < 7 cm (< 0,8 mm H0) und Hoehe meist < 0,1 mm H0: nur mit feiner Duese/Harz sichtbar")
     return r, info

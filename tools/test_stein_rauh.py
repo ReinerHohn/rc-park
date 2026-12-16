@@ -11,6 +11,7 @@ Prueft:
   (c) nur gemessene Zellen: Stein ohne Feinrechnung (Maske aus) bleibt eben (keine erfundene Rauheit).
   (d) Klemme +-3 cm (Ausreisser 0,3 m).
   (e) keine Einblutung der Fuge: Fugenzellen tief im Feinrelief erzeugen am Steinrand keinen Graben (Randzellen-RMS ~ Innen-RMS).
+  (f) Rauschabzug aus der Messung: Zellrauschen (unkorreliert) dazu -> Faktor < 1 (Nachbarkorrelation), Ergebnis-RMS naeher an der echten Koernung als roh.
 """
 import os, sys, numpy as np
 from scipy import ndimage as ndi
@@ -54,6 +55,7 @@ try:
     h1, i1 = Q.quader_relief(t, lab, c, rauh=np.ones(lab.shape, bool))
     hp_soll = korn - ndi.gaussian_filter(korn, Q.STEIN_RAUH_SIGMA / c)
     r1 = (h1 - h0)[innen]; s_soll = np.std(hp_soll[innen])
+    s_soll = s_soll * i1.get("stein_rauh", {}).get("faktor", 1.0)
     pruef(abs(np.std(r1) - s_soll) <= 0.3 * s_soll, f"an: Rauheit {np.std(r1) * 1000:.1f} mm = Hochpass Feinrelief {s_soll * 1000:.1f} mm (+-30 %)")
     pruef(np.corrcoef(r1, hp_soll[innen])[0, 1] > 0.8, f"Rauheit folgt dem Feinrelief (r {np.corrcoef(r1, hp_soll[innen])[0, 1]:.2f})")
     ids = np.arange(1, lab.max() + 1); li = np.where(innen, lab, 0)
@@ -70,6 +72,10 @@ try:
     # (e) keine Einblutung der Fuge: Randring (1-3 Zellen vom Rand) im Mittel nicht tiefer als innen
     ring = ndi.binary_erosion(stein, iterations=1) & ~ndi.binary_erosion(stein, iterations=3) & ~r0
     dr = float(np.mean((h1 - h0)[ring])); pruef(abs(dr) < 0.002, f"keine Fugen-Einblutung am Steinrand (Mittel {dr * 1000:.1f} mm)")
+    # (f) Zellrauschen
+    rausch = rng.normal(0, 0.008, lab.shape); h6, i6 = Q.quader_relief(t + rausch, lab, c, rauh=np.ones(lab.shape, bool)); sr = i6["stein_rauh"]
+    echt = np.std(hp_soll[innen]); roh = np.std(((t + rausch) - ndi.gaussian_filter(t + rausch, Q.STEIN_RAUH_SIGMA / c))[innen]); erg = np.std((h6 - h0)[innen])
+    pruef(sr["faktor"] < i1["stein_rauh"]["faktor"] and abs(erg - echt) < abs(roh - echt), f"Rauschabzug: Faktor {sr['faktor']} (ohne Rauschen {i1['stein_rauh']['faktor']}), RMS {erg * 1000:.1f} mm naeher an echt {echt * 1000:.1f} als roh {roh * 1000:.1f}")
 except TypeError as e:
     pruef(False, f"quader_relief kennt rauh= nicht ({e})")
 except AttributeError as e:
