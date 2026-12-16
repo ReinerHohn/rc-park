@@ -402,5 +402,10 @@
  "int-integration-1216g": "enthalten in origin/int-integration-1216k und -1216m (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216m nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt",
  "p-n-nische-kette-1216": "enthalten in origin/int-integration-1216k, -1216l und -1216m (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216m nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt",
  "int-integration-1216h": "enthalten in origin/int-integration-1216k und -1216m (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216m nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt",
- "p-n-uhr-sonne-1216": "enthalten in origin/int-integration-1216k, -1216m und -1216n (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216n nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt"
+ "p-n-uhr-sonne-1216": "enthalten in origin/int-integration-1216k, -1216m und -1216n (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216n nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt",
+ "int-integration-1216i": "enthalten in origin/int-integration-1216n (git merge-base --is-ancestor, 17.12.); Integrationsstand, nicht einzeln gemergt; main gesperrt",
+ "worktree-agent-a49bd1341feb0bb36": "enthalten in origin/int-integration-1216n (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
+ "worktree-agent-a4305d185d76235b2": "Zurueckgestellt 17.12.: reine Messung/Doku (P-S: Relief-Tiefpass Wolke gegen Fotokanten-Sweep w00), kein Kettencode; Versucht-Zeilen werden mit dem naechsten Doku-Merge uebernommen; main gesperrt",
+ "worktree-agent-a8800ade80779acbc": "Zurueckgestellt 17.12.: reine Messung/Doku (P-S: Steinrelief-Abdeckung je Wand V3 gegen Kette, Luecken-Klassen A-D), kein Kettencode; Versucht-Zeilen werden mit dem naechsten Doku-Merge uebernommen; main gesperrt",
+ "worktree-agent-a8e6d1623a2265f39": "Zurueckgestellt 17.12.: reine Messung/Doku (P-S: Variantenprobe w00 Netzrelief nur in Kettenluecken verworfen), kein Kettencode; Versucht-Zeilen werden mit dem naechsten Doku-Merge uebernommen; main gesperrt"
 }
