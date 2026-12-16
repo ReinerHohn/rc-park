@@ -5986,6 +5986,12 @@
    "wert": 22.5,
    "beleg": "Definitionsgroesse: 8 Richtungsklassen a 22,5 Grad wie abweichungsfinder (_kt_bits, Gradientrichtung +-22,5 Grad)",
    "wirkung": "Orientierungsmessung richtungstreu, baut nichts"
+  },
+  "tools/durchfahrt_innen_fotos.py:STIRN_MAX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "P-D 16.12.2026: Suchtiefe der Gegenstirn-Innenflaeche vor der Gegenfassade; tiefster gemessener Stirnpfeiler Schwabentor ~3 m (Doku 09.12., West-Pfeiler Nord)",
+   "wirkung": "stirn_sweep: Ebenen von dicke - 3 m bis dicke; tiefere Stirn = Minimum am Suchrand -> nicht gemessen"
   }
  },
  "weitere": [

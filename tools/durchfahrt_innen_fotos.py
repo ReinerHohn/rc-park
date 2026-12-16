@@ -70,6 +70,7 @@ WAND_RUECK_MAX = 1.5
 WAND_Z0 = 0.3
 WAND_ZELLE = 0.2
 WAND_MIN_ZELLEN = MIN_ZELLEN // 2
+STIRN_MAX = 3.0       # P-D 16.12.: Suchtiefe der hinteren Stirn-Innenflaeche vor der Gegenfassade (stirn_sweep); Herkunft B: tiefster gemessener Stirnpfeiler ~3 m (09.12.)
 WAND_SPANNE_M = 1.0   # Ruecksprung ueber mindestens 1 m Torwegtiefe (5 Zellen); kuerzer = Nische/Fehlgriff, kein Wandverlauf
 # Kamerawahl je Innenwand nach Sicht (M1 10.12.2026, kameras_sicht): Herkunft B wie erfindung_tor.FREI_MIN/MAX_KAM - Anteil der Wandproben im Bild und frei
 # durch die Stirnoeffnung (Trichter-Messung Pfeilerenden mit 0,5); Laufzeit des Sweeps waechst linear mit der Kamerazahl -> die MAX_KAM_WAND groessten Ansichten.
@@ -488,6 +489,120 @@ def laibung_sweep(fotos, o, d, n, x, w_wand, dicke, seite, namen=None, _dev=None
                 kam_ncc=[None if len(v) < 20 else round(float(np.median(v)), 3) for v in kam_n], referenzen=[namen[j] for j in ref] if namen else ref, je_ref=je_ref)
 
 
+@_mit_geraet
+def stirn_sweep(fotos, o, d, n, x, w_wand, dicke, z_hi, gegen_bogen, namen=None, _dev=None):
+    """P-D 16.12.2026 (Kurzkette kurz_20261216_092156, ERFINDUNG OHNE FOTOBELEG Tordurchfahrt f00/f01: 'Stirntiefe hinten = vorn' bzw. 'Stirntiefe dieser
+    Seite = Gegenseite' - die Tiefe der GEGEN-Stirn wurde von der eigenen Stirn GESPIEGELT, Foto 153636 zeigt am Ende des Torwegs Strassenblick, wo das
+    Modell die Laibung der Gegenstirn als Rechteckflaeche stehen hat). SENKRECHTER Ebenen-Sweep der INNENFLAECHE DER HINTEREN STIRN aus den Fotos, die
+    durch DIESE Stirnoeffnung in den Torweg sehen (gleiches Verfahren wie decke_sweep/laibung_sweep, die Ebene steht parallel zur Fassade): Tiefe wp von
+    dicke - STIRN_MAX bis dicke (Gegenfassade); Proben u innerhalb der lichten Breite dieser Oeffnung, z von unten + WAND_Z0 bis z_hi (Decke), AUSSERHALB
+    der Gegenoeffnung (gegen_bogen = dict(u, breite, kaempfer, scheitel, form) im u-Rahmen DIESER Fassade, gegenoeffnung_im_rahmen): durch sie sieht der
+    Strahl Strasse/Pflaster/Strassenbahn - erste Probe 16.12. zaehlte dort Boden und Bahn als 'Stirn'. Zellen (u quer, z) WAND_ZELLE.
+    -> dict(u, z, wstern (nu x nz), sicher, treffer, je_ref {name: Liste wp}, kam_ncc, referenzen). Nur CPU (Probe klein, keine GPU-Last)."""
+    hb = x["breite"] / 2; uc = x["u"]; unten = float(x.get("unten", 0.0) or 0.0)
+    wps = np.arange(max(w_wand + 1.0, dicke - STIRN_MAX), dicke + 1e-9, DZ_M)
+    us = np.arange(uc - hb + WAND_ZELLE / 2, uc + hb, WAND_ZELLE); zc_ = np.arange(unten + WAND_Z0 + WAND_ZELLE / 2, z_hi, WAND_ZELLE)
+    z_lo = unten + WAND_Z0; nf = len(fotos)
+    KM = [ND.kamera_matrix(K, s) for K, g, s in fotos]; Cs = np.array([k[5] for k in KM])
+    ref = [0]
+    while len(ref) < min(MAX_REF, nf):
+        dmin = np.min(np.linalg.norm(Cs[:, None, :] - Cs[None, ref, :], axis=2), axis=1); dmin[ref] = -1; ref.append(int(dmin.argmax()))
+    off = np.array([(a, b) for a in (-4, -2, 0, 2, 4) for b in (-4, -2, 0, 2, 4)], float)
+    hits = [[[] for _ in zc_] for _ in us]; kam_n = [[] for _ in range(nf)]; je_ref = {}
+    for j in ref:
+        K, g, s = fotos[j]; R, t, f, cx, cy, C = KM[j]; H, W = g.shape; wC = -float((C[:2] - o) @ n)
+        yy, xx = np.mgrid[8:H - 8:SCHRITT_PX, 8:W - 8:SCHRITT_PX]; px0 = xx.ravel().astype(float); py0 = yy.ravel().astype(float)
+        pref = cv2.remap(g, (px0[:, None] + off[None, :, 0]).astype(np.float32), (py0[:, None] + off[None, :, 1]).astype(np.float32), cv2.INTER_LINEAR)
+        tex = pref.std(axis=1) >= TEX_MIN; px0, py0, pref = px0[tex], py0[tex], pref[tex]
+        qx = px0[:, None] + off[None, :, 0]; qy = py0[:, None] + off[None, :, 1]
+        rays = np.stack([(qx - cx) / f, (qy - cy) / f, np.ones_like(qx)], axis=-1) @ R
+        mid = rays[:, 12, :]; rn = -(mid[:, :2] @ n)                                  # Tiefenzuwachs je Strahllaenge (> 0: in den Torweg hinein)
+        with np.errstate(divide="ignore", invalid="ignore"): lm = (0.5 * (wps[0] + wps[-1]) - wC) / rn
+        Pm = C[None, :] + lm[:, None] * mid; um = (Pm[:, :2] - o) @ d - uc
+        keep = (rn > 0.05) & (lm > 0) & (np.abs(um) < hb + 0.5) & (Pm[:, 2] > z_lo - 0.5) & (Pm[:, 2] < z_hi + 0.5)
+        if keep.sum() < 20: continue
+        rays, pref, mid = rays[keep], pref[keep], mid[keep]; npx = len(pref); rnk = -(rays[..., :2] @ n)
+        rz = pref - pref.mean(axis=1, keepdims=True); rz /= np.sqrt((rz ** 2).sum(axis=1, keepdims=True)) + 1e-6
+        kost = np.full((len(wps), npx), np.nan, np.float32); NCj = np.full((len(wps), nf, npx), np.nan, np.float32)
+        for iw, wp in enumerate(wps):
+            with np.errstate(divide="ignore", invalid="ignore"): lam = (wp - wC) / rnk
+            P = C[None, None, :] + lam[..., None] * rays; Pc = P[:, 12, :]
+            uu = (Pc[:, :2] - o) @ d - uc
+            inn = (lam[:, 12] > 0) & (np.abs(uu) < hb) & (Pc[:, 2] > z_lo) & (Pc[:, 2] < z_hi) & _offen(C, Pc, o, d, n, x, w_wand) & ~_in_gegenoeffnung(uu + uc, Pc[:, 2], gegen_bogen)
+            su_ = np.zeros(npx); cn_ = np.zeros(npx)
+            for k in range(nf):
+                if k == j: continue
+                Kk, gk, sk = fotos[k]; px, py, zc = _projektion(Kk, sk, P.reshape(-1, 3)); Hk, Wk = gk.shape
+                ok = ((zc > 0.3) & (px >= 1) & (px < Wk - 2) & (py >= 1) & (py < Hk - 2)).reshape(npx, 25).all(axis=1) & inn & _offen(KM[k][5], Pc, o, d, n, x, w_wand)
+                if not ok.any(): continue
+                v = cv2.remap(gk, px.astype(np.float32).reshape(npx, 25), py.astype(np.float32).reshape(npx, 25), cv2.INTER_LINEAR)
+                vz = v - v.mean(axis=1, keepdims=True); vz /= np.sqrt((vz ** 2).sum(axis=1, keepdims=True)) + 1e-6
+                c_ = (vz * rz).sum(axis=1); su_ += np.where(ok, 1.0 - c_, 0.0); cn_ += ok; NCj[iw, k] = np.where(ok, c_, np.nan)
+            kost[iw] = np.where(cn_ >= MIN_FOTOS - 1, su_ / np.maximum(cn_, 1), np.nan)
+        gueltig = np.isfinite(kost).sum(axis=0) >= max(5, len(wps) // 3)
+        km = np.where(np.isfinite(kost), kost, np.inf); i_ = km.argmin(axis=0); kmin = km[i_, np.arange(npx)]
+        with np.errstate(all="ignore"): med = np.nanmedian(np.where(np.isfinite(kost), kost, np.nan), axis=0)
+        rand = (i_ == 0) | (i_ == len(wps) - 1)                                   # Minimum am Suchrand (Strasse hinter der Gegenoeffnung, Pfeiler davor) = nicht gemessen
+        sich = gueltig & np.isfinite(kmin) & (kmin < SICHER * med) & ~rand
+        wst = wps[i_]
+        with np.errstate(divide="ignore", invalid="ignore"): lam = (wst - wC) / (-(mid[:, :2] @ n))
+        Pw = C[None, :] + lam[:, None] * mid
+        iu = np.round((((Pw[:, :2] - o) @ d) - us[0]) / WAND_ZELLE).astype(int); iz = np.round((Pw[:, 2] - zc_[0]) / WAND_ZELLE).astype(int)
+        sich &= ~_in_gegenoeffnung((Pw[:, :2] - o) @ d, Pw[:, 2], gegen_bogen) & (Pw[:, 2] > z_lo) & (Pw[:, 2] < z_hi)
+        qs = np.flatnonzero(sich & (iu >= 0) & (iu < len(us)) & (iz >= 0) & (iz < len(zc_)))
+        for q in qs: hits[iu[q]][iz[q]].append(float(wst[q]))
+        je_ref[namen[j] if namen else j] = dict(w=wst[qs].astype(float).tolist(), zelle=[[int(iu[q]), int(iz[q])] for q in qs])
+        nb = NCj[i_, :, np.arange(npx)]
+        for k in range(nf):
+            v_ = nb[sich, k]; v_ = v_[np.isfinite(v_)]
+            if len(v_): kam_n[k].extend(v_.tolist())
+    wstern = np.full((len(us), len(zc_)), np.nan); tr = np.zeros((len(us), len(zc_)), int)
+    for a in range(len(us)):
+        for b in range(len(zc_)):
+            tr[a, b] = len(hits[a][b])
+            if tr[a, b] >= 2: wstern[a, b] = float(np.median(hits[a][b]))
+    return dict(u=us, z=zc_, wstern=wstern, sicher=tr >= 2, treffer=tr, wps=wps, je_ref=je_ref,
+                kam_ncc=[None if len(v) < 20 else round(float(np.median(v)), 3) for v in kam_n], referenzen=[namen[j] for j in ref] if namen else ref)
+
+
+def _in_gegenoeffnung(u, z, gb, rand=None):
+    """Punkt (u im Rahmen dieser Fassade, z) liegt in der lichten Gegenoeffnung (+ rand nach aussen, Vorgabe RAND: Bogenkante selbst ist keine Stirnflaeche)."""
+    rand = RAND if rand is None else rand; hb = gb["breite"] / 2 + rand; a = np.asarray(u, float) - gb["u"]
+    return (np.abs(a) < hb) & (np.asarray(z, float) < _bogen_z(gb.get("form"), hb, gb["kaempfer"], gb["scheitel"] + rand, a))
+
+
+def gegenoeffnung_im_rahmen(oe, fid, x, o, d):
+    """Die Durchfahrt der Gegenseite (x['gegen'], deren Oeffnung mit durchfahrt und gegen == fid) als dict(u, breite, kaempfer, scheitel, form) im u-Rahmen
+    (o, d) dieser Fassade - gemessen von der Gegenseite (eigene Fotos), hier nur Gebietsgrenze. None, wenn die Gegenseite keine eigene Durchfahrt hat."""
+    G = (oe or {}).get(x.get("gegen"))
+    if not isinstance(G, dict) or "o" not in G: return None
+    for y in G.get("oeffnungen", []):
+        if y.get("gebaut") and y.get("durchfahrt") and y.get("gegen") == fid:
+            p = np.array(G["o"], float) + float(y["u"]) * np.array(G["d"], float)
+            return dict(u=float((p - o) @ d), breite=float(y["breite"]), kaempfer=float(y["kaempfer"]), scheitel=float(y["scheitel"]), form=y.get("form"))
+    return None
+
+
+def stirn_urteil(S, dicke):
+    """Tiefe der hinteren Stirn-Innenflaeche aus stirn_sweep. Je Referenzfoto: Median der Tiefen seiner sicheren Zellen (>= WAND_MIN_ZELLEN // 2 Zellen
+    zaehlen als Foto-Stimme). BELEGT nur, wenn >= MIN_FOTOS Fotos stimmen UND ihre Mediane innerhalb 2 x TOL_M um den Median der Stimmen liegen (Mehrheit/MAD,
+    nie Median ueber alle Pixel) UND die sicheren Zellen insgesamt >= WAND_MIN_ZELLEN. stirn_hinten = dicke - Median der Foto-Mediane (Tiefe der Innenflaeche
+    ab der Gegenfassade). Sonst ok False + Grund (die Gegenstirn bleibt ANNAHME/ROT mit Fotoauftrag - nie die eigene Stirn spiegeln)."""
+    if S is None: return dict(ok=False, grund="kein Sweep (< 3 Fotos hinein)")
+    n_ok = int(S["sicher"].sum()); stimmen = {}
+    for nm, v in (S.get("je_ref") or {}).items():
+        z_ = {tuple(c) for c in v["zelle"]}
+        if len(z_) >= WAND_MIN_ZELLEN // 2 and len(v["w"]): stimmen[str(nm)] = dict(w=round(float(np.median(v["w"])), 3), zellen=len(z_), n=len(v["w"]))
+    e = dict(sichere_zellen=n_ok, je_foto=stimmen, referenzen=S.get("referenzen"))
+    if len(stimmen) < MIN_FOTOS: return dict(e, ok=False, grund=f"nur {len(stimmen)} Fotos sehen die Gegenstirn von innen mit >= {WAND_MIN_ZELLEN // 2} Zellen (< {MIN_FOTOS})")
+    if n_ok < WAND_MIN_ZELLEN: return dict(e, ok=False, grund=f"nur {n_ok} sichere Zellen (< {WAND_MIN_ZELLEN})")
+    ws = np.array([v["w"] for v in stimmen.values()]); m = float(np.median(ws)); einig = np.abs(ws - m) <= 2 * TOL_M
+    if einig.sum() < MIN_FOTOS or einig.sum() < 0.6 * len(ws):
+        return dict(e, ok=False, grund=f"Fotos uneinig: Tiefen {', '.join(f'{w:.2f}' for w in sorted(ws))} m (< {MIN_FOTOS} innerhalb {2 * TOL_M:.2f} m)")
+    w_ = float(np.median(ws[einig])); sh = round(max(dicke - w_, 0.0), 2)
+    return dict(e, ok=True, w=round(w_, 3), w_mad=round(float(np.median(np.abs(ws[einig] - w_))), 3), n_fotos=int(einig.sum()), stirn_hinten=sh)
+
+
 def laibung_urteil(S, dicke):
     """Je Tiefenzeile w (sichere Zellen >= 2): Median delta -> 'buendig' (|delta| <= TOL_M), 'zurueck' (delta > TOL_M), 'vor' (< -TOL_M).
     RUECKSPRUNG belegt, wenn >= 3 Zeilen 'zurueck' sind, ihre Zellen >= WAND_MIN_ZELLEN und zwischen erster und letzter 'zurueck'-Zeile >= 60 % der
@@ -715,7 +830,37 @@ def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None, oe=None):
     if aus: os.makedirs(aus, exist_ok=True); np.save(os.path.join(aus, f"durchfahrt_innen_{fid}_roh.npy"), S["roh"]); bild(S, U, os.path.join(aus, f"durchfahrt_innen_{fid}.png"), x); B["bild"] = os.path.join(aus, f"durchfahrt_innen_{fid}.png")
     if not U["ok"]: B["fotoauftrag"] = GQ.fotoauftrag("Innenform Tordurchfahrt", fid, wo)
     else: B["gestalt_quelle"] = GQ.messung("durchfahrt_innen_fotos", namen, art_innen=U["art"], decke=U.get("decke"), stirn_vorn=U.get("stirn_vorn"))
+    B["stirn_gegen"] = stirn_gegen_messen(fotos, namen, o, d, n, x, w_wand, dicke, U, oe, fid)
     return B
+
+
+def stirn_gegen_messen(fotos, namen, o, d, n, x, w_wand, dicke, U, oe, fid):
+    """P-D 16.12.2026: Tiefe der GEGEN-Stirn aus den Fotos dieser Seite, die durch den Torweg sehen (stirn_sweep). Nur unter der gemessenen flachen Decke
+    abzueglich ihrer Streuung und einer Zelle (Balkenlage: ihre senkrechten Balkenflanken stehen parallel zur Stirn und taeuschen im Sweep eine 'Stirn' vor -
+    erste Probe 16.12. fand 1,72 m nur in der Zeile direkt unter der Decke). Ohne flache Decke oder ohne Gegenoeffnung: kein Urteil (Grund)."""
+    gb = gegenoeffnung_im_rahmen(oe, fid, x, o, d)
+    if gb is None: return dict(ok=False, grund="Gegenseite ohne eigene Durchfahrt")
+    if not (U.get("ok") and U.get("art") == "flach"): return dict(ok=False, grund="keine flache Decke gemessen (Obergrenze der Gegenstirn unbekannt)")
+    z_hi = float(U["decke"]) - float(U.get("decke_mad") or 0.0) - WAND_ZELLE
+    if len(fotos) < MIN_FOTOS: return dict(ok=False, grund=f"nur {len(fotos)} Fotos hinein")
+    R = stirn_urteil(stirn_sweep(fotos, o, d, n, x, w_wand, dicke, z_hi, gb, namen), dicke)
+    R.update(z_hi=round(z_hi, 3), gegenoeffnung=gb)
+    if R.get("ok"): R["gestalt_quelle"] = GQ.messung("durchfahrt_innen_fotos", list(R["je_foto"]), art_innen="stirn_gegen", stirn=R["stirn_hinten"])
+    return R
+
+
+def stirn_quellen(B_eigen, B_gegen, wer="diese Seite", gegen="Gegenseite"):
+    """GEMESSENE Tiefen der Stirn einer Seite (B_eigen = Messung von DIESER Seite aus, B_gegen = von der Gegenseite aus), nie gespiegelt (P-D 16.12.2026,
+    ERFINDUNG OHNE FOTOBELEG: 'Stirntiefe hinten = vorn' / 'Stirntiefe dieser Seite = Gegenseite'): (1) eigene flache Decke ab stirn_vorn, (2) eigene Innenwand:
+    Pfeilertiefe vorn (laibung_sweep, Ruecksprung hinter buendiger Wand belegt), (3) Durchblick von der Gegenseite (stirn_gegen). -> Liste (wert, quelle)."""
+    k = []
+    B_eigen = B_eigen or {}; B_gegen = B_gegen or {}
+    if B_eigen.get("ok") and B_eigen.get("art") == "flach" and B_eigen.get("stirn_vorn") is not None: k.append((float(B_eigen["stirn_vorn"]), f"Decke (Fotos {wer})"))
+    for s_, U in (B_eigen.get("waende") or {}).items():
+        if (U or {}).get("ok") and U.get("pfeiler_vorn") is not None: k.append((float(U["pfeiler_vorn"]), f"Innenwand {s_} Pfeilertiefe (Fotos {wer})"))
+    sg = B_gegen.get("stirn_gegen") or {}
+    if sg.get("ok"): k.append((float(sg["stirn_hinten"]), f"Durchblick von {gegen} ({sg.get('n_fotos')} Fotos)"))
+    return k
 
 
 def eintragen(x, B, gegen_B=None, oe=None, fid=None, w=None, od=None, fd=None):
@@ -732,17 +877,29 @@ def eintragen(x, B, gegen_B=None, oe=None, fid=None, w=None, od=None, fd=None):
     if B.get("ok") and B["art"] != "flach": return True
     dicke = torweg_dicke(x, oe, fid); hb = x["breite"] / 2
     an = ["ANNAHME: Innenwaende = Stirnkante (Laibungen nicht eigens gemessen)"]
-    if B.get("ok"):
-        Q = B; sv = B["stirn_vorn"]; sh = gf["stirn_vorn"] if gf else B["stirn_vorn"]
-        if not gf: an.append("ANNAHME: Stirntiefe hinten = vorn (Gegenseite nicht gemessen)")
-    else:
-        Q = gf; sv = gf["stirn_vorn"]; sh = gf["stirn_vorn"]
-        an.append(f"ANNAHME: Stirntiefe dieser Seite = Gegenseite ({B.get('grund')}); Decke von der Gegenseite gemessen")
+    Q = B if B.get("ok") else gf
+    if not B.get("ok"): an.append(f"Decke von der Gegenseite gemessen (diese Seite: {B.get('grund')})")
+    # P-D 16.12.2026: Stirntiefe je Ende NUR aus Messungen dieses Endes (stirn_quellen) - vorher 'hinten = vorn' bzw. 'diese Seite = Gegenseite' (gespiegelt).
+    # Mehrere Quellen: die tiefste (konservativ wie waende_eintragen: Kasten beginnt erst hinter dem tiefsten Pfeiler). Keine Quelle -> Platzhalter = andere
+    # Stirn, ausdruecklich ANNAHME (Register/ROT mit Fotoauftrag), nie still.
+    beleg_st = {}; st = {}
+    for ende, (Be, Bg, wer, geg) in (("vorn", (B, gegen_B, fid or "diese Seite", x.get("gegen") or "Gegenseite")),
+                                     ("hinten", (gegen_B, B, x.get("gegen") or "Gegenseite", fid or "diese Seite"))):
+        k = stirn_quellen(Be, Bg, wer, geg); beleg_st[ende] = [(round(a, 2), b) for a, b in k]
+        st[ende] = max(k)[0] if k else None
+    if st["vorn"] is None and st["hinten"] is None: st["vorn"] = st["hinten"] = Q["stirn_vorn"]                       # nur Fall ohne jede Quelle (kommt mit Q nicht vor)
+    for ende, andere in (("vorn", "hinten"), ("hinten", "vorn")):
+        if st[ende] is None:
+            st[ende] = st[andere]
+            an.append(f"ANNAHME: Stirntiefe {ende} NICHT gemessen - Platzhalter = Stirn {andere} {st[andere]:.2f} m (Fotoauftrag: Stirn {ende} von innen, Rueckseite des Stirnbogens)")
+        else:
+            an.append(f"Stirntiefe {ende} {round(st[ende], 2):.2f} m gemessen: " + ", ".join(f"{a:.2f} {b}" for a, b in beleg_st[ende]))
+    sv, sh = round(float(st["vorn"]), 2), round(float(st["hinten"]), 2)
     x["innen"] = dict(decke=Q["decke"], u_links=round(x["u"] - hb, 3), u_rechts=round(x["u"] + hb, 3), stirn_vorn=sv, stirn_hinten=sh,
-                      dicke=round(dicke, 3), gestalt_quelle=Q["gestalt_quelle"], annahmen=an)
+                      dicke=round(dicke, 3), gestalt_quelle=Q["gestalt_quelle"], annahmen=an, stirn_beleg=beleg_st)
     F_ = (oe or {}).get(fid)
     if isinstance(F_, dict) and "o" in F_ and "d" in F_ and (B.get("waende") or (gegen_B or {}).get("waende")):    # G5 09.12.: Innenwaende gemessen statt Stirnkante
-        waende_eintragen(x["innen"], x, B, gegen_B, np.array(F_["o"], float), np.array(F_["d"], float), bool(B.get("ok")), gf is not None)
+        waende_eintragen(x["innen"], x, B, gegen_B, np.array(F_["o"], float), np.array(F_["d"], float), bool(beleg_st["vorn"]), bool(beleg_st["hinten"]))
     if _wd and "innen" in x: x["innen"].update(u_links=round(float(_wd["links"]), 3), u_rechts=round(float(_wd["rechts"]), 3)); x["innen"]["annahmen"] = list(x["innen"].get("annahmen", [])) + ["Formwahl (Klick): Innenwaende zurueckgesetzt (" + str((B.get("form_wahl") or {}).get("variante")) + ", wahlen/form_wahl.json bzw. RCPARK_FORM_WAHL)"]
     return True
 
