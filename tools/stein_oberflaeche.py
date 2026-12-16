@@ -306,10 +306,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("relief"); ap.add_argument("fein"); ap.add_argument("--kameras", action="append", default=[])
     ap.add_argument("--aus"); a = ap.parse_args()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import quader_raster as QR
-    Z = dict(np.load(a.relief)); h, info = QR.quader_auf_relief(Z, a.fein, kamera_ordner=a.kameras)
-    lab = info.pop("lab", None); print(json.dumps(info.get("steinoberflaeche"), ensure_ascii=False, indent=1), json.dumps(info.get("relief_bossen"), ensure_ascii=False))
+    nd_ = QR.netz_datei(a.relief) if QR.stein_netz_an(a.relief) else None    # 16.12.2026 RCPARK_STEIN_NETZ wie quader_datei
+    Z = dict(np.load(a.relief)); h, info = QR.quader_auf_relief(Z, a.fein, kamera_ordner=a.kameras, netz=nd_ if nd_ and os.path.exists(nd_) else None,
+                                                   rauh=QR.stein_rauh_an(a.relief))
+    lab = info.pop("lab", None); print(json.dumps(info.get("steinoberflaeche"), ensure_ascii=False, indent=1), json.dumps(info.get("relief_bossen"), ensure_ascii=False), json.dumps(info.get("relief_stein_netz"), ensure_ascii=False), json.dumps(info.get("relief_stein_rauh"), ensure_ascii=False))
     if a.aus and h is not None:
-        os.makedirs(a.aus, exist_ok=True); b_ = os.path.join(a.aus, os.path.basename(a.relief)[:-4]) + ("_alt" if os.environ.get("STEIN_OBERFLAECHE_ALT") == "1" else ""); np.save(b_ + "_so.npy", h); np.save(b_ + "_so_lab.npy", lab)
+        os.makedirs(a.aus, exist_ok=True); b_ = os.path.join(a.aus, os.path.basename(a.relief)[:-4]) + ("_alt" if os.environ.get("STEIN_OBERFLAECHE_ALT") == "1" else "") + ("_netz" if nd_ else "") + ("_rauh" if QR.stein_rauh_an(a.relief) else ""); np.save(b_ + "_so.npy", h); np.save(b_ + "_so_lab.npy", lab)
         json.dump(info, open(b_ + "_so.json", "w"), indent=1, ensure_ascii=False, default=str)
     return 0
 
