@@ -392,5 +392,7 @@
  "worktree-agent-aed2748d522042d7d": "Agent P-B fertig, Zweig agent-pb-anschlussdach",
  "worktree-agent-a06fd4635b0ab3525": "Agent P-D fertig, Zweig p-d-durchfahrt-1216",
  "gpu-formsitz-1216": "Zurueckgestellt 16.12. (90386b034): test_formsitz Rechenfaeden vor Import begrenzt, GPU wenn frei (23 -> 1,9 Kerne, 48 -> 20 s, Ausgabe gleich); nur Test, Merge mit Sammel-Kurzkette",
- "p-b-befunde-1216": "Zurueckgestellt 16.12. (717daad7b): 5 Befunde mit Beleg als gebaut (KET73, KET93, KET169, TOR122, WER171); Merge mit Sammel-Kurzkette"
+ "p-b-befunde-1216": "Zurueckgestellt 16.12. (717daad7b): 5 Befunde mit Beleg als gebaut (KET73, KET93, KET169, TOR122, WER171); Merge mit Sammel-Kurzkette",
+ "p-n-wahl-abnehmer-1216": "Zurueckgestellt 16.12. (4433a58f7): Nischenmitte aus Bogenachse (Fenster 0,25 -> 0,05 m), Mond-Hoehlung nach aussen, Abnehmer Wahl-Zonen->Pruefauftrag; Nabenstern/Mond-Radius/Ziffern offen; Kurzkette steht aus",
+ "worktree-agent-a06513e51876450dd": "Agent P-N fertig, Zweig p-n-wahl-abnehmer-1216"
 }
