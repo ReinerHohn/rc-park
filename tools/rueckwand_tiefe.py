@@ -25,6 +25,10 @@ def main():
         tm = round(float(np.median(t)), 3); q25, q75 = (round(float(x), 3) for x in np.percentile(t, [25, 75]))
         rw = dict(tiefe=tm, quelle=f"tools/rueckwand_tiefe.py: Median der Parallaxentiefe (oeffnungen_wandbild.py, Einzelfoto-Orthos, innen minus Wandring) an {len(t)} Fenstern ({', '.join(sorted(set(w[1] for w in werte)))}), p25..p75 {q25}..{q75} m; Datei {os.path.basename(a.oeffnungen)}",
                   hinweis="gemessen = Glas-/Rahmenebene hinter der Wandflaeche; ANNAHME: gleiche Tiefe fuer alle Oeffnungen des Hauses", auto="bauplan " + jetzt, n=len(t), streuung=[q25, q75])
+        nf = [int(w[3]) for w in werte if isinstance(w[3], (int, float))]     # 16.12.2026 P-W (#116 'ungemessen'): Messung traegt ihr Quellenfeld; n_fotos = kleinste Fotozahl je Fenster
+        if len(nf) == len(werte):
+            import gestalt_quelle as GQ
+            rw["gestalt_quelle"] = GQ.messung("rueckwand_tiefe", n_fotos=min(nf), fenster=len(t), tiefe=tm, streuung=[q25, q75])
     else:
         rw = dict(tiefe=a.annahme, quelle=f"ANNAHME: {a.annahme} m (nur {len(t)} belastbare Fenstertiefen < {a.min_n}; Anhalt Kaufhaus-Fotomass 0,14 / 0,19 m an einem anderen Haus, modelle/kaufhaus_gk/objekt.json rueckwand)",
                   hinweis="nicht gemessen - mit Fotomass (foto_mass --kamera, zwei Gegenrichtungen) ersetzen", auto="bauplan " + jetzt, n=len(t))

@@ -562,7 +562,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     kp_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"); ers_ = zylinder_ersetzt(datei)
     for fid, F in json.load(open(datei)).items():
         o = np.array(F["o"], float); wv_ = wandversatz_fassade(kp_, o, F["n"]); o = o + wv_ * np.array(F["n"], float)[:len(o)]
-        W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []; lage_ = []
+        W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []; lage_ = []; pv_ = []
         if wv_: belege.append(dict(seite="wand", element=f"Fenster Fassade {fid}: Bezugsebene {wv_:+.2f} m (gesetzte Wandlage)", quelle="bauteile.wandversatz_fassade (audit/schleife_korrekturen.json)", rolle="bericht"))   # TOR78: Bezug fuer die Fenster, keine eigene Geometrie
         for f in F["fenster"]:
             if f.get("stimmen_min", 0) < min(min_stimmen, 2): continue          # Stimmen prueft schon fenster_aus_parsing.py (anteilig); hier nur noch Einzelstimmen aussieben
@@ -574,6 +574,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
             sonde = W_f.kasten(A_["u0"], A_["u1"], A_["z0"], A_["z1"], 0.03, 0.08)
             if (koerper ^ sonde).volume() > 0.2 * sonde.volume(): continue
             if GQ.gueltig(f.get("gestalt_quelle"))[0]: gm_.append(f)            # 30.11.2026 BAUWEISE: Form aus Einzelfoto-Mehrheit (oeffnung_bauart) = Vektor aus Fotomass, eigener Beleg
+            elif f.get("loch") and portal_profil_gueltig(f)[0]: pv_.append(f)   # 16.12.2026 P-W (#110): Vorschnitt, den loch_gewaende_spaet fuellt und als Portal mit Profil neu baut
             # 23.11.2026 tools/loch_gewaende.py (1122o: Fenster/Tuer = Erkennerkasten um Loch UND Gewaende): Gewaende als Relief aus dem Wandbild-Umriss VOR dem Lochschnitt,
             # Loch = dunkle Komponente (u0..z1 des Eintrags) mit Laibungstiefe 'tiefe'. Hoehe mindestens Druckmindestmass (sonst im Druck unsichtbar).
             G = gewaende_vektor(f.get("gewaende") or {}, DRUCK_MIN); w_vor = 0.05         # KET51: Werkstein-Umriss (Quaderlagen) statt Farbmasken-Kontur
@@ -636,7 +637,11 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
                                quelle=str(g_.get("form_quelle") or "tools/oeffnung_bauart.py")[:200], gestalt_quelle=g_["gestalt_quelle"], bauweise="vektor",
                                formen={k: v for k, v in (("Gewaende-Steine", len((g_.get("gewaende") or {}).get("steine") or [])),
                                                          ((g_.get("art") + " " if g_.get("art") else "") + (g_.get("bogen") or {}).get("form", "gerade"), 1)) if v}))
-        n_ -= len(gm_)
+        for p_ in pv_:                                                         # 16.12.2026 P-W (#110 katalog '1 Fenster Fassade f04'): Gestalt kommt aus dem Profil (eigenes Vektor-Element)
+            belege.append(dict(seite="wand", element=f"{'Tuer' if p_.get('art') == 'tuer' else 'Oeffnung'} Fassade {fid} u {p_['u0']:.2f}..{p_['u1']:.2f}: Vorschnitt in der Ebene "
+                               "(loch_gewaende_spaet fuellt ihn und baut das Portal mit Profil aus triangulierten Fotokanten)", quelle="bauteile.fenster_aus_json -> loch_gewaende_spaet",
+                               rolle="vorgang"))
+        n_ -= len(gm_) + len(pv_)
         if n_: belege.append(dict(seite="wand", element=f"{n_} Fenster Fassade {fid} (automatisch erkannt)", formen=formen, **({"annahmen": "ANNAHME: " + "; ".join(ann)} if ann else {}), **({"wandlage": "; ".join(lage_)} if lage_ else {}), quelle="OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),
                                   hinweis="ERKENNUNG, am Bild fenster_<id>.jpg pruefen; Nischentiefe und Rahmenbreiten ANNAHME"))
     return koerper, belege

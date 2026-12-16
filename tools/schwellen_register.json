@@ -6301,6 +6301,18 @@
    "wert": 0.035,
    "beleg": "Mindestmass 0,8 mm x 87 = 7 cm: Hochpass Gauss 3,5 cm = Strukturen < 7 cm, gleiche Grenze wie V3-Vergleich tools/versuche/stein_netz_1216/rauheit.py",
    "wirkung": "Trennung Rauheit / Woelbung (Woelbung bleibt Foto-Bosse)"
+  },
+  "tools/bauteil_bestand_waechter.py:PHANTOM_ABSTAND": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "16.12.2026 P-W: Phantom f03 u 4,17-4,48 (Einzelstein im Putz, Nutzer 01.12. gestrichen) z 19,57-19,75 kam in kurz_20261216_170815 bei z 19,74-19,90 wieder (Wandbild-Crop: derselbe dunkle Fleck), Mittenabstand 0,16 m bei Diagonale 0,36 m, IoU 0,04; kleine Komponenten wandern zwischen Laeufen um ihre eigene Groesse. ANNAHME 1 x Diagonale (nicht an weiteren Faellen gemessen)",
+   "wirkung": "nur ROT-Zeile 'PHANTOM WIEDER GEBAUT' im Bauteil-Bestandswaechter; formt nichts"
+  },
+  "tools/loch_gewaende.py:LOCH_FARBTON_GRUPPEN": {
+   "klasse": "B",
+   "wert": "Mediane >= 0,5 x Gewaende-Chroma, je Gruppe >= 20 Zellen",
+   "beleg": "16.12.2026 P-W: Schlitz f03 West z 17,8-18,8 (14/14 Fotos) - Lochinneres L 6-8 mit Steinfarbton (Projektion 3-10, Chroma 11,7), einheitlich; alter Zellausschluss bei 0,5 x Chroma zerlegte ihn auf 0,08 x 0,20 m. Gleiche Schwelle 0,5 x Chroma wie der bestehende Ausschluss (f04 Portal-Laibung im Schatten), 20 Zellen wie hell.sum() >= 20 in loch_messen. Gepaarte Messung 18 Zonen des Laufs: 4 geaendert, wirksam in der Kette nur der Schlitz (Rest uebersprungen/oeffnung_bauart)",
+   "wirkung": "Farbton-Ausschluss dunkler Zellen nur bei zwei Farbgruppen (Laibung neben Tuerblatt); LOCH_FARBTON_GRUPPEN=0 = alter Stand"
   }
  },
  "weitere": [

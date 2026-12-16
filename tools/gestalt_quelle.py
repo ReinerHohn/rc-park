@@ -49,6 +49,7 @@ FOTO_WERKZEUGE = {
     "sohlbank_aus_fotos": "Sohlbank aus dem dunklen Band unter der Oeffnung in Einzelfotos (Hoehe/Breite/Auskragung je Foto, 30.11.2026)",
     "ebenen_masse": "Vorbau-Masse (Kasten, Ausladung, Konsolen) aus dichten triangulierten Fotokanten der Sweep-Ebene (30.11.2026)",
     "oeffnung_bauart": "Loch/Bogenform/Steingewaende mit Fugen je Zelle als Mehrheit der Einzelfoto-Orthos (30.11.2026)",
+    "rueckwand_tiefe": "Leibungstiefe fuer die Rueckwaende: Parallaxentiefe der Einzelfoto-Orthos (innen minus Wandring) je Fenster, Median ueber >= 3 Fenster (16.12.2026 P-W #116)",
     "schlitze_wandbild": "Lochkasten kleiner Oeffnungen = Median der Kanten aus >= 3 bestaetigenden Einzelfotos (01.12.2026)",
     "ortsteine": "Ortstein-Lagen/Breiten/Stossfugen aus dem Wandbild, Formfamilie in >= 3 ausgerichteten Einzelfotos bestaetigt + Tor IoU (01.12.2026)",
     "bogen_gewaende": "Bogenstein-Ring um Tor-/Bogenoeffnungen: radialer Fugen-Kohaerenz-Ring je Einzelfoto-Ortho, Mehrheit >= 5 Fotos, Fugen mit Mehrfoto-Beleg (30.11.2026)",
