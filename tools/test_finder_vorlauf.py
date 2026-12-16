@@ -37,9 +37,10 @@ def main():
     try:
         m, nb, kams = welt(tmp); ray = RayMeshIntersector(m)
         AF.NACHBAR = dict(mesh=nb, ray=RayMeshIntersector(nb), quelle="test")
-        pruef(AF.VORLAUF_N == 0, "Standard RCPARK_FINDER_VORLAUF=0")
+        pruef(AF.VORLAUF_N == 2, "Standard RCPARK_FINDER_VORLAUF=2 (Nutzer 16.12.)")
+        AF.VORLAUF_N = 0   # Schalter aus (RCPARK_FINDER_VORLAUF=0) = altes Verhalten
         AF.vorlauf_anstossen(kams, 0, 320, ray, m)
-        pruef(AF._VL_EX[0] is None, "Standard: kein Hilfsfaden")
+        pruef(AF._VL_EX[0] is None, "Schalter 0: kein Hilfsfaden")
         ref = {}
         for c in kams:
             P0 = AF.foto_arbeit(c, 320)[1]; ref[c["nr"]] = (AF._rendern_rechnen(c, ray, m, P0), AF._rendern_rechnen(c, AF.NACHBAR["ray"], nb, P0))
