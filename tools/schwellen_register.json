@@ -1556,6 +1556,30 @@
    "beleg": "ANNAHME 30.11.: tan-Spreizung 0,4 (22 Grad) -> Tiefe auf ~5 cm bei 2 cm Kantenrauschen; f04 hatte -0,79..1,2",
    "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
   },
+  "tools/galerie_punkte.py:KNAGGE_WERT_MIN": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Messung 16.12.2026 vorbau_f00 (kurz_20261216_004625, 31 gute Fotos): Richtungswerte je Foto/Pfosten Median 0,08/0,34/0,27, Gegenrichtung 2-5 Fotos; synthetisch Lambda +1,0, V -1,0, nur Pfosten 0,0 - 0,1 trennt Rauschen (Gemaelde, Draehte) von schraegem Holz",
+   "wirkung": "nur Erkennung der Knaggenrichtung in galerie_punkte.knaggen_richtung (Mehrheit je Pfosten >= 3 Fotos, Pfosten einig); uneinig -> Knaggen nicht gebaut; keine Masse"
+  },
+  "tools/galerie_punkte.py:KNAGGE_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.66,
+   "beleg": "ANNAHME 16.12. wie Mehrheiten der Galerie (PFOSTEN_ORT_ANTEIL 0,6): klar ueber Gleichstand; gemessen 15/17, 26/29, 22/27 einig",
+   "wirkung": "nur Erkennung der Knaggenrichtung in galerie_punkte.knaggen_richtung (Mehrheit je Pfosten >= 3 Fotos, Pfosten einig); uneinig -> Knaggen nicht gebaut; keine Masse"
+  },
+  "tools/galerie_punkte.py:KNAGGE_FENSTER_M": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "Foto commons_orig2__051/Kanten-Kopfband ebenen_masse: Knaggenfuss 0,4-0,5 m neben der Pfostenmitte; 0,8 m Fenster schliesst den Fuss ein, Nachbarpfosten (>= 3,8 m) nicht",
+   "wirkung": "nur Erkennung der Knaggenrichtung in galerie_punkte.knaggen_richtung (Mehrheit je Pfosten >= 3 Fotos, Pfosten einig); uneinig -> Knaggen nicht gebaut; keine Masse"
+  },
+  "tools/galerie_punkte.py:KNAGGE_RAND_M": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "halber Pfostenquerschnitt (holz_querschnitt 0,26 m gemessen 1216) - die senkrechten Pfostenkanten tragen gx*gy ~ 0 bei, Rand nur gegen Unschaerfe",
+   "wirkung": "nur Erkennung der Knaggenrichtung in galerie_punkte.knaggen_richtung (Mehrheit je Pfosten >= 3 Fotos, Pfosten einig); uneinig -> Knaggen nicht gebaut; keine Masse"
+  },
   "tools/galerie_punkte.py:ORT_TOL": {
    "klasse": "B",
    "wert": 0.25,

@@ -41,6 +41,10 @@ ORT_TOL = 0.25          # m, Senkenmitten verschiedener Fotos bis zu diesem Abst
 VERDECKT_ABW = 0.35     # mittlere Abweichung (0,6-m-Fenster) des normierten Spaltenprofils vom Median aller Fotos, ab der ein Foto dort als verdeckt gilt
 DRUCK_MIN_M_GP = 0.8 * 87 / 1000.0   # m, kleinstes druckbares Mass bei 1:87 (0,8 mm); flachere Koepfe werden nicht gebaut
 FUSS_MAD_MAX = 0.15     # m, Streuung (MAD) des Strebenfusses ueber die einigen Fotos, ab der der Fuss als 'nicht gemessen' gilt
+KNAGGE_WERT_MIN = 0.10  # |Richtungswert| (Anteil gerichteter Schraegkanten, -1..1), ab dem ein Foto die Knaggenrichtung an einem Pfosten ENTSCHEIDET
+KNAGGE_ANTEIL = 0.66    # Anteil der entscheidenden Fotos, die dieselbe Richtung zeigen muessen (je Pfosten; Mehrheit klar ueber Gleichstand)
+KNAGGE_FENSTER_M = 0.8  # m beidseits der Pfostenmitte: Suchfenster fuer die schraegen Hoelzer (Knaggen/Kopfbaender 0,3-0,6 m Ausladung)
+KNAGGE_RAND_M = 0.12    # m beidseits der Pfostenmitte ausgenommen (halber Pfostenquerschnitt: seine senkrechten Kanten tragen nichts bei)
 
 
 def projizieren(K, X, k1=True):
@@ -115,6 +119,32 @@ def pfosten_am_holm(oben, mitte, px=PX, toleranz=0.25):
         if min(a["i"], n_ - 1 - a["i"]) * px < 0.3: continue      # Streifenende: Kante des Steinpfeilers (Schwabentor-Lauf 30.11.: u -3,92 = Pfeilerkante, kein Pfosten)
         if b is not None and abs(b["i"] - a["i"]) * px <= toleranz: L.append(dict(i=0.5 * (a["i"] + b["i"]), anteil_oben=a["anteil"], anteil_mitte=b["anteil"]))
     return L
+
+
+def knagge_richtung_wert(S, px=PX, rand=KNAGGE_RAND_M, fenster=KNAGGE_FENSTER_M):
+    """RICHTUNG der schraegen Hoelzer an einem Pfosten aus den FOTOKANTEN eines entzerrten Streifens (16.12.2026, Planschritt F2, Fleck #2 'gespiegelt'):
+    S = Streifen im Bruestungsfeld (Zeile 0 = oben, Spalte = u, Pfostenmitte = Streifenmitte). Gradient (Sobel) je Pixel; eine Kante '/' hat gx*gy > 0, '\\' < 0.
+    Lambda (Knagge breit unten auf der Schwelle, Spitze oben am Pfosten): links '/', rechts '\\' -> Wert > 0. V (breit oben unter dem Holm): umgekehrt -> < 0.
+    Waagrechte (Schwelle/Holm) und senkrechte Kanten (Pfosten, Bildrand) tragen gx*gy ~ 0 bei; spiegelfest in u. -> Wert in -1..1 (Anteil gerichteter Kantenenergie)."""
+    import cv2
+    S = cv2.GaussianBlur(np.asarray(S, np.float32), (5, 5), 0); gx = cv2.Sobel(S, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(S, cv2.CV_32F, 0, 1, ksize=3); p = gx * gy
+    j = (np.arange(S.shape[1]) + 0.5 - S.shape[1] / 2.0) * px; L = (j < -rand) & (j > -fenster); R = (j > rand) & (j < fenster)
+    den = float(np.abs(p[:, L]).sum() + np.abs(p[:, R]).sum())
+    return 0.0 if den <= 1e-6 else float((p[:, L].sum() - p[:, R].sum()) / den)
+
+
+def knaggen_richtung(werte_je_pfosten, min_fotos=3, wert_min=None, anteil=None):
+    """Mehrheit der Knaggenrichtung: werte_je_pfosten = {u: [Wert je gutem Foto]}. Ein Foto entscheidet an einem Pfosten, wenn |Wert| >= KNAGGE_WERT_MIN;
+    Richtung je Pfosten = 'unten' (Lambda) / 'oben' (V), wenn >= min_fotos entscheidende Fotos und >= KNAGGE_ANTEIL davon einig; Gesamtrichtung nur, wenn alle
+    entschiedenen Pfosten dieselbe zeigen (sonst None = nicht raten, Bau ohne Knaggen + Beleg). -> dict(richtung, je_pfosten, grund)."""
+    wert_min = KNAGGE_WERT_MIN if wert_min is None else wert_min; anteil = KNAGGE_ANTEIL if anteil is None else anteil; je = []
+    for u, W in sorted(werte_je_pfosten.items()):
+        W = np.asarray([w for w in W if w is not None], float); nu = int((W >= wert_min).sum()); no = int((W <= -wert_min).sum()); ne = nu + no
+        r = "unten" if ne >= min_fotos and nu >= anteil * ne else "oben" if ne >= min_fotos and no >= anteil * ne else None
+        je.append(dict(u=round(float(u), 3), fotos=int(len(W)), unten=nu, oben=no, median=round(float(np.median(W)), 3) if len(W) else None, richtung=r))
+    rs = {e["richtung"] for e in je if e["richtung"]}
+    if len(rs) == 1: return dict(richtung=rs.pop(), je_pfosten=je, grund="")
+    return dict(richtung=None, je_pfosten=je, grund="Pfosten widersprechen sich" if len(rs) > 1 else "kein Pfosten mit >= %d einig entscheidenden Fotos" % min_fotos)
 
 
 def streben_je_ort(streifen_je_foto, px=PX, b_min=0.05, b_max=0.5, senke=SENKE_MIN, fenster=1.6, tol=ORT_TOL, abweichung=VERDECKT_ABW, min_fotos=3, anteil=None):
@@ -246,6 +276,9 @@ def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
     zd = float(G.get("z_dach") or zo + 3.0); zpf0, zpf1 = zo + 0.4, zd - 0.4                       # Pfostenband zwischen Holm und Traufe
     zh0, zh1 = zd - HOLM_BAND_M, zd - 0.1; ua_, ub_ = u0 - 0.4, u1 + 0.4                              # Band unter dem oberen Holm (Raehm), seitlich 0,4 m Rand fuer Endpfosten
     wm = 0.5 * (ww + wf); box = np.array([[u, z, w] for u in (u0, u1) for z in (zst0, zd) for w in (ww, wf)])
+    # 16.12.2026 (F2, Fleck #2 'gespiegelt'): Knaggenrichtung je Pfosten im Bruestungsfeld (Schwelle oben .. Holm unten aus den Kanten, sonst Kasten +-0,2 m)
+    Br = KM.get("bruestung") or {}; kz0 = float(Br.get("schwelle_oben") or zu + 0.2) + 0.03; kz1 = float(Br.get("holm_unten") or zo - 0.2) - 0.03
+    kpf = [float(p_["u"]) for p_ in (KM.get("pfosten") or [])] or [float(u_) for u_ in (G.get("pfosten") or [])]
     kand = []
     for nm, K in KA.items():
         p = os.path.join(fdir, nm)
@@ -267,6 +300,11 @@ def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
         ro = streifen(im, k["K"], welt, ua_, ub_, zh0, zh1, wf - 0.1); rm = streifen(im, k["K"], welt, ua_, ub_, zpf0, zpf1, wf - 0.1)
         k["So"] = ro[0] if ro and rm else None; k["Spm"] = rm[0] if ro and rm else None
         rf = streifen(im, k["K"], welt, u0, u1, zu - 0.9, zu + 0.3, wf); k["Sf"] = rf[0] if rf else None     # Frontstreifen unter dem Boden (Balkenkoepfe)
+        if kz1 - kz0 >= 0.25:
+            k["Kn"] = {}
+            for pm_ in kpf:
+                rk_ = streifen(im, k["K"], welt, pm_ - KNAGGE_FENSTER_M, pm_ + KNAGGE_FENSTER_M, kz0, kz1, wf - 0.05)
+                k["Kn"][pm_] = knagge_richtung_wert(rk_[0]) if rk_ else None
         if r is None or rp is None: continue
         S, xs, ys = r; k["S"] = S; k["Sp"] = rp[0]; k["Sw"] = rw[0] if rw else None
         k["schaerfe"] = float(cv2.Laplacian(S, cv2.CV_32F).var())
@@ -330,10 +368,16 @@ def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
                       fotos=len(KM_), fotos_liste=[f for f, _ in KM_])
             kn["gemessen"] = bool(kn["h_mad"] <= KONSOLE_MAD_MAX and kn["b_mad"] <= KONSOLE_MAD_MAX and kn["h"] >= DRUCK_MIN_M_GP)
             st["konsole"] = kn
-    log(f"  {len(kand)} Kandidaten, {len(gut)} gute Fotos; Streben {st}; Pfosten {pf}; Pfosten am oberen Holm {ph}")
+    kn_ = None
+    if kpf and kz1 - kz0 >= 0.25:
+        kn_ = knaggen_richtung({pm_: [k["Kn"].get(pm_) for k in gut if k.get("Kn")] for pm_ in kpf}, min_fotos)
+        kn_.update(fotos=len([k for k in gut if k.get("Kn")]), band=[round(kz0, 3), round(kz1, 3)], w=round(wf - 0.05, 3),
+                   quelle="galerie_punkte.knagge_richtung_wert: Richtung der Schraegkanten (Sobel gx*gy) beidseits jedes Pfostens im entzerrten Bruestungsfeld, Mehrheit je Pfosten",
+                   hinweis="unten = Lambda (breit auf der Schwelle, Spitze am Pfosten), oben = V (breit unter dem Holm); None = Fotos uneinig -> Knaggen nicht bauen")
+    log(f"  {len(kand)} Kandidaten, {len(gut)} gute Fotos; Streben {st}; Pfosten {pf}; Pfosten am oberen Holm {ph}; Knaggen {kn_ and kn_['richtung']}")
     if bilder is not None: bilder.extend([(F.get("id"), k, st) for k in gut[:6]])
     return dict(id=F.get("id"), u0=u0, u1=u1, z_band_streben=[round(zst0, 3), round(zst1, 3)], z_band_pfosten=[round(zpf0, 3), round(zpf1, 3)], w_streifen=round(wm, 3),
-                fotos_kandidaten=len(kand), fotos_gut=len(gut), streben=st, pfosten=pf, pfosten_holm=ph, je_foto=je,
+                fotos_kandidaten=len(kand), fotos_gut=len(gut), streben=st, pfosten=pf, pfosten_holm=ph, knaggen=kn_, je_foto=je,
                 verworfen=[dict(foto=k["foto"], grund=k["grund"]) for k in kand if k["grund"] != "gut"],
                 quelle="tools/galerie_punkte.py: entzerrte Streifen je gutem Foto (SfM-Kameras kanten/kam.json), Mehrheit + MAD")
 
