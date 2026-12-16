@@ -5,14 +5,19 @@ W1 versionierte Datei <od>/wahlen/anschlussdach_ecken.json wird OHNE Umgebung ge
 W2 Foto-Hash geaendert -> SystemExit mit 'ABGELEHNT' (nie still).  W3 Klick-Foto fehlt -> SystemExit.  W4 ANSCHLUSSDACH_ECKEN_WAHL=0 schaltet ab.
 W5 wahl_vorhanden(od) schaltet die Ecken-Stufe in anschlussdach_mass ein; Kamera-Hash anders = nur WARNUNG.
 W6 Klasse (Quelltext): jede Klick-Wahl (Datei mit foto_sha256 + Umgebungsvariable *_WAHL) liest ueber tools/nutzer_wahl.py ODER steht in OFFEN mit Grund.
-W7 die versionierte Wahl des Schwabentors ist gueltig (Format, 3 Ecken gewaehlt, < 1 MB). Synthetisch, < 2 s. rc 0 gruen."""
+W7 die versionierte Wahl des Schwabentors ist gueltig (Format, 3 Ecken gewaehlt, < 1 MB).
+W9 (16.12.2026, P-D) Formwahl RCPARK_FORM_WAHL ebenso: <od>/wahlen/form_wahl.json ohne Umgebung gelesen, =0 schaltet ab, Foto-Hash anders -> laut.
+   Anlass: kurz_20261215_170753 mit RCPARK_FORM_WAHL=D5 Finder 51,478, Laeufe ohne Schalter 54,30/54,59 (Wahl still verloren).
+W10 Schwabentor-Formwahl: Durchfahrt D5 (seite 177fc621e6d6), Innenwaende u -2,30/+2,848, Decke 7,313 = Bestand (NICHT D5h 8,795, Nutzer 15.12.).
+W11 Quelltext: Traufe/Umgang/Durchfahrt rufen wahl_laden MIT Objektordner (sonst greift die versionierte Datei nie).
+W12 Klasse 2/10 (unsichtbare Schalter): kette_codestand.schalter() sammelt RCPARK_*/OHNE_*/*_WAHL; preflight stempelt + druckt 'SCHALTER DES LAUFS',
+    kurzkette schreibt sie in den Log-Kopf und kurzkette_ergebnis.json (Feld 'schalter'). Synthetisch, < 2 s. rc 0 gruen."""
 import glob, hashlib, json, os, re, sys, tempfile
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 import anschlussdach_ecken as AE, nutzer_wahl as NW
 
 # Klick-Wahlen, die NOCH an einer Umgebungsvariable haengen (Standard AUS): Liste statt still. Entfernen, sobald ueber nutzer_wahl.pfad_waehlen gelesen.
-OFFEN = {"form_wahl_lesen.py": "RCPARK_FORM_WAHL (Formwahl Traufe/Umgang/Durchfahrt D5): noch nicht vom Nutzer abgenommen, Wahl liegt nur unter /media/oem/rcdaten/tmp",
-         "uhr_ziffern_klick.py": "RCPARK_UHR_ZIFFERN_WAHL (Uhr-Ziffern P-N): nicht uebernommen (gepaart Rueckschritt mit Relief)"}
+OFFEN = {"uhr_ziffern_klick.py": "RCPARK_UHR_ZIFFERN_WAHL (Uhr-Ziffern P-N): nicht uebernommen (gepaart Rueckschritt mit Relief)"}
 fehler = []
 def pruefe(b, t):
     print(("ok   " if b else "ROT  ") + t)
@@ -66,4 +71,53 @@ with tempfile.TemporaryDirectory() as t:
     n = BS.wahlen_ueberlagern(R, "obj", os.path.join(code, "tools"), log=lambda z: None)
     pruefe(n == ["anschlussdach_ecken.json"] and not os.path.exists(os.path.join(R, "modelle", "obj", "wahlen", "alt.json")), "W8 Kopie bekommt die Wahlen des Code-Stands (Stand-Ordner ersetzt)")
     pruefe("wahlen_ueberlagern(R, ziel, code_tools)" in open(os.path.join(H, "bauteil_schleife.py")).read(), "W8 ueberlagerung ruft wahlen_ueberlagern")
+# W9 Formwahl versioniert
+import form_wahl_lesen as FW
+os.environ.pop(FW.SCHALTER, None)
+with tempfile.TemporaryDirectory() as t:
+    od = os.path.join(t, "modelle", "obj"); fd = os.path.join(t, "fotos"); os.makedirs(os.path.join(od, "wahlen")); os.makedirs(fd)
+    foto = b"\xff\xd8 foto D"; open(os.path.join(fd, "IMG_D.jpg"), "wb").write(foto)
+    G = dict(quelle=dict(seite_id="s1", format="form_wahl_v1"), bauteile=dict(durchfahrt=dict(variante="D5", gewaehlt=True,
+             parameter=dict(fid="f00", art="flach", decke=7.313, stirn_vorn=0.75, waende=dict(links=-2.3, rechts=2.848)),
+             klicks=[dict(foto="IMG_D", foto_sha256=sha(foto), variante="D5")])))
+    json.dump(G, open(os.path.join(od, "wahlen", getattr(FW, "WAHL_ART", "form_wahl") + ".json"), "w"))
+    log = []
+    try: d = FW.wahl_laden(od=od, fd=fd, log=log.append)
+    except TypeError: d = None
+    pruefe(d is not None and d["bauteile"]["durchfahrt"]["variante"] == "D5", "W9 Formwahl: versionierte wahlen/form_wahl.json ohne RCPARK_FORM_WAHL gelesen")
+    pruefe(any("FORM-WAHL QUELLE: versioniert" in z for z in log), "W9 Log nennt Herkunft 'versioniert'")
+    pruefe(FW.wahl_laden(None) is None, "W9 ohne Objektordner und ohne Umgebung -> None (Attrappen-Tests unberuehrt)")
+    os.environ[FW.SCHALTER] = "0"
+    try: pruefe(FW.wahl_laden(od=od, fd=fd, log=log.append) is None, "W9 RCPARK_FORM_WAHL=0 schaltet ab")
+    except TypeError: pruefe(False, "W9 RCPARK_FORM_WAHL=0 schaltet ab")
+    finally: del os.environ[FW.SCHALTER]
+    open(os.path.join(fd, "IMG_D.jpg"), "wb").write(foto + b"x")
+    try: FW.wahl_laden(od=od, fd=fd, log=log.append); pruefe(False, "W9 Foto-Hash geaendert -> laut abgelehnt")
+    except SystemExit as x: pruefe("ABGELEHNT" in str(x), "W9 Foto-Hash geaendert -> laut abgelehnt (SystemExit)")
+    except TypeError: pruefe(False, "W9 Foto-Hash geaendert -> laut abgelehnt")
+
+# W10 reale Formwahl des Schwabentors
+R = os.path.join(os.path.dirname(H), "modelle", "schwabentor-1122", "wahlen", "form_wahl.json")
+if os.path.exists(R):
+    d = json.load(open(R)); e = (d.get("bauteile") or {}).get("durchfahrt") or {}; p = e.get("parameter") or {}; wd = p.get("waende") or {}
+    pruefe(os.path.getsize(R) < 1 << 20 and e.get("variante") == "D5" and e.get("gewaehlt") is True and (d.get("quelle") or {}).get("seite_id") == "177fc621e6d6"
+           and abs(wd.get("links", 9) + 2.30) < 1e-6 and abs(wd.get("rechts", 9) - 2.848) < 1e-6 and all(k.get("foto_sha256") for k in e.get("klicks") or [{}]),
+           f"W10 Schwabentor-Formwahl D5, Innenwaende {wd}")
+    pruefe(p.get("decke") == 7.313, f"W10 Decke bleibt Bestand 7,313 (nicht D5h 8,795; ist {p.get('decke')})")
+else: pruefe(False, "W10 modelle/schwabentor-1122/wahlen/form_wahl.json fehlt")
+
+# W11 Quelltext: Stufen geben den Objektordner mit
+for n in ("traufe_aus_fotos.py", "umgang_aus_fotos.py", "durchfahrt_innen_fotos.py"):
+    s = open(os.path.join(H, n)).read()
+    pruefe("wahl_laden(od=" in s and "wahl_laden()" not in s, f"W11 {n}: FW.wahl_laden(od=...) statt nur Umgebung")
+
+# W12 Schalter des Laufs sichtbar
+import kette_codestand as KC
+sw = getattr(KC, "schalter", None)
+pruefe(sw is not None and sw({"RCPARK_FORM_WAHL": "/x.json", "OHNE_LINIEN": "1", "ANSCHLUSSDACH_ECKEN_WAHL": "0", "HOME": "/h", "PATH": "/b"})
+       == {"ANSCHLUSSDACH_ECKEN_WAHL": "0", "OHNE_LINIEN": "1", "RCPARK_FORM_WAHL": "/x.json"}, "W12 schalter(): RCPARK_*/OHNE_*/*_WAHL, sonst nichts")
+s = open(os.path.join(H, "kette_codestand.py")).read(); k = open(os.path.join(H, "kurzkette.py")).read()
+pruefe('S["schalter"]' in s and "SCHALTER DES LAUFS" in s, "W12 preflight: Stempel + Log-Zeile SCHALTER DES LAUFS (auch volle Kette)")
+pruefe("SCHALTER DES LAUFS" in k and 'E["schalter"]' in k, "W12 kurzkette: Log-Kopf + kurzkette_ergebnis.json Feld 'schalter'")
+
 print("TEST NUTZERWAHL DAUERHAFT:", "GRUEN" if not fehler else f"ROT ({len(fehler)})"); sys.exit(1 if fehler else 0)

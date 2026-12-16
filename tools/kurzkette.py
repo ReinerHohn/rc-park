@@ -398,10 +398,15 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
                **({"RCPARK_VORZIEHEN_PLAN": vz_p} if vz_p else {}))
     t_k = time.time()
     cmd = kette_cmd or [PY, "-u", "-I", os.path.join(R, "tools", "gesamtkette.py"), P.get("quelle") or ziel, "--ziel", ziel, "--ab", P["ab"], "--bis", "bauplan", "--teilbau", pj]
-    with open(os.path.join(aus, "kurzkette.log"), "w") as L: rk = subprocess.run(cmd, cwd=R, stdout=L, stderr=subprocess.STDOUT, env=env).returncode
+    import kette_codestand as KC; SW = KC.schalter(env)                     # 16.12.2026 P-D: Schalter des Laufs sichtbar (kurz_20261215_170753 RCPARK_FORM_WAHL stand nirgends)
+    WA = sorted(os.listdir(os.path.join(R, "modelle", ziel, "wahlen"))) if os.path.isdir(os.path.join(R, "modelle", ziel, "wahlen")) else []
+    print(f"KURZKETTE SCHALTER DES LAUFS: {' '.join(f'{k}={v}' for k, v in SW.items()) or 'keine'}; Nutzerwahlen {', '.join(WA) or 'keine'}", flush=True)
+    with open(os.path.join(aus, "kurzkette.log"), "w") as L:
+        L.write(f"SCHALTER DES LAUFS (kurzkette): {' '.join(f'{k}={v}' for k, v in SW.items()) or 'keine'}\nNUTZERWAHLEN (modelle/{ziel}/wahlen): {', '.join(WA) or 'keine'}\n"); L.flush()
+        rk = subprocess.run(cmd, cwd=R, stdout=L, stderr=subprocess.STDOUT, env=env).returncode
     t_k = round(time.time() - t_k)
     ctx = dict(ziel=ziel, stand=stand, repo=repo, fotos=fotos, wurzel=wurzel, ziel_min=ziel_min, t0=t0, rot=rot, C0=C0, SM=SM, P=P, BT_stand=BT_stand, aus=aus, bz=bz,
-               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env,
+               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env, schalter=SW, nutzerwahlen=WA,
                finder_liste=not getrennt and os.environ.get("RCPARK_KURZKETTE_FINDER", "1") != "0",
                kanten_guete=not getrennt and os.environ.get("RCPARK_KANTEN_GUETE", "1") != "0",
                tiefenprobe=not getrennt and os.environ.get("RCPARK_KURZKETTE_TIEFENPROBE", "1") != "0")      # M1d: Fliessband ohne (GPU/RAM neben dem naechsten Bau)     # Sammel/Fliessband: kein Finder (7,4 GB neben dem naechsten Bau)
@@ -1186,6 +1191,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
              rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF, kanten_guete=KG)
     if FL is not None: E["finder_liste"] = FL
+    import kette_codestand as KC_; E["schalter"] = ctx.get("schalter") if "schalter" in ctx else KC_.schalter(ctx.get("env") or os.environ)   # 16.12.2026 P-D
+    E["nutzerwahlen"] = ctx.get("nutzerwahlen")
     if TP is not None: E["tiefenprobe"] = {k_: v_ for k_, v_ in TP.items() if k_ != "cmd"}
     E["massliste_tor"] = ML
     if FR is not None: E["flecken_rangliste"] = FR

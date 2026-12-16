@@ -718,12 +718,12 @@ def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None, oe=None):
     return B
 
 
-def eintragen(x, B, gegen_B=None, oe=None, fid=None, w=None):
+def eintragen(x, B, gegen_B=None, oe=None, fid=None, w=None, od=None, fd=None):
     """x['innen'] aus der Fotomessung (nur 'flach'); 'gewoelbe' -> innen entfaellt (Prisma), mit gestalt_quelle in x['innen_foto'].
     Die Innenform gehoert zum TORWEG, nicht zur Stirn: ist diese Seite nicht messbar, die Gegenseite aber flach gemessen, uebernimmt sie Decke + gestalt_quelle der
     Gegenseite (sonst schnitte ihr eigenes Prisma das Gewoelbe wieder durch die ganze Tiefe); ihre eigene Stirntiefe ist dann ANNAHME (im Beleg, Generator: ROT)."""
-    import form_wahl_lesen as FW; _wd = None                                   # SCHALTER RCPARK_FORM_WAHL (Standard AUS, tools/form_wahl_lesen.py): Wahl der Formwahl-Seite ersetzt die Messung
-    _w = w if w is not None else FW.wahl_laden()                                 # main reicht die versionierte Wahl (od) herein
+    import form_wahl_lesen as FW; _wd = None                                   # Formwahl (tools/form_wahl_lesen.py): versionierte <od>/wahlen/form_wahl.json bzw. RCPARK_FORM_WAHL ersetzt die Messung
+    _w = w if w is not None else FW.wahl_laden(od=od, fd=fd, bauteil="durchfahrt")   # main reicht die Wahl (w) herein; sonst selbst laden (od/fd)
     if _w: B, _wd = FW.durchfahrt_anwenden(B, fid, _w)
     x["innen_foto"] = B
     gf = gegen_B if (gegen_B or {}).get("ok") and gegen_B.get("art") == "flach" else None
@@ -743,7 +743,7 @@ def eintragen(x, B, gegen_B=None, oe=None, fid=None, w=None):
     F_ = (oe or {}).get(fid)
     if isinstance(F_, dict) and "o" in F_ and "d" in F_ and (B.get("waende") or (gegen_B or {}).get("waende")):    # G5 09.12.: Innenwaende gemessen statt Stirnkante
         waende_eintragen(x["innen"], x, B, gegen_B, np.array(F_["o"], float), np.array(F_["d"], float), bool(B.get("ok")), gf is not None)
-    if _wd and "innen" in x: x["innen"].update(u_links=round(float(_wd["links"]), 3), u_rechts=round(float(_wd["rechts"]), 3)); x["innen"]["annahmen"] = list(x["innen"].get("annahmen", [])) + ["Formwahl (Klick): Innenwaende zurueckgesetzt (RCPARK_FORM_WAHL)"]
+    if _wd and "innen" in x: x["innen"].update(u_links=round(float(_wd["links"]), 3), u_rechts=round(float(_wd["rechts"]), 3)); x["innen"]["annahmen"] = list(x["innen"].get("annahmen", [])) + ["Formwahl (Klick): Innenwaende zurueckgesetzt (" + str((B.get("form_wahl") or {}).get("variante")) + ", wahlen/form_wahl.json bzw. RCPARK_FORM_WAHL)"]
     return True
 
 

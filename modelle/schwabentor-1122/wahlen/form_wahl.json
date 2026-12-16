@@ -1,0 +1,42 @@
+{
+ "quelle": {
+  "werkzeug": "tools/form_wahl_lesen.py",
+  "export": "export_durchfahrt_D5_1215.json",
+  "seite_id": "177fc621e6d6",
+  "kamera_bezug": "kurz_d5",
+  "format": "form_wahl_v1"
+ },
+ "bauteile": {
+  "durchfahrt": {
+   "variante": "D5",
+   "parameter": {
+    "fid": "f00",
+    "art": "flach",
+    "decke": 7.313,
+    "stirn_vorn": 0.75,
+    "waende": {
+     "links": -2.3,
+     "rechts": 2.848
+    },
+    "ruecksprung": {
+     "links": 0.339,
+     "rechts": 0.411
+    }
+   },
+   "gewaehlt": true,
+   "klicks": [
+    {
+     "foto": "eigen__IMG_20261106_113608",
+     "foto_sha256": "4c6f64198dfc8ae4b76dee364b102854290f59a362e15ec4036c7248185b80bb",
+     "kamera_sha256": "cc64f21fb769df7a2a9ebd4a865b3acec85379ca74ab6e3c00e2ab38e9f111e4",
+     "variante": "D5",
+     "zeit": "2026-12-15T10:56:57.985Z"
+    }
+   ],
+   "zeit": "2026-12-15T10:57:31.571Z"
+  }
+ },
+ "keine_wahl": [],
+ "keine_wahl_gruende": {},
+ "verworfen_fotos": []
+}

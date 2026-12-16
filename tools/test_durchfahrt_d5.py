@@ -57,6 +57,16 @@ with tempfile.TemporaryDirectory() as td:
     try: DI.eintragen(x, copy.deepcopy(x["innen_foto"]), None, oe=copy.deepcopy(OE), fid="f00")
     finally: os.environ.pop(FW.SCHALTER, None)
 pruefe(abs(x["innen"]["u_links"] - d5["links"]) < 1e-3 and abs(x["innen"]["u_rechts"] - d5["rechts"]) < 1e-3, f"R2 Stufe mit Schalter: innen u {x['innen']['u_links']}/{x['innen']['u_rechts']} = D5")
+# R4 (16.12.2026): OHNE Schalter, versionierte <od>/wahlen/form_wahl.json, Stufe gibt od mit -> D5 (Lauf ohne Umgebung verlor die Wahl still, Finder 54,3 statt 51,5)
+import hashlib
+x4 = copy.deepcopy(OE["f00"]["oeffnungen"][0]); x4["innen_foto"]["gestalt_quelle"] = dict(n_fotos=26)
+with tempfile.TemporaryDirectory() as td:
+    od = os.path.join(td, "modelle", "obj"); fd = os.path.join(td, "fotos"); os.makedirs(os.path.join(od, "wahlen")); os.makedirs(fd)
+    open(os.path.join(fd, "f.jpg"), "wb").write(b"foto"); g4 = gew(V[4]); g4["bauteile"]["durchfahrt"]["klicks"][0]["foto_sha256"] = hashlib.sha256(b"foto").hexdigest()
+    json.dump(g4, open(os.path.join(od, "wahlen", "form_wahl.json"), "w"))
+    DI.eintragen(x4, copy.deepcopy(x4["innen_foto"]), None, oe=copy.deepcopy(OE), fid="f00", od=od, fd=fd)
+pruefe(abs(x4["innen"]["u_links"] - d5["links"]) < 1e-3 and abs(x4["innen"]["u_rechts"] - d5["rechts"]) < 1e-3 and x4["innen_foto"].get("form_wahl", {}).get("variante") == "D5",
+       f"R4 Stufe OHNE Schalter mit versionierter Wahl: innen u {x4['innen']['u_links']}/{x4['innen']['u_rechts']} = D5")
 pz = dict(V[4]["parameter"], zwischenbogen=dict(w=5.8)); vz = dict(V[4], parameter=pz)
 try: FW.durchfahrt_anwenden(B0, "f00", gew(vz)); pruefe(False, "R3 Zwischenbogen gewaehlt -> laut")
 except SystemExit: pruefe(True, "R3 Zwischenbogen gewaehlt (kein Generator, keine Messung) -> laut")
