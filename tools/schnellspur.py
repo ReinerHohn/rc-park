@@ -45,7 +45,7 @@ NICHT_IMMER = ["Wechselwirkung mit anderen Fixes/Zweigen (nur dieser Diff auf de
                "Stufen der Gruppe fassaden und alles nur im vollen Lauf (SfM, Wolke, Kanten-Sweep, Fassaden-Kette)",
                "Zwischenbauten der Basis (ein Bau am Ende; Stufen nach einem Zwischenbau lesen das STL der Basis)",
                "Hilfsmodule, die eine Stufe nur importiert (Stufe laeuft nur bei geaendertem DIREKTEM Werkzeug; Generator-Module wirken ueber den Bau)",
-               "Messgeraetwechsel (alt und neu mit dem aenderung_foto_tor der Basis+Fix gemessen; Wechsel des Geraets braucht eigene gepaarte Messung)",
+               "Messgeraetwechsel (alt und neu mit dem aenderung_foto_tor DIESES Repos gemessen; aendert der Fix ein Messwerkzeug, braucht der Wechsel eine eigene gepaarte Messung)",
                "Fotos ausserhalb der Zone (nur Kameras, die auf den Zonenkasten blicken)"]
 
 
@@ -284,8 +284,12 @@ def lauf(arg, zone="auto", ziel="schwabentor-1122", basis=None, seit=None, aus=N
             cmd = argv_umschreiben(B[n]["argv"] if n in B else bau_cmd, basis, aus); t = time.time()
             with open(os.path.join(aus, "logs", f"{n}.log"), "w") as L: rc = subprocess.run(cmd, cwd=R, env=env, stdout=L, stderr=subprocess.STDOUT).returncode
             D["stufen"][n] = dict(rc=rc, s=round(time.time() - t, 1)); print(f"SCHNELLSPUR LAUF {n}: rc {rc}, {D['stufen'][n]['s']} s", flush=True)
-            if rc not in (0,) and n == "bauen": fehler.append(f"Bau rc {rc} (logs/bauen.log)")
-            elif rc not in (0, 2, 4) and n != "bauen": fehler.append(f"Stufe {n} rc {rc} (logs/{n}.log)")
+            # Absturz = rc 1/negativ oder Traceback; andere rc sind Urteile der Stufe (bauen_abnehmen rc 3 = Abnahme-Pruefung rot, in der Basis 85x so) -> nur Hinweis
+            tb = "Traceback (most recent call last)" in open(os.path.join(aus, "logs", f"{n}.log"), errors="replace").read()
+            if n == "bauen":
+                if not os.path.exists(stl_neu) or os.path.getmtime(stl_neu) < t: fehler.append(f"Bau rc {rc}: STL nicht neu geschrieben (logs/bauen.log)")
+                elif rc: E.setdefault("hinweise", []).append(f"Bau rc {rc} (Abnahme-Pruefung im Bau rot, logs/bauen.log) - STL neu, Vergleich laeuft")
+            elif rc == 1 or rc < 0 or tb: fehler.append(f"Stufe {n} abgestuerzt rc {rc} (logs/{n}.log)")
         if not fehler and not os.path.exists(stl_neu): fehler.append("kein STL nach dem Bau")
     gleich = not fehler and _sha(stl_neu) == sha0[0]
     if not fehler and not gleich:
@@ -298,8 +302,8 @@ def lauf(arg, zone="auto", ziel="schwabentor-1122", basis=None, seit=None, aus=N
         D["kasten_s"] = round(time.time() - t, 1)
         if k is not None and not fehler:
             E["kasten"] = [[round(float(x), 3) for x in k[0]], [round(float(x), 3) for x in k[1]]]
-            cmd = [PY_SEG, "-W", "ignore", "-I", os.path.join(R, "tools", "aenderung_foto_tor.py"), os.path.join(R, "modelle", ziel, "objekt.json"), "--alt", stl_alt,
-                   "--neu", stl_neu, "--aus", os.path.join(aus, "vergleich"), "--kasten", ",".join(f"{x:.3f}" for x in list(k[0]) + list(k[1])), "--kameras", str(kameras)]
+            cmd = [PY_SEG, "-W", "ignore", "-I", os.path.join(T, "aenderung_foto_tor.py"), os.path.join(R, "modelle", ziel, "objekt.json"), "--alt", stl_alt,
+                   "--neu", stl_neu, "--aus", os.path.join(aus, "vergleich"), "--kasten=" + ",".join(f"{x:.3f}" for x in list(k[0]) + list(k[1])), "--kameras", str(kameras)]
             t = time.time()
             with open(os.path.join(aus, "logs", "vergleich.log"), "w") as L: rc = subprocess.run(cmd, cwd=R, env=env, stdout=L, stderr=subprocess.STDOUT).returncode
             D["vergleich_s"] = round(time.time() - t, 1)

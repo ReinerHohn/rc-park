@@ -170,6 +170,12 @@ def kameras_gepaart(objp, obj, root, kameras, meshes):
     return kameras_vereinigen(L), n_alle
 
 
+def je_foto_bericht(F):
+    """je_foto fuer das Ergebnis-JSON ohne Voxel-Woerterbuecher (Tupel-Schluessel): 'voxel' und seit 10.12. (ASH) 'voxel_fein' - die liegen in voxel_je_foto.pkl.
+    16.12.2026: voxel_fein fehlte im Filter -> TypeError beim Schreiben NACH der ganzen Messung (Schnellspur 675 s verloren; ket138_beleg JSON abgeschnitten)."""
+    return [{k: v for k, v in x.items() if not k.startswith("voxel")} for x in F]
+
+
 def kameras_im_kasten(kams, kasten):
     """16.12.2026 (P-O Schnellspur, tools/schnellspur.py): nur Kameras, die auf den Kasten (lo, hi im Kamerarahmen, also nach rahmen_verschiebung) blicken:
     Kastenmitte VOR der Kamera und im Bild. Keine neue Schwelle - Sichtbarkeit/Verdeckung entscheidet danach das Rendern wie immer. Ohne --kasten
@@ -421,7 +427,7 @@ def main(argv=None):
                fotos_mit_aenderung=sum(1 for x in F if x["voxel"]), nicht=gruende,
                lineal_ungepaart=sum(1 for x in F if x.get("lineal_ungepaart")),                  # S2: muss 0 sein (gleiches kam_px je Foto)
                konstanten=dict(TOL_M=TOL_M, BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, STIMME_M=STIMME_M, QUOTE=round(QUOTE, 3), MIN_AENDER_PX=MIN_AENDER_PX),
-               regionen=R_, je_foto=[{k: v for k, v in x.items() if k != "voxel"} for x in F], laufzeit_s=round(time.time() - t0, 1))
+               regionen=R_, je_foto=je_foto_bericht(F), laufzeit_s=round(time.time() - t0, 1))
     json.dump(erg, open(os.path.join(a.aus, "aenderung_foto_tor.json"), "w"), indent=1)
     if erg["lineal_ungepaart"]: print(f"WARNUNG LINEAL UNGEPAART: {erg['lineal_ungepaart']} Fotos mit verschiedenem kam_px alt/neu - Vergleich dort nicht gepaart", flush=True)
     for i, r in enumerate(R_[:20]):

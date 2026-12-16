@@ -86,5 +86,12 @@ K = [kam([0, 0, 0]), kam([0, 0, 20]), kam([40, 0, 0])]
 w = AT.kameras_im_kasten(K, kasten)
 pruef([c["nr"] for c in w] == ["[0, 0, 0]"], f"Kamerawahl je Kasten falsch: {[c['nr'] for c in w]}")
 
+# 6 Ergebnis-JSON des Aenderungs-Tors: je_foto ohne Voxel-Woerterbuecher (Tupel-Schluessel; 16.12. TypeError nach 675 s Messung, ket138_beleg JSON abgeschnitten)
+import json
+F = [dict(nr="a", aender_px=50, voxel={(1, 2, 3): [0.1, 0.0]}, voxel_fein={(4, 5, 6): [0.1, 0.0]}, kam_px=3.0)]
+try: json.dumps(AT.je_foto_bericht(F)); ok = True
+except (TypeError, AttributeError) as e: ok = False; print(e)
+pruef(ok, "aenderung_foto_tor je_foto nicht als JSON schreibbar (Tupel-Schluessel voxel_fein)")
+
 print("test_schnellspur:", "GRUEN" if not fehler else f"ROT ({len(fehler)})")
 sys.exit(1 if fehler else 0)
