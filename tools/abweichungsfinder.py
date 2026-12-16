@@ -1817,14 +1817,16 @@ def umriss_probe(P, infos):
                     anteil_form=round(form / max(1, n_reg), 2))
 
 
-def farb_probe(fl_, infos, art="fehlt_kante"):
+def farb_probe(fl_, infos, art="fehlt_kante", wolke_flach=False):
     """MALEREI-PROBE fuer eine fehlt_kante-Gruppe (Fleck auto12051636#3 Georgsbild; vorher nur Wolke 'flach' -> x FLACH_DAEMPFUNG, Schwere blieb 2,3).
     KANTEN-TIEFEN-SWEEP entlang des Sehstrahls: jeder Linienpunkt (Modelltiefe im Foto A) wird um Delta in [-FARB_SWEEP_M, +FARB_SWEEP_M] (Schritt FLACH_M/2)
     verschoben und in die fehlt_kante-Masken der anderen Gruppenfotos B projiziert (Treffer <= tol_med_px von B). Je (Punkt, B): eben = Treffer nur bei
     |Delta| <= FLACH_M, Relief = Treffer nur bei |Delta| >= 2 x FLACH_M; trifft B beides (zu kleine Basis, Linie parallel zur Epipolaren), trennt B nicht und
     zaehlt nicht (so werden 'getrennte' Kameras gemessen, nicht gesetzt). Punkt eben/Relief mit >= MIN_FOTOS - 1 trennenden B und Mehrheit, sonst unklar.
     Malerei, wenn >= FARB_ANTEIL der verorteten Punkte eben, eben >= MIN_QUOTE aller Punkte und die ebenen Punkte aus >= MIN_FOTOS Fotos stammen.
-    Echte Kanten (Fenster mit Laibung, Band mit Ausladung) tragen Relief-Punkte und bleiben. Rueckgabe (ja, probe-dict)."""
+    Echte Kanten (Fenster mit Laibung, Band mit Ausladung) tragen Relief-Punkte und bleiben. Rueckgabe (ja, probe-dict).
+    wolke_flach (16.12.2026, F1, Fleck kurz_20261216_004625#5 Georgsbild hinter Geaest): die Wolken-Gegenprobe sagt am Fleck FLACH (flach_rampe 0). Dann
+    gilt mit kt-Beleg die FOTO-QUOTE statt der Punktquote (siehe Urteil unten)."""
     rng = np.random.default_rng(3); pts, nra, ric = [], [], []
     for x in fl_:
         if x["nr"] not in infos or not len(x["P"]): continue
@@ -1908,8 +1910,19 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     # (T13 Fenster, test_abweichung_farbprobe T9). Mit Masken-Beleg (ohne kt) bleibt die alte Grundgesamtheit (die Maske ist zu duenn, um 'einmalig' zu belegen).
     einmalig = (n_sieht >= MIN_FOTOS - 1) & (n_zeigt < MIN_FOTOS - 1) & ~eben & ~rel if kt_beleg else np.zeros(len(pts), bool); n_einm = int(einmalig.sum())
     ja = fe >= MIN_FOTOS and ne >= MIN_QUOTE * (len(pts) - n_einm) and anteil >= FARB_ANTEIL
+    # 16.12.2026 (F1, Finder-Fehlalarm kurz_20261216_004625#5 S 1,78 = Georgsbild hinter Aesten/Fahrdraehten, Nutzerwahl 'ok, Finder-Fehlalarm'; #34 Quaderfugen
+    # + kahles Geaest): in echten Fotos hat JEDER Partner irgendwo im Sweep eine richtungsgleiche kurze Kante (Geaest, Putz, Fugen) -> 'einmalig' 0 von 600,
+    # unklar 351, und die Stoertreffer streuen beidseitig (Relief hinter 51 / vor 63). Die Punktquote (eben 135 < 0,3 x 600) sprach die Malerei so nie frei,
+    # obwohl 40 von 63 Fotos ebene Kanten zeigen. FOTO-REGEL (nur kt-Beleg UND Wolken-Gegenprobe flach, zwei unabhaengige Quellen einig): Malerei, wenn
+    # >= MIN_QUOTE der Gruppenfotos ebene Kanten tragen (dieselbe Mehrheitsregel wie die Fleck-Quote; echte Modellfehler des Laufs: Blendnische #4 3/22,
+    # Gesims #7 11/42, Leisten #6 1/14) und das EINSEITIGE Relief (|hinter - vor|; beidseitige Streuung ist Stoerung, vgl. kantentiefe KT_VORZEICHEN)
+    # hoechstens (1 - FARB_ANTEIL)/FARB_ANTEIL der ebenen Punkte erreicht. Ohne Wolke oder mit Widerspruch bleibt die Punktregel (test_abweichung_farbprobe T12-T15).
+    n_gr = len({x["nr"] for x in fl_ if x["nr"] in infos}); netto = abs(n_hin - n_vor); anteil_netto = ne / max(1, ne + netto)
+    regel = "punkte"
+    if not ja and wolke_flach and kt_beleg and fe >= max(MIN_FOTOS, MIN_QUOTE * n_gr) and anteil_netto >= FARB_ANTEIL:
+        ja, regel = True, "fotos_wolke_flach"
     return ja, dict(punkte=int(len(pts)), beleg="kt" if kt_beleg else "maske", eben=ne, relief=nrl, relief_hinter=n_hin, relief_vor=n_vor, unklar=int(len(pts) - ne - nrl),
-                    einmalig=n_einm, anteil_eben=round(anteil, 2), fotos_eben=fe)
+                    einmalig=n_einm, anteil_eben=round(anteil, 2), fotos_eben=fe, fotos_gruppe=n_gr, anteil_eben_netto=round(anteil_netto, 2), regel=regel)
 
 
 def _kt_bits(inf):
@@ -2472,7 +2485,7 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
             b.update(art="bildfest", schwere_roh=b["schwere"], schwere=0.0, fotos=fest, n_fotos=len(fest),
                      _flecken=[x for x in b["_flecken"] if x["nr"] in fest] or b["_flecken"])
             return [b] + rest
-        ja, b["farbkante_probe"] = farb_probe(fl_, infos, art)
+        ja, b["farbkante_probe"] = farb_probe(fl_, infos, art, wolke_flach=(wm is not None and rampe <= 0.0))   # 16.12. F1: Wolke flach -> Foto-Quote
         rampe_f = rampe if wm is not None else 0.0                                          # ohne Wolke: Fotos allein entscheiden (wie bisher belegt)
         if ja and rampe_f >= 1.0: b["farbkante"] = f"strittig: Fotos eben, Wolke {wm:+.2f} m"   # Gegenprobe widerspricht -> bleibt
         elif ja and rampe_f > 0.0:                                                            # im Band: Schwere-Anteil stetig statt Sprung 0 / voll
