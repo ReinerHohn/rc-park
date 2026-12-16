@@ -349,6 +349,12 @@ pruef((Dz or {}).get("offen") == ["zone:tor"], f"Z unbeurteilte zone-Stelle steh
 pruef(any("stelle_art" in str(x) for x in AW.pruefen(dict(Ez, wahlen=[dict(Ez["wahlen"][0], stelle_art="fleck")]), Mz)), "Z stelle_art im Export widerspricht Manifest -> abgelehnt")
 pruef(all(x.get("stelle_art") for x in AW.arbeitsliste(Dz)), "Z Arbeitsliste nennt stelle_art")
 
+# Y Seite ohne Browser-Dialoge (16.12.: Loeschen-Taste tat nichts, weil der Artefakt-Viewer confirm/alert/prompt blockiert -> "Weg machen geht nicht")
+import re as _re
+_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "abweichung_klickseite.py"), encoding="utf-8").read()
+pruef(not _re.search(r"\b(confirm|alert|prompt)\s*\(", _src), "Y Klickseite ruft kein confirm/alert/prompt (Viewer blockiert, Taste tat nichts)")
+pruef("function nochmal(" in _src and "nochmal('m'" in _src, "Y Loeschen per Zweitipp (nochmal) statt Dialog")
+
 # H Kette
 pruef("bauplan_abweichung_wahl" in open(os.path.join(HIER, "gesamtkette.py")).read(), "H Lesestufe bauplan_abweichung_wahl in tools/gesamtkette.py")
 

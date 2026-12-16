@@ -399,6 +399,11 @@ function merken(){gemerkt=new Date().toISOString();try{localStorage.setItem(SCHL
 function st(f){const w=W[f.id]||(W[f.id]={});if(!Array.isArray(w.marken))w.marken=[];if(w.exkl===undefined)w.exkl=null;if(typeof w.notiz!=='string')w.notiz='';if(!w.modus)w.modus='tipp';return w}
 function beurteilt(f){const w=st(f);return w.marken.length>0||!!w.exkl}
 function uhr(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+var ARM=null;
+function nochmal(key,txt,fn){ // ersetzt das Browser-Bestaetigungsfenster: der Artefakt-Viewer blockiert es (16.12.), darum zweimal tippen
+  if(ARM&&ARM.key===key&&Date.now()-ARM.t<5000){ARM=null;var t0=document.getElementById('toast');if(t0)t0.remove();fn();return}
+  ARM={key:key,t:Date.now()};var t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:8px;right:8px;top:70px;z-index:99;background:#222;color:#fff;padding:12px;border-radius:10px;font-size:17px';document.body.appendChild(t)}
+  t.textContent=txt+' - zum Bestaetigen nochmal auf dieselbe Taste tippen';clearTimeout(window._tt);window._tt=setTimeout(function(){var e=document.getElementById('toast');if(e)e.remove();ARM=null},5000)}
 function stand(){const n=D.flecken.filter(beurteilt).length;const s=document.getElementById('stand');s.classList.toggle('warn',merkFehler);
  s.textContent=n+' von '+D.flecken.length+' Stellen beurteilt - '+(merkFehler?'NICHT gemerkt (Browser sperrt Speicher): vor dem Schliessen Text kopieren!':(gemerkt?'gemerkt '+uhr(gemerkt):'noch nichts gemerkt'))}
 function art(m){return m.strich?'strich':(m.rahmen?'rahmen':'tipp')}
@@ -421,7 +426,7 @@ function zeige(f){const w=st(f);const el=document.getElementById('fl'+f.id);
  f.paare.forEach((p,i)=>['f','m'].forEach(s=>{document.getElementById('c'+s+f.id+'_'+i).style.touchAction=w.modus==='tipp'?'manipulation':'none'}));
  const M=document.getElementById('mk'+f.id);
  M.innerHTML=w.marken.length?w.marken.map((m,j)=>'<button data-j="'+j+'" style="border-color:'+D.farbe[m.klasse]+'"><b style="color:'+D.farbe[m.klasse]+'">'+(j+1)+'</b> '+KT[m.klasse]+' ('+ART[art(m)]+') &#10005;</button>').join(''):'';
- M.querySelectorAll('button[data-j]').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;if(confirm('Markierung '+(j+1)+' ('+KT[w.marken[j].klasse]+') loeschen?')){w.marken.splice(j,1);merken();zeige(f)}});
+ M.querySelectorAll('button[data-j]').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;nochmal('m'+f.id+'_'+j,'Markierung '+(j+1)+' ('+KT[w.marken[j].klasse]+') loeschen',function(){w.marken.splice(j,1);merken();zeige(f)})});
  el.querySelectorAll('.ex button').forEach(b=>b.classList.toggle('an',w.exkl===b.dataset.x));
  const n=document.getElementById('n'+f.id);if(document.activeElement!==n)n.value=w.notiz;
  el.classList.toggle('fertig',beurteilt(f));zeichne(f);stand()}
@@ -435,7 +440,7 @@ function menuZu(){const f=PEND&&PEND.f;PEND=null;document.getElementById('menu')
 function waehle(k){if(!PEND)return;const f=PEND.f,w=st(f);const m=Object.assign({},PEND.m,{klasse:k});delete m.quelle;
  const sig=x=>JSON.stringify([x.klasse,x.paar,x.px||null,x.strich||null,x.rahmen||null]);
  if(!w.marken.some(x=>sig(x)===sig(m)))w.marken.push(m);if(w.exkl){w.exkl=null}menuZu();merken();zeige(f)}
-function exWahl(f,x){const w=st(f);if(w.exkl===x){w.exkl=null}else{if(w.marken.length&&!confirm('"'+KT[x]+'" loescht die '+w.marken.length+' Markierung(en) dieser Stelle. Weiter?'))return;w.marken=[];w.exkl=x}merken();zeige(f)}
+function exWahl(f,x){const w=st(f);if(w.exkl===x){w.exkl=null}else{if(w.marken.length){nochmal('x'+f.id+'_'+x,'"'+KT[x]+'" loescht die '+w.marken.length+' Markierung(en) dieser Stelle',function(){w.marken=[];w.exkl=x;merken();zeige(f)});return}w.marken=[];w.exkl=x}merken();zeige(f)}
 const L=document.getElementById('liste');
 D.flecken.forEach(f=>{const d=document.createElement('div');d.className='fleck';d.id='fl'+f.id;
  let h='<div class="kopf">'+f.kopf+'</div><div class="satz">Computer meint: '+f.satz+'</div>';
@@ -468,7 +473,7 @@ function exportJson(){const wahlen=[],offen=[],notizen={};D.flecken.forEach(f=>{
 // Haken fuer Probe/Screenshot (eigene Namen: Funktionsdeklarationen SIND window-Eigenschaften, gleicher Name = Endlosrekursion)
 window.exportJson=exportJson;window.D_=D;const FID=id=>D.flecken.find(x=>x.id===id);window.menuFuer=(id,m)=>menuAuf(FID(id),m);window.waehleKlasse=waehle;
 window.markeSetzen=(id,m,k)=>{menuAuf(FID(id),m);waehle(k)};window.exFuer=(id,x)=>exWahl(FID(id),x);
-document.getElementById('weg').onclick=()=>{if(!confirm('Wirklich ALLE Eingaben dieser Seite loeschen?'))return;W={};gemerkt=null;try{localStorage.removeItem(SCHL)}catch(e){}D.flecken.forEach(zeige)};
+document.getElementById('weg').onclick=()=>{nochmal('weg','ALLE Eingaben dieser Seite loeschen',function(){W={};gemerkt=null;try{localStorage.removeItem(SCHL)}catch(e){}D.flecken.forEach(zeige)})};
 document.getElementById('kop').onclick=()=>{const X=exportJson();const t=JSON.stringify(X);const ta=document.getElementById('ta'),m=document.getElementById('msg');ta.value=t;ta.focus();ta.select();let ok=false;
  const info=' ('+X.wahlen.length+' Markierungen, alle '+D.flecken.length+' Stellen der Seite'+(X.offen.length?', offen: '+X.offen.join(', '):'')+')';
  try{ok=document.execCommand('copy')}catch(x){}if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).then(()=>{m.textContent='Text kopiert'+info},()=>{m.textContent='Kopieren gesperrt: Text markieren und kopieren'+info})}else m.textContent=(ok?'Text kopiert':'Kopieren gesperrt: Text markieren und kopieren')+info};
