@@ -10,6 +10,8 @@ Allgemein fuer JEDEN Fleck des Abweichungsfinders (finder/liste/abweichungen.jso
   Abbildung zuerst; optional ein zweites Foto mit moeglichst anderer Blickrichtung (--n_fotos 2).
   Export (Taste 'Text kopieren', window.exportJson fuer tools/klick_buendel.py): Format abweichung_wahl_v2 (je Klasse eine Zeile mit foto_sha256/kamera_sha256
   des Klicks, 'notizen' {fleck: text}); der Leser versteht auch v1.
+  16.12. (export_0748): Stelle mit Fehlerklasse OHNE Tipp zaehlt nicht als erledigt: Export listet sie in 'ohne_tipp' [{fleck, klassen}] und in 'offen',
+  Stand-Zeile + roter Rahmen + Warnung beim Kopieren nennen sie (vorher: offen = nur Stellen ganz ohne Klasse -> 'offen: []' trotz fehlender Tipps).
   Rueckweg: tools/abweichung_wahl.py lesen -> modelle/<obj>/wahlen/abweichung_wahl.json (versioniert, tools/nutzer_wahl.py, MM83: nie Umgebungsvariable).
 Seiten mit Fotos NIE ins Repo (rcdaten/tmp oder Scratchpad). Kopf: <title> + <meta name="claude:search">.
 
@@ -255,7 +257,7 @@ body{font-family:system-ui,sans-serif;margin:0;padding:10px;background:#f4f1ea;c
 h1{font-size:24px;margin:4px 0 8px}.anl{background:#fff8d6;border:2px solid #d4b106;border-radius:10px;padding:10px;font-size:18px;margin-bottom:10px}
 .anl ol{margin:6px 0 0 0;padding-left:24px}.anl li{margin:4px 0}.gelb{display:inline-block;width:22px;height:14px;border:3px solid #ffe600;outline:2px solid #000;vertical-align:middle}
 .kreuz{color:#e00;font-weight:bold}#stand{position:sticky;top:0;background:#2b6cb0;color:#fff;font-weight:bold;padding:8px 10px;border-radius:8px;z-index:5;font-size:18px}
-.fleck{background:#fff;border-radius:12px;padding:10px;margin:14px 0;box-shadow:0 1px 4px #0003;border:3px solid transparent}.fleck.fertig{border-color:#2f855a}
+.fleck{background:#fff;border-radius:12px;padding:10px;margin:14px 0;box-shadow:0 1px 4px #0003;border:3px solid transparent}.fleck.fertig{border-color:#2f855a}.fleck.unvoll{border-color:#d00000}
 .kopf{font-size:21px;font-weight:bold}.satz{font-size:18px;margin:4px 0 8px}.technik{font-size:13px;color:#777;margin-top:6px}
 .paar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.paar .lab{font-size:15px;font-weight:bold;text-align:center;line-height:1.6}
 .box{position:relative;line-height:0}.box img{width:100%;height:auto;display:block;border-radius:6px}.box canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:manipulation}
@@ -287,7 +289,9 @@ textarea{width:100%;height:120px;font-family:monospace;font-size:12px;margin-top
 const D=__DATEN__;const W={};const NR=Object.fromEntries(D.klick_noetig.map((k,i)=>[k,i+1]));const KT=Object.fromEntries(D.klassen.map(k=>[k[0],k[1]]));
 function st(f){return W[f.id]||(W[f.id]={klassen:[],tipp:{},aktiv:null,notiz:''})}
 function fertig(f){const w=st(f);return w.klassen.length>0&&w.klassen.every(k=>!D.klick_noetig.includes(k)||w.tipp[k])}
-function stand(){const n=D.flecken.filter(fertig).length;document.getElementById('stand').textContent=n+' von '+D.flecken.length+' Stellen erledigt'}
+function ohneTipp(f){const w=st(f);return w.klassen.filter(k=>D.klick_noetig.includes(k)&&!w.tipp[k])}
+function stand(){const n=D.flecken.filter(fertig).length;const u=D.flecken.filter(f=>ohneTipp(f).length).map(f=>f.id);
+ document.getElementById('stand').textContent=n+' von '+D.flecken.length+' Stellen erledigt'+(u.length?' - noch ohne Tipp: Stelle '+u.join(', '):'')}
 function kreuz(g,x,y,r,lw,col,nr){[['#fff',lw+3],[col,lw]].forEach(([c,l])=>{g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x+r,y-r);g.lineTo(x-r,y+r);g.stroke();g.beginPath();g.arc(x,y,r*1.3,0,7);g.stroke()});
  const fs=Math.round(r*1.6);g.font='bold '+fs+'px system-ui';g.lineWidth=4;g.strokeStyle='#fff';g.strokeText(nr,x+r*1.25,y-r*1.1);g.fillStyle=col;g.fillText(nr,x+r*1.25,y-r*1.1)}
 function zeichne(f){const w=st(f);f.paare.forEach((p,i)=>{['f','m'].forEach(s=>{const c=document.getElementById('c'+s+f.id+'_'+i);const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
@@ -298,7 +302,7 @@ function zeige(f){const w=st(f);const el=document.getElementById('fl'+f.id);
  C.innerHTML=ck.length?'Kreuz setzen fuer: '+ck.map(k=>'<button data-c="'+k+'" class="'+(w.aktiv===k?'aktiv':'')+'" style="border-color:'+D.farbe[k]+'"><b style="color:'+D.farbe[k]+'">'+NR[k]+'</b> '+KT[k]+(w.tipp[k]?' ✓':' - bitte tippen')+'</button>').join(''):'';
  C.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{w.aktiv=b.dataset.c;zeige(f)});
  const fehlt=ck.filter(k=>!w.tipp[k]);document.getElementById('h'+f.id).textContent=fehlt.length?('Bitte noch im Foto auf die Stelle tippen fuer: '+fehlt.map(k=>NR[k]+' '+KT[k]).join(', ')):'';
- el.classList.toggle('fertig',fertig(f));zeichne(f);stand()}
+ el.classList.toggle('fertig',fertig(f));el.classList.toggle('unvoll',ohneTipp(f).length>0);zeichne(f);stand()}
 function tipp(f,i,ev){const w=st(f);if(!w.aktiv){document.getElementById('h'+f.id).textContent='Erst unten antippen, was falsch ist - dann die Stelle.';return}
  const p=f.paare[i];const c=ev.target;const r=c.getBoundingClientRect();const sx=c.width/r.width,sy=c.height/r.height;const x=(ev.clientX-r.left)*sx,y=(ev.clientY-r.top)*sy;
  w.tipp[w.aktiv]={paar:i,px:[p.x0+x/p.skala,p.y0+y/p.skala]};const rest=w.klassen.filter(k=>D.klick_noetig.includes(k)&&!w.tipp[k]);if(rest.length)w.aktiv=rest[0];zeige(f)}
@@ -319,13 +323,16 @@ D.flecken.forEach(f=>{const d=document.createElement('div');d.className='fleck';
  d.innerHTML=h;L.appendChild(d);d.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>waehle(f,b.dataset.k));
  document.getElementById('n'+f.id).addEventListener('input',ev=>{st(f).notiz=ev.target.value});
  f.paare.forEach((p,i)=>['f','m'].forEach(s=>document.getElementById('c'+s+f.id+'_'+i).addEventListener('click',ev=>tipp(f,i,ev))))});
-function exportJson(){const wahlen=[],offen=[],notizen={};D.flecken.forEach(f=>{const w=st(f);if(w.notiz.trim())notizen[f.id]=w.notiz.trim();if(!w.klassen.length){offen.push(f.id);return}
+function exportJson(){const wahlen=[],offen=[],notizen={},ohne_tipp=[];D.flecken.forEach(f=>{const w=st(f);if(w.notiz.trim())notizen[f.id]=w.notiz.trim();if(!w.klassen.length){offen.push(f.id);return}
+ const ot=ohneTipp(f);if(ot.length){ohne_tipp.push({fleck:f.id,klassen:ot});offen.push(f.id)}
  w.klassen.forEach(k=>{const t=w.tipp[k];const p=t?f.paare[t.paar]:null;wahlen.push({fleck:f.id,klasse:k,foto:p?p.foto:null,pixel:t?t.px.map(v=>Math.round(v*10)/10):null,foto_sha256:p?p.foto_sha256:null,kamera_sha256:p?p.kamera_sha256:null})})});
- return {format:D.format,seite_id:D.seite_id,lauf:D.lauf,zeit:new Date().toISOString(),wahlen:wahlen,offen:offen,notizen:notizen}}
+ return {format:D.format,seite_id:D.seite_id,lauf:D.lauf,zeit:new Date().toISOString(),wahlen:wahlen,offen:offen,ohne_tipp:ohne_tipp,notizen:notizen}}
 window.waehle=waehle;window.tippPx=(id,i,px)=>{const f=D.flecken.find(x=>x.id===id);const w=st(f);if(w.aktiv){w.tipp[w.aktiv]={paar:i,px:px};const rest=w.klassen.filter(k=>D.klick_noetig.includes(k)&&!w.tipp[k]);if(rest.length)w.aktiv=rest[0]}zeige(f)};window.D_=D;
 window.exportJson=exportJson;
-document.getElementById('kop').onclick=()=>{const t=JSON.stringify(exportJson());const ta=document.getElementById('ta'),m=document.getElementById('msg');ta.value=t;ta.focus();ta.select();let ok=false;
- try{ok=document.execCommand('copy')}catch(x){}if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).then(()=>{m.textContent='Text kopiert'},()=>{m.textContent='Kopieren gesperrt: Text markieren und kopieren'})}else m.textContent=ok?'Text kopiert':'Kopieren gesperrt: Text markieren und kopieren'};
+document.getElementById('kop').onclick=()=>{const X=exportJson();const t=JSON.stringify(X);const ta=document.getElementById('ta'),m=document.getElementById('msg');ta.value=t;ta.focus();ta.select();let ok=false;
+ const warn=X.ohne_tipp.length?' - ACHTUNG: Stelle '+X.ohne_tipp.map(o=>o.fleck+' ('+o.klassen.map(k=>KT[k]).join(', ')+')').join('; ')+' noch ohne Tipp. Diese Stellen zaehlen NICHT und werden zurueckgewiesen: bitte im Foto tippen und neu kopieren.':'';
+ if(X.ohne_tipp.length){const e=document.getElementById('fl'+X.ohne_tipp[0].fleck);if(e&&e.scrollIntoView)e.scrollIntoView({block:'center'})}
+ try{ok=document.execCommand('copy')}catch(x){}if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).then(()=>{m.textContent='Text kopiert'+warn},()=>{m.textContent='Kopieren gesperrt: Text markieren und kopieren'+warn})}else m.textContent=(ok?'Text kopiert':'Kopieren gesperrt: Text markieren und kopieren')+warn};
 stand();
 </script></body></html>"""
 
