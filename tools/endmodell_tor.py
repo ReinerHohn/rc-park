@@ -74,7 +74,31 @@ def element_bereich(e, ztop):
     if m and _f(m.group(2)) > _f(m.group(1)): return _f(m.group(1)), _f(m.group(2))
     m = RX_AB.search(t)
     if m and ztop > _f(m.group(1)): return _f(m.group(1)), float(ztop)
-    return None
+    return element_z_teile(e)
+
+
+Z_GROESSE = ("d_aussen", "durchmesser", "hoehe")   # Groesse um mitte_z (Kreis-/Scheibenbauteile); 'hoehe' nur hier, als Paar mit 'traufe' in Z_PAARE
+
+
+def element_z_teile(e):
+    """16.12.2026 (KET196, Kurzkette kurz_20261216_004625: Uhr f00/f01 und Tordurchfahrt f01 im Finder 'ungeprueft', weil weder Schluesselpaar noch
+    'z a-b' im Text - die Erzeuger schreiben die Hoehe als BAUTEILGRENZEN in ihre eigenen Masse). Wie element_u_teile fuer u: Hoehenbereich aus den
+    Massen, mit denen das Bauteil GEBAUT wird (keine neue Quelle, nur gelesen):
+      - mitte_z +- halbe Groesse (d_aussen | durchmesser | hoehe)    - Zifferblatt/Scheibe (uhr_punkte -> bauteile.zifferblatt_*)
+      - kreis {mitte [x, y, z], r}: mitte z +- r                       - Kreisbauteil im Modellrahmen
+      - scheitel (+ unten, sonst 0 wie bauteile.oeffnungen: x.get('unten', 0.0)) - Bogen-/Toroeffnung (oeffnungen_bogen)
+    Vereinigung aller Treffer. -> (z0, z1) oder None (dann bleibt das Element UNGEPRUEFT ROT 'kein Hoehenbereich')."""
+    I = []
+    d_ = next((float(e[k]) for k in Z_GROESSE if _zahl(e.get(k)) and e[k] > 0), 0.0)
+    if _zahl(e.get("mitte_z")) and d_ > 0: I.append((e["mitte_z"] - d_ / 2, e["mitte_z"] + d_ / 2))
+    kr = e.get("kreis")
+    if isinstance(kr, dict) and isinstance(kr.get("mitte"), list) and len(kr["mitte"]) == 3 and _zahl(kr["mitte"][2]) and _zahl(kr.get("r")) and kr["r"] > 0:
+        I.append((kr["mitte"][2] - kr["r"], kr["mitte"][2] + kr["r"]))
+    if _zahl(e.get("scheitel")):
+        un = float(e["unten"]) if _zahl(e.get("unten")) else 0.0
+        if e["scheitel"] > un: I.append((un, float(e["scheitel"])))
+    if not I: return None
+    return float(min(a for a, _ in I)), float(max(b for _, b in I))
 
 
 FENSTER_RAND = 0.1     # m um den Fensterkasten (Gewaende-/Laibungskante im Bild, Kamerafehler ~1 dm wie abdeckung_bauteile RAND_R/3)
@@ -264,7 +288,7 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
             if not isinstance(e, dict) or e.get("verworfen") is True: continue
             if koerper_bezug(e, koerper_ids): continue      # beschreibt gezonten Koerper (Id im Text, gestalt_quelle.haufen oder 'x y' im Kreis)
             zb = element_bereich(e, ztop)
-            if not zb: luecke(i, e, "kein Hoehenbereich (weder Schluesselpaar " + "/".join(a + "-" + b for a, b in Z_PAARE) + " noch 'z a-b m' im Text)"); continue
+            if not zb: luecke(i, e, "kein Hoehenbereich (weder Schluesselpaar " + "/".join(a + "-" + b for a, b in Z_PAARE) + " noch 'z a-b m' im Text noch Bauteilgrenzen mitte_z+d/kreis/scheitel)"); continue
             m = RX_FASSADE.search(str(e.get("element") or "")); F = FA.get(m.group(1)) if m else None
             art = _art(e.get("element"))
             if F:

@@ -112,9 +112,10 @@ rc3, out3, Z3 = lauf(od, stl, os.path.join(T, "dv3"))
 DV.zonen_bestimmen = alt_zb
 pr(rc3 == 0 and Z3 == ERK and "RUECKFALL" not in out3, f"Z3 Erkennung vorhanden -> kein Rueckfall, Zonen unveraendert ({sorted(Z3)})")
 
-# Z4: zonen_ableiten ohne STL wie bisher
+# Z4: zonen_ableiten ohne STL wie bisher; seit 16.12.2026 (KET196) bekommt der Torbogen (scheitel 5.0, kein z-Schluessel) seine Zone z 0-5 aus den
+# Bauteilgrenzen (endmodell_tor.element_z_teile, wie bauteile.oeffnungen: unten 0 .. scheitel) statt still zu fehlen
 Z4 = ET.zonen_ableiten(od, DATEN, (-6, -6, 6, 6), 30.0)
-pr(sorted(Z4) == ["ecktuermchen_z200-260", "ecktuermchen_z220-226"] and all(e["geo"]["art"] == "fassade" for e in Z4.values()),
+pr(sorted(Z4) == ["ecktuermchen_z200-260", "ecktuermchen_z220-226", "torbogen_z0-50"] and all(e["geo"]["art"] == "fassade" for e in Z4.values()),
    f"Z4 zonen_ableiten ohne STL unveraendert (Scheiben): {sorted(Z4)}")
 
 # Z5: auto_wahl raeumlich statt nur nach Hoehe
