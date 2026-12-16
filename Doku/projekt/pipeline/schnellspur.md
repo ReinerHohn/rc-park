@@ -31,12 +31,22 @@ Werkzeug: `tools/schnellspur.py`, Test `tools/test_schnellspur.py` (im Schnellte
   - Ergebnis: 8 Regionen schlechter (groesste 23,8 m und 13,8 m Kante), 5 besser (groesste 145 m).
   - Das Bild r01 zeigt: Das neue Steinraster erzeugt Modellkanten an Fugen, die das Foto bei dieser Aufloesung nicht zeigt. Fuer Mauerwerk ist der Kantenrichter das falsche Messgeraet (Fugenkorrelation fehlt in der Schnellspur).
   - `fassaden_kette.fotostufe` (Teil des Fixes) war NICHT GEPRUEFT (Gruppe fassaden).
-- **Nische-Fix dde6fc79d** (oeffnung_bauart), Basis kurz_20261216_150641: siehe Nachtrag unten.
+  - ACHTUNG: Der Kasten dieses Laufs kam noch aus der fehlerhaften Zone-auto (siehe Versucht). Nachmessung mit dem echten Abstand: Aenderung x -8,4..3,9, z bis 17,8 m.
+- **Nische-Fix dde6fc79d** (oeffnung_bauart), Basis kurz_20261216_150641 (Commit = Elternteil des Fixes, der Lauf, in dem der Fehler gesehen wurde):
+  - Lauf 1 (ohne In-Place-Regel): 12 Stufen 719 s + Bau 122 s, Kopie 15 s, Vergleich 509 s (210 Kameras, falscher Kasten). Gesamt 22,8 min.
+  - Urteil 'gleich', 0 von 204 Fotos sahen eine Aenderung.
+  - Ursache: Die Nische f00 rechts blieb bei 1,279..2,639. `oeffnung_bauart` lief auf der fenster_auto.json NACH dem Basislauf, die schon fehlerhaft war; `nischen_fenster` lief nicht neu.
+  - Behoben durch die In-Place-Regel. Damit laufen 17 Stufen.
+  - Teuerste Stufen: uhren_variante 337 s, rund_umriss 109 s, linien 75 s, portal_profil 61 s.
 
 ## Versucht
 - 16.12.: Erster Lauf scheiterte, weil `bauen_abnehmen.sh` rc 3 lieferte (Abnahme-Pruefung rot, in der Basis 85x so). Jetzt zaehlt die STL-Frische, rc 3 ist nur ein Hinweis.
 - 16.12.: `aenderung_foto_tor` stuerzte NACH der vollen Messung beim JSON-Schreiben ab (`voxel_fein`-Tupel-Schluessel seit ASH 10.12.; auch ket138_beleg-JSON war abgeschnitten). Behoben mit `je_foto_bericht`.
 - 16.12.: Ohne Schnitt an den Zwischenbau-Produkten zog ein Fenster-Fix 16 Stufen nach; mit Schnitt sind es 12.
+- 16.12.: Zone 'auto' mass den Abstand zwischen Stichproben beider STLs. Bei 15 cm Stichprobenabstand galt so der ganze Turm als geaendert (210 Kameras).
+  Jetzt: Kandidaten-Dreiecke (nur in einem STL) und echter Oberflaechenabstand (`trimesh closest_point`, braucht rtree = venv-seg). Messung: Nische 18,9 s, Mauerwerk 26,9 s.
+- 16.12.: In-Place-Kette. Eine direkte Stufe mit `lesen_vor_schreiben` (Spur) braucht ihre Datei aus dem Eingangsstand, und die frueheren spielbaren In-Place-Schreiber laufen mit (Fixpunkt).
+  Ohne das prueft die Schnellspur einen Fix gegen eine Datei, in der der Fehler schon steckt.
 
 ## Offen
 - Fugenkorrelation als Richter fuer Mauerwerk/Relief-Fixe.
