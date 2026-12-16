@@ -389,6 +389,27 @@ def _mass_maske(G, px, X, Y, rr, ra, ri, d_min=0.8 * 87 / 1000.0, richtung=None)
             F_ = np.abs(np.fft.rfft(prof_s - fr)); k_ = np.arange(6, 17); n_str = int(k_[np.argmax(F_[k_])]) if F_[k_].max() > 3 * np.median(F_[1:60]) else 0
             dd = np.hypot(Xv - sx, Y - sy); ring_ = G & (rr < ri - 2.5 * d_min) & (dd > r_sonne) & (dd < 2.2 * r_sonne) & (ab(np.degrees(np.arctan2(-sx, -sy)) % 360, np.degrees(np.arctan2(Xv - sx, Y - sy)) % 360) > 30)
             r_str = float(np.percentile(dd[ring_], 95)) if ring_.sum() > 5 else r_sonne
+    # 16.12.2026 P-N (Bildbefund Lauf kurz_20261216_092156: im Foto sitzt auf dem Zeigerdrehpunkt ein STERN (Uhr f00 113205: 8 Zacken), das Modell hatte nur die runde
+    # Nabe - die Zeichenmaske trug ihn, der Baukasten las nur den Inkreis 'nabe_r'). Stern = Deckung je Kreis um die Mitte AUSSERHALB der Zeigerkegel (+-10 Grad um
+    # Stunden-/Minutenachse und Gegenrichtungen): Zackenspitzen = groesster Radius mit Deckung >= 2 %; Zackenzahl/Phase = staerkste Periode 5..16 auf dem Kreis in
+    # halber Zackenhoehe (Kegelwerte = Mittel), nur wenn > 3 x Rauschen. Kein Stern (0): keine Periode oder Zacken < d_min ueber der Nabe.
+    n_nst, r_nst, ph_nst = 0, r_nabe, 0.0
+    phn = np.linspace(0, 2 * np.pi, 360, endpoint=False)
+    def _frei_n(rho):                                                       # Zeigerkegel: halbe Schaftbreite (+ 2 Zellen) unter dem Kreisradius, mindestens 10 Grad
+        k_ = max(10.0, float(np.degrees(np.arctan2(0.5 * max(b_schaft, d_min) + 2 * px, rho))) + 2.0); t_ = np.degrees(phn)
+        return ~((ab(t_, h_w) < k_) | (ab(t_, h_w + 180) < k_) | (ab(t_, m_w) < k_) | (ab(t_, m_w + 180) < k_))
+    def _kreis_n(rho):
+        qx_ = np.round((ri_ * rho * np.sin(phn) + 0.5 * G.shape[1] * px) / px - 0.5).astype(int); qy_ = np.round((0.5 * G.shape[0] * px - rho * np.cos(phn)) / px - 0.5).astype(int)
+        ok_ = (qx_ >= 0) & (qx_ < G.shape[1]) & (qy_ >= 0) & (qy_ < G.shape[0]); v_ = np.zeros(len(phn)); v_[ok_] = G[qy_[ok_], qx_[ok_]]; return v_
+    for rho in np.arange(r_nabe + px, 0.3 * ri, 0.5 * px):
+        if _kreis_n(rho)[_frei_n(rho)].mean() < 0.02: break
+        r_nst = float(rho)
+    if r_nst > r_nabe + d_min:
+        Fs_ = []                                                           # Spektren mehrerer Kreise in der Zackenzone gemittelt (ein Kreis allein: Raster/Zeigerreste)
+        for rho in np.linspace(r_nabe + 0.25 * (r_nst - r_nabe), r_nst - 0.15 * (r_nst - r_nabe), 5):
+            pr_ = _kreis_n(rho); fr_ = _frei_n(rho); mu_ = float(pr_[fr_].mean()); Fs_.append(np.fft.rfft(np.where(fr_, pr_, mu_) - mu_))
+        Fa_ = np.mean(np.abs(Fs_), axis=0); kn = np.arange(5, 17); jn = int(kn[np.argmax(Fa_[kn])])
+        if Fa_[jn] > 3 * np.median(Fa_[1:60]): n_nst = jn; ph_nst = float(np.degrees(-np.angle(np.sum(Fs_, axis=0)[jn])) / jn) % (360.0 / jn)   # Winkel der ersten Zacke ab 12 Uhr
     # Mond: auf der Gegenachse der Sonne (+- 35 Grad), Minutenzeiger samt Pfeil (senkrechter Abstand <= Pfeilbreite/2 + px) weg; entlang der Achse q, quer p:
     # wo die Querbreite > 2,5 x Schaft (mind. d_min) wird, beginnt der Mond; Radius = halbe groesste Querbreite, Mitte = aeusserer Rand - Radius
     gw = np.radians(h_w + 180); ax_ = np.array([np.sin(gw), np.cos(gw)]); mw_ = np.radians(m_w); amw = np.array([np.sin(mw_), np.cos(mw_)])
@@ -403,16 +424,25 @@ def _mass_maske(G, px, X, Y, rr, ra, ri, d_min=0.8 * 87 / 1000.0, richtung=None)
             lauf_ = [l_ for l_ in np.split(dick, np.flatnonzero(np.diff(dick) > 2) + 1) if len(l_) >= 3]; dick = lauf_[0] if lauf_ else dick[:0]
         if len(dick) >= 3:
             q0, q1 = float(qs[dick[0]]), float(qs[dick[-1]] + px); Rm = 0.5 * float(wid[dick].max()); ms = mo & (q >= q0) & (q <= q1)
-            pc = float(np.median(p[ms])); qc = q1 - Rm; mx, my = qc * ax_[0] + pc * ax_[1], qc * ax_[1] - pc * ax_[0]
+            pc = float(np.median(p[ms]))
+            # 16.12.2026 P-N (Bildbefund Lauf kurz_20261216_092156: Mond Uhr f00 'falsch orientiert' - Foto 113205: Sichel mit dem RUECKEN zur Mitte, Hoehlung zum
+            # Rand, Schaft am Ruecken; Modell: Hoehlung zur Mitte, Schaft quer durch die Hoehlung). Ursache: Mitte = aeusserer Rand - Radius setzt voraus, dass der
+            # volle Kreisbogen AUSSEN liegt (Hoehlung innen); bei Hoehlung aussen enden dort nur die Hornspitzen (~0,5 R) -> Mitte ~0,5 R zu weit innen -> die
+            # meiste Masse lag 'aussen' der falschen Mitte -> Urteil 'innen'. Jetzt: der RUECKEN ist das Ende der Mittellinie (|p - pc| < 0,25 R), an dem die
+            # Sichel Masse hat (die Hoehlung ist auf der Mittellinie leer); Mitte = Ruecken -/+ Radius. Test: tools/test_mond_hoehlung.py.
+            mit_ = ms & (np.abs(p - pc) < 0.25 * Rm)
+            if mit_.sum() > 2: hoehl = "aussen" if float(np.median(q[mit_])) < 0.5 * (q0 + q1) else "innen"
+            else: hoehl = "innen" if (ms & (q > q1 - Rm)).sum() > (ms & (q < q1 - Rm)).sum() else "aussen"     # alter Weg (Mittellinie leer)
+            qc = q0 + Rm if hoehl == "aussen" else q1 - Rm; mx, my = qc * ax_[0] + pc * ax_[1], qc * ax_[1] - pc * ax_[0]
             if ms.sum() * px * px >= 4 * d_min * d_min:
                 mond = dict(x=float(mx), y=float(my), r=Rm, w=float(np.degrees(np.arctan2(mx, my)) % 360), abstand=float(np.hypot(mx, my)), q0=q0, q1=q1,
-                            hoehlung="innen" if (ms & (q > qc)).sum() > (ms & (q < qc)).sum() else "aussen")
+                            hoehlung=hoehl)
     r4 = lambda x: round(float(x), 4)
     return dict(richtung=ri_, richtung_korrelation={"+1": round(kor[1], 3), "-1": round(kor[-1], 3)}, ra=r4(ra), ri=r4(ri),
                 band=dict(r_g0=r4(r_g0), r_g1=r4(r_g1), rand_aussen=r4(ra - r_g1), rand_innen=r4(r_g0 - ri), plateau=r4(p_m)),
                 ziffer=dict(r0=r4(z_r0), r1=r4(z_r1), hoehe=r4(z_r1 - z_r0), b=r4(b_m), wv=r4(wv_m), s=r4(s_m), ausreisser=aus_, breiten=[r4(z["breite"]) if z else None for z in ziff]),
                 zeiger=dict(stunde_w=r4(h_w), sonne_r=r4(r_sonne), sonne_abstand=r4(h_r), sonne_strahlen=n_str, sonne_r_strahl=r4(r_str),
-                            minute_w=float(m_w), minute_r=r4(r_pf), minute_verdeckt=bool(gesperrt), pfeil_basis=r4(r_pf - pf_l) if pf_l > 0 else None, gegen_r=r4(r_sw), pfeil_b=r4(pf_b), pfeil_l=r4(pf_l), schaft_b=r4(b_schaft), nabe_r=r4(r_nabe),
+                            minute_w=float(m_w), minute_r=r4(r_pf), minute_verdeckt=bool(gesperrt), pfeil_basis=r4(r_pf - pf_l) if pf_l > 0 else None, gegen_r=r4(r_sw), pfeil_b=r4(pf_b), pfeil_l=r4(pf_l), schaft_b=r4(b_schaft), nabe_r=r4(r_nabe), nabe_strahlen=int(n_nst), nabe_r_strahl=r4(r_nst) if n_nst else None, nabe_phase=round(ph_nst, 1) if n_nst else None,
                             mond=dict({k: (r4(v) if isinstance(v, float) else v) for k, v in mond.items()}, frei=bool(ab(mond["w"], m_w) > 25)) if mond else None),
                 quelle="tools/uhren_wandbild.py vektor_mass (Zeichenmaske des Zifferblatts aus den Fotos: schaerfstes Foto + Mehrheit)")
 
@@ -488,7 +518,7 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
         except Exception as e_: verw.append(dict(foto=i, fehler=f"{type(e_).__name__}: {e_}")); continue
         if Vi is None: verw.append(dict(foto=i, grund="keine Zeichen")); continue
         gut.append(dict(foto=i, deckung=round(float(dk), 3), iou=round(iou, 3))); M.append(Vi)
-    werte = {}
+    werte = {}; klassen = {}          # klassen: nicht-numerische Mehrheiten (Mond-Hoehlung, Stern ja/nein), nicht im Massliste-Tor
     g0 = next((Vi for g_, Vi in zip(gut, M) if g_["foto"] == 0), None)          # Foto 0 = Gestaltfoto (schaerfstes ganzes, liefert die Zeiger)
     def mehrheit(name, xs, x0=None):
         m = _mehrheit(name, xs)
@@ -529,6 +559,18 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
     ns_w = haeufigster(ns_)
     if ns_w is not None: V0["zeiger"]["sonne_strahlen"] = ns_w
     werte["zeiger.sonne_strahlen"] = dict(wert=V0["zeiger"]["sonne_strahlen"], n=len(ns_), je_foto=[int(x) for x in ns_], **({} if ns_w is not None else {"grund": "zu_wenig; Gestaltfoto"}))
+    # 16.12.2026 P-N: Nabenstern nur mit Beleg aus >= UHR_PUNKTE_MIN_FOTOS Fotos (Zackenzahl haeufigster Wert, Spitzenradius Mehrheit); sonst KEIN Stern gebaut
+    # (nichts aus einem Foto erfinden) und klassen['nabe.stern'] sagt warum. Die Phase dreht sich nicht mit den Zeigern (Stern fest auf der Achse? ANNAHME,
+    # nur Gestaltfoto) - der Bau nimmt die Phase des Gestaltfotos.
+    nn_ = [int(Vi["zeiger"].get("nabe_strahlen") or 0) for Vi in M]; nn_w = haeufigster([x for x in nn_ if x])
+    if nn_w is not None and sum(1 for x in nn_ if x == nn_w) >= UHR_PUNKTE_MIN_FOTOS and sum(1 for x in nn_ if x == nn_w) > len(nn_) / 2:   # klare Mehrheit (f00 16.12.: 5,9,6,8,7,12,... -> kein Stern)
+        mr_ = mehrheit("zeiger.nabe_r_strahl", [Vi["zeiger"].get("nabe_r_strahl") for Vi in M if Vi["zeiger"].get("nabe_strahlen") == nn_w], (g0 or {}).get("zeiger", {}).get("nabe_r_strahl"))
+        if mr_ is not None and mr_ > V0["zeiger"]["nabe_r"] + d_min:
+            V0["zeiger"].update(nabe_strahlen=int(nn_w), nabe_r_strahl=round(mr_, 4)); V0["zeiger"]["nabe_phase"] = V0["zeiger"].get("nabe_phase") or 0.0
+            klassen["nabe.stern"] = dict(wert=int(nn_w), n=len(nn_), je_foto=nn_, phase_quelle="ANNAHME: Phase aus dem Gestaltfoto")
+        else: V0["zeiger"].update(nabe_strahlen=0, nabe_r_strahl=None); klassen["nabe.stern"] = dict(wert=0, n=len(nn_), je_foto=nn_, grund="Spitzenradius ohne Mehrheit")
+    else:
+        V0["zeiger"].update(nabe_strahlen=0, nabe_r_strahl=None); klassen["nabe.stern"] = dict(wert=0, n=len(nn_), je_foto=nn_, grund=f"ANNAHME/ungemessen: Zackenzahl nicht in >= {UHR_PUNKTE_MIN_FOTOS} Fotos UND Mehrheit gleich - Stern nicht gebaut (nichts erfinden); Messauftrag: Nabe feiner aufloesen", gesehen=sum(1 for x in nn_ if x))
     mb = mehrheit("zeiger.pfeil_basis", [Vi["zeiger"].get("pfeil_basis") for Vi in M], (g0 or {}).get("zeiger", {}).get("pfeil_basis"))   # Basis im Innenfeld: in jedem Foto sichtbar
     if mb is not None and V0["zeiger"]["minute_r"] - mb > d_min: V0["zeiger"]["pfeil_l"] = round(V0["zeiger"]["minute_r"] - mb, 4); V0["zeiger"]["pfeil_basis"] = round(mb, 4)
     mo = V0["zeiger"].get("mond")
@@ -536,6 +578,13 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
         m0 = (g0 or {}).get("zeiger", {}).get("mond") or {}
         Mf = [Vi["zeiger"]["mond"] for Vi in M if (Vi["zeiger"].get("mond") or {}).get("frei")]       # Mond frei = > 25 Grad vom Minutenzeiger (sonst schneidet dessen Streifen ihn an)
         m0 = m0 if m0.get("frei") else {}
+        # 16.12.2026 P-N: Hoehlung (Sichel-Orientierung) aus ALLEN Fotos mit erkanntem Mond (die Seite ist auch bei angeschnittener Sichel lesbar), Mehrheit >= UHR_PUNKTE_MIN_FOTOS;
+        # sonst bleibt das Gestaltfoto und der Wert heisst ANNAHME (eine Orientierung aus einem Foto ist nicht belegt).
+        hl_ = [Vi["zeiger"]["mond"].get("hoehlung") for Vi in M if (Vi["zeiger"].get("mond") or {}).get("hoehlung")]
+        hz_ = {h_: hl_.count(h_) for h_ in set(hl_)}; hb_ = max(hz_, key=hz_.get) if hz_ else None
+        if hb_ is not None and hz_[hb_] >= UHR_PUNKTE_MIN_FOTOS and hz_[hb_] > len(hl_) / 2:
+            mo["hoehlung"] = hb_; klassen["mond.hoehlung"] = dict(wert=hb_, n=len(hl_), je_foto=hl_)
+        else: klassen["mond.hoehlung"] = dict(wert=mo.get("hoehlung"), n=len(hl_), je_foto=hl_, grund="ANNAHME: zu_wenig/uneinig; Gestaltfoto")
         mr = mehrheit("mond.r", [m_["r"] for m_ in Mf], m0.get("r")); ma = mehrheit("mond.abstand", [m_["abstand"] for m_ in Mf], m0.get("abstand"))
         if mr is not None: mo["r"] = round(mr, 4)
         if ma is not None: w_ = np.radians(mo["w"]); mo["abstand"] = round(ma, 4); mo["x"], mo["y"] = round(ma * np.sin(w_), 4), round(ma * np.cos(w_), 4)
@@ -567,7 +616,7 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
         dat["art"] = "untergrenze" if name in LAENGEN_UNTERGRENZE else "exakt"
         if name in LAENGEN_UNTERGRENZE: dat["obergrenze"] = round(float(V0["ra"]) - d_min, 4)
     for l_ in luecken: print(f"FEHLER MESSPFAD-LUECKE (punkte_mass): {l_} - das Massliste-Tor saehe weniger Fotos als die Messung")
-    return dict(fotos_gut=gut, fotos_verworfen=verw, werte=werte, stellung_je_foto=stellung, **({"messpfad_luecken": luecken} if luecken else {}), quelle="uhren_wandbild.punkte_mass (Zeichenmaske je Foto, Median nach MAD-Schnitt)")
+    return dict(fotos_gut=gut, fotos_verworfen=verw, werte=werte, klassen=klassen, stellung_je_foto=stellung, **({"messpfad_luecken": luecken} if luecken else {}), quelle="uhren_wandbild.punkte_mass (Zeichenmaske je Foto, Median nach MAD-Schnitt)")
 
 
 def maske_aus_flaeche(polys, ra, px=0.01):
