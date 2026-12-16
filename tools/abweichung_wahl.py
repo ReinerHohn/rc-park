@@ -3,6 +3,9 @@
   v2 (16.12.): je Stelle MEHRERE Klassen (je Fehlerklasse ein eigener Tipp = eigene Zeile in 'wahlen'), Klasse 'paar_passt_nicht' (Bildpaar unbrauchbar ->
      Finder-Befund + Auftrag besseres Foto-Paar, KEIN Modellfehler), Notiz je Stelle ('notizen' {fleck: text}; nur Beilage der Arbeitsliste, nie Gestalt).
      v1 = Sonderfall von v2 (eine Klasse je Stelle, keine Notizen) und wird unveraendert gelesen.
+  v3 (16.12., Seite "Tipp zuerst"): je Markierung eine Zeile (dieselbe Klasse an mehreren Orten erlaubt, nur identische Marke = doppelt); gezeichnete Marke
+     'strich' [[u, v], ...] / 'rahmen' [u0, v0, u1, v1] -> Peilpunkt = marke_punkt (Schwerpunkt/Mitte, vom Leser selbst gerechnet), Form = Beilage ('form_ist').
+  Dazulegen (16.12., export_0805): 'offen' NIE aus dem Export, sondern Manifest-Stellen ohne gueltige Wahl; alte Notiz nur durch neue Notiz derselben Stelle ersetzt.
   lesen <export.json> --manifest <abweichung_manifest.json> --od modelle/<obj> [--fotos DIR] [--neu]
      Prueft den Export (Format, seite_id im Manifest, Fleck bekannt, Klasse aus abweichung_klickseite.KLASSEN, Tipp im Ausschnitt, Tipp vorhanden wo noetig,
      Foto-Hash = Hash im Manifest) und schreibt <od>/wahlen/abweichung_wahl.json (tools/nutzer_wahl.py, versioniert, MM83: nie Umgebungsvariable).
