@@ -59,10 +59,11 @@ def werkzeug_von(argv):
 def ist_bau(n): return bool(re.match(r"^bauen(_mit_\w+)?$", n))
 
 
-def stufen_ableiten(befehle, geaendert, spur, karte, reihe=None, hand=()):
+def stufen_ableiten(befehle, geaendert, spur, karte, reihe=None, hand=(), lvs=None):
     """befehle = [dict(stufe, argv)] der Basis (Kettenreihenfolge), geaendert = Werkzeug-Dateinamen des Diffs, spur = bauteil_schleife.spur_laden,
     karte = bauteil_schleife.stufen_karte(gesamtkette.py), reihe = Stufen in Kettenreihenfolge (Standard: Spur-Reihenfolge, sonst befehle).
-    -> dict(direkt, laufen (Reihenfolge), gelesen {stufe: grund}, nicht_geprueft [Text], bau, bau_grund)."""
+    lvs = {stufe: [Dateien, die sie VOR dem Schreiben liest]} (Spur 'lesen_vor_schreiben', In-Place-Stufen).
+    -> dict(direkt, laufen (Reihenfolge), gelesen {stufe: grund}, nicht_geprueft [Text], bau, bau_grund, wiederherstellen [Dateien aus dem Eingangsstand])."""
     hand = [h for h in hand if h]; B = {}
     for b in befehle: B[b["stufe"]] = b
     spielbar = lambda n: n in B and not ist_bau(n) and n not in BS.IMMER
@@ -70,13 +71,28 @@ def stufen_ableiten(befehle, geaendert, spur, karte, reihe=None, hand=()):
     reihe = list(reihe or [b["stufe"] for b in befehle])
     for n in B:
         if n not in reihe: reihe.append(n)
+    # IN-PLACE-KETTE (16.12.2026, Nische-Fix dde6fc79d): eine direkte Stufe, die F vor dem Schreiben liest, saehe sonst F NACH dem Basislauf (also schon mit
+    # dem Fehler, den der Fix behebt). Wie in Kurzkette/Kette: F aus dem Eingangsstand und die frueheren spielbaren In-Place-Schreiber von F laufen mit.
+    lvs = lvs or {}; pos = {n: i for i, n in enumerate(reihe)}; vor = {}; wieder = []
+    offen = list(direkt)                                                          # Fixpunkt: auch die In-Place-Dateien der Vorgaenger
+    while offen:
+        n = offen.pop(0)
+        for f in lvs.get(n) or []:
+            for m in reversed(reihe[:pos.get(n, len(reihe))]):
+                if f not in (spur.get(m) or {}).get("ausgaben", []): continue
+                if f in (lvs.get(m) or []) and spielbar(m):
+                    if m not in vor and m not in direkt: vor[m] = f"In-Place-Vorgaenger von {n} auf {os.path.basename(f)} (laeuft auf dem Eingangsstand wie in der Kette)"; offen.append(m)
+                    continue
+                break
+            if f not in wieder: wieder.append(f)
+    direkt_v = set(direkt) | set(vor)
     # BAU-PRODUKTE (STL, elemente.json, ...: Ausgaben der bauen_*-Stufen) tragen die Folge nicht weiter: die Schnellspur baut EINMAL am Ende, Leser eines
     # Zwischenbaus lesen das STL der Basis (steht in NICHT_IMMER). Ohne diesen Schnitt zieht jede Fenster-Aenderung ueber uhr_variante -> STL die halbe Kette nach.
     bp = {f for n, e in spur.items() if ist_bau(n) or n.startswith("abnahme_nach") for f in e.get("ausgaben") or []}
     spur_s = {n: dict(ausgaben=[f for f in e.get("ausgaben") or [] if f not in bp], eingaben=[f for f in e.get("eingaben") or [] if f not in bp]) for n, e in spur.items()}
     gestalt = lambda n: (karte.get(n) or BS.karte_eintrag(karte, n) or {}).get("gruppe") in BS.GUARD_GRUPPEN
-    FS = BS.folgestufen(reihe, set(direkt), spur_s, spielbar, lesend=True, melden=lambda n: not ist_bau(n) and n not in B)
-    laufen = set(direkt) | set(FS["gelesen"]) | set(FS["mitgezogen"])
+    FS = BS.folgestufen(reihe, direkt_v, spur_s, spielbar, lesend=True, melden=lambda n: not ist_bau(n) and n not in B)
+    laufen = direkt_v | set(FS["gelesen"]) | set(FS["mitgezogen"])
     ng = [f"Stufe {n}: {g} - kein Befehl in der Basis (nicht spielbar), von der Schnellspur NICHT geprueft" for n, g in FS["nicht_geprueft"] if gestalt(n)]
     pruef = sorted(n for n, _ in FS["nicht_geprueft"] if not gestalt(n))
     if pruef: ng.append(f"{len(pruef)} Pruef-/Messstufen der Kette lesen geaenderte Ausgaben ({', '.join(pruef[:6])}{' ...' if len(pruef) > 6 else ''}) - laufen nur in Kurzkette/Kette")
@@ -86,8 +102,8 @@ def stufen_ableiten(befehle, geaendert, spur, karte, reihe=None, hand=()):
             ng.append(f"Stufe {n} (Gruppe {e.get('gruppe')}): Werkzeug {', '.join(w)} geaendert - kein Befehl in der Basis, von der Schnellspur NICHT geprueft")
     code = {g for g in geaendert if g.endswith((".py", ".sh")) and not g.startswith("test_")}
     bau = bool(laufen) or bool(code)
-    return dict(direkt=direkt, laufen=[n for n in reihe if n in laufen], gelesen=dict(FS["gelesen"], **FS["mitgezogen"]), nicht_geprueft=ng, bau=bau,
-                unbekannt=FS["unbekannt"],
+    return dict(direkt=direkt, laufen=[n for n in reihe if n in laufen], gelesen=dict(FS["gelesen"], **FS["mitgezogen"], **vor), nicht_geprueft=ng, bau=bau,
+                unbekannt=FS["unbekannt"], wiederherstellen=wieder,
                 bau_grund=("Stufen laufen" if laufen else f"Code geaendert ({', '.join(sorted(code)[:6])}) - wirkt ggf. ueber den Generator") if bau else "nichts Ausfuehrbares geaendert")
 
 
@@ -150,6 +166,24 @@ def befehle_laden(basis):
         except ValueError: continue
         n = e["schluessel"].split("#")[0]; B.pop(n, None); B[n] = dict(stufe=n, argv=e["argv"], zeit=e.get("zeit"))
     return list(B.values())
+
+
+def spur_lvs(spur_pfad):
+    """{stufe: [Dateien lesen_vor_schreiben]} aus dem juengsten Spur-Eintrag je Stufe (In-Place-Stufen)."""
+    D = {}
+    for z in open(spur_pfad, errors="replace"):
+        try: e = json.loads(z)
+        except ValueError: continue
+        if e.get("stufe"): D[e["stufe"]] = list(e.get("lesen_vor_schreiben") or [])
+    return D
+
+
+def eingang_pfade(f, S_, stand, aus):
+    """Lebender Pfad der Spur -> (Datei im Eingangsstand, Datei in der Kopie) oder None (Repo- und Datenordner des vollen Laufs, auch per realpath)."""
+    for q, zs, za in ((S_.get("repo"), os.path.join(stand, "repo"), os.path.join(aus, "repo")), (S_.get("daten"), os.path.join(stand, "daten"), os.path.join(aus, "daten")),
+                      (os.path.realpath(S_["daten"]) if S_.get("daten") else None, os.path.join(stand, "daten"), os.path.join(aus, "daten"))):
+        if q and (f == q or f.startswith(q.rstrip("/") + "/")): r = os.path.relpath(f, q); return os.path.join(zs, r), os.path.join(za, r)
+    return None
 
 
 def spur_reihe(spur_pfad):
@@ -270,7 +304,8 @@ def lauf(arg, zone="auto", ziel="schwabentor-1122", basis=None, seit=None, aus=N
     S_ = json.load(open(os.path.join(E0["stand"], "stand.json"))) if os.path.exists(os.path.join(E0["stand"], "stand.json")) else {}
     sp = BS.spur_pfad(E0["stand"], ziel); spur = BS.spur_laden(sp) if sp else {}
     karte = BS.stufen_karte(_git("show", f"{commit}:tools/gesamtkette.py").stdout)
-    A = stufen_ableiten(befehle, geaendert, spur, karte, reihe=spur_reihe(sp) if sp else None, hand=hand)
+    A = stufen_ableiten(befehle, geaendert, spur, karte, reihe=spur_reihe(sp) if sp else None, hand=hand, lvs=spur_lvs(sp) if sp else None)
+    for f in A["wiederherstellen"]: print(f"SCHNELLSPUR EINGANGSSTAND: {f} kommt aus dem Stand {E0['stand']} (In-Place-Kette)", flush=True)
     print(f"SCHNELLSPUR {ziel}: Basis {basis} (Commit {commit[:10]}), Fix {ref} seit {seit_[:10]}: {len(namen)} Dateien ({', '.join(sorted(geaendert)[:8])})", flush=True)
     for n in A["laufen"]: print(f"SCHNELLSPUR STUFE: {n} ({'direkt' if n in A['direkt'] else A['gelesen'].get(n)})", flush=True)
     for x in A["nicht_geprueft"]: print(f"SCHNELLSPUR NICHT GEPRUEFT: {x}", flush=True)
@@ -290,6 +325,10 @@ def lauf(arg, zone="auto", ziel="schwabentor-1122", basis=None, seit=None, aus=N
     if not fehler:
         t = time.time(); R, n_um = kopie_anlegen(basis, aus, code, ziel); D["kopie_s"] = round(time.time() - t, 1)
         stl_neu = os.path.join(R, stl_rel); print(f"SCHNELLSPUR KOPIE: {aus} ({D['kopie_s']} s, {n_um} Dateien umgeschrieben)", flush=True)
+        for f in A["wiederherstellen"]:
+            pp = eingang_pfade(f, S_, E0["stand"], aus)
+            if not pp or not os.path.isfile(pp[0]): fehler.append(f"Eingangsstand von {f} fehlt ({pp[0] if pp else 'Pfad nicht abbildbar'}) - In-Place-Kette nicht nachstellbar"); continue
+            shutil.copy2(pp[0], pp[1])
         env = dict(os.environ, RCPARK_TEILBAU="1", **{k: str(v) for k, v in (E0.get("schalter") or {}).items() if k in SCHALTER})
         B = {b["stufe"]: b for b in befehle}; D["stufen"] = {}
         bau_cmd = next((b["argv"] for b in reversed(befehle) if ist_bau(b["stufe"])), ["bash", "tools/bauen_abnehmen.sh", ziel])

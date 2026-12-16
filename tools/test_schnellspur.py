@@ -40,6 +40,14 @@ pruef(A["laufen"] == ["bauplan_oeffnung_bauart", "bauplan_laibung", "bauplan_soh
 pruef("bauplan_nischen_fenster" not in A["laufen"] and "bauplan_uhren" not in A["laufen"], "Stufe ohne Bezug laeuft mit")
 pruef(any("fassaden_kette" in x for x in A["nicht_geprueft"]), f"nicht teilbarer Leser fassaden_kette nicht gemeldet: {A['nicht_geprueft']}")
 pruef(A["bau"], "Bau nicht vorgesehen")
+# IN-PLACE-KETTE (16.12., Nische-Fix dde6fc79d: Schnellspur rechnete oeffnung_bauart auf der fenster_auto.json NACH dem Fehler -> Nische f00 blieb 2,639
+# statt 3,399): liest eine direkte Stufe F vor dem Schreiben, laufen die frueheren In-Place-Schreiber von F mit, F kommt aus dem Eingangsstand.
+spur3 = dict(spur); spur3["bauplan_nischen_fenster"] = dict(ausgaben=["/r/a/nischen.json", "/r/a/fenster_auto.json"], eingaben=[])
+lvs = {"bauplan_nischen_fenster": ["/r/a/fenster_auto.json"], "bauplan_oeffnung_bauart": ["/r/a/fenster_auto.json"]}
+A = S.stufen_ableiten(B, {"oeffnung_bauart.py"}, spur3, karte, reihe=reihe, lvs=lvs)
+pruef(A["laufen"][:2] == ["bauplan_nischen_fenster", "bauplan_oeffnung_bauart"], f"In-Place-Vorgaenger fehlt: {A['laufen']}")
+pruef(A.get("wiederherstellen") == ["/r/a/fenster_auto.json"], f"Eingangsdatei nicht wiederhergestellt: {A.get('wiederherstellen')}")
+
 # Leser eines ZWISCHENBAU-Produkts (STL) laufen nicht mit (ein Bau am Ende; sonst zieht jede Fenster-Aenderung die halbe Kette)
 B2 = B + [dict(stufe="bauplan_abweichung", argv=["py", "-I", "tools/ebenen_abweichung.py", "x"])]
 spur2 = dict(spur, bauplan_abweichung=dict(ausgaben=["/r/a/abw.json"], eingaben=["/r/stl"]))
