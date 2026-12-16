@@ -981,9 +981,11 @@
    "objekt": "schwabentor-1122",
    "text": "konvergenz nicht reproduzierbar: foto_diff_batch CUDA-OOM bei 6-11 von 20 Fotos (alt UND neu, wechselnde Fotos) durch Deckel set_per_process_memory_fraction (RCPARK_GPU_MB-300) bei 2500-MiB-Buchung, nicht volle Karte ('7,62 GiB, davon 5,4 frei'); Gesamturteil kippt rc 0 -> rc 4 'Messfehler grob 11/20'",
    "erstellt": "2026-12-04T14:19+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Commit 711546f37 (foto_diff_batch/render_kern: Rasterblock nach eigenem Deckel, OOM-Foto allein wiederholt, sonst laute FEHLER-Zeile), Test tools/test_foto_diff_batch_oom.py rot(7)->gruen; Schnelltest schnelltest-int1216e.log Z.634 ok; Basis int-integration-1216c",
+   "verlauf": [
+    "2026-12-16T13:51+01:00 offen->gebaut Commit 711546f37 (foto_diff_batch/render_kern: Rasterblock nach eigenem Deckel, OOM-Foto allein wiederholt, sonst laute FEHLER-Zeile), Test tools/test_foto_diff_batch_oom.py rot(7)->gruen; Schnelltest schnelltest-int1216e.log Z.634 ok; Basis int-integration-1216c"
+   ]
   },
   {
    "id": "GPU-konvergenz",
@@ -1225,9 +1227,11 @@
    "objekt": "schwabentor-1122",
    "text": "GPU schnelltest: Pruefungen laufen fast nur auf der CPU, GPU bei 0 %. Vormerkung 06.12.: GPU-Pruefungen in zweite Warteschlange parallel zur CPU-Warteschlange (nach Kettenende, eigener Zweig, Gleichheit CPU/GPU belegen)",
    "erstellt": "2026-12-06T09:53+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Commit 2ca3c3290 (Schnelltest: eigene GPU-Warteschlange), Test tools/test_schnelltest_gpu_warteschlange.py rot->gruen; schnelltest-int1216e.log Z.676 ok, Kopfzeile '124 GPU in eigener GPU-Warteschlange'",
+   "verlauf": [
+    "2026-12-16T13:51+01:00 offen->gebaut Commit 2ca3c3290 (Schnelltest: eigene GPU-Warteschlange), Test tools/test_schnelltest_gpu_warteschlange.py rot->gruen; schnelltest-int1216e.log Z.676 ok, Kopfzeile '124 GPU in eigener GPU-Warteschlange'"
+   ]
   },
   {
    "id": "SPWketteschwabentormain1206b",
@@ -1601,15 +1605,16 @@
    "objekt": "schwabentor-1122",
    "text": "Bestand-Waechter nennt bei fehlendem Bauteil 'verworfen in <naechste Stufe>' statt der Stufe, die es verlor (TOR119: schlitze_wandbild genannt, verloren in fenster_tiefe_tor; 2. Fall nach 01.12.)",
    "erstellt": "2026-12-07T10:27+01:00",
-   "status": "in_arbeit",
-   "beleg": "Agent im Zweig tor122-verlust-stufe (Werkzeug, Test zuerst rot)",
+   "status": "gebaut",
+   "beleg": "Commit 1ffd919b8 (bauteil_bestand_waechter nennt Verlust-Stufe statt naechster Verwurf-Stufe), Test tools/test_bauteil_bestand_waechter.py erweitert; Bauteil-Waechter-Zeilen im schnelltest-int1216e.log ok (Z.235-239); gemergt in int-integration-1207d (247106f8d)",
    "verlauf": [
     {
      "zeit": "2026-12-07T10:33+01:00",
      "von": "tor",
      "nach": "kette",
      "grund": "Melde-Fehler im Kettenlog (falsche Stufe genannt), kein Modell-Rueckschritt; versehentlich als tor angelegt"
-    }
+    },
+    "2026-12-16T13:51+01:00 in_arbeit->gebaut Commit 1ffd919b8 (bauteil_bestand_waechter nennt Verlust-Stufe statt naechster Verwurf-Stufe), Test tools/test_bauteil_bestand_waechter.py erweitert; Bauteil-Waechter-Zeilen im schnelltest-int1216e.log ok (Z.235-239); gemergt in int-integration-1207d (247106f8d)"
    ]
   },
   {
@@ -2180,9 +2185,11 @@
    "objekt": "schwabentor-1122",
    "text": "METHODE Kurzkette-Urteil 'neu schlechter' nimmt den letzten Lauf als Vorlauf, auch wenn der ein Rueckschritt war (s: 3733 m): kurz_20261210_000222 meldet 'neu schlechter 1' obwohl rote Kante 833 m gegen 715-729 m auf main; Vergleich muss gegen den besten Stand/Nullpaar-Rauschband laufen",
    "erstellt": "2026-12-10T00:50+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Commit 67652e73c (kette_urteil.vorlauf_waehlen nach Abstammung per merge-base --is-ancestor; Nachrechnung 7 Kurzlaeufe: Schwankung 0-4 Regionen durch Vorlaufwahl), Test tools/test_vorlauf_abstammung.py rot(3)->gruen; schnelltest-int1216e.log Z.655 ok",
+   "verlauf": [
+    "2026-12-16T13:51+01:00 offen->gebaut Commit 67652e73c (kette_urteil.vorlauf_waehlen nach Abstammung per merge-base --is-ancestor; Nachrechnung 7 Kurzlaeufe: Schwankung 0-4 Regionen durch Vorlaufwahl), Test tools/test_vorlauf_abstammung.py rot(3)->gruen; schnelltest-int1216e.log Z.655 ok"
+   ]
   },
   {
    "id": "WER170",
@@ -2202,9 +2209,11 @@
    "objekt": "",
    "text": "Root-Platz: 16 Agenten-Worktrees unter .claude/worktrees je ~690 MB (modelle/ 590 MB, v.a. kaufhaus_grob3/audit 216 MB getrackt) = 11 GB auf Root; Platz-Tor sperrte Ketten (3 von 9 Laeufen abgebrochen)",
    "erstellt": "2026-12-10T02:07+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Commit de10c3d6c (Platz-Tor raeumt fertige Agenten-Worktrees selbst auf, Zweig vorher gesichert, nie Abbruch wegen Platz), Test tools/test_worktrees_aufraeumen.py; schnelltest-int1216e.log Z.665 ok",
+   "verlauf": [
+    "2026-12-16T13:51+01:00 offen->gebaut Commit de10c3d6c (Platz-Tor raeumt fertige Agenten-Worktrees selbst auf, Zweig vorher gesichert, nie Abbruch wegen Platz), Test tools/test_worktrees_aufraeumen.py; schnelltest-int1216e.log Z.665 ok"
+   ]
   },
   {
    "id": "HNGs03zoneram12101629",
