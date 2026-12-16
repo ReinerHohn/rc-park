@@ -397,5 +397,6 @@
  "worktree-agent-a06513e51876450dd": "Agent P-N fertig, Zweig p-n-wahl-abnehmer-1216",
  "p-d-gegenoeffnung-1216": "Zurueckgestellt 16.12. (2783fd8cd): Gegenoeffnung der Durchfahrt als Bogen aus Fotokanten (>=3 Fotos, 29/33 Grad), Tiefe schwach, Wirkung im Bild nur Ring; Kurzkette steht aus",
  "p-n-uhr-nabe-ziffern-1216": "Zurueckgestellt 16.12. (bb23d4183): Nabenstern f00 8 Zacken (10 Fotos einig, Parallaxe als Ursache), Ziffernband Median; f01-Stern + V/X-Glyphen offen; Kurzkette steht aus",
- "worktree-agent-aae2c0a0f9b364ee1": "enthalten in origin/p-b-befunde-1216 (git branch -a --contains, 16.12.); wird mit diesem Zweig geprueft, nicht einzeln gemergt; main gesperrt bis Schnelltest+Kurzkette gruen"
+ "worktree-agent-aae2c0a0f9b364ee1": "enthalten in origin/p-b-befunde-1216 (git branch -a --contains, 16.12.); wird mit diesem Zweig geprueft, nicht einzeln gemergt; main gesperrt bis Schnelltest+Kurzkette gruen",
+ "int-integration-1216f": "enthalten in origin/int-integration-1216k (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216k nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt"
 }
