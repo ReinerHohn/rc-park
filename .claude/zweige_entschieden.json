@@ -400,5 +400,6 @@
  "worktree-agent-aae2c0a0f9b364ee1": "enthalten in origin/p-b-befunde-1216 (git branch -a --contains, 16.12.); wird mit diesem Zweig geprueft, nicht einzeln gemergt; main gesperrt bis Schnelltest+Kurzkette gruen",
  "int-integration-1216f": "enthalten in origin/int-integration-1216k (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216k nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt",
  "int-integration-1216g": "enthalten in origin/int-integration-1216k und -1216m (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216m nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt",
- "p-n-nische-kette-1216": "enthalten in origin/int-integration-1216k, -1216l und -1216m (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216m nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt"
+ "p-n-nische-kette-1216": "enthalten in origin/int-integration-1216k, -1216l und -1216m (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216m nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt",
+ "int-integration-1216h": "enthalten in origin/int-integration-1216k und -1216m (git merge-base --is-ancestor, 16.12.); Integrationsstand, wird mit 1216m nach Schnelltest+Kurzkette geprueft, nicht einzeln gemergt; main gesperrt"
 }
