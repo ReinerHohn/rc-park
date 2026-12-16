@@ -6142,6 +6142,36 @@
    "wert": 3.0,
    "beleg": "P-D 16.12.2026: systematischer Versatz Linie -> Fotokante <= 3 px bei BILD_B 1600 (~3 cm in 15 m); Probe f01 einige Fotos 0-1,5 px, uneinige 4-6 px",
    "wirkung": "Foto einig nur ohne systematischen Versatz; < 3 einige Fotos -> nicht gebaut"
+  },
+  "tools/uhren_wandbild.py:UHR_STERN_MIN_SNR": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "16.12.2026 P-N Teil 2: wie die bisherige Stern-/Strahlenregel (> 3 x Median); Ausgleich je k auf freien Winkeln (R2), Schwabentor f00 Masken mit 8 Zacken Verhaeltnis 5,5..28; Einzelirrtuemer faengt die Mehrheit (stern_entscheiden)",
+   "wirkung": "Zackenzahl je Foto ja/nein"
+  },
+  "tools/uhren_wandbild.py:UHR_STERN_SPERR_MAX": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "16.12.2026 P-N Teil 2: mehr als halber Umfang durch Zeiger/Strahlen gesperrt = Periode nicht bestimmbar; f00 gesperrt 0..0,25, f01 Streiflichtfotos 0,42..0,46",
+   "wirkung": "Foto zaehlt fuer den Nabenstern oder nicht"
+  },
+  "tools/uhren_wandbild.py:UHR_STERN_ROH_PX": {
+   "klasse": "A",
+   "wert": 0.005,
+   "beleg": "16.12.2026 P-N Teil 2: Fotos liefern an der Uhrenmitte 0,55..1,5 cm je Fotopixel (Schwabentor f00 max 182 px/m) - 5 mm tastet jedes Foto mindestens einmal ab",
+   "wirkung": "Raster der Rohfoto-Orthos der Nabe"
+  },
+  "tools/uhren_wandbild.py:UHR_STERN_ROH_FOTOPX_MAX": {
+   "klasse": "A",
+   "wert": 0.015,
+   "beleg": "16.12.2026 P-N Teil 2: 8 Zacken auf dem Kreis r 0,18 m = 0,14 m je Zacke = >= 9 Fotopixel bei 1,5 cm",
+   "wirkung": "Fotoauswahl Nabenstern"
+  },
+  "tools/uhren_wandbild.py:UHR_STERN_ROH_FOTOS_MAX": {
+   "klasse": "A",
+   "wert": 40,
+   "beleg": "16.12.2026 P-N Teil 2: Rechenbegrenzung wie UHR_MITTE_FOTOS_MAX; f00 35 / f01 26 Fotos in 2-3 s",
+   "wirkung": "Laufzeit bauplan_uhren"
   }
  },
  "weitere": [
