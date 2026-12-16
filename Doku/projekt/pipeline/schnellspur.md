@@ -38,6 +38,16 @@ Werkzeug: `tools/schnellspur.py`, Test `tools/test_schnellspur.py` (im Schnellte
   - Ursache: Die Nische f00 rechts blieb bei 1,279..2,639. `oeffnung_bauart` lief auf der fenster_auto.json NACH dem Basislauf, die schon fehlerhaft war; `nischen_fenster` lief nicht neu.
   - Behoben durch die In-Place-Regel. Damit laufen 17 Stufen.
   - Teuerste Stufen: uhren_variante 337 s, rund_umriss 109 s, linien 75 s, portal_profil 61 s.
+  - Lauf 2 (mit In-Place-Regel, parallel liefen 2 schwere Jobs anderer Agenten): 17 Stufen + Bau 875 s (Bau 153 s), Kopie 14 s, Kasten 21 s, Vergleich 576 s (210 Kameras). Gesamt 24,8 min.
+  - Die Nische f00 rechts ist jetzt 1,279..3,399, wie im Fix verlangt.
+  - Urteil 'schlechter': 1 Region schlechter (z 23,65 m, 8 Fotos gegen 3, 0,99 m, innere Fensterkante), 3 Regionen besser (groesste z 25,6 m, 9 Fotos gegen 4, 1,76 m: Nischenbogen).
+  - Das Bild r01 zeigt den Nischenbogen im neuen Modell so wie im Foto. Rot sind nur kurze Stuecke an der inneren Fensterlaibung.
+## Warum nicht unter 10 min (Messung, nicht Schaetzung)
+- Der Vergleich dauert 9,5-11 min, weil die Aenderung jedes Mal ueber den halben bis ganzen Turm streut und so alle 210 Kameras auf den Kasten blicken (Kastenmitte im Bild).
+  Je Kamera werden 2 STLs gerendert, das kostet etwa 2,7 s.
+- Ein Fenster-Fix zieht ueber die In-Place-Kette von fenster_auto.json 17 Stufen nach, die nacheinander etwa 12 min brauchen. uhren_variante allein braucht 5,6 min.
+- Ein Generator-Fix allein (0 Stufen) braucht bis zum Vergleich 2,5 min: Kopie 15-45 s plus Bau 2-2,5 min.
+- Hebel (offen): Kamerazahl deckeln (`--kameras`, Rauschen dann neu messen), unabhaengige Stufen nebeneinander (vorziehen), uhren_variante nur bei Uhr-Bezug.
 
 ## Versucht
 - 16.12.: Erster Lauf scheiterte, weil `bauen_abnehmen.sh` rc 3 lieferte (Abnahme-Pruefung rot, in der Basis 85x so). Jetzt zaehlt die STL-Frische, rc 3 ist nur ein Hinweis.
