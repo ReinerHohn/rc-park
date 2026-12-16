@@ -6070,6 +6070,12 @@
    "wert": 0.2,
    "beleg": "16.12. (P-B): Raster laeuft 0,2 m (> tol 0,174) ueber den Kegelkontakt hinaus - dort muss der Kegel bedecken",
    "wirkung": "nur tools/anschlussdach_luecke.py (Verbindungs-Tor Anschlussdach, misst; baut nichts)"
+  },
+  "tools/durchfahrt_innen_fotos.py:STIRN_MAX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "P-D 16.12.2026: Suchtiefe der Gegenstirn-Innenflaeche vor der Gegenfassade; tiefster gemessener Stirnpfeiler Schwabentor ~3 m (Doku 09.12., West-Pfeiler Nord)",
+   "wirkung": "stirn_sweep: Ebenen von dicke - 3 m bis dicke; tiefere Stirn = Minimum am Suchrand -> nicht gemessen"
   }
  },
  "weitere": [
