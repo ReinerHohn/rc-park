@@ -5986,6 +5986,24 @@
    "wert": 22.5,
    "beleg": "Definitionsgroesse: 8 Richtungsklassen a 22,5 Grad wie abweichungsfinder (_kt_bits, Gradientrichtung +-22,5 Grad)",
    "wirkung": "Orientierungsmessung richtungstreu, baut nichts"
+  },
+  "tools/abweichung_klickseite.py:RAND_ZONE_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 16.12. (KET195/196): Zonen-Stelle zeigt das ganze Bauteil, Rand 0,25 x Zonengroesse genuegt fuer Umgebung (Probe ket195_196: Uhr/Durchfahrt ganz im Bild)",
+   "wirkung": "nur Anzeige der Klickseite, kein Tor, keine Gestalt"
+  },
+  "tools/abweichung_klickseite.py:DUENN_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 16.12. (KET195/196): waagrechte Kastenachse < 0,3 x andere = Wandnormale fuer die Frontal-Fotowahl einer Zone ohne Finder-Normale",
+   "wirkung": "nur Fotowahl der Klickseite, keine Gestalt"
+  },
+  "tools/abweichung_klickseite.py:ZONE_VERSATZ_TOL_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "16.12. (KET195/196): Finder rundet Zonenmitten auf 0,01 m; Probe ket195_196 Streuung 0,006 m ueber 61 Zonen; 0,05 m = deutlich ueber Rundung, weit unter Bauteilgroesse",
+   "wirkung": "nur Kasten der Zonen-Stelle (Anzeige), keine Gestalt"
   }
  },
  "weitere": [
