@@ -1,0 +1,158 @@
+{
+ "zweck": "Fotoauftrag f03/f04 17.12.2026, Planschritt P0-A. Koordinaten Objektrahmen (+x Nord, +y West). ANNAHME: Lage f03 aus fassade_fein-Wand 3 (u 0,73-1,17), f04 aus Wand 4 mit u 0,15-1,06 (Tuer am Zylinder, Mitte ca. (3,0; 22,8)); nicht am Modell nachgemessen.",
+ "quellen": {
+  "fassaden": "/media/oem/scan/rc-park_daten/schwabentor-1120/fassade_fein/fassaden.json: f03 = Wand 3 n(-0.0405,0.9992) o(-1.546,21.217) d(-0.9992,-0.0405), Punkt = o + u*d; f04 = Wand 4 n(0.9994,0.0332) o(2.968,22.213)",
+  "bilder": "/media/oem/rcdaten/tmp/p_w_fenster_f03_1216/, /media/oem/rcdaten/tmp/west_f03_ursache/linien_alt.log Zeilen 66-70, /media/oem/rcdaten/tmp/p0a_f04/f04_foto_modell.jpg"
+ },
+ "start": "West f03 Kasten z 34",
+ "ziele": [
+  {
+   "name": "West f03 Kasten z 34",
+   "seite": "West",
+   "art": "wand",
+   "prioritaet": "A",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -3.1,
+       20.58
+      ],
+      [
+       -1.9,
+       20.58
+      ],
+      [
+       -1.9,
+       21.78
+      ],
+      [
+       -3.1,
+       21.78
+      ]
+     ],
+     "z": [
+      33.4,
+      35.6
+     ]
+    }
+   ],
+   "normale": [
+    -0.04,
+    1.0
+   ],
+   "winkel_grad": [
+    -50,
+    -25,
+    25,
+    50
+   ],
+   "abstand_m": 15.0,
+   "bilder": 6,
+   "prio_grund": "Phantom oder Kasten bei u 0,73-1,17 z 33,8-35,2 (TOR123/TOR186): Foto-Umrissmessung 'nur 1 Standpunkte mit bekanntem Licht (< 3)'; Schatten wechselt mit Licht, dunkler Koerper gegen Oeffnung nicht entscheidbar",
+   "befund_extern": [
+    "linien_alt.log f03: Kasten u 0.73..1.17 z 33.89-34.90 kein Wert, nur 1 Standpunkt mit bekanntem Licht (<3)",
+    "Doku s0a_1213 bericht: Kasten z 33,82-34,80 (Bestand) gegen z 34,14-35,24 (neu), IoU 0,37 < 0,39"
+   ],
+   "verkehr": "Platz Oberlinden: Fussgaenger, Cafe-Moebel, Strassenbahnhaltestelle in der Naehe; nur vom Gehweg/Platz"
+  },
+  {
+   "name": "West f03 Schlitz z 18",
+   "seite": "West",
+   "art": "wand",
+   "prioritaet": "A",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       -2.88,
+       20.78
+      ],
+      [
+       -2.08,
+       20.78
+      ],
+      [
+       -2.08,
+       21.58
+      ],
+      [
+       -2.88,
+       21.58
+      ]
+     ],
+     "z": [
+      17.6,
+      19.0
+     ]
+    }
+   ],
+   "normale": [
+    -0.04,
+    1.0
+   ],
+   "winkel_grad": [
+    -50,
+    -25,
+    25,
+    50
+   ],
+   "abstand_m": 15.0,
+   "bilder": 6,
+   "prio_grund": "Schlitz u 0,87-0,98 z 17,8-18,8: Bestand z 17,83-18,58, Kurzkette 18,38-18,58 (halbe Hoehe), neu 17,85-18,77 - Unter-/Oberkante je Stand verschieden",
+   "befund_extern": [
+    "fenster_f03_schlitz_z18_foto_bestand_alt_neu.jpg: Foto 114050 14/14 Fotos, drei Staende unterscheiden sich um bis 0,55 m in z"
+   ]
+  },
+  {
+   "name": "Treppenturm Tuer f04",
+   "seite": "Nord",
+   "art": "wand",
+   "prioritaet": "A",
+   "kaesten": [
+    {
+     "xy": [
+      [
+       2.3,
+       22.1
+      ],
+      [
+       3.7,
+       22.1
+      ],
+      [
+       3.7,
+       23.5
+      ],
+      [
+       2.3,
+       23.5
+      ]
+     ],
+     "z": [
+      0.0,
+      3.6
+     ]
+    }
+   ],
+   "normale": [
+    1.0,
+    0.03
+   ],
+   "winkel_grad": [
+    -60,
+    -30,
+    0,
+    30,
+    60
+   ],
+   "abstand_m": 5.0,
+   "bilder": 6,
+   "prio_grund": "Sturz gebogen und seitliche Vorspruenge des roten Werksteins im Foto 113536 sichtbar, im Modell gerade (TOR75/TOR121/TOR187); Bestand-Tor 0,73 -> 0,55; Rundung des Turms braucht Blicke von links und rechts",
+   "befund_extern": [
+    "s0a_1213 bericht: Tuerbereich 590 Dreiecke, beide Staende gleich, Formfehler geerbt"
+   ],
+   "verkehr": "Platz Oberlinden, Fussgaenger; Strassenbahn faehrt nahe der Durchfahrt: nur Gehweg"
+  }
+ ]
+}
