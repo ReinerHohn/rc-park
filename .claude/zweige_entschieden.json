@@ -415,5 +415,8 @@
  "agent-po-strahl-gpu": "enthalten in origin/int-integration-1216m und -1216o (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
  "int-integration-1216l": "enthalten in origin/int-integration-1216m und -1216o (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
  "worktree-agent-ab4578dc02f553600": "Zurueckgestellt 17.12.: Schnellspur-Werkzeug (tools/schnellspur.py) + Doku; Ziel unter 10 min nicht erreicht, Mauerwerk-Richter misst falsch (Doku schnellspur.md); nicht in der Kette, Worktree mit uncommitteter befunde_status.json bleibt stehen; main gesperrt",
- "agent-w05-quader-1216": "enthalten in origin/int-integration-1216m, -1216o und -1216p (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt"
+ "agent-w05-quader-1216": "enthalten in origin/int-integration-1216m, -1216o und -1216p (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
+ "agent-stein-netz-1216": "enthalten in origin/int-integration-1216o und -1216p (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
+ "int-integration-1216m": "enthalten in origin/int-integration-1216o und -1216p (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
+ "p-w-fenster-f03-1216": "enthalten in origin/int-integration-1216o und -1216p (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt"
 }
