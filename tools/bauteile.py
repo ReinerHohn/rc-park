@@ -1606,7 +1606,10 @@ def _dach_aufsatz(koerper, teile, fl_, oben, SF, D, R, P, z0, z_r0, bel_sp, bel_
                                               + (f", Glocke z {lp['glocke']['z_unten']:.2f}..{lp['glocke']['z_oben']:.2f}" if lp.get("glocke") else ""),
                        quelle=f"tools/laterne_aus_fotos.py: {len(LF.get('fotos', [])) - len(LF.get('ausreisser', []))} Fotos (az {LF.get('az_bereich')}), Pfosten-Kontrastabstand {LF['pfosten'].get('abstand')}; bauteile.laterne",
                        gestalt_quelle=GQ.messung("laterne_aus_fotos", fotos=[f_ for f_ in LF.get("fotos", []) if f_ not in set(LF.get("ausreisser", []))]),
-                       hinweis="; ".join([hq] + lh + list(LF.get("annahmen", [])) + ([LF["nadel_grund"]] if LF.get("nadel_grund") else []) + ["ANNAHME: Nadelradius 0,03 m (nicht gemessen)"]))]
+                       hinweis="; ".join([hq] + lh + list(LF.get("annahmen", [])) + ([LF["nadel_grund"]] if LF.get("nadel_grund") else []) + ["ANNAHME: Nadelradius 0,03 m (nicht gemessen)"]
+                                     + ([f"OFFEN: Innenkoerper (Glocke) gemessen, NICHT GEBAUT - Bau-Tor: {((LF.get('glocke') or {}).get('bau_tor') or {}).get('grund') or 'kein gepaartes Urteil'} -> Fleck + Fotoauftrag (Innenraum der Laterne von mehreren Seiten, flach gegen Himmel)"]
+                                        if (LF.get("glocke") or {}).get("gueltig") and not _glocke_bauen(LF) else [])
+                                     + ["OFFEN: Krempen-Neigung (Ober-/Untersicht) aus Silhouetten nicht bestimmbar - flache Platte, Fotoauftrag Untersicht/Profil der Krempe"]))]
         ab = None
     if ab is not None:
         A = SF["achse"]; FP = [p for p in SF["profil"] if p[0] >= ab - 1e-6] or SF["profil"][-1:]
@@ -1986,6 +1989,13 @@ def laterne_sitz(ringe, lp):
     return z_dach + 0.25, luecke, f"Laternenfuss auf der Dachflaeche: Pfostenecken z {z_dach:.2f}..{max(zs):.2f} (Messung z_fuss {lp['z_fuss']:.2f} -> Luecke ohne Kopplung {luecke:.2f} m)"
 
 
+def _glocke_bauen(LF):
+    """17.12.2026 P-W Rueckschritt (Bestenliste z 47,89, kurz_20261217_021934): Glocke + Joch nur mit bestandenem Bau-Tor (laterne_aus_fotos.glocke_bau_tor:
+    gemessen UND gepaart mit/ohne je Foto belegt, tools/bau_tor.py) - 'Mehrheit/MAD' bei uneinigen Fotos baute ein Phantom."""
+    g = (LF or {}).get("glocke") or {}
+    return g if g.get("gueltig") and (g.get("bau_tor") or {}).get("bauen") else None      # ohne Bau-Tor-Urteil = nicht belegt -> nicht bauen
+
+
 def laterne_aus_block(LF, SF=None, massstab=87.0):
     """Block 'laterne_foto' (tools/laterne_aus_fotos.py) -> Parameter fuer laterne(); None, wenn ungueltig/abgelehnt. Haube: eigene Eckenzahl nur wenn eindeutig,
     sonst die der Pfosten (ANNAHME im Beleg). Radien = Silhouetten-Halbbreite / Silhouettenfaktor des Vielecks. Nadel: eigene Messung, sonst spitze_foto.spitze_z."""
@@ -2009,7 +2019,7 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
                     z_pfosten_oben=float(Z["z_pfosten_oben"]), krempe=dict(z_kante=zk, r_kante=float(p_["krempe"]["r"]), dicke=max(float(PP.get("krempe_dicke") or d_min), d_min)),
                     haube=hb, knauf=((float(kn["z"]), float(kn["r"])) + ((float(kn["c"]),) if kn.get("c") else ())) if kn else None, nadel=(float(p_["spitze"]["z"]), 0.03),
                     n_haube=N_RUND if rund_ else int(Qh["n"]), phase_haube=0.0 if rund_ else float(Qh.get("phase") or 0.0), massstab=massstab,
-                    glocke=LF["glocke"] if (LF.get("glocke") or {}).get("gueltig") else None), hq
+                    glocke=_glocke_bauen(LF)), hq
     if H.get("eindeutig"): nh, phh, fh, hq = int(H["n"]), float(H["phase"]), float(H.get("silh_faktor") or 1.0), f"Haube {H['n']}-Eck aus Facettenstufen (Abstand {H.get('abstand')})"
     else: nh, phh, fh, hq = int(Pf["n"]), float(Pf["phase"]), float(Pf.get("silh_faktor") or 1.0), f"ANNAHME: Haube {Pf['n']}-Eck wie die Pfosten (Facettenprobe unentschieden: bestes {H.get('n')}-Eck, Abstand {H.get('abstand')})"
     fp = float(Pf.get("silh_faktor") or 1.0)
