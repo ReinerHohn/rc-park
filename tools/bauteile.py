@@ -1168,6 +1168,9 @@ def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
             if not ws: ws = [w for w in (flaeche_w(koerper, W_, u_, z_oben + 0.15) for u_ in us) if w is not None]
             return float(np.median(ws)) if ws else None
         for B in F.get("bauteile", []):
+            if (B.get("bau_tor") or {}).get("bauen") is False:   # 17.12.2026 MM94 BAU-TOR (tools/linien_bau_tor.py): Fotokanten tragen das Teil nicht -> OFFEN + Fotoauftrag
+                belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"NICHT GEBAUT {B['typ']} {fid} z {B['z0']:.2f}-{B['z1']:.2f} (Bau-Tor: keine eigene Fotokante)",
+                                   quelle="tools/linien_bau_tor.py (teil_beleg gepaart)", hinweis=str(B["bau_tor"].get("grund"))[:300])); continue
             if B.get("uebertragen"):          # 06.12.2026 KET104 Nutzerregel: Profil/Mass einer Seite nie auf eine andere - auch nicht aus einer alten linien_auto.json
                 belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut (Profil von Wand {B['uebertragen']}, hier nicht gemessen)",
                                    quelle="tools/linien_bauteile.py", hinweis="Nutzerregel 06.12.2026: jede Seite nur aus ihren eigenen Fotos")); continue
@@ -1196,6 +1199,9 @@ def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
                                z0=B["z0"], z1=B["z1"], u0=u0, u1=u1, ausladung=B["ausladung"], profil=B["profil"], wand_w=round(wf, 3), fehlende_kanten_haufen=len(B.get("haufen") or []),
                                hinweis="; ".join((B.get("annahmen") or []) + ann + [f"Ausladung aus {', '.join(sorted(set(str(k.get('aus') or '?') for k in B.get('kanten', []))))}"])))
         for R in F.get("balkenkoepfe", []):
+            if (R.get("bau_tor") or {}).get("bauen") is False:   # 17.12.2026 MM94 BAU-TOR wie oben
+                belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"NICHT GEBAUT Balkenkopf-Reihe {fid} z {float(R['z0']):.2f}-{float(R['z1']):.2f} (Bau-Tor)",
+                                   quelle="tools/linien_bau_tor.py (teil_beleg gepaart)", hinweis=str(R["bau_tor"].get("grund"))[:300])); continue
             b, a, z0, z1 = float(R["b"]), float(R["ausladung"]), float(R["z0"]), float(R["z1"]); n_ok = 0
             for u_ in R["u"]:                                                # 25.11.2026 (Kopie 1122zd: Kopf Sued u 2,73 sass 0,3 m IN der Wand - eine Sonde traf eine Fuge/
                 ws_ = [w for w in (flaeche_w(koerper, W_, uu, zz) for uu in (u_ - b / 3, u_, u_ + b / 3) for zz in (z0 - 0.15, z1 + 0.15)) if w is not None]   # Relieftiefe):

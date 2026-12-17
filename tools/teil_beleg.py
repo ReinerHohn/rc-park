@@ -60,6 +60,16 @@ KOPF_FENSTER_M = 0.6           # B Suchfenster um ein Stueck mit Einzel-u (Kopf)
 W_AUSSEN_M = 4.0               # B Strahlstart vor der Fassade (Vorbauten < 1,5 m, element_ids.FASSADE_W_M)
 BREITE = 1280                  # wie abweichungsfinder.BREITE
 BILD_HALB_M = 1.0              # Sichtbild: Ausschnitt +-1 m um die Teilmitte (nur Darstellung)
+# 17.12.2026 P2-P Teil 2 (MM94): AUSLADUNGS-SWEEP statt nur 'vor'/'flach' - Gesims f00/f03 k102929 galten als widerlegt, weil nur die GEBAUTE Ausladung gegen
+# die Wandebene stand; echte Gesimse mit falscher Ausladung sind kein Phantom. Stufen = Vielfache der gebauten Ausladung (0 = Wandebene).
+AUSLADUNG_STUFEN = (0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0)   # B Brueche der gebauten Ausladung; 2 x deckt 'zu flach gebaut' (Kette 0,15 statt V3 0,235)
+SWEEP_TRENN = 2.0              # B eine Stufe zaehlt in einem Foto erst, wenn ihre Linie >= 2 x Toleranz von der Wandlinie liegt (sonst beruehren sich die
+                               #   +-tol-Baender, die Kante des Wandanschlusses/der gemalten Linie traegt die Stufe mit; Attrappe test_teil_beleg C 'flach')
+KORREKTUR_MIN = 0.25           # B Ausladung wird nur korrigiert, wenn die beste Stufe >= 25 % von der gebauten abweicht (eine Stufe des Sweeps)
+# HOEHEN-SCAN: waagerechte Linien in der GEBAUTEN Vorderflaeche alle HOEHE_SCHRITT_M ueber die Teilhoehe; Fotokante je Linie ueber dem Median der Linien
+# (Wanddichte) -> belegte Hoehe. Anlass: Gesims f01 z 26,85-28,06 (1,2 m), Foto: duennes Band, obere ~0,8 m ohne Fotokante, Teilkantenanteil nur 30 %.
+HOEHE_SCHRITT_M = 0.05         # B halbe kleinste Teilhoehe (Abdeckplatte 0,07-0,10 m); feiner traegt die Toleranz (2 px ~ 5-10 cm) nicht
+HOEHE_OHNE_MIN_M = 0.35        # B unbelegte Hoehe >= 0,35 m (wie ZUFALL_DZ_M: > eine Quaderlage, groesser als die Teilhoehe kleiner Leisten) = Befund
 FASSADE_RE = re.compile(r"\b[fw](\d\d)\b")
 
 
@@ -162,8 +172,9 @@ def teil_gestalt(ray, rahmen, t, dmin):
             zi = np.nonzero(tz)[0]; z_lo, z_hi = float(zs[zi[0]]), float(zs[zi[-1]])
             k_max = int(np.nanargmax(np.where(tz, prof, -np.inf))); a_max = float(prof[k_max])
             kn = sorted({(round(z_lo, 3), float(prof[zi[0]])), (round(float(zs[k_max]), 3), a_max), (round(z_hi, 3), float(prof[zi[-1]]))})
+            pz = [(round(float(zs[k]), 3), round(float(prof[k]), 3)) for k in range(zi[0], zi[-1] + 1) if tz[k] and np.isfinite(prof[k])]
             stuecke.append(dict(u_a=float(us[a0]), u_b=float(us[a1]), z_lo=z_lo, z_hi=z_hi, w_wand=float(np.nanmedian(wand[sel])), knoten=kn,
-                                a_max=round(a_max, 3), sichtbar_im_stl=a_max >= dmin))
+                                a_max=round(a_max, 3), sichtbar_im_stl=a_max >= dmin, profil_z=pz))
     return stuecke
 
 
@@ -199,6 +210,23 @@ def modellkanten_proben(rahmen, st):
         for z in zz:
             V.append(o + u * d + z * ez + (st["w_wand"] + a_st) * n); F_.append(o + u * d + z * ez + st["w_wand"] * n); R_.append(ez); L.append(li)
     return np.asarray(V, float).reshape(-1, 3), np.asarray(F_, float).reshape(-1, 3), np.asarray(R_, float).reshape(-1, 3), np.asarray(L, int)
+
+
+def hoehen_proben(rahmen, st):
+    """HOEHEN-SCAN: waagerechte Linien in der gebauten Vorderflaeche (w_wand + a(z)) alle HOEHE_SCHRITT_M von z_lo bis z_hi -> (S (N,6) = Vorderpunkt + derselbe
+    Punkt in der Wandebene, Lz (N,) Index, zs)."""
+    n, d, o = rahmen; ez = np.array([0.0, 0.0, 1.0])
+    pz = st.get("profil_z") or [(z, a) for z, a in st["knoten"]]
+    zp = np.array([z for z, _ in pz], float); ap = np.maximum(np.array([a for _, a in pz], float), 0.0)
+    zs = np.arange(st["z_lo"], st["z_hi"] + 1e-9, HOEHE_SCHRITT_M)
+    if len(zs) < 2: return np.zeros((0, 6)), np.zeros(0, int), zs
+    us = np.arange(st["u_a"], st["u_b"] + 1e-9, PROBE_M)
+    if len(us) < 2: us = np.array([st["u_a"], st["u_b"]])
+    S, Lz = [], []
+    for k, z in enumerate(zs):
+        a = float(np.interp(z, zp, ap)) if len(zp) else 0.0
+        for u in us: S.append(np.r_[o + u * d + z * ez + (st["w_wand"] + a) * n, o + u * d + z * ez + st["w_wand"] * n]); Lz.append(k)
+    return np.asarray(S, float).reshape(-1, 6), np.asarray(Lz, int), zs
 
 
 # ------------------------------------------------------------------ 3. Fotos
@@ -262,8 +290,8 @@ def _dt(dts, px, bins, H, W):
     return d
 
 
-def foto_messen_teil(ray, fk, proj, C, n, V, F_, R_, L=None):
-    """Beleg 'vor', 'flach', Zufall, Trennung (px) und Sichtanteil eines Stuecks in EINEM Foto."""
+def _sicht(ray, fk, proj, C, n, V, F_):
+    """Proben, die im Bild liegen (beide Lagen), nicht im Verdecker/Rand, frontal und fein genug sind und die das Modell selbst nicht verdeckt."""
     P0 = fk["P0"]; H, W = P0["H"], P0["W"]
     pv, zv = proj(V); pf, _ = proj(F_)
     rb = max(4, int(0.012 * max(W, H)))
@@ -277,6 +305,37 @@ def foto_messen_teil(ray, fk, proj, C, n, V, F_, R_, L=None):
     if ok.sum() >= MIN_PROBEN:
         idx = np.nonzero(ok)[0]; hit = _erster(ray, np.broadcast_to(C, (len(idx), 3)).copy(), D[idx])
         ok[idx] &= ~(np.isfinite(hit) & (hit < dist[idx] - VIS_TOL_M))
+    return ok, pv, pf
+
+
+def hoehe_im_foto(ray, fk, proj, C, n, S, Lz):
+    """HOEHEN-SCAN in EINEM Foto: je Scanlinie Beleg (Anteil Proben mit waagerechter Fotokante <= tol) minus Zufall (dieselbe Linie um ZUFALL_DZ_M
+    verschoben, wie die Teilkanten) -> {k: beleg - zufall} (nur Linien mit >= 3 sichtbaren Proben)."""
+    if S is None or not len(S): return None
+    S, Sw = S[:, :3], S[:, 3:]                                                     # Vorderflaeche + dieselbe Linie in der Wandebene (Anschluss/Schatten)
+    ok, ps, pw = _sicht(ray, fk, proj, C, n, S, Sw)
+    if ok.sum() < MIN_PROBEN: return None
+    P0 = fk["P0"]; H, W = P0["H"], P0["W"]; tol = float(fk.get("tol", TOL_PX))
+    quer = np.cross([0, 0, 1.0], n); quer /= max(np.linalg.norm(quer), 1e-9)
+    Sk, Swk, Lk, ps, pw = S[ok], Sw[ok], np.asarray(Lz)[ok], ps[ok], pw[ok]
+    b = _bins(ps, proj(Sk + 0.1 * quer)[0])
+    # nur die Vorderflaeche: mit 'ODER Wandanschluss' traegt die Quadertextur der Wand jede Hoehe (Messung 17.12. k102929: Gesims f03 echt -> rot)
+    hit = (_dt(fk["dts"], ps, b, H, W) <= tol).astype(float)
+    zs_ = np.zeros(len(Sk)); zn = np.zeros(len(Sk)); ez = np.array([0, 0, 1.0])
+    for dz in ZUFALL_DZ_M:
+        pz, _ = proj(Sk + dz * ez); okz = np.isfinite(pz).all(1) & (pz[:, 0] >= 0) & (pz[:, 0] < W) & (pz[:, 1] >= 0) & (pz[:, 1] < H)
+        if okz.any(): zs_[okz] += _dt(fk["dts"], pz[okz], b[okz], H, W) <= tol; zn[okz] += 1
+    zq = np.where(zn > 0, zs_ / np.maximum(zn, 1), np.nan); out = {}
+    for k in np.unique(Lk):
+        s_ = Lk == k
+        if s_.sum() >= 3 and np.isfinite(zq[s_]).any(): out[int(k)] = round(float(hit[s_].mean() - np.nanmean(zq[s_])), 3)
+    return out or None
+
+
+def foto_messen_teil(ray, fk, proj, C, n, V, F_, R_, L=None, S=None, Lz=None):
+    """Beleg 'vor', 'flach', Zufall, Trennung (px), Sichtanteil, Ausladungs-Sweep und Hoehen-Scan eines Stuecks in EINEM Foto."""
+    P0 = fk["P0"]; H, W = P0["H"], P0["W"]
+    ok, pv, pf = _sicht(ray, fk, proj, C, n, V, F_)
     r = dict(n=int(len(V)), n_ok=int(ok.sum()), sicht=round(float(ok.mean()) if len(V) else 0.0, 3))
     if ok.sum() < MIN_PROBEN or r["sicht"] < MIN_SICHT: return r
     L = np.zeros(len(V), int) if L is None else np.asarray(L)[ok]
@@ -302,7 +361,33 @@ def foto_messen_teil(ray, fk, proj, C, n, V, F_, R_, L=None):
     # GEPAART je Probe: welche Lage liegt naeher an der Fotokante (nur Proben mit einer Kante in Reichweite, Unterschied >= GLEICH_TOL x tol)
     nah = np.minimum(dv, df) <= tol; nv = int(nah.sum())
     pv_ = float(((df - dv >= GLEICH_TOL * tol) & nah).sum() / nv) if nv else 0.0; pf_ = float(((dv - df >= GLEICH_TOL * tol) & nah).sum() / nv) if nv else 0.0
-    r.update(vor=round(float((dv <= tol).mean()), 3), flach=round(float((df <= tol).mean()), 3),
+    # AUSLADUNGS-SWEEP (MM94): dieselben Proben in Stufen zwischen Wandebene und 2 x gebaut; je Stufe Anteil mit Fotokante <= tol
+    # je Stufe Anteil der Proben mit Fotokante <= tol (dieselben Proben, Lage zwischen Wandebene und 2 x gebaut)
+    # Zufall JE STUFE (dieselbe Stufe um ZUFALL_DZ_M verschoben): weit vorgezogene Lagen liegen im Bild ueber anderer Wand (Messung 17.12. Kopf f01 z 8,8:
+    # Stufe 2 x 'belegt' nur gegen den Zufall der gebauten Lage)
+    # Je Probe und Stufe zaehlt nur, wer im Bild >= SWEEP_TRENN x tol von JEDER Wandlinie des Teils liegt (Anschluss/gemalte Linie aller Profilknoten
+    # und Stirnkanten): sonst traegt deren Kante die Vorderlage mit (Attrappe C 'flach': Stufe 1 x landete auf der gemalten Nachbarlinie).
+    wl = np.zeros((H, W), np.uint8)
+    for l_ in np.unique(L):
+        q_ = np.round(pf[L == l_]).astype(np.int32)
+        if len(q_) >= 2: cv2.polylines(wl, [q_.reshape(-1, 1, 2)], False, 1, 1)
+        elif len(q_): cv2.circle(wl, tuple(int(x) for x in q_[0]), 0, 1, -1)
+    wdt = cv2.distanceTransform((wl == 0).astype(np.uint8), cv2.DIST_L2, 3)
+    sweep, sweep_z = [], []
+    for f in AUSLADUNG_STUFEN:
+        Pf = F_ + f * (V - F_); pp = proj(Pf)[0]
+        xi = np.clip(np.nan_to_num(pp[:, 0]).astype(int), 0, W - 1); yi = np.clip(np.nan_to_num(pp[:, 1]).astype(int), 0, H - 1)
+        frei = wdt[yi, xi] >= SWEEP_TRENN * tol
+        if f == 0 or frei.sum() < MIN_PROBEN: sweep.append(None); sweep_z.append(None); continue
+        sweep.append(round(float((_dt(fk["dts"], pp[frei], b[frei], H, W) <= tol).mean()), 3)); zz = []
+        for dz in ZUFALL_DZ_M:
+            sh = np.where(np.abs(R_[:, 2:3]) > 0.5, dz * quer, dz * np.array([0, 0, 1.0])); pz, _ = proj(Pf[frei] + sh[frei])
+            okz = np.isfinite(pz).all(1) & (pz[:, 0] >= 0) & (pz[:, 0] < W) & (pz[:, 1] >= 0) & (pz[:, 1] < H)
+            if okz.sum() >= MIN_PROBEN: zz.append(float((_dt(fk["dts"], pz[okz], b[frei][okz], H, W) <= tol).mean()))
+        sweep_z.append(round(float(np.mean(zz)), 3) if zz else None)
+    hs = hoehe_im_foto(ray, fk, proj, C, n, S, Lz)
+    if hs: r["hoehe"] = hs
+    r.update(sweep=sweep, sweep_zufall=sweep_z, vor=round(float((dv <= tol).mean()), 3), flach=round(float((df <= tol).mean()), 3),
              zufall=round(float(np.mean(zuf)), 3) if zuf else None, trennung_px=round(float(np.median(perp)), 2), tol_px=round(tol, 2),
              trennung_tol=round(float(np.median(perp)) / tol, 2), paar_vor=round(pv_, 3), paar_flach=round(pf_, 3), paar_n=nv, linien=linien,
              mpp=round(float(np.median(proj(V)[1]) / P0["f"]), 4))
@@ -316,10 +401,64 @@ def widerlegt(bt):
             and bt["n_schlechter"] >= bau_tor.MIN_FOTOS)
 
 
-def urteil_teil(je_foto, schweb_anteil, a_max, dmin, ausnahme=None, linien_name=None):
+def sweep_urteil(sehen, a_max):
+    """AUSLADUNGS-SWEEP (MM94). Eine echte Leiste zeigt im Foto ZWEI Kanten: Vorderkante (Lage a) und Anschluss an die Wand (Lage 0, Schatten/Untersicht);
+    eine gemalte Linie nur die in der Wandebene. Darum wird nicht 'vor gegen flach' verglichen (beide koennen tragen), sondern je Stufe f > 0, ob an der
+    Vorderlage eine EIGENE Fotokante ueber dem Zufall der Wand liegt - nur mit Proben, die im Bild >= SWEEP_TRENN x tol von allen Wandlinien des Teils liegen.
+    Gepaart je Foto (bau_tor.urteil): Modell OHNE Vorsprung erwartet dort nur Zufall, MIT Vorsprung eine Kante -> (zufall, beleg_f).
+    -> dict(stufen_m, beleg_ueber_zufall, n_fotos je Stufe, beste_m, gegen_zufall (bau_tor), korrektur_m) oder None."""
+    sw = {k: v for k, v in sehen.items() if isinstance(v.get("sweep"), list) and len(v["sweep"]) == len(AUSLADUNG_STUFEN) and v.get("zufall") is not None}
+    if not sw: return None
+    tr = lambda v: v.get("trennung_tol", v.get("trennung_px", 0) / TOL_PX)
+    med, nf, urt = [], [], []
+    for i, f in enumerate(AUSLADUNG_STUFEN):
+        zf = lambda v: (v.get("sweep_zufall") or [None] * len(AUSLADUNG_STUFEN))[i]
+        g = {k: (zf(v) if zf(v) is not None else v["zufall"], v["sweep"][i]) for k, v in sw.items() if f > 0 and v["sweep"][i] is not None}
+        nf.append(len(g)); med.append(round(float(np.median([b_ - z_ for z_, b_ in g.values()])), 3) if len(g) >= bau_tor.MIN_FOTOS else None)
+        urt.append(bau_tor.urteil(g) if len(g) >= bau_tor.MIN_FOTOS else None)
+    ok = [i for i, m in enumerate(med) if m is not None]
+    kurz = lambda u: None if u is None else {k: u[k] for k in ("bauen", "n", "n_besser", "n_schlechter", "delta_mittel", "grund")}
+    r = dict(stufen_m=[round(f * a_max, 3) for f in AUSLADUNG_STUFEN], beleg_ueber_zufall=med, n_fotos=nf, beste_m=None, gegen_zufall=None, korrektur_m=None)
+    if not ok: return r
+    ib = max(ok, key=lambda i: (med[i], -abs(AUSLADUNG_STUFEN[i] - 1.0)))       # Gleichstand -> naeher an der gebauten
+    i1 = AUSLADUNG_STUFEN.index(1.0)
+    r.update(beste_m=round(AUSLADUNG_STUFEN[ib] * a_max, 3), gegen_zufall=kurz(urt[ib]), gebaut=kurz(urt[i1]))
+    if (urt[ib]["bauen"] and abs(AUSLADUNG_STUFEN[ib] - 1.0) >= KORREKTUR_MIN
+            and (med[i1] is None or med[ib] - med[i1] >= bau_tor.DELTA_MIN)): r["korrektur_m"] = r["beste_m"]
+    return r
+
+
+def hoehe_urteil(sehen, zs, z_lo, z_hi, knoten_beleg=None):
+    """HOEHE eines Teils aus Fotokanten. Grundlage: die waagerechten UMRISS-Teilkanten (Profilknoten, je Beleg - Zufall ueber >= MIN_FOTOS Fotos);
+    traegt die oberste/unterste Umrisskante keine Fotokante (< EXIST_MIN), endet die belegte Hoehe an der naechsten belegten Knotenlinie. Der HOEHEN-SCAN
+    (Linien alle HOEHE_SCHRITT_M in der Vorderflaeche, Median Beleg - Zufall) verfeinert die Grenze nach aussen bis zur aeussersten Scanlinie mit Fotokante.
+    knoten_beleg [(z, beleg_ueber_zufall)] nur gemessene Knoten. -> dict(fotokanten_z, profil, belegt_z, ohne_oben_m, ohne_unten_m, grenze) oder None."""
+    ex = {}
+    for v in sehen.values():
+        for k, x in (v.get("hoehe") or {}).items(): ex.setdefault(int(k), []).append(float(x))
+    lin = {k: float(np.median(x)) for k, x in ex.items() if len(x) >= bau_tor.MIN_FOTOS and zs is not None and 0 <= int(k) < len(zs)}
+    fk = sorted(round(float(zs[k]), 3) for k, m in lin.items() if m >= EXIST_MIN)
+    r = dict(fotokanten_z=fk, profil={str(round(float(zs[k]), 2)): round(m, 3) for k, m in sorted(lin.items())})
+    kb = sorted((float(z), float(m)) for z, m in (knoten_beleg or []))
+    if len(kb) < 2: return r
+    bel = [z for z, m in kb if m >= EXIST_MIN]
+    if not bel: return r                                                          # gar keine Umrisskante belegt -> keine_fotokante ist zustaendig
+    oben, unten = max(bel), min(bel)
+    if kb[-1][1] < EXIST_MIN:                                                     # oberste Umrisskante ohne Beleg: Scan darf die Grenze bis zur letzten Kante heben
+        oben = max([oben] + [z for z in fk if z < kb[-1][0]])
+    if kb[0][1] < EXIST_MIN:
+        unten = min([unten] + [z for z in fk if z > kb[0][0]])
+    r.update(belegt_z=[round(unten, 3), round(oben, 3)], ohne_oben_m=round(max(0.0, kb[-1][0] - oben), 3) if kb[-1][1] < EXIST_MIN else 0.0,
+             ohne_unten_m=round(max(0.0, unten - kb[0][0]), 3) if kb[0][1] < EXIST_MIN else 0.0,
+             grenze="Umrisskanten (Profilknoten) + Hoehen-Scan der Vorderflaeche")
+    return r
+
+
+def urteil_teil(je_foto, schweb_anteil, a_max, dmin, ausnahme=None, linien_name=None, hoehe_zs=None, z_lo=None, z_hi=None):
     """je_foto {nr: foto_messen_teil-Ergebnis} -> dict(kandidat, gruende, ...). Reine Funktion (Test ohne GPU/Fotos)."""
     sehen = {k: v for k, v in je_foto.items() if "vor" in v}
     trenn = {k: v for k, v in sehen.items() if v.get("trennung_tol", v.get("trennung_px", 0) / TOL_PX) >= TRENN_FAKTOR}
+    sw = sweep_urteil(sehen, a_max)
     ex = [max(v["vor"], v["flach"]) - (v["zufall"] if v.get("zufall") is not None else 0.0) for v in sehen.values()]
     exist = float(np.median(ex)) if ex else None
     bt = bau_tor.urteil({k: (v.get("paar_flach", v["flach"]), v.get("paar_vor", v["vor"])) for k, v in trenn.items()})
@@ -330,6 +469,8 @@ def urteil_teil(je_foto, schweb_anteil, a_max, dmin, ausnahme=None, linien_name=
         for l_, (e_, n_) in (v.get("linien") or {}).items(): lw.setdefault(l_, []).append((e_, n_))
     kanten = {l_: (float(np.median([e for e, _ in x])), float(np.median([n for _, n in x])), len(x)) for l_, x in lw.items() if len(x) >= bau_tor.MIN_FOTOS}
     ohne = [l_ for l_, (m_, _, _) in kanten.items() if m_ < EXIST_MIN]
+    kz = {l_: float(str(nm_).split("z ")[1].split(" ")[0]) for l_, nm_ in (linien_name or {}).items() if str(nm_).startswith("Kante z ")}
+    hu = hoehe_urteil(sehen, hoehe_zs, z_lo, z_hi, [(kz[l_], kanten[l_][0]) for l_ in kanten if l_ in kz]) if z_lo is not None else None
     gew = sum(n_ for _, n_, _ in kanten.values()); anteil_ohne = (sum(kanten[l_][1] for l_ in ohne) / gew) if gew else None
     nm = linien_name or {}
     if len(sehen) < bau_tor.MIN_FOTOS: gr.append(f"ungesehen: nur {len(sehen)} Fotos sehen das Teil (verlangt {bau_tor.MIN_FOTOS})")
@@ -339,10 +480,25 @@ def urteil_teil(je_foto, schweb_anteil, a_max, dmin, ausnahme=None, linien_name=
     elif ohne:
         info.append("teilkanten_ohne_beleg: " + ", ".join(f"{nm.get(l_, l_)} {kanten[l_][0]:+.2f}" for l_ in ohne))
     if a_max >= dmin and len(sehen) >= bau_tor.MIN_FOTOS:
-        if len(trenn) >= bau_tor.MIN_FOTOS and widerlegt(bt):
-            # Gegenbeleg: die Wandebene erklaert die Fotokanten gepaart besser als das gebaute Teil (Spiegel von bau_tor.urteil)
-            gr.append(f"ausladung_widerlegt: {a_max:.3f} m gebaut, flach besser auf {bt['n_schlechter']} von {len(trenn)} trennbaren Fotos "
-                      f"(vor besser {bt['n_besser']}, Mittel {bt['delta_mittel']:+.3f})")
+        if sw and sw.get("gegen_zufall") and sw["gegen_zufall"]["bauen"]:
+            # SWEEP: an einer Vorderlage > 0 liegt eine eigene Fotokante ueber dem Zufall (gepaart) -> echtes Teil, auch wenn 'flach' die Kante ebenfalls traegt
+            gz = sw["gegen_zufall"]
+            info.append(f"ausladung_sweep: Vorderkante bei {sw['beste_m']:.3f} m (gebaut {a_max:.3f}), ueber Zufall besser {gz['n_besser']}/schlechter {gz['n_schlechter']} "
+                        f"von {gz['n']} Fotos (Mittel {gz['delta_mittel']:+.3f})")
+            if sw["korrektur_m"] is not None: info.append(f"ausladung_korrektur: {a_max:.3f} -> {sw['korrektur_m']:.3f} m")
+        elif sw and sw.get("gebaut") and sw["gebaut"]["n_schlechter"] >= bau_tor.MIN_FOTOS and sw["gebaut"]["n_schlechter"] > bau_tor.VERHAELTNIS * sw["gebaut"]["n_besser"]:
+            # GEGENBELEG: an der GEBAUTEN Vorderlage fehlt die Fotokante in >= MIN_FOTOS Fotos (mehr als VERHAELTNIS x so oft wie sie da ist), und keine andere
+            # Stufe hat eine eigene Vorderkante -> der Vorsprung ist durch keine Fotokante getragen (gemalte Linie, Fuge) -> Teil nicht so bauen
+            gb = sw["gebaut"]
+            gr.append(f"ausladung_ohne_vorderkante: {a_max:.3f} m gebaut, Vorderkante fehlt in {gb['n_schlechter']} von {gb['n']} Fotos (da in {gb['n_besser']}); "
+                      f"keine Vorderlage {sw['stufen_m'][1]:.2f}..{sw['stufen_m'][-1]:.2f} m belegt (beste {sw['beste_m']:.3f} m: {sw['gegen_zufall']['grund']})")
+        elif sw and sw.get("gegen_zufall"):
+            # zu wenige/uneinige Fotos an den messbaren Vorderlagen (hohe Teile von unten, Gesims f00 k102929: 3 Fotos): weder Beleg noch Gegenbeleg -> Hinweis
+            info.append(f"ausladung_uneinig: keine Vorderlage belegt, kein Gegenbeleg an der gebauten (beste {sw['beste_m']:.3f} m: {sw['gegen_zufall']['grund']})")
+        elif len(trenn) >= bau_tor.MIN_FOTOS and widerlegt(bt):
+            # 'flach besser' allein ist KEIN Gegenbeleg mehr (MM94): eine echte Leiste zeigt Vorderkante UND Wandanschluss - k102929 Gesims f00/f03 waren so rot
+            info.append(f"ausladung_flach_besser: {a_max:.3f} m gebaut, flach besser auf {bt['n_schlechter']} von {len(trenn)} trennbaren Fotos "
+                        f"(vor besser {bt['n_besser']}, Mittel {bt['delta_mittel']:+.3f}) - ohne Sweep-Messung kein Urteil")
         elif len(trenn) >= bau_tor.MIN_FOTOS and not bt["bauen"]:
             # weder belegt noch widerlegt: Hinweis (Fotos uneinig) - Messung 17.12.: als Kandidat 11 von 14 Teilen rot, darunter belegte Gesimse
             info.append(f"ausladung_ohne_beleg: {a_max:.3f} m gebaut, gepaart vor/flach auf {len(trenn)} trennbaren Fotos: {bt['grund']}")
@@ -350,13 +506,17 @@ def urteil_teil(je_foto, schweb_anteil, a_max, dmin, ausnahme=None, linien_name=
             # Fotos koennen 'vor' und 'flach' nicht trennen (Ausladung unter der Bildaufloesung): kein Beleg dafuer, aber auch keiner dagegen ->
             # nur Hinweis (Fotoauftrag: Schraegsicht), kein Phantom-Kandidat. Sonst waere jede kleine echte Leiste rot (Messung 17.12.: 7 von 14).
             info.append(f"ausladung_unmessbar: nur {len(trenn)} Fotos trennen vor/flach (>= {TRENN_FAKTOR} x Toleranz)")
+    if hu and hu.get("belegt_z") and len(sehen) >= bau_tor.MIN_FOTOS and max(hu["ohne_oben_m"], hu["ohne_unten_m"]) >= HOEHE_OHNE_MIN_M and not gr:
+        # HOEHE: das Teil ragt ueber seine aeusserste Fotokante hinaus (Gesims f01 k102929: obere ~0,8 m ohne Kante) -> belegte Hoehe = Fotokanten
+        gr.append(f"hoehe_ohne_beleg: gebaut z {z_lo:.2f}..{z_hi:.2f}, Fotokanten nur z {hu['belegt_z'][0]:.2f}..{hu['belegt_z'][1]:.2f} "
+                  f"(oben {hu['ohne_oben_m']:.2f} m, unten {hu['ohne_unten_m']:.2f} m ohne Kante, >= {HOEHE_OHNE_MIN_M} m)")
     if schweb_anteil >= SCHWEB_ANTEIL: gr.append(f"schwebend: {schweb_anteil:.0%} der Stichstrahlen mit Luecke > {SCHWEB_LUECKE_M} m hinter dem Teil (kein Wandanschluss)")
     if a_max < dmin and gr:
         # Stueck steht im STL weniger vor als das Druckmindestmass: im H0-Modell nicht als Teil sichtbar (Relief-/Sohlbank-Reste) -> nur Hinweis
         info += [f"unter Druckmass ({a_max:.3f} < {dmin:.3f} m): " + g for g in gr]; gr = []
     vs = [v.get("paar_vor", v["vor"]) - v.get("paar_flach", v["flach"]) for v in trenn.values()]
     return dict(kandidat=bool(gr) and not ausnahme, gruende=gr, hinweise=info, ausnahme=ausnahme, n_sehen=len(sehen), n_trennbar=len(trenn),
-                existenz=None if exist is None else round(exist, 3), bau_tor=bt, kanten_ohne_anteil=None if anteil_ohne is None else round(anteil_ohne, 3),
+                existenz=None if exist is None else round(exist, 3), bau_tor=bt, sweep=sw, hoehe=hu, kanten_ohne_anteil=None if anteil_ohne is None else round(anteil_ohne, 3),
                 teilkanten={nm.get(l_, l_): dict(beleg_ueber_zufall=round(m_, 3), proben=int(n_), fotos=k_) for l_, (m_, n_, k_) in kanten.items()},
                 streuung_vor_minus_flach=round(float(np.subtract(*np.percentile(vs, [75, 25]))), 3) if len(vs) >= 2 else None)
 
@@ -412,6 +572,7 @@ def main(argv=None):
     ap.add_argument("--ausnahmen",help="Ausnahmen-Register (Standard <objektordner>/teil_beleg_ausnahmen.json)")
     ap.add_argument("--bilder", type=int, default=3, help="Bilder Foto|Modell je Kandidat (beste trennbare Fotos)")
     ap.add_argument("--alle_bilder", action="store_true", help="auch fuer belegte Teile Bilder schreiben (Sichtkontrolle)")
+    ap.add_argument("--nur_werkzeug", help="nur Teile dieser Baustufe(n) pruefen (gestalt_quelle.werkzeug, Komma-Liste), z. B. linien_bauteile")
     a = ap.parse_args(argv)
     t0 = time.time()
     from trimesh.ray.ray_pyembree import RayMeshIntersector
@@ -426,6 +587,8 @@ def main(argv=None):
         c = mesh.bounds.mean(0); mesh.apply_translation(-np.array([c[0], c[1], mesh.bounds[0, 2]]))
     ray = RayMeshIntersector(mesh); dmin = druck_min()
     teile, nicht = teile_aus_elementen(E)
+    if a.nur_werkzeug:                                                            # Bau-Tor (tools/linien_bau_tor.py): nur die Teile EINER Baustufe
+        nw = set(a.nur_werkzeug.split(",")); teile = [t for t in teile if t.get("werkzeug") in nw]
     print(f"teil_beleg: {len(teile)} Vorsprung-Teile aus {len(E)} Elementen ({len(nicht)} ohne Lage), STL {os.path.basename(a.stl)}", flush=True)
     # Kameras
     if a.kameras_wie:
@@ -460,8 +623,8 @@ def main(argv=None):
         if not st_: t["urteil"] = dict(kandidat=False, gruende=["nicht im STL (kein Vorsprung >= %.2f m an der Lage)" % PROT_MIN_M]); continue
         for si, st in enumerate(st_):
             sa, ng = schwebend(ray, rh, st); st.update(schweb_anteil=round(sa, 2), schweb_strahlen=ng)
-            V, F_, R_, L = modellkanten_proben(rh, st)
-            st.update(ti=ti, si=si, rahmen=rh, V=V, F=F_, R=R_, L=L, je_foto={}); stuecke.append(st); t["stuecke"].append(st)
+            V, F_, R_, L = modellkanten_proben(rh, st); S_, Lz_, zs_ = hoehen_proben(rh, st)
+            st.update(ti=ti, si=si, rahmen=rh, V=V, F=F_, R=R_, L=L, S=S_, Lz=Lz_, hoehe_zs=[round(float(z), 3) for z in zs_], je_foto={}); stuecke.append(st); t["stuecke"].append(st)
     print(f"  {len(stuecke)} Stuecke im STL, Laden {time.time() - t0:.0f} s", flush=True)
     # Fotos
     rv = np.asarray(kams[0]["k"].get("rahmen_verschiebung") or [0, 0, 0], float); n_f = 0
@@ -472,7 +635,7 @@ def main(argv=None):
         n_f += 1; proj, C = kamera_projektion(cam, fk["P0"], rv)
         for st in stuecke:
             if not len(st["V"]): continue
-            r = foto_messen_teil(ray, fk, proj, C, st["rahmen"][0], st["V"], st["F"], st["R"], st["L"])
+            r = foto_messen_teil(ray, fk, proj, C, st["rahmen"][0], st["V"], st["F"], st["R"], st["L"], st["S"], st["Lz"])
             if "vor" in r: st["je_foto"][cam["nr"]] = r
     print(f"  {n_f} Fotos gemessen, {time.time() - t0:.0f} s", flush=True)
     # Urteil
@@ -484,18 +647,20 @@ def main(argv=None):
             au = aus_reg.get(ausnahme_schluessel(t))
             nm = {str(i): f"Kante z {z:.2f} (a {a_:.2f})" for i, (z, a_) in enumerate(st["knoten"])}
             nm.update({"100": f"Stirn u {st['u_a']:.2f}", "101": f"Stirn u {st['u_b']:.2f}"})
-            st["urteil"] = urteil_teil(st["je_foto"], st["schweb_anteil"], st["a_max"], dmin, au, nm); us.append(st["urteil"])
+            st["urteil"] = urteil_teil(st["je_foto"], st["schweb_anteil"], st["a_max"], dmin, au, nm, hoehe_zs=st["hoehe_zs"], z_lo=st["z_lo"], z_hi=st["z_hi"])
+            us.append(st["urteil"])
         t["urteil"] = dict(kandidat=any(u["kandidat"] for u in us), gruende=sorted({g.split(":")[0] for u in us for g in u["gruende"]}))
         if t["urteil"]["kandidat"]: kand.append(t)
     # Ausgabe
     os.makedirs(a.aus, exist_ok=True)
     def _st_json(st):
-        return {k: v for k, v in st.items() if k not in ("V", "F", "R", "L", "rahmen", "ti", "si")}
+        return {k: v for k, v in st.items() if k not in ("V", "F", "R", "L", "S", "Lz", "rahmen", "ti", "si")}
     import hashlib
     out = dict(werkzeug="teil_beleg", stl=a.stl, stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest(), objekt=objp, kameras=len(kams), fotos_gemessen=n_f, laufzeit_s=round(time.time() - t0, 1),
                konstanten=dict(PROT_MIN_M=PROT_MIN_M, TOL_PX=TOL_PX, TRENN_FAKTOR=TRENN_FAKTOR, GLEICH_TOL=GLEICH_TOL, BREITE=a.breite, EXIST_MIN=EXIST_MIN, MIN_SICHT=MIN_SICHT, MAX_MPP=MAX_MPP,
                                SCHWEB_LUECKE_M=SCHWEB_LUECKE_M, SCHWEB_ANTEIL=SCHWEB_ANTEIL, ZUFALL_DZ_M=list(ZUFALL_DZ_M), MIN_FOTOS=bau_tor.MIN_FOTOS,
-                               DELTA_MIN=bau_tor.DELTA_MIN, VERHAELTNIS=bau_tor.VERHAELTNIS, DMIN_M=round(dmin, 4)),
+                               DELTA_MIN=bau_tor.DELTA_MIN, VERHAELTNIS=bau_tor.VERHAELTNIS, DMIN_M=round(dmin, 4), AUSLADUNG_STUFEN=list(AUSLADUNG_STUFEN),
+                               KORREKTUR_MIN=KORREKTUR_MIN, SWEEP_TRENN=SWEEP_TRENN, HOEHE_SCHRITT_M=HOEHE_SCHRITT_M, HOEHE_OHNE_MIN_M=HOEHE_OHNE_MIN_M),
                anzahl=dict(teile=len(teile), stuecke=len(stuecke), kandidaten=len(kand), nicht_geprueft=len(nicht)),
                teile=[dict({k: v for k, v in t.items() if k != "stuecke"}, stuecke=[_st_json(s) for s in t.get("stuecke", [])]) for t in teile],
                nicht_geprueft=nicht)

@@ -1607,6 +1607,17 @@ def main():
             bb_ = bauen(B, "bauen_mit_bauplan", a.ziel, log) if os.path.exists(gp_) else None
             # 30.11.2026 (Befund LZ1): frischer Bau direkt vor der Uhr-Stufe (nicht eingefroren, rc 0/1) -> uhr_variante nimmt ihn als Raster-Messbau (1 Generatorlauf weniger)
             sr_ = bool(bb_ and bb_[0] in (0, 1) and B["schritte"] and B["schritte"][-1].get("stufe") == "bauen_mit_bauplan" and not B["schritte"][-1].get("eingefroren"))
+            # 17.12.2026 MM94 BAU-TOR LINIEN (P2-P Teil 2, kurz_20261217_102929: Verdachung f01 z 9,7 = gemaltes Drachenbild, Band f03 z 6,15 = Buckelquader,
+            # Gesims f01 oben 0,8 m ohne Fotokante - teil_beleg meldete, gebaut wurde trotzdem): je Linien-Teil auf DIESEM Bau gepaart Fotokante gegen Zufall und
+            # Vorderkante (Ausladungs-Sweep) -> nicht belegte Teile bau_tor.bauen False (OFFEN + Fotoauftrag), Hoehe ohne Kante gekuerzt; rc 4 = linien_auto.json
+            # geaendert -> neu bauen. Ohne Kameras/Absturz bleibt alles wie gebaut (rc 2/1, laut). OHNE_LINIEN_BAUTOR=1 schaltet ab.
+            li_j_ = os.path.join(Z, "audit", "linien_auto.json")
+            if bb_ and bb_[0] in (0, 1) and os.path.exists(li_j_) and os.path.exists(stl_) and os.environ.get("OHNE_LINIEN_BAUTOR") != "1":
+                erg_["linien_bautor_rc"] = lauf(B, "bauplan_linien_bautor", [PY, "-W", "ignore", "-I", "tools/linien_bau_tor.py", ZJ, "--stl", stl_, "--linien", li_j_,
+                                                                           "--daten", D, "--aus", os.path.join(Z, "audit", "linien_bau_tor")], log, ok=(0, 2, 3, 4), timeout=3600)[0]
+                if erg_["linien_bautor_rc"] == 4:
+                    bb_ = bauen(B, "bauen_nach_linien_tor", a.ziel, log)
+                    sr_ = bool(bb_ and bb_[0] in (0, 1) and B["schritte"] and B["schritte"][-1].get("stufe") == "bauen_nach_linien_tor" and not B["schritte"][-1].get("eingefroren"))
             # 29.11.2026 (Nutzerentscheid 17:10: Baukasten erlaubt, wenn die Rueckprojektion ins Kantenmodell gut passt): Uhr RASTER (Zeichenmaske) gegen VEKTOR-Baukasten
             # (bauteile.zifferblatt_vektor_flaeche, Masse uhren_wandbild.vektor_mass) - Messbauten beider Varianten, Foto-F1 der Uhr-Zonen (dreiervergleich, gleicher
             # Fotosatz) + Druckbar-Pruefung; Vektor nur bei F1 >= Raster - 0,01 UND druckbar, sonst Raster (tools/uhr_variante.py, 'variante' in audit/uhren_auto.json).

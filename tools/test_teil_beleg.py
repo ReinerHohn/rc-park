@@ -87,26 +87,32 @@ def teil_c(TB):
     st = TB.teil_gestalt(ray, rh, dict(name="Leiste", fassade="f01", z0=18.8, z1=19.2, fenster=[(-1.0, 2.0)]), TB.druck_min())[0]
     V, F_, R_, L = TB.modellkanten_proben(rh, st)
     n = rh[0]; urt = {}
-    for fall in ("flach", "vor", "keine"):
+    for fall in ("flach", "vor", "keine", "beide"):
         je = {}
         for y in (-8.0, -3.0, 4.0, 9.0):
             cam = kamera(np.array([16.0, y, 3.0]), np.array([0.0, 0.5, 19.0]))
             proj, C = TB.kamera_projektion(cam, dict(f=1100.0, cx=640.0, cy=480.0), np.zeros(3))
             # Fotokanten: Linien der jeweiligen Hypothese (Profilknoten-Linien + Stirnkanten) und Wand-Quaderfugen alle 0,6 m als Grundrauschen
-            fugen = [np.array([[0, u, z] for u in np.linspace(-4, 5, 60)]) for z in np.arange(12.1, 26, 0.6)]
+            # MM94: keine Fuge naeher als 0,25 m an den Teilkanten - eine Wandfuge direkt neben einer gemalten Linie traegt auch eine Vorderlage (Grenze des
+            # Sweeps, dokumentiert; dann entscheidet 'keine_fotokante' bzw. der Pruefer meldet nichts)
+            fugen = [np.array([[0, u, z] for u in np.linspace(-4, 5, 60)]) for z in np.arange(12.1, 26, 0.6) if not 18.55 < z < 19.45]
             lin = []
             if fall != "keine":
-                Q = V if fall == "vor" else F_
-                for l_ in np.unique(L): lin.append(Q[L == l_])
+                for Q in ((V,) if fall == "vor" else (F_,) if fall == "flach" else (V, F_)):
+                    for l_ in np.unique(L): lin.append(Q[L == l_])
             fk = foto_attrappe(AF, TB, proj, 960, 1280, lin + fugen)
             r = TB.foto_messen_teil(ray, fk, proj, C, n, V, F_, R_, L)
             if "vor" in r: je[cam["nr"]] = r
         urt[fall] = TB.urteil_teil(je, 0.0, st["a_max"], TB.druck_min(), None)
     u = urt["flach"]
-    pruef(u["kandidat"] and any(g.startswith("ausladung_widerlegt") for g in u["gruende"]),
-          f"C Fotokante in der Wandebene (gemalte Linie) -> ausladung_widerlegt: {u['gruende']} trennbar {u['n_trennbar']} bt {u['bau_tor']['n_besser']}/{u['bau_tor']['n_schlechter']}")
+    pruef(u["kandidat"] and any(g.startswith(("ausladung_widerlegt", "ausladung_ohne_vorderkante")) for g in u["gruende"]),
+          f"C Fotokante in der Wandebene (gemalte Linie) -> ausladung_ohne_vorderkante: {u['gruende']} {u['hinweise']} {u.get("sweep")} trennbar {u['n_trennbar']} bt {u['bau_tor']['n_besser']}/{u['bau_tor']['n_schlechter']}")
     u = urt["vor"]
     pruef(not u["kandidat"] and u["bau_tor"]["bauen"], f"C Fotokante an der gebauten Vorderkante -> belegt: {u['gruende']} bt {u['bau_tor']['n_besser']}/{u['bau_tor']['n_schlechter']}")
+    u = urt["beide"]
+    # MM94: echte Leiste zeigt Vorderkante UND Wandanschluss (Schatten) - frueher 'flach besser/gleich' -> Fehlalarm Gesims f00/f03 k102929
+    pruef(not u["kandidat"] and (u.get("sweep") or {}).get("gegen_zufall", {}).get("bauen"),
+          f"C Vorderkante + Wandanschluss (echte Leiste mit Schatten) -> belegt per Ausladungs-Sweep: {u['gruende']} sweep {(u.get('sweep') or {}).get('beleg_ueber_zufall')}")
     u = urt["keine"]
     pruef(u["kandidat"] and any(g.startswith("keine_fotokante") for g in u["gruende"]), f"C keine Fotokante -> keine_fotokante: {u['gruende']}")
 
@@ -122,6 +128,17 @@ def teil_d(TB):
     u = TB.urteil_teil(je2, 0.0, 0.12, dmin, ausnahme="Beleg: Foto X zeigt Leiste")
     pruef(not u["kandidat"] and u["gruende"], "D Ausnahme aus dem Register unterdrueckt den Kandidaten, Gruende bleiben sichtbar")
     pruef(TB.urteil_teil({}, 0.0, 0.12, dmin)["kandidat"], "D ungesehenes Teil (0 Fotos) ist Kandidat")
+
+
+def teil_f(TB):
+    """MM94 Hoehe: oberste Umrisskante ohne Beleg, naechste belegte 0,86 m tiefer -> hoehe_ohne_beleg; Grenze vom Hoehen-Scan bis zur letzten Kante gehoben."""
+    zs = [26.76 + 0.05 * k for k in range(28)]
+    sehen = {f"k{i}": dict(vor=0.5, flach=0.5, zufall=0.3, hoehe={k: (0.3 if zs[k] <= 27.71 and (zs[k] < 26.85 or zs[k] > 27.2) else 0.0) for k in range(len(zs))}) for i in range(5)}
+    h = TB.hoehe_urteil(sehen, zs, 26.76, 28.14, [(26.76, 0.16), (27.28, 0.22), (28.14, 0.01)])
+    pruef(h and h.get("belegt_z") and abs(h["belegt_z"][1] - 27.71) < 0.03 and abs(h["ohne_oben_m"] - 0.43) < 0.03,
+          f"F Hoehe aus Umrisskanten + Scan: belegt {h and h.get('belegt_z')} ohne oben {h and h.get('ohne_oben_m')}")
+    h2 = TB.hoehe_urteil(sehen, zs, 26.76, 28.14, [(26.76, 0.16), (27.28, 0.22), (28.14, 0.15)])
+    pruef(h2 and h2.get("ohne_oben_m") == 0.0, f"F oberste Umrisskante belegt -> nichts ohne Beleg: {h2 and h2.get('ohne_oben_m')}")
 
 
 def teil_e():
@@ -157,7 +174,7 @@ def main():
         import teil_beleg as TB
     except Exception as e:
         pruef(False, f"teil_beleg importierbar ({e!r})"); print("ERGEBNIS: ROT"); return 1
-    for f in (lambda: teil_a(TB), lambda: teil_b(TB), lambda: teil_c(TB), lambda: teil_d(TB), teil_e):
+    for f in (lambda: teil_a(TB), lambda: teil_b(TB), lambda: teil_c(TB), lambda: teil_d(TB), lambda: teil_f(TB), teil_e):
         try: f()
         except Exception as e:
             import traceback; traceback.print_exc(); pruef(False, f"Ausnahme {e!r}")

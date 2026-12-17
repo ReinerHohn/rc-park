@@ -34,6 +34,7 @@ MODUL_AUSNAHMEN = {  # Werkzeug der Kurzkette mit Urteils-Namen, aber nicht im U
     "befund_status": "merge_urteil = Befund-Frist/Status, kein Messurteil",
     "erfindung_tor": "Beleg-Frage je Foto (ein Modell, kein Vergleich alt/neu) - OFFEN: reihenfolge noch nicht angemeldet",
     "kurzkette": "Ablauf; Urteilsfunktionen einzeln in AUSNAHMEN",
+    "teil_beleg": "Beleg-Frage je Teil und Foto auf EINEM STL (sweep_urteil/hoehe_urteil, MM94), kein Vergleich alt/neu - wie erfindung_tor; Attrappen in test_teil_beleg",
 }
 
 

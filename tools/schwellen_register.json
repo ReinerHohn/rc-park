@@ -7886,5 +7886,49 @@
   "tools/wolke_umgebung.py:PROFIL_BIN": 0.25
  },
  "altbestand_ref": "main",
- "hinweis": "Klassen A/B/C s. tools/schwellen_beleg.py; 'geduldet' = C ohne Herleitung aus dem Stand 25.11. (nicht rot, aber in der Zeile gezaehlt); neue C ohne Herleitung = ROT"
+ "hinweis": "Klassen A/B/C s. tools/schwellen_beleg.py; 'geduldet' = C ohne Herleitung aus dem Stand 25.11. (nicht rot, aber in der Zeile gezaehlt); neue C ohne Herleitung = ROT",
+ "tools/teil_beleg.py:AUSLADUNG_STUFEN": {
+  "klasse": "B",
+  "wert": [
+   0.0,
+   0.25,
+   0.5,
+   0.75,
+   1.0,
+   1.5,
+   2.0
+  ],
+  "beleg": "ANNAHME 17.12.2026 P2-P Teil 2 (MM94): Brueche der gebauten Ausladung; 2 x deckt 'zu flach gebaut' (Verdachung Kette 0,15 statt V3 0,235)",
+  "wirkung": "Bau-Tor Linien-Teile (tools/linien_bau_tor.py, Kettenstufe bauplan_linien_bautor): entscheidet, ob Gesims/Band/Verdachung/Balkenkopf gebaut, gekuerzt oder als OFFEN gemeldet wird"
+ },
+ "tools/teil_beleg.py:SWEEP_TRENN": {
+  "klasse": "B",
+  "wert": 2.0,
+  "beleg": "ANNAHME 17.12.2026 MM94: Stufenlinie >= 2 x Toleranz von jeder Wandlinie, damit sich die +-tol-Baender nicht beruehren (Attrappe test_teil_beleg C 'flach')",
+  "wirkung": "Bau-Tor Linien-Teile (tools/linien_bau_tor.py, Kettenstufe bauplan_linien_bautor): entscheidet, ob Gesims/Band/Verdachung/Balkenkopf gebaut, gekuerzt oder als OFFEN gemeldet wird"
+ },
+ "tools/teil_beleg.py:KORREKTUR_MIN": {
+  "klasse": "B",
+  "wert": 0.25,
+  "beleg": "ANNAHME 17.12.2026 MM94: eine Sweep-Stufe Abstand; Korrektur nur als Hinweis (Messung k102929: Kopf-Stufen 2 x verrauscht), baut nichts",
+  "wirkung": "Bau-Tor Linien-Teile (tools/linien_bau_tor.py, Kettenstufe bauplan_linien_bautor): entscheidet, ob Gesims/Band/Verdachung/Balkenkopf gebaut, gekuerzt oder als OFFEN gemeldet wird"
+ },
+ "tools/teil_beleg.py:HOEHE_SCHRITT_M": {
+  "klasse": "B",
+  "wert": 0.05,
+  "beleg": "ANNAHME 17.12.2026 MM94: halbe kleinste Teilhoehe (Abdeckplatte 0,07-0,10 m); feiner traegt die Toleranz 2 px nicht",
+  "wirkung": "Bau-Tor Linien-Teile (tools/linien_bau_tor.py, Kettenstufe bauplan_linien_bautor): entscheidet, ob Gesims/Band/Verdachung/Balkenkopf gebaut, gekuerzt oder als OFFEN gemeldet wird"
+ },
+ "tools/teil_beleg.py:HOEHE_OHNE_MIN_M": {
+  "klasse": "B",
+  "wert": 0.35,
+  "beleg": "ANNAHME 17.12.2026 MM94: wie ZUFALL_DZ_M 0,35 m (> eine Quaderlage, > Teilhoehe kleiner Leisten); Gesims f01 k102929 oben 0,43 m ohne Kante",
+  "wirkung": "Bau-Tor Linien-Teile (tools/linien_bau_tor.py, Kettenstufe bauplan_linien_bautor): entscheidet, ob Gesims/Band/Verdachung/Balkenkopf gebaut, gekuerzt oder als OFFEN gemeldet wird"
+ },
+ "tools/linien_bau_tor.py:PHANTOM_ANTEIL": {
+  "klasse": "B",
+  "wert": 0.5,
+  "beleg": "ANNAHME 17.12.2026 MM94: Mehrheit der sichtbaren Teillaenge (wie teil_beleg.KANTEN_OHNE_ANTEIL); kleines ungesehenes Nebenstueck kippt das Teil nicht",
+  "wirkung": "Bau-Tor Linien-Teile (tools/linien_bau_tor.py, Kettenstufe bauplan_linien_bautor): entscheidet, ob Gesims/Band/Verdachung/Balkenkopf gebaut, gekuerzt oder als OFFEN gemeldet wird"
+ }
 }

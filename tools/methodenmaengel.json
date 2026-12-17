@@ -744,6 +744,15 @@
    "quelle": "Planschritt P2-P (Zweig p2p-phantom-balken-sued)",
    "detektor": "tools/test_teil_beleg.py",
    "grund": "Attrappe: Fotokante in der Wandebene -> ausladung_widerlegt, keine Kante -> keine_fotokante, schwebende Leiste -> schwebend; Kurzketten-Stufe teil_beleg in PRUEFSTUFEN"
+  },
+  {
+   "id": "MM94",
+   "klasse": "pruefer_ohne_bau_tor",
+   "titel": "Pruefer meldet Phantom-Teil, gebaut wird es trotzdem (reine Ausgabe, kein Tor vor dem Bau); Pruefer kannte nur 'vor' oder 'flach' (echte Leiste zeigt Vorderkante UND Wandanschluss -> Fehlalarm) und keine unbelegte Hoehe",
+   "beleg": "kurz_20261217_102929: teil_beleg meldete Verdachung f01 z 9,7 (Drachenbild, KET103 schon 06.12. widerlegt) und Band f03 z 6,15 (Buckelquader), beide im STL; Gesims f00/f03 (echt) als 'ausladung_widerlegt' rot; Gesims f01 1,2 m hoch, obere 0,8 m ohne Fotokante, nicht gemeldet (30 % < 50 %)",
+   "quelle": "Planschritt P2-P Teil 2 (Zweig p2p-bau-tor-phantome)",
+   "detektor": "tools/test_linien_bau_tor.py",
+   "grund": "Bau-Tor tools/linien_bau_tor.py (Stufe bauplan_linien_bautor, rc 4 -> Neubau) + Generator liest bau_tor; teil_beleg Ausladungs-Sweep (Vorderkante ueber Zufall je Stufe, Wandlinien ausgeschlossen) und Hoehe aus Umrisskanten + Hoehen-Scan; Attrappen in test_teil_beleg (C 'beide', F) und test_linien_bau_tor"
   }
  ]
 }
