@@ -421,5 +421,7 @@
  "worktree-agent-ab4578dc02f553600": {
   "frist": "2026-12-22T00:00",
   "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
- }
+ },
+ "kamera-guete-1217": "gemergt 17.12. via kamera-klasse-messung-1217 (Schalter RCPARK_KAMERA_KLASSE_WINKEL Standard 0, Nullpaar bitgleich, Messgeraet f14be99b0dfb eingefroren)",
+ "kamera-klasse-messung-1217": "gemergt 17.12. (fast-forward main): gepaarte Messung Winkelklasse + finder_version mit kamera_sfm_guete.py"
 }
