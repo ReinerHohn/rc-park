@@ -2025,7 +2025,8 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
               + (f" (Breitenstreuung rund {Qh.get('streu_rund')}, bestes n-Eck {Qh.get('streu_eck')})" if Qh.get("streu_rund") is not None else ""))
         kn = p_.get("knauf")
         return dict(achse=LF["achse"], n=int(Pf["n"]), phase_grad=float(Pf["phase"]), r_pfosten=float(Pf["R"]), b_pfosten=float(Pf["breite"]), z_fuss=float(Z.get("z_pfosten_unten", LF["z_fuss"])),
-                    z_pfosten_oben=float(Z["z_pfosten_oben"]), krempe=dict(z_kante=zk, r_kante=float(p_["krempe"]["r"]), dicke=max(float(PP.get("krempe_dicke") or d_min), d_min)),
+                    z_pfosten_oben=float(Z["z_pfosten_oben"]), krempe=dict(z_kante=zk, r_kante=float(p_["krempe"]["r"]), dicke=max(float(PP.get("krempe_dicke") or d_min), d_min),
+                                                                           **({"form": PP["krempe_form"]} if PP.get("krempe_form") else {})),   # P1-L: gebaut wie gemessen
                     haube=hb, knauf=((float(kn["z"]), float(kn["r"])) + ((float(kn["c"]),) if kn.get("c") else ())) if kn else None, nadel=(float(p_["spitze"]["z"]), 0.03),
                     n_haube=N_RUND if rund_ else int(Qh["n"]), phase_haube=0.0 if rund_ else float(Qh.get("phase") or 0.0), massstab=massstab,
                     glocke=_glocke_bauen(LF)), hq
