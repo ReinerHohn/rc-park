@@ -25,3 +25,5 @@ Der Test `tools/test_rot_inventar.py` Fall 4b war rot und ist jetzt grün. Am ec
 1. f03: Das Phantom aus `bestand/bauteile.json` streichen (Beleg `../s0a_1213/west.jpg`), wie die Phantome vom 01.12. Danach am Modell TOR186 bearbeiten (Vorsprung als Öffnung gebaut).
 2. f04: Entweder den Zonenwert mit `tools/bestand_ersetzen.py zone ... --freigabe "<Zitat>"` auf den fotobelegten Stand setzen (Beleg `bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg`, Lage 0,28 m) oder f04 als echten Formfehler offen lassen (Sturz gebogen, Ohren, TOR75/S0a) und im Bauteil-Lauf bauen. Beides ist eine Nutzerentscheidung.
 3. Danach je Befund `kennungen[]` eintragen und KET127 als Duplikat von TOR121 schließen.
+
+Nachtrag 17.12. (P0-A): Fotos entscheiden. f03 ist ein Vorsprung (Phantom bestätigt, Kettenloch = Formfehler TOR186). f04: Messgerät stabil, die Kette ist schlechter, der Reset vom 14.12. widerspricht den Fotos. Rote f03-Zeile der Kurzkette = Bezug aus dem eingefrorenen Stand (MM88, behoben). Details: ../p0a_1217/README.md

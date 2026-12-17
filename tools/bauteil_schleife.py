@@ -738,7 +738,28 @@ def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
     o["teilbau"] = dict(hinweis=HINWEIS, stand=stand_dir)
     json.dump(o, open(oj, "w"), indent=1, ensure_ascii=False)
     wahlen_ueberlagern(R, ziel, code_tools)
+    bezug_ueberlagern(R, ziel, code_tools)
     return R
+
+
+BEZUG_DATEIEN = ("bestand.json", "bauteile.json")      # versionierter Bestand-Bezug (Nutzerentscheide streichen/ersetzen mit Freigabe, tools/bestand_ersetzen.py)
+
+
+def bezug_ueberlagern(R, ziel, code_tools=T, log=print):
+    """17.12.2026 P0-A: der Bestand-Bezug (modelle/<ziel>/bestand/bestand.json + bauteile.json) kommt aus dem CODE-Stand, nicht aus dem eingefrorenen Stand.
+    Anlass: Nutzerentscheid 14.12. (37011fca7: Phantom f03 West z 34,31 gestrichen, Zone fenster_tuer_f04 auf 0,548) erreichte die Kurzketten 1217r/s nie, weil
+    modelle/<ziel>/ aus stand_20261212_102242 kopiert wurde -> Bestand-Tor meldete das gestrichene Phantom weiter als 'fehlt' (sperrte main).
+    Nur Dateien, die im Code-Stand existieren und sich unterscheiden; alle anderen Dateien in bestand/ bleiben. -> Liste der ersetzten Dateien (laut im Log)."""
+    q = os.path.join(os.path.dirname(os.path.realpath(code_tools)), "modelle", ziel, "bestand"); z = os.path.join(R, "modelle", ziel, "bestand"); neu = []
+    for n in BEZUG_DATEIEN:
+        qp, zp = os.path.join(q, n), os.path.join(z, n)
+        if not os.path.isfile(qp): continue
+        if os.path.isfile(zp) and open(qp, "rb").read() == open(zp, "rb").read(): continue
+        os.makedirs(z, exist_ok=True)
+        if os.path.lexists(zp): os.unlink(zp)
+        shutil.copyfile(qp, zp); neu.append(n)
+    log(f"BESTAND-BEZUG aus dem Code-Stand: {', '.join(neu)} ersetzt ({q})" if neu else f"BESTAND-BEZUG: Kopie = Code-Stand ({q})")
+    return neu
 
 
 def wahlen_ueberlagern(R, ziel, code_tools=T, log=print):

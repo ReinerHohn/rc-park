@@ -735,6 +735,15 @@
    "quelle": "Planschritt P1-L (Zweig p-l-laterne-rest-1217)",
    "detektor": "tools/test_laterne_mess_gleich_bau.py",
    "grund": "M1 vergleicht den gebauten Radius knapp unter der Krempenkante mit der Vorhersage der Messung je Krempenform; M2/M3 Block krempe_form = gebaute Form"
+  },
+  {
+   "id": "MM88",
+   "klasse": "bezug_aus_eingefrorenem_stand",
+   "titel": "Kurzkette/Teilbau misst gegen den Bestand-Bezug (bestand.json/bauteile.json) des eingefrorenen Stands statt des Code-Stands - ein freigegebener Nutzerentscheid am Bezug (Phantom streichen, Zone ersetzen) erreicht die Kurzkette nie, gestrichenes Phantom bleibt rot und sperrt main",
+   "beleg": "37011fca7 (14.12., Freigabe 'Ja, Bestand auf fotobelegten Stand gesetzt.') strich f03 West z 34,31; kurz_20261217_081022 (Stand stand_20261212_102242) meldete weiter 'BAUTEIL fenster f03 ... fehlt gegenueber Bestand' und urteilte f04 gegen 0,727/0,756; Waechter mit Code-Bezug meldet stattdessen 'PHANTOM WIEDER GEBAUT' (17.12.)",
+   "quelle": "Planschritt P0-A (Zweig p0a-f03-f04-foto-1217)",
+   "detektor": "tools/test_bezug_aus_code_stand.py",
+   "grund": "B1-B3 bauteil_schleife.bezug_ueberlagern ersetzt den Bezug der Kopie durch den des Code-Stands; B4 Quelltext ueberlagerung + kurzkette BEZUG_CODE"
   }
  ]
 }

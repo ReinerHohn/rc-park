@@ -375,7 +375,9 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     S = json.load(open(os.path.join(stand, "stand.json")))
     A = stufen_ableiten(stand, os.path.join(repo, "tools"), list(stufen)); P = A["plan"]        # 07.12.2026 TOR124: Liste selbst ableiten, Hand-Liste nur Zusatz
     ableitung_melden(A)
-    B_ = _lade(os.path.join(SM, "bestand", "bestand.json")) or {}; BT_stand = (_lade(os.path.join(SM, "audit", "bestand_tor.json")) or {}).get("rueckschritt") or []
+    # 17.12.2026 P0-A: Zonenliste aus dem Bestand-Bezug des CODE-Stands (wie bauteil_schleife.bezug_ueberlagern), Stand nur Rueckfall
+    BEZUG_CODE = os.path.join(os.path.abspath(repo), "modelle", ziel, "bestand", "bestand.json")
+    B_ = _lade(BEZUG_CODE) or _lade(os.path.join(SM, "bestand", "bestand.json")) or {}; BT_stand = (_lade(os.path.join(SM, "audit", "bestand_tor.json")) or {}).get("rueckschritt") or []
     P["zonen"] = sorted((B_.get("zonen") or {}).keys()) or [""]
     aus = os.path.join(wurzel, ziel, f"kurz_{time.strftime('%Y%m%d_%H%M%S')}"); os.makedirs(os.path.dirname(aus), exist_ok=True)
     BS._platz(os.path.dirname(aus), sum(BS._groesse(os.path.join(stand, x)) for x in ("repo", "daten", "aussen")))
