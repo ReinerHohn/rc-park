@@ -419,5 +419,12 @@
  "agent-stein-netz-1216": "enthalten in origin/int-integration-1216o und -1216p (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
  "int-integration-1216m": "enthalten in origin/int-integration-1216o und -1216p (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
  "p-w-fenster-f03-1216": "enthalten in origin/int-integration-1216o und -1216p (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
- "p-n-zeiger-abstand-1216": "enthalten in origin/int-integration-1216o, -1216p und -1216q (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt"
+ "p-n-zeiger-abstand-1216": "enthalten in origin/int-integration-1216o, -1216p und -1216q (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
+ "int-integration-1216n": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest",
+ "int-integration-1216o": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest",
+ "p-n-uhr-finder-zeitmaske-1217": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest",
+ "p-n-zeiger-ebenen-1217": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest",
+ "p-n-zeiger-endstueck-sonne-1217": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest",
+ "p-w-gesims-nase-1217": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest",
+ "p-w-phantom-f03-1217": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest"
 }
