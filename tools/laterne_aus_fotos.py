@@ -791,7 +791,7 @@ def main(argv=None):
             zaehl_["dazu"] = len(zus_); fg_ = fg_ + zus_
             print(f"Glocke Kamerawahl nach Sicht: {zaehl_}")
         erg["glocke"] = glocke_aus_fotos(fg_, A, zg_, Pf_pp, mit_, dzg_, d_min_, netz=netz_)
-        if wahl_ is not None: erg["glocke"]["kamerawahl"] = zaehl_
+        if wahl_ is not None: erg["glocke"].update(kamerawahl=zaehl_, zusatz_fotos={F["nr"]: dict(dz=dzg_[F["nr"]], mitte=mit_[F["nr"]]) for F in zus_})
         if netz_ is None: erg["glocke"]["sichtmaske_grund"] = netz_grund
         gl_ = erg["glocke"]
         bt_ = gl_.get("bau_tor") or {}

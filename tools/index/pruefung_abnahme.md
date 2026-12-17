@@ -1,4 +1,5 @@
-# Werkzeuge: pruefung_abnahme (60)
+# Werkzeuge: pruefung_abnahme (61)
+- `tools/bau_tor.py` [-] bau_tor.py - BAU-TOR fuer gemessene Zusatzteile (17.12.2026, P-W Laterne-Rueckschritt kurz_20261217_021934: Glocke + Joch aus 'Mehrheit/MAD' gebaut, obwohl 2-4 von 4-10 Fotos je Ze
 - `tools/bestand_tor.py` [gen] bestand_tor.py - BESTAND-TOR: nie schlechter als der beste bisherige Kettenstand (24.11.2026, HART; Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell" / "sichere
 - `tools/bestenliste_tor.py` [seg] bestenliste_tor.py - BESTENLISTEN-TOR: jeder Lauf (voll UND Kurzkette) gegen den BESTEN bekannten Stand je Region, nicht nur gegen den Vorlauf (07.12.2026, Befunde TOR125/TOR126, C
 - `tools/breite_quellenvergleich.py` [-] breite_quellenvergleich.py - Helmbreite quer (E-W) je Hoehe aus DERSELBEN Silhouetten-Schaetzung (hybrid_abgleich.silhouette_quer) fuer Strassenwolke, Generator-STL, Drohnenwolke g
