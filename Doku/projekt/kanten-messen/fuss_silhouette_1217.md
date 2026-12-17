@@ -26,6 +26,31 @@ Kettenstufe `bauplan_fuss_silhouette` nach `rund_aus_huelle`: Standard MELDEN (`
 - GEPAART alt/neu (gleiche 409 Beobachtungen bis Fussoberkante, Fotokante am vorhergesagten Umriss): 0,242 -> 0,276, neu besser 41 %, schlechter 37 %.
 - Bild Foto | alt | neu: der echte Fuss ist ein stetiger ANLAUF (unten deutlich breiter, ab ~0,7 m), die Messung liefert eine Stufe mit zu kleiner Ausladung.
 
+## Runde 2 (17.12.2026, Zweig `p-w-fuss-profil-1217`): stetiges Profil statt Sprungstelle
+Belege `/media/oem/rcdaten/tmp/pw_fuss_1217_r2/` (foto_alt_neu_konkav.jpg, foto_alt_neu_linear.jpg, lineal.jpg, fuss.json, echt.sh, bild_r2.py, lineal.py).
+- Profil im 10-cm-Raster; je Hoehe SEKTOR-GLEICHGEWICHTETE Abstimmung (16 Faecher, jede Blickrichtung gleich), dann Median/MAD der einigen Einzelbestwerte,
+  gilt nur mit >= 3 Fotos aus >= 3 Sektoren (`konsens`).
+- Formfamilie AUS DEN DATEN (`fuss_bestimmen`): Zylinder / Stufe / konvex (p 0,5) / linear / konkav (p 2, 3), r = r0 + a (1 - z/zt)^p. Je Familie Parameter
+  aus Fotohaelfte A, Wertung auf B (und umgekehrt); gewaehlt die beste Kreuzwertung, nur wenn sie den Zylinder schlaegt. Dann Ausladung (alle Fotos UND
+  beide Haelften) >= 7 cm Druckmass, sonst gemeldet und nicht gebaut. Dann Formfamilie aus >= 3 Fotos: >= 3 Fotos aus >= 3 Sektoren sehen den Anlauf besser
+  als den Zylinder, mehr besser als schlechter, sonst "Fotos uneinig".
+- 4,5-cm-Versatz r_ref 1,62 / 1,665 GEKLAERT: Achsfehler (Achse aus rund_aus_umriss, Fussfotos sehen andere Sektoren) + Mittel ueber Beobachtungen statt
+  Richtungen. Synthetisch reproduziert (Achse 5 cm daneben -> r_ref 1,445 statt 1,5). Behoben: Achsversatz (dx, dy) aus den Fotokanten im Bezugsband
+  (`achse_anpassen`, Lage) + Versatz JE ANSICHT (Foto x Seite, Median der lokalen Kante im Bezugsband, `eigenversatz`). Echt jetzt r_ref 1,68 (Versatz
+  (0,03, -0,06)), Streuung der Ansichten 6,2 cm (so gross wie der Anlauf!).
+- Stoermasken: Rohmasken der Kettenstufe `stoermaske` (Originalrahmen) in Arbeitsgroesse; Radien auf Stoerern nan, Beobachtung > 50 % auf Stoerer verworfen.
+  Echt 78/80 Fotos mit Maske, 40 541 Werte maskiert, 320 Beobachtungen verworfen; 2 Fotos ohne Maske (ov_0038/ov_0043) laut gemeldet.
+- Messfenster beginnt 0,5 m UNTER dem Modellboden: Wolke am Fuss -0,25..-0,3 (Sektoren 0/7), Fuss im Foto unter z 0 sichtbar -> `unter_modellboden`.
+- Bau-Tor in der Stufe selbst: gebaut nur, wenn gepaart UND Kreuz-gepaart (Anlauf aus der anderen Haelfte) Gewinn >= 0,05 und besser > schlechter + 20 %.
+- Test `tools/test_fuss_aus_silhouette.py` F9-F15 (vorher rot): konkav/linear richtig erkannt, Profil <= 3 cm, Achse 5 cm daneben ruhig + r_ref 1,5,
+  ungleiche Sektoren, Fahrrad-Stoerer mit Maske, Kalibrierfehler je Foto, Modellboden 0,3 zu hoch.
+- ECHT (Lauf 004231, 11 s, 1,9 GB RAM): Zylinder in der Kreuzpruefung nicht geschlagen (30,76 vs konkav3 30,76 / linear 30,37) -> kein_fuss. Bester
+  Kandidat (alle Fotos) konkav a 0,13 bis z 1,4: gepaart 0,278 -> 0,280, besser 24 % / schlechter 27 % -> Bau-Tor nicht erfuellt. Profil je Hoehe:
+  z 0,25-0,45 r 1,73-1,74, 0,75-0,95 1,70-1,71, ab 1,1 1,66-1,68 = Anlauf ~5-6 cm (Lineal-Bild bestaetigt ~5-6 cm am Fuss) - unter/am Druckmass.
+  Gegenprobe ohne Ansichtsversatz: Ausladung 0,10, Haelften 0,03/0,09 -> nicht stabil. URTEIL: nicht gebaut, Standard bleibt MELDEN.
+- Grenzen: Einzelansichten streuen 6 cm (Turm unrund/Kamera-Restfehler); Modellboden 0,25-0,3 m zu hoch (eigener Befund, Lage aus Wolke/DGM1); Tuergewaende/
+  Stufe West sind Gebaeudeteile (keine Stoermaske) und bleiben Stoerkanten.
+
 ## Offen / Grenzen (darum Standard melden)
 - Einzelbeobachtungen streuen +-0,1 m (Histogramm je Hoehe 1,50-1,80), nur 15-20 % der Beobachtungen einig; Fahrraeder (Ost), Tuerstufe/Gewaende (West) am Fuss.
 - r_ref 1,62 gegen rund_aus_umriss 1,665 (4,5 cm Versatz, nicht geklaert; relativer Vergleich hebt ihn auf).

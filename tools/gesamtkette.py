@@ -1694,6 +1694,8 @@ def main():
                 # ersten Radius bis z 0): FUSS/ANLAUF/SOCKEL aus den Foto-Silhouetten ab dem Boden (tools/fuss_aus_silhouette.py). Standard MELDEN (Zeile FUSS_FEHLT /
                 # FUSS_NICHT_MESSBAR / FUSS_EINSEITIG, audit/fuss_silhouette.json); bauen nur mit RCPARK_FUSS_BAUEN=1 (Echtlauf 004231: Stufe 0,085 m statt des
                 # sichtbaren Anlaufs, gepaart nur knapp besser - Fotos zu uneinig, s. Doku/projekt/kanten-messen/fuss_silhouette_1217.md).
+                # Runde 2 (17.12.): stetiges Profil + Formfamilie per Kreuzpruefung, Stoermasken, Achs-/Ansichtsversatz; Echtlauf 004231: Zylinder nicht geschlagen,
+                # Kandidat gepaart 0,278 -> 0,280 (24 % besser / 27 % schlechter) -> Standard bleibt MELDEN. Auch mit =1 baut die Stufe nur bei bestandenem Bau-Tor.
                 fb_ = os.environ.get("RCPARK_FUSS_BAUEN") == "1"
                 fs_ = lauf(B, "bauplan_fuss_silhouette", [PY, "-u", "-W", "ignore", "-I", "tools/fuss_aus_silhouette.py", ZR, "--aus", os.path.join(Z, "audit", "fuss_silhouette.json"),
                            "--bild", os.path.join(Z, "audit", "fuss_silhouette.jpg")] + (["--uebernehmen"] if fb_ else []), log, ok=(0, 3, 4, 5))[0] if rr_ in (0, 4) else 3
