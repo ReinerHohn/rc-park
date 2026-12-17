@@ -461,6 +461,12 @@
    "wer": "nutzer_sicht",
    "auto_id": "treppenturm-fuss-ausladend-1217",
    "text": "Ausladende Fuesse (Anlauf/Sockel) am Treppenturm und an Eckpfeilern fehlen im Modell; Wolkenpunkte links vom Zylinder zeigen die Ausladung (Nutzer, Bild 17.12. 01:53, roter Kreis). Bekannte Finder-Luecke M1 (10.12., fehlt_koerper Standard AUS). Naechster freier Agent."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "schwebende-balken-sued-1217",
+   "text": "Zwei rot markierte Balken/Platten auf der Wandansicht Sued (Handy 3D 12:37, Stand k102929): (1) breite schraege Platte unter der Uhr (Band/Gesims, ragt weit vor), (2) duenner langer Stab/Balken tiefer an der Wand. Beide wirken wie schwebende/falsche Einzelteile. Ich hatte sie im Sued-Pflichtbild gesehen (weisser Balken bei Bildhoehe ~655 px = z ca 20,5 m, kleiner bei ~830 px = z ca 10 m) und im Bericht uebergangen. Ursache + Finder-Luecke klaeren (warum sah Finder/Bestenliste sie nicht? Bauteil ohne Fotokante?)."
   }
  ]
 }
