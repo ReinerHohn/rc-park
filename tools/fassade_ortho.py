@@ -18,6 +18,7 @@ Weitere Argumente: --tol 0.10, --max-winkel 70, --fotos <a,b,..>, --max-fotos 40
 (tools/kamera_baender.py, Obermenge der globalen --max-fotos-Wahl; RCPARK_KAMERA_BAENDER=aus), (2) Messflaeche eben mit ANZUG w(z) aus den Hoehenbaendern der eigenen
 Fotokanten (Korrektur 'messflaeche_anzug' von tools/wandlage_fotokanten.py; RCPARK_MESSFLAECHE_ANZUG=aus), (3) Verdecker-Saum ueber LoD2-Nachbardaechern
 (verdecker_saum, Kamine) - gemessen schaedlich, STANDARD AUS, nur RCPARK_VERDECKER_SAUM=an|<m>; (4) Aufloesungsgrenze je Hoehenband (kamera_baender.band_grenzen). Test tools/test_kamera_baender.py.
+17.12.2026 TOR186/187: steht die SfM-Kamera im Grundriss eines LoD2-Nachbarn (Klotz ohne Arkade/Fenster), verdeckt dieser Nachbar fuer sie nicht (verdecker_fuer_kamera; RCPARK_KAMERA_IM_NACHBARN=alt). Test tools/test_kamera_im_nachbarn.py.
 Umgebung: cv2/trimesh/torch -> venv-seg (s.o.) oder `tools/py tools/fassade_ortho.py ...`. Exit 0 = fertig; Abbruch mit Text (z. B. zentrierung huelle).
 
 --messflaeche eben (22.11.2026, KREISFALL: Einzelfoto-Orthos auf dem STL des VORIGEN Kettenlaufs - dessen Oeffnungen/Relief waren Naehte, an denen Kanten in jedem
@@ -157,7 +158,10 @@ def verdecker_saum(nb, saum=None):
     if e_ in ("aus", "", "0"): return nb, 0.0
     s_ = VERDECKER_SAUM_M if e_ == "an" else float(e_)
     if s_ <= 0: return nb, 0.0
-    ob_ = nb.copy(); ob_.apply_translation([0.0, 0.0, s_]); return trimesh.util.concatenate([nb, ob_]), s_
+    ob_ = nb.copy(); ob_.apply_translation([0.0, 0.0, s_]); ns_ = trimesh.util.concatenate([nb, ob_])
+    if "gebaeude_je_dreieck" in nb.metadata:                                                         # 17.12.2026: Gebaeude je Dreieck fuer verdecker_fuer_kamera mitnehmen
+        ns_.metadata["gebaeude_je_dreieck"] = np.r_[nb.metadata["gebaeude_je_dreieck"], nb.metadata["gebaeude_je_dreieck"]]; ns_.metadata["gebaeude"] = nb.metadata["gebaeude"]
+    return ns_, s_
 
 
 def nachbarn_netz(obj, radius=120.0):
@@ -166,19 +170,52 @@ def nachbarn_netz(obj, radius=120.0):
     import lod2_gebaeude as LG, mapbox_earcut as EC
     R = obj["rahmen"]; C0 = np.array(R["mitte_utm"]); XH = np.array(R["xhat_utm"]); YH = np.array(R["yhat_utm"]); Z0 = float(R["gelaende"])
     lok = lambda P: np.c_[(P[:, :2] - C0) @ XH, (P[:, :2] - C0) @ YH, P[:, 2] - Z0]
-    V, Fc = [], []; nv = 0; ng = 0
+    V, Fc = [], []; nv = 0; ng = 0; GJ, GEB = [], []
     for meta, polys in LG.extract(obj["lod2"]["gml"], center=tuple(C0), radius=radius):
         if meta.get("id") == obj["lod2"]["id"]: continue
-        ng += 1
+        ng += 1; boden, zmax = [], -np.inf
         for t, P in polys:
             P = np.asarray(P, float); P = P[:-1] if np.allclose(P[0], P[-1]) else P
             if len(P) < 3: continue
-            P = lok(P); c = P.mean(0); _, _, Vt = np.linalg.svd(P - c); q = (P - c) @ Vt[:2].T
+            P = lok(P); c = P.mean(0); _, _, Vt = np.linalg.svd(P - c); q = (P - c) @ Vt[:2].T; zmax = max(zmax, float(P[:, 2].max()))
+            if t == "GroundSurface": boden.append(P[:, :2].copy())
             tri = np.asarray(EC.triangulate_float64(q, np.array([len(q)], np.uint32))).reshape(-1, 3)
             if not len(tri): continue
-            V.append(P); Fc.append(tri + nv); nv += len(P)
+            V.append(P); Fc.append(tri + nv); nv += len(P); GJ.append(np.full(len(tri), len(GEB), int))
+        GEB.append(dict(id=meta.get("id"), boden=boden, zmax=zmax))
     if not V: return None, 0
-    return trimesh.Trimesh(np.vstack(V), np.vstack(Fc), process=False), ng
+    nb = trimesh.Trimesh(np.vstack(V), np.vstack(Fc), process=False)
+    nb.metadata["gebaeude_je_dreieck"] = np.concatenate(GJ); nb.metadata["gebaeude"] = GEB      # 17.12.2026: fuer verdecker_fuer_kamera (Kamera im Nachbar-Grundriss)
+    return nb, ng
+
+
+def nachbarn_um_kamera(nb, C):
+    """17.12.2026 (TOR186/187/102, West f03 Kasten z 34): Nummern der LoD2-Nachbarn, in deren Grundriss (GroundSurface) die Kamera UNTER der Dachhoehe steht.
+    So ein Nachbar kann fuer diese Kamera nicht verdecken: sonst zeigte das Foto Innenraum statt der Wand. Ursache im Bestand: LoD2-Klotz ohne Arkade/Durchgang/
+    Fenster und SfM-Standort +- 1-2 m (Schwabentor-1122: 30 von 1071 Messkameras, u. a. online_orig__od_03 12,5 mm/px, jeder Strahl traf nach 1,0 m die Front)."""
+    G = getattr(nb, "metadata", {}).get("gebaeude") if nb is not None else None
+    if not G: return ()
+    C = np.asarray(C, float).ravel(); p = (float(C[0]), float(C[1])); um = []
+    for i, g in enumerate(G):
+        if C[2] >= g["zmax"]: continue
+        if any(cv2.pointPolygonTest(np.asarray(b, np.float32).reshape(-1, 1, 2), p, False) >= 0 for b in g["boden"] if len(b) >= 3): um.append(i)
+    return tuple(um)
+
+
+def verdecker_fuer_kamera(ma, nb, nb_off, C, cache, RI):
+    """Verdecker-Netz fuer EINE Kamera: das gemeinsame Netz ma (Modell + Nachbarn ab Dreieck nb_off) ohne die Nachbarn um die Kamera (nachbarn_um_kamera).
+    Ausgeschlossene Dreiecke werden zu Punkten (Flaeche 0, kein Treffer) -> Dreiecksnummern, Normalen und Eckpunkte der uebrigen bleiben gleich (FN/P0-Felder gelten weiter).
+    -> (Strahlkern | None, Netz | None, Ausschluss-Tupel); None = gemeinsames Netz nehmen (Kamera in keinem Nachbarn = bitgleich zum alten Weg).
+    RCPARK_KAMERA_IM_NACHBARN=alt = alter Weg (Nachbar verdeckt auch die Kamera in seiner Huelle). Netz je Ausschluss-Menge einmal (cache)."""
+    if os.environ.get("RCPARK_KAMERA_IM_NACHBARN", "neu") == "alt" or nb is None: return None, None, ()
+    um = nachbarn_um_kamera(nb, C)
+    if not um: return None, None, ()
+    if um not in cache:
+        gj = np.asarray(nb.metadata["gebaeude_je_dreieck"]); weg = nb_off + np.flatnonzero(np.isin(gj, um))
+        fa = np.asarray(ma.faces).copy(); fa[weg] = fa[weg][:, :1]                                 # Dreieck -> Punkt (alle drei Ecken = erste Ecke)
+        m2 = trimesh.Trimesh(np.asarray(ma.vertices), fa, process=False, validate=False)
+        cache[um] = (RI(m2), m2)
+    return cache[um][0], cache[um][1], um
 
 
 def fassaden_gruppieren(waende, mitte, min_flaeche=4.0, winkel=5.0, abstand=0.3):
@@ -470,6 +507,7 @@ def main(argv=None):
                     F["_wahl"] = (set(fotos) if F["_wahl"] is None else F["_wahl"]) - set(w_.get("ohne") or []); F["fotos_gesperrt"] = sorted(set(w_.get("ohne") or []) & set(fotos))
                     print(f"  {F['_id']}: {len(F['fotos_gesperrt'])} Fotos gesperrt (uneinig, {os.path.basename(_sp)})", flush=True)
     import threading, render_kern as rk; GPU_SPERRE = threading.Lock(); m_alle = trimesh.util.concatenate([m, nb]) if nb is not None else m
+    NB_OFF = len(m.faces); VK_SPERRE = threading.Lock(); VK_CACHE = {}; VK_Z = {}                    # 17.12.2026 verdecker_fuer_kamera (Kamera im LoD2-Nachbarn)
     # 17.11.2026 (2) ZELLRECHNUNG AUF DER GPU (Nutzer: "warum so viel CPU, so wenig GPU"). Profil 1 cm: nach dem Strahlkern war der groesste Posten die Rechnung ueber ALLE Zellen je Foto und Fassade
     # (Blickvektor, Entfernung, Projektion, Bildrand, Aufloesung: ~35 s auf einem Kern), obwohl meist nur ein Teil der Zellen im Bild liegt. Die GPU rechnet dieselben Formeln in float64 und gibt nur die
     # Zellen im Bild zurueck; Strahlen (Embree), Glaetten (cv2) und Abtasten bleiben auf der CPU und rechnen wie bisher. Gleichheit: die GPU summiert Skalarprodukte in fester Reihenfolge, numpy ueber BLAS -
@@ -593,8 +631,9 @@ def main(argv=None):
                 mpp = st["mpp"][j]; return st["idx"][j].to(T.int32).cpu().numpy(), st["px"][j].cpu().numpy(), mpp.cpu().numpy(), (st["cosw"][j] / mpp).to(T.float32).cpu().numpy()
             erg_ = mit_blockhalbierung(rechnen, GPU, gpu_platz); GPU["gpu_s"] += time.time() - tg_; return erg_
 
-    def paar_cpu(F, nr, tief, Cw, tr, R, t, f, cx, cy, k1, W, H):
-        """Rechenweg bis 17.11.2026 (numpy ueber alle Zellen, Formeln unveraendert). Rueckgabe None oder (idx, px, mpp, guete) wie sicht_gpu."""
+    def paar_cpu(F, nr, tief, Cw, tr, R, t, f, cx, cy, k1, W, H, ray_k=None, m_k=None):
+        """Rechenweg bis 17.11.2026 (numpy ueber alle Zellen, Formeln unveraendert). Rueckgabe None oder (idx, px, mpp, guete) wie sicht_gpu.
+        ray_k/m_k: Verdecker dieser Kamera ohne den Nachbarn, in dem sie steht (verdecker_fuer_kamera, 17.12.2026); None = gemeinsames Netz."""
         X = F["_S"]; n = np.array(F["n"] + [0.0]); v = Cw - X; dist = np.linalg.norm(v, axis=1); cosw = (v @ n) / dist
         px, z = projizieren(X + tr, R, np.asarray(t, float), f, cx, cy, k1)
         ok = (cosw > math.cos(math.radians(a.max_winkel))) & (z > 1) & (px[:, 0] >= 0) & (px[:, 0] < W - 1) & (px[:, 1] >= 0) & (px[:, 1] < H - 1)
@@ -604,13 +643,13 @@ def main(argv=None):
         if not (np.isfinite(Cw).all() and np.isfinite(dist[idx]).all() and dist[idx].min() > 0.5 and dist[idx].max() < 2000): print(f"  Kamera {nr} uebersprungen (Standort unplausibel: {Cw})", flush=True); return None
         if not a.gpu_sicht:
             dirs = -v[idx] / dist[idx, None]      # 17.11.2026: nur Dreiecksnummer vom Strahlkern holen und die Entfernung selbst rechnen (Profil: von 66 s Strahlzeit waren 44 s trimesh-Nacharbeit fuer die Trefferorte)
-            ti, ri = erster_treffer(ray_alle, Cw, dirs)                                             # 17.11.2026 (2): Strahlkern direkt (siehe erster_treffer)
+            ti, ri = erster_treffer(ray_k if ray_k is not None else ray_alle, Cw, dirs)             # 17.11.2026 (2): Strahlkern direkt (siehe erster_treffer)
             erster = np.full(len(idx), np.inf); nn_ = FN_ALLE[ti]; nen = np.einsum("ij,ij->i", dirs[ri], nn_); erster[ri] = np.einsum("ij,ij->i", P0_ALLE[ti] - Cw, nn_) / np.where(np.abs(nen) < 1e-12, 1e-12, nen)
             sicht = np.abs(erster - dist[idx]) < a.tol + 0.002 * dist[idx]                           # erster Kamerastrahl-Treffer = die vorderste Flaeche der Zelle (sonst verdeckt)
         else:                                                                                         # 16.11.2026 (Aufgabenliste 1a): Sichtbarkeit ueber EIN Tiefenbild des Modells je Foto auf der GPU statt eines CPU-Strahls je Zelle
             if tief[0] is None:
                 sk = min(1.0, 2400.0 / max(W, H)); Wr, Hr = int(W * sk), int(H * sk); te = np.asarray(t, float) + R @ tr
-                with GPU_SPERRE: tief[0] = (np.asarray(rk.dreiecke_rastern(m_alle, R, te, f * sk, cx * sk, cy * sk, Wr, Hr)[0]), sk, Wr, Hr)
+                with GPU_SPERRE: tief[0] = (np.asarray(rk.dreiecke_rastern(m_k if m_k is not None else m_alle, R, te, f * sk, cx * sk, cy * sk, Wr, Hr)[0]), sk, Wr, Hr)
             T_, sk, Wr, Hr = tief[0]; pc = (X[idx] + tr) @ R.T + np.asarray(t, float); zc = pc[:, 2]; ui = np.clip((f * pc[:, 0] / zc + cx) * sk, 0, Wr - 1).astype(int); vi = np.clip((f * pc[:, 1] / zc + cy) * sk, 0, Hr - 1).astype(int)
             dmin = np.full(len(idx), np.inf)
             for du, dv in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):                                 # Nachbarpixel mitnehmen: an Kanten trifft der Pixelmittelpunkt sonst die Flaeche daneben
@@ -636,6 +675,11 @@ def main(argv=None):
         tr = np.asarray(kk.get("rahmen_verschiebung", [0, 0, 0]), float); cx, cy = float(kk.get("cx", W / 2)), float(kk.get("cy", H / 2)); k1 = float(kk.get("k1") or 0.0)
         Cw = -R.T @ np.asarray(t, float) - tr                                                        # Kamerazentrum im Modellrahmen
         erg = {}; weich = {}; tief = [None]
+        # 17.12.2026 KAMERA IM LoD2-NACHBARN (TOR186/187/102, West f03 Kasten z 34: online_orig__od_03 zeigt den Kasten frei, jeder Strahl traf nach 1 m die Front des
+        # Nachbarklotzes, in dessen Grundriss die SfM-Kamera steht): dieser Nachbar verdeckt fuer diese Kamera nicht; andere Nachbarn weiter. Solche Kameras rechnen auf der CPU.
+        with VK_SPERRE: ray_k, m_k, um_k = verdecker_fuer_kamera(m_alle, nb, NB_OFF, Cw, VK_CACHE, RI)
+        if um_k:
+            with VK_SPERRE: VK_Z[nr] = [nb.metadata["gebaeude"][i_]["id"] for i_ in um_k]
         # 24.11.2026 DRAHTMASKE (tools/drahtmasken.py; OHNE_DRAHTMASKE=1 aus): Oberleitung/Spanndraehte vor der Wand tragen nicht bei - die Zelle fuellen andere Fotos;
         # in den Einzelbildern (--einzeln, fassade_fein) bleibt sie schwarz = ungueltig. Rand 3 px gegen Weichzeichnen/Abtastung.
         dmask = __import__("drahtmasken").maske_fuer(pf[0], im, rand_px=3) if os.environ.get("OHNE_DRAHTMASKE", "0") != "1" else None
@@ -651,7 +695,7 @@ def main(argv=None):
         for i, F in enumerate(fas):
             if F["_wahl"] is not None and nr not in F["_wahl"]: continue
             zl = False
-            if GPU["an"]:
+            if GPU["an"] and not um_k:
                 try:
                     zl = zellen_gpu(F, Cw, tr, R, t, f, cx, cy, k1, W, H)
                     if isinstance(zl, str): print(f"  Kamera {nr} uebersprungen (Standort unplausibel: {Cw})", flush=True); zl = None
@@ -659,7 +703,7 @@ def main(argv=None):
                 except Exception as e_:                                                               # torch.OutOfMemoryError / CUDA-Fehler (geteilte Karte): melden, dieses Paar und den Rest auf der CPU
                     if not (isinstance(e_, RuntimeError) or "CUDA" in str(e_) or "memory" in str(e_).lower()): raise
                     gpu_aus(e_); zl = False
-            if zl is False: zl = paar_cpu(F, nr, tief, Cw, tr, R, t, f, cx, cy, k1, W, H); GPU["cpu_paare"] += 1
+            if zl is False: zl = paar_cpu(F, nr, tief, Cw, tr, R, t, f, cx, cy, k1, W, H, ray_k, m_k); GPU["cpu_paare"] += 1
             if zl is None: continue
             idx, px, mpp, guete = zl                                                                 # nur die sichtbaren Zellen (Felder laufen parallel zu idx)
             if dmask is not None:
@@ -678,6 +722,8 @@ def main(argv=None):
     zeit("kamerawahl")
     import stoer_sicht as SS; SM_AN = SS.modus() == "an"; SM_OBJ = os.path.basename(os.path.dirname(os.path.abspath(a.objekt))) if str(a.objekt).endswith(".json") else str(a.objekt); SM_Z = dict(maskiert=0, fehlt=[])
     with ThreadPoolExecutor(min(len(fotos), a.arbeiter)) as ex: alle = list(ex.map(ein_foto, fotos))
+    if VK_Z: print(f"KAMERA IM LoD2-NACHBARN: {len(VK_Z)} Fotos - dieser Nachbar verdeckt fuer sie nicht (RCPARK_KAMERA_IM_NACHBARN=alt = alter Weg), z. B. "
+                   + ", ".join(f"{k_} ({'/'.join(v_)})" for k_, v_ in sorted(VK_Z.items())[:3]), flush=True)
     if SM_AN: print(f"STOERMASKE Wandbild: {SM_Z['maskiert']} Fotos mit Maske, {len(SM_Z['fehlt'])} OHNE Maske" + (f" (z. B. {', '.join(SM_Z['fehlt'][:3])})" if SM_Z["fehlt"] else ""), flush=True)
     zeit("fotos")
     VG = dict(an=os.environ.get("RCPARK_ORTHO_VERSCHMELZEN_GPU", "1") != "0", erzwingen=os.environ.get("RCPARK_ORTHO_VERSCHMELZEN_GPU") == "erzwingen", block=8_000_000, halbiert=0, s=0.0, n=0)   # erzwingen: nur Tests (auch bei CPU-Zellrechnung)
@@ -775,7 +821,7 @@ def main(argv=None):
     print("Verschmelzen Teilzeiten (s, Summe ueber Faeden): " + ", ".join(f"{k_} {v_:.1f}" for k_, v_ in VZ.items()), flush=True)
     print("Zeiten (s): " + ", ".join(f"{k_} {v_}" for k_, v_ in ZT.items()), flush=True)
     json.dump(dict(objekt=a.objekt, stl=None if EBEN else os.path.abspath(a.stl), zelle_m=a.zelle, tol_m=a.tol, max_mpp=a.max_mpp, fotos=fotos, fassaden=fas,
-                   beste_k=a.beste, nachbarn_lod2=n_nb, verdecker_saum_m=SAUM, verdecker_selbstbau=VSB, messflaeche=a.messflaeche if not EBEN else "eben",
+                   beste_k=a.beste, nachbarn_lod2=n_nb, kamera_im_nachbarn=dict(sorted(VK_Z.items())), verdecker_saum_m=SAUM, verdecker_selbstbau=VSB, messflaeche=a.messflaeche if not EBEN else "eben",
                    quelle="fassade_ortho.py: LoD2-Waende + K-Dateien (buendel_tor) + " + ("modellfreier Messkoerper (LoD2 flach + Wandversatz aus Fotokanten, unabhaengig vom vorigen Lauf)" if EBEN else "Sichtbarkeit gegen Stufenmodell") + " + LoD2-Nachbarn", sekunden=round(time.time() - t0, 1), zeiten_s=ZT, zellrechnung={k_: (round(v_, 1) if isinstance(v_, float) else v_) for k_, v_ in GPU.items() if k_ not in ("an", "cache", "cache_anteil")}),
               open(os.path.join(a.aus, "fassaden.json"), "w"), indent=1)
     print(f"{len(fas)} Fassaden, {len(fotos)} Fotos, {time.time() - t0:.0f} s"); print("\n".join(bericht))
