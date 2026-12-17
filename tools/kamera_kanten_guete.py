@@ -174,7 +174,7 @@ def kameras_alle(od, root, obj):
         nr = os.path.basename(kp)[2:-5]
         if not k.get("bild") or not k.get("f_px"): ohne.append(nr); continue           # kamera_verfeinern: ohne Bildgroesse - Finder kann sie ohnehin nicht rendern
         fd = os.path.join(root, obj["fotos_dir"])
-        fp = glob.glob(os.path.join(fd, nr + "_*")) or glob.glob(os.path.join(fd, nr + ".*")) or pfade.foto_aus_k(k)
+        fp = pfade.foto_zu_nr(fd, nr) or pfade.foto_aus_k(k)   # 17.12.2026 kamera1: exakt statt nr_* zuerst
         if not fp: ohne.append(nr); continue
         R, _ = cv2.Rodrigues(np.array(k["rvec"], float))
         L.append(dict(nr=nr, k=k, foto=fp[0], R=R, C=-R.T @ np.array(k["t"], float), sfm_klasse=(k.get("sfm_guete") or {}).get("klasse")))

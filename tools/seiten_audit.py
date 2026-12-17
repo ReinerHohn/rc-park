@@ -118,7 +118,7 @@ def main():
         import foto_silhouette_gpu as F, foto_profil_gpu as PG
         for nr, cfg in sorted(obj.get("fotos", {}).items()):
             if cfg.get("seite") in (None, "unbekannt") or nr not in kam: continue
-            fn = glob.glob(os.path.join(root, obj["fotos_dir"], nr + "_*"))
+            fn = __import__("pfade").foto_zu_nr(os.path.join(root, obj["fotos_dir"]), nr)   # 17.12.2026 kamera1: exakt, Altbenennung nr_<Name> nur eindeutig
             if not fn: continue
             im = cv2.imread(fn[0]); h, w = im.shape[:2]; s = 700 / h; W2, H2 = int(w * s), 700; im = cv2.resize(im, (W2, H2)); k = W2 / 400.
             t = np.array(kam[nr]["th"], float)
