@@ -726,6 +726,15 @@
    "quelle": "Planschritt P-W (Zweig p-w-fuss-silhouette-1217)",
    "detektor": "tools/test_fuss_aus_silhouette.py",
    "grund": "Kettenstufe bauplan_fuss_silhouette meldet FUSS_FEHLT/FUSS_NICHT_MESSBAR je Rundkoerper ab dem Boden; Test F1 rot ohne Stufe"
+  },
+  {
+   "id": "MM87",
+   "klasse": "messmodell_ungleich_baumodell",
+   "titel": "Synthese-Messung sagt eine andere Form voraus als der Bau baut (Laterne: Krempe flach in drehprofil_punkte.laterne_teile, Schuerze in bauteile.laterne) - Parameter passen zu einer nie gebauten Form, gebaut wird daneben",
+   "beleg": "kurz_20261217_081022 (int-integration-1217r): Fussradius 0,317 -> 0,823 m, MAD 0,063 -> 0,443 m, Bestenliste z 48,5/49,0 SCHLECHTER als main1206d und Vorlauf; mit gleicher Form wieder 0,317 / MAD 0,063 (roh 17.12.)",
+   "quelle": "Planschritt P1-L (Zweig p-l-laterne-rest-1217)",
+   "detektor": "tools/test_laterne_mess_gleich_bau.py",
+   "grund": "M1 vergleicht den gebauten Radius knapp unter der Krempenkante mit der Vorhersage der Messung je Krempenform; M2/M3 Block krempe_form = gebaute Form"
   }
  ]
 }

@@ -68,6 +68,10 @@ PROFIL_PFEIL = KREMPE_DICKE / 20.0
 # /media/oem/rcdaten/tmp/laterne_1217/hut_probe.diff): aus Silhouetten NICHT bestimmbar - synthetisch wahr flach -> 0,5, Hut 0,25 -> 0, Hut tauscht mit dem
 # Unterteil (p 0,7: Hut 0,15-0,30 statt 0); echt Hut 0,45 am Rasterrand. Darum keine erfundene Schraege mehr: Krempe = Platte KREMPE_DICKE auf der gemessenen
 # Kantenhoehe (Untersicht flach, Pfosten tragen bis dorthin); Neigung von Ober-/Untersicht offen (Fleck + Fotoauftrag, Innenkanten aus flachen Fotos).
+# 17.12.2026 (spaeter, P-W Krempe): Bau 'flach' im Bestenliste-Tor ROT -> bauteile.laterne baut wieder die Schuerze. P1-L: die Vorhersage hier folgt dem Bau
+# (KREMPE_FORM, im Block 'krempe_form'); Neigung bleibt offen (Fotoauftrag). 'flach' nur, wenn ein Messblock es belegt.
+KREMPE_FORMEN = ("schuerze", "flach")
+KREMPE_FORM = "schuerze"
 
 
 def wahl(kand):
@@ -145,13 +149,28 @@ def haube_profil(P, dz=0.05):
 
 
 def laterne_teile(P, r_pfosten_silh=None):
-    """Teile fuer die Silhouetten-Vorhersage: [(zs, rs, n | None, phase)]. Pfosten (als Silhouette rund r_pfosten_silh bis z_rahmen), Krempe (n-Eck, flache
-    Platte KREMPE_DICKE auf der Kantenhoehe; Pfosten bis zur Untersicht), Haube rund."""
-    T = []; zk, Rk = P["krempe"]; zr = P["z_rahmen"]
-    # 17.12.2026 P-W: Krempe = flache Platte auf der Kantenhoehe (vorher Schuerze Rahmen -> Kante = Trichter, ungemessen); Pfosten tragen bis zur Untersicht
-    if r_pfosten_silh: T.append((np.array([zr - 1.5, max(zr, zk)]), np.array([r_pfosten_silh, r_pfosten_silh]), None, 0.0))
-    T.append((np.array([zk, zk + KREMPE_DICKE]), np.array([Rk, Rk]), P.get("n_krempe"), float(P.get("phase_krempe") or 0.0)))
+    """Teile fuer die Silhouetten-Vorhersage: [(zs, rs, n | None, phase)]. Pfosten (als Silhouette rund r_pfosten_silh bis z_rahmen), Krempe (n-Eck) in der
+    Form P['krempe_form'] (Standard KREMPE_FORM) - DIESELBE Form, die bauteile.laterne baut -, Haube rund."""
+    T = []; zk, Rk = P["krempe"]; zr = P["z_rahmen"]; nk, phk = P.get("n_krempe"), float(P.get("phase_krempe") or 0.0)
+    # 17.12.2026 P1-L: die Vorhersage MUSS die gebaute Krempenform zeigen. P-W stellte hier auf 'flach' um, der Bau blieb (Bestenliste-Tor) bei der Schuerze ->
+    # Synthese passte Fussradius/Krempe an eine nie gebaute Form an (Fussradius 0,317 -> 0,823 m, MAD 0,063 -> 0,443 m, kurz_20261217_081022) und der
+    # gebaute Haubenfuss wurde zu voll (Bestenliste z 48,5/49,0 SCHLECHTER als main1206d und Vorlauf). Eine Quelle: KREMPE_FORM, im Block 'krempe_form'.
+    if krempe_form(P) == "flach":
+        if r_pfosten_silh: T.append((np.array([zr - 1.5, max(zr, zk)]), np.array([r_pfosten_silh, r_pfosten_silh]), None, 0.0))
+        T.append((np.array([zk, zk + KREMPE_DICKE]), np.array([Rk, Rk]), nk, phk))
+    else:                                                        # Schuerze Rahmen -> Kante + Platte (bauteile.laterne Standard)
+        if r_pfosten_silh: T.append((np.array([zr - 1.5, zr]), np.array([r_pfosten_silh, r_pfosten_silh]), None, 0.0))
+        r0 = r_pfosten_silh or 0.5 * Rk
+        if zk > zr + 1e-3: T.append((np.array([zr, zk, zk + KREMPE_DICKE]), np.array([r0, Rk, Rk]), nk, phk))
+        else: T.append((np.array([zk, zk + KREMPE_DICKE]), np.array([Rk, Rk]), nk, phk))
     zs, rs = haube_profil(P); T.append((zs, rs, P.get("n_haube"), float(P.get("phase_haube") or 0.0))); return T
+
+
+def krempe_form(P):
+    """Krempenform eines Punkte-dicts/Blocks: 'schuerze' (Standard, = bauteile.laterne ohne Beleg) oder 'flach'."""
+    f = (P or {}).get("krempe_form") or KREMPE_FORM
+    if f not in KREMPE_FORMEN: raise ValueError(f"krempe_form {f!r} unbekannt (erlaubt {KREMPE_FORMEN})")
+    return f
 
 
 def vorhersage(B, A, zs, rs, quer):
@@ -344,7 +363,7 @@ def punkte_laterne(beob, A, z_pfosten_oben, r_pfosten_silh, n_krempe=4, phase_kr
     erg["nah_fotos"] = sorted(nah)
     zk0 = mh("krempe", 0, TOL_Z)["wert"]; zb_ = Hz["bauch"]["wert"]
     zk0 = zk0 if zk0 is not None and z_pfosten_oben < zk0 < zb_ - 0.3 else (z_pfosten_oben + zb_ - 0.3) / 2
-    P0 = dict(z_rahmen=float(z_pfosten_oben), krempe=(zk0, Rb["wert"]), n_krempe=Qk.get("n"), phase_krempe=Qk.get("phase", 0.0), n_haube=Qb.get("n"), phase_haube=Qb.get("phase", 0.0),
+    P0 = dict(z_rahmen=float(z_pfosten_oben), krempe=(zk0, Rb["wert"]), krempe_form=KREMPE_FORM, n_krempe=Qk.get("n"), phase_krempe=Qk.get("phase", 0.0), n_haube=Qb.get("n"), phase_haube=Qb.get("phase", 0.0),
               bauch=(zb_, Rb["wert"]), spitze=Hz["spitze"]["wert"], form=(2.0, 1.5),
               knauf=(Hz["knauf"]["wert"], Rn["wert"]) if Hz["knauf"]["wert"] is not None and Rn["wert"] is not None else None)
     P0["fuss"] = (P0["krempe"][0] + KREMPE_DICKE, 0.7 * P0["bauch"][1])
@@ -389,8 +408,8 @@ def punkte_laterne(beob, A, z_pfosten_oben, r_pfosten_silh, n_krempe=4, phase_kr
     erg.update(punkte=punkte, registrierung=dzf, synthese={nr: dict(krempe=[round(s["krempe"][0], 3), round(s["krempe"][1], 3)], hals=[round(s["hals"][0], 3), round(s["hals"][1], 3)],
                                                                       form=list(s["form"]), fuss_r=round(s["fuss_r"], 3), form_u=s.get("form_u"),
                                                                       unsichtbar=sorted(k for k, v in (s.get("sicht") or {}).items() if not v), rest=s["rest"]) for nr, s in S.items()},
-               krempe_dicke=KREMPE_DICKE, z_rahmen=float(z_pfosten_oben),
-               annahmen=[f"ANNAHME: Krempenplatte {KREMPE_DICKE} m dick (im Foto nicht aufgeloest), flach auf der Kantenhoehe - Neigung von Ober-/Untersicht aus Silhouetten nicht bestimmbar (17.12.2026), offen: Fotoauftrag", ("ANNAHME: Haube Superellipse Fuss -> Bauch (1 - (1 - t)^p)^(1/p), Schweifung (1 - t^a)^b Bauch -> Hals (Formbeiwerte p, a, b aus den Fotos)" if len(FORM_U) > 1 else
+               krempe_dicke=KREMPE_DICKE, z_rahmen=float(z_pfosten_oben), krempe_form=KREMPE_FORM,
+               annahmen=[f"ANNAHME: Krempenplatte {KREMPE_DICKE} m dick (im Foto nicht aufgeloest), Form '{KREMPE_FORM}' in Messung UND Bau - Neigung von Ober-/Untersicht aus Silhouetten nicht bestimmbar (17.12.2026), offen: Fotoauftrag",("ANNAHME: Haube Superellipse Fuss -> Bauch (1 - (1 - t)^p)^(1/p), Schweifung (1 - t^a)^b Bauch -> Hals (Formbeiwerte p, a, b aus den Fotos)" if len(FORM_U) > 1 else
                           f"ANNAHME: Haube Fuss -> Bauch Superellipse mit festem p {FORM_U[0]:g} (Viertelellipse; p aus den Fotos uneinig: steil schmaler, flach voller - 09.12.2026), Schweifung (1 - t^a)^b Bauch -> Hals (a, b aus den Fotos)"),
                          f"ANNAHME: Haubenfuss auf der Krempenplatte (z Krempe + {KREMPE_DICKE})", Qk["quelle"]]
                        + [f"ANNAHME: {u} - von den Fotos nicht unterscheidbar, Mehrheit ueber alle (Gleichstand-Regel: Mitte der gleich guten Rasterwerte)" for u in unbeob])
@@ -403,7 +422,7 @@ def punkte_laterne(beob, A, z_pfosten_oben, r_pfosten_silh, n_krempe=4, phase_kr
 def punkte_als_P(blk):
     """Block 'profil_punkte' -> Punkte-dict fuer haube_profil/laterne_teile."""
     p = blk["punkte"]
-    return dict(z_rahmen=blk.get("z_rahmen"), krempe=(p["krempe"]["z"], p["krempe"]["r"]), n_krempe=(blk.get("querschnitt_krempe") or {}).get("n"),
+    return dict(z_rahmen=blk.get("z_rahmen"), krempe=(p["krempe"]["z"], p["krempe"]["r"]), krempe_form=blk.get("krempe_form"), n_krempe=(blk.get("querschnitt_krempe") or {}).get("n"),
                 phase_krempe=(blk.get("querschnitt_krempe") or {}).get("phase", 0.0), n_haube=(blk.get("querschnitt_haube") or {}).get("n"),
                 phase_haube=(blk.get("querschnitt_haube") or {}).get("phase", 0.0), fuss=(p["fuss"]["z"], p["fuss"]["r"]), bauch=(p["bauch"]["z"], p["bauch"]["r"]),
                 hals=(p["hals"]["z"], p["hals"]["r"]), form=(p["form"]["a"], p["form"]["b"]), knauf=(p["knauf"]["z"], p["knauf"]["r"]) if p.get("knauf") else None,

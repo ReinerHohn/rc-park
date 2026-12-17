@@ -57,8 +57,9 @@ def test_krempe_flach():
     for dz in (0.05, 0.15):
         _, rmax = r_schnitt(m, zk - dz)
         ok(rmax is not None and rmax <= r_a * math.sqrt(2) + 0.02, f"A1 form flach: Schnitt {dz:.2f} m unter der Krempenkante: r max {rmax} <= Rahmen-Ecke {r_a * math.sqrt(2):.3f}")
-    T = DP.laterne_teile(DP.punkte_als_P(LF["profil_punkte"]), r_pfosten_silh=0.75); zs, rs, n, ph = T[1]
-    ok(abs(zs[0] - LF["profil_punkte"]["punkte"]["krempe"]["z"]) < 1e-6, f"A2 Silhouetten-Modell: Krempe beginnt an der Kante (z {zs[0]:.2f}), keine Schuerze vom Rahmen")
+    # P1-L 17.12.2026: Silhouetten-Modell folgt der GEBAUTEN Form (tools/test_laterne_mess_gleich_bau.py): 'flach' nur mit krempe_form im Block
+    T = DP.laterne_teile(dict(DP.punkte_als_P(LF["profil_punkte"]), krempe_form="flach"), r_pfosten_silh=0.75); zs, rs, n, ph = T[1]
+    ok(abs(zs[0] - LF["profil_punkte"]["punkte"]["krempe"]["z"]) < 1e-6, f"A2 Silhouetten-Modell krempe_form flach: Krempe beginnt an der Kante (z {zs[0]:.2f}), keine Schuerze vom Rahmen")
 
 
 def test_glocke():
