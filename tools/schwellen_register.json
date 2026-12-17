@@ -6662,6 +6662,18 @@
    "beleg": "17.12.2026 P-W Bau-Tor: Fotokante am vorhergesagten Umriss im Fenster +-4 cm (wie GLOCKE_RAND_M, ~1-2 px Kamerarest/Unschaerfe)",
    "wirkung": "Umrisskante des Innenkoerpers gilt als gesehen, wenn der Gradient dort im Fenster gross ist"
   },
+  "tools/laterne_aus_fotos.py:GLOCKE_FREI_MIN": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "17.12.2026 P1-L Glocke: Zusatzfoto nur, wenn >= 30 % der Pfostenfeld-Zeilen (z_pfosten_unten..Krempe, ~2 m) an der Achse frei durch das Modell ohne Innenkoerper sehen (~0,6 m = mehr als die Glockenhoehe 0,45 m, kurz_20261217_031419: 13 von 55 zugelassenen Fotos)",
+   "wirkung": "Kamerawahl nach Sicht fuer den Innenkoerper (MM72)"
+  },
+  "tools/laterne_aus_fotos.py:GLOCKE_ZUSATZ_MAX": {
+   "klasse": "A",
+   "wert": 40,
+   "beleg": "17.12.2026 P1-L: wie drehkoerper_aus_fotos.MAX_FOTOS (Speicher 40 x 12 MP Graustufen ~ 0,5 GB)",
+   "wirkung": "Hoechstzahl Zusatzfotos fuer den Innenkoerper"
+  },
   "tools/bau_tor.py:DELTA_MIN": {
    "klasse": "B",
    "wert": 0.05,
@@ -6679,6 +6691,12 @@
    "wert": 3,
    "beleg": "KERNMETHODE: Formfamilie/Teil aus >= 3 Fotos",
    "wirkung": "mindestens 3 Fotos gepaart besser"
+  },
+  "tools/drehprofil_punkte.py:UNTERBAU_TIEFE": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "17.12.2026 P1-L: Synthese-Band der Haube reicht 0,4 m unter den Fuss, Fuss-Suche +-0,3 m (zf_grid) -> 1 m deckt jede Zeile ab, die die Vorhersage sieht",
+   "wirkung": "Unterbau (gebauter Schaft) in der Haubenvorhersage bis 1 m unter den Fuss"
   }
  },
  "weitere": [

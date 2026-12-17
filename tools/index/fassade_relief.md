@@ -65,7 +65,6 @@
 - `tools/rippen_bogen_wahl.py` [seg] rippen_bogen_wahl.py - Rippen als Bogenkandidaten auf der Kegelflaeche testen und per Mehrfoto-Gold-Konsens auswaehlen (13.11.2026, modellbasiert statt Skelett). Aufruf: /media/oem
 - `tools/schlitze_wandbild.py` [-] schlitze_wandbild.py - KLEINE OEFFNUNGEN OHNE ERKENNERKASTEN (Schlitze, Luken) aus dem Wandbild + Mehrfoto-Kanten (24.11.2026, Kettenstufe 'bauplan' nach nischen_fenster.py, vor lo
 - `tools/stein_oberflaeche.py` [-] stein_oberflaeche.py - Formfamilie STEINOBERFLAECHE ('Bosse') aus FOTOS: Woelbung je Stein per Mehrfoto-Parallaxe, Randlinie je Stein aus der Fotofuge, Familien-Parameter je Wand (
-- `tools/versuche/stein_netz_1216/` [-] P-S 16.12.: Steinflaechen-Relief aus dem Netz (quader_raster RCPARK_STEIN_NETZ) gepaart gegen Foto-Bosse und V3 (v3_hoehen.py, vergleich.py, kennzahlen.json, Bilder vergleich_w*.jpg / nah_w*.jpg).
 - `tools/steine_aus_foto.py` [seg] steine_aus_foto.py <relief.npz> <aus.npz> <fassaden.json> <nr> <ortho_fein.png> --feld u0 u1 z0 z1 [--px 0.02] [--fuge 0.03] [--massstab k x y z]
 - `tools/steine_generieren.py` [seg] steine_generieren.py <relief.npz> <aus.npz> --zone u0 u1 z0 z1 [--zone ...] [--unten 0.0] [--seed 1] - Loecher eines Relief-Einsatzes mit GENERIERTEN Quadern fuellen.
 - `tools/uhren_wandbild.py` [seg] uhren_wandbild.py - Turmuhren aus dem Wandbild finden und vermessen (21.11.2026, Kettenstufe 'bauplan').

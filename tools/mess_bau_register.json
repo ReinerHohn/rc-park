@@ -1,0 +1,38 @@
+{
+ "beschreibung": "P1-L 17.12.2026 Klasse MESSMODELL != BAUMODELL (MM87, MM88): Register aller Bauteile, die erst aus Fotos GEMESSEN (Silhouetten-Synthese, Drehprofil, Messblock, Hypothesen-Rueckprojektion) und dann GEBAUT werden. Je Teil: Messer (dessen Vorwaertsmodell = angenommene Form), Baustein, Formfelder (Block -> Bau), Pruefband und Toleranz. EIN Test (tools/test_mess_gleich_bau.py) vergleicht je Eintrag den GEBAUTEN Koerper mit dem Messmodell und je Formfeld-Variante, ob der Bau dem Feld folgt. Neue Messer mit Vorwaertsmodell (Muster unten) muessen hier stehen, sonst ROT.",
+ "toleranzen": {
+  "TOL_DREH": {"wert": 0.10, "klasse": "B", "beleg": "Laterne 17.12.: Schuerze-Bau gegen Silhouettenmodell knapp unter der Kante 0,02 m, falsche Form 0,51 m; Haube rund0: Traufbrett/Spitzenstumpf (Druckmass) <= 0,07 m, falscher Unterbau 0,26-0,57 m", "wirkung": "Radius gebaut gegen Messmodell je Hoehe (Drehkoerper)"},
+  "TOL_LINIE": {"wert": 0.0696, "klasse": "A", "beleg": "Druckmindestmass 0,8 mm x 87; nase_aus_zeilen entscheidet selbst erst ab Profil + Druckmass ('vor dem Profil')", "wirkung": "Ausladung gebaut gegen Messmodell (Linienbauteil/Gesims)"},
+  "TOL_DACH": {"wert": 0.05, "klasse": "B", "beleg": "Vordach: Messmodell und Bau stufen dasselbe Profil in n 16 Stufen; Rest nur Huellen-Rundung (< 1 cm); Profil c 1 -> 2 aendert z um 0,2-0,4 m", "wirkung": "Dachhoehe gebaut gegen Hypothese (Vordach)"}
+ },
+ "vorhersage_muster": ["silhouette_vorhersage(", "huelle_foto(", "haube_profil(", "haube_teile(", "laterne_teile(", "walm_kurven(", "_profil_a(", "vorhersage_breite("],
+ "teile": [
+  {"id": "laterne", "messer": "drehprofil_punkte.punkte_laterne (Vorhersage laterne_teile)", "module": ["drehprofil_punkte.py", "laterne_aus_fotos.py"],
+   "baustein": "bauteile.laterne_aus_block -> bauteile.laterne", "formfelder": ["krempe_form", "rahmen_dicke"], "varianten": {"krempe_form": [null, "schuerze", "flach"], "rahmen_dicke": [0.176]},
+   "band": "Rahmen-Oberkante bis Haubenhals (Pfosten offen: erst ab Rahmen)", "toleranz": "TOL_DREH", "adapter": "laterne", "testdaten": "tools/testdaten/p_w_laterne_1217.json",
+   "r_pfosten_silh_testdaten": 0.75, "r_pfosten_silh_quelle": "Z_med.r_pfosten_silh 0,7499 aus tools/testdaten/g2_laterne_181526_punkte_beob.json (Block p_w_laterne traegt das Feld nicht)",
+   "fund": "MM87 17.12.: Krempe flach gemessen, Schuerze gebaut (behoben P1-L, Zweig p-l-laterne-rest-1217). MM88 17.12.: Schuerze der Vorhersage beginnt am Rahmen UNTEN, gebaut ab Rahmen OBEN (Rahmen = Pfostenbreite 0,176) -> bis 0,21 m (z 48,1); Angleich gemessen SCHLECHTER -> Ausnahme",
+   "ausnahmen": {"schuerze_ohne_rahmen": {"grund": "Vorhersage-Schuerze ab Rahmen unten statt oben (bis 0,21 m breiter als gebaut, z Rahmen..Kante). Angleich (rahmen_dicke, RCPARK_LATERNE_RAHMEN=1) gepaart SCHLECHTER und Fotos uneinig: die gebaute Schuerze ist nicht die Fotoform (Untersicht flach) - Fotoauftrag Untersicht, dann Krempenform neu",
+                                         "beleg": "P1-L 17.12.2026, 40 Fotos tools/testdaten/g2_laterne_181526_punkte_beob.json, Rueckprojektion der gebauten Laterne z 47,9-51,4: Angleich 15 besser / 24 schlechter (Median +0,005 m, z 47,9-48,6 +0,015 m); Fussradius 0,317 -> 0,696 m, MAD 0,063 -> 0,380",
+                                         "bis": "Fotoauftrag Teller-Untersicht (formfamilien.md OFFEN 17.12.)"}}},
+  {"id": "haube_rund", "messer": "drehprofil_punkte.punkte_haube (Vorhersage haube_teile: Haube + Traufbrett + Unterbau)", "module": ["drehprofil_punkte.py", "rund_aus_huelle.py", "drehkoerper_aus_fotos.py"],
+   "baustein": "rund_aus_huelle.dach_block_punkte -> bauteile.kegeldach_teile (+ schaft_aus_profil in drehkoerper_aus_wolkenrest)", "formfelder": ["n_ecken", "messmodell"],
+   "varianten": {"n_ecken": [null, 8]},
+   "band": "1 m unter dem Haubenfuss bis zum Hals", "toleranz": "TOL_DREH", "adapter": "haube_rund", "testdaten": "tools/testdaten/mess_bau_rund0_1217.json",
+   "fund": "MM88 17.12.: Synthese sagte unter dem Fuss glatten Schaft r_schaft 1,683 voraus, gebaut Kranz 1,945 + Kerbe 1,36 + Traufbrett 1,931 (behoben P1-L Register, gepaart 18 besser / 1 schlechter)"},
+  {"id": "schaft_rund", "messer": "rund_aus_umriss (Drehprofil r(z) aus Umriss-Tangenten, Kreis) + gelaende_fuss (Lage z_fuss, Kreis r = unterster Profilradius)", "module": ["rund_aus_umriss.py", "gelaende_fuss.py"],
+   "baustein": "bauteile.drehkoerper_aus_wolkenrest -> schaft_aus_profil", "formfelder": ["z_fuss"], "varianten": {"z_fuss": [0.0, -0.325]},
+   "band": "z_fuss bis Traufbrett-Unterkante", "toleranz": "TOL_DREH", "adapter": "schaft_rund", "testdaten": "tools/testdaten/mess_bau_rund0_1217.json", "fund": null},
+  {"id": "gesims_nase", "messer": "linien_bauteile.nase_aus_zeilen (Profil-Ausladung _profil_a, stueckweise linear)", "module": ["linien_bauteile.py"],
+   "baustein": "bauteile.linien_profil (konvexe Huelle)", "formfelder": [], "varianten": {},
+   "band": "Profil z0..z1", "toleranz": "TOL_LINIE", "adapter": "gesims_nase", "testdaten": "tools/testdaten/mess_bau_linien_1217.json",
+   "fund": "Rest unter Druckmass: Huelle fuellt Dellen (Sued f01 z 27,53: Messmodell 0,15, Bau 0,203 m) - nase_aus_zeilen haelt erst ab Profil + Druckmass, kein Bau-Unterschied belegt"},
+  {"id": "vordach_walm", "messer": "vordach_profil (Hypothese flaechen/walm_kurven, Profil g_profil)", "module": ["vordach_profil.py"],
+   "baustein": "bauteile.vorbauten_aus_json -> vordach_walm (vordach_profil_z)", "formfelder": ["c", "As", "As_r"], "varianten": {"c": [0.0, 2.0], "As_r": [null, 0.6]},
+   "band": "Mittellinie und Walmseiten Traufe -> Wand", "toleranz": "TOL_DACH", "adapter": "vordach_walm", "testdaten": "tools/testdaten/mess_bau_linien_1217.json", "fund": null},
+  {"id": "uhr", "art": "ohne_vorwaertsmodell", "messer": "uhren_wandbild (Kreis-Hough im Wandbild)", "module": ["uhren_wandbild.py"], "baustein": "bauteile.uhren_aus_json",
+   "grund": "direktes Mass (Aussen-/Innendurchmesser) ohne angenommene Form im Messer; Bau nutzt d_aussen/d_innen (Innen ANNAHME 0,66 nur ohne Messung, Beleg nennt es)"},
+  {"id": "fuss_silhouette", "art": "relativ", "messer": "fuss_aus_silhouette (Zylinder/Anlauf-Familien ab z_boden)", "module": ["fuss_aus_silhouette.py"], "baustein": "profil_einbauen -> schaft_aus_profil",
+   "grund": "Ausladung RELATIV zum Modell-Schaft im selben Bezugsband (profil_einbauen = r_modell + r_foto - r_ref), Bau nur mit RCPARK_FUSS_BAUEN=1. OFFEN: z_boden = Modell-Unterkante des Vorlaufs, gelaende_fuss laeuft danach (Lage, keine Gestalt)"}
+ ]
+}
