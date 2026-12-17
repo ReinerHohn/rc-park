@@ -426,5 +426,9 @@
  "p-n-zeiger-ebenen-1217": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest",
  "p-n-zeiger-endstueck-sonne-1217": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest",
  "p-w-gesims-nase-1217": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest",
- "p-w-phantom-f03-1217": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest"
+ "p-w-phantom-f03-1217": "enthalten in origin/int-integration-1217r (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt bis Kurzkette 1217r + Schnelltest",
+ "int-integration-1216p": "enthalten in origin/int-integration-1217r (merge-base --is-ancestor, 17.12.); 1216p war wegen Laternen-Rueckschritt ROT, Ursache in p-w-laterne-bautor-1217 behoben; main gesperrt",
+ "p-w-fuss-silhouette-1217": "enthalten in origin/int-integration-1217r (merge-base --is-ancestor, 17.12.); main gesperrt bis Kurzkette 1217r",
+ "p-w-gesims-pruefen-1217": "enthalten in origin/int-integration-1217r (merge-base --is-ancestor, 17.12.); main gesperrt bis Kurzkette 1217r",
+ "p-w-laterne-krempe-glocke-1217": "enthalten in origin/int-integration-1217r (merge-base --is-ancestor, 17.12.); Glocke/Krempe-Rueckschritt durch p-w-laterne-bautor-1217 (Bau-Tor) behoben; main gesperrt"
 }
