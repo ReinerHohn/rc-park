@@ -557,6 +557,28 @@ def wandende_ist_ecke(waende, w, ende, abstand=0.8, parallel=0.95):
     return True
 
 
+def eck_lage_fassade(Z, ende, breite, fassaden, parallel=0.95, abstand=1.0):
+    """LAGE eines Eckquader-Streifens im Rahmen der Fassade aus fassaden.json (17.12.2026, Plan P-W Eckquader, Finder a76d78c6053d): das Element hiess nur
+    'Eckquader Fassade w00' (Reliefwand, kein fNN) ohne u -> endmodell_tor.zonen_ableiten legte eine GRUNDRISS-SCHEIBE (ganzer Grundriss im z-Band) an und
+    der Finder beschriftete jeden Fleck im Band als 'eckquader_z100-267' (Georgsbild-Malerei Nord, Nachbarhaus Ost, Wandbild Sued - alle 'Bauteil unsicher').
+    Gleiche Klasse wie G5 09.12. (Ortsteine). Z = Relief-npz (a, t, n, u0, px, rel), ende 'anfang'/'ende', breite = Steinbreite ab der Ecke (m),
+    fassaden = Liste aus fassaden.json. Fassade = parallel (n.n >= parallel) und Wandlinie im Median <= abstand m entfernt (wie quader_raster._fassade).
+    -> dict(fassade, u0, u1) im u-Rahmen der Fassade (u = (xy - o) . d) oder None (keine passende Fassade: Aufrufer behaelt den alten Beleg)."""
+    a = np.asarray(Z["a"], float)[:2]; t = np.asarray(Z["t"], float)[:2]; nw = np.asarray(Z["n"], float)[:2]
+    W = np.asarray(Z["rel"]).shape[1]; px = float(Z["px"]); u0 = float(Z["u0"]); u1 = u0 + W * px
+    xy = a[None, :] + (u0 + (np.arange(W) + 0.5) * px)[:, None] * t[None, :]; best = None
+    for F in fassaden or []:
+        if not all(k in F for k in ("o", "d", "n", "id")): continue
+        n = np.asarray(F["n"], float)[:2]
+        if float(n @ nw) < parallel: continue
+        ab = float(np.median(np.abs((xy - np.asarray(F["o"], float)[:2]) @ n)))
+        if ab <= abstand and (best is None or ab < best[0]): best = (ab, F)
+    if best is None or not (breite > 0): return None
+    F = best[1]; ur = (u0, u0 + breite) if ende == "anfang" else (u1 - breite, u1)
+    uf = [float((a + u_ * t - np.asarray(F["o"], float)[:2]) @ np.asarray(F["d"], float)[:2]) for u_ in ur]
+    return dict(fassade=str(F["id"]), u0=round(min(uf), 3), u1=round(max(uf), 3))
+
+
 _CODEFEHLER = []   # Programmierfehler in abgefangenen Teilschritten -> Stufe rot (wie Teilwerkzeug-Absturz)
 
 
@@ -785,8 +807,14 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
         if hat_foto and os.environ.get("OHNE_ECKQUADER_BELEG") != "1":     # 21.11.2026: Eckquader sind Teil des Fotoreliefs - hier benennen, was davon an einer Gebaeudeecke steht (nur gebaute Steine)
             from bauteile import eckquader_aus_relief
             zf_ = np.load(ff); WL_ = json.load(open(B))["waende"]
+            ffn_ = fein_ordner(objekt_json)                                 # 17.12.2026: Lage der Ecke im Fassadenrahmen (sonst Grundriss-Scheibe im Finder)
+            try: FF_ = json.load(open(os.path.join(ffn_, "fassaden.json"))).get("fassaden") or [] if ffn_ else []
+            except (OSError, ValueError) as e_: FF_ = []; print(f"    Eckquader-Lage: fassaden.json nicht lesbar ({type(e_).__name__}) - Element ohne Lage", flush=True)
             for q_ in eckquader_aus_relief(zf_["rel"], float(zf_["px"]), float(zf_["z0"]), float(zf_["putz_niveau_m"]) if "putz_niveau_m" in zf_.files else 0.0, wandende_ist_ecke(WL_, w, "a"), wandende_ist_ecke(WL_, w, "b")):
-                belege.append(dict(seite="wand", element=f"Eckquader Fassade {w['name']} am Wand{q_['ende']} (z {q_['z0']:.1f}..{q_['z1']:.1f}, {q_['lagen']} Lagen verzahnt)",
+                lg_ = eck_lage_fassade(zf_, q_["ende"], float(q_["breite_lang"] or 0.0), FF_)
+                if lg_ is None: print(f"    Eckquader {w['name']} am Wand{q_['ende']}: keine passende Fassade - Element ohne Lage (Finder: Grundriss-Scheibe)", flush=True)
+                belege.append(dict(seite="wand", element=f"Eckquader Fassade {w['name']}{' = ' + lg_['fassade'] if lg_ else ''} am Wand{q_['ende']} (z {q_['z0']:.1f}..{q_['z1']:.1f}, {q_['lagen']} Lagen verzahnt)",
+                                   **({"u0": lg_["u0"], "u1": lg_["u1"]} if lg_ else {}),
                                    quelle="bauteile.eckquader_aus_relief auf dem gebauten Fotorelief relief/" + os.path.basename(ff) + " (tools/steine_aus_foto.py): Randstreifen Stein, Wandinneres Putz",
                                    eck_z0=q_["z0"], eck_z1=q_["z1"], eck_lagen=q_["lagen"], breite_lang=q_["breite_lang"], breite_kurz=q_["breite_kurz"],
                                    relief_auf_flaeche_m=None if fl_ is None else round(fl_, 3), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG,
