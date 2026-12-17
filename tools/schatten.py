@@ -8,7 +8,21 @@ dort naechste Flaeche (+ Toleranz). Schattengrenzen = Kanten der Schattenmaske i
 Sonnenrichtung: aus Aufnahmezeit (EXIF) + Ort (NOAA-Naeherung, Genauigkeit ~0,5 Grad) ODER Suche ueber (Azimut, Hoehe) gegen die Fotokanten
 (EXIF-Zeiten sind oft falsch/ohne Zeitzone: Kaufhaus 59 von 249 Fotos mit Zeit, meist ohne Zeitzone). Bewoelkt -> keine Richtung erklaert die Kanten -> keine Schatten.
 """
-import math, numpy as np
+import math, re, numpy as np
+
+
+def exif_offset(oz):
+    """EXIF OffsetTime(Original) -> (datetime.timezone, '+HH:MM') bzw. (None, None). 17.12.2026: Handy-EXIF fuellt das ASCII-Feld mit NUL-Bytes
+    ('+01:00\\x00\\x00\\x00', 448 von 503 Schwabentor-Fotos) - vorher warf int() darauf und es galt still 'ANNAHME Europe/Berlin'. Bytes werden als ASCII gelesen."""
+    import datetime as dt_
+    if oz is None: return None, None
+    if isinstance(oz, (bytes, bytearray)): oz = bytes(oz).decode("ascii", "ignore")
+    m = re.match(r"^\s*([+-])(\d{1,2}):?(\d{2})", str(oz).replace("\x00", ""))
+    if not m: return None, None
+    hh, mm = int(m.group(2)), int(m.group(3))
+    if hh > 14 or mm > 59: return None, None
+    sg = -1 if m.group(1) == "-" else 1
+    return dt_.timezone(sg * dt_.timedelta(hours=hh, minutes=mm)), f"{m.group(1)}{hh:02d}:{mm:02d}"
 
 
 def sonnenstand(utc, lat, lon):

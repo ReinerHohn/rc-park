@@ -296,10 +296,9 @@ def sonne_je_foto(objekt, namen, fotos_dir=None):
                 t = dt_.datetime.strptime(str(t).strip()[:19], "%Y:%m:%d %H:%M:%S") if t else None
             except Exception: t = None
         if t is None: out[nm] = dict(v=None, licht="ohne_zeit", zeit_quelle="ohne EXIF-Zeit", sitzung=sz); continue
-        try:
-            sg = -1 if str(oz).strip().startswith("-") else 1; hh, mm = str(oz).strip().lstrip("+-").split(":")[:2]
-            tz = dt_.timezone(sg * dt_.timedelta(hours=int(hh), minutes=int(mm))); zq = f"EXIF OffsetTime {oz}"
-        except Exception: tz = ZoneInfo("Europe/Berlin"); zq = "ANNAHME Zeitzone Europe/Berlin (EXIF ohne OffsetTime)"
+        tz, oz_ = SCH.exif_offset(oz)                                     # 17.12.2026: NUL-Fuellbytes der Handy-EXIF (vorher stilles ANNAHME)
+        if tz is not None: zq = f"EXIF OffsetTime {oz_}"
+        else: tz = ZoneInfo("Europe/Berlin"); zq = "ANNAHME Zeitzone Europe/Berlin (EXIF ohne lesbares OffsetTime)"
         utc = t.replace(tzinfo=tz).astimezone(dt_.timezone.utc); az, el = SCH.sonnenstand(utc, lage["lat"], lage["lon"])
         if el < UMRISS_EL_MIN: out[nm] = dict(v=None, licht="nacht", zeit_quelle=f"{t:%Y-%m-%d %H:%M} {zq}, Sonne {el:.0f} Grad", sitzung=sz); continue
         out[nm] = dict(v=SCH.richtung_modell(az, el, Oz), licht="sonne", zeit_quelle=f"{t:%Y-%m-%d %H:%M} {zq}, Sonne Az {az:.0f} H {el:.0f}", sitzung=sz)
@@ -601,16 +600,28 @@ def _spannweite(a_, k_):
     return max(w) - min(w)
 
 
+UMRISS_ABDECKUNG_MIN = 0.95   # Anteil belegter Pixel im Umriss-Fenster (Kasten + Raender), darunter kein Umriss (Teilabdeckung schneidet den Umriss ab).
+                              # 17.12.2026 gemessen (f03 Kasten z 34, 37 Einzelorthos): 95/80/60 % -> 1/1/2 Standpunkte mit Licht - Senken bringt keine 3; Schwelle bleibt.
+
+
+def umriss_fenster(g, rast, box, rand_u=0.8, rand_oben=0.5, rand_unten=1.2):
+    """Umriss-Fenster (Kasten + Raender) im Einzelortho g -> (Ausschnitt float32, i0, j0, Anteil belegter Pixel) bzw. (None, i0, j0, Anteil) wenn das Fenster
+    das Raster verlaesst (Anteil dann ueber den Teil im Raster, bezogen auf das ganze Fenster)."""
+    ur, zr, c = rast; u0, u1, z0, z1 = box
+    j0, j1 = int((u0 - rand_u - ur) / c), int((u1 + rand_u - ur) / c); i0, i1 = int((zr - (z1 + rand_oben)) / c), int((zr - (z0 - rand_unten)) / c)
+    n = max((i1 - i0) * (j1 - j0), 1); T = g[max(i0, 0):max(i1, 0), max(j0, 0):max(j1, 0)]; anteil = float((T > 0).sum()) / n
+    if j0 < 0 or i0 < 0 or j1 > g.shape[1] or i1 > g.shape[0]: return None, i0, j0, anteil
+    return g[i0:i1, j0:j1].astype(np.float32), i0, j0, anteil
+
+
 def umriss_im_foto(g, rast, box, q, rand_u=0.8, rand_oben=0.5, rand_unten=1.2):
     """Dunkler Umriss (< q * Wandhelligkeit) um den Kopf im Einzelortho g: Komponente naechst der Kastenmitte -> (Breite, Hoehe, u_lo, u_hi, z_lo, z_hi) in m bzw. None
     (keine Komponente, Rand beruehrt, Foto deckt nicht). Wandhelligkeit = Median ausserhalb des um 0,2 m erweiterten Kastens."""
     from scipy import ndimage as ndi
     import cv2
     ur, zr, c = rast; u0, u1, z0, z1 = box
-    j0, j1 = int((u0 - rand_u - ur) / c), int((u1 + rand_u - ur) / c); i0, i1 = int((zr - (z1 + rand_oben)) / c), int((zr - (z0 - rand_unten)) / c)
-    if j0 < 0 or i0 < 0 or j1 > g.shape[1] or i1 > g.shape[0]: return None
-    A = g[i0:i1, j0:j1].astype(np.float32)
-    if (A > 0).mean() < 0.95: return None
+    A, i0, j0, anteil = umriss_fenster(g, rast, box, rand_u, rand_oben, rand_unten)
+    if A is None or anteil < UMRISS_ABDECKUNG_MIN: return None
     bj0, bj1 = int((u0 - 0.2 - ur) / c) - j0, int((u1 + 0.2 - ur) / c) - j0; bi0, bi1 = int((zr - (z1 + 0.2)) / c) - i0, int((zr - (z0 - 0.2)) / c) - i0
     aus = np.ones(A.shape, bool); aus[max(bi0, 0):bi1, max(bj0, 0):bj1] = False; aus &= A > 0
     wand = float(np.median(A[aus])) if aus.any() else 0.0
@@ -669,9 +680,15 @@ def kopf_umriss(fotos, rast, F, s_, box, sonne, dmin, schwellen=None):
     o, dd, n = (np.asarray(F[k], float) for k in ("o", "d", "n")); n3 = np.array([n[0], n[1], 0.0]); d3 = np.array([dd[0], dd[1], 0.0])
     u0, u1, z0, z1 = box; pu, pz = 0.5 * (u0 + u1), 0.5 * (z0 + z1); qs = tuple(schwellen or UMRISS_Q)
     je, grp = [], {}
+    zl = dict(kandidaten=0, ohne_pixel=0, teil_abdeckung=0, abdeckung_voll=0, mit_umriss=0, mit_licht=0); sp_abd, sp_um = [], []   # 17.12.2026: Zaehlung je Filterstufe
     for nm, g, C in fotos:
         C = np.asarray(C, float); Cw = float((C[:2] - o) @ n) - s_
         if Cw < 2.0: continue
+        zl["kandidaten"] += 1; A_, _, _, anteil = umriss_fenster(g, rast, box)
+        if A_ is None or anteil < UMRISS_ABDECKUNG_MIN:
+            zl["ohne_pixel" if anteil <= 0 else "teil_abdeckung"] += 1; continue
+        zl["abdeckung_voll"] += 1; sz0 = ((sonne or {}).get(nm) or {}).get("sitzung")
+        if not any(sz_ == sz0 and np.linalg.norm(c_ - C) < STANDPUNKT_M for sz_, c_ in sp_abd): sp_abd.append((sz0, C))
         a = ((pu - float((C[:2] - o) @ dd)) / Cw, (pz - float(C[2])) / Cw)
         so = (sonne or {}).get(nm) or dict(v=None, licht="ohne_zeit"); k = None; grund = ""
         if so.get("licht") == "sonne" and so.get("v") is not None:
@@ -680,7 +697,9 @@ def kopf_umriss(fotos, rast, F, s_, box, sonne, dmin, schwellen=None):
         elif so.get("licht") == "nacht": grund = "Nacht/Daemmerung (Kunstlicht, Schatten unbekannt) - nicht im Ausgleich"
         else: grund = "ohne Aufnahmezeit (Schatten unbekannt) - nicht im Ausgleich"
         mass = {q: umriss_im_foto(g, rast, box, q) for q in qs}
-        if not any(mass.values()): continue                               # Foto deckt den Kopf nicht
+        if not any(mass.values()): continue                               # kein dunkler Umriss am Kasten (Abdeckung voll, s. o.)
+        zl["mit_umriss"] += 1
+        if not any(sz_ == so.get("sitzung") and np.linalg.norm(c_ - C) < STANDPUNKT_M for sz_, c_ in sp_um): sp_um.append((so.get("sitzung"), C))
         E = (_spannweite(a[0], None if k is None else k[0]), _spannweite(a[1], None if k is None else k[1]), _spannweite(a[0], None), _spannweite(a[1], None))
         top = next((mass[q] for q in reversed(qs) if mass[q] is not None), None)
         unv = [q for q in qs if schatten_unvollstaendig(mass[q], top, k, dmin)]
@@ -691,10 +710,18 @@ def kopf_umriss(fotos, rast, F, s_, box, sonne, dmin, schwellen=None):
                        zeit_quelle=so.get("zeit_quelle"), mass={str(q): (None if m is None else [round(float(x), 3) for x in m[:2]]) for q, m in mass.items()},
                        **({"schatten_unvollstaendig": unv} if unv else {}), **({"aus": grund} if grund else {})))
         if grund: continue
+        zl["mit_licht"] += 1
         key = next((kk for kk in grp if kk[0] == so.get("sitzung") and np.linalg.norm(np.asarray(kk[1]) - C) < STANDPUNKT_M), None) or (so.get("sitzung"), tuple(C))
         grp.setdefault(key, []).append((mass, E, off))
-    G = list(grp.values())
-    if len(G) < 3: return dict(d=None, je_foto=je, grund=f"nur {len(G)} Standpunkte mit bekanntem Licht (< 3)")
+    G = list(grp.values()); zl.update(standpunkte_abdeckung=len(sp_abd), standpunkte_umriss=len(sp_um), standpunkte_licht=len(G))
+    if len(G) < 3:                                                        # 17.12.2026 (f03 Kasten z 34): Ursache = erste Filterstufe, die unter 3 Standpunkte faellt
+        zt_ = (f"Fotos {zl['kandidaten']} Kandidaten, {zl['abdeckung_voll']} mit voller Abdeckung >= {UMRISS_ABDECKUNG_MIN:.0%} ({zl['teil_abdeckung']} teilweise, "
+               f"{zl['ohne_pixel']} ohne Pixel im Fenster), {zl['mit_umriss']} mit Umriss, {zl['mit_licht']} davon mit bekanntem Licht; Standpunkte: "
+               f"{len(sp_abd)} abgedeckt, {len(sp_um)} mit Umriss, {len(G)} mit Licht")
+        if len(sp_abd) < 3: ursache = f"Abdeckung: nur {len(sp_abd)} Standpunkte decken das Umriss-Fenster voll (< 3) - Einzelortho-Auswahl/Abdeckung, nicht Licht"
+        elif len(sp_um) < 3: ursache = f"Umriss: nur {len(sp_um)} Standpunkte mit dunklem Umriss am Kasten (< 3) bei {len(sp_abd)} abgedeckten"
+        else: ursache = f"Licht: nur {len(G)} Standpunkte mit bekanntem Licht (< 3) bei {len(sp_um)} mit Umriss"
+        return dict(d=None, je_foto=je, zaehlung=zl, grund=f"{ursache}; {zt_}")
     Es = np.array([g_[0][1] for g_ in G]); sp_ = float(max(np.ptp(Es[:, 0]), np.ptp(Es[:, 1])))
     if sp_ < UMRISS_E_SPANNE: return dict(d=None, je_foto=je, grund=f"Ausdehnungen (Blick/Sonne) zu aehnlich: Spanne {sp_:.2f} < {UMRISS_E_SPANNE}")
     dq = {}

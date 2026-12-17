@@ -3824,6 +3824,12 @@
    "beleg": "ANNAHME 06.12.2026: Ausdehnungen E der Fotos muessen sich um >= 0,2 unterscheiden, sonst ist d nicht von b0/h0 trennbar (Fehler d ~ Umrissrauschen / Spanne); test_kopf_umriss Probe < 3 Ausdehnungen",
    "wirkung": "Umriss-Messung ohne Blick-/Sonnenvielfalt -> kein Wert"
   },
+  "tools/linien_bauteile.py:UMRISS_ABDECKUNG_MIN": {
+   "klasse": "B",
+   "wert": 0.95,
+   "beleg": "06.12.2026 als Literal in umriss_im_foto (Teilabdeckung schneidet den Umriss ab -> Breite/Hoehe zu klein); 17.12.2026 benannt + gemessen f03 Kasten z 34 (kurz_20261217_112855, 37 Einzelorthos): 95/80/60 % -> 1/1/3 Fotos, 1/1/2 Standpunkte mit Licht - Senken bringt keine 3 Standpunkte, kein Beleg fuer Lockern; test_umriss_grund_abdeckung",
+   "wirkung": "Einzelortho mit weniger belegten Pixeln im Umriss-Fenster liefert keinen Umriss; kopf_umriss zaehlt sie getrennt (Grund 'Abdeckung')"
+  },
   "tools/linien_bauteile.py:UMRISS_EL_MIN": {
    "klasse": "B",
    "wert": 3.0,
