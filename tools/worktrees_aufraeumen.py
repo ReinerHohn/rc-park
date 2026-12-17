@@ -8,6 +8,20 @@ import os, sys, subprocess, time, glob
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def g(*a, cwd=None):
     r = subprocess.run(["git", *a], cwd=cwd or ROOT, capture_output=True, text=True); return r.returncode, r.stdout.strip()
+ERZEUGT = ("tools/befunde_status.json",)   # von Werkzeugen/Hooks selbst neu geschrieben (17.12.2026: einziger "Schmutz" in ALLEN 3 liegengebliebenen Worktrees -> nie entfernt -> Root-Abbrueche)
+SICHERUNG = "/media/oem/rcdaten/tmp/worktree_diffs"
+def schmutz_ohne_erzeugte(d):
+    """git status --porcelain ohne die ERZEUGT-Dateien; deren Aenderung wird vorher als Diff gesichert (nichts geht verloren).
+    Parsing ohne feste Spaltenbreite (g() strippt die erste Zeile: ' M x' -> 'M x')."""
+    pf = lambda z: z.strip().split(None, 1)[1].strip().strip('"') if len(z.strip().split(None, 1)) == 2 else z.strip()
+    zeilen = [z for z in g("status", "--porcelain", cwd=d)[1].splitlines() if z.strip()]
+    return [z for z in zeilen if pf(z) not in ERZEUGT], [pf(z) for z in zeilen if pf(z) in ERZEUGT]
+def erzeugte_sichern(d, dateien):
+    try:
+        os.makedirs(SICHERUNG, exist_ok=True); rc, diff = g("diff", "--", *dateien, cwd=d)
+        if diff: open(os.path.join(SICHERUNG, os.path.basename(d) + ".diff"), "w").write(diff + "\n")
+    except OSError: pass
+    g("checkout", "--", *dateien, cwd=d)
 def aktiv_min(d):
     zs = []
     rc, gd = g("rev-parse", "--git-dir", cwd=d)
@@ -23,11 +37,14 @@ def main(a):
         rc, b = g("rev-parse", "--abbrev-ref", "HEAD", cwd=d)
         if rc: continue
         ruhig = aktiv_min(d)   # VOR git status (status schreibt den Index und wuerde die Ruhezeit auf 0 setzen)
-        if g("status", "--porcelain", cwd=d)[1]: bleibt.append((d, "schmutzig")); continue
+        echt, erz = schmutz_ohne_erzeugte(d)
+        if echt: bleibt.append((d, "schmutzig")); continue
         sha = g("rev-parse", b)[1]; gesichert = g("rev-parse", "origin/" + b)[1] == sha or g("merge-base", "--is-ancestor", b, "origin/main")[0] == 0
         if not gesichert: bleibt.append((d, "Zweig nicht gepusht")); continue
         if ruhig < ruhe: bleibt.append((d, "aktiv (<%g min)" % ruhe)); continue
-        if not trocken: g("worktree", "unlock", d); rc2, o = g("worktree", "remove", d)
+        if not trocken:
+            if erz: erzeugte_sichern(d, erz)
+            g("worktree", "unlock", d); rc2, o = g("worktree", "remove", d)
         else: rc2 = 0
         (weg if rc2 == 0 else bleibt).append((d, "" if rc2 == 0 else "remove fehlgeschlagen"))
     print("WORKTREES AUFGERAEUMT: %d entfernt, %d bleiben%s" % (len(weg), len(bleibt), " (trocken)" if trocken else ""))
