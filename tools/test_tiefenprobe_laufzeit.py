@@ -86,7 +86,7 @@ def l3_nachprobe():
     e_fw = FW.fotowahl
     FW.fotowahl = lambda gut, zone, bl, ml, n_max=12, **kw: dict(gewaehlt=sorted(gut)[:3], je_foto={n: dict(m_je_px=0.01) for n in sorted(gut)[:3]}, ausgeschlossen={}, konstanten={})
     FW.kameras_kdateien, TF.kasten_proben = kd, kp
-    d = tempfile.mkdtemp(prefix="tp_laufzeit_"); os.environ["RCPARK_EINGABE_ZAEHLUNG"] = os.path.join(d, "ez.json")
+    import pfade; d = pfade.temp_ordner("tp_laufzeit_"); os.environ["RCPARK_EINGABE_ZAEHLUNG"] = os.path.join(d, "ez.json")
     try:
         m = trimesh.creation.box(extents=(4, 4, 4)); stl = os.path.join(d, "m.stl"); m.apply_scale(1000.0 / 87); m.export(stl)
         obj = os.path.join(d, "objekt.json"); json.dump(dict(stl_massstab=87), open(obj, "w"))

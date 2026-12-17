@@ -11,7 +11,7 @@ def pruef(ok, t):
     print(("ok   " if ok else "FEHLT") + " " + t)
     if not ok: F.append(t)
 import kurzkette as K
-d = tempfile.mkdtemp(prefix="test_kk_ausl_")
+import pfade; d = pfade.temp_ordner("test_kk_ausl_")
 try:
     A = os.path.join(d, "auslastung", "job_x.jsonl"); os.makedirs(os.path.dirname(A)); open(A, "w").write(json.dumps(dict(t=1.0, kerne=1)) + "\n")
     pruef(hasattr(K, "auslastung_auswertung"), "kurzkette.auslastung_auswertung vorhanden")
