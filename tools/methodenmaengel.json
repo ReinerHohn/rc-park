@@ -726,6 +726,14 @@
    "quelle": "Planschritt P-W (Zweig p-w-fuss-silhouette-1217)",
    "detektor": "tools/test_fuss_aus_silhouette.py",
    "grund": "Kettenstufe bauplan_fuss_silhouette meldet FUSS_FEHLT/FUSS_NICHT_MESSBAR je Rundkoerper ab dem Boden; Test F1 rot ohne Stufe"
+  },
+  {
+   "id": "MM87",
+   "klasse": "gepaartes_urteil_verworfen",
+   "titel": "kette_urteil meldete bei Messgeraet-Wechsel 'nicht vergleichbar', obwohl im selben bestenliste_tor.json das GEPAARTE Urteil (Zonen-Tor: Vorlauf-STL mit gleichen Kameras/Lineal) lag; Bestenliste-Kamerapool haengt ueber den Kantenbeleg des Laufs am STL (Klasse kamerawahl_stl, Geschwister von MM74)",
+   "beleg": "P0-C 17.12.2026: 15 Kurzketten 16./17.12., 11 mit Wechsel (5 Lineal-Code, 6 nur Kamerapool/Kantenbeleg bei gleichem Code und 1351 gleichen Messprotokollen; kamera_kanten_guete.json je Lauf 1-8 Kameras anders), 65 Regionen UNVERGLEICHBAR -> 7 nach Fix (10 von 11 gepaart geurteilt; 200237 ohne Zonen-Tor)",
+   "quelle": "Planschritt P0-C (plan_befunde_2026-12-17.md), Zweig p0c-messgeraet-rauschband-1217",
+   "detektor": "tools/test_urteil_messgeraet_gepaart.py"
   }
  ]
 }
