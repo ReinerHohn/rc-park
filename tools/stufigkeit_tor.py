@@ -17,6 +17,8 @@ MESSUNG je Zone (Zonen-STL, in Metern Wirklichkeit):
   STUFIG_ANTEIL   davon die SCHMALEN Flicken (Breite < W = max(Fototoleranz, d_min/2): weder von den Fotos aufgeloest noch als Absicht druckbar), die sich QUER
                   zur Flanke WIEDERHOLEN (gleich gerichtete Flanke innerhalb 2 W, Versatz entlang der Normale > Fototoleranz/4): Zellflanken eines Rasters.
                   Ein einzelner Fasenring (Laterne) wiederholt sich nur entlang seiner Flaeche und zaehlt nicht.
+  FACETTEN        (17.12.2026) gekruemmte Flaeche als Kette ebener Flicken (Zwiebel mit 12 Profilringen): Pfeilhoehe Sehne x Knick / 8 > Fototoleranz an einer
+                  weichen Kante (EBEN..FACETTE_MAX, beide Flicken nicht kantig, >= 2 weiche Nachbarn); ROT, wenn die Flaeche gegen den Bestand um > W^2 waechst.
   ecken_je_m      scharfe Kanten (> 20 Grad) als Kantenzug; Ecke = Richtungswechsel > 30 Grad oder Abzweig; Ecken / Kantenlaenge (Erkenntnis 25.11.: 21 Ecken/m Uhr).
   zelle_*_m       Median-Breite der schraegen Flicken bzw. Kantenabschnitt zwischen Ecken (1 / ecken_je_m) - gegen toleranz_m: Zelle < Toleranz = VERRAUSCHT
                   (Raster feiner als die Fotos), Zelle >= Toleranz = VERPIXELT (Raster sichtbar, Foto zeigt eine glatte Kante).
@@ -38,13 +40,14 @@ rc: 0 = gruen, 7 = ROT (stufiger / NICHT GEMESSEN), 1 = Absturz.
 ANNAHME: Messparameter (3 Grad eben, 20 Grad scharf, 30 Grad Ecke, 8 Grad achsgerecht, 20 Grad gleich gerichtet, 2 px Fotoaufloesung) sind
 Geometrie-Definitionen, keine Urteilsschwellen.
 """
-import sys, os, json, glob, argparse, time, tempfile
+import sys, os, json, glob, argparse, time, tempfile, math
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(HIER); sys.path.insert(0, HIER)
 RC_ROT = 7
 D_MIN_H0_MM = 0.8                                                          # Druckmindestmass (CLAUDE.md: Feindetail druckbar, Mindestmass 0,8 mm)
 EBEN, SCHARF, ECKE, ACHSE, PX_TOL = 3.0, 20.0, 30.0, 8.0, 2.0             # Grad / Pixel (Geometrie-Definitionen, s. ANNAHME im Kopf)
+FACETTE_MAX = 45.0       # Grad: Knick einer Facettenkette (Viertelkreis in >= 2 Schritten); groesser = gewollte Kante (Krempe, Pfosten: ohnehin 'kantig')
 
 
 def netz_laden(pfad, faktor=1.0):
@@ -122,6 +125,22 @@ def messen(m, toleranz, geo=None, kacheln=None, nk=4, d_min=None, maske=False):
             dq = np.abs(((pC[j_] - pC[i_]) * pN[i_]).sum(1)); ok_ = gl & (dq > 0.25 * float(toleranz))
             stufig_p[i_[ok_]] = True; stufig_p[j_[ok_]] = True
     sf = stufig_p[lab]; schf = schraeg_p[lab]
+    # 17.12.2026 P-W FACETTEN (Zwiebel der Laterne mit 12 Profilringen, Knicke bis 29 Grad: 'glatte Kruemmung ist nie stufig' liess sie durch): eine gekruemmte Flaeche,
+    # die als Kette ebener Flicken gebaut ist. Je Kante zwischen zwei verschiedenen, nicht kantigen Flicken mit Knick EBEN..FACETTE_MAX: Sehne = 2 x kleinerer Abstand
+    # einer Flickenmitte zur Kante (der SCHMALERE Flicken bestimmt - eine grosse ebene Platte neben einem Streifen ist keine Kette), Pfeilhoehe = Sehne x Knick / 8
+    # (Kreis durch die Kette). FACETTE = Flicken mit >= 2 weichen Nachbarn (Kette, kein einzelner Dachknick) und Pfeilhoehe > Fototoleranz an einer Kante:
+    # die Ecke liegt weiter neben der glatten Flaeche, als die Fotos aufloesen.
+    pC_ = np.zeros((npf, 3)); np.add.at(pC_, lab, m.triangles_center * A[:, None]); pC_ /= np.maximum(pA, 1e-30)[:, None]
+    i_f, j_f = lab[fa[:, 0]], lab[fa[:, 1]]; wk = (i_f != j_f) & (ang >= EBEN) & (ang <= FACETTE_MAX) & ~kantig[i_f] & ~kantig[j_f]
+    fac_p = np.zeros(npf, bool); pfeil_max = 0.0
+    if wk.any():
+        mid = 0.5 * (m.vertices[m.face_adjacency_edges[wk, 0]] + m.vertices[m.face_adjacency_edges[wk, 1]]); a_, b_ = i_f[wk], j_f[wk]
+        sehne = 2.0 * np.minimum(np.linalg.norm(pC_[a_] - mid, axis=1), np.linalg.norm(pC_[b_] - mid, axis=1))
+        th = np.arccos(np.clip((pN[a_] * pN[b_]).sum(1), -1, 1)); pf_ = sehne * th / 8.0; pfeil_max = float(pf_.max())
+        pr_f = np.unique(np.sort(np.c_[a_, b_], 1), axis=0); nachb = np.bincount(pr_f.ravel(), minlength=npf); gross = pf_ > float(toleranz)
+        hat = np.zeros(npf, bool); hat[a_[gross]] = True; hat[b_[gross]] = True
+        fac_p = hat & (nachb >= 2)
+    ff = fac_p[lab]
     # Kantenzug: scharfe Kanten, Ecken = Richtungswechsel > ECKE oder Abzweig
     ks = (ang > SCHARF) & (eid >= 0); kv = fav[ks]; L = float(el[eid[ks]].sum()) if ks.any() else 0.0
     ecken_v = np.zeros(0, int)
@@ -140,8 +159,9 @@ def messen(m, toleranz, geo=None, kacheln=None, nk=4, d_min=None, maske=False):
     if kacheln is None: kacheln = (float(S[:, 0].min()), float(S[:, 0].max()), float(S[:, 1].min()), float(S[:, 1].max()))
     s0, s1, z0, z1 = kacheln
     ix = np.clip(((S[:, 0] - s0) / max(s1 - s0, 1e-9) * nk).astype(int), 0, nk - 1); iz = np.clip(((S[:, 1] - z0) / max(z1 - z0, 1e-9) * nk).astype(int), 0, nk - 1); kid = iz * nk + ix
-    kA = np.bincount(kid, A, nk * nk); kS = np.bincount(kid, A * sf, nk * nk)
+    kA = np.bincount(kid, A, nk * nk); kS = np.bincount(kid, A * sf, nk * nk); kF = np.bincount(kid, A * ff, nk * nk)
     st_k = [round(float(kS[i] / kA[i]), 5) if kA[i] >= 0.01 * At else None for i in range(nk * nk)]
+    fa_k = [round(float(kF[i] / kA[i]), 5) if kA[i] >= 0.01 * At else None for i in range(nk * nk)]
     ec_k = [None] * (nk * nk)
     if len(kv):
         Me = sz(0.5 * (m.vertices[kv[:, 0]] + m.vertices[kv[:, 1]])); Ve = sz(m.vertices[ecken_v]) if ne else np.zeros((0, 2))
@@ -154,7 +174,8 @@ def messen(m, toleranz, geo=None, kacheln=None, nk=4, d_min=None, maske=False):
     return dict(dreiecke=int(F), flaeche_m2=round(At, 4), schraeg_anteil=round(float(A[schf].sum() / At), 5), stufig_anteil=round(float(A[sf].sum() / At), 5),
                 ecken=int(ne), kanten_m=round(L, 3), ecken_je_m=round(ejm, 3), zelle_flanke_m=None if zelle_f is None else round(zelle_f, 4),
                 zelle_kontur_m=round(1.0 / ejm, 4) if ejm > 0 else None, toleranz_m=round(float(toleranz), 4), schmal_m=round(W, 4), achsen=len(achsen),
-                kacheln=dict(rahmen=[round(x, 4) for x in kacheln], stufig=st_k, ecken=ec_k))
+                facetten_anteil=round(float(A[ff].sum() / At), 5), facetten_pfeil_max_m=round(pfeil_max, 4),
+                kacheln=dict(rahmen=[round(x, 4) for x in kacheln], stufig=st_k, ecken=ec_k, facetten=fa_k))
 
 
 def _zahl(x):
@@ -210,6 +231,19 @@ def urteil(best, neu, k=2.0):
             art = "" if not fb else (" verrauscht" if fb < N_["toleranz_m"] else " verpixelt")
             if e["foto"]["stufiger"]: gruende.append(f"STUFIGER ALS FOTOTOLERANZ{art} ({_proz(st_n)} % = {1e4 * a_st:.0f} cm2 Flaeche in wiederholten Zellflanken > Zelle W^2 {1e4 * a_min:.0f} cm2, Breite {1000 * (fb or 0):.1f} mm, Fototoleranz {100 * N_['toleranz_m']:.1f} cm)")
         else: e["foto"] = dict(n=len(sk), stufiger=False, grund="< 3 Kacheln")
+        # 17.12.2026 P-W FACETTEN: reine Geometrie (kein Rauschen wie bei Zellflanken eines Rasters) -> Mindest-Effekt allein: Facettenflaeche > Zelle W^2.
+        # Kein Kachel-t-Test: Facetten sitzen oft in EINER Kachel (Zwiebelfuss: alt 2 % der Zone, Kachelmittel 0,065 < 2 x SE 0,088 - waere still gruen geblieben).
+        # Alte Messungen ohne Feld = nicht gemessen, kein Urteil.
+        # ROT nur, wenn die Facettenflaeche gegenueber dem Bestand derselben Zone um > W^2 waechst (ohne Bestand-Messung: gegen 0) - aeltere Raster-Zonen mit
+        # Facetten (Bestand 25.11.: uhr_f00/f01, vorbau_f00, fenster_f03_5) sperren so nicht, jede neue/verschlechterte Facettierung schon.
+        fa_n = _zahl(N_.get("facetten_anteil"))
+        if fa_n is not None:
+            fb_ = _zahl((B_ or {}).get("facetten_anteil")); a_fb = (fb_ or 0.0) * (_zahl((B_ or {}).get("flaeche_m2")) or 0.0); a_fa = fa_n * fl_n
+            e["facetten"] = dict(anteil=fa_n, flaeche_m2=round(a_fa, 6), bestand_flaeche_m2=round(a_fb, 6) if fb_ is not None else None,
+                                 pfeil_max_m=N_.get("facetten_pfeil_max_m"), facettiert=bool(a_fa - a_fb > a_min))
+            if e["facetten"]["facettiert"]:
+                gruende.append(f"FACETTIERT: gekruemmte Flaeche als Kette ebener Flicken, {_proz(fa_n)} % = {1e4 * a_fa:.0f} cm2 mit Sehnen-Pfeilhoehe bis "
+                               f"{100 * (N_.get('facetten_pfeil_max_m') or 0):.1f} cm > Fototoleranz {100 * N_['toleranz_m']:.1f} cm")
         if B_:
             st_b = _zahl(B_.get("stufig_anteil"))
             e.update(bestand_dreiecke=B_["dreiecke"], bestand_stufig=B_["stufig_anteil"], bestand_ecken_je_m=B_["ecken_je_m"])

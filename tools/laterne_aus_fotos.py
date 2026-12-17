@@ -143,6 +143,88 @@ def ecken_bewerten(beob, offen, n_kand=N_KAND, phase_schritt=1.0, r_anteile=np.l
     return erg, o[0], round(erg[o[0]]["kontrast"] - erg[o[1]]["kontrast"], 3)
 
 
+# ---- 17.12.2026 P-W GLOCKE / INNENKOERPER im offenen Pfostenfeld ------------------------------------------------------------------------------------------
+# Anlass: eigene Sichtpruefung 3D-Seite k224400/k004231 gegen 114655/033/087 - im Foto haengt zwischen den Pfosten eine dunkle Glocke, im Modell Himmel (Befund WER164
+# seit 09.12. offen; Finder-Fleck 'zuviel_kante' z 47,8 an den Pfosten dort). Ursache: laterne_aus_fotos mass nur die AUSSENSILHOUETTE und die Pfosten; ein Koerper auf
+# der Achse INNERHALB der Pfosten war nie Messgroesse ('Glocke/Zifferblaetter im Inneren nicht gebaut'). Jetzt generisch: je Foto und Zeile die dunkle Strecke um die
+# Achse zwischen den Pfosten (Pfostenlagen aus der gemessenen Pfostenzahl/-phase/-umkreis, Spalten an einem Pfosten maskiert), Halbbreite = Drehprofil des Innenkoerpers;
+# Zeile zaehlt nur, wenn die Strecke beidseits an HIMMEL endet (nicht an einem Pfosten/Dach). Mehrheit/MAD je Hoehe ueber >= MIN_FOTOS Fotos aus >= 2 Sektoren.
+GLOCKE_DZ = 0.05          # Zeilenabstand wie das Breitenprofil (5-cm-Raster)
+GLOCKE_RAND_M = 0.04      # Pfostenmaske: halbe Pfostenbreite + 4 cm (Kamerarest ~1 px bei 25-50 px/m, Unschaerfe)
+GLOCKE_MITTE_M = 0.10     # Strecke muss die Achse (Pfostenmitte des Fotos) auf 10 cm enthalten (Registrierung der Mitte ~5 cm, Laterne_aus_fotos mitten)
+
+
+def glocke_zeilen(S, x, c, posts, b_halb):
+    """Halbbreite des Innenkoerpers je Zeile in EINEM Foto. S [Zeilen, x] Dunkelheit, c Achse (x), posts x-Lagen der Pfosten, b_halb halbe Pfostenbreite.
+    -> Liste je Zeile: h >= 0 (0 = Himmel an der Achse), None = nicht messbar (Achse hinter einem Pfosten, Strecke endet an Pfosten/Bildrand)."""
+    mask = np.zeros(len(x), bool)
+    for p in posts: mask |= np.abs(x - (c + p)) <= b_halb + GLOCKE_RAND_M
+    i0 = int(np.argmin(np.abs(x - c))); out = []
+    ml = mr = None
+    if mask[i0]:                                              # Pfosten vor/hinter der Achse: Koerper nur messbar, wo er seitlich ueber die Pfostenmaske hinausragt
+        ml = i0; mr = i0
+        while ml > 0 and mask[ml - 1]: ml -= 1
+        while mr < len(x) - 1 and mask[mr + 1]: mr += 1
+    for s in S:
+        s = np.nan_to_num(s, nan=0.0)
+        if ml is not None:
+            if ml == 0 or mr == len(x) - 1 or not (s[ml - 1] > DUNKEL and s[mr + 1] > DUNKEL): out.append(None); continue   # nichts ragt beidseits heraus
+            l = ml - 1; r = mr + 1
+            while l > 0 and s[l - 1] > DUNKEL and not mask[l - 1]: l -= 1
+            while r < len(x) - 1 and s[r + 1] > DUNKEL and not mask[r + 1]: r += 1
+            out.append(None if (l == 0 or r == len(x) - 1 or mask[l - 1] or mask[r + 1]) else float(x[r] - x[l]) / 2); continue
+        if mask[max(0, i0 - 1):i0 + 2].any(): out.append(None); continue
+        if s[i0] <= DUNKEL:                                   # Himmel an der Achse; dunkel daneben (<= GLOCKE_MITTE_M) = Achse knapp verfehlt -> nicht messbar
+            nb = np.abs(x - c) <= GLOCKE_MITTE_M
+            out.append(None if (s[nb & ~mask] > DUNKEL).any() else 0.0); continue
+        l = i0; r = i0
+        while l > 0 and s[l - 1] > DUNKEL and not mask[l - 1]: l -= 1
+        while r < len(x) - 1 and s[r + 1] > DUNKEL and not mask[r + 1]: r += 1
+        if l == 0 or r == len(x) - 1 or mask[l - 1] or mask[r + 1]: out.append(None); continue     # endet an Pfosten/Rand: Breite unbekannt
+        out.append(float(x[r] - x[l]) / 2)
+    return out
+
+
+def glocke_aus_fotos(fotos, A, zs, Pf, mitten, dz_reg, d_min):
+    """Innenkoerper (Glocke) aus den Fotos. zs Hoehen (Pfostenfeld), Pf Pfostenblock (n, phase, R, breite), mitten {foto: Achse x}, dz_reg {foto: Hoehenversatz}.
+    -> Block dict(gueltig, profil [[z, r, n_fotos]], z_unten, z_oben, fotos, sektoren, je_foto, grund)."""
+    n, ph, R, b = int(Pf["n"]), float(Pf["phase"]), float(Pf["R"]), float(Pf.get("breite") or 0.0)
+    Z = {}; je = {}; sek = {}
+    for F in fotos:
+        if F["nr"] not in mitten: continue
+        px, _ = ecken_x(n, ph, F["az"], R)
+        S = np.array([dunkel_zeile(zeile(F["im"], F["c"], F["sb"], A, F["q"], z, z, F["xs"], nz=1), F["hi"], F["lo"]) for z in zs])
+        H = glocke_zeilen(S, F["xs"], float(mitten[F["nr"]]), px, b / 2); dz = float(dz_reg.get(F["nr"]) or 0.0); je[F["nr"]] = {}
+        for z, h in zip(zs, H):
+            if h is None: continue
+            zr = round(round((float(z) - dz) / GLOCKE_DZ) * GLOCKE_DZ, 2); Z.setdefault(zr, {})[F["nr"]] = h; je[F["nr"]][zr] = round(h, 3)
+        sek[F["nr"]] = int((F["az"] % 360.0) // SEKTOR_GRAD)
+    prof = []
+    for z in sorted(Z):
+        v = Z[z]
+        if len(v) < MIN_FOTOS or len({sek[k] for k in v}) < 2: continue
+        a_ = np.array(list(v.values())); m = float(np.median(a_)); mad = float(np.median(np.abs(a_ - m)))
+        ok = np.abs(a_ - m) <= max(3.0 * 1.4826 * mad, d_min / 2); m = float(np.median(a_[ok]))
+        prof.append([z, round(m, 3), int(ok.sum())])
+    # Koerper = zusammenhaengende Zeilen mit Halbbreite >= halbes Druckmindestmass, die oben an das Pfostenende reicht (haengt unter Rahmen/Krempe) oder darunter frei endet
+    blk = [p for p in prof if p[1] >= d_min / 2]
+    erg = dict(quelle="tools/laterne_aus_fotos.glocke_aus_fotos: dunkle Strecke um die Achse zwischen den Pfosten je Foto/Zeile (SfM-Kameras, Pfostenmaske), Mehrheit/MAD",
+               fotos=sorted(je), je_foto=je, profil_alle=prof, gueltig=False)
+    if not blk: erg["grund"] = "keine Zeile mit Innenkoerper in >= 3 Fotos aus >= 2 Richtungen"; return erg
+    # laengste zusammenhaengende Folge (Rasterabstand), darunter muss eine gemessene Himmelszeile liegen (Unterkante gesehen, kein Dach/Boden dahinter)
+    folgen = []; cur = [blk[0]]
+    for p in blk[1:]:
+        if p[0] - cur[-1][0] <= GLOCKE_DZ + 1e-6: cur.append(p)
+        else: folgen.append(cur); cur = [p]
+    folgen.append(cur); g = max(folgen, key=len)
+    unter = [p for p in prof if p[0] < g[0][0] - 1e-6]
+    if len(g) < 3: erg["grund"] = f"Innenkoerper nur {len(g)} Zeilen (verlangt 3)"; return erg
+    if not unter or unter[-1][1] >= d_min / 2: erg["grund"] = "Unterkante nicht gesehen (keine Himmelszeile unter dem Innenkoerper)"; return erg
+    erg.update(gueltig=True, grund=None, profil=g, z_unten=round(g[0][0] - GLOCKE_DZ / 2, 3), z_oben=round(g[-1][0] + GLOCKE_DZ / 2, 3),
+               n_fotos=int(np.median([p[2] for p in g])), sektoren=sorted({sek[k] for z in (p[0] for p in g) for k in Z[z]}))
+    return erg
+
+
 def stufe(I, x, w):
     """Stufensignal |mittel(I, x..x+w) - mittel(I, x-w..x)| auf dem Gitter x (Facettenkante = Stufe, duenne Naht ~ 0)."""
     dx = float(x[1] - x[0]); k = max(1, int(round(w / dx))); c = np.r_[0.0, np.cumsum(I)]; n = len(I); s = np.zeros(n)
@@ -514,6 +596,15 @@ def main(argv=None):
     pp_ = erg["profil_punkte"]
     print("Profilpunkte:", "gueltig" if pp_["gueltig"] else f"UNGUELTIG ({pp_.get('grund')})", {k: (v.get("z"), v.get("r"), v.get("n")) for k, v in (pp_.get("punkte") or {}).items() if isinstance(v, dict) and "z" in v},
           "Querschnitt Haube", (pp_.get("querschnitt_haube") or {}).get("art"), "raus", pp_.get("fotos_weg"))
+    # 17.12.2026 P-W: Innenkoerper (Glocke) zwischen den Pfosten - nur mit gemessenen Pfosten (Lagen) und Fotos mit gemessener Achse (offene Pfostenzone)
+    if Pf_pp.get("n") and Pf_pp.get("R") and Pf_pp.get("mitten"):
+        d_min_ = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
+        zk_ = ((pp_.get("punkte") or {}).get("krempe") or {}).get("z") or float(Z_med["z_pfosten_oben"])
+        zg_ = np.round(np.arange(float(Z_med.get("z_pfosten_unten", zs[0])), float(zk_) + 1e-6, GLOCKE_DZ), 2)
+        erg["glocke"] = glocke_aus_fotos([F for F in fotos if F["nr"] in Pf_pp["mitten"]], A, zg_, Pf_pp, Pf_pp["mitten"], pp_.get("registrierung") or {}, d_min_)
+        gl_ = erg["glocke"]
+        print("Glocke:", f"z {gl_['z_unten']:.2f}..{gl_['z_oben']:.2f}, r max {max(p[1] for p in gl_['profil']):.2f}, ~{gl_['n_fotos']} Fotos" if gl_["gueltig"] else f"nicht gebaut ({gl_['grund']})")
+    else: erg["glocke"] = dict(gueltig=False, grund="keine gemessenen Pfosten (Lage/Achse je Foto) - Innenkoerper nicht messbar")
     # Formfamilie der Haube je Foto (Taille .. Hals)
     fam = {}
     for F in fotos:
@@ -536,7 +627,7 @@ def main(argv=None):
     erg.update(gueltig=bool(ok_), grund=None if ok_ else "; ".join(g_),
                annahmen=["ANNAHME: regelmaessiges n-Eck um die Dachachse (Lage aus dach_profil.json)",
                          "ANNAHME: Krempe hat die Eckenzahl und Lage der Pfosten (Dach ueber dem Pfostenviereck); Haube: Querschnitt siehe haube_huelle.querschnitt (Fotobeleg oder benannte ANNAHME)",
-                         "Pfostenbreite = Breite der Dunkelheit um die aeusseren Pfosten (Unschaerfe macht sie etwas breiter)", "Glocke/Zifferblaetter im Inneren nicht gebaut"])
+                         "Pfostenbreite = Breite der Dunkelheit um die aeusseren Pfosten (Unschaerfe macht sie etwas breiter)", "Innenkoerper (Glocke) siehe Block glocke (Drehprofil aus der dunklen Strecke zwischen den Pfosten; Zifferblaetter nicht gebaut)"])
     if not ok_: print("UNGUELTIG:", erg["grund"])
     print(f"Pfosten {erg.get('pfosten', {}).get('n')} (Stimmen {erg.get('pfosten', {}).get('stimmen')}, t {erg.get('pfosten', {}).get('t')}, Band {erg.get('pfosten', {}).get('band')}, Abstand {erg.get('pfosten', {}).get('abstand')}, R {erg.get('pfosten', {}).get('R')}, Breite {erg.get('pfosten', {}).get('breite')}); "
           f"Haube {erg.get('haube', {}).get('n')} (Abstand {erg.get('haube', {}).get('abstand')}); Familie {erg['familie']} {fam}; Nadel z {erg['nadel_z']}")

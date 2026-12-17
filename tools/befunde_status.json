@@ -2166,9 +2166,11 @@
    "objekt": "schwabentor-1122",
    "text": "Laterne: Glocke im offenen Pfostenfeld (z 46-48,5) nicht gebaut; Fleck #1 (zuviel_kante) kommt von den Pfosten-Kanten dort, nicht vom Haubenprofil (Agent G2 09.12.). Bauteil aus Fotokanten (114655, 087, 033).",
    "erstellt": "2026-12-09T20:44+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Zweig p-w-laterne-krempe-glocke-1217: laterne_aus_fotos.glocke_aus_fotos misst den Innenkoerper (Glocke z 46,88..47,73, r ~0,26, ~5 Fotos je Zeile, Stand kurz_20261217_004231), bauteile.laterne baut ihn mit Joch; Test tools/test_laterne_krempe_glocke_facetten.py; Bild /media/oem/rcdaten/tmp/laterne_1217/foto_alt_neu.jpg; Kettenlauf offen",
+   "verlauf": [
+    "2026-12-17T03:30+01:00 offen->in_arbeit (Agent P-W, Glocke gemessen + gebaut, Kettenlauf offen)"
+   ]
   },
   {
    "id": "WER165",

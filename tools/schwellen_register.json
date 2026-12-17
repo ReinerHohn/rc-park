@@ -6343,6 +6343,42 @@
    "wert": 0.15,
    "beleg": "17.12.2026 P-N: Endstueck Gegenarm Schwabentor bis ~0,1 m halbe Breite (Ausschnitte gegen_f00/f01, 120709: ~0,2 m ganz); Hintergrund 0,2..0,3 m neben der Achse",
    "wirkung": "breitere Endstuecke gelten als unbegrenzt (keine Breite) statt falsch gemessen"
+  },
+  "tools/drehprofil_punkte.py:PROFIL_PFEIL": {
+   "klasse": "A",
+   "wert": 0.0035,
+   "beleg": "17.12.2026 P-W: 1/20 Druckmindestmass (0,8 mm x 87 / 20 = 3,5 mm real = 0,04 mm H0 < Schichthoehe 0,05 mm); vorher 12 feste Stuetzpunkte, Sehne am Zwiebelfuss bis 0,17 m daneben",
+   "wirkung": "Stuetzpunktzahl des Haubenprofils (Schwabentor 12 -> 24)"
+  },
+  "tools/stufigkeit_tor.py:FACETTE_MAX": {
+   "klasse": "B",
+   "wert": 45.0,
+   "beleg": "17.12.2026 P-W: Knick einer Facettenkette (Viertelkreis in >= 2 Schritten); alte Zwiebel hatte Knicke bis 29 Grad, gewollte Kanten (Krempe/Pfosten 90 Grad) sind ohnehin 'kantig'",
+   "wirkung": "welche weichen Knicke als Facette zaehlen"
+  },
+  "tools/endmodell_tor.py:Z_TEXT_RAND": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "17.12.2026 P-W: Teilhoehe eines Sammelelements zaehlt erst > 0,1 m ausserhalb des ersten Bereichs (Rundung '3.78' gegen 3.783 bleibt; wie U_RAND); Probe kurz_20261217_004231: nur Laterne und Kegeldach aendern sich",
+   "wirkung": "Hoehenbereich/Zone von Sammelelementen"
+  },
+  "tools/laterne_aus_fotos.py:GLOCKE_DZ": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "17.12.2026 P-W: Zeilenabstand wie das Breitenprofil der Laterne (5-cm-Raster)",
+   "wirkung": "Hoehenraster des Innenkoerpers"
+  },
+  "tools/laterne_aus_fotos.py:GLOCKE_RAND_M": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "17.12.2026 P-W: Pfostenmaske halbe Pfostenbreite + 4 cm (Kamerarest ~1 px bei 25-50 px/m, Unschaerfe)",
+   "wirkung": "Spalten neben Pfosten gelten nicht als Innenkoerper"
+  },
+  "tools/laterne_aus_fotos.py:GLOCKE_MITTE_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "17.12.2026 P-W: Achse auf 10 cm (Registrierung der Pfostenmitte je Foto ~5 cm)",
+   "wirkung": "Himmel an der Achse nur, wenn +-10 cm frei"
   }
  },
  "weitere": [
