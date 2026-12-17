@@ -11,6 +11,7 @@
   "RCPARK_BESTENLISTE_RENDER": {"art": "schalter", "standard": "aus", "kurzkette": "nein", "grund": "Render-Index des Bestenliste-Tors (17.12., B4): Standard an erst nach Gleichheitsbeweis auf echten Kurzketten-STLs (b4_messen).", "beleg": "Doku/projekt/betrieb/laufzeit-gpu.md 17.12. B4"},
   "RCPARK_NACHHOL_CACHE_NEU": {"art": "schalter", "standard": "aus", "kurzkette": "nein", "grund": "Gegenschalter: =1 erzwingt Neurechnen; Standard aus = Zwischenspeicher kamera_verfeinern AN (gewollt).", "beleg": "tools/kamera_verfeinern.py Kopf (RCPARK_NACHHOL_CACHE=0 aus, _NEU=1 neu rechnen)"},
   "RCPARK_STUFEN_CACHE_WURZEL": {"art": "wert", "grund": "Laufordner (Platzhalter <LAUF>), setzt kurzkette"},
+  "RCPARK_STUFEN_CACHE_MIN_FREI_GB": {"art": "wert", "grund": "Zahl, Standard 15 GB frei nach dem Eintrag"},
   "RCPARK_STUFEN_CACHE_DIR_SPUR": {"art": "wert", "grund": "Ablage-Ordner"},
   "RCPARK_STUFEN_CACHE_DIR": {"art": "wert", "grund": "Ablage-Ordner"},
   "RCPARK_BAU_CACHE_DIR": {"art": "wert", "grund": "Ablage-Ordner"},
