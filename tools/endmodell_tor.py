@@ -37,6 +37,8 @@ import bestand_tor as BT
 RC_ROT = 5
 RX_BEREICH = re.compile(r"\bz\s*(-?\d+(?:[.,]\d+)?)\s*(?:\.\.|-|bis)\s*(-?\d+(?:[.,]\d+)?)")
 RX_AB = re.compile(r"\bab z\s*(-?\d+(?:[.,]\d+)?)")
+RX_Z_TEXT = re.compile(r"\bz\s*(-?\d+(?:[.,]\d+)?)")   # jede Hoehenangabe 'z 48.41' im Elementtext (Teilhoehen eines Sammelelements)
+Z_TEXT_RAND = 0.1        # m: Teilhoehe zaehlt erst, wenn sie den ersten Bereich um > 0,1 m verlaesst (Rundung '3.78' gegen Schluessel 3.783 = gleich; wie U_RAND)
 RX_U = re.compile(r"\bu\s*(-?\d+(?:[.,]\d+)?)\s*(?:\.\.|-|bis)\s*(-?\d+(?:[.,]\d+)?)")   # 05.12.2026 (TOR88): 'u 0.93..1.14' im Elementtext
 U_RAND = 0.1     # m um den u-Bereich aus dem Elementtext (Gewaende-/Laibungskante im Bild, Kamerafehler ~1 dm; gleicher Rand wie FENSTER_RAND)
 RX_FASSADE = re.compile(r"\b(f\d\d)\b")
@@ -71,7 +73,13 @@ def element_bereich(e, ztop):
         if isinstance(e.get(a), (int, float)) and isinstance(e.get(b), (int, float)) and e[b] > e[a]: return float(e[a]), float(e[b])
     t = str(e.get("element") or "")
     m = RX_BEREICH.search(t)
-    if m and _f(m.group(2)) > _f(m.group(1)): return _f(m.group(1)), _f(m.group(2))
+    if m and _f(m.group(2)) > _f(m.group(1)):
+        # 17.12.2026 P-W (Finder-Luecke Laterne): ein SAMMELELEMENT nennt mehrere Teilhoehen ('Pfosten z 46.01..47.91, Krempe z 48.41, ... Nadel bis z 52.81') - der
+        # erste Bereich allein liess Krempe/Haube/Knauf/Nadel ohne Messzone (still gruen, Abdeckung 'laterne_z460-479'); ebenso Kegeldach 'Traufe z 11.90 ... z 14.0-15.2'.
+        # Bereich = alle z-Angaben des Textes (min..max); Rundungsabweichung <= Z_TEXT_RAND bleibt beim ersten Bereich (Name/Zone unveraendert).
+        z0, z1 = _f(m.group(1)), _f(m.group(2)); zz = [_f(x) for x in RX_Z_TEXT.findall(t)]
+        if zz and (min(zz) < z0 - Z_TEXT_RAND or max(zz) > z1 + Z_TEXT_RAND): return min(zz + [z0]), max(zz + [z1])
+        return z0, z1
     m = RX_AB.search(t)
     if m and ztop > _f(m.group(1)): return _f(m.group(1)), float(ztop)
     return element_z_teile(e)
