@@ -437,6 +437,30 @@
    "wer": "nutzer_sicht",
    "auto_id": "uhr-ziffern-groesse-1215",
    "text": "Uhr-Ziffernseite (uhr_ziffern_wahl_v1, beide Uhren 'Alle Ziffern passen'): Nutzer: Position hat gepasst, die gruenen Ziffernkaesten waren aber noch etwas zu klein gegenueber den Ziffern im Foto."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "laterne-teller-1217",
+   "text": "Laterne: der Teller (Krempe) unter der Zwiebel ist im Modell falsch herum; Nutzer hatte das schon in einer frueheren Abfrage gemeldet, kein Befund/Test eingetragen (Luecke). Agent a0672ee7 (Laterne) bearbeitet."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "laterne-gloeckchen-1217",
+   "text": "Laterne: das Gloeckchen fehlt im Modell (Nutzer, Bild 3D-Seite 17.12. 01:50). Agent a0672ee7."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "laterne-zwiebel-facetten-1217",
+   "text": "Laterne: die Zwiebel ist facettiert (sichtbare Kanten) statt glatt gerundet (Nutzer, Bild 17.12. 01:50). Agent a0672ee7."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "treppenturm-fuss-ausladend-1217",
+   "text": "Ausladende Fuesse (Anlauf/Sockel) am Treppenturm und an Eckpfeilern fehlen im Modell; Wolkenpunkte links vom Zylinder zeigen die Ausladung (Nutzer, Bild 17.12. 01:53, roter Kreis). Bekannte Finder-Luecke M1 (10.12., fehlt_koerper Standard AUS). Naechster freier Agent."
   }
  ]
 }
