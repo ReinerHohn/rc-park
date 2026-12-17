@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (234)
+# Werkzeuge: sonstige (237)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_klickseite.py` [seg] abweichung_klickseite.py - KLICKSEITE "WAS IST HIER FALSCH?" je Finder-Fleck (16.12.2026, Planschritt P-N, Methodenregel Hybrid: erst Automatik, dann Klick-Wahl). Allgemein fuer JE
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
@@ -50,7 +50,9 @@
 - `tools/finder_recall.py` [-] finder_recall.py - RECALL DES ABWEICHUNGSFINDERS je Lauf maschinell messen (08.12.2026). WARUM: Methoden-Review 08.12. + Doku/projekt/kanten-messen/finder_recall.md: kein Befund in
 - `tools/flecken_rangliste.py` [-] flecken_rangliste.py - RANGLISTE DER FINDER-FLECKEN JE SEITE x HOEHENBAND + URSACHE (welche Kettenstufe hat dort die Gestalt entschieden) (12.12.2026). Synonyme: Fleck-Rangliste, F
 - `tools/fliessband.py` [-] fliessband.py - FLIESSBAND der Gesamtkette: Mess-Tore, die nichts mehr am Bau steuern, laufen auf einem SCHNAPPSCHUSS als Nebenprozess, waehrend die Kette weiterlaeuft (01.12.2026,
+- `tools/fuss_aus_silhouette.py` [seg] fuss_aus_silhouette.py - AUSLADENDER FUSS / ANLAUF / SOCKEL eines Rundkoerpers (Treppenturm, Rundturm, Saeule) aus den FOTO-SILHOUETTEN (17.12.2026, P-W).
 - `tools/gebaeude_detailer.py` [gen] gebaeude_detailer.py — GENERISCH: beliebiges LOD2-Gebäude → echte Geometrie + Details.
+- `tools/gelaende_fuss.py` [seg] gelaende_fuss.py <objekt.json> [--koerper audit/koerper_auto.json] [--wolke sfm/punkte_modell_*.npy] [--stl ...] [--aus audit/gelaende_fuss.json] [--uebernehmen] [--bild x.jpg] KLA
 - `tools/gepaart_messen.py` [-] gepaart_messen.py - GEPAARTE MESSUNG alt/neu in EINEM Befehl, ohne Agent (11.12.2026, Nutzer: viele Skripte, wenig Tokens, keine Qualitaet verlieren). Verwandt: tools/abweichungsfi
 - `tools/gepaart_messen.sh` [sh] gepaart_messen.sh ALT.stl NEU.stl TAG AUSORDNER KURZKETTE/daten [objekt] - gepaarte Messung als gebuchter Job (GPU 2000 MiB, RAM 7500 MB) mit Warter, eine Ergebniszeile. Verwandt: 
 - `tools/gestalt_quelle.py` [gen] gestalt_quelle.py - QUELLE ALS FELD (29.11.2026, Nutzerentscheid 21:45 "Methode verbessern, nicht Einzelfixes"; Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md Vorschlag 
@@ -184,6 +186,7 @@
 - `tools/struktur_abgleich.py` [seg] struktur_abgleich.py — HARTER 3D-STRUKTUR-Abgleich (nicht Farbe!). Vergleicht die FORM des Modells gegen die LASER-Grundwahrheit (hofgut_struktur.obj aus nDOM): dominiert das Dach 
 - `tools/stufen_cache.py` [-] stufen_cache.py - KETTENSTUFE UEBERSPRINGEN, WENN EINGABEN + CODE-STAND GLEICH SIND (29.11.2026, Nutzer: "Zeit ist das Allerwichtigste"). Erster Nutzer: Stufe 'draehte' (tools/wolk
 - `tools/stufen_graph.py` [-] stufen_graph.py - ABHAENGIGKEITSGRAPH der Gesamtkette aus der ECHTEN Datei-Spur je Stufe (28.11.2026, Laufzeit: 98 % CPU meist einfaedig, GPU ~2 %). Eingabe: <daten>/stufen_spur.js
+- `tools/stufen_klassen.py` [-] stufen_klassen.py LAUF [LAUF ...] [--aus JSON] [--spur JSONL] - KLASSENTABELLE je Stufe (P-O 16.12.2026, Auftrag: "auf dem Bestand aufsetzen, Klassentabelle messen, Dispatcher erst
 - `tools/stufen_ort.py` [-] stufen_ort.py - MERKER "welche Stufe wo, wie lange, was kostet es": Laeufe je Stufe/Messung mit Ort (lokal | pod:<gpu>), Rechenzeit, Uebertragung, Preis (29.11.2026, Nutzer 13:15: 
 - `tools/stufen_parallel.py` [-] stufen_parallel.py - PARALLELGRUPPEN der Gesamtkette (28.11.2026, Nutzer: Kette ~2,6 h, 28 Kerne + GPU fast leer, Stufen strikt nacheinander). Verwandt: tools/bau_parallel.py (Vorb
 - `tools/stufen_spur_cache.py` [-] stufen_spur_cache.py - STUFEN-CACHE fuer JEDE Kettenstufe ueber die Datei-Spur (30.11.2026, Laufzeit Phase 2; Nutzer 30.11.: "Wir muessen deutlich schneller werden"). Schalter RCPA
