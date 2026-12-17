@@ -717,6 +717,15 @@
    "quelle": "Planschritt P-N (Zweig fix-ket195-196)",
    "detektor": "tools/test_abdeckung_vollstaendig.py",
    "grund": "endmodell_tor.element_z_teile liest den Hoehenbereich aus den Baumassen (wie element_u_teile fuer u); ohne solche Masse bleibt UNGEPRUEFT ROT"
+  },
+  {
+   "id": "MM86",
+   "klasse": "rundprofil_unter_messfenster",
+   "titel": "Drehprofil eines Rundkoerpers erst ab dem Wolkenkasten (kasten[2]) gemessen, erster Radius bis z 0 gezogen - Fuss/Anlauf/Sockel nie gemessen, nie gebaut, Finder blind (Silhouette wandert)",
+   "beleg": "kurz_20261217_004231 rund0: kasten z 1,0, erste Profilhoehe 1,25, STL r 1,665 bei z 0,05-1,2; Fotos zeigen Anlauf; fuss_aus_silhouette: FUSS_FEHLT Ausladung 0,085 m",
+   "quelle": "Planschritt P-W (Zweig p-w-fuss-silhouette-1217)",
+   "detektor": "tools/test_fuss_aus_silhouette.py",
+   "grund": "Kettenstufe bauplan_fuss_silhouette meldet FUSS_FEHLT/FUSS_NICHT_MESSBAR je Rundkoerper ab dem Boden; Test F1 rot ohne Stufe"
   }
  ]
 }

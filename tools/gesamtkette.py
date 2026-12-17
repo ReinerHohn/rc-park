@@ -1690,6 +1690,15 @@ def main():
                 # als Drehkoerper aus EINSEITIGEN Silhouetten gegen Himmel (tools/rund_aus_huelle.py, Bausteine tools/drehkoerper_aus_fotos.py wie die Laternenhaube)
                 rh_ = lauf(B, "bauplan_rund_huelle", [PY, "-u", "-W", "ignore", "-I", "tools/rund_aus_huelle.py", ZR, "--uebernehmen", "--bild", os.path.join(Z, "audit", "rund_huelle.jpg")], log, ok=(0, 3, 4))[0] if rr_ in (0, 4) else 3
                 erg_["rund_huelle_rc"] = rh_
+                # 17.12.2026 P-W (Treppenturm-Fuss glatt, Klasse "Fuss unter dem Messfenster": rund_aus_umriss misst erst ab kasten[2], schaft_aus_profil zieht den
+                # ersten Radius bis z 0): FUSS/ANLAUF/SOCKEL aus den Foto-Silhouetten ab dem Boden (tools/fuss_aus_silhouette.py). Standard MELDEN (Zeile FUSS_FEHLT /
+                # FUSS_NICHT_MESSBAR / FUSS_EINSEITIG, audit/fuss_silhouette.json); bauen nur mit RCPARK_FUSS_BAUEN=1 (Echtlauf 004231: Stufe 0,085 m statt des
+                # sichtbaren Anlaufs, gepaart nur knapp besser - Fotos zu uneinig, s. Doku/projekt/kanten-messen/fuss_silhouette_1217.md).
+                fb_ = os.environ.get("RCPARK_FUSS_BAUEN") == "1"
+                fs_ = lauf(B, "bauplan_fuss_silhouette", [PY, "-u", "-W", "ignore", "-I", "tools/fuss_aus_silhouette.py", ZR, "--aus", os.path.join(Z, "audit", "fuss_silhouette.json"),
+                           "--bild", os.path.join(Z, "audit", "fuss_silhouette.jpg")] + (["--uebernehmen"] if fb_ else []), log, ok=(0, 3, 4, 5))[0] if rr_ in (0, 4) else 3
+                erg_["fuss_silhouette_rc"] = fs_
+                if fb_ and fs_ == 0: rh_ = 0                                                   # Profil geaendert -> neu bauen (wie rund_huelle)
                 if k_.get("baulaeufe") or rr_ == 0 or rh_ == 0 or sp_rc_ == 0 or tr_rc_ == 0 or fl_rc_ == 0: bauen(B, "bauen_mit_wolkenkoerpern", a.ziel, log)
                 if isinstance(erg_.get("wolke_am_modell_vorher"), int) and isinstance(erg_.get("wolke_am_modell_nachher"), int) and erg_["wolke_am_modell_nachher"] < erg_["wolke_am_modell_vorher"]:
                     notiz(B, "bauplan_wolkenkoerper", False, fehler=f"Wolkenkoerper/Dachprofil verschlechtern den Abgleich ({erg_['wolke_am_modell_vorher']} -> {erg_['wolke_am_modell_nachher']} Wolkenpunkte am Modell) - audit/koerper_auto.json / dach_profil.json pruefen ('angenommen': false setzt sie ausser Kraft)")
