@@ -59,3 +59,20 @@ Gruppen (Reihenfolge = Abhaengigkeit, Pfeil = braucht):
 ## Korb D - Buchfuehrung (20, kein Code)
 1f77f00e1, e0d5dcca8, af8c4b405, c29b5190b, 13fa41773, 269a0324f, 1154c15f0, b578b87f6, 7186174e7, a6ee31588, e80e798f9, a5c964808, 8ffd50a76, a333dc1e9,
 caf76221f, 9033bcf68, 369e8f8a0, 07f11c2d0, 477d6564b, f5ae2af7c. Kommen mit dem Zweig, auf den sie verweisen (befunde_status/methodenmaengel konfliktanfaellig: per Skript vereinigen).
+
+## Ergebnis P0-C Kandidat `main-kandidat-1217` (17.12. nachts) - NICHT nach main
+- Bau: main 0dad4ad0f + alle 315 Commits von 1217y einzeln per cherry-pick in Originalreihenfolge (nur B+C ging nicht: 60 von 120 Konflikten, weil Doku-/Buchfuehrungs-Vorgaenger fehlten).
+  Konfliktregeln: Indexdateien ours + baum_erzeugen, schnelltest.sh/*.md beide Seiten, zweige_entschieden/methodenmaengel/befunde_status per json_merge; Code/Messregister = Commit auslassen.
+  Aus: d60152a0f (WIP), f1554522d (GPU_ARM ohne Register), 31 Konflikte. Zweig gepusht, Stand 0b374d36c; Log + Gruppenliste `/media/oem/rcdaten/tmp/kand1217/`.
+- Ausgelassen nach Gruppe: B1 afd030be3, 192495dbf · B2 11 von 16 (fc23c58f2 .. 5725052aa, ecken_klickseite.py: parallele Aenderungen, im int-Zweig nur im Merge-Commit geloest)
+  · B3 d308036f8, 48d720a50 · B5 24cac2e48, 17ae9a915 (abweichung_rauschen.json) · B7 8aed4335b · B10 e1a3ceb53 · C1 712aaf457, 6d9d1a093 · C3 b7cce5f04, 19585fbeb, 6ebe865d5, 2783fd8cd.
+  13b05a8dc (anderer Zweig) nicht versucht. Linearisieren eines Zweigs mit 73 Merges verliert die Konfliktloesungen der Merges.
+- Schnelltest Kandidat: 29 Fehler (main 2, int-integration-1217y selbst 19 laut job_logs/schnelltest-1217y.log). Neue Fehler, nach Herkunft der Testdatei:
+  B2 ecken_lesbar/ecken_beispiel/ecken_fotowahl_aufloesung + Import abweichung_klickseite -> ecken_klickseite._tiefe · B3 klick_sammlung · B4 abweichung_wahl (auch int rot)
+  · C1 ecken_freier_punkt, tor_meter · C2 peil_anker · C3 durchfahrt_d5, form_belegfotos · C4 uhr_zwei_zeiger, uhr_gegen_endstueck (auch int rot)
+  · B6/C5 temp_ordner (test_finder_vorlauf, test_fotostein_ausfall, test_relief_steinlage) · C6/C7 Werkzeugkopf (bau_tor, fuss_aus_silhouette, gelaende_fuss), Tor-Wirkung bauplan_gelaende_fuss
+  · Schwellen-Tor KANTE_BARY (abweichungsfinder), STIRN_MIN (form_klickseite) · ohne Zuordnung (auch int rot): kette_1122c, bestand_tor/rueckprojektion/stufigkeit_tor/tauschtest (merge_sperre),
+  code_stand, Doku-Budget kanten-messen.md 114/110 · nur Kandidat: GPU-Speichermangel, Wissensablage (toter Verweis), Temp-Reste.
+- Messgeraet: Kandidat-Finder 5cc10c81836e nicht eingetragen (messgeraet_eingefroren pruefen) -> Kurzkette wuerde verweigern; keine Kurzkette, keine gepaarte Messung gelaufen.
+- Folgerung: der Stau ist kein Sortier-, sondern ein Reparaturproblem - der int-Zweig selbst hat ~17 Fehler mehr als main. Rest ohne Befund (B5-Teil, B7-Teil, C8) liess sich
+  ohne seine Doku-Vorgaenger auch nicht konfliktfrei picken. Naechster Schritt: je rote Gruppe ein Reparaturagent AUF dem int-Zweig (Tests gruen), dann Gruppe als Ganzes mergen statt picken.
