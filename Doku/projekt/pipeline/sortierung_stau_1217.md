@@ -12,7 +12,9 @@ Zahlen: A 15 · B 60 · C 60 · D (nur Buchfuehrung: befunde_status, methodenmae
 - 8661ad740 = 53e2a3da7, de5a352cc = 922df3048, cf7adfc55 = 2f782b71f, 84ccfc39f = 98fe17971 (Stufen-Cache B4/B4b2).
 
 ## Korb A - Werkzeug/Tempo/Test ohne Wirkung auf Messzahlen und Modell (15)
-Gemergt 17.12. (dieser Lauf), siehe `.claude/zweige_entschieden.json`:
+Gemergt 17.12. (dieser Lauf), siehe `.claude/zweige_entschieden.json`. Schnelltest: main b3486106f 4 Fehler (Befund-Status, stufen_parallel Bedarf, Wissensbaum 8,
+Auto-Schleife nur wegen losgeloestem HEAD im Vergleichslauf) -> Paketstand 2 Fehler (Befund-Status, Wissensbaum 8), kein neuer. Erster Paketlauf zeigte 2 neue
+(temp_ordner + Temp-Reste: test_tiefenprobe_laufzeit/test_kurzkette_auslastung mit nacktem mkdtemp, auch auf int-Zweig rot) -> behoben in eigenem Commit.
 - Paket `stau-a-tiefenprobe-1217`: 6cadc24f3 Tiefenprobe Embree-Szene je Mesh + Kameravorrat je Lauf (Schalter =0 alter Weg) · efb1c0554 Laufzeittest im Schnelltest.
   Beleg bitgleich: planer.md 16.12. "Kopie 161602, 41 Flecken: 422 -> 191 -> 145 s, Liste + nachprobe.json + 22 Bilder BITGLEICH"; Test L3 GLEICH.
 - Paket `stau-a-testpflege-1217`: 604e9b0c5 importe_pruefen Dunder · 80e443318 Tests finder_bezug/restkarte hermetisch · 90386b034 test_formsitz 2 Faeden ·
