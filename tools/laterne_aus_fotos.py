@@ -154,17 +154,61 @@ GLOCKE_RAND_M = 0.04      # Pfostenmaske: halbe Pfostenbreite + 4 cm (Kamerarest
 GLOCKE_MITTE_M = 0.10     # Strecke muss die Achse (Pfostenmitte des Fotos) auf 10 cm enthalten (Registrierung der Mitte ~5 cm, Laterne_aus_fotos mitten)
 
 
-def glocke_zeilen(S, x, c, posts, b_halb):
+# 17.12.2026 P1-L "Glocke - sind die Fotos wirklich uneinig?" (Bau-Tor 4 besser / 12 schlechter): NEIN - Messmodell-Fehler. Die Pfostenmaske kannte nur die Pfosten;
+# von steil unten (40-50 Grad, die scharfen Nahfotos 1131xx/1608xx) liegt HINTER der Achse die Krempen-Untersicht der fernen Seite und erscheint in der Achsenebene als
+# dunkle Raute bis R tan(e) ~ 1,4 m unter der Kante (z 48,36 -> ~46,9), unten spitz -> 'Glocke' 46,88..47,73, nach oben breiter. Fotos mit freiem Blick zeigen dort
+# Himmel -> 'uneinig'. Fix (generisch): Sichtpruefung je Pixel gegen das GEBAUTE Modell ohne das gesuchte Teil (freie_sicht: Sehstrahl Kamera -> Achsenebene trifft das
+# Modell nirgends = Hintergrund laut Modell Himmel); nur diese Pixel zaehlen fuer Messung und Bau-Tor. Entzerrte Achsenebene je Foto:
+# /media/oem/rcdaten/tmp/p1l_teller_glocke_1217/achse_glocke.jpg. Test tools/test_glocke_freie_sicht.py.
+
+
+def strahl_netz(mesh):
+    """trimesh-Netz -> Strahlschnitt (embree, sonst trimesh-Standard)."""
+    try:
+        from trimesh.ray.ray_pyembree import RayMeshIntersector
+        return RayMeshIntersector(mesh)
+    except Exception:
+        from trimesh.ray.ray_triangle import RayMeshIntersector
+        return RayMeshIntersector(mesh)
+
+
+def freie_sicht(C, A, q, zs, xs, ray, rand_m=GLOCKE_RAND_M):
+    """[len(zs), len(xs)] bool: True = der Sehstrahl Kamera C -> Achsenebenen-Punkt (A + x q, z) trifft das Modell (ray, OHNE das gesuchte Teil) nirgends - weder davor
+    (Pfosten) noch dahinter (Krempen-Untersicht, ferne Pfosten, Haube): Hintergrund laut Modell Himmel. Verdeckte Spalten werden um rand_m verbreitert (Kamerarest).
+    C, A, z im selben (registrierten) Rahmen."""
+    xs = np.asarray(xs, float); zs = np.asarray(zs, float); C = np.asarray(C, float)
+    X = np.c_[np.repeat(np.c_[A[0] + xs * q[0], A[1] + xs * q[1]][None], len(zs), 0).reshape(-1, 2), np.repeat(zs, len(xs))]
+    hit = np.asarray(ray.intersects_any(np.repeat(C[None], len(X), 0), X - C[None]), bool).reshape(len(zs), len(xs))
+    if rand_m > 0 and len(xs) > 1:
+        k = int(round(rand_m / abs(float(xs[1] - xs[0]))))
+        if k > 0:
+            h2 = hit.copy()
+            for d in range(1, k + 1): h2[:, d:] |= hit[:, :-d]; h2[:, :-d] |= hit[:, d:]
+            hit = h2
+    return ~hit
+
+
+def glocke_zeilen(S, x, c, posts, b_halb, maske_zeilen=None):
     """Halbbreite des Innenkoerpers je Zeile in EINEM Foto. S [Zeilen, x] Dunkelheit, c Achse (x), posts x-Lagen der Pfosten, b_halb halbe Pfostenbreite.
-    -> Liste je Zeile: h >= 0 (0 = Himmel an der Achse), None = nicht messbar (Achse hinter einem Pfosten, Strecke endet an Pfosten/Bildrand)."""
-    mask = np.zeros(len(x), bool)
-    for p in posts: mask |= np.abs(x - (c + p)) <= b_halb + GLOCKE_RAND_M
+    maske_zeilen [Zeilen, x] bool (P1-L 17.12.): True = Pixel nicht frei (Modell davor/dahinter, freie_sicht) - ersetzt die reine Pfostenmaske.
+    -> Liste je Zeile: h >= 0 (0 = Himmel an der Achse), None = nicht messbar (Achse verdeckt, Strecke endet an Pfosten/Modell/Bildrand)."""
+    if maske_zeilen is None: return _glocke_zeilen(S, x, c, posts, b_halb)
+    return [_glocke_zeilen(np.asarray(s)[None], x, c, [], b_halb, mask=np.asarray(m, bool))[0] for s, m in zip(S, maske_zeilen)]
+
+
+def _glocke_zeilen(S, x, c, posts, b_halb, mask=None):
+    if mask is None:
+        mask = np.zeros(len(x), bool)
+        for p in posts: mask |= np.abs(x - (c + p)) <= b_halb + GLOCKE_RAND_M
     i0 = int(np.argmin(np.abs(x - c))); out = []
     ml = mr = None
     if mask[i0]:                                              # Pfosten vor/hinter der Achse: Koerper nur messbar, wo er seitlich ueber die Pfostenmaske hinausragt
         ml = i0; mr = i0
         while ml > 0 and mask[ml - 1]: ml -= 1
         while mr < len(x) - 1 and mask[mr + 1]: mr += 1
+        # P1-L 17.12.: nur hinter einem SCHMALEN Verdecker (ein Pfosten: Breite + 2 x Rand je Seite). Mit der Modellmaske verdeckt sonst die ganze Krempe/Haube
+        # die Achse, und 'dunkel beidseits daneben' waere nur die Krempenkante des Fotos neben der Modellkante (gemessen: r 0,9-1,4 m in z 47,5-48,6)
+        if float(x[mr] - x[ml]) > 2.0 * (b_halb + 2.0 * GLOCKE_RAND_M) + 1e-9: return [None] * len(S)
     for s in S:
         s = np.nan_to_num(s, nan=0.0)
         if ml is not None:
@@ -188,16 +232,18 @@ def glocke_zeilen(S, x, c, posts, b_halb):
 GLOCKE_KANTE_FENSTER_M = 0.04   # Fotokante am vorhergesagten Umriss c +- r: groesster Gradient im Fenster +-4 cm (wie GLOCKE_RAND_M: ~1-2 px Kamerarest/Unschaerfe)
 
 
-def glocke_paar_foto(S, x, c, posts, b_halb, r_zeilen):
+def glocke_paar_foto(S, x, c, posts, b_halb, r_zeilen, maske_zeilen=None):
     """GEPAARTE Punktzahl EINES Fotos fuer den Innenkoerper (17.12.2026, Bau-Tor): S [Zeilen, x] Dunkelheit, r_zeilen Radius des gebauten Koerpers je Zeile (None = dort
     kein Koerper). Je Zeile mit Koerper: d = mittlere Dunkelheit im Band |x - c| <= r ausserhalb der Pfostenmaske, e = Fotokante (Gradient, relativ zum staerksten
     Gradienten der Zeile) an den Umrisspunkten c +- r ausserhalb der Maske. MIT Koerper = min(d, e) (dunkel UND Kante am Umriss), OHNE = 1 - d (Himmel).
+    maske_zeilen [Zeilen, x] bool (P1-L 17.12.): True = Pixel nicht frei (freie_sicht gegen das Modell ohne das Teil) - ersetzt die reine Pfostenmaske.
     -> (ohne, mit) gemittelt ueber die Zeilen oder None (keine Zeile messbar). Dunkles ohne Kante am Umriss (Pfostenschatten, Untersicht) belegt den Koerper nicht."""
-    x = np.asarray(x, float); mask = np.zeros(len(x), bool)
-    for p in posts: mask |= np.abs(x - (c + p)) <= b_halb + GLOCKE_RAND_M
+    x = np.asarray(x, float); mask0 = np.zeros(len(x), bool)
+    for p in posts: mask0 |= np.abs(x - (c + p)) <= b_halb + GLOCKE_RAND_M
     oh, mi = [], []
-    for s, r in zip(S, r_zeilen):
+    for i, (s, r) in enumerate(zip(S, r_zeilen)):
         if r is None or r <= 0: continue
+        mask = mask0 if maske_zeilen is None else np.asarray(maske_zeilen[i], bool)
         s = np.nan_to_num(np.asarray(s, float), nan=0.0); band = (np.abs(x - c) <= r) & ~mask
         if band.sum() < 2: continue
         g = np.abs(np.gradient(s)); gm = float(g.max())
@@ -213,18 +259,74 @@ def glocke_paar_foto(S, x, c, posts, b_halb, r_zeilen):
     return (float(np.mean(oh)), float(np.mean(mi))) if oh else None
 
 
-def glocke_aus_fotos(fotos, A, zs, Pf, mitten, dz_reg, d_min):
+def modell_netz(LF, SF=None):
+    """Gebaute Laterne OHNE Innenkoerper aus dem (Zwischen-)Block (bauteile.laterne_aus_block + bauteile.laterne, wie der Bau) + Dachkopf unter den Pfosten
+    (Drehkoerper aus spitze_foto.profil, Fotosilhouette) -> (Strahlschnitt, None) | (None, Grund).
+    Messmodell = Baumodell (MM88): die Sichtmaske nutzt dieselbe Geometrie, die gebaut wird (Pfosten, Rahmen, Krempe in ihrer Form, Haube); das Dach dahinter/davor
+    macht die Zeilen am Pfostenfuss dunkel (P-W: 'in 46,3-46,6 kam dunkel vom Dach')."""
+    try:
+        import bauteile as BT, trimesh
+        r_ = BT.laterne_aus_block(dict(LF, gueltig=True, glocke=None), SF)
+        if r_ is None: return None, "Laternenblock nicht baubar (laterne_aus_block None)"
+        k_, _ = BT.laterne(**dict(r_[0], glocke=None)); m_ = k_.to_mesh()
+        teile = [trimesh.Trimesh(np.asarray(m_.vert_properties)[:, :3], np.asarray(m_.tri_verts), process=False)]
+        zf = float(r_[0]["z_fuss"]); pr = [(float(p[1]), float(p[0])) for p in (SF or {}).get("profil") or [] if float(p[0]) <= zf and float(p[1]) > 0]
+        if len(pr) >= 2:
+            lin = [(0.0, pr[0][1])] + pr + [(0.0, pr[-1][1])]
+            d_ = trimesh.creation.revolve(np.array(lin), sections=48); d_.apply_translation([float(LF["achse"][0]), float(LF["achse"][1]), 0.0]); teile.append(d_)
+        return strahl_netz(trimesh.util.concatenate(teile)), None
+    except Exception as ex:
+        return None, f"Modellnetz nicht baubar: {type(ex).__name__}: {str(ex)[:160]}"
+
+
+GLOCKE_FREI_MIN = 0.3     # Zusatzfoto nur, wenn >= 30 % der Pfostenfeld-Zeilen an der Achse frei durch das Modell sehen (sonst sieht es den Innenkoerper kaum)
+GLOCKE_ZUSATZ_MAX = 40    # hoechstens 40 Zusatzfotos (Speicher wie drehkoerper_aus_fotos.MAX_FOTOS: 40 x 12 MP Graustufen ~ 0,5 GB)
+
+
+def glocke_fotos_waehlen(kand, A, zg, netz, FO, frei_min=GLOCKE_FREI_MIN, n_max=GLOCKE_ZUSATZ_MAX):
+    """Zusatzfotos fuer den Innenkoerper NACH SICHT (MM72): kand [(ppm0, az, nr, c, pf, ha)] (Filter der Laternenauswahl bestanden: ganz im Bild, gross genug, frei vor
+    Himmel). Je Kamera Anteil der Hoehen zg, an denen der Strahl Kamera -> Achse das Modell ohne Innenkoerper nicht trifft; >= frei_min, dann die meisten freien
+    Zeilen zuerst (Anteil auf 0,05 gerundet), bei Gleichstand die meisten px/m. -> (Liste kand, Zaehler dict(zugelassen, frei, gewaehlt, ...))."""
+    erg = []; Z = dict(zugelassen=len(kand), frei=0, gewaehlt=0, nicht_ladbar=0, ohne_achse=0, ohne_registrierung=0)
+    for k in kand:
+        c = k[3]; C = FO.projektion(np.array([[A[0], A[1], 0.0]]), c)[2]; az = math.radians(k[1]); q = np.array([math.sin(az), -math.cos(az)])
+        f = float(freie_sicht(C, A, q, zg, np.array([0.0]), netz, rand_m=0.0)[:, 0].mean()) if len(zg) else 0.0
+        if f >= frei_min: erg.append(((round(f * 20) / 20, k[0]), k)); Z["frei"] += 1
+    erg.sort(key=lambda t: (-t[0][0], -t[0][1])); aus = [k for _, k in erg[:n_max]]; Z["gewaehlt"] = len(aus)
+    return aus, Z
+
+
+def foto_hoehenversatz(F, Z_med, punkte):
+    """Hoehenversatz (Registrierung) EINES Zusatzfotos wie drehprofil_punkte.punkte_laterne: Median der direkten Punkte (Bauch, Knauf, Spitze) minus registrierter
+    Mehrheit der Laternenmessung; None ohne Punkt oder |dz| > DZ_MAX (Kameralage)."""
+    import drehprofil_punkte as DP
+    B = punkte_beob([F], Z_med)
+    if not B or B[0].get("schlecht"): return None
+    B = B[0]; w = np.array([np.nan if v is None else v for v in B["r"]], float) if not isinstance(B["r"], np.ndarray) else B["r"]
+    d = DP.punkte_direkt(np.asarray(B["zg"], float), DP.halbbreite(dict(l=-np.abs(w), r=np.abs(w))), float(Z_med["z_pfosten_oben"]), float(Z_med["r_pfosten_silh"]))
+    ab = [(d[k][0] if isinstance(d[k], tuple) else d[k]) - float(punkte[k]["z"]) for k in ("bauch", "knauf", "spitze") if k in d and (punkte.get(k) or {}).get("z") is not None]
+    if not ab: return None
+    dz = float(np.median(ab)); return round(dz, 3) if abs(dz) <= DP.DZ_MAX else None
+
+
+def glocke_aus_fotos(fotos, A, zs, Pf, mitten, dz_reg, d_min, netz=None):
     """Innenkoerper (Glocke) aus den Fotos. zs Hoehen (Pfostenfeld), Pf Pfostenblock (n, phase, R, breite), mitten {foto: Achse x}, dz_reg {foto: Hoehenversatz}.
+    netz: Strahlschnitt (strahl_netz) der gebauten Laterne OHNE Innenkoerper (P1-L 17.12.): nur Pixel mit freier Sicht (freie_sicht) zaehlen; None = alte Pfostenmaske.
     -> Block dict(gueltig, profil [[z, r, n_fotos]], z_unten, z_oben, fotos, sektoren, je_foto, grund, bau_tor). gueltig = gemessen; GEBAUT wird nur mit
     bau_tor.bauen (17.12.2026: gepaart mit/ohne je Foto, tools/bau_tor.py)."""
     n, ph, R, b = int(Pf["n"]), float(Pf["phase"]), float(Pf["R"]), float(Pf.get("breite") or 0.0)
-    Z = {}; je = {}; sek = {}; roh = {}
+    Z = {}; je = {}; sek = {}; roh = {}; nfrei = dict(zeilen=0, zeilen_mit_freier_achse=0)
     for F in fotos:
         if F["nr"] not in mitten: continue
         px, _ = ecken_x(n, ph, F["az"], R)
         S = np.array([dunkel_zeile(zeile(F["im"], F["c"], F["sb"], A, F["q"], z, z, F["xs"], nz=1), F["hi"], F["lo"]) for z in zs])
-        H = glocke_zeilen(S, F["xs"], float(mitten[F["nr"]]), px, b / 2); dz = float(dz_reg.get(F["nr"]) or 0.0); je[F["nr"]] = {}
-        roh[F["nr"]] = (S, F["xs"], float(mitten[F["nr"]]), px, b / 2, dz)
+        dz = float(dz_reg.get(F["nr"]) or 0.0); c_ = float(mitten[F["nr"]]); mz = None
+        if netz is not None:                                  # Foto-Rahmen (Achse bei c_, Hoehe +dz) -> Modellrahmen: Kamera und Punkte um c_ q und dz verschieben
+            q3 = np.r_[F["q"], 0.0]; C_ = np.asarray(F["C"], float) - c_ * q3 - np.array([0.0, 0.0, dz])
+            mz = ~freie_sicht(C_, A, F["q"], np.asarray(zs, float) - dz, np.asarray(F["xs"], float) - c_, netz)
+            nfrei["zeilen_mit_freier_achse"] += int((~mz[:, int(np.argmin(np.abs(np.asarray(F["xs"]) - c_)))]).sum()); nfrei["zeilen"] += len(zs)
+        H = glocke_zeilen(S, F["xs"], c_, px, b / 2, maske_zeilen=mz); je[F["nr"]] = {}
+        roh[F["nr"]] = (S, F["xs"], c_, px, b / 2, dz, mz)
         for z, h in zip(zs, H):
             if h is None: continue
             zr = round(round((float(z) - dz) / GLOCKE_DZ) * GLOCKE_DZ, 2); Z.setdefault(zr, {})[F["nr"]] = h; je[F["nr"]][zr] = round(h, 3)
@@ -238,8 +340,10 @@ def glocke_aus_fotos(fotos, A, zs, Pf, mitten, dz_reg, d_min):
         prof.append([z, round(m, 3), int(ok.sum())])
     # Koerper = zusammenhaengende Zeilen mit Halbbreite >= halbes Druckmindestmass, die oben an das Pfostenende reicht (haengt unter Rahmen/Krempe) oder darunter frei endet
     blk = [p for p in prof if p[1] >= d_min / 2]
-    erg = dict(quelle="tools/laterne_aus_fotos.glocke_aus_fotos: dunkle Strecke um die Achse zwischen den Pfosten je Foto/Zeile (SfM-Kameras, Pfostenmaske), Mehrheit/MAD",
-               fotos=sorted(je), je_foto=je, profil_alle=prof, gueltig=False)
+    erg = dict(quelle="tools/laterne_aus_fotos.glocke_aus_fotos: dunkle Strecke um die Achse zwischen den Pfosten je Foto/Zeile (SfM-Kameras, "
+                      + ("Sichtmaske gegen die gebaute Laterne ohne Innenkoerper (freie_sicht)" if netz is not None else "Pfostenmaske") + "), Mehrheit/MAD",
+               fotos=sorted(je), je_foto=je, profil_alle=prof, gueltig=False, sichtmaske="modell" if netz is not None else "pfosten",
+               **({"sicht": nfrei} if netz is not None else {}))
     if not blk: erg["grund"] = "keine Zeile mit Innenkoerper in >= 3 Fotos aus >= 2 Richtungen"; return erg
     # laengste zusammenhaengende Folge (Rasterabstand), darunter muss eine gemessene Himmelszeile liegen (Unterkante gesehen, kein Dach/Boden dahinter)
     folgen = []; cur = [blk[0]]
@@ -261,11 +365,11 @@ def glocke_bau_tor(profil, roh, zs):
     import bau_tor as BTOR
     P = {round(float(p[0]), 2): float(p[1]) for p in profil}; z0, z1 = min(P) - GLOCKE_DZ / 2, max(P) + GLOCKE_DZ / 2
     paare = {}
-    for nr, (S, xs, c, px, bh, dz) in roh.items():
+    for nr, (S, xs, c, px, bh, dz, mz) in roh.items():
         rz = []
         for z in zs:
             zr = round(round((float(z) - dz) / GLOCKE_DZ) * GLOCKE_DZ, 2); rz.append(P.get(zr) if z0 <= zr <= z1 else None)
-        paare[nr] = glocke_paar_foto(S, xs, c, px, bh, rz)
+        paare[nr] = glocke_paar_foto(S, xs, c, px, bh, rz, maske_zeilen=mz)
     U = BTOR.urteil(paare); U["punkte_je_foto"] = {k: (None if v is None else [round(v[0], 3), round(v[1], 3)]) for k, v in sorted(paare.items())}
     return U
 
@@ -495,15 +599,18 @@ def main(argv=None):
             sm = M_.shape[1] / float(W0); ha = himmel_anteil(M_, lambda X: (FO.projektion(X, c)[0] * sm,), A, q, z_rand, (-xr_[1], -xr_[0], xr_[0], xr_[1]))
             if ha < MIN_HIMMEL: grund("nicht frei vor Himmel"); continue
         kand.append((ppm0, az, nr, c, pf, ha))
+    kand_alle = list(kand)                                                            # P1-L 17.12.: alle zugelassenen Fotos (Glocke waehlt daraus nach Sicht)
     kand = fotos_streuen(kand)
     print(f"Fotoauswahl: {len(kand)} Fotos aus Sektoren {sorted({int((k[1] % 360) // SEKTOR_GRAD) for k in kand})}; verworfen {gruende}")
     zs = np.round(np.arange(z_fuss, z_top, 0.05), 2); fotos = []
-    for ppm0, az, nr, c, pf, ha in kand:
+
+    def lade(ppm0, az, nr, c, pf, ha):
+        """Ein Foto laden und vermessen (Breitenprofil, Farbsilhouette, Guete) -> dict F | None (17.12.2026 aus der Schleife gezogen: Glocke laedt Zusatzfotos)."""
         im = cv2.imread(pf, cv2.IMREAD_GRAYSCALE)
-        if im is None: continue
+        if im is None: return None
         sb = im.shape[1] / (c["cx"] * 2)                                                          # uint8 behalten (17 Fotos x 12 MP; float waeren 0,8 GB)
         q = np.array([math.sin(math.radians(az)), -math.cos(math.radians(az))]); ppm = ppm0 * sb
-        if ppm < a.min_ppm: continue
+        if ppm < a.min_ppm: return None
         xs = np.arange(-max(2.5, xr_[1]), max(2.5, xr_[1]), 0.5 / ppm)
         # Breitenprofil in voller Aufloesung (aeussere Ausdehnung der Dunkelheit je Hoehe; Himmel/Dunkel je Foto aus einem Referenzband ueber die ganze Laterne)
         ref = zeile(im, c, sb, A, q, z_fuss, z_top - 1.0, xs, nz=25); hi = np.nanpercentile(ref, 97); lo = np.nanpercentile(ref, 3)
@@ -520,9 +627,20 @@ def main(argv=None):
         imc = None                                                                  # Farbbild freigeben (Speicher)
         C_ = FO.projektion(np.array([[A[0], A[1], 0.0]]), c)[2]; el = math.degrees(math.atan2(float(z_fuss + 3.0 - C_[2]), float(np.hypot(C_[0] - A[0], C_[1] - A[1]))))
         sch_, st_ = foto_guete(im, c, sb, A, q, z_fuss, z_top, xr_[1], nr, a.objekt)                # 29.11.2026 V3-Rezept: gute Fotos (scharf, Stoermaske frei)
-        fotos.append(dict(nr=nr, az=az, ppm=ppm, c=c, sb=sb, q=q, xs=xs, dk=dk, hi=hi, lo=lo, halb=halb, im=im, pf=pf, himmel=ha, C=[float(v) for v in C_], el=el, halb_f=halb_f,
-                          schaerfe=sch_, stoer=st_))
+        F = dict(nr=nr, az=az, ppm=ppm, c=c, sb=sb, q=q, xs=xs, dk=dk, hi=hi, lo=lo, halb=halb, im=im, pf=pf, himmel=ha, C=[float(v) for v in C_], el=el, halb_f=halb_f,
+                          schaerfe=sch_, stoer=st_)
         print(f"{nr}: az {az:6.1f} Hoehenwinkel {el:5.1f} ppm {ppm:.0f} Hoehen {len(halb)} Kantenbreite {sch_} px Stoerer {st_}")
+        return F
+
+    for k_ in kand:
+        F = lade(*k_)
+        if F is not None: fotos.append(F)
+    # NEBENFUND P1-L 17.12.2026 (bewusst NICHT mitgeaendert, MM70 ein Messgeraet-Wechsel je Schritt): in der alten Schleife band 'dk' (lambda) hi/lo spaet - ALLE Fotos
+    # nutzten fuer F['dk'] (Nadel, Facettenband der Haube) die Normierung des LETZTEN Fotos. Mit eigener Normierung je Foto aendert sich auf 031419 die Facettenprobe
+    # (haube n 12 -> 4) und die Nadelstreuung 0,42 -> 0,40 (Bau unveraendert: Profilpunkte rund gehen vor). Altes Verhalten hier nachgebildet; Umstellung = eigener Schritt.
+    if fotos and os.environ.get("RCPARK_LATERNE_DK_JE_FOTO") != "1":
+        hi_l, lo_l = fotos[-1]["hi"], fotos[-1]["lo"]
+        for F in fotos: F["dk"] = lambda I, hi_=hi_l, lo_=lo_l: np.clip((hi_ - I) / max(hi_ - lo_, 1e-6), 0, 1)
     if len(fotos) < MIN_FOTOS: return schreiben(D, pp, a, dict(gueltig=False, grund=f"nur {len(fotos)} Fotos mit >= {a.min_ppm} px/m"), 4)
     # Median-Breitenprofil (Halbbreite = halbe Ausdehnung, Mitte = Mitte der Ausdehnung)
     def median_profil(fs):
@@ -651,7 +769,30 @@ def main(argv=None):
         d_min_ = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
         zk_ = ((pp_.get("punkte") or {}).get("krempe") or {}).get("z") or float(Z_med["z_pfosten_oben"])
         zg_ = np.round(np.arange(float(Z_med.get("z_pfosten_unten", zs[0])), float(zk_) + 1e-6, GLOCKE_DZ), 2)
-        erg["glocke"] = glocke_aus_fotos([F for F in fotos if F["nr"] in Pf_pp["mitten"]], A, zg_, Pf_pp, Pf_pp["mitten"], pp_.get("registrierung") or {}, d_min_)
+        netz_, netz_grund = (None, "RCPARK_GLOCKE_SICHT=pfosten (Rot-Probe: alte Pfostenmaske)") if os.environ.get("RCPARK_GLOCKE_SICHT") == "pfosten" else modell_netz(erg, SF)
+        if netz_ is None: print(f"WARNUNG Glocke ohne Sichtmaske gegen das Modell: {netz_grund} - Messung wie vor P1-L (Pfostenmaske)")
+        fg_, mit_, dzg_ = [F for F in fotos if F["nr"] in Pf_pp["mitten"]], dict(Pf_pp["mitten"]), dict(pp_.get("registrierung") or {})
+        wahl_ = None
+        if netz_ is not None and os.environ.get("RCPARK_GLOCKE_ZUSATZ") != "0":
+            # P1-L 17.12.2026: Zusatzfotos fuer den Innenkoerper nach SICHT (MM72): die Laternenauswahl (fotos_streuen, je Sektor die meisten px/m) nimmt fast nur steile
+            # Nahfotos - dort liegt hinter der Achse die Krempen-Untersicht; die flachen Fernblicke, die frei durch das Pfostenfeld sehen, fehlten (Probe 031419: 0 von 34).
+            geladen_ = {F["nr"] for F in fotos}
+            wahl_, zaehl_ = glocke_fotos_waehlen([k_ for k_ in kand_alle if k_[2] not in geladen_], A, zg_, netz_, FO)
+            zpf_ = zs[(zs >= zs[0]) & (zs <= Z["z_pfosten_oben"] + 1e-6)]; Pk_ = pp_.get("punkte") or {}; zus_ = []
+            for k_ in wahl_:
+                F = lade(*k_)
+                if F is None: zaehl_["nicht_ladbar"] += 1; continue
+                S_ = np.array([dunkel_zeile(zeile(F["im"], F["c"], F["sb"], A, F["q"], z, z, F["xs"], nz=1), F["hi"], F["lo"]) for z in zpf_])
+                oz_, _ = offene_zone(S_, zpf_, F["xs"]) if len(zpf_) >= MIN_ZEILEN else (None, None)
+                dz_ = foto_hoehenversatz(F, Z_med, Pk_)
+                if oz_ is None: zaehl_["ohne_achse"] += 1; F["im"] = None; continue
+                if dz_ is None: zaehl_["ohne_registrierung"] += 1; F["im"] = None; continue
+                mit_[F["nr"]] = round(float(oz_["c"]), 3); dzg_[F["nr"]] = dz_; zus_.append(F)
+            zaehl_["dazu"] = len(zus_); fg_ = fg_ + zus_
+            print(f"Glocke Kamerawahl nach Sicht: {zaehl_}")
+        erg["glocke"] = glocke_aus_fotos(fg_, A, zg_, Pf_pp, mit_, dzg_, d_min_, netz=netz_)
+        if wahl_ is not None: erg["glocke"]["kamerawahl"] = zaehl_
+        if netz_ is None: erg["glocke"]["sichtmaske_grund"] = netz_grund
         gl_ = erg["glocke"]
         bt_ = gl_.get("bau_tor") or {}
         print("Glocke:", (f"z {gl_['z_unten']:.2f}..{gl_['z_oben']:.2f}, r max {max(p[1] for p in gl_['profil']):.2f}, ~{gl_['n_fotos']} Fotos; BAU-TOR "
