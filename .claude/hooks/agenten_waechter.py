@@ -165,6 +165,10 @@ def pruefe_auftrag(ti, laufend, muster=VERDECKT, plan_dir=PLAN_DIR):
         g.append(f"Schon {n_lok} lokale Bau-Agenten laufen ({', '.join(v.get('typ', '?') + ':' + k[:8] for k, v in laufend.items() if v.get('ort') != 'pod')}); "
                  f"Nutzer 30.11.: max. {MAX_AGENTEN} Agenten + 1 Kette. Warten, bis einer fertig ist (Zaehlstand falsch? "
                  f"python3 .claude/hooks/agenten_waechter.py liste). Rechnet der Auftrag auf RunPod: Zeile 'ORT: pod'.")
+    # Nutzer 17.12.2026 ("du ergaenzt den Hook"): reiner Lese-Auftrag fuer den Modell-Benchmark braucht Quelle/BAUWEISE/Skill/Planschritt nicht.
+    # Gilt NUR bei erster Zeile "BENCHMARK (reiner Lese-Auftrag)" UND Eingabedateien unter .../scratchpad/bench/in/; Agentenzahl-Grenze oben bleibt.
+    if p.lstrip().startswith("BENCHMARK (reiner Lese-Auftrag)") and "/scratchpad/bench/in/" in p:
+        return g
     m = re.search(r"quelle\s*:\s*([^\n]+)", p, re.I)
     if not m:
         g.append("Zeile 'Quelle: <maschinell>' fehlt (Befund-ID aus tools/befunde_status.json, Tor, Abweichungsfinder, "
