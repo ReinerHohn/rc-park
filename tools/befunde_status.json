@@ -2567,6 +2567,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "WER200",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "Nutzerentscheidung 17.12. 15:10: Bestenliste-Tor (Fehlerkante in Metern) nur noch Hinweis, sperrt nie allein; Entscheidung am Foto|Modell-Bild (Auge/Bildrichter); Rauschband + Fotomehrheit statt Meter als Kriterium",
+   "erstellt": "2026-12-17T15:08+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
