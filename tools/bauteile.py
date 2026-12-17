@@ -1347,7 +1347,13 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         # 09.12.2026 TOR72 (Treppenturm rund_x2y23z1, Praezision 0,498: ~10 waagrechte Ringe im glatten Putz, die kein Foto zeigt). Klasse "Drehprofil als Stapel
         # ueberlappender Kegelstuempfe": jedes Stueck ragte 5 mm ueber die naechste Profilhoehe -> wo sich r aendert, eine Mikrostufe (waagrechte Flaeche, 90-Grad-Knick)
         # = erfundene Modellkante je 0,5 m. Wie Haube/Kegeldach (30.11.) jetzt EIN Drehkoerper aus denselben Profilpunkten (drehprofil_koerper): Knick nur, wo das Profil knickt.
-        teile = [schaft_aus_profil((x, y), P, (kd[0] + 0.005) if kd else P[-1][0] + dz / 2, nseg)]
+        # 17.12.2026 P-W (Klasse "Modellboden = eine Ebene", tools/gelaende_fuss.py): steht der Koerper auf Gelaende UNTER z 0 (DGM1 + Rahmenversatz als Lage, Fotokante
+        # der Kontaktlinie als Beleg, gepaart besser), reicht der Schaft bis dorthin (z_fuss); Gestalt bleibt das Drehprofil. Guard: 0 >= z_fuss >= -TIEF_MAX, sonst z 0 wie bisher.
+        from gelaende_fuss import TIEF_MAX as _TM; zf_ = H.get("z_fuss"); zf_ = float(zf_) if isinstance(zf_, (int, float)) and -_TM <= float(zf_) <= 0.0 else 0.0
+        teile = [schaft_aus_profil((x, y), P, (kd[0] + 0.005) if kd else P[-1][0] + dz / 2, nseg, z_unten=zf_)]
+        if zf_ < 0: belege.append(dict(seite="wand", rolle="bericht", element=f"Rundkoerper {H.get('id', '')}: Fuss bis Gelaende z {zf_:+.2f} (statt z 0)",
+                                       quelle="tools/gelaende_fuss.py: Lage DGM1 + Rahmenversatz, Fotobeleg Kontaktlinie, gepaart " + str((H.get("gelaende_fuss") or {}).get("gepaart")),
+                                       hinweis="Hoehe = erlaubte Rolle (Lage); Gestalt = Drehprofil aus Fotokanten, unterster Radius nach unten verlaengert"))
         if kd: teile += kd[1]
         # 28.11.2026 (Kette 1128e, Nutzer "Anbau-Dach schlecht"): das LoD2-Prisma des Anbaus (ANNAHME Flachdach auf Wandoberkante 13,69 m, Ecken ausserhalb des Kreises) stand
         # als Kasten um das gemessene geschweifte Kegeldach (Spitze 14,30 m). Ein LoD2-Teil, dessen Grundriss der gemessene Rundkoerper deckt, wird durch ihn ERSETZT, nicht ergaenzt.

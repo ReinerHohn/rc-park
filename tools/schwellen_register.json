@@ -6343,6 +6343,276 @@
    "wert": 0.15,
    "beleg": "17.12.2026 P-N: Endstueck Gegenarm Schwabentor bis ~0,1 m halbe Breite (Ausschnitte gegen_f00/f01, 120709: ~0,2 m ganz); Hintergrund 0,2..0,3 m neben der Achse",
    "wirkung": "breitere Endstuecke gelten als unbegrenzt (keine Breite) statt falsch gemessen"
+  },
+  "tools/fuss_aus_silhouette.py:AUSLADUNG_MIN": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Nutzerregel Druckmindestmass 0,8 mm in H0 (CLAUDE.md, 0,8 x 87 / 1000 m) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Nutzerregel Formfamilie/Mass aus >= 3 Fotos (CLAUDE.md) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:MIN_SEKTOREN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "abgeleitet: eine Blickrichtung liefert 2 Tangentensektoren (linke+rechte Flanke); Drehkoerper erst mit zweiter Richtung belegt (Test F6 rot bei 2) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:SEKTOR_GRAD": {
+   "klasse": "B",
+   "wert": 45.0,
+   "beleg": "wie drehkoerper_aus_fotos.SEKTOR_GRAD (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:TRENN_MIN": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "abgeleitet S04b: Zufallsgipfel ~0,30 bei Gipfel 0,42 (= 1,4) war nicht messbar -> Gipfel/Median >= 1,5; Echtlauf 004231 2,1-3,2 (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:EINIG_TOL_M": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "wie rund_aus_umriss Feinstufe/Kantenbreite (1 cm Raster, Kante ~2 px) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:EINIG_TOL_PX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Kantenbreite ~2 px (rund_aus_umriss, kt_tol) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:DZ": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Hoehenraster 10 cm: Sockel ab Druckmass 7 cm aufloesen (0,5-m-Raster des Umrissprofils sah ihn nicht) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:DR": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "Radiusraster 1 cm = Feinstufe rund_aus_umriss (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:FUSS_H": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Suchhoehe ueber dem Boden; darueber misst rund_aus_umriss (Schwabentor ab 1,25 m) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:REF_H": {
+   "klasse": "B",
+   "wert": [
+    2.0,
+    3.5
+   ],
+   "beleg": "Bezugsband Schaft ueber der Suchhoehe, bis 3,5 m fuer Achs-/Ansichtsversatz (mehr Hoehen) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:R_SUCHE": {
+   "klasse": "B",
+   "wert": [
+    0.85,
+    1.6
+   ],
+   "beleg": "ANNAHME: Fuss bis +60 %, eingezogen bis -15 % des Schaftradius (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:MIN_R_PX": {
+   "klasse": "A",
+   "wert": 12,
+   "beleg": "wie rund_aus_umriss.MIN_R_PX (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:MAX_R_PX": {
+   "klasse": "B",
+   "wert": 150,
+   "beleg": "wie rund_aus_umriss.MAX_R_PX (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:KONTRAST_MIN": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "Grauwertsprung >= 4 (Rauschen 1-2) - sonst keine Kante (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:FUSS_MIN_HOEHEN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "eine Hoehe kann eine waagrechte Fuge sein (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:ABDECKUNG_MIN": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "wie rund_aus_huelle.DACH_ABDECKUNG (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:BODEN_LUECKE": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "untere 0,3 m ungemessen = Verdecker/Pflaster -> nicht_messbar statt erfinden (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:SEKTOR_FEIN": {
+   "klasse": "B",
+   "wert": 22.5,
+   "beleg": "Feinsektoren der Abstimmung, jede Blickrichtung gleich (Echtlauf 004231: 44 Beob. Sektor 7 gegen 7 Sektor 6) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:VERSATZ_MAX": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Achsversatz-Suche +-10 cm = 2 x rund_aus_umriss.ACHSE_TOL_MIN; Test F11/F12 (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:VERSATZ_SCHRITT": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "Rechenraster wie DR (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:R0_SPIEL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Schaftradius der Formfamilie +-5 cm um den Bezugsband-Radius (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:A_MAX": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Suchgrenze Ausladung (R_SUCHE +60 %) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:FOTO_BESSER": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Foto besser/schlechter ab 0,05 normierter Kante wie gepaart (P-W 17.12.) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:STOER_RAND_PX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Maskenrand +-3 px quer (Blur 1 px, Maske weich) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:STOER_ANTEIL_MAX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Beobachtung > halb auf Stoerer verworfen; Test F13 (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:GEPAART_GEWINN_MIN": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Auftrag 17.12. Bau-Tor: Kante neu - alt >= 0,05 (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:GEPAART_VORSPRUNG": {
+   "klasse": "A",
+   "wert": 0.2,
+   "beleg": "Auftrag 17.12. Bau-Tor: Anteil besser > schlechter + 20 % (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:LOKAL_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "lokale Kantensuche je Ansicht +-10 cm (Achse +-5, Unrundheit +-5 cm; Echtlauf Streuung je Ansicht 6 cm) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:LOKAL_G_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "lokale Kante >= halbe Kurvenspitze (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:EIGEN_MIN_HOEHEN": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "Ansichtsversatz aus >= 5 Bezugshoehen (Median); Test F14 (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:BODEN_SUCHE": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Messfenster 0,5 m unter Modellboden (Echtlauf: Wolke am Fuss -0,25..-0,3, Fuss im Foto unter z 0); Test F15 (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/gelaende_fuss.py:DZ": {
+   "klasse": "B",
+   "wert": 0.025,
+   "beleg": "Hoehenschritt der Kontaktlinie 2,5 cm << Druckmass 7 cm; Test G1/G2 +-5 cm getroffen (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:FUSS_MIN": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Nutzerregel Druckmindestmass 0,8 mm in H0 (CLAUDE.md, 0,8 x 87 / 1000 m) (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:GEPAART_GEWINN_MIN": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Auftrag 17.12. Bau-Tor wie tools/fuss_aus_silhouette.py GEPAART_GEWINN_MIN (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:GEPAART_VORSPRUNG": {
+   "klasse": "A",
+   "wert": 0.2,
+   "beleg": "Auftrag 17.12. Bau-Tor wie tools/fuss_aus_silhouette.py GEPAART_VORSPRUNG (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:KANTE_PX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Abtastung +-3 px quer zur Linie (Bild 1 px geglaettet wie fuss_aus_silhouette.bild_vorbereiten; dort STOER_RAND_PX 3) (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:KONTRAST_MIN": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "Helligkeitssprung >= 8 Grauwerte: Rauschen synthetisch 2-3, Foto 3-5 Grauwerte; Putz/Pflaster Echtlauf 004231 deutlich darueber (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:RING_LAGE": {
+   "klasse": "B",
+   "wert": [
+    0.3,
+    1.5
+   ],
+   "beleg": "DGM1 1-m-Raster: naechste Zelle neben der Wand bis 1,5 m; weiter misst das Gefaelle daneben (Schwabentor bis 1,2 m ueber das Objekt) (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:TIEF_MAX": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "boden_dgm1 Toleranz 0,23-0,3 m, Gefaelle am Objekt Schwabentor <= 1,2 m (DGM1 +0,9..-0,25); tiefer = z-Null verdaechtig (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:TOL_FOTO": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Echtlauf 004231: Foto-Konsens -0,275 gegen Lage -0,325, Sektor-Mediane -0,20..-0,375; DGM1-Restfehler ~1 Rasterzelle Gefaelle (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:TOL_WOLKE": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "boden_dgm1 tol_aus_daten 0,227 m (Lauf 004231) gerundet (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:Z_SUCHE": {
+   "klasse": "B",
+   "wert": [
+    -1.0,
+    0.4
+   ],
+   "beleg": "Befund: Wolke bis -1,1 m, Fuss im Foto ~-0,3; oben 0,4 m ueber z 0 fuer die Nullkontrolle (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
   }
  },
  "weitere": [
