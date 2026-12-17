@@ -39,4 +39,8 @@ r = lauf(repo=wt2)
 if r.returncode != 0 or ("--bezug " + os.path.join(haupt, "modelle")) not in r.stdout: fehler.append(f"Haupt-Checkout nicht gefunden: rc {r.returncode} {r.stdout[-150:]} {r.stderr[-150:]}")
 r = lauf(repo=wt)                                                 # 3 nirgends vollstaendig -> rc 2, benannt
 if r.returncode != 2 or "messprotokoll" not in r.stdout: fehler.append(f"fehlende Daten nicht laut: rc {r.returncode} {r.stdout[-150:]}")
+wt3 = os.path.join(d, "wt3"); git("-C", haupt, "worktree", "add", "-q", wt3, "-b", "w3")   # 4 Worktree mit TEILMENGE der Messprotokolle (17.12.: 72 von 2397 -> 1 Kamera)
+for i in range(3): json.dump({}, open(os.path.join(haupt, "modelle", "t-obj", "messprotokoll", f"m{i}.json"), "w"))
+r = lauf(repo=wt3)
+if r.returncode != 0 or ("--bezug " + os.path.join(haupt, "modelle")) not in r.stdout: fehler.append(f"Teilmenge Messprotokolle im Worktree statt Haupt-Checkout: rc {r.returncode} {r.stdout[-200:]}")
 print("FEHLER " + "; ".join(fehler) if fehler else "OK gepaart_messen aus Worktree: Daten-Repo gefunden, Fehlmeldung laut"); sys.exit(1 if fehler else 0)
