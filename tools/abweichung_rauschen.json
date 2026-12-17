@@ -1,9 +1,9 @@
 {
- "datum": "2026-12-13 00:35",
+ "datum": "2026-12-17 10:16",
  "werkzeug": "tools/abweichung_rauschen.py",
- "finder_version": "4c541f2ce05c",
- "stl_sha1": "d290ea7faf039b57",
- "objekt": "/home/oem/git/rc-park/modelle/schwabentor-1122/objekt.json",
+ "finder_version": "6d876e0a4b0c",
+ "stl_sha1": "db530233222ff93e",
+ "objekt": "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261217_081022/repo/modelle/schwabentor-1122/objekt.json",
  "konstanten": {
   "BREITE": 1280,
   "TOL_M": 0.2,
@@ -26,19 +26,20 @@
   "UI_KONTRAST": 3.0
  },
  "band": {
-  "summe_schwere": 5.153,
-  "n_flecken": 9,
-  "summe_bewertet": 31.993,
+  "summe_schwere": 2.547,
+  "n_flecken": 4,
+  "summe_bewertet": 11.404,
   "je_art": {
    "farbkante_flach": 0.0,
-   "fehlt_kante": 3.022,
-   "fehlt_umriss": 0.074,
+   "fehlt_kante": 5.393,
+   "fehlt_umriss": 0.0,
    "fremd_umriss": 0.0,
-   "kantentiefe": 1.437,
-   "umriss_innen": 0.582,
-   "versetzt": 4.536,
-   "zuviel_kante": 3.425,
-   "zuviel_umriss": 0.351
+   "kamerarest_umriss": 0.0,
+   "kantentiefe": 0.403,
+   "umriss_innen": 0.298,
+   "versetzt": 6.165,
+   "zuviel_kante": 2.849,
+   "zuviel_umriss": 0.146
   },
   "rest_mittel_m": 0.0,
   "rest_foto_m": 0.0
@@ -46,230 +47,158 @@
  "herleitung": "Band = max |Delta| ueber alle Paare (A, X) desselben STL: W Wiederholung, R umgekehrte Fotoreihenfolge, D* 5 Fotos weg, T* 5 Fotos getauscht (Schwankung des Kamera-Tors zwischen Laeufen). Schwere-Summe ungepaart -> traegt Fotosatz-Rauschen; Restwert gepaart (gemeinsame Fotos) -> traegt nur Wiederhol-/Reihenfolge-Rauschen.",
  "laeufe": {
   "A": {
-   "summe_schwere": 52.096,
-   "summe_bewertet": 544.72,
-   "n_flecken": 127,
+   "summe_schwere": 53.077,
+   "summe_bewertet": 384.713,
+   "n_flecken": 89,
    "je_art": {
-    "versetzt": 9.966,
-    "fehlt_kante": 32.086,
-    "kantentiefe": 1.437,
-    "zuviel_kante": 5.655,
-    "zuviel_umriss": 0.974,
-    "umriss_innen": 1.735,
-    "fehlt_umriss": 0.243,
+    "fehlt_kante": 24.168,
+    "versetzt": 7.635,
+    "zuviel_kante": 12.792,
+    "kantentiefe": 3.68,
+    "fehlt_umriss": 1.36,
+    "zuviel_umriss": 2.17,
+    "umriss_innen": 1.272,
     "farbkante_flach": 0.0,
     "fremd_umriss": 0.0
    },
-   "fotos": 61,
-   "ungeprueft": 22,
-   "rest_mittel_m": 0.35253
+   "fotos": 154,
+   "ungeprueft": 17,
+   "rest_mittel_m": 0.37592
   },
   "D1": {
-   "summe_schwere": 46.943,
-   "summe_bewertet": 512.727,
-   "n_flecken": 118,
+   "summe_schwere": 53.436,
+   "summe_bewertet": 393.895,
+   "n_flecken": 91,
    "je_art": {
-    "zuviel_kante": 6.89,
-    "fehlt_kante": 29.894,
-    "versetzt": 7.042,
-    "zuviel_umriss": 1.311,
-    "umriss_innen": 1.535,
-    "fehlt_umriss": 0.271,
+    "versetzt": 12.903,
+    "fehlt_kante": 20.093,
+    "kantentiefe": 3.74,
+    "zuviel_kante": 12.256,
+    "fehlt_umriss": 1.36,
+    "zuviel_umriss": 2.11,
+    "umriss_innen": 0.974,
     "farbkante_flach": 0.0,
     "fremd_umriss": 0.0
    },
-   "fotos": 56,
-   "ungeprueft": 22,
-   "rest_mittel_m": 0.35919
+   "fotos": 151,
+   "ungeprueft": 17,
+   "rest_mittel_m": 0.37803
   },
   "D2": {
-   "summe_schwere": 54.726,
-   "summe_bewertet": 540.222,
-   "n_flecken": 126,
+   "summe_schwere": 50.53,
+   "summe_bewertet": 373.309,
+   "n_flecken": 93,
    "je_art": {
-    "versetzt": 11.304,
-    "fehlt_kante": 35.108,
-    "kantentiefe": 1.437,
-    "zuviel_umriss": 0.95,
-    "zuviel_kante": 4.22,
-    "umriss_innen": 1.403,
-    "fehlt_umriss": 0.304,
+    "versetzt": 13.8,
+    "fehlt_kante": 18.775,
+    "kantentiefe": 3.277,
+    "zuviel_kante": 9.943,
+    "fehlt_umriss": 1.36,
+    "zuviel_umriss": 2.316,
+    "umriss_innen": 1.059,
     "farbkante_flach": 0.0,
+    "kamerarest_umriss": 0.0,
     "fremd_umriss": 0.0
    },
-   "fotos": 56,
-   "ungeprueft": 22,
-   "rest_mittel_m": 0.36416
+   "fotos": 149,
+   "ungeprueft": 17,
+   "rest_mittel_m": 0.37931
   },
   "R": {
-   "summe_schwere": 52.096,
-   "summe_bewertet": 544.72,
-   "n_flecken": 126,
+   "summe_schwere": 53.077,
+   "summe_bewertet": 384.645,
+   "n_flecken": 89,
    "je_art": {
-    "versetzt": 9.966,
-    "fehlt_kante": 32.086,
-    "kantentiefe": 1.437,
-    "zuviel_kante": 5.655,
-    "zuviel_umriss": 0.974,
-    "umriss_innen": 1.735,
-    "fehlt_umriss": 0.243,
+    "fehlt_kante": 24.192,
+    "versetzt": 7.611,
+    "zuviel_kante": 12.792,
+    "kantentiefe": 3.68,
+    "fehlt_umriss": 1.36,
+    "zuviel_umriss": 2.17,
+    "umriss_innen": 1.272,
     "farbkante_flach": 0.0,
     "fremd_umriss": 0.0
    },
-   "fotos": 61,
-   "ungeprueft": 22,
-   "rest_mittel_m": 0.35253
-  },
-  "T1": {
-   "summe_schwere": 50.67,
-   "summe_bewertet": 544.46,
-   "n_flecken": 121,
-   "je_art": {
-    "zuviel_kante": 9.08,
-    "fehlt_kante": 33.545,
-    "versetzt": 5.43,
-    "zuviel_umriss": 1.24,
-    "umriss_innen": 1.153,
-    "fehlt_umriss": 0.222,
-    "farbkante_flach": 0.0,
-    "fremd_umriss": 0.0
-   },
-   "fotos": 60,
-   "ungeprueft": 22,
-   "rest_mittel_m": 0.36107
-  },
-  "T2": {
-   "summe_schwere": 52.292,
-   "summe_bewertet": 540.78,
-   "n_flecken": 121,
-   "je_art": {
-    "versetzt": 11.565,
-    "fehlt_kante": 31.705,
-    "kantentiefe": 1.437,
-    "zuviel_umriss": 1.325,
-    "zuviel_kante": 4.727,
-    "umriss_innen": 1.364,
-    "fehlt_umriss": 0.169,
-    "farbkante_flach": 0.0,
-    "fremd_umriss": 0.0
-   },
-   "fotos": 61,
-   "ungeprueft": 22,
-   "rest_mittel_m": 0.36861
+   "fotos": 154,
+   "ungeprueft": 17,
+   "rest_mittel_m": 0.37592
   },
   "W": {
-   "summe_schwere": 52.096,
-   "summe_bewertet": 544.72,
-   "n_flecken": 127,
+   "summe_schwere": 53.077,
+   "summe_bewertet": 384.713,
+   "n_flecken": 89,
    "je_art": {
-    "versetzt": 9.966,
-    "fehlt_kante": 32.086,
-    "kantentiefe": 1.437,
-    "zuviel_kante": 5.655,
-    "zuviel_umriss": 0.974,
-    "umriss_innen": 1.735,
-    "fehlt_umriss": 0.243,
+    "fehlt_kante": 24.168,
+    "versetzt": 7.635,
+    "zuviel_kante": 12.792,
+    "kantentiefe": 3.68,
+    "fehlt_umriss": 1.36,
+    "zuviel_umriss": 2.17,
+    "umriss_innen": 1.272,
     "farbkante_flach": 0.0,
     "fremd_umriss": 0.0
    },
-   "fotos": 61,
-   "ungeprueft": 22,
-   "rest_mittel_m": 0.35253
+   "fotos": 154,
+   "ungeprueft": 17,
+   "rest_mittel_m": 0.37592
   }
  },
  "paare": {
   "D1": {
-   "d_summe": -5.153,
-   "d_n": -9,
-   "d_bewertet": -31.993,
+   "d_summe": 0.359,
+   "d_n": 2,
+   "d_bewertet": 9.182,
    "d_art": {
     "farbkante_flach": 0.0,
-    "fehlt_kante": -2.192,
-    "fehlt_umriss": 0.028,
+    "fehlt_kante": -4.075,
+    "fehlt_umriss": 0.0,
     "fremd_umriss": 0.0,
-    "kantentiefe": -1.437,
-    "umriss_innen": -0.2,
-    "versetzt": -2.924,
-    "zuviel_kante": 1.235,
-    "zuviel_umriss": 0.337
+    "kantentiefe": 0.06,
+    "umriss_innen": -0.298,
+    "versetzt": 5.268,
+    "zuviel_kante": -0.536,
+    "zuviel_umriss": -0.06
    },
-   "n_gemeinsam": 59,
+   "n_gemeinsam": 166,
    "d_rest_mittel": 0.0,
    "d_rest_foto_max": 0.0
   },
   "D2": {
-   "d_summe": 2.63,
-   "d_n": -1,
-   "d_bewertet": -4.498,
+   "d_summe": -2.547,
+   "d_n": 4,
+   "d_bewertet": -11.404,
    "d_art": {
     "farbkante_flach": 0.0,
-    "fehlt_kante": 3.022,
-    "fehlt_umriss": 0.061,
+    "fehlt_kante": -5.393,
+    "fehlt_umriss": 0.0,
     "fremd_umriss": 0.0,
-    "kantentiefe": 0.0,
-    "umriss_innen": -0.332,
-    "versetzt": 1.338,
-    "zuviel_kante": -1.435,
-    "zuviel_umriss": -0.024
+    "kamerarest_umriss": 0.0,
+    "kantentiefe": -0.403,
+    "umriss_innen": -0.213,
+    "versetzt": 6.165,
+    "zuviel_kante": -2.849,
+    "zuviel_umriss": 0.146
    },
-   "n_gemeinsam": 59,
+   "n_gemeinsam": 166,
    "d_rest_mittel": 0.0,
    "d_rest_foto_max": 0.0
   },
   "R": {
    "d_summe": 0.0,
-   "d_n": -1,
-   "d_bewertet": 0.0,
+   "d_n": 0,
+   "d_bewertet": -0.068,
    "d_art": {
     "farbkante_flach": 0.0,
-    "fehlt_kante": 0.0,
+    "fehlt_kante": 0.024,
     "fehlt_umriss": 0.0,
     "fremd_umriss": 0.0,
     "kantentiefe": 0.0,
     "umriss_innen": 0.0,
-    "versetzt": 0.0,
+    "versetzt": -0.024,
     "zuviel_kante": 0.0,
     "zuviel_umriss": 0.0
    },
-   "n_gemeinsam": 64,
-   "d_rest_mittel": 0.0,
-   "d_rest_foto_max": 0.0
-  },
-  "T1": {
-   "d_summe": -1.426,
-   "d_n": -6,
-   "d_bewertet": -0.26,
-   "d_art": {
-    "farbkante_flach": 0.0,
-    "fehlt_kante": 1.459,
-    "fehlt_umriss": -0.021,
-    "fremd_umriss": 0.0,
-    "kantentiefe": -1.437,
-    "umriss_innen": -0.582,
-    "versetzt": -4.536,
-    "zuviel_kante": 3.425,
-    "zuviel_umriss": 0.266
-   },
-   "n_gemeinsam": 59,
-   "d_rest_mittel": 0.0,
-   "d_rest_foto_max": 0.0
-  },
-  "T2": {
-   "d_summe": 0.196,
-   "d_n": -6,
-   "d_bewertet": -3.94,
-   "d_art": {
-    "farbkante_flach": 0.0,
-    "fehlt_kante": -0.381,
-    "fehlt_umriss": -0.074,
-    "fremd_umriss": 0.0,
-    "kantentiefe": 0.0,
-    "umriss_innen": -0.371,
-    "versetzt": 1.599,
-    "zuviel_kante": -0.928,
-    "zuviel_umriss": 0.351
-   },
-   "n_gemeinsam": 59,
+   "n_gemeinsam": 171,
    "d_rest_mittel": 0.0,
    "d_rest_foto_max": 0.0
   },
@@ -288,9 +217,27 @@
     "zuviel_kante": 0.0,
     "zuviel_umriss": 0.0
    },
-   "n_gemeinsam": 64,
+   "n_gemeinsam": 171,
    "d_rest_mittel": 0.0,
    "d_rest_foto_max": 0.0
   }
+ },
+ "geraet": {
+  "art": "Kurzketten-Finder",
+  "fotosatz": "modelle/schwabentor-1122/bestand/finder_fotosatz.json (sha1 1939058b557c)",
+  "kanten_guete": "0 (kein eingefrorener Beleg, wie kurzkette.finder_env)",
+  "stl": "kurz_20261217_081022 (Kopie /media/oem/rcdaten/tmp/p0c_rauschen/stl_081022.stl)",
+  "laeufe_ordner": "/media/oem/rcdaten/tmp/p0c_rauschen/finder",
+  "gegenprobe": "Lauf A = Finder-Liste der Kurzkette 081022 in den Zahlen gleich (89 Flecken, Summe 53,077, 154 Fotos)",
+  "vorgaenger": "Band 13.12. Finder 4c541f2ce05c (+-5,153), git-Historie"
+ },
+ "bestenliste_null": {
+  "datum": "2026-12-17 10:29",
+  "lineal": "54dac80bec",
+  "stl": "kurz_20261217_081022",
+  "ordner": "/media/oem/rcdaten/tmp/p0c_rauschen/bl_W|bl_D1|bl_D2",
+  "W": "gleiches STL zweimal: rot_global 25/25, unter_schwelle 76/76, Regionssumme 229,3/229,3 m, Zonen-Tor 0 ROT - gleich",
+  "D": "5 Fotos weg (Seed 1/2, 237 -> 232 Kameras): Zonen-Tor 0/0 ROT (Urteil stabil), rot_global 25/24, unter_schwelle 82/79, Regionssumme 252,3/246,9 m (+10 %)",
+  "ungepaart": "kette_urteil.regionen_urteil D gegen W ohne Messgeraet-Kennung: 1 Fehl-BESSER (x0,56, 22,6 -> 12,6 m) in 4 Paaren, 0 NEU -> Laengenvergleich ueber verschiedene Fotosaetze ist kein Urteil (gepaart = Standard)"
  }
 }

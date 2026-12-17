@@ -304,6 +304,7 @@ REGISTER = {   # modul.funktion -> (Pruefung, Module)
     "bestenliste_tor.vorrechnen": ("p_faeden", ("bestenliste_tor",)),
     "bestenliste_tor.zonen_urteil": ("p_zonen", ("bestenliste_tor",)),
     "kette_urteil.regionen_urteil": ("p_kette_regionen", ("kette_urteil",)),
+    "kette_urteil.gepaart_regionen_urteil": ("p_kette_gepaart", ("kette_urteil",)),     # 17.12.2026 P0-C: gepaartes Standardurteil (Zonen-Tor)
     "kette_urteil.bauteile_urteil": ("p_kette_bauteile", ("kette_urteil",)),
     "kette_urteil.bestand_urteil": ("p_kette_bestand", ("kette_urteil",)),
     "kette_urteil.urteil": ("p_kette_urteil", ("kette_urteil",)),
@@ -311,6 +312,28 @@ REGISTER = {   # modul.funktion -> (Pruefung, Module)
     "bestand_tor.urteil": ("p_bestand", ("bestand_tor",)),
     "tiefenprobe_flecken.fleck_urteil": ("p_tiefenprobe", ("tiefenprobe_flecken",)),      # 11.12.2026 MM79: Kurzkettenstufe tiefenprobe_kurz
 }
+
+
+def p_kette_gepaart(KU):
+    """17.12.2026 P0-C gepaart_regionen_urteil (Zonen-Tor der Bestenliste als Urteil bei gewechseltem Messgeraet): Reihenfolge der Zonen-Listen, Gitterversatz,
+    Pfad-Schreibweise des Vorlaufs (./, doppelte /) und GLEICH (STL bitgleich -> Zone leer: rot/besser leer, nur geerbt) -> kein NEU/BESSER."""
+    V = "/x/vor/repo/modelle/stl/o_1-87.stl"
+    Z = dict(aktiv=True, vorlauf_gepaart=V, rot=[region(1, 1, 5, 50)], geerbt=[region(9, 2, 7, 30, ("main",)), region(-4, 8, 20, 12)],
+             besser_vorlauf=[region(3, -3, 2, 15)])
+    J = dict(rot=[], unter_schwelle=[], gedeckt=[], zonen_tor=Z); JV = dict(rot=[], unter_schwelle=[], gedeckt=[], neu=V)
+    z = lambda U: sorted((x["ampel"], tuple(np.round(x["mitte"], 2))) for x in (U or []))
+    U0, _ = KU.gepaart_regionen_urteil(J, JV); out = []
+    Zr = {k: (list(reversed(v)) if isinstance(v, list) else v) for k, v in Z.items()}
+    out.append(("reihenfolge Zonen-Listen", z(KU.gepaart_regionen_urteil(dict(J, zonen_tor=Zr), JV)[0]) == z(U0), ""))
+    d = np.array([0.37, -1.21, 0.55]); sch = lambda L: [dict(r, mitte=list(np.add(r["mitte"], d))) for r in L]
+    Zd = {k: (sch(v) if isinstance(v, list) else v) for k, v in Z.items()}
+    a_ = lambda U: sorted(x["ampel"] for x in (U or []))
+    out.append(("gitter (Ursprung verschoben)", a_(KU.gepaart_regionen_urteil(dict(J, zonen_tor=Zd), JV)[0]) == a_(U0), ""))
+    out.append(("unbeteiligt (Pfad-Schreibweise des Vorlaufs)", z(KU.gepaart_regionen_urteil(J, dict(JV, neu="/x//vor/./repo/modelle/stl/o_1-87.stl"))[0]) == z(U0), ""))
+    Zg = dict(Z, rot=[], besser_vorlauf=[])                                       # zonen_auswerten bei bitgleichem STL: Zone leer
+    Ug, _ = KU.gepaart_regionen_urteil(dict(J, zonen_tor=Zg), JV)
+    out.append(("gleich (STL bitgleich: Zone leer)", Ug is not None and not any(x["ampel"] in ("NEU", "BESSER") for x in Ug), str(a_(Ug))))
+    return out
 
 
 def p_tiefenprobe(TF):
