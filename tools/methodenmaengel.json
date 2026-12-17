@@ -744,6 +744,7 @@
    "quelle": "Planschritt P1-L Klassenabsicherung (Zweig p1-l-mess-gleich-bau-1217)",
    "detektor": "tools/test_mess_gleich_bau.py",
    "grund": "Register tools/mess_bau_register.json (Messer, Baustein, Formfelder, Band, Toleranz); EIN Test vergleicht je Eintrag und Formfeld-Variante den gebauten Koerper mit dem Messmodell; R1 meldet Werkzeuge mit Vorwaertsmodell ohne Eintrag"
-  }
+  },
+  {"id": "MM89", "klasse": "zusatzteil_messung_ohne_sicht_gegen_modell", "titel": "Innenkoerper-/Zusatzteil-Messung ohne Sichtpruefung je Pixel gegen das gebaute Modell: 'dunkel an der Achse' wurde als Glocke gezaehlt, war aber von steil unten die Krempen-Untersicht HINTER der Achse (Raute bis R tan e unter der Kante); dazu Kamerawahl nach px/m (fotos_streuen) statt nach freier Sicht - die flachen Fernblicke durch das Pfostenfeld fehlten -> Fotos scheinbar 'uneinig', Bau-Tor 4/12", "beleg": "P1-L Teller/Glocke 17.12.2026, kurz_20261217_031419: alt Glocke 46,88..47,73 (Bau-Tor 4 besser / 12 schlechter); mit Sichtmaske gegen die gebaute Laterne + Kamerawahl nach Sicht (55 zugelassen, 13 frei, 9 dazu) Glocke 47,23..47,68 r max 0,21, Bau-Tor 12 besser / 4 schlechter (+0,18); entzerrte Achsenebene /media/oem/rcdaten/tmp/p1l_teller_glocke_1217/achse_glocke.jpg", "quelle": "Planschritt P1-L Teller/Glocke (Zweig p1-l-teller-glocke-1217)", "detektor": "tools/test_glocke_freie_sicht.py", "grund": "laterne_aus_fotos.freie_sicht (Sehstrahl Kamera -> Achsenebene gegen bauteile.laterne ohne Innenkoerper + Dachkopf) als Pixelmaske in glocke_zeilen/glocke_paar_foto; glocke_fotos_waehlen (Trichter zugelassen/frei/gewaehlt im Block 'kamerawahl')"}
  ]
 }
