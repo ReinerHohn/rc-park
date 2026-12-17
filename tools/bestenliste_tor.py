@@ -513,6 +513,7 @@ def zonen_urteil(E, regionen_gepaart, zone_fn, geo_fn, melde_m=None, tol=None):
     AT = _AT(); melde_m = MELDE_M if melde_m is None else melde_m; tol = _zkonst()[0] if tol is None else tol
     G = [g for g in regionen_gepaart if g.get("urteil") == "schlechter"]
     rot, nur_vor, unter_tol, unter_v, warn_b, getroffen = [], [], [], [], [], set()
+    besser_v = []                                                                     # 17.12.2026 P0-C: gepaart BESSER in der Zone (kette_urteil.gepaart_regionen_urteil)
     glob = list(E.get("rot") or []) + list(E.get("gedeckt") or [])
 
     def eintrag(g, zone, grund, **x):
@@ -549,7 +550,10 @@ def zonen_urteil(E, regionen_gepaart, zone_fn, geo_fn, melde_m=None, tol=None):
         x["grund_geerbt"] = ("gegen den gepaarten Vorlauf nicht schlechter (Fehler stammt nicht aus diesem Diff)" if h["kennung"] not in getroffen
                              else "am Ort schlechter als der Vorlauf, aber Geometrie <= TOL_M bzw. nur Lineal-Rauschen")
         geerbt.append(x)
-    return dict(rot=rot, geerbt=geerbt, nur_vorlauf=nur_vor, unter_tol=unter_tol, unter_schwelle_vorlauf=unter_v, warnung_ausserhalb=warn_b)
+    for g in sorted((g for g in regionen_gepaart if g.get("urteil") == "besser"), key=lambda r: (-r["laenge_m"], tuple(r["mitte"]))):
+        if g["laenge_m"] >= melde_m and zone_fn(g["kasten"]):                      # ausserhalb der Zone: Geometrie gleich -> Lineal/Verdeckung, kein Gewinn
+            e = eintrag(g, True, "gepaart BESSER als der Vorlauf in der Zone"); e["referenzen"] = ["vorlauf_gepaart"]; besser_v.append(e)
+    return dict(rot=rot, geerbt=geerbt, nur_vorlauf=nur_vor, unter_tol=unter_tol, unter_schwelle_vorlauf=unter_v, warnung_ausserhalb=warn_b, besser_vorlauf=besser_v)
 
 
 # ---------------------------------------------------------------- Pruefen
@@ -591,6 +595,10 @@ def pruefen(a):
     if U is None:                                                                            # 07.12.2026 TOR129: Grund nennen (Worktree ohne SfM-Daten)
         print("KEIN URTEIL: keine Kameras - " + kameras_fehlen_grund(objp, obj, a.root or os.path.dirname(os.path.dirname(os.path.dirname(objp))))); return 2
     del mN
+    weg_ = [x for x in (os.environ.get("RCPARK_BESTENLISTE_OHNE_FOTOS") or "").split(",") if x]   # 17.12.2026 P0-C: NUR Nullkontrolle (Fotos weg), laut im Log
+    if weg_:
+        n0_ = len(U["kams"]); U = dict(U, kams=[c for c in U["kams"] if str(c.get("nr")) not in weg_])
+        print(f"NULLKONTROLLE RCPARK_BESTENLISTE_OHNE_FOTOS: {n0_ - len(U['kams'])} von {len(weg_)} Fotos aus dem Kamerasatz genommen ({n0_} -> {len(U['kams'])})", flush=True)
     cache = None if a.ohne_cache else CACHE
     N = Masken(a.neu, obj, U, a.breite, cache=cache, objname=obj_name); RM = [Masken(r["stl"], obj, U, a.breite, cache=cache, objname=obj_name) for r in refs]
     ZG = zonen_vorbereiten(getattr(a, "vorlauf_gepaart", None), a.neu)                      # S03 Zonen-Tor: None = nicht verlangt (voller Lauf, altes Urteil)
@@ -678,7 +686,7 @@ def pruefen(a):
     if Z is not None:
         bk = {e["kennung"]: e.get("bild") for e in E["rot"]}
         for e in Z.get("geerbt") or []: e["bild"] = bk.get(e["kennung"])
-        for k_ in ("rot", "nur_vorlauf", "unter_tol", "unter_schwelle_vorlauf", "warnung_ausserhalb"):
+        for k_ in ("rot", "nur_vorlauf", "unter_tol", "unter_schwelle_vorlauf", "warnung_ausserhalb", "besser_vorlauf"):
             for e in Z.get(k_) or []: e.pop("_g", None)
     for e in E["rot"]: e["text"] += f" -> {e.get('bild')}"
     for e in E["rot"] + E["gedeckt"] + E["unter_schwelle"]: e.pop("_kopf", None)
