@@ -5957,6 +5957,120 @@
    "wert": 0.15,
    "beleg": "17.12.2026 P-N: Endstueck Gegenarm Schwabentor bis ~0,1 m halbe Breite (Ausschnitte gegen_f00/f01, 120709: ~0,2 m ganz); Hintergrund 0,2..0,3 m neben der Achse",
    "wirkung": "breitere Endstuecke gelten als unbegrenzt (keine Breite) statt falsch gemessen"
+  },
+  "tools/fuss_aus_silhouette.py:AUSLADUNG_MIN": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Nutzerregel Druckmindestmass 0,8 mm in H0 (CLAUDE.md, 0,8 x 87 / 1000 m) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Nutzerregel Formfamilie/Mass aus >= 3 Fotos (CLAUDE.md) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:MIN_SEKTOREN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "abgeleitet: eine Blickrichtung liefert 2 Tangentensektoren (linke+rechte Flanke); Drehkoerper erst mit zweiter Richtung belegt (Test F6 rot bei 2) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:SEKTOR_GRAD": {
+   "klasse": "B",
+   "wert": 45.0,
+   "beleg": "wie drehkoerper_aus_fotos.SEKTOR_GRAD (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:TRENN_MIN": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "abgeleitet S04b: Zufallsgipfel ~0,30 bei Gipfel 0,42 (= 1,4) war nicht messbar -> Gipfel/Median >= 1,5; Echtlauf 004231 2,1-3,2 (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:EINIG_TOL_M": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "wie rund_aus_umriss Feinstufe/Kantenbreite (1 cm Raster, Kante ~2 px) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:EINIG_TOL_PX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Kantenbreite ~2 px (rund_aus_umriss, kt_tol) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:DZ": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Hoehenraster 10 cm: Sockel ab Druckmass 7 cm aufloesen (0,5-m-Raster des Umrissprofils sah ihn nicht) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:DR": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "Radiusraster 1 cm = Feinstufe rund_aus_umriss (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:FUSS_H": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Suchhoehe ueber dem Boden; darueber misst rund_aus_umriss (Schwabentor ab 1,25 m) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:REF_H": {
+   "klasse": "B",
+   "wert": [
+    2.0,
+    3.0
+   ],
+   "beleg": "Bezugsband Schaft direkt ueber der Suchhoehe, gleiches Verfahren (Versatz hebt sich auf) (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:R_SUCHE": {
+   "klasse": "B",
+   "wert": [
+    0.85,
+    1.6
+   ],
+   "beleg": "ANNAHME: Fuss bis +60 %, eingezogen bis -15 % des Schaftradius (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:MIN_R_PX": {
+   "klasse": "A",
+   "wert": 12,
+   "beleg": "wie rund_aus_umriss.MIN_R_PX (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:MAX_R_PX": {
+   "klasse": "B",
+   "wert": 150,
+   "beleg": "wie rund_aus_umriss.MAX_R_PX (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:KONTRAST_MIN": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "Grauwertsprung >= 4 (Rauschen 1-2) - sonst keine Kante (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:FUSS_MIN_HOEHEN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "eine Hoehe kann eine waagrechte Fuge sein (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:ABDECKUNG_MIN": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "wie rund_aus_huelle.DACH_ABDECKUNG (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:BODEN_LUECKE": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "untere 0,3 m ungemessen = Verdecker/Pflaster -> nicht_messbar statt erfinden (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
   }
  },
  "weitere": [
