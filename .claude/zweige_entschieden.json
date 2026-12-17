@@ -332,5 +332,94 @@
  "worktree-agent-aba0a50e74d10dbc9": "17.12.: enthalten in origin/int-integration-1217y (merge-base --is-ancestor); 1217y ist Steinbruch und wird nicht als Ganzes gemergt (Entscheidung f0dbec115: Kandidat 29 Fehler, 19 schon auf dem int-Zweig rot). Einzelne Gruppen werden bei Bedarf repariert und gepaart gemessen (Doku/projekt/pipeline/sortierung_stau_1217.md)",
  "worktree-agent-abdb4aaaed06c4136": "17.12.: enthalten in origin/int-integration-1217y (merge-base --is-ancestor); 1217y ist Steinbruch und wird nicht als Ganzes gemergt (Entscheidung f0dbec115: Kandidat 29 Fehler, 19 schon auf dem int-Zweig rot). Einzelne Gruppen werden bei Bedarf repariert und gepaart gemessen (Doku/projekt/pipeline/sortierung_stau_1217.md)",
  "wt-durchfahrt-d5": "17.12.: enthalten in origin/int-integration-1217y (merge-base --is-ancestor); 1217y ist Steinbruch und wird nicht als Ganzes gemergt (Entscheidung f0dbec115: Kandidat 29 Fehler, 19 schon auf dem int-Zweig rot). Einzelne Gruppen werden bei Bedarf repariert und gepaart gemessen (Doku/projekt/pipeline/sortierung_stau_1217.md)",
- "int-integration-1217t": "17.12.: enthalten in origin/int-integration-1217t (merge-base --is-ancestor); die int-Zweige 1217r..y sind Steinbruch und werden nicht als Ganzes gemergt (Entscheidung f0dbec115, Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ "int-integration-1217t": "17.12.: enthalten in origin/int-integration-1217t (merge-base --is-ancestor); die int-Zweige 1217r..y sind Steinbruch und werden nicht als Ganzes gemergt (Entscheidung f0dbec115, Doku/projekt/pipeline/sortierung_stau_1217.md)",
+ "d5-pruef-1215": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "decke-teilflaechen-1215": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "fix-basis-1215": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "int-stein1212b": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "p0a-b-f03-f04-umsetzung-1217": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "p0a-f03-f04-foto-1217": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "p0a-f04-kantentiefe-1217": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "p1-l-haube-rueckschritt-1217": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "p2p-bau-tor-phantome": "verworfen: gepaarte Messung +0,324 m je Foto schlechter (Zweig-Entscheidung b67c25696, 17.12.)",
+ "p2p-phantom-balken-sued": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "richter-sim-1214": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "rundturm-1214": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "uhr-mond-sonne-1216": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "uhr-wahl-1215": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "uhr1215-arbeit": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "wolke-vergleich-1215": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "worktree-agent-a4305d185d76235b2": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "worktree-agent-a81ed51a405b5ab85": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "worktree-agent-a8800ade80779acbc": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "worktree-agent-a8e6d1623a2265f39": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "worktree-agent-aae2c0a0f9b364ee1": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "worktree-agent-ab05d4ec67f6abd60": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ },
+ "worktree-agent-ab4578dc02f553600": {
+  "frist": "2026-12-22T00:00",
+  "grund": "17.12.: zurueckgestellt, Steinbruch - nicht in main und nicht in einem int-1217-Zweig nachgewiesen (merge-base); Inhalt NICHT einzeln geprueft. Bis zur Frist je Gruppe pruefen oder verwerfen (Doku/projekt/pipeline/sortierung_stau_1217.md)"
+ }
 }
