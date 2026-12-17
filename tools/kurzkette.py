@@ -394,7 +394,7 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
         print(f"KURZKETTE WARNUNG Folgestufen ohne Datei-Spur ({len(P.get('folge_unbekannt') or [])}: {', '.join((P.get('folge_unbekannt') or [])[:8])}) - "
               f"verlorene Anreicherung dort nicht ausschliessbar; Spur: {P.get('spur')}", flush=True)
     vz_p, vz_z = vorzieh_plan(ziel, stand, aus, wurzel=wurzel, spur=P.get("spur")); print(vz_z, flush=True)      # 07.12.2026: unabhaengige Stufen nebeneinander
-    env = dict(os.environ, RCPARK_TEILBAU="1", RCPARK_BAUWEISE_VERGLEICH=bz, RCPARK_BESTAND_MAX_FOTOS=str(fotos), **({"OHNE_BESTAND_TOR": "1"} if getrennt else {}),
+    env = dict(beschleuniger_umgebung(os.environ, aus), RCPARK_TEILBAU="1", RCPARK_BAUWEISE_VERGLEICH=bz, RCPARK_BESTAND_MAX_FOTOS=str(fotos), **({"OHNE_BESTAND_TOR": "1"} if getrennt else {}),
                **({"RCPARK_VORZIEHEN_PLAN": vz_p} if vz_p else {}))
     t_k = time.time()
     cmd = kette_cmd or [PY, "-u", "-I", os.path.join(R, "tools", "gesamtkette.py"), P.get("quelle") or ziel, "--ziel", ziel, "--ab", P["ab"], "--bis", "bauplan", "--teilbau", pj]
@@ -406,7 +406,7 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
         rk = subprocess.run(cmd, cwd=R, stdout=L, stderr=subprocess.STDOUT, env=env).returncode
     t_k = round(time.time() - t_k)
     ctx = dict(ziel=ziel, stand=stand, repo=repo, fotos=fotos, wurzel=wurzel, ziel_min=ziel_min, t0=t0, rot=rot, C0=C0, SM=SM, P=P, BT_stand=BT_stand, aus=aus, bz=bz,
-               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env, schalter=SW, nutzerwahlen=WA,
+               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env, schalter=SW, nutzerwahlen=WA, kette_echt=kette_cmd is None,
                finder_liste=not getrennt and os.environ.get("RCPARK_KURZKETTE_FINDER", "1") != "0",
                kanten_guete=not getrennt and os.environ.get("RCPARK_KANTEN_GUETE", "1") != "0",
                tiefenprobe=not getrennt and os.environ.get("RCPARK_KURZKETTE_TIEFENPROBE", "1") != "0")      # M1d: Fliessband ohne (GPU/RAM neben dem naechsten Bau)     # Sammel/Fliessband: kein Finder (7,4 GB neben dem naechsten Bau)
@@ -551,6 +551,39 @@ def stufe_laufen(ctx, name, cmd, aus, env=None):
     n = EZ.einspielen(zj, ziel_z, jetzt=bool(info.get("wiederverwendet")))
     info["eingabe_zaehlung"] = f"{n} Stelle(n) -> {ziel_z}"
     return rc, info
+
+
+# 17.12.2026 KLASSE "Beschleuniger-Schalter Standard AUS, Aufrufer vergisst ihn" (Nutzer: "Seit Wochen versuche ich diese Kette zu beschleunigen und du nutzt noch
+# nicht mal Cache. Wie konnte das passieren?"; 07.12. schon einmal: job_start reichte die Variable nicht durch). Die Kurzkette setzt ihre Beschleuniger SELBST,
+# unabhaengig von der Aufruferumgebung; ausdrueckliches =0 des Aufrufers gilt. Register + Inventar-Test: tools/beschleuniger_register.json,
+# tools/test_beschleuniger_schalter.py. Stufen-Cache braucht die Laufwurzel (Platzhalter <LAUF>, tools/stufen_spur_cache.py).
+BESCHLEUNIGER_STANDARD = {"RCPARK_STUFEN_CACHE": "1"}
+
+
+def beschleuniger_umgebung(env, aus):
+    e = dict(env)
+    for k, v in BESCHLEUNIGER_STANDARD.items(): e.setdefault(k, v)
+    e["RCPARK_STUFEN_CACHE_WURZEL"] = os.path.abspath(aus)
+    return e
+
+
+def cache_bilanz(logpfad):
+    """-> dict(treffer, gerechnet, eintraege, gespart_s, zeile) aus den STUFEN-CACHE-Zeilen des Kettenlogs (Laufzeit-Waechter 17.12.)."""
+    tr = re_ = ein = 0; gesp = 0.0; gruende = {}
+    try: L = open(logpfad, errors="replace").read().splitlines()
+    except OSError: L = []
+    import re as _re
+    for z in L:
+        if "STUFEN-CACHE" not in z: continue
+        if ": TREFFER " in z:
+            tr += 1; m = _re.search(r"zurueck in ([0-9.]+) s \(damals ([0-9.]+) s", z)
+            if m: gesp += float(m.group(2)) - float(m.group(1))
+        elif ": rechnen (" in z:
+            re_ += 1; g = z.split(": rechnen (", 1)[1][:90]; g = _re.sub(r"^[0-9_a-f]+: ", "", g); gruende[g[:60]] = gruende.get(g[:60], 0) + 1
+        elif ": eintrag " in z: ein += 1
+    zeile = (f"CACHE: {tr} Treffer von {tr + re_} cachefaehigen Stufen, {gesp:.0f} s gespart, {ein} neue Eintraege"
+             + (f"; haeufigste Fehlgruende: {'; '.join(f'{n}x {g}' for g, n in sorted(gruende.items(), key=lambda x: -x[1])[:3])}" if gruende else ""))
+    return dict(treffer=tr, gerechnet=re_, eintraege=ein, gespart_s=round(gesp), zeile=zeile)
 
 
 @_vorab_faehig
@@ -1206,13 +1239,16 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     C1 = codestand(repo); cs_rot, cs_hinweis = codestand_vergleich(repo, C0, C1)      # 05.12.2026: Doku-Commit waehrend des Laufs = Hinweis, nicht ROT
     if cs_rot: rot.append(cs_rot)
     dauer = round((time.time() - t0) / 60, 1)
-    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else []) + EV_w + ([EF["warnung"]] if EF.get("warnung") else [])
+    CB = cache_bilanz(os.path.join(aus, "kurzkette.log")); print(f"KURZKETTE {CB['zeile']}", flush=True)   # 17.12.2026 Laufzeit-Waechter Stufen-Cache
+    cb_w = ([f"STUFEN-CACHE 0 Treffer bei {CB['gerechnet']} cachefaehigen Stufen ({CB['zeile']})"] if CB["treffer"] == 0 and CB["gerechnet"] else []) + \
+           ([f"STUFEN-CACHE nie gefragt (Schalter RCPARK_STUFEN_CACHE={(ctx.get('env') or {}).get('RCPARK_STUFEN_CACHE', os.environ.get('RCPARK_STUFEN_CACHE'))})"] if CB["treffer"] + CB["gerechnet"] == 0 and ctx.get("kette_echt") else [])
+    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + cb_w + geerbt_w + ([cs_hinweis] if cs_hinweis else []) + EV_w + ([EF["warnung"]] if EF.get("warnung") else [])
     E = dict(gruen=not rot, rot=rot, warnung=warn, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), ergaenzt=P.get("ergaenzt") or {}, nicht_geprueft=P.get("nicht_geprueft_text") or [], bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
-             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF, kanten_guete=KG)
+             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF, kanten_guete=KG, stufen_cache=CB)
     if FL is not None: E["finder_liste"] = FL
     import kette_codestand as KC_; E["schalter"] = ctx.get("schalter") if "schalter" in ctx else KC_.schalter(ctx.get("env") or os.environ)   # 16.12.2026 P-D
     E["nutzerwahlen"] = ctx.get("nutzerwahlen")
