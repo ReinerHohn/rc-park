@@ -22,6 +22,17 @@ def erzeugte_sichern(d, dateien):
         if diff: open(os.path.join(SICHERUNG, os.path.basename(d) + ".diff"), "w").write(diff + "\n")
     except OSError: pass
     g("checkout", "--", *dateien, cwd=d)
+def prozess_im_worktree(d):
+    """True, wenn ein laufender Prozess (cwd oder Befehlszeile) im Worktree liegt: ein Agent, der auf seinen Messjob WARTET, ist nicht 'ruhig'
+    (17.12.2026: Worktree des Beschleuniger-Agenten wurde nach 20 min Wartezeit entfernt, sein Messjob starb)."""
+    d = os.path.realpath(d); me = os.getpid()
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        if int(pid) == me: continue
+        try:
+            if os.path.realpath(os.readlink(f"/proc/{pid}/cwd")).startswith(d): return True
+            if d.encode() in open(f"/proc/{pid}/cmdline", "rb").read(): return True
+        except OSError: continue
+    return False
 def aktiv_min(d):
     zs = []
     rc, gd = g("rev-parse", "--git-dir", cwd=d)
@@ -42,6 +53,7 @@ def main(a):
         sha = g("rev-parse", b)[1]; gesichert = g("rev-parse", "origin/" + b)[1] == sha or g("merge-base", "--is-ancestor", b, "origin/main")[0] == 0
         if not gesichert: bleibt.append((d, "Zweig nicht gepusht")); continue
         if ruhig < ruhe: bleibt.append((d, "aktiv (<%g min)" % ruhe)); continue
+        if prozess_im_worktree(d): bleibt.append((d, "Prozess laeuft im Worktree (wartender Agent/Messjob)")); continue
         if not trocken:
             if erz: erzeugte_sichern(d, erz)
             g("worktree", "unlock", d); rc2, o = g("worktree", "remove", d)

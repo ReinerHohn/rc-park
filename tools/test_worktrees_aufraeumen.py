@@ -22,9 +22,10 @@ try:
         for p in ("index", "HEAD"):
             if os.path.exists(os.path.join(gd, p)): os.utime(os.path.join(gd, p), (alt, alt))
         os.utime(os.path.join(wd, n), (alt, alt))
-    W.ROOT = r; W.main([])
+    pr = subprocess.Popen(["sleep", "60"], cwd=os.path.join(wd, "agent-sauber"))   # wartender Prozess im Worktree: darf NICHT entfernt werden
+    W.ROOT = r; W.main([]); pr.kill()
     ex = lambda n: os.path.isdir(os.path.join(wd, n))
-    if ex("agent-sauber"): f.append("sauberer gepushter Worktree nicht entfernt")
+    if not ex("agent-sauber"): f.append("Worktree mit laufendem Prozess entfernt (wartender Agent verliert Messjob, 17.12.)")
     if not ex("agent-schmutzig"): f.append("schmutziger Worktree entfernt (Datenverlust!)")
     if ex("agent-erzeugt"): f.append("Worktree mit nur erzeugter Datei (befunde_status.json) nicht entfernt (Klasse 17.12.: Root-Abbrueche)")
     if not os.path.exists(os.path.join(t, "diffs", "agent-erzeugt.diff")): f.append("Diff der erzeugten Datei nicht gesichert")
