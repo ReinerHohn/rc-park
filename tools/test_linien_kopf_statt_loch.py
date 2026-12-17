@@ -12,6 +12,11 @@ unterdruecken. Regel (generisch): Fensterrechteck mit tiefe_quelle 'ANNAHME...' 
 Mehrfoto-Parallaxe (einzel_belegt) und WIDERLEGT dann das Loch (linien_auto.json fassaden.<fid>.fenster_widerlegt -> fassaden_kette.fenster_fuer_bau baut
 es nicht); ohne Parallaxe-Beleg wird der Haufen verworfen (kein Loch-und-Kopf-Doppel).
 Gegenproben: Fenster mit GEMESSENER Tiefe sperrt weiter; unbelegter Haufen im Annahme-Fenster widerlegt nichts; Fenster ausserhalb bleibt gebaut.
+UMKEHR 17.12.2026 (P0-A, TOR186 f03 West z 34,3, Nutzerentscheid B): ein Haufen im Annahme-Loch, dessen Vorsprung NICHT gemessen ist (Parallaxe nicht messbar
+oder unsicher: d - 2 Streuung < Druckmass), widerlegt das Loch zwar weiter nicht, aber das Loch wird auch NICHT mehr gebaut (Loch-Annahme gegen Sweep-Vorsprung,
+keine Messung entscheidet = Fotos uneinig -> Teil nicht bauen; linien_auto.json fenster_nicht_gebaut + Fotoauftrag). Bisher blieb es mit ANNAHME-Tiefe gebaut
+(drei Fotos zeigen dort einen vorstehenden Koerper). Unveraendert: Haufen mit GEMESSEN flacher Parallaxe (Gegenprobe u 0 z 28) -> Loch bleibt; Annahme-Loch ohne
+Haufen -> Loch bleibt.
 """
 import sys, os, json, tempfile, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
@@ -78,8 +83,50 @@ def main():
     rk7, _ = L.balkenkoepfe(P2[:, 0], P2[:, 1], P2[:, 2], R2, zone, [], 0.3, 39.0, [], dmin, lambda h: None)
     pruef(len(rk7) == 1 and rk7[0]["n"] == 2, f"Gegenprobe: ohne Parallaxe-Messung (Fotos decken nicht) bleibt die Sweep-Reihe wie bisher: {[(r['n'], r['u']) for r in rk7]}")
 
+    # 17.12.2026 P0-A (TOR186, f03 West z 34,3, Kurzkette kurz_20261217_081022): Kopf-Haufen im Annahme-Loch OHNE Parallaxe-Beleg (Parallaxe nicht messbar
+    # bzw. unsicher) - bisher 'weder Kopf noch Widerlegung', das Loch blieb mit ANGENOMMENER Tiefe gebaut (Fotos: vorstehender dunkler Koerper, kein Fenster).
+    # NEU (Nutzerentscheid 17.12. B): Loch-Annahme und Sweep-Vorsprung widersprechen sich, keine Messung entscheidet -> Fotos uneinig -> Loch NICHT bauen
+    # (fenster_nicht_gebaut mit Grund + Fotoauftrag). UMKEHR der alten Erwartung fuer genau diese Klasse; Gegenproben: Haufen mit GEMESSEN flacher Parallaxe
+    # (oben, u 0 z 28) und Annahme-Loch ohne Haufen bleiben gebaut.
+    fen3 = [dict(u0=4.0, u1=4.4, z0=30.0, z1=30.8, tiefe=0.12, tiefe_quelle=ANN), dict(u0=-4.9, u1=-4.5, z0=30.0, z1=30.8, tiefe=0.12, tiefe_quelle=ANN),
+            dict(u0=-0.2, u1=0.2, z0=28.0, z1=28.6, tiefe=0.12, tiefe_quelle=ANN), dict(u0=1.0, u1=1.4, z0=12.0, z1=12.8, tiefe=0.12, tiefe_quelle=ANN)]
+    R3, zmin3, zmax3 = L.ausschluss("f03", dict(fenster=dict(f03=dict(fenster=fen3))), zone)
+    P3, R3f = [], []
+    wuerfel(rng, P3, R3f, 4.05, 4.35, 30.1, 30.7); wuerfel(rng, P3, R3f, -4.85, -4.55, 30.1, 30.7); wuerfel(rng, P3, R3f, -0.2, 0.2, 28.0, 28.5)
+    P3 = np.vstack(P3); R3f = np.concatenate(R3f)
+
+    def messen3(h):
+        if h["u"] > 3.5: return None                                                              # Parallaxe nicht messbar (Einzelfotos decken nicht)
+        if h["u"] < -4: return dict(d=0.12, streuung=0.04, fotos=5, d_ortho=0.1)                   # steht vor, aber d - 2 Streuung < Druckmass: unsicher
+        return dict(d=0.03, streuung=0.05, fotos=8, d_ortho=0.02)                                  # GEMESSEN flach
+    rk3, Hk3 = L.balkenkoepfe(P3[:, 0], P3[:, 1], P3[:, 2], R3f, zone, R3, zmin3, zmax3, [], dmin, messen3)
+    ng = L.fenster_nicht_gebaut(Hk3) if hasattr(L, "fenster_nicht_gebaut") else []
+    pruef(not rk3, f"kein Kopf aus unbelegten Haufen: {[(r['n'], r['u']) for r in rk3]}")
+    pruef({round(x["u0"], 2) for x in ng} == {4.0, -4.9},
+          f"ROT-FALL Annahme-Loch mit unbelegtem Vorsprung-Haufen (Parallaxe nicht messbar / unsicher) wird NICHT gebaut: {[(x['u0'], x['z0']) for x in ng]}")
+    pruef(ng and all("Fotos uneinig" in x.get("grund", "") and "OFFEN: Fotoauftrag" in x.get("fotoauftrag", "") and ">=2 Standpunkten" in x["fotoauftrag"] for x in ng),
+          f"Grund 'Fotos uneinig' + Fotoauftrag: {[(x.get('grund', '')[:70], x.get('fotoauftrag', '')[:70]) for x in ng]}")
+    pruef(not any(abs(x["u0"] + 0.2) < 0.01 or abs(x["u0"] - 1.0) < 0.01 for x in ng),
+          "Gegenprobe: Annahme-Loch mit GEMESSEN flachem Haufen und Annahme-Loch ohne Haufen bleiben gebaut")
+
     # Generator-Seite: fassaden_kette.fenster_fuer_bau baut widerlegte Loecher nicht (auch ohne Relief/fassaden_kette.json)
     import fassaden_kette as FK
+    with tempfile.TemporaryDirectory() as t:
+        os.makedirs(os.path.join(t, "audit")); oj = os.path.join(t, "objekt.json"); json.dump({}, open(oj, "w"))
+        fa = os.path.join(t, "audit", "fenster_auto.json")
+        json.dump(dict(f03=dict(o=[0, 0], d=[1, 0], n=[0, -1], fenster=[dict(x) for x in fen3])), open(fa, "w"))
+        json.dump(dict(fassaden=dict(f03=dict(fenster_widerlegt=[], fenster_nicht_gebaut=ng))), open(os.path.join(t, "audit", "linien_auto.json"), "w"))
+        D3 = json.load(open(FK.fenster_fuer_bau(oj, fa)))["f03"]
+        pruef(len(D3["fenster"]) == 2 and not any(abs(x["u0"] - 4.0) < 0.01 or abs(x["u0"] + 4.9) < 0.01 for x in D3["fenster"]),
+              f"ROT-FALL Generator: unbelegte Annahme-Loecher nicht gebaut, die anderen 2 bleiben: {[(x['u0'], x['z0']) for x in D3['fenster']]}")
+        nb = D3.get("fenster_nicht_gebaut") or []
+        pruef(len(nb) == 2 and all("OFFEN: Fotoauftrag" in x.get("fotoauftrag", "") for x in nb), f"Beleg fenster_bau.json fenster_nicht_gebaut mit Fotoauftrag: {len(nb)}")
+        import foto_auftrag as FA_
+        W_ = FA_.wuensche_nicht_gebaut(os.path.join(t, "audit", "linien_auto.json"), [dict(id="f01"), dict(id="f03")])
+        pruef(len(W_) == 2 and all(w["wand"] == 1 and "OFFEN: Fotoauftrag" in w["titel"] for w in W_) and {tuple(w["u"]) for w in W_} == {(4.0, 4.4), (-4.9, -4.5)},
+              f"Fotoauftrag-Liste (foto_auftrag --wunsch-Format) aus fenster_nicht_gebaut: {[(w.get('wand'), w.get('u'), w.get('titel', '')[:50]) for w in W_]}")
+
+    # Generator-Seite: fassaden_kette.fenster_fuer_bau baut widerlegte Loecher nicht (auch ohne Relief/fassaden_kette.json)
     with tempfile.TemporaryDirectory() as t:
         os.makedirs(os.path.join(t, "audit")); oj = os.path.join(t, "objekt.json"); json.dump({}, open(oj, "w"))
         fa = os.path.join(t, "audit", "fenster_auto.json")

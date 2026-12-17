@@ -744,6 +744,15 @@
    "quelle": "Planschritt P0-A (Zweig p0a-f03-f04-foto-1217)",
    "detektor": "tools/test_bezug_aus_code_stand.py",
    "grund": "B1-B3 bauteil_schleife.bezug_ueberlagern ersetzt den Bezug der Kopie durch den des Code-Stands; B4 Quelltext ueberlagerung + kurzkette BEZUG_CODE"
+  },
+  {
+   "id": "MM90",
+   "klasse": "loch_annahme_trotz_fotos_uneinig",
+   "titel": "Loch mit nur ANGENOMMENER Tiefe wird gebaut, obwohl im Loch ein Vorsprung-Haufen ohne Parallaxe-Beleg liegt (Loch-Annahme gegen Sweep-Vorsprung, keine Messung entscheidet = Fotos uneinig) - die Kette baut das falsche Vorzeichen",
+   "beleg": "TOR186 f03 West z 34,3 (kurz_20261217_081022, ebenso kurz_20261216_182027/200237/205319): drei Fotos aus drei Quellen zeigen einen vorstehenden dunklen Koerper mit Schlagschatten; linien_auto.json verwarf den Kopf-Haufen u 0,93 z 34,63 'weder Kopf noch Widerlegung', fenster_bau baute das Loch (Bestand-Tor PHANTOM WIEDER GEBAUT); Doku/projekt/pipeline/p0a_1217/README.md",
+   "quelle": "Planschritt P0-A Teil 2 (Zweig p0a-b-f03-f04-umsetzung-1217), Nutzerentscheid 17.12. (B)",
+   "detektor": "tools/test_linien_kopf_statt_loch.py",
+   "grund": "linien_bauteile.balkenkoepfe schreibt solche Loecher nach fenster_nicht_gebaut (Grund 'Fotos uneinig' + Fotoauftrag), fassaden_kette.fenster_fuer_bau baut sie nicht, foto_auftrag.py nimmt sie als Fotowunsch auf; gemessen flache Haufen und Loecher ohne Haufen bleiben gebaut"
   }
  ]
 }

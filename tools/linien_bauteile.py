@@ -1196,6 +1196,21 @@ def fenster_widerlegt(reihen):
     return list(out.values())
 
 
+def fenster_nicht_gebaut(H, fid=None):
+    """17.12.2026 P0-A: Annahme-Loecher, in denen ein Vorsprung-Haufen OHNE Parallaxe-Beleg liegt (balkenkoepfe: h['fenster_nicht_gebaut']) -> Liste der
+    Fensterkaesten mit grund + fotoauftrag -> linien_auto.json fassaden.<fid>.fenster_nicht_gebaut (fassaden_kette.fenster_fuer_bau baut sie nicht).
+    Gestalt nur aus Fotokanten: Fotos uneinig -> Teil nicht bauen, Fotoauftrag fuer die Parallaxe. Doppelte (zwei Haufen eines Lochs) einmal."""
+    out = {}
+    for h in H:
+        for f in h.get("fenster_nicht_gebaut") or []:
+            k = (round(f["u0"], 3), round(f["z0"], 3))
+            if k in out: continue
+            zm = 0.5 * (float(f["z0"]) + float(f["z1"]))
+            out[k] = dict(f, fassade=fid, fotoauftrag=f"OFFEN: Fotoauftrag {fid or 'Wand'} z ~{zm:.0f} (u {f['u0']:.2f}..{f['u1']:.2f}) aus >=2 Standpunkten mit "
+                                                    f"deutlich verschiedenem Blickwinkel (Parallaxe Vorsprung gegen Wand), Vorsprung und Wand darunter im Bild")
+    return list(out.values())
+
+
 def einzel_belegt(h, dmin):
     """Einzelner Kopf (ohne Reihenpartner) ist nur gebaut, wenn die Parallaxe aus >= MIN_FOTOS Fotos ihn sicher vor dem Druckmass sieht (d - KOPF_VETO_SIGMA * Streuung >= dmin)."""
     p = h.get("parallaxe") or {}
@@ -1272,7 +1287,11 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None,
             elif p is None: H.append(dict(h, aus="nur Form"))           # Form aus >= 3 Fotos, Tiefe nicht messbar (Einzelfotos decken die Stelle nicht) - nur als Reihenpartner
     if messen_umriss is not None: H = loecher_umriss_pruefen(H, R, dmin, messen_umriss)   # 06.12.2026: Loch ohne Tiefenmessung -> eigene Umriss-Messung je Seite
     for h in H:                                                           # VORSPRUNG SCHLAEGT LOCH (05.12.2026, Fleck auto12051442#1: dunkle vorstehende Konsolen als
-        fe = [] if h.get("verworfen") else fenster_im_weg(h, R)           # 'Fenster' mit Tiefe ANNAHME erkannt, deren Rechteck loeschte die echten Koepfe)
+        if str(h.get("verworfen") or "").startswith("Tiefe uneinig"):     # 'Fenster' mit Tiefe ANNAHME erkannt, deren Rechteck loeschte die echten Koepfe)
+            fe = fenster_im_weg(h, R)                                     # 17.12.2026: Parallaxe gegen Umriss uneinig im Annahme-Loch = Fotos uneinig -> Loch auch nicht bauen
+            if fe: h["fenster_nicht_gebaut"] = [dict(f, grund=f"Fotos uneinig: Loch hat nur ANGENOMMENE Tiefe, Vorsprung-Haufen darin mit {h['verworfen']}") for f in fe]
+            continue
+        fe = [] if h.get("verworfen") else fenster_im_weg(h, R)
         if not fe: continue
         if einzel_belegt(h, dmin):
             p = h["parallaxe"]
@@ -1292,8 +1311,16 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None,
                 f_["grund"] = f"Balkenkopf u {h['u']:.2f} z {h['z0']:.2f}-{h['z1']:.2f} steht vor: " + f_["grund"].split(" steht vor: ", 1)[-1]
             h["haufen_box"] = h.get("haufen_box") or [round(h[k], 3) for k in ("u0", "u1", "z0", "z1")]
         else:
+            # 17.12.2026 P0-A (TOR186, f03 West z 34,3: drei Fotos aus drei Quellen zeigen einen vorstehenden dunklen Koerper, die Kette schnitt ein Loch mit
+            # ANNAHME-Tiefe): Loch-Annahme und Sweep-Vorsprung widersprechen sich, keine Messung entscheidet -> Fotos uneinig -> Loch NICHT bauen (bis 16.12.:
+            # Haufen verworfen, Loch gebaut). Haufen mit GEMESSEN flacher Parallaxe sind oben schon verworfen und erreichen diesen Zweig nicht (Loch bleibt).
+            p = h.get("parallaxe") or {}
+            pt = (f"Parallaxe d {p['d']:+.3f} +- {p.get('streuung', 0.0):.3f} aus {p.get('fotos', 0)} Fotos (- {KOPF_VETO_SIGMA:.0f} Streuung < Druckmass {dmin:.3f})"
+                  if p.get("d") is not None else "Parallaxe nicht messbar")
             h["verworfen"] = (f"Haufen im Loch ohne Tiefenmessung (Fenster u {fe[0]['u0']:.2f}..{fe[0]['u1']:.2f} z {fe[0]['z0']:.2f}-{fe[0]['z1']:.2f}) und ohne "
-                              f"Mehrfoto-Parallaxe-Beleg - weder Kopf noch Widerlegung des Lochs")
+                              f"Mehrfoto-Parallaxe-Beleg ({pt}) - kein Kopf; Loch NICHT gebaut (Fotos uneinig)")
+            h["fenster_nicht_gebaut"] = [dict(f, grund=f"Fotos uneinig: Loch hat nur ANGENOMMENE Tiefe, darin Vorsprung-Haufen u {h['u']:.2f} z {h['z']:.2f} (Sweep "
+                                                       f"{h.get('w_med', 0.0):+.2f} aus {h.get('fotos', 0)} Fotos) ohne Mehrfoto-Parallaxe-Beleg ({pt})") for f in fe]
     if not [h for h in H if not h.get("verworfen")]: return [], H
     reihen = []; verw_einzel = []; frei = sorted([h for h in H if not h.get("verworfen")], key=lambda h: h["z"])
     while frei:
@@ -1680,7 +1707,7 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
     ohne = lambda K: {k: v for k, v in K.items() if k != "idx"}
     erg = dict(o=F["o"], d=F["d"], n=F["n"], zone=zone, ebene=e["id"], sweep_punkte=int(len(P)), einzelfotos=len(fotos), bauteile=bauteile, balkenkoepfe=koepfe,
                kanten=[ohne(K) for K in roh], unbestimmt=[ohne(K) for K in unbest], ausschluss=[list(r) for r in R], z_grenzen=[zmin, zmax],
-               fenster_widerlegt=fenster_widerlegt(koepfe),
+               fenster_widerlegt=fenster_widerlegt(koepfe), fenster_nicht_gebaut=fenster_nicht_gebaut(H, fid),
                verworfen=verworfen + [dict(typ="balkenkopf", u=round(h["u"], 2), z=round(h["z"], 2), grund=h["verworfen"]) for h in H if h.get("verworfen")])
     return erg, tafel
 

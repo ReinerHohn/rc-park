@@ -81,6 +81,20 @@ def seiten_bedarf(FA, luecken, xh, yh, mpp, max_grad=60.0):
     return bed, mel
 
 
+def wuensche_nicht_gebaut(linien_json, FA, mpp=0.01):
+    """17.12.2026 P0-A: Loecher, die linien_bauteile wegen 'Fotos uneinig' NICHT baut (linien_auto.json fassaden.<fid>.fenster_nicht_gebaut: nur ANGENOMMENE
+    Lochtiefe + Vorsprung-Haufen ohne Parallaxe-Beleg) -> Fotowuensche im --wunsch-Format (wand = Index in fassaden.json, u/z = Lochkasten, titel = Fotoauftrag)."""
+    try: LJ = json.load(open(linien_json)) if os.path.isfile(linien_json) else {}
+    except (OSError, ValueError): return []
+    idx = {F.get("id") or f"f{i:02d}": i for i, F in enumerate(FA)}; out = []
+    for fid, W in ((LJ or {}).get("fassaden") or {}).items():
+        if fid not in idx: continue
+        for f in (W or {}).get("fenster_nicht_gebaut") or []:
+            out.append(dict(wand=idx[fid], u=[round(float(f["u0"]), 3), round(float(f["u1"]), 3)], z=[round(float(f["z0"]), 3), round(float(f["z1"]), 3)],
+                            mpp=mpp, titel=f.get("fotoauftrag") or f"OFFEN: Fotoauftrag {fid} (Loch nicht gebaut, Fotos uneinig)", quelle="linien_auto.json fenster_nicht_gebaut"))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("ordner"); ap.add_argument("aus"); ap.add_argument("--wunsch"); ap.add_argument("--seiten-modelle", help="pipe/sfm/seiten_modelle.json: weggelassene Seitenteile (fotoluecken) als Auftraege"); ap.add_argument("--mpp", type=float, default=0.01, help="Soll-Auflösung fuer automatisch gefundene Luecken (m je Pixel)")
     ap.add_argument("--min_m2", type=float, default=8.0); ap.add_argument("--mit-uneinig", action="store_true", help="widerspruechliche Zonen als ungesehen zaehlen. NICHT Standard: das Mass trennt saubere Wand und Mosaik nicht verlaesslich (Turm Sued sauber = 30, Mosaik Zeile = 18; 16.11.2026)"); ap.add_argument("--stl", help="Modell-STL(s): Auftraege ohne Foto vom Standort bekommen ein gerendertes Modellbild mit rot markiertem Ziel"); ap.add_argument("--extra-umriss", nargs="*", type=float, default=[], help="weitere Rechtecke x0 y0 x1 y1 (Nachbargebaeude) fuer die Karte"); a = ap.parse_args()
@@ -107,6 +121,7 @@ def main():
             if fl < a.min_m2: continue
             bedarf.append(dict(wand=i, u=[F["u"][0] + sl[1].start * c, F["u"][0] + sl[1].stop * c], z=[F["z"][1] - sl[0].stop * c, F["z"][1] - sl[0].start * c], mpp=a.mpp, titel=f"{seite(F)}: {fl:.0f} m² ohne Fotodaten", warum="Kein registriertes Foto zeigt diesen Wandbereich - dort ist das Modell geraten oder leer.", auto=True))
     if a.wunsch: bedarf += json.load(open(a.wunsch))
+    bedarf += wuensche_nicht_gebaut(os.path.join(od, "audit", "linien_auto.json"), FA, a.mpp)      # 17.12.2026: nicht gebaute Loecher (Fotos uneinig) -> Fotoauftrag
     rm = obj["rahmen"]; M0 = np.array(rm["mitte_utm"]); xh = np.array(rm["xhat_utm"]); yh = np.array(rm["yhat_utm"])
     if a.seiten_modelle and os.path.isfile(a.seiten_modelle):
         sb, sm_ = seiten_bedarf(FA, json.load(open(a.seiten_modelle)).get("fotoluecken"), xh, yh, a.mpp); bedarf = sb + bedarf

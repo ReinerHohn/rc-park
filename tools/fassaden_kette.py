@@ -271,7 +271,9 @@ def netz_vorn(netz, r0, band=0.6, weit=2.0):
 def fenster_widerlegt_anwenden(D, linien_json, iou_min=0.5):
     """Fenster, die linien_bauteile per Balkenkopf-PARALLAXE widerlegt hat (linien_auto.json fassaden.<fid>.fenster_widerlegt: Loch mit nur angenommener Tiefe,
     an dessen Stelle ein Mehrfoto-belegter Vorsprung steht), aus D[fid]['fenster'] nach D[fid]['fenster_widerlegt'] verschieben. 05.12.2026 (Fleck auto12051442#1:
-    dunkle vorstehende Konsolen ueber der Uhr als Loch geschnitten). Zuordnung per IoU der Kaesten (Fotos-Mass, kein Objektwert). -> Anzahl verschoben."""
+    dunkle vorstehende Konsolen ueber der Uhr als Loch geschnitten). Zuordnung per IoU der Kaesten (Fotos-Mass, kein Objektwert). -> Anzahl verschoben.
+    17.12.2026 P0-A: ebenso fassaden.<fid>.fenster_nicht_gebaut (Loch nur ANNAHME-Tiefe + Vorsprung-Haufen ohne Parallaxe-Beleg = Fotos uneinig)
+    -> D[fid]['fenster_nicht_gebaut'] mit Grund + Fotoauftrag."""
     try: LJ = json.load(open(linien_json)) if os.path.exists(linien_json) else {}
     except Exception as e: print(f"fenster_widerlegt_anwenden: {linien_json} nicht lesbar ({e}) - keine Widerlegung angewandt"); return 0
     def iou(a, b):
@@ -281,11 +283,17 @@ def fenster_widerlegt_anwenden(D, linien_json, iou_min=0.5):
     n = 0
     for fid, W in ((LJ or {}).get("fassaden") or {}).items():
         wid = (W or {}).get("fenster_widerlegt") or []; F = D.get(fid) if isinstance(D, dict) else None
-        if not wid or not isinstance(F, dict): continue
+        ng = (W or {}).get("fenster_nicht_gebaut") or []     # 17.12.2026 P0-A: Annahme-Loch + unbelegter Vorsprung-Haufen = Fotos uneinig -> nicht bauen (mit Fotoauftrag)
+        if not (wid or ng) or not isinstance(F, dict): continue
         bleib = []
         for fe in F.get("fenster", []):
             treff = [w for w in wid if iou(fe, w) >= iou_min]
-            if treff: F.setdefault("fenster_widerlegt", []).append(dict(fe, widerlegt=treff[0].get("grund", "Balkenkopf-Parallaxe"))); n += 1
+            if treff: F.setdefault("fenster_widerlegt", []).append(dict(fe, widerlegt=treff[0].get("grund", "Balkenkopf-Parallaxe"))); n += 1; continue
+            treff = [w for w in ng if iou(fe, w) >= iou_min]
+            if treff:
+                F.setdefault("fenster_nicht_gebaut", []).append(dict(fe, nicht_gebaut=treff[0].get("grund", "Fotos uneinig"), fotoauftrag=treff[0].get("fotoauftrag", "")))
+                print(f"fenster_fuer_bau: {fid} Loch u {fe['u0']:.2f}..{fe['u1']:.2f} z {fe['z0']:.2f}-{fe['z1']:.2f} NICHT gebaut - {treff[0].get('grund', '')[:120]}; "
+                      f"{treff[0].get('fotoauftrag', '')}"); n += 1
             else: bleib.append(fe)
         F["fenster"] = bleib
     return n
@@ -327,7 +335,7 @@ def fenster_fuer_bau(objekt_json, fenster_json, vorbau=0.3):
     if not os.path.exists(B):
         if not n_wid: return fenster_json
         aus = os.path.join(od, "audit", "fenster_bau.json"); json.dump(D, open(aus, "w"), indent=1, ensure_ascii=False)
-        print(f"fenster_fuer_bau: {sum(len(F.get('fenster', [])) for F in D.values() if isinstance(F, dict))} Fenster zum Bauen, {n_wid} durch Balkenkopf-Parallaxe widerlegt (linien_auto.json)")
+        print(f"fenster_fuer_bau: {sum(len(F.get('fenster', [])) for F in D.values() if isinstance(F, dict))} Fenster zum Bauen, {n_wid} widerlegt/nicht gebaut/gestrichen (linien_auto.json fenster_widerlegt + fenster_nicht_gebaut, bestand gestrichen)")
         return aus
     R = []
     for w in json.load(open(B))["waende"]:
