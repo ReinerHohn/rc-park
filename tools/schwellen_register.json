@@ -6379,6 +6379,30 @@
    "wert": 0.1,
    "beleg": "17.12.2026 P-W: Achse auf 10 cm (Registrierung der Pfostenmitte je Foto ~5 cm)",
    "wirkung": "Himmel an der Achse nur, wenn +-10 cm frei"
+  },
+  "tools/laterne_aus_fotos.py:GLOCKE_KANTE_FENSTER_M": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "17.12.2026 P-W Bau-Tor: Fotokante am vorhergesagten Umriss im Fenster +-4 cm (wie GLOCKE_RAND_M, ~1-2 px Kamerarest/Unschaerfe)",
+   "wirkung": "Umrisskante des Innenkoerpers gilt als gesehen, wenn der Gradient dort im Fenster gross ist"
+  },
+  "tools/bau_tor.py:DELTA_MIN": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "17.12.2026 P-W Laterne-Rueckschritt: wie fuss_aus_silhouette.gepaart (+-0,05 auf der normierten Skala); Auftrag Koordinator 'gepaart besser >= +0,05'",
+   "wirkung": "Foto zaehlt als besser/schlechter erst ab +-0,05; Mittel muss >= +0,05 sein"
+  },
+  "tools/bau_tor.py:VERHAELTNIS": {
+   "klasse": "B",
+   "wert": 1.2,
+   "beleg": "17.12.2026 P-W Auftrag 'besser > schlechter + 20 %'",
+   "wirkung": "Teil nur gebaut, wenn besser > 1,2 x schlechter"
+  },
+  "tools/bau_tor.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "KERNMETHODE: Formfamilie/Teil aus >= 3 Fotos",
+   "wirkung": "mindestens 3 Fotos gepaart besser"
   }
  },
  "weitere": [

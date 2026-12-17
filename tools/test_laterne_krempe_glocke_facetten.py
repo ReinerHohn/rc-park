@@ -72,7 +72,8 @@ def test_glocke():
     ok(H[0] is not None and abs(H[0] - 0.25) <= 0.02 and H[1] == 0.0 and H[2] is None, f"B1 Zeilen: Glocke {H[0]} (0,25), Himmel {H[1]} (0), Untersicht {H[2]} (None)")
     H2 = LA.glocke_zeilen(S[:1] * 0 + np.where(np.abs(x) <= 0.25, 1.0, 0.0), x, 0.0, np.array([0.0]), 0.09)
     ok(H2[0] is not None and abs(H2[0] - 0.25) <= 0.02, f"B1b Pfosten vor der Achse: Glocke ragt beidseits heraus -> {H2[0]} (0,25)")
-    lp, _ = BT.laterne_aus_block(LF); m, hin = koerper(dict(lp, z_fuss=46.26)); g = LF["glocke"]; zm = 0.5 * (g["z_unten"] + g["z_oben"])
+    # 17.12.2026 Bau-Tor (tools/test_laterne_bautor.py): gebaut wird die Glocke nur mit bestandenem gepaartem Urteil - hier als bestanden gesetzt, geprueft wird der Bau
+    lp, _ = BT.laterne_aus_block(dict(LF, glocke=dict(LF["glocke"], bau_tor=dict(bauen=True)))); m, hin = koerper(dict(lp, z_fuss=46.26)); g = LF["glocke"]; zm = 0.5 * (g["z_unten"] + g["z_oben"])
     innen = bool(m.contains([[A[0], A[1], zm]])[0])
     ok(innen, f"B2 Glocke gebaut: Punkt auf der Achse bei z {zm:.2f} (zwischen den Pfosten) liegt im Koerper ({innen})")
     ok(len(m.split(only_watertight=False)) == 1, "B3 Laterne mit Glocke ist EIN Koerper (Joch bis zum Rahmen, keine Insel)")

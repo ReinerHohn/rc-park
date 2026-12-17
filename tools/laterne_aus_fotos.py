@@ -185,16 +185,46 @@ def glocke_zeilen(S, x, c, posts, b_halb):
     return out
 
 
+GLOCKE_KANTE_FENSTER_M = 0.04   # Fotokante am vorhergesagten Umriss c +- r: groesster Gradient im Fenster +-4 cm (wie GLOCKE_RAND_M: ~1-2 px Kamerarest/Unschaerfe)
+
+
+def glocke_paar_foto(S, x, c, posts, b_halb, r_zeilen):
+    """GEPAARTE Punktzahl EINES Fotos fuer den Innenkoerper (17.12.2026, Bau-Tor): S [Zeilen, x] Dunkelheit, r_zeilen Radius des gebauten Koerpers je Zeile (None = dort
+    kein Koerper). Je Zeile mit Koerper: d = mittlere Dunkelheit im Band |x - c| <= r ausserhalb der Pfostenmaske, e = Fotokante (Gradient, relativ zum staerksten
+    Gradienten der Zeile) an den Umrisspunkten c +- r ausserhalb der Maske. MIT Koerper = min(d, e) (dunkel UND Kante am Umriss), OHNE = 1 - d (Himmel).
+    -> (ohne, mit) gemittelt ueber die Zeilen oder None (keine Zeile messbar). Dunkles ohne Kante am Umriss (Pfostenschatten, Untersicht) belegt den Koerper nicht."""
+    x = np.asarray(x, float); mask = np.zeros(len(x), bool)
+    for p in posts: mask |= np.abs(x - (c + p)) <= b_halb + GLOCKE_RAND_M
+    oh, mi = [], []
+    for s, r in zip(S, r_zeilen):
+        if r is None or r <= 0: continue
+        s = np.nan_to_num(np.asarray(s, float), nan=0.0); band = (np.abs(x - c) <= r) & ~mask
+        if band.sum() < 2: continue
+        g = np.abs(np.gradient(s)); gm = float(g.max())
+        e_ = []
+        for xo in (c - r, c + r):
+            if xo < x[0] or xo > x[-1]: continue
+            io = int(np.argmin(np.abs(x - xo)))
+            if mask[io]: continue
+            w = np.abs(x - x[io]) <= GLOCKE_KANTE_FENSTER_M
+            e_.append(float(g[w].max()) / gm if gm > 1e-6 else 0.0)
+        if not e_: continue
+        d = float(s[band].mean()); oh.append(1.0 - d); mi.append(min(d, float(np.mean(e_))))
+    return (float(np.mean(oh)), float(np.mean(mi))) if oh else None
+
+
 def glocke_aus_fotos(fotos, A, zs, Pf, mitten, dz_reg, d_min):
     """Innenkoerper (Glocke) aus den Fotos. zs Hoehen (Pfostenfeld), Pf Pfostenblock (n, phase, R, breite), mitten {foto: Achse x}, dz_reg {foto: Hoehenversatz}.
-    -> Block dict(gueltig, profil [[z, r, n_fotos]], z_unten, z_oben, fotos, sektoren, je_foto, grund)."""
+    -> Block dict(gueltig, profil [[z, r, n_fotos]], z_unten, z_oben, fotos, sektoren, je_foto, grund, bau_tor). gueltig = gemessen; GEBAUT wird nur mit
+    bau_tor.bauen (17.12.2026: gepaart mit/ohne je Foto, tools/bau_tor.py)."""
     n, ph, R, b = int(Pf["n"]), float(Pf["phase"]), float(Pf["R"]), float(Pf.get("breite") or 0.0)
-    Z = {}; je = {}; sek = {}
+    Z = {}; je = {}; sek = {}; roh = {}
     for F in fotos:
         if F["nr"] not in mitten: continue
         px, _ = ecken_x(n, ph, F["az"], R)
         S = np.array([dunkel_zeile(zeile(F["im"], F["c"], F["sb"], A, F["q"], z, z, F["xs"], nz=1), F["hi"], F["lo"]) for z in zs])
         H = glocke_zeilen(S, F["xs"], float(mitten[F["nr"]]), px, b / 2); dz = float(dz_reg.get(F["nr"]) or 0.0); je[F["nr"]] = {}
+        roh[F["nr"]] = (S, F["xs"], float(mitten[F["nr"]]), px, b / 2, dz)
         for z, h in zip(zs, H):
             if h is None: continue
             zr = round(round((float(z) - dz) / GLOCKE_DZ) * GLOCKE_DZ, 2); Z.setdefault(zr, {})[F["nr"]] = h; je[F["nr"]][zr] = round(h, 3)
@@ -222,7 +252,23 @@ def glocke_aus_fotos(fotos, A, zs, Pf, mitten, dz_reg, d_min):
     if not unter or unter[-1][1] >= d_min / 2: erg["grund"] = "Unterkante nicht gesehen (keine Himmelszeile unter dem Innenkoerper)"; return erg
     erg.update(gueltig=True, grund=None, profil=g, z_unten=round(g[0][0] - GLOCKE_DZ / 2, 3), z_oben=round(g[-1][0] + GLOCKE_DZ / 2, 3),
                n_fotos=int(np.median([p[2] for p in g])), sektoren=sorted({sek[k] for z in (p[0] for p in g) for k in Z[z]}))
+    erg["bau_tor"] = glocke_bau_tor(g, roh, zs)
     return erg
+
+
+def glocke_bau_tor(profil, roh, zs):
+    """Bau-Tor des Innenkoerpers: je Foto glocke_paar_foto auf den Zeilen des Koerpers (Hoehe je Foto registriert), Urteil tools/bau_tor.py."""
+    import bau_tor as BTOR
+    P = {round(float(p[0]), 2): float(p[1]) for p in profil}; z0, z1 = min(P) - GLOCKE_DZ / 2, max(P) + GLOCKE_DZ / 2
+    paare = {}
+    for nr, (S, xs, c, px, bh, dz) in roh.items():
+        rz = []
+        for z in zs:
+            zr = round(round((float(z) - dz) / GLOCKE_DZ) * GLOCKE_DZ, 2); rz.append(P.get(zr) if z0 <= zr <= z1 else None)
+        paare[nr] = glocke_paar_foto(S, xs, c, px, bh, rz)
+    U = BTOR.urteil(paare); U["punkte_je_foto"] = {k: (None if v is None else [round(v[0], 3), round(v[1], 3)]) for k, v in sorted(paare.items())}
+    return U
+
 
 
 def stufe(I, x, w):
@@ -603,7 +649,10 @@ def main(argv=None):
         zg_ = np.round(np.arange(float(Z_med.get("z_pfosten_unten", zs[0])), float(zk_) + 1e-6, GLOCKE_DZ), 2)
         erg["glocke"] = glocke_aus_fotos([F for F in fotos if F["nr"] in Pf_pp["mitten"]], A, zg_, Pf_pp, Pf_pp["mitten"], pp_.get("registrierung") or {}, d_min_)
         gl_ = erg["glocke"]
-        print("Glocke:", f"z {gl_['z_unten']:.2f}..{gl_['z_oben']:.2f}, r max {max(p[1] for p in gl_['profil']):.2f}, ~{gl_['n_fotos']} Fotos" if gl_["gueltig"] else f"nicht gebaut ({gl_['grund']})")
+        bt_ = gl_.get("bau_tor") or {}
+        print("Glocke:", (f"z {gl_['z_unten']:.2f}..{gl_['z_oben']:.2f}, r max {max(p[1] for p in gl_['profil']):.2f}, ~{gl_['n_fotos']} Fotos; BAU-TOR "
+                          + (f"bestanden ({bt_.get('n_besser')} besser / {bt_.get('n_schlechter')} schlechter, Mittel {bt_.get('delta_mittel'):+.3f})" if bt_.get("bauen") else
+                             f"NICHT GEBAUT ({bt_.get('grund')}) -> Fleck + Fotoauftrag Innenkoerper")) if gl_["gueltig"] else f"nicht gebaut ({gl_['grund']})")
     else: erg["glocke"] = dict(gueltig=False, grund="keine gemessenen Pfosten (Lage/Achse je Foto) - Innenkoerper nicht messbar")
     # Formfamilie der Haube je Foto (Taille .. Hals)
     fam = {}
