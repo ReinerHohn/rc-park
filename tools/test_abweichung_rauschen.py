@@ -27,6 +27,13 @@ pruef(abs(B["summe_bewertet"] - 2.9) < 1e-9, f"Bewertetes Band kalibriert die Ab
 pruef(abs(B["je_art"]["fehlt_kante"] - 0.6) < 1e-9 and abs(B["je_art"]["zuviel_kante"] - 0.2) < 1e-9 and B["n_flecken"] == 1, f"Band je Art und Fleckzahl ({B['je_art']}, {B['n_flecken']})")
 pruef(abs(B["rest_mittel_m"] - 0.01) < 1e-6 and abs(B["rest_foto_m"] - 0.02) < 1e-6, f"Restwert nur gepaart auf gemeinsamen Fotos ({B['rest_mittel_m']}, {B['rest_foto_m']})")
 bo = dict(summe_schwere=3.0, summe_bewertet=3.0, n_flecken=2, finder_version="v1")
+J = json.load(open(j)); bw = J["paare"]["W"]["bootstrap"]; bd = J["paare"]["D1"]["bootstrap"]
+pruef(bw["schwere_d"] == 0 and bw["schwere_ki95"] == [0.0, 0.0] and bw["rest_foto_abs_max_m"] == 0, f"Bootstrap Wiederholung W = 0 mit KI [0,0] ({bw})")
+pruef(abs(bd["schwere_d"] + 0.3) < 1e-9 and bd["n_gemeinsam"] == 2 and abs(bd["rest_foto_abs_max_m"] - 0.02) < 1e-9 and B.get("summe_schwere_ki95") is not None,
+      f"Bootstrap D1: Schwere-Differenz -0,3 = ungepaarte Summe, Restwert nur gemeinsame Fotos, Band traegt KI ({bd})")
+from abweichung_rauschen import schwere_je_foto
+sj = schwere_je_foto(dict(befunde=[dict(art="fehlt_kante", schwere=3.0, fotos=["a", "b", "c"], mitte=[0, 0, 0]), dict(art="versetzt", schwere=1.0, mitte=[0, 0, 0])]))
+pruef(sj == {"a": 1.0, "b": 1.0, "c": 1.0, "_ohne_foto": 1.0}, f"Schwere je Foto: Fleck gleich auf seine Fotos verteilt, Summe erhalten ({sj})")
 bn = dict(bo, summe_bewertet=4.0)
 U = AR.AB.urteil(bo, bn, band=B)
 pruef(U["urteil"] == "gleich", "Bilanz verwendet das bewertete Band fuer bewertete Schwere")

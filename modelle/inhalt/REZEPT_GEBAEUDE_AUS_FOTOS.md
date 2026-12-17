@@ -99,3 +99,4 @@
   - Z.257: - **L58 (11.11., Eckfiguren Erker)**: Ein Modell-Eckpunkt (Polygonvertex bei Gesimshoehe) in mehrere kalibrier
   - Z.261: - L55e (12.11.): Aussparungen eines Profilteils an die lokale Front (n_front) binden; nach Aenderung Teilvolum
   - Z.263: - **L-PUNKT1 (29.11.):** Traufecken = Konturenden vieler Fotos + Strahlkonsens (RANSAC, MAD) liefern Punkte au
+  - Z.267: - 13.12. · Anschlussflächen zwischen zwei Körpern. Eine Markierung legt den Ort fest. In verschiedenen Kamerap

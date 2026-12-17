@@ -1,4 +1,4 @@
-# Werkzeuge: test (618)
+# Werkzeuge: test (621)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -52,6 +52,7 @@
 - `tools/test_befund_duldung.py` [-] Test M5 'Sperre ohne Fehlanreiz' (04.12.2026, Plan .claude/auftraege/rote_meldungen_plan.md U8/M5): Befundstatus 'geduldet' in tools/befund_status.py und dieselbe Entscheidung in t
 - `tools/test_befund_pruefsatz.py` [-] test_befund_pruefsatz.py - ABNAHME-BEWEIS der einen Rueckprojektion (tools/rueckprojektion.py) an ECHTEN Nutzerbefunden (29.11.2026, Coordinator: "der Nutzer will den Beweis, dass 
 - `tools/test_befundliste.py` [seg] test_befundliste.py - synthetische Pruefung von tools/befundliste.py (22.11.2026, Agenten-Schleife automatisch).
+- `tools/test_beschleuniger_schalter.py` [-] test_beschleuniger_schalter.py - SCHALTER-INVENTAR der Beschleuniger (17.12.2026, Klasse "Beschleuniger-Schalter Standard AUS, Aufrufer vergisst ihn"; Nutzer: "Seit Wochen versuche
 - `tools/test_bestand_eingang_herkunft.py` [-] Test EINGANGS-TOR mit Herkunft der Bestwerte (28.11.2026, Kette 1127b Exit 6; Verwandt: tools/test_bestand_tor.py Punkt 8; Vorlaeufer: keiner). Befund: Bestwerte f01/f02/f03_wand (
 - `tools/test_bestand_ersetzen.py` [-] Test bestand_ersetzen.py (07.12.2026, TOR97/99/102/106: Bestand hielt Phantomwerte West f03 - fotobelegter Lauf galt als RUECKSCHRITT). < 3 s, nur CPU. 1. bauteil: Bestand-Gesims (
 - `tools/test_bestand_ersetzt_widerlegt.py` [-] test_bestand_ersetzt_widerlegt.py - Bauteil-Waechter: widerlegtes Bestands-'Loch' mit Kopf an seiner Stelle = ERSETZT, nicht 'fehlt' (07.12.2026), < 3 s, nur CPU.
@@ -359,6 +360,7 @@
 - `tools/test_merge_blocker.py` [-] test_merge_blocker.py (~2 s) - MERGE-BLOCKER der Auto-Schleife (tools/merge_blocker.py, tools/kurzkette.py codestand_vergleich/sperre) an einem Attrappen-Repo. Anlass: Nacht 04./05
 - `tools/test_mess_frische.py` [-] test_mess_frische.py - MESS-ZWISCHENSTAENDE NUR WIEDERVERWENDEN, WENN IHRE EINGABEN GLEICH SIND (Befund UH1, 30.11.2026).
 - `tools/test_messflaeche_kreis.py` [seg] test_messflaeche_kreis.py - WAECHTER gegen zirkulaere Messung (CPU, wenige Sekunden, ohne Daten; 22.11.2026, Kreisfall Einzelorthos schwabentor-1120).
+- `tools/test_messgeraet_eingefroren.py` [-] test_messgeraet_eingefroren.py - MESSGERAET EINGEFROREN + STL UNVERAENDERT (17.12.2026, Plan P0-C, Befunde KET73/WER162/KET195, Klasse messgeraet_wechsel MM70). WARUM: Kurzlaeufe 1
 - `tools/test_methoden_messpruefer.py` [-] test_methoden_messpruefer.py - je Mangelklasse eine synthetische ATTRAPPE (enthaelt den Mangel) und eine NULLKONTROLLE (sauber). Je Klasse: (a) mit ihrem Detektor -> Befund dieser 
 - `tools/test_methoden_review_workflow.py` [-] test_methoden_review_workflow.py - Struktur + Syntax des Workflows .claude/workflows/methoden-review.js (08.12.2026; der Workflow wird hier NICHT ausgefuehrt). Prueft: Pruefer-List
 - `tools/test_methodenmaengel_abdeckung.py` [-] test_methodenmaengel_abdeckung.py - der Methodenmaengel-Katalog darf nicht still veralten (08.12.2026). Prueft tools/methodenmaengel.json: jeder Eintrag hat id/klasse/titel/beleg u
@@ -493,6 +495,7 @@
 - `tools/test_stoermaske_cache.py` [seg] test_stoermaske_cache.py - Laufzeit-Port 05.12.2026 (LZ1, bauplan_loch_gewaende 109 s, imread 21 s: foto_stoermaske.maske_laden 1350 x auf dieselben Dateien): 1. PackMaske (bitgepa
 - `tools/test_strahl_gpu.py` [seg] test_strahl_gpu.py - Laufzeit-Port 05.12.2026 (LZ1: fenster_ortho_fein 'fotos' 77 s Embree auf der CPU, GPU 0 %): tools/strahl_gpu.py (Triton: Kachelliste + Moeller-Trumbore) liefe
 - `tools/test_stufen_cache.py` [-] test_stufen_cache.py - Stufe ueberspringen nur bei gleichen Eingaben + Code-Stand (tools/stufen_cache.py; Kette: draehte, Schalter RCPARK_DRAEHTE_CACHE). Synthetisch (kleines Pytho
+- `tools/test_stufen_cache_kurzkette.py` [-] test_stufen_cache_kurzkette.py - Klasse "Beschleuniger da, aber in der Kurzkette nie wirksam" (17.12.2026, Nutzer: "Seit Wochen versuche ich diese Kette zu beschleunigen und du nut
 - `tools/test_stufen_graph.py` [-] test_stufen_graph.py - Test von tools/stufen_graph.py (Abhaengigkeiten aus der Datei-Spur; 30.11.2026 nachgetragen, stufen_graph.md nannte ihn schon). Synthetische Spur: a schreibt
 - `tools/test_stufen_inplace.py` [-] test_stufen_inplace.py - In-place-Stufen im Stufen-Cache (tools/stufen_spur_cache.py inplace-Teil; 06.12.2026, Zweig cache-inplace). Stufen, die dieselbe Datei lesen und ueberschre
 - `tools/test_stufen_ort.py` [-] test_stufen_ort.py - Merker tools/stufen_ort.py (welche Stufe wo, Faktor Pod/lokal, Kosten, Urteil). Synthetisch, CPU, < 1 s: E einlesen: laufzeit.json + Messplatz-Ordner (LIESMICH

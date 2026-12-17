@@ -24,5 +24,32 @@
    "/media/oem/rcdaten/tmp/restkarte_1209/voll/w121041/abweichungen.json",
    "/media/oem/rcdaten/tmp/restkarte_1209/voll3/154955/abweichungen.json"
   ]
+ },
+ "nullkontrolle_messgeraet_20261217": {
+  "finder_version": "6d876e0a4b0c",
+  "stl_sha1": "f456c650b321959b",
+  "quelle": "/media/oem/rcdaten/tmp/nullkontrolle_1217 (tools/abweichung_rauschen.py kurzlauf, Kurzlauf kurz_20261217_164222)",
+  "gleicher_fotosatz": {
+   "paare": [
+    "A~W (neu gerechnet)",
+    "A~W0 (kurz_20261217_135150, unabhaengige Kurzkette)"
+   ],
+   "rest_m": 0.0,
+   "restkarte_m2": 0.0,
+   "urteil": "gleich, bitgleich"
+  },
+  "fotosatz_minus_5": {
+   "paare": [
+    "A~D1 (Seed 1)",
+    "A~D2 (Seed 2)"
+   ],
+   "rest_m": 0.0,
+   "restkarte_gepaart_m2": [
+    -40.9,
+    -52.9
+   ],
+   "urteil_D2": "besser (Fehlurteil, 1 besser-Fleck)"
+  },
+  "folgerung": "Das Messgeraet selbst rauscht bei festem Fotosatz NICHT (0,0 m / 0,0 m2); das Band 'restkarte' oben (rest_m 0,031, Fleck 4,73 m2) stammt aus STL-Nichtwiederholbarkeit des Baus (WER162, 121041/154955) und bleibt das Band fuer Urteile ueber Code-Aenderungen. Die Restkarte ist NICHT fotosatzfest (5 Fotos weg -> bis -52,9 m2, Fehlurteil besser): Vergleiche nur bei gleichem Fotosatz (kurzkette: FINDER-FOTOSATZ UNVOLLSTAENDIG = ROT, modelle/<ziel>/messgeraet_eingefroren.json). Doku Doku/projekt/pipeline/messgeraet_nullkontrolle_1217.md"
  }
 }
