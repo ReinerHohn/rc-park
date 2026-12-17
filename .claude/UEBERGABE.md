@@ -31,6 +31,7 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 
 ## Entscheidungen des Nutzers
 - ✓ Kantenmass/Bestenliste „nur Hinweis" (15:10, nicht umgesetzt). ✓ Druckbarkeitstest gestrichen. ✓ Cache zuerst, dann Gesims. ✓ Wächter-Ausnahme für BENCHMARK-Aufträge. ✓ „Ja, rein damit" (Cache nach main).
+- ✓ 17.12. 19:00 Nutzer zu f03 West: „Ohne Foto kann ich das nicht sagen“; f04 Tür: „Unklar, Fotoauftrag“ → Rot bleibt, Fotoauftrag f03 West + f04 mit tools/foto_auftrag.py erzeugen (Agent, wenn Slot frei), Merge-Sperre bleibt bis Foto da; Panel-Rangliste `/media/oem/rcdaten/tmp/panel_synthese_1217.md`, Agent a574f925 (Massliste Stück statt Meter) läuft.
 - ? Nur Cache nach main oder ganzer Stand 1217y über P0-A/P0-C (Plan P0-B, `/media/oem/rcdaten/tmp/plan_schleife/plan_befunde_2026-12-17.md`)? ? Codex-Brief abschicken. ? Kleinere RAM-Buchung (4000 statt 6000) für Messjobs (Rechteprüfung lehnte ab).
 
 ## Fehler und Lehren dieser Sitzung
