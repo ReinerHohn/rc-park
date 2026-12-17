@@ -366,6 +366,8 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     rot += sw_rot
     if not C0["sauber"]: rot.append(f"Codestand nicht committet (tools/: {', '.join(C0['geaendert'][:5])}) - Ergebnis gehoert zu keinem Commit")
     if BS.kette_laeuft(ziel): raise BS.Verweigert(f"es laeuft gerade eine Kette fuer {ziel}")
+    mg_ok, mg_z, MG = messgeraet_vorab(repo, ziel, env=None if not getrennt else {"RCPARK_KURZKETTE_FINDER": "0"}); print(f"KURZKETTE {mg_z}", flush=True)
+    if not mg_ok: raise BS.Verweigert(mg_z)                                          # 17.12.2026 P0-C: vor Kopie und Bau, kein Lauf mit fremdem Lineal
     stand = os.path.abspath(stand or BS.neuester_stand(ziel, BS.WURZEL))
     ok_h, zh = BS.huelle_pruefen(stand)
     if not ok_h: raise BS.Verweigert(f"Stand {stand} nicht geschlossen: " + " | ".join(zh[:4]))
@@ -401,7 +403,8 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     with open(os.path.join(aus, "kurzkette.log"), "w") as L: rk = subprocess.run(cmd, cwd=R, stdout=L, stderr=subprocess.STDOUT, env=env).returncode
     t_k = round(time.time() - t_k)
     ctx = dict(ziel=ziel, stand=stand, repo=repo, fotos=fotos, wurzel=wurzel, ziel_min=ziel_min, t0=t0, rot=rot, C0=C0, SM=SM, P=P, BT_stand=BT_stand, aus=aus, bz=bz,
-               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env, kette_echt=kette_cmd is None,
+               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env, kette_echt=kette_cmd is None, messgeraet=dict(MG or {}, zeile=mg_z),
+               finder_version=(MG or {}).get("finder_version"),
                finder_liste=not getrennt and os.environ.get("RCPARK_KURZKETTE_FINDER", "1") != "0",
                kanten_guete=not getrennt and os.environ.get("RCPARK_KANTEN_GUETE", "1") != "0",
                tiefenprobe=not getrennt and os.environ.get("RCPARK_KURZKETTE_TIEFENPROBE", "1") != "0")      # M1d: Fliessband ohne (GPU/RAM neben dem naechsten Bau)     # Sammel/Fliessband: kein Finder (7,4 GB neben dem naechsten Bau)
@@ -484,6 +487,33 @@ def rot_inventar_kurz(ziel, audit, daten, aus, t0):
         j = os.path.join(aus, "rot_inventar.json"); RI._schreiben(j, R)
         return dict(zeile=R["zeile"], json=j, n_rot=R["n_rot"], n_ohne_entscheidung=R["n_ohne_entscheidung"], n_zustandswechsel=R["n_zustandswechsel"]), None
     except Exception as e: return None, f"ROT-INVENTAR FEHLER: {type(e).__name__}: {e} (tools/rot_inventar.py; rote Meldungen des Kurzlaufs NICHT gesammelt)"
+
+
+RC_STL_UNVERAENDERT = 9
+
+
+def messgeraet_vorab(repo, ziel, fv=None, env=None):
+    """17.12.2026 P0-C (KET73/WER162/KET195, Klasse messgeraet_wechsel MM70): Messgeraet des Finders (Code-Hash + Pool-Hash aus Fotosatz/Kantenbeleg des
+    Orchestrator-Repos, wie finder_cmd/finder_env) muss in <repo>/modelle/<ziel>/messgeraet_eingefroren.json stehen. -> (ok, zeile, kennung).
+    Vorher nur Hinweis 'FINDER-CODE GEWECHSELT' in finder_liste (3 von 7 Laeufen 17.12. nicht vergleichbar). Finder aus (RCPARK_KURZKETTE_FINDER=0) -> ok."""
+    env = os.environ if env is None else env
+    if env.get("RCPARK_KURZKETTE_FINDER", "1") == "0": return True, "MESSGERAET-PRUEFUNG AUS (Finder abgeschaltet)", None
+    import messgeraet_eingefroren as ME
+    K = ME.kennung(repo, ziel, os.path.join(repo, "tools"), fv=fv)
+    ok, z = ME.pruefen(repo, ziel, K)
+    return ok, z, K
+
+
+def stl_unveraendert(ctx):
+    """17.12.2026 P0-C: STL dieses Laufs byteidentisch zum Vorlauf (gepaarter_vorlauf, Abstammung) UND gleicher Finder -> Messung waere Wiederholung
+    (kurz_20261217_135150/_164222: STL f456c650b321959b zweimal ~25 min gemessen). -> (True|False, zeile). RCPARK_KURZKETTE_GLEICHES_STL=1 misst trotzdem."""
+    if (ctx.get("env") or {}).get("RCPARK_KURZKETTE_GLEICHES_STL") == "1": return False, "GLEICHES STL ERLAUBT (RCPARK_KURZKETTE_GLEICHES_STL=1)"
+    vs, g = gepaarter_vorlauf(ctx)
+    if not vs: return False, f"kein Vorlauf-STL ({g})"
+    import messgeraet_eingefroren as ME
+    vd = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(vs))))   # <vorlauf>/repo/modelle/stl/<ziel>_1-87.stl
+    fv_v = (_lade(os.path.join(vd, "finder", "liste", "abweichungen.json")) or {}).get("finder_version")
+    return ME.stl_gleich_vorlauf(ctx["stl"], vs, ctx.get("finder_version"), fv_v)
 
 
 def gepaarter_vorlauf(ctx):
@@ -1140,6 +1170,17 @@ class AuswertungVorab:
 def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=None):
     """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
     stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
+    if not ctx.get("getrennt") and ctx.get("finder_liste") and ctx.get("rk") in GUT_RC_KETTE + (None,) \
+            and os.path.exists(ctx["stl"]) and os.path.getmtime(ctx["stl"]) > ctx.get("t0", 0):   # 17.12.2026 P0-C: byteidentisches STL + gleiches Messgeraet -> nicht messen
+        su, su_z = stl_unveraendert(ctx)
+        if su:
+            E = dict(gruen=False, abbruch="stl_unveraendert", rot=[su_z], warnung=[], zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=(ctx.get("C0") or {}).get("head"),
+                     ziel=ctx["ziel"], stand=ctx.get("stand"), aus=ctx["aus"], kette_rc=ctx.get("rk"), messgeraet=ctx.get("messgeraet"),
+                     dauer_min=round((time.time() - ctx.get("t0", time.time())) / 60, 1))
+            json.dump(E, open(os.path.join(ctx["aus"], "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
+            print(f"KURZKETTE ABBRUCH {su_z} (kein Eintrag unter ergebnisse/, Messung des Vorlaufs gilt; trotzdem messen: RCPARK_KURZKETTE_GLEICHES_STL=1)", flush=True)
+            return E
+        print(f"KURZKETTE STL-VERGLEICH: {su_z}", flush=True)
     ziel, stand, repo, fotos, wurzel, ziel_min, t0, rot, C0, P, BT_stand, aus, bz, R, stl, rk, t_k, t_kopie = (ctx[k] for k in (
         "ziel", "stand", "repo", "fotos", "wurzel", "ziel_min", "t0", "rot", "C0", "P", "BT_stand", "aus", "bz", "R", "stl", "rk", "t_k", "t_kopie"))
     t_m = 0
@@ -1453,6 +1494,7 @@ def main(argv=None):
         return 0
     try: E = lauf(a.ziel, a.stand, repo, a.fotos, [s for s in a.stufen.split(",") if s], a.wurzel, a.ziel_min)
     except BS.Verweigert as e: print(f"KURZKETTE VERWEIGERT: {e}", flush=True); return RC_VERWEIGERT
+    if E.get("abbruch") == "stl_unveraendert": return RC_STL_UNVERAENDERT
     return 0 if E["gruen"] else RC_ROT
 
 

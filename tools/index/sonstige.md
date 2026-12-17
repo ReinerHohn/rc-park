@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (219)
+# Werkzeuge: sonstige (220)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -99,6 +99,7 @@
 - `tools/merge_blocker.py` [-] merge_blocker.py - MERGE-BLOCKER der Auto-Schleife beheben (05.12.2026, Methoden-Review Punkt 3 + W2; Nacht 04./05.12.: 0 Merges in 2 Runden). WARUM: (a) Zweig auto-1204j-1 war KUR
 - `tools/merge_sperre.sh` [sh] merge_sperre.sh [OBJEKT ...] - MERGE-SPERRE nach main (24.11.2026, Nutzer: "sichere das hart ab!"; Skill kette-schleife Schritt 5, tools/ketten_probelauf.sh). Verweigert den Merge,
 - `tools/messen_interaktiv.py` [seg] messen_interaktiv.py <objekt> --wolke w.npy --kameras k.json --bilder dir [--foto ip_IMG_6161.jpg] [--port 8765] Interaktives Messen AUS DER WOLKE (Nutzerwunsch 8.11.): lokaler Web
+- `tools/messgeraet_eingefroren.py` [-] messgeraet_eingefroren.py - MESSGERAET DES FINDERS JE OBJEKT EINGEFROREN (17.12.2026, Plan P0-C, Befunde KET73/WER162/KET195, Klasse messgeraet_wechsel MM70). Anlass: Finder-Code 8
 - `tools/messung_uebernehmen.py` [gen] messung_uebernehmen.py <objekt> [--anwenden] Uebernimmt die BESTAETIGTEN Direktmessungen aus <objekt>/messungen_wolke.json (tools/messen_interaktiv.py) in die Parameter von objekt.
 - `tools/messwert.py` [-] EINE Endlich-Pruefung fuer Messwerte in Vergleichs-Toren (04.12.2026, Klasse NaN; Befund M4-Stufigkeit-Agent). Warum: NaN ist bei jedem Vergleich (<, >, abs(d) > tol) False. Ein To
 - `tools/model3d_textured.py` [seg] (kein Docstring)

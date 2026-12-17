@@ -1,0 +1,50 @@
+{
+ "zweck": "Zugelassene Messgeraete des Abweichungsfinders fuer die Kurzkette (tools/messgeraet_eingefroren.py, Plan P0-C 17.12.2026). Neuer Eintrag nur mit Grund + gepaarter Messung; kurzkette.py bricht bei nicht eingetragenem Messgeraet ab.",
+ "eintraege": [
+  {
+   "finder_version": "4c541f2ce05c",
+   "pool_hash": "0a5c97a4fb44",
+   "fotosatz_sha": "760fb84a5ee4",
+   "n_kameras": 160,
+   "kantenbeleg": "0",
+   "n_kantenbeleg": 0,
+   "zeit": "2026-12-17 19:42:36",
+   "grund": "Erstes Einfrieren 17.12.2026 (P0-C): Stand main 98fe17971 - Finder 4c541f2ce05c, Fotosatz bestand/finder_fotosatz.json (160 Kameras, 08.12.), ohne Kantenbeleg. KEIN Rauschband fuer diesen Finder gemessen (Urteile nur gepaart)."
+  },
+  {
+   "finder_version": "6d876e0a4b0c",
+   "pool_hash": "cebac475e3aa",
+   "fotosatz_sha": "c47c38254dd1",
+   "n_kameras": 176,
+   "kantenbeleg": "0",
+   "n_kantenbeleg": 0,
+   "zeit": "2026-12-17 19:49:07",
+   "grund": "17.12.2026 P0-C: Integrationszweig 1217r/int1217x (Kurzlaeufe 17.12.) - Finder 6d876e0a4b0c, Fotosatz 176 Kameras (bestand/finder_fotosatz.json md5 71f66077), ohne Kantenbeleg. Nullkontrolle kurz_20261217_164222: W/W0 bitgleich, 2x 5 Fotos weg -> Band Summe Schwere 2,075 (KI95 4,97), Restwert je Foto 0.",
+   "rauschband": {
+    "summe_schwere": 2.075,
+    "n_flecken": 2,
+    "summe_bewertet": 8.297,
+    "je_art": {
+     "farbkante_flach": 0.0,
+     "fehlt_kante": 5.404,
+     "fehlt_umriss": 0.0,
+     "fremd_umriss": 0.0,
+     "kamerarest_umriss": 0.0,
+     "kantentiefe": 0.368,
+     "umriss_innen": 0.302,
+     "versetzt": 7.089,
+     "zuviel_kante": 3.319,
+     "zuviel_umriss": 0.14
+    },
+    "rest_mittel_m": 0.0,
+    "rest_foto_m": 0.0,
+    "rest_foto_p95_m": 0,
+    "summe_schwere_ki95": 4.973,
+    "rest_mittel_ki95_m": 0.0,
+    "datei": "tools/abweichung_rauschen.json",
+    "datum": "2026-12-17 19:48",
+    "stl_sha1": "f456c650b321959b"
+   }
+  }
+ ]
+}

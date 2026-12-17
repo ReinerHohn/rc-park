@@ -1,9 +1,9 @@
 {
- "datum": "2026-12-06 01:35",
+ "datum": "2026-12-17 19:48",
  "werkzeug": "tools/abweichung_rauschen.py",
- "finder_version": "8c12d061a040",
- "stl_sha1": "5b8859e01260cc46",
- "objekt": "/home/oem/git/rc-park/modelle/schwabentor-1122/objekt.json",
+ "finder_version": "6d876e0a4b0c",
+ "stl_sha1": "f456c650b321959b",
+ "objekt": "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261217_164222/repo/modelle/schwabentor-1122/objekt.json",
  "konstanten": {
   "BREITE": 1280,
   "TOL_M": 0.2,
@@ -14,160 +14,307 @@
   "MIN_FOTOS": 3,
   "MIN_QUOTE": 0.3,
   "MIN_FLECK_M2": 0.04,
-  "UMRISS_BAND_M": 4.0
+  "UMRISS_BAND_M": 4.0,
+  "BOGEN_UMRISS": true,
+  "BOGEN_RES_PX": 1.0,
+  "BOGEN_KNICK_GRAD": 35.0,
+  "BOGEN_WINKEL_GRAD": 30.0,
+  "BOGEN_MIN_M": 1.0,
+  "BOGEN_SIGMA_PX": 1.8,
+  "UI_SUCH_M": 1.0,
+  "UI_GIPFEL": 0.4,
+  "UI_KONTRAST": 3.0
  },
  "band": {
-  "summe_schwere": 0.829,
-  "n_flecken": 3,
-  "summe_bewertet": 3.203,
+  "summe_schwere": 2.075,
+  "n_flecken": 2,
+  "summe_bewertet": 8.297,
   "je_art": {
-   "fehlt_kante": 5.145,
-   "fehlt_umriss": 0.106,
-   "versetzt": 3.637,
-   "zuviel_kante": 4.228,
-   "zuviel_umriss": 0.213
+   "farbkante_flach": 0.0,
+   "fehlt_kante": 5.404,
+   "fehlt_umriss": 0.0,
+   "fremd_umriss": 0.0,
+   "kamerarest_umriss": 0.0,
+   "kantentiefe": 0.368,
+   "umriss_innen": 0.302,
+   "versetzt": 7.089,
+   "zuviel_kante": 3.319,
+   "zuviel_umriss": 0.14
   },
   "rest_mittel_m": 0.0,
-  "rest_foto_m": 0.0
+  "rest_foto_m": 0.0,
+  "rest_foto_p95_m": 0,
+  "summe_schwere_ki95": 4.973,
+  "rest_mittel_ki95_m": 0.0
  },
- "herleitung": "Band = max |Delta| ueber alle Paare (A, X) desselben STL: W Wiederholung, R umgekehrte Fotoreihenfolge, D* 5 Fotos weg, T* 5 Fotos getauscht (Schwankung des Kamera-Tors zwischen Laeufen). Schwere-Summe ungepaart -> traegt Fotosatz-Rauschen; Restwert gepaart (gemeinsame Fotos) -> traegt nur Wiederhol-/Reihenfolge-Rauschen.",
+ "herleitung": "Band = max |Delta| ueber alle Paare (A, X) desselben STL: W Wiederholung, R umgekehrte Fotoreihenfolge, D* 5 Fotos weg, T* 5 Fotos getauscht (Schwankung des Kamera-Tors zwischen Laeufen). Schwere-Summe ungepaart -> traegt Fotosatz-Rauschen; Restwert gepaart (gemeinsame Fotos) -> traegt nur Wiederhol-/Reihenfolge-Rauschen. Bootstrap (17.12.2026): je Nullpaar gepaart ueber Fotos (4000 Ziehungen, numpy) - summe_schwere_ki95 = groesster |Rand| des 95-%-KI der Schwere-Differenz (Schwere je Foto gleich auf die Fotos des Flecks verteilt, ANNAHME), rest_mittel_ki95_m dito fuer den mittleren Restwert, rest_foto_p95_m = 95-%-Quantil von |Delta Restwert| je gemeinsamem Foto.",
  "laeufe": {
   "A": {
-   "summe_schwere": 43.12,
-   "summe_bewertet": 197.425,
-   "n_flecken": 74,
+   "summe_schwere": 52.222,
+   "summe_bewertet": 365.43,
+   "n_flecken": 93,
    "je_art": {
-    "versetzt": 7.308,
-    "zuviel_kante": 16.371,
-    "fehlt_umriss": 2.839,
-    "zuviel_umriss": 5.029,
-    "fehlt_kante": 11.573
+    "fehlt_kante": 25.1,
+    "zuviel_kante": 13.256,
+    "versetzt": 7.437,
+    "kantentiefe": 1.582,
+    "fehlt_umriss": 1.384,
+    "zuviel_umriss": 2.187,
+    "umriss_innen": 1.276,
+    "farbkante_flach": 0.0,
+    "fremd_umriss": 0.0
    },
-   "fotos": 94,
-   "ungeprueft": 9,
-   "rest_mittel_m": 0.44615
+   "fotos": 154,
+   "ungeprueft": 17,
+   "rest_mittel_m": 0.37651
   },
   "D1": {
-   "summe_schwere": 43.949,
-   "summe_bewertet": 200.369,
-   "n_flecken": 77,
+   "summe_schwere": 52.279,
+   "summe_bewertet": 373.12,
+   "n_flecken": 95,
    "je_art": {
-    "fehlt_kante": 15.937,
-    "zuviel_kante": 12.143,
-    "fehlt_umriss": 2.733,
-    "zuviel_umriss": 5.242,
-    "versetzt": 7.894
+    "versetzt": 12.224,
+    "fehlt_kante": 21.96,
+    "zuviel_kante": 12.1,
+    "kantentiefe": 1.514,
+    "fehlt_umriss": 1.384,
+    "zuviel_umriss": 2.123,
+    "umriss_innen": 0.974,
+    "farbkante_flach": 0.0,
+    "fremd_umriss": 0.0
    },
-   "fotos": 90,
-   "ungeprueft": 9,
-   "rest_mittel_m": 0.44244
+   "fotos": 151,
+   "ungeprueft": 17,
+   "rest_mittel_m": 0.3786
   },
   "D2": {
-   "summe_schwere": 43.112,
-   "summe_bewertet": 194.222,
-   "n_flecken": 75,
+   "summe_schwere": 50.147,
+   "summe_bewertet": 357.133,
+   "n_flecken": 91,
    "je_art": {
-    "fehlt_kante": 16.718,
-    "fehlt_umriss": 2.886,
-    "zuviel_kante": 14.955,
-    "zuviel_umriss": 4.882,
-    "versetzt": 3.671
+    "versetzt": 14.526,
+    "zuviel_kante": 9.937,
+    "fehlt_kante": 19.696,
+    "fehlt_umriss": 1.384,
+    "kantentiefe": 1.214,
+    "zuviel_umriss": 2.327,
+    "umriss_innen": 1.063,
+    "farbkante_flach": 0.0,
+    "kamerarest_umriss": 0.0,
+    "fremd_umriss": 0.0
    },
-   "fotos": 89,
-   "ungeprueft": 9,
-   "rest_mittel_m": 0.4566
-  },
-  "R": {
-   "summe_schwere": 43.12,
-   "summe_bewertet": 197.425,
-   "n_flecken": 74,
-   "je_art": {
-    "versetzt": 7.308,
-    "zuviel_kante": 16.371,
-    "fehlt_umriss": 2.839,
-    "zuviel_umriss": 5.029,
-    "fehlt_kante": 11.573
-   },
-   "fotos": 94,
-   "ungeprueft": 9,
-   "rest_mittel_m": 0.44615
+   "fotos": 149,
+   "ungeprueft": 17,
+   "rest_mittel_m": 0.37988
   },
   "W": {
-   "summe_schwere": 43.12,
-   "summe_bewertet": 197.425,
-   "n_flecken": 74,
+   "summe_schwere": 52.222,
+   "summe_bewertet": 365.43,
+   "n_flecken": 93,
    "je_art": {
-    "versetzt": 7.308,
-    "zuviel_kante": 16.371,
-    "fehlt_umriss": 2.839,
-    "zuviel_umriss": 5.029,
-    "fehlt_kante": 11.573
+    "fehlt_kante": 25.1,
+    "zuviel_kante": 13.256,
+    "versetzt": 7.437,
+    "kantentiefe": 1.582,
+    "fehlt_umriss": 1.384,
+    "zuviel_umriss": 2.187,
+    "umriss_innen": 1.276,
+    "farbkante_flach": 0.0,
+    "fremd_umriss": 0.0
    },
-   "fotos": 94,
-   "ungeprueft": 9,
-   "rest_mittel_m": 0.44615
+   "fotos": 154,
+   "ungeprueft": 17,
+   "rest_mittel_m": 0.37651
+  },
+  "W0": {
+   "summe_schwere": 52.222,
+   "summe_bewertet": 365.43,
+   "n_flecken": 93,
+   "je_art": {
+    "fehlt_kante": 25.1,
+    "zuviel_kante": 13.256,
+    "versetzt": 7.437,
+    "kantentiefe": 1.582,
+    "fehlt_umriss": 1.384,
+    "zuviel_umriss": 2.187,
+    "umriss_innen": 1.276,
+    "farbkante_flach": 0.0,
+    "fremd_umriss": 0.0
+   },
+   "fotos": 154,
+   "ungeprueft": 17,
+   "rest_mittel_m": 0.37651
   }
  },
  "paare": {
   "D1": {
-   "d_summe": 0.829,
-   "d_n": 3,
-   "d_bewertet": 2.944,
+   "d_summe": 0.057,
+   "d_n": 2,
+   "d_bewertet": 7.69,
    "d_art": {
-    "fehlt_kante": 4.364,
-    "fehlt_umriss": -0.106,
-    "versetzt": 0.586,
-    "zuviel_kante": -4.228,
-    "zuviel_umriss": 0.213
+    "farbkante_flach": 0.0,
+    "fehlt_kante": -3.14,
+    "fehlt_umriss": 0.0,
+    "fremd_umriss": 0.0,
+    "kantentiefe": -0.068,
+    "umriss_innen": -0.302,
+    "versetzt": 4.787,
+    "zuviel_kante": -1.156,
+    "zuviel_umriss": -0.064
    },
-   "n_gemeinsam": 96,
+   "n_gemeinsam": 166,
    "d_rest_mittel": 0.0,
-   "d_rest_foto_max": 0.0
+   "d_rest_foto_max": 0.0,
+   "bootstrap": {
+    "n_gemeinsam": 166,
+    "rest_foto_abs_median_m": 0.0,
+    "rest_foto_abs_p90_m": 0.0,
+    "rest_foto_abs_p95_m": 0.0,
+    "rest_foto_abs_max_m": 0.0,
+    "rest_mittel_d_m": 0.0,
+    "rest_mittel_ki95_m": [
+     0.0,
+     0.0
+    ],
+    "rest_summe_d_m": 0.0,
+    "rest_summe_ki95_m": [
+     0.0,
+     0.0
+    ],
+    "schwere_d": 0.057,
+    "schwere_ki95": [
+     -2.563,
+     2.096
+    ],
+    "n_fotos_schwere": 142
+   }
   },
   "D2": {
-   "d_summe": -0.008,
-   "d_n": 1,
-   "d_bewertet": -3.203,
+   "d_summe": -2.075,
+   "d_n": -2,
+   "d_bewertet": -8.297,
    "d_art": {
-    "fehlt_kante": 5.145,
-    "fehlt_umriss": 0.047,
-    "versetzt": -3.637,
-    "zuviel_kante": -1.416,
-    "zuviel_umriss": -0.147
-   },
-   "n_gemeinsam": 96,
-   "d_rest_mittel": 0.0,
-   "d_rest_foto_max": 0.0
-  },
-  "R": {
-   "d_summe": 0.0,
-   "d_n": 0,
-   "d_bewertet": 0.0,
-   "d_art": {
-    "fehlt_kante": 0.0,
+    "farbkante_flach": 0.0,
+    "fehlt_kante": -5.404,
     "fehlt_umriss": 0.0,
-    "versetzt": 0.0,
-    "zuviel_kante": 0.0,
-    "zuviel_umriss": 0.0
+    "fremd_umriss": 0.0,
+    "kamerarest_umriss": 0.0,
+    "kantentiefe": -0.368,
+    "umriss_innen": -0.213,
+    "versetzt": 7.089,
+    "zuviel_kante": -3.319,
+    "zuviel_umriss": 0.14
    },
-   "n_gemeinsam": 101,
+   "n_gemeinsam": 166,
    "d_rest_mittel": 0.0,
-   "d_rest_foto_max": 0.0
+   "d_rest_foto_max": 0.0,
+   "bootstrap": {
+    "n_gemeinsam": 166,
+    "rest_foto_abs_median_m": 0.0,
+    "rest_foto_abs_p90_m": 0.0,
+    "rest_foto_abs_p95_m": 0.0,
+    "rest_foto_abs_max_m": 0.0,
+    "rest_mittel_d_m": 0.0,
+    "rest_mittel_ki95_m": [
+     0.0,
+     0.0
+    ],
+    "rest_summe_d_m": 0.0,
+    "rest_summe_ki95_m": [
+     0.0,
+     0.0
+    ],
+    "schwere_d": -2.075,
+    "schwere_ki95": [
+     -4.973,
+     0.396
+    ],
+    "n_fotos_schwere": 142
+   }
   },
   "W": {
    "d_summe": 0.0,
    "d_n": 0,
    "d_bewertet": 0.0,
    "d_art": {
+    "farbkante_flach": 0.0,
     "fehlt_kante": 0.0,
     "fehlt_umriss": 0.0,
+    "fremd_umriss": 0.0,
+    "kantentiefe": 0.0,
+    "umriss_innen": 0.0,
     "versetzt": 0.0,
     "zuviel_kante": 0.0,
     "zuviel_umriss": 0.0
    },
-   "n_gemeinsam": 101,
+   "n_gemeinsam": 171,
    "d_rest_mittel": 0.0,
-   "d_rest_foto_max": 0.0
+   "d_rest_foto_max": 0.0,
+   "bootstrap": {
+    "n_gemeinsam": 171,
+    "rest_foto_abs_median_m": 0.0,
+    "rest_foto_abs_p90_m": 0.0,
+    "rest_foto_abs_p95_m": 0.0,
+    "rest_foto_abs_max_m": 0.0,
+    "rest_mittel_d_m": 0.0,
+    "rest_mittel_ki95_m": [
+     0.0,
+     0.0
+    ],
+    "rest_summe_d_m": 0.0,
+    "rest_summe_ki95_m": [
+     0.0,
+     0.0
+    ],
+    "schwere_d": 0.0,
+    "schwere_ki95": [
+     0.0,
+     0.0
+    ],
+    "n_fotos_schwere": 141
+   }
+  },
+  "W0": {
+   "d_summe": 0.0,
+   "d_n": 0,
+   "d_bewertet": 0.0,
+   "d_art": {
+    "farbkante_flach": 0.0,
+    "fehlt_kante": 0.0,
+    "fehlt_umriss": 0.0,
+    "fremd_umriss": 0.0,
+    "kantentiefe": 0.0,
+    "umriss_innen": 0.0,
+    "versetzt": 0.0,
+    "zuviel_kante": 0.0,
+    "zuviel_umriss": 0.0
+   },
+   "n_gemeinsam": 171,
+   "d_rest_mittel": 0.0,
+   "d_rest_foto_max": 0.0,
+   "bootstrap": {
+    "n_gemeinsam": 171,
+    "rest_foto_abs_median_m": 0.0,
+    "rest_foto_abs_p90_m": 0.0,
+    "rest_foto_abs_p95_m": 0.0,
+    "rest_foto_abs_max_m": 0.0,
+    "rest_mittel_d_m": 0.0,
+    "rest_mittel_ki95_m": [
+     0.0,
+     0.0
+    ],
+    "rest_summe_d_m": 0.0,
+    "rest_summe_ki95_m": [
+     0.0,
+     0.0
+    ],
+    "schwere_d": 0.0,
+    "schwere_ki95": [
+     0.0,
+     0.0
+    ],
+    "n_fotos_schwere": 141
+   }
   }
  }
 }
