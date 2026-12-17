@@ -9,7 +9,7 @@ Befund (Zaehlbericht Doku/projekt/pipeline/dichte_wolke_lohnt_1217.md, K-Dateien
       klasse_winkel (Grenze WINKEL_GUT_MRAD = P90 der Pixel-'gut' = 0,58 mrad, Register). Schalter RCPARK_KAMERA_KLASSE_WINKEL Standard AUS = bitgleich alt.
 Ohne GPU, < 5 s. Echte K-Dateien nur gelesen (fehlen sie, wird der Teil uebersprungen und gemeldet).
 Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_kamera_klasse_winkel.py"""
-import os, sys, json, glob, tempfile, io, contextlib
+import os, sys, json, glob, tempfile, io, contextlib, shutil
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 os.environ.pop("RCPARK_KAMERA_KLASSE_WINKEL", None)
 import kamera_sfm_guete as KG
@@ -80,6 +80,16 @@ with tempfile.TemporaryDirectory() as T:
     pruef(aus == ["a_gut"], f"F1 Schalter AUS: nur Pixel-'gut' ({aus})")
     pruef(an == ["a_gut", "b_grob_winkelgut"], f"F2 Schalter AN: Winkel-'gut' dazu, 'ungeprueft' bleibt draussen ({an})")
     os.environ.pop("RCPARK_EINGABE_ZAEHLUNG", None)
+
+# ---- Messgeraet-Kennung: Schalter und kamera_sfm_guete.py gehen in finder_version ein (sonst stiller Pool-Wechsel, MM70)
+import abweichungsfinder as AF_
+fv0 = AF_.finder_version(HIER); fv1 = mit_schalter("1", lambda: AF_.finder_version(HIER))
+pruef(fv0 != fv1, f"F3 finder_version Schalter 0 {fv0} != Schalter 1 {fv1}")
+_t = tempfile.mkdtemp()
+for n_ in ("abweichungsfinder.py", "fotokanten_tor.py", "kamera_sfm_guete.py"): shutil.copy(os.path.join(HIER, n_), _t)
+fa = AF_.finder_version(_t); open(os.path.join(_t, "kamera_sfm_guete.py"), "a").write("\nX_TEST = 1\n")
+pruef(AF_.finder_version(_t) != fa, "F4 Code-Aenderung in kamera_sfm_guete.py wechselt finder_version")
+shutil.rmtree(_t, ignore_errors=True)
 
 # ---- Echte K-Dateien (nur lesen): keine Kamera mehr ohne Klasse/Kennzeichnung
 WURZEL = os.path.dirname(HIER)

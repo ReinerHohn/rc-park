@@ -361,10 +361,14 @@ def zeitv_maske(P3, hit, nr=None):
 
 def finder_version(ordner=None):
     """Messgeraet-Kennung: Hash des CODES (AST ohne Kommentare und Docstrings) von Finder + fotokanten_tor (Kameras/Himmel/Render). Andere
-    Version = anderes Lineal; Doku-Aenderungen wechseln das Messgeraet nicht."""
+    Version = anderes Lineal; Doku-Aenderungen wechseln das Messgeraet nicht.
+    17.12.2026 (Winkelklasse, Klasse MM70): kamera_sfm_guete.py gehoert dazu (klasse() entscheidet den Kamerapool), und der Schalter
+    RCPARK_KAMERA_KLASSE_WINKEL zur Laufzeit ebenso - sonst wechselt der Pool ohne neue Kennung (stiller Messgeraet-Wechsel)."""
     import hashlib, ast
     h = hashlib.sha1()
-    for n in ("abweichungsfinder.py", "fotokanten_tor.py"):
+    import kamera_sfm_guete as KSG_
+    if KSG_.winkel_an(): h.update(b"#klassenmass winkel")
+    for n in ("abweichungsfinder.py", "fotokanten_tor.py", "kamera_sfm_guete.py"):
         try:
             m = ast.parse(open(os.path.join(ordner or os.path.dirname(os.path.abspath(__file__)), n)).read())
             for k in ast.walk(m):
