@@ -71,7 +71,7 @@ def kameras_laden(objp, obj):
         try: k = json.load(open(kp)).get("kamera")
         except Exception: continue
         if not k or "rvec" not in k or "f_px" not in k or not k.get("bild"): continue          # ohne Bildgroesse keine Projektion (Planung; gezaehlt in kamera_bestand.posen)
-        nr = os.path.basename(kp)[2:-5]; kl = (k.get("sfm_guete") or {}).get("klasse"); kb = kg.get(nr)
+        nr = os.path.basename(kp)[2:-5]; kl = __import__("kamera_sfm_guete").klasse(k); kb = kg.get(nr)
         zu = kl == "gut" or bool(kl in KKG.ZULASSBAR and kb and kb[0] == "kanten_gut" and kb[1] == KKG.pose_kennung(k))
         R, _ = cv2.Rodrigues(np.array(k["rvec"], float)); C = -R.T @ np.array(k["t"], float)
         out.append(dict(nr=nr, k=k, R=R, C=C, klasse=kl, zugelassen=zu))

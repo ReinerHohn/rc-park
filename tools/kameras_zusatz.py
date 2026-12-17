@@ -59,6 +59,8 @@ def _guete_eintrag(n_beob, g):
     if isinstance(g, dict):
         if g.get("klasse"): e["klasse"] = g["klasse"]
         if g.get("rms_px") is not None: e["rms_px"] = g["rms_px"]
+        for x_ in ("winkel_mrad", "klasse_px", "klasse_winkel"):          # 17.12.2026 Winkelklasse (kamera_sfm_guete.klassen, rms und f in Netzpixeln)
+            if g.get(x_) is not None: e[x_] = g[x_]
     return e
 
 

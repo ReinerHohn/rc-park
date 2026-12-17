@@ -400,7 +400,7 @@ def kameras_kdateien(objp, namen=None):
         try: c = json.load(open(p)).get("kamera")
         except (OSError, ValueError): continue
         if not (isinstance(c, dict) and "rvec" in c and "f_px" in c): continue
-        kams[n] = Kam.aus_kdatei(n, c, guete=(c.get("sfm_guete") or {}).get("klasse") if isinstance(c.get("sfm_guete"), dict) else None)
+        kams[n] = Kam.aus_kdatei(n, c, guete=__import__("kamera_sfm_guete").klasse(c))      # 17.12.2026 wirksame Klasse (kamera_sfm_guete.klasse, Schalter RCPARK_KAMERA_KLASSE_WINKEL)
         pfad[n] = (glob.glob(os.path.join(fd, n + ".*")) or PF.foto_aus_k(c) or [None])[0]
     return kams, bild_lader(kams, lambda n: pfad.get(n)), masken_lader(kams, os.path.basename(od))
 

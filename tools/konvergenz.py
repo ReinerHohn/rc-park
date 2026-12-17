@@ -130,7 +130,7 @@ def kamera(K):
     k = K.get("kamera") or K; R = rodrigues(k["rvec"]); t = np.asarray(k["t"], float)
     W, H = (k.get("bild") or [2 * k.get("cx", 1000), 2 * k.get("cy", 750)])[:2]
     return dict(R=R, t=t, C=-R.T @ t, d=R.T @ np.array([0, 0, 1.0]), f=float(k["f_px"]), cx=float(k.get("cx", W / 2)), cy=float(k.get("cy", H / 2)),
-                W=float(W), H=float(H), rms=float(k.get("rms_px") or 1.0), guete=((k.get("sfm_guete") or {}).get("klasse")))
+                W=float(W), H=float(H), rms=float(k.get("rms_px") or 1.0), guete=__import__("kamera_sfm_guete").klasse(k))
 
 
 def projizieren(cam, X):

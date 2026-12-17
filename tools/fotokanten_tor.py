@@ -94,7 +94,7 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
     """Registrierte Kameras mit Foto, gleichmaessig ueber die Blickrichtung (Azimut um den Rahmen) verteilt. teil 'a'/'b' = jede zweite je Sektor (Tauschtest)."""
     od = os.path.dirname(os.path.abspath(objp)); L = []
     import pfade
-    alle, unbewertet, andere_klasse, ohne_foto = [], [], [], []                # 08.12.2026 STILLER EINGABEVERLUST: jeder Ausschluss wird gezaehlt
+    alle, unbewertet, andere_klasse, ohne_foto, ungeprueft = [], [], [], [], []              # 08.12.2026 STILLER EINGABEVERLUST: jeder Ausschluss wird gezaehlt
     # M1 10.12.2026: POSENBELEG AUS DEN FOTOKANTEN (tools/kamera_kanten_guete.py -> audit/kamera_kanten_guete.json): Kamera ohne SfM-Klasse oder 'grob'
     # mit 'kanten_gut' (Modell-Rueckprojektion mind. so gut wie Q_REF der SfM-'gut'-Kameras, gleiche Pose-Kennung) ist belegt -> zugelassen, gezaehlt.
     import kamera_kanten_guete as KKG
@@ -104,10 +104,12 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
         except Exception: continue
         k = K.get("kamera")
         if not k or "rvec" not in k: continue
-        nr = os.path.basename(kp)[2:-5]; alle.append(nr); kl = (k.get("sfm_guete") or {}).get("klasse")
-        # REGEL (08.12.2026): ohne sfm_guete.klasse = Pose unbewertet (kamera_verfeinern, alte kameras_zusatz-Eintraege) -> nicht im Finder, aber gezaehlt
+        nr = os.path.basename(kp)[2:-5]; alle.append(nr); kl = __import__("kamera_sfm_guete").klasse(k)
+        # REGEL (08.12.2026): ohne sfm_guete.klasse = Pose unbewertet (alte kameras_zusatz-Eintraege) -> nicht im Finder, aber gezaehlt.
+        # 17.12.2026: kamera_verfeinern-Kameras heissen 'ungeprueft' (Wandpunkte aus dem Modell = Eigenbezug) - wie unbewertet behandelt, getrennt gezaehlt
         kb = kg.get(nr)
         if kl in KKG.ZULASSBAR and kb and kb[0] == "kanten_gut" and kb[1] == KKG.pose_kennung(k): gehoben.append(nr); kl = "gut"
+        if kl == "ungeprueft" and "ungeprueft" not in gute: unbewertet.append(nr); ungeprueft.append(nr); continue
         if not kl: unbewertet.append(nr); continue
         if kl not in gute: andere_klasse.append(nr); continue
         fd = os.path.join(root, obj["fotos_dir"]); fp = (glob.glob(os.path.join(fd, nr + "_*")) or glob.glob(os.path.join(fd, nr + ".*")))
@@ -119,7 +121,8 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
     import eingabe_zaehlung as EZ
     au = os.path.join(od, "audit")
     EZ.lade(len(alle) - len(andere_klasse), len(L), "fotokanten_tor.kameras_waehlen", audit=au, was="Kameras",
-            grund=f"ohne Klasse {len(unbewertet)} (sfm_guete nie bewertet), ohne Foto {len(ohne_foto)}; Finder-Kameraquelle"
+            grund=f"ohne Klasse {len(unbewertet)} (sfm_guete nie bewertet; davon 'ungeprueft' {len(ungeprueft)}: kamera_verfeinern, Wandpunkte mit Eigenbezug), "
+                  f"Klassenmass {'winkel' if __import__('kamera_sfm_guete').winkel_an() else 'pixel'}, ohne Foto {len(ohne_foto)}; Finder-Kameraquelle"
                   + (f"; {len(gehoben)} per Kantenbeleg zugelassen (kamera_kanten_guete)" if kg else ""), leer_rot=bool(alle))
     EZ.lade(len(alle), len(alle) - len(andere_klasse), "fotokanten_tor.kameras_waehlen.klasse", audit=au, was="Kameras", art="vorfilter", schwelle=1.0,
             grund=f"Klasse nicht in {list(gute)} (bewusster Filter, nur gezaehlt)", leer_rot=False)

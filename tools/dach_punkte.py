@@ -508,7 +508,7 @@ def kameras_laden(od, cache, log=print):
         try: k = json.load(open(kp)).get("kamera")
         except Exception: continue
         if not isinstance(k, dict) or "rvec" not in k: continue
-        if (k.get("sfm_guete") or {}).get("klasse") == "schlecht" or k.get("tiefe_unsicher"): continue
+        if __import__("kamera_sfm_guete").klasse(k) == "schlecht" or k.get("tiefe_unsicher"): continue
         if not KP.datei_pruefen(kp)[0]: continue
         nm = os.path.basename(kp)[2:-5]; pc = os.path.join(cache, f"umriss_{nm}.png"); soll.append(nm)
         if not os.path.exists(pc): continue
