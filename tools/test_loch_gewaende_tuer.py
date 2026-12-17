@@ -552,8 +552,40 @@ def teil_q():
     pruef("wert" in q2 and abs(q2["wert"] - 1.2) <= 0.02 and "tiefe_kante" not in q2, f"Gegenprobe Wand in der Ebene: Seite {q2.get('wert')}, kein Sweep ({q2.get('tiefe_kante')})")
 
 
+def teil_r():
+    """R (17.12.2026, P0-A Teil 3, Tuer f04 Kurzkette 081022/102929 Foto-F1 0,542 gegen Bestand 0,727): (1) die Gewaende-Aussenkante wurde in der Sweep-Tiefe
+    der LOCHKANTE gesucht (rechts -0,13, oben +0,29: Laibungsebene gemischt) -> rechts 1,245 (Phantom zwischen Fase 1,19 und Aussenkante 1,35, portal_profil
+    trianguliert 1,342 bei w -0,00), oben zweigipflig 2,59/2,72. Aussenkante gehoert auf die Wandflaeche, ausser der Sweep mischte keine Laibung (ganze Wand
+    hinter der Sehne, Teil Q). (2) Zweigipflige Aussenkante (zwei Gruppen >= SEITE_MIN_FOTOS) = Fotos uneinig -> Regel AUSSEN_ZWEIGIPFLIG statt dichteste
+    Gruppe. Attrappen = echte Einzelwerte aus kurz_20261217_102929 (Lochebene) und dem Nachrechnen auf der Wandflaeche."""
+    print("R) Aussenkante: Abtastebene und zweigipflige Gruppen (Tuer f04)")
+    pruef(abs(LG.aussen_ebene(0.0, 0.0, -0.13, 0.25)) < 1e-9, f"Sweep mit Laibung (t 0,25): Aussenkante auf der Wand w {LG.aussen_ebene(0.0, 0.0, -0.13, 0.25):+.3f}")
+    pruef(abs(LG.aussen_ebene(0.05, 0.0, 0.29, 0.25) - 0.05) < 1e-9, "oben +0,29 mit Laibung: Wand (vs 0,05)")
+    pruef(abs(LG.aussen_ebene(0.0, 0.0, -0.20, 0.0) + 0.20) < 1e-9, "Gegenprobe Teil Q (keine Laibung, ganze Wand -0,20): Aussenkante in der Sweep-Tiefe")
+    pruef(abs(LG.aussen_ebene(0.0, 0.0, -0.20, None) + 0.20) < 1e-9, "Gegenprobe tiefe None = keine Laibung")
+    alt = LG.AUSSEN_IN_LOCHEBENE; LG.AUSSEN_IN_LOCHEBENE = True
+    try: w0 = LG.aussen_ebene(0.0, 0.0, -0.13, 0.25)
+    finally: LG.AUSSEN_IN_LOCHEBENE = alt
+    pruef(abs(w0 + 0.13) < 1e-9, f"ROT-Probe alter Weg: Aussenkante in der Lochkanten-Tiefe w {w0:+.3f}")
+    oben_loch = np.array([2.593, 2.593, 2.708, 2.558, 2.718, 2.728, 2.718, 2.723, 2.653])
+    rechts_wand = np.array([1.345, 1.18, 1.19, 1.38, 1.35, 1.19, 1.345, 1.35, 1.15])
+    einig = np.array([2.783, 2.783, 2.758, 2.783, 2.768, 2.778, 2.768, 2.763, 2.798, 2.773])
+    g, gr = LG.zweigipflig_waehlen(oben_loch, 1.0, "innen")
+    pruef(g is not None and len(gr) == 2 and abs(float(np.median(g)) - 2.593) < 0.01, f"oben zweigipflig {[(round(float(np.median(x)), 3), len(x)) for x in gr]} -> innen {None if g is None else float(np.median(g))}")
+    g, gr = LG.zweigipflig_waehlen(rechts_wand, 1.0, "aussen")
+    pruef(g is not None and abs(float(np.median(g)) - 1.35) < 0.01, f"rechts (Fase 1,19 / Aussenkante 1,35) aussen -> {None if g is None else float(np.median(g))}")
+    g, gr = LG.zweigipflig_waehlen(rechts_wand, 1.0, "innen")
+    pruef(g is not None and abs(float(np.median(g)) - 1.185) < 0.01, f"rechts innen -> {None if g is None else float(np.median(g))}")
+    g, gr = LG.zweigipflig_waehlen(-rechts_wand, -1.0, "aussen")
+    pruef(g is not None and abs(float(np.median(g)) + 1.35) < 0.01, "links gespiegelt: aussen = kleinster Wert")
+    g, gr = LG.zweigipflig_waehlen(einig, 1.0, "innen")
+    pruef(g is None and len(gr) == 1, f"Gegenprobe einig (10 Fotos 2,76-2,80): eine Gruppe, keine Sonderregel ({len(gr)})")
+    g, gr = LG.zweigipflig_waehlen(oben_loch, 1.0, "dicht")
+    pruef(g is None, "ROT-Probe 'dicht' (Stand vorher): keine Gruppenwahl, dichteste Gruppe 2,72 gewinnt")
+
+
 def main():
-    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j(); teil_k(); teil_l(); teil_m(); teil_n(); teil_o(); teil_p(); teil_q()
+    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j(); teil_k(); teil_l(); teil_m(); teil_n(); teil_o(); teil_p(); teil_q(); teil_r()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 

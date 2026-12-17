@@ -753,6 +753,15 @@
    "quelle": "Planschritt P0-A Teil 2 (Zweig p0a-b-f03-f04-umsetzung-1217), Nutzerentscheid 17.12. (B)",
    "detektor": "tools/test_linien_kopf_statt_loch.py",
    "grund": "linien_bauteile.balkenkoepfe schreibt solche Loecher nach fenster_nicht_gebaut (Grund 'Fotos uneinig' + Fotoauftrag), fassaden_kette.fenster_fuer_bau baut sie nicht, foto_auftrag.py nimmt sie als Fotowunsch auf; gemessen flache Haufen und Loecher ohne Haufen bleiben gebaut"
+  },
+  {
+   "id": "MM91",
+   "klasse": "messebene_vererbt_auf_nachbarkante",
+   "titel": "Gewaende-Aussenkante in der Sweep-Tiefe der LOCHKANTE gesucht: der Sweep mischt bei gemessener Laibung zwei Ebenen, dw ist die Tiefe der Lochkante, nicht der Wandflaeche - in der falschen Ebene entstehen Phantom-Kanten und Scheinzweigipfligkeit",
+   "beleg": "Tuer f04 (kurz_20261217_081022/102929): rechts tiefe_kante -0,13 -> Aussenkante 1,245 (Phantom zwischen Fase 1,19 und Aussenkante 1,35; portal_profil trianguliert 1,342 bei w -0,00, 15 Fotos), oben +0,29 -> zweigipflig 2,59/2,72, auf der Wand einig 2,776 (10/10); Zonen-F1 gepaart 0,545 -> 0,722 (7 Fotos, Bestand 0,719); Doku/projekt/pipeline/p0a_1217/README.md Teil 3",
+   "quelle": "Planschritt P0-A Teil 3 (Zweig p0a-f04-kantentiefe-1217)",
+   "detektor": "tools/test_loch_gewaende_tuer.py",
+   "grund": "loch_gewaende.aussen_ebene: Aussenkante auf vs + w_kante, Sweep-Tiefe nur ohne Laibungsmischung (t <= 0); zweigipflige Aussenkante -> zweigipflig_waehlen (Regel AUSSEN_ZWEIGIPFLIG)"
   }
  ]
 }

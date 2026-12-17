@@ -81,6 +81,8 @@ GEW_MAX = RING[1]          # m: Gewaende hoechstens so breit wie der Wandring de
 #      22 Ecken), die Fotos zeigen die Aussenkante bei -0,05 (8/9 einig). gewaende_seite_ergaenzen kappt jetzt an einer GEMESSENEN Seite den Umriss jenseits der
 #      Aussenkante (nur in der Hoehe der Lochseite, Sturz/Ohren darueber bleiben aus dem Wandbild).
 LAIBUNG_SEITE_MIN = 0.10   # m: ab dieser gemessenen Laibungstiefe verschiebt die sichtbare Laibung die Wandbild-Lochkante messbar (k x T >= 2-3 Zellen bei k >= 0,3)
+AUSSEN_IN_LOCHEBENE = False  # 17.12.2026 P0-A Teil 3: True = Aussenkante in der Tiefe der Lochkante (dw) suchen (Stand vorher, ROT-Probe); False = auf der Wandflaeche
+AUSSEN_ZWEIGIPFLIG = "innen"  # 17.12.2026 P0-A Teil 3: zweigipflige Aussenkante (zwei Gruppen >= SEITE_MIN_FOTOS, > 2 x SEITE_TOL) -> 'innen' | 'aussen' | 'dicht' (Stand vorher)
 AUSSEN_LOKAL = True        # _aussenkante: nur lokale Maxima mit beiden Nachbarn im erlaubten Bereich (False = alter Weg, nur fuer ROT-Proben)
 VORDERKANTE = True         # 29.11.2026 seiten_messen: ohne gemessene Laibung links/rechts/oben als Vorderkante aus Fotos ohne sichtbare Laibung (False = Stand vorher, ROT-Proben)
 # 29.11.2026 (Abnahme Fenster Runde 2, Teilbau 085535, Schlitz f03 u 0,89-1,01 z 11,1-12,0): die Vorderkante rechts sprang auf 1,348 (6/12 Fotos, zwei Gruppen
@@ -429,9 +431,23 @@ def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz
     # 26.11.2026 (f04 rechts: Lochkanten der Einzelfotos 1,10-1,19, gemeinsam 1,135): Aussenkante je Foto erst jenseits SEINER eigenen Lochkante suchen - sonst ist
     # in einem Foto mit Lochkante 1,19 die Lochkante selbst die 'Aussenkante' (5 von 9 Fotos 1,19-1,195)
     basis = {e_["foto"]: e_.get("wert_tief", e_["wert"]) for e_ in einzel if "wert" in e_}
-    if aussen: out["aussen"] = _aussenkante(kand[:max_fotos], bilder, o, d, n, vs + float(w_kante) + dw, wert, s, senkrecht, a0, a1, du, dz, basis=basis,
+    # 17.12.2026 P0-A Teil 3 (Tuer f04, Kurzkette 081022/102929): die Aussenkante wurde in der Ebene der LOCHKANTE gesucht (vs + dw). dw ist die Tiefe der
+    # Hell-Dunkel-Kante am Loch (Laibung/Tuerblatt-Ecke gemischt: rechts -0,13, oben +0,29), nicht die der Gewaende-Vorderflaeche. portal_profil trianguliert
+    # dieselben Aussenkanten in (u, w) auf w -0,00/+0,03 (15-16 Fotos, 5-6 Standpunkte). In der falschen Ebene lag die rechte Aussenkante bei 1,245 statt 1,34
+    # (Rahmen im Stein, Malkante als Strich auf der Wand). Unterscheidung: mischt der Sweep zwei Ebenen (Laibung t_ > 0: Fotos mit sichtbarer Laibung in -t_),
+    # ist dw die Tiefe der LOCHKANTE -> Aussenkante auf der Wandflaeche (vs + w_kante, wie gewaende_vorderseite ANNAHME). Ohne Laibung (t_ 0) ist dw die Tiefe der
+    # ganzen Wand (Rundturm hinter der Sehne, Teil Q) -> Aussenkante dort wie bisher. AUSSEN_IN_LOCHEBENE = True = Stand vorher (ROT-Probe).
+    w_aus = aussen_ebene(vs, w_kante, dw, t_)
+    if dw: out["aussen_ebene_w"] = round(w_aus, 3)
+    if aussen: out["aussen"] = _aussenkante(kand[:max_fotos], bilder, o, d, n, w_aus, wert, s, senkrecht, a0, a1, du, dz, basis=basis,
                                             einzel_fotos=aussen_einzel)
     return out
+
+
+def aussen_ebene(vs, w_kante, dw, t_):
+    """Abtastebene (w) der Gewaende-Aussenkante (17.12.2026, P0-A Teil 3): Wandflaeche vs + w_kante; die Sweep-Tiefe dw der Lochkante nur, wenn der Sweep keine
+    Laibungsebene mischte (t_ <= 0: dann liegt die ganze Wand dort) oder AUSSEN_IN_LOCHEBENE (Stand vorher)."""
+    return float(vs) + float(w_kante) + (float(dw) if (AUSSEN_IN_LOCHEBENE or float(t_ or 0.0) <= 0.0) else 0.0)
 
 
 def _seite_tiefe_sweep(einzel, kams, o, d, n, vs, t_, senkrecht):
@@ -548,6 +564,27 @@ def laibung_aus_schraegfotos(kams, F, loch, seite, vorn, bilder=None, max_fotos=
     return dict(tiefe=round(t_, 3), fotos=len(T), einig=len(ein), streuung=round(float(np.percentile(np.abs(ein - t_), 90)), 3), einzel=einzel)
 
 
+def _gruppen(werte):
+    """Gruppen der Einzelfoto-Lagen (17.12.2026): wiederholt das dichteste Fenster der Breite 2 x SEITE_TOL (= +-SEITE_TOL um seine Mitte) heraus, danach
+    alles naeher als SEITE_TOL am Fenster weg; nur Gruppen mit >= SEITE_MIN_FOTOS Fotos -> Liste von Arrays (dichteste zuerst)."""
+    w = np.sort(np.asarray(werte, float)); out = []
+    while len(w) >= SEITE_MIN_FOTOS:
+        nb = np.array([int(((w >= x - 1e-9) & (w <= x + 2 * SEITE_TOL + 1e-9)).sum()) for x in w]); a = float(w[int(np.argmax(nb))])
+        g = w[(w >= a - 1e-9) & (w <= a + 2 * SEITE_TOL + 1e-9)]
+        if len(g) < SEITE_MIN_FOTOS: break
+        out.append(g); w = w[(w < a - SEITE_TOL) | (w > a + 3 * SEITE_TOL)]
+    return out
+
+
+def zweigipflig_waehlen(werte, s, regel=None):
+    """Zweigipflige Aussenkante (>= 2 Gruppen aus _gruppen): Gruppe nach regel (Standard AUSSEN_ZWEIGIPFLIG) -> (Array, Gruppen) oder (None, Gruppen).
+    s = +1 fuer rechts/oben (aussen = groesser), -1 fuer links/unten. 'dicht' -> immer (None, ...) (Stand vorher)."""
+    regel = AUSSEN_ZWEIGIPFLIG if regel is None else regel; gr = _gruppen(werte)
+    if regel == "dicht" or len(gr) < 2: return None, gr
+    lage = lambda g: s * float(np.median(g))
+    return (min(gr, key=lage) if regel == "innen" else max(gr, key=lage)), gr
+
+
 def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=None, einzel_fotos=None):
     """AUSSENKANTE DES GEWAENDES jenseits der gemessenen Lochkante 'wert' (25.11.2026, f04: Gewaende endete am Wandbildrand). Je Foto ein Streifen der VORDEREBENE
     (w = versatz; die Aussenkante liegt auf der Wandflaeche, keine Laibung) von wert + GEW_MIN bis wert + GEW_MAX; Kante = staerkster |Gradient| (Gewaende kann heller oder
@@ -588,6 +625,15 @@ def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, 
     if len(werte) < SEITE_MIN_FOTOS: return dict(grund=f"nur {len(werte)} Fotos mit Gewaende-Aussenkante (>= {SEITE_MIN_FOTOS})", einzel=ez)
     # dichteste Gruppe statt Median: profilierte Gewaende haben Zwischenkanten (Stufen, f04 rechts 1,19 / 1,35) - der Median zweier Gruppen laege dazwischen
     nb = np.array([int((np.abs(werte - x) <= SEITE_TOL).sum()) for x in werte]); m0 = float(werte[int(np.argmax(nb))]); ein = werte[np.abs(werte - m0) <= SEITE_TOL]
+    # 17.12.2026 P0-A Teil 3 (Tuer f04): ZWEIGIPFLIG = zwei Gruppen mit je >= SEITE_MIN_FOTOS Fotos, > 2 x SEITE_TOL auseinander (oben 2,59/2,72 in der Lochebene,
+    # rechts 1,19/1,35 auf der Wand). AUSSEN_ZWEIGIPFLIG: 'dicht' = Stand vorher (dichteste Gruppe, sonst uneinig/mehrdeutig), 'innen' = nur die Lage naeher am
+    # Loch (bis dorthin zeigen alle Fotos Gewaende; aeusseres Band nicht erfunden), 'aussen' = aeusserste Gruppe (Zwischenkanten des Profils innen).
+    g_, gr_ = zweigipflig_waehlen(werte, s)
+    if g_ is not None:
+        w_ = float(np.median(g_))
+        return dict(wert=round(w_, 3), fotos=len(werte), einig=len(g_), streuung=round(float(np.percentile(np.abs(g_ - w_), 90)), 3), einzel=ez,
+                    zweigipflig=dict(gruppen=[[round(float(np.median(g)), 3), len(g)] for g in gr_], regel=AUSSEN_ZWEIGIPFLIG,
+                                     urteil=f"Fotos uneinig (zweigipflig): {AUSSEN_ZWEIGIPFLIG}e Lage gebaut, Band dazwischen nicht als eigene Kante"))
     rest = werte[np.abs(werte - m0) > 2 * SEITE_TOL]; n2 = max([int((np.abs(rest - x) <= SEITE_TOL).sum()) for x in rest] or [0])
     if len(ein) < SEITE_MIN_FOTOS or len(ein) < 0.5 * len(werte): return dict(grund=f"Aussenkante uneinig: {len(ein)} von {len(werte)} auf +-{SEITE_TOL} m", einzel=ez)
     if n2 >= len(ein): return dict(grund=f"Aussenkante mehrdeutig: zwei Gruppen mit {len(ein)} und {n2} Fotos", einzel=ez)

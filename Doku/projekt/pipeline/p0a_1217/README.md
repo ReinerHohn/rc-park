@@ -53,3 +53,33 @@ Vorschlag:
 1. Loch und Gewände auf die gemessene Kantentiefe legen: w je Seite aus `tiefe_kante`, dazwischen dem Turmbogen folgend.
 2. Eine zweigipflige Außenkante gilt als „Fotos uneinig“. Die Seiten kommen auf die untere Gruppe, der Sturzbogen nur aus Fotokanten.
 Erfolgsmaß: gepaartes Foto-F1 der Zone ≥ 0,727. Nicht umgesetzt, weil das ein Generatorbau mit Kurzkette ist. Eingetragen in `masstabelle.json beobachtungen_offen` (`tuer-f04-flach-auf-rundem-turm-1217`).
+
+## Teil 3 · Tür f04: Kettenfehler behoben (17.12.2026, Zweig `p0a-f04-kantentiefe-1217`)
+![Foto | vorher | nachher](f04_teil3_foto_modell.jpg)
+Spalten: Foto | Kette `kurz_20261217_102929` (vorher) | Nachbau mit Fix. Gelb sind die Modellkanten auf dem Foto, rot ist der Zonenkasten.
+
+**Ursache (Fotos klären den Widerspruch).** `loch_gewaende.seite_aus_fotos` suchte die Gewände-**Außen**kante in der Sweep-Tiefe der **Loch**kante (`vs + dw`). Bei Seiten mit gemessener Laibung mischt dieser Sweep zwei Ebenen: Fotos, die die Laibung sehen, liegen bei −t. Das `dw` ist dann die Tiefe der Lochkante und nicht die der Gewände-Vorderfläche. Bei f04 lag es rechts bei −0,13 und oben bei +0,29.
+In dieser falschen Ebene entstand rechts eine Phantom-Kante bei 1,245, also zwischen der Fase 1,19 und der echten Außenkante 1,35. Oben wurde die Kante zweigipflig (2,59/2,72).
+`portal_profil` trianguliert dieselben Kanten in (u, w): rechts 1,182 bei w +0,03 und 1,342 bei w −0,00 (15–16 Fotos, 5–6 Standpunkte), links −0,012 bei w +0,04. Das Portal ist also **eben bei w ≈ 0**. Die „−0,13 m hinter der Ebene“ ist die Laibungsmischung und keine Wandtiefe.
+Vorschlag (1) aus Teil 2 („Loch + Gewände auf tiefe_kante legen“) hätte gegen diese Fotokanten gebaut und ist darum nicht umgesetzt.
+
+**Fix (generisch, `tools/loch_gewaende.py`).**
+- `aussen_ebene()`: Die Außenkante liegt auf der Wandfläche `vs + w_kante`. Die Sweep-Tiefe gilt nur, wenn der Sweep keine Laibung mischte (t ≤ 0). Das ist der Fall, wenn die ganze Wand hinter der Sehne liegt, wie in Test Teil Q. `AUSSEN_IN_LOCHEBENE=True` stellt den alten Stand her (ROT-Probe).
+- `zweigipflig_waehlen()`/`_gruppen()`: Bilden die Einzelfotos zwei Gruppen mit je ≥ `SEITE_MIN_FOTOS` (Abstand > 2 × `SEITE_TOL`), gilt das als „Fotos uneinig“. Die Regel `AUSSEN_ZWEIGIPFLIG` entscheidet dann: Standard `innen` (bis dorthin zeigen alle Fotos Gewände, nichts erfunden), alternativ `aussen` oder `dicht` (alter Stand). Neue Zahlen gibt es keine, nur `SEITE_TOL`/`SEITE_MIN_FOTOS`.
+- Auf der Wandfläche ist f04 oben **einig**: 2,776 aus 10/10 Fotos. Die Zweigipfligkeit oben war ein Artefakt der falschen Ebene. Rechts bleiben zwei echte Profilkanten: 1,19 aus 4 Fotos und 1,35 aus 5 Fotos.
+Test `tools/test_loch_gewaende_tuer.py` Teil R. Mit dem alten Modul ist er rot (`aussen_ebene` fehlt), die ROT-Proben laufen mit den alten Schaltern.
+
+**Gepaarte Messung.** Offline nachgerechnet wurde der Kettenabschnitt `bauplan_loch_gewaende … portal_profil` plus Generator auf einer Kopie von `kurz_20261217_102929`, mit `seg.sh`/`lg_lauf.py`. Der Nachbau mit altem Code ist bytegleich zum Zweig-Stand (md5 7d5fe6c0).
+Zone `fenster_tuer_f04` mit `bestand_tor --nur_zonen … --teilbau`, je Foto über `je_foto.py`, gleiche 7 Fotos:
+- vorher: 0,545
+- nur Vorschlag (2) in der alten Ebene: 0,571, weiter RÜCKSCHRITT
+- Fix (Ebene + Gruppenregel): **0,722**. Der Bestand liegt auf denselben 7 Fotos bei 0,719, Urteil „gleich“ (auf 8 Fotos ist der Bestand 0,727).
+Je Foto: 114112 0,39 → 0,94, 153336 0,55 → 0,83, 153337 0,59 → 0,80, 114122 0,61 → 0,74, 153335 0,60 → 0,68, vf_016 0,55 → 0,61. Schlechter wird vf_000 (0,52 → 0,45).
+Die Regeln `innen` und `aussen` geben dasselbe STL.
+**Wirkweg (ehrlich):** Mit dem korrigierten Umriss findet `portal_profil` keine Fasenkante mehr im Suchband („Fasenkante in der Vorderseite fehlt“). Darum ersetzt das ebene Profil-Portal die Zylinder-Tür nicht mehr, und gebaut wird `zylinder_tuer_spaet` (Tür im Rundkörper, `zylinder_oeffnung_mass`, 12 Fotos, Gewände bis z 2,73).
+Der Gewinn kommt also aus der Tür, die dem Turmbogen folgt (Vorschlag 1 im Sinn), und nicht aus einer neuen Bauart. Die Wahl Profil-Portal oder Zylinder-Tür hängt weiter am Suchband von `portal_profil`.
+Offen: Das sollte per Messung entschieden werden (beide bauen, Foto-F1 der Zone gepaart), nicht per Zufall der Bandgrenze.
+Grenzen:
+- Foto 113426 (schräg von links) ist im Nachbau nicht beurteilbar („kein Teil sichtbar ≥ 200 px“). Es fehlt im Mittel, vorher hatte es 0,57.
+- Nur f04 ändert sich: Diff der Fensterliste alt/neu betrifft nur `f04` #3.
+- BAUWEISE 64/66 vorher und nachher (`bauweise_bilanz --ohne_vergleich` auf beiden Bauten).
