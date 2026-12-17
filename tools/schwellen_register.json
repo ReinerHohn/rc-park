@@ -6293,6 +6293,12 @@
    "wert": 0.1,
    "beleg": "17.12.2026 P1-L: Schuerze Bau (ab Rahmen oben, Umkreis r_pfosten + b) gegen Silhouettenmodell (ab Rahmen, r_pfosten_silh) knapp unter der Kante gemessen 0,02 m auseinander; flach gegen Schuerze 0,51 m",
    "wirkung": "Test Messmodell = Baumodell der Laterne (Radius knapp unter der Krempenkante)"
+  },
+  "tools/drehprofil_punkte.py:UNTERBAU_TIEFE": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "17.12.2026 P1-L: Synthese-Band der Haube reicht 0,4 m unter den Fuss, Fuss-Suche +-0,3 m (zf_grid) -> 1 m deckt jede Zeile ab, die die Vorhersage sieht",
+   "wirkung": "Unterbau (gebauter Schaft) in der Haubenvorhersage bis 1 m unter den Fuss"
   }
  },
  "weitere": [
