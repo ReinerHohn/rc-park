@@ -319,6 +319,15 @@ def kamera_zentren(objekt, namen):
     return C
 
 
+def kamera_hoehen(objekt, Z):
+    """Kamerahoehe z (Modellrahmen) je Foto-Index des Sweeps (Z['fotos'], Index = ref); NaN ohne K-Datei, None ohne Fotoliste. 17.12.2026 P-W."""
+    if "fotos" not in getattr(Z, "files", Z): return None
+    nam = [os.path.splitext(str(x))[0] for x in Z["fotos"]]
+    try: C = kamera_zentren(objekt, nam)
+    except Exception as ex: print(f"  Kamerahoehen nicht lesbar ({ex}) - Sichtbarkeit von oben gilt als nicht belegt", flush=True); return None
+    return np.array([float(C[n][2]) if n in C else np.nan for n in nam])
+
+
 def kante_im_foto(g, rast, u0, u1, z, such=0.3):
     """Waagerechter Helligkeitssprung im Graubild g (Wandraster rast = (u0, z1, zelle), 0 = kein Foto) nahe Hoehe z ueber die Spalten u0..u1.
     Zeilenprofil = Median ueber die (je Spalte >= 90 % belegten) Spalten, >= 40 % der Spalten noetig. Unter den Spruengen >= 50 % des staerksten gilt der z
@@ -1048,7 +1057,38 @@ def _profil_a(profil, zq):
     return float(np.interp(zq, [p[0] for p in pr], [p[1] for p in pr]))
 
 
-def nase_aus_zeilen(B, u, z, w, ref, kanten, dmin):
+def _ohne_unsichtbare_oberseite(zeilen, ib, wm, rm, kam_z, dmin):
+    """17.12.2026 P-W-Rueckschritt (Kurzkette kurz_20261217_004231, Finder 'bestenliste@x3.2y21.6z27.4 gewachsen x5.80', Bild: duennes Band mit dunkler
+    Unterseite -> breite helle Schraege). KLASSE: Sweep-Zeilen einer EINZIGEN waagerechten Kante verschmieren entlang der Sichtstrahlen (waagerechte Kante:
+    Hoehe und Tiefe gekoppelt, Kameras von unten -> weiter vor = tiefer; West f03: dieselbe Bildkante liegt auf (27,27|0,21), (27,40|0,105), (27,68|0,10)).
+    Steht eine Zeile um mehr als das Druckmass weiter vor als die flachste GEMESSENE Zeile darueber (nicht das Profil: dessen Unterseite ist ANNAHME), ergibt
+    das Profil eine nach OBEN gewandte Flaeche, die nur eine Kamera hoeher als die Zeile sieht. Haben < MIN_FOTOS Zeilen-Kameras diese Hoehe (bzw. sind die
+    Kamerahoehen unbekannt), ist es keine Fotokante einer Flaeche: die Zeile, alle darunter und der ganze Anstieg darueber (Zeilen > flachste + halbes
+    Druckmass) fallen weg. Schwellen = Druckmass (unter dem Druckmass ist eine Stufe nicht baubar, wie kanten_finden). Von oben nach unten."""
+    def von_oben(s, b):
+        if kam_z is None: return False
+        r_ = np.unique(rm[s]); r_ = r_[(r_ >= 0) & (r_ < len(kam_z))]
+        return int(np.sum(np.asarray(kam_z, float)[r_] > (b + 1) * Z_BIN)) >= MIN_FOTOS
+    aus = dict(zeilen); a_min = None; folge = []                          # folge = gemessene Zeilen von oben nach unten (b, Median)
+    for b in sorted(np.unique(ib), reverse=True):
+        s = ib == b
+        if s.sum() < MIN_PUNKTE: continue
+        med = float(np.median(wm[s])); folge.append((b, med))
+        if a_min is not None and b in zeilen and med - a_min > dmin and not von_oben(s, b):
+            anstieg = b
+            for c, m_ in reversed(folge[:-1]):                            # Anstieg nach oben zuruecklaufen, solange die Zeile ueber der flachsten liegt
+                if m_ - a_min > 0.5 * dmin: anstieg = c
+                else: break
+            weg = sorted(c for c in aus if c <= anstieg)
+            for c in weg: aus.pop(c)
+            print(f"  Nase-Zeile z {b * Z_BIN:.2f} ({med:+.3f}) steht > Druckmass vor der flachsten Zeile darueber ({a_min:+.3f}): nach oben gewandte Flaeche, "
+                  f"keine Kamera von oben -> Sichtstrahl-Schmiere, Zeile(n) <= z {(anstieg + 1) * Z_BIN:.2f} verworfen", flush=True)
+            break
+        a_min = med if a_min is None else min(a_min, med)
+    return aus
+
+
+def nase_aus_zeilen(B, u, z, w, ref, kanten, dmin, kam_z=None):
     """17.12.2026 P-W (Kurzkette kurz_20261216_224400, Gesims West f03; Nord f00 und V3 genauso 'Ausladung 0,10'): kanten_finden vereint Nachbarzeilen
     mit Tiefenschritt <= Druckmass - eine schraeg/gestuft zuruecklaufende Gesimsfront (Sweep-Zeilen z 27,20-27,50: +0,19 +0,23 +0,20 +0,15 +0,11 +0,10, 28-37
     Fotos) wird EINE Kante, ihr Median nimmt die haeufigste hintere Tiefe (+0,10): die NASE fehlt, das Gesims ist zu flach (0,17 m statt ~0,45 m hoch).
@@ -1057,7 +1097,8 @@ def nase_aus_zeilen(B, u, z, w, ref, kanten, dmin):
     Nur Zeilenlaeufe, die das Bauteil beruehren (zusammenhaengend, keine fremde Leiste darunter) und mindestens Druckmass hoch sind (1 Zeile = 5 cm nicht). Veto: eine SICHERE kappa-Kante (kappa_sicher) dieser Wand
     <= 2 Zeilen daneben, deren obere Grenze d + KOPF_VETO_SIGMA Streuung die Zeile um mehr als das Druckmass unterschreitet (Fotos uneinig: nicht bauen).
     Profil = obere Huelle aus altem Profil und Zeilen-Medianen (bauteile.linien_profil baut die konvexe Huelle). Aendert B in place, liefert Vermerk oder None.
-    OHNE_NASE_AUS_ZEILEN=1 = alter Weg."""
+    kam_z (Kamerahoehe je ref): Zeilen, die eine nach OBEN gewandte Flaeche ergaeben, gelten nur mit >= MIN_FOTOS Kameras ueber der Zeile (_ohne_unsichtbare_oberseite,
+    17.12.2026 P-W-Rueckschritt kurz_20261217_004231). OHNE_NASE_AUS_ZEILEN=1 = alter Weg, OHNE_NASE_SICHT=1 = ohne Sichtbarkeitspruefung (Stand 5e7dfe686)."""
     if os.environ.get("OHNE_NASE_AUS_ZEILEN") == "1" or not B.get("profil"): return None
     u0, u1 = float(B["u0"]), float(B["u1"])
     if u1 - u0 > 4 * RAND_M: u0, u1 = u0 + RAND_M, u1 - RAND_M
@@ -1080,6 +1121,9 @@ def nase_aus_zeilen(B, u, z, w, ref, kanten, dmin):
         if veto: continue
         zeilen[int(b)] = (med, q25, int(s.sum()), fotos_belegt(rm[s]))
     if not zeilen: return None
+    if os.environ.get("OHNE_NASE_SICHT") != "1":                          # 17.12.2026 P-W-Rueckschritt: nach oben gewandte Flaeche nur, wenn eine Kamera sie sieht
+        zeilen = _ohne_unsichtbare_oberseite(zeilen, ib, wm, rm, kam_z, dmin)
+        if not zeilen: return None
     b_lo, b_hi = int(np.floor(float(B["z0"]) / Z_BIN)) - 1, int(np.floor(float(B["z1"]) / Z_BIN))
     gut = set(); bs = sorted(zeilen)
     for b in bs:                                                          # Laeufe zusammenhaengender Zeilen, die das Bauteil beruehren
@@ -1521,6 +1565,7 @@ def bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin, veto=None):
 def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kappa=False, bestand=(), rp=(), fotos_dir=None):
     """Eine Wand: Kanten, Ausladung, Bauteile, Balkenkoepfe. Liefert (ergebnis-dict, tafel)."""
     Z = np.load(e["sweep"]); P = Z["P"].astype(float); ref = Z["ref"]; u, z, w = wand_rel(P, e)
+    kam_z = kamera_hoehen(objekt, Z)                                    # 17.12.2026: Kamerahoehe je Foto (Sichtbarkeit nach oben gewandter Flaechen)
     im = in_wand(u, z, F.get("polys_uz"))                                # nur Punkte auf DIESER Wand (Treppenturm/Anbau davor = andere Flaeche)
     P, ref, u, z, w = P[im], ref[im], u[im], z[im], w[im]
     zone = e["zone"]; breite = zone[1] - zone[0]
@@ -1575,7 +1620,7 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         B = bauteil_aus_profil(Pp, breite, elemente, dmin)
         g_ = stufe_statt_band(B, u, z, w, ref)                             # 30.11.2026 Befund 10: Einzelkante ohne Ruecksprung darunter = Wandstufe, kein Band
         if g_: verworfen.append(dict(typ=B["typ"], u0=B["u0"], u1=B["u1"], z0=B["z0"], z1=B["z1"], ausladung=B["ausladung"], grund=g_)); print(f"{fid}: {B['typ']} z {B['z0']:.2f} u {B['u0']:.2f}..{B['u1']:.2f} VERWORFEN - {g_}", flush=True); continue
-        n_ = nase_aus_zeilen(B, u, z, w, ref, kand + sch_, dmin)          # 17.12.2026 P-W: gemittelte Gesimsnase aus den Sweep-Zeilen nachmessen
+        n_ = nase_aus_zeilen(B, u, z, w, ref, kand + sch_, dmin, kam_z=kam_z)   # 17.12.2026 P-W: gemittelte Gesimsnase aus den Sweep-Zeilen nachmessen
         if n_: print(f"{fid}: {B['typ']} z {B['z0']:.2f}-{B['z1']:.2f} {n_}", flush=True)
         B["haufen"] = haufen_zuordnen(haufen, F, B["u0"], B["u1"], B["z0"], B["z1"])
         B["wand_w"] = round(ebene_w(e, 0.5 * (B["u0"] + B["u1"]), B["z0"]), 3)
