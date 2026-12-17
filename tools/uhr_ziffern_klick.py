@@ -376,6 +376,7 @@ def wahl_aufloesen(od, fid, idx=0, explizit=None):
     e = next((x for x in (L.get("uhren") or {}).get(fid) or [] if int(x.get("idx", 0)) == int(idx)), None)
     if e is not None and (len(e.get("ziffern") or []) != ZIFFERN or any(z is None or z.get("breite") is None for z in e["ziffern"])):
         raise RuntimeError(f"{SCHALTER}={pfad}: {fid} hat nicht 12 vollstaendige Ziffern")
+    warn = [w_ for w_ in warn if not w_[:4].startswith("f") or w_.startswith(f"{fid}:")]         # nur eigene Uhr + allgemeine Warnungen in den Beleg
     return e, f"{os.path.basename(pfad)} ({herkunft})" + (f"; WARNUNG: {'; '.join(warn)}" if warn else "")
 
 

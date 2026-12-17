@@ -79,3 +79,21 @@ Zonen nach `uhr_v3_tor.zone_summe`: Nord mit rand 0 / Abstand 4 m, Sued mit rand
   - Ziffern mit Relief sichtbar und lesbar, flach kaum. Ring/Wulst deutlich.
   - Der Minutenzeiger des Modells (feste Zeit, ANNAHME) laeuft ueber den Aussenring hinaus nach rechts oben. Das gab es schon vorher, der Finder maskiert es.
 - Detailbild Nord (113205): in allen Varianten identisch (Vektor-Uhr, Ziffern erhaben, Zeiger aus dem Foto).
+
+## Wahl versioniert + Kastengroesse 15.12. abends (Zweig uhr-wahl-1215, mess3) - Sued-Finder besser
+- **Wahl dauerhaft:** `modelle/schwabentor-1122/wahlen/uhr_ziffern.json` = Export der Klickseite (uhr_ziffern_wahl_v1, beide Uhren bestaetigt, 0 Tipps).
+  - `uhr_ziffern_klick.wahl_aufloesen` liest sie ueber `tools/nutzer_wahl.py` ohne Umgebungsvariable (RCPARK_UHR_ZIFFERN_WAHL=<pfad> geht vor, `=0` schaltet ab).
+  - Die Ziffern kommen bei jedem Bau frisch aus der aktuellen Zeichenmaske. uhren_auto oder Kamera neu gerechnet = laute WARNUNG; Klickfoto fehlt/anders = Abbruch.
+  - Kurzkette: `bauteil_schleife.wahlen_ueberlagern` kopiert den ganzen Ordner wahlen/ aus dem Code-Stand.
+  - Detektor `test_nutzer_wahl_dauerhaft` W6 findet jetzt auch eine Wahl-Variable, die in einer anderen Datei gelesen wird als die Klickdaten (vorher: bauteile.py unsichtbar).
+- **Ursache "Kaesten zu klein":** nicht der Kasten, sondern die Glyphe. `Wand.zifferblatt` setzte die ZELLENSUMME auf die Kastenbreite. Die aeusseren Striche lagen damit um eine halbe Strichbreite je Seite innen. Beispiel Nord II: gebaut 0,217 m statt 0,243 m.
+  - Neu: `bauteile.ziffer_striche` legt die aeusseren Strichkanten auf den Kasten.
+  - Zusaetzlich addiert die Maskenbreite den Pixelfussabdruck quer zur Ziffer (Median-Abstand der Projektionswerte: Achse 1 px, schraeg ~0). Vorher fehlte bei III/VI/IX/XII 1 px = 2,3 cm.
+  - `v3_kaesten` meldet die sichtbare V3-Glyphe. Der V3-Bau ist bitgleich (null 83c0c3bd = mess2/null).
+- **Gepaart** (run3 = run2 mit Code uhr-wahl-1215, Finder `--kameras_wie fin_tor`, Zonen wie oben):
+  - null (V3): Gesamt 52,55, Sued 1,454.
+  - alt (Maskenkaesten mess2): Gesamt 52,54, Sued 1,456.
+  - neu: Gesamt 52,29, Sued 1,22 (3 statt 5 Flecken). Nord 0,564 unveraendert, dort baut uhr_v3_tor die Vektor-Uhr.
+  - Foto-F1 (`--nur_zonen uhr_`, 9 Fotos): uhr_f01 null 0,321, neu 0,314, alt 0,312 (SE 0,004) = neutral. BAUWEISE 63/66 in allen Varianten.
+  - Bild `mess3/neben_neu/neben_detail_uhr_f01.jpg`: Ziffern etwas breiter, weiterhin flach (Sued bleibt flach, kein Relief).
+- **Hinweis:** Alle 4 Klickfotos melden "Kamera neu gerechnet". kanten/kam.json wurde seit der Klickseite (12:38) neu geschrieben. Mit 0 Tipps ist das ohne Wirkung.
