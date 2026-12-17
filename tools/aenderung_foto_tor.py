@@ -194,7 +194,32 @@ def umgebung(objp, obj, mN, kameras=0, seg_dir=None, himmel_dir=None, root=None,
         print(f"  Fremdverdecker aus Fotowolke {wp}", flush=True)
     else: wp = None; print("  WARNUNG: ohne Fremdverdecker (keine Fotowolke) - Fotos mit Haus vor dem Turm stimmen mit ab", flush=True)
     rv = np.asarray(kams[0]["k"].get("rahmen_verschiebung") or [0, 0, 0], float)
-    return dict(kams=kams, n_alle=n_alle, hdirs=hdirs, seg_dir=seg_dir, segnamen=segnamen, rv=rv, wolke=wp)
+    nb_txt = nachbar_verdecker_setzen(obj, rv)
+    return dict(kams=kams, n_alle=n_alle, hdirs=hdirs, seg_dir=seg_dir, segnamen=segnamen, rv=rv, wolke=wp, nachbar=nb_txt)
+
+
+NACHBAR_AN = os.environ.get("RCPARK_UMGEBUNG_NACHBAR", "1") != "0"   # Schalter nur fuer die gepaarte Messung alt/neu (0 = alter Weg ohne LoD2-Nachbarn)
+
+
+def nachbar_verdecker_setzen(obj, rv, quelle=None):
+    """NACHBAR-VERDECKER WIE DER FINDER (17.12.2026, P1-L Haube Treppentuermchen, MM92): abweichungsfinder.main setzt seit 09.12. AF.NACHBAR (LoD2-
+    Nachbarhaeuser vor dem Modell = Pixel zaehlen nicht, nachbar_maske in AF.foto_messen) - dieses geteilte Lineal (aenderung_foto_tor, bestenliste_tor,
+    erfindung_tor) setzte es NIE (Geschwister von ZEITV, test_bestenliste_zeitv). Kurzkette kurz_20261217_112855: bestenliste@x1.8y23.2z13.5 ROT
+    15,1 m, 13 Fotos schlechter / 8 besser - 10 der 12 'schlechter'-Fotos zeigen die Haube gar nicht (Haeuser der Strassenzeile davor, z. B.
+    commons_orig2__015, das der Finder-Kommentar vom 09.12. schon als '98 % hinter Haeusern' nennt); die Haube hatte sich nur um <= 3 cm geaendert.
+    Nachbarn stehen fest in der Welt: Kamerarahmen (rv) ja. -> Beschreibung (nie still). Test tools/test_umgebung_verdecker.py."""
+    AF.NACHBAR = None; AF.NACHBAR_PX.clear(); AF.NACHBAR_HIMMEL_PX.clear(); AF.NACHBAR_UNTER_DACH.clear()
+    if not NACHBAR_AN:
+        txt = "aus (RCPARK_UMGEBUNG_NACHBAR=0, alter Weg)"
+    else:
+        try: nb_, txt = AF.nachbarn_laden(obj, quelle)
+        except Exception as e: nb_, txt = None, f"FEHLER beim Laden ({type(e).__name__}: {e})"
+        if nb_ is not None:
+            try: from trimesh.ray.ray_pyembree import RayMeshIntersector              # wie abweichungsfinder.main
+            except Exception: from trimesh.ray.ray_triangle import RayMeshIntersector
+            nb_.apply_translation(np.asarray(rv, float)); AF.NACHBAR = dict(mesh=nb_, ray=RayMeshIntersector(nb_), quelle=txt)
+    print(f"  Nachbar-Verdecker: {txt}" + ("" if AF.NACHBAR is not None else " - WARNUNG: Fotos mit Nachbarhaus vor dem Modell stimmen mit ab"), flush=True)
+    return txt
 
 
 def _netto(vx, r):

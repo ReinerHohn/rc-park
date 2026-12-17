@@ -118,11 +118,12 @@ def _kam_schluessel(cam, rv, U=None):
 
 
 def _umgebung_schluessel(U):
-    """Teil des Ordnernamens: alles, was fuer ALLE Kameras gleich gilt (Segmentierung an/aus + Klassennamen, Fremdverdecker-Wolke)."""
-    if PFADSCHLUESSEL: return hashlib.sha256(json.dumps([U.get("seg_dir"), U.get("wolke"), str(U.get("hdirs"))], default=str).encode()).hexdigest()[:8]
+    """Teil des Ordnernamens: alles, was fuer ALLE Kameras gleich gilt (Segmentierung an/aus + Klassennamen, Fremdverdecker-Wolke, Nachbar-Verdecker)."""
+    if PFADSCHLUESSEL: return hashlib.sha256(json.dumps([U.get("seg_dir"), U.get("wolke"), str(U.get("hdirs"))] + ([U["nachbar"]] if U.get("nachbar") else []), default=str).encode()).hexdigest()[:8]
     w = U.get("wolke"); wa = None
     if w and os.path.exists(w): st = os.stat(os.path.realpath(w)); wa = [os.path.realpath(w), st.st_size, int(st.st_mtime)]
-    return "i" + hashlib.sha256(json.dumps([bool(U.get("seg_dir")), sorted((U.get("segnamen") or {}).items()), wa], default=str).encode()).hexdigest()[:8]
+    nb = U.get("nachbar")                                                                  # 17.12.2026 MM92: LoD2-Nachbar-Verdecker an/aus/Quelle (Schalter RCPARK_UMGEBUNG_NACHBAR)
+    return "i" + hashlib.sha256(json.dumps([bool(U.get("seg_dir")), sorted((U.get("segnamen") or {}).items()), wa] + ([nb] if nb else []), default=str).encode()).hexdigest()[:8]
 
 
 def masken_packen(m):

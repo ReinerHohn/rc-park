@@ -752,6 +752,15 @@
    "quelle": "Planschritt P1-L Klassenabsicherung (Zweig p1-l-mess-gleich-bau-1217)",
    "detektor": "tools/test_mess_gleich_bau.py",
    "grund": "Register tools/mess_bau_register.json (Messer, Baustein, Formfelder, Band, Toleranz); EIN Test vergleicht je Eintrag und Formfeld-Variante den gebauten Koerper mit dem Messmodell; R1 meldet Werkzeuge mit Vorwaertsmodell ohne Eintrag"
+  },
+  {
+   "id": "MM92",
+   "klasse": "lineal_verdecker_fehlt",
+   "titel": "Geteiltes Lineal (aenderung_foto_tor.umgebung -> bestenliste_tor, aenderung_foto_tor, erfindung_tor) setzte den LoD2-Nachbar-Verdecker AF.NACHBAR nie, den abweichungsfinder.main seit 09.12. setzt: Fotos, in denen Nachbarhaeuser das Bauteil verdecken, stimmten im Bestenliste-Tor ueber jede (auch winzige) Aenderung ab (Geschwister von ZEITV, P-N 17.12.)",
+   "beleg": "P1-L 17.12.2026: Kurzkette kurz_20261217_112855 bestenliste@x1.8y23.2z13.5 ROT 15,1 m (13 schlechter / 8 besser) an der Haube des Treppentuermchens; STL-Unterschied 1217s->1217t dort <= 3 cm radial + Spitze 15 cm (RCPARK_HAUBE_UNTERBAU); 11 der 12 'schlechter'-Fotos sehen die Region zu 100 % hinter LoD2-Nachbarn (Strassenzeile, 46-317 m), Bild foto_modell_haube.jpg",
+   "quelle": "Planschritt P1-L Haube Rueckschritt (Zweig p1-l-haube-rueckschritt-1217)",
+   "detektor": "tools/test_umgebung_verdecker.py",
+   "grund": "Quelltext: jeder Verdecker-Global, den abweichungsfinder.main setzt und foto_messen liest, muss im Lineal gesetzt oder registriert sein; Laufzeit mit Attrappen-Nachbarn; Cache-Schluessel trennt mit/ohne Nachbarn"
   }
  ]
 }
