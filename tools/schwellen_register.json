@@ -6022,9 +6022,9 @@
    "klasse": "B",
    "wert": [
     2.0,
-    3.0
+    3.5
    ],
-   "beleg": "Bezugsband Schaft direkt ueber der Suchhoehe, gleiches Verfahren (Versatz hebt sich auf) (P-W 17.12.2026)",
+   "beleg": "Bezugsband Schaft ueber der Suchhoehe, bis 3,5 m fuer Achs-/Ansichtsversatz (mehr Hoehen) (P-W Runde 2 17.12.2026)",
    "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
   },
   "tools/fuss_aus_silhouette.py:R_SUCHE": {
@@ -6070,6 +6070,90 @@
    "klasse": "B",
    "wert": 3,
    "beleg": "untere 0,3 m ungemessen = Verdecker/Pflaster -> nicht_messbar statt erfinden (P-W 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:SEKTOR_FEIN": {
+   "klasse": "B",
+   "wert": 22.5,
+   "beleg": "Feinsektoren der Abstimmung, jede Blickrichtung gleich (Echtlauf 004231: 44 Beob. Sektor 7 gegen 7 Sektor 6) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:VERSATZ_MAX": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Achsversatz-Suche +-10 cm = 2 x rund_aus_umriss.ACHSE_TOL_MIN; Test F11/F12 (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:VERSATZ_SCHRITT": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "Rechenraster wie DR (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:R0_SPIEL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Schaftradius der Formfamilie +-5 cm um den Bezugsband-Radius (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:A_MAX": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Suchgrenze Ausladung (R_SUCHE +60 %) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:FOTO_BESSER": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Foto besser/schlechter ab 0,05 normierter Kante wie gepaart (P-W 17.12.) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:STOER_RAND_PX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Maskenrand +-3 px quer (Blur 1 px, Maske weich) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:STOER_ANTEIL_MAX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Beobachtung > halb auf Stoerer verworfen; Test F13 (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:GEPAART_GEWINN_MIN": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Auftrag 17.12. Bau-Tor: Kante neu - alt >= 0,05 (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:GEPAART_VORSPRUNG": {
+   "klasse": "A",
+   "wert": 0.2,
+   "beleg": "Auftrag 17.12. Bau-Tor: Anteil besser > schlechter + 20 % (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:LOKAL_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "lokale Kantensuche je Ansicht +-10 cm (Achse +-5, Unrundheit +-5 cm; Echtlauf Streuung je Ansicht 6 cm) (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:LOKAL_G_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "lokale Kante >= halbe Kurvenspitze (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:EIGEN_MIN_HOEHEN": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "Ansichtsversatz aus >= 5 Bezugshoehen (Median); Test F14 (P-W Runde 2 17.12.2026)",
+   "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/fuss_aus_silhouette.py:BODEN_SUCHE": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Messfenster 0,5 m unter Modellboden (Echtlauf: Wolke am Fuss -0,25..-0,3, Fuss im Foto unter z 0); Test F15 (P-W Runde 2 17.12.2026)",
    "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
   }
  },
