@@ -74,7 +74,7 @@ def main():
         if G and G.get(nr, {}).get("n_beob", 0) < a.min_beob: ber.append((nr, f"nur {G.get(nr, {}).get('n_beob', 0)} Netzpunkte (< {a.min_beob}) - Lage unbelegt, nicht geschrieben")); beiseite(kp); continue      # 16.11.2026: 9 solche Kameras lagen tagelang unbemerkt im Bestand
         K["kamera"] = dict(rvec=rodrigues(R).tolist(), t=t.tolist(), f_px=float(k["f_px_original"]) * s, cx=float(k["cx"]) * s, cy=float(k["cy"]) * s, k1=float((k.get("k") or [0.0])[0]),
                            bild=[W, H], standort_xyz=[round(float(x), 3) for x in Cw], hoehe_ueber_gelaende=round(float(Cw[2]), 2), rms_px=round(rms.get(nr, float("nan")) * s, 2) if nr in rms else None,
-                           brennweite_quelle="buendel", sfm_guete=(dict(klasse=G[nr]["klasse"], n_beob=G[nr]["n_beob"]) if nr in G else None), ankerzone_z=zone, rahmen_verschiebung=T_.round(4).tolist(),
+                           brennweite_quelle="buendel", sfm_guete=(dict(klasse=G[nr]["klasse"], n_beob=G[nr]["n_beob"], **{x_: G[nr][x_] for x_ in ("winkel_mrad", "klasse_px", "klasse_winkel") if x_ in G[nr]}) if nr in G else None), ankerzone_z=zone, rahmen_verschiebung=T_.round(4).tolist(),
                            quelle=f"kameras_aus_buendel.py aus {os.path.relpath(ap_, root)} (sfm_lod2_buendel: LoD2/DGM1-Flaechen im Ausgleich, ohne Handpicks); SfM-Pixel x {s:.4f}", rahmen=ST["id"])
         if abg_alt: K.pop("kamera_vorher", None); K["kamera_veraltet"] = dict(alt_kamera, ersetzt="Buendelkamera im neuen Rahmen " + ST["id"])
         neu += 1; ber.append((nr, f"f {K['kamera']['f_px']:.0f} px, rms {K['kamera']['rms_px']} px" + (" (ersetzt abgeleitete Kamera im alten Rahmen)" if abg_alt else "")))

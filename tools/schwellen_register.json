@@ -1,6 +1,13 @@
 {
  "stand": "2026-11-29",
  "eintraege": {
+  "tools/kamera_sfm_guete.py:WINKEL_GUT_MRAD": {
+   "klasse": "B",
+   "wert": 0.58,
+   "beleg": "GEMESSEN 17.12.2026 schwabentor-1122 (1351 K-Dateien): P90 des Winkelfehlers rms_px/f_px der Kameras mit Pixelklasse 'gut' (rms <= 1,0 px) = 0,582 mrad (452 Buendelkameras) bzw. 0,579 (468 inkl. Zusatz) - die Grenze laesst so viel Winkelfehler zu, wie 90 % der bisher als gut geltenden Kameras haben. Herleitung winkel_grenze_aus_daten; Zaehlbericht Doku/projekt/pipeline/dichte_wolke_lohnt_1217.md (Fund kleinfehler auswahl2/kamera2). Wirkung bei Schalter AN: gut 468 -> 713 (+292 grob->gut, -47 gut->grob), schlecht unveraendert",
+   "wirkung": "Kameraklasse gut/grob (Finder-Kameraquelle fotokanten_tor, fotowahl/kanten_tiefenprobe_nah, kamera_kanten_guete-Referenz) - NUR bei RCPARK_KAMERA_KLASSE_WINKEL=1, Standard AUS bis zur gepaarten Messung (Sammelzweig messgeraete-sammel-1217)",
+   "herleitung": "tools/kamera_sfm_guete.py:winkel_grenze_aus_daten"
+  },
   "tools/laufzeit_bericht.py:LEER_KERNE": {
    "klasse": "B",
    "wert": 2.0,

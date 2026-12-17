@@ -34,7 +34,7 @@ TAU_ANTEIL = 0.01      # B Kappung der Fasenentfernung = 1 % der langen Seite (K
 SUCH_ANTEIL = 0.03     # B Suchfenster der Bildverschiebung +-3 % der langen Seite (Posenfehler > 3 % gilt ohnehin als falsch: versatz am Rand)
 Q_REF = 0.9            # B Quantil der SfM-gut-Referenz: Kamera mind. so gut wie 90 % der belegten Kameras (herleitung: schwellen())
 MIN_KANTEN_ANTEIL = 0.002  # B mind. 0,2 % der Bildpixel Modellkante, sonst nicht pruefbar (Nahansicht eines Steins, Briefmarke)
-ZULASSBAR = (None, "grob")  # Klassen, die kanten_gut heben darf; 'schlecht' (< 150 Beobachtungen oder > 2 px) bleibt draussen
+ZULASSBAR = (None, "grob", "ungeprueft")  # Klassen, die kanten_gut heben darf (17.12.: ungeprueft = kamera_verfeinern, vorher None); 'schlecht' (< 150 Beobachtungen oder > 2 px) bleibt draussen
 
 
 def pose_kennung(k):
@@ -177,7 +177,7 @@ def kameras_alle(od, root, obj):
         fp = pfade.foto_zu_nr(fd, nr) or pfade.foto_aus_k(k)   # 17.12.2026 kamera1: exakt statt nr_* zuerst
         if not fp: ohne.append(nr); continue
         R, _ = cv2.Rodrigues(np.array(k["rvec"], float))
-        L.append(dict(nr=nr, k=k, foto=fp[0], R=R, C=-R.T @ np.array(k["t"], float), sfm_klasse=(k.get("sfm_guete") or {}).get("klasse")))
+        L.append(dict(nr=nr, k=k, foto=fp[0], R=R, C=-R.T @ np.array(k["t"], float), sfm_klasse=__import__("kamera_sfm_guete").klasse(k)))
     return L, ohne
 
 

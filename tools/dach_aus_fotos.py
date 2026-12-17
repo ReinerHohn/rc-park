@@ -41,7 +41,7 @@ def kameras_laden(od, fd, mitte3, log=print):
         try: k = json.load(open(kp)).get("kamera")
         except Exception: continue
         if not isinstance(k, dict) or "rvec" not in k: continue
-        if (k.get("sfm_guete") or {}).get("klasse") == "schlecht": weg["schlecht"] += 1; continue
+        if __import__("kamera_sfm_guete").klasse(k) == "schlecht": weg["schlecht"] += 1; continue
         if k.get("tiefe_unsicher"): weg["tiefe"] += 1; continue
         if not KP.datei_pruefen(kp)[0]: weg["unplausibel"] += 1; continue
         nm = os.path.basename(kp)[2:-5]; pf = [p for p in glob.glob(os.path.join(fd, glob.escape(nm) + ".*")) if p.lower().rsplit(".", 1)[-1] in ("jpg", "jpeg", "png")]
@@ -50,7 +50,7 @@ def kameras_laden(od, fd, mitte3, log=print):
         wh = k.get("bild") or [2 * k["cx"], 2 * k["cy"]]
         az = float(np.degrees(np.arctan2(C[1] - mitte3[1], C[0] - mitte3[0])) % 360.0)
         aus.append(dict(name=nm, R=R, t=t, f=float(k["f_px"]), cx=float(k["cx"]), cy=float(k["cy"]), k1=float(k.get("k1") or 0.0), W0=int(wh[0]), H0=int(wh[1]), C=C, foto=pf[0],
-                        az=az, sektor=int(az // SEKTOR), abstand=float(np.hypot(C[0] - mitte3[0], C[1] - mitte3[1])), guete=(k.get("sfm_guete") or {}).get("klasse")))
+                        az=az, sektor=int(az // SEKTOR), abstand=float(np.hypot(C[0] - mitte3[0], C[1] - mitte3[1])), guete=__import__("kamera_sfm_guete").klasse(k)))
     log(f"Kameras: {len(aus)} brauchbar (weg: {weg})")
     return aus
 

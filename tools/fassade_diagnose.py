@@ -41,7 +41,7 @@ def diagnose(objekt, stl, schritt=0.2, max_winkel=70.0, max_mpp=0.06, tol=0.10, 
         if nm.startswith(("dl_", "neu__")): return bool(c.get("vertrauen"))
         if c.get("buendel_tor", {}).get("ok"): return True
         return (not mit_tor) and not nm.startswith("video")
-    mess = {nm: c for nm, c in kam.items() if ok(nm, c) and (not nur_gute or (c.get("sfm_guete") or {}).get("klasse") != "schlecht")}
+    mess = {nm: c for nm, c in kam.items() if ok(nm, c) and (not nur_gute or __import__("kamera_sfm_guete").klasse(c) != "schlecht")}
     erg = dict(objekt=objekt, kameras=len(kam), messkameras=len(mess), nachbarn_lod2=n_nb, schritt_m=schritt, max_winkel=max_winkel, max_mpp=max_mpp, fassaden=[])
     cgr = math.cos(math.radians(max_winkel))
     for i, F in enumerate(fas):
@@ -78,7 +78,7 @@ def diagnose(objekt, stl, schritt=0.2, max_winkel=70.0, max_mpp=0.06, tol=0.10, 
             stufe = np.maximum(stufe, st)
             for k_, s_ in enumerate(STUFEN[1:], 1):
                 if (st >= k_).sum() >= max(3, 0.02 * n_frei): kz[s_] += 1
-            if (st == 5).sum() >= max(3, 0.02 * n_frei): kl = (c.get("sfm_guete") or {}).get("klasse", "ohne"); guete[kl] = guete.get(kl, 0) + 1; sehende.append(((st == 5).mean(), nm))
+            if (st == 5).sum() >= max(3, 0.02 * n_frei): kl = __import__("kamera_sfm_guete").klasse(c) or "ohne"; guete[kl] = guete.get(kl, 0) + 1; sehende.append(((st == 5).mean(), nm))
         ant = {s_: round(float((stufe == k_).mean()), 3) if n_frei else 0.0 for k_, s_ in enumerate(STUFEN)}
         erg["fassaden"].append(dict(id=f"f{i:02d}", n=F["n"], flaeche_m2=F["flaeche_m2"], wand_m2=round(n_wand * schritt ** 2, 1), angebaut_m2=round(float(ang.sum()) * schritt ** 2, 1), frei_m2=round(n_frei * schritt ** 2, 1),
                                     anteil_frei=ant, kameras_bis=kz, guete_sehende=guete, beste=[(round(a_, 2), b_) for a_, b_ in sorted(sehende, reverse=True)[:5]]))
