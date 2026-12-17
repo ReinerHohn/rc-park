@@ -1,0 +1,40 @@
+# Lohnt eine dichtere Wolke? Schwabentor-1122, 17.12.2026 (nur gelesen und gezaehlt)
+
+Quelle: maschinell (Befunde der Kamerawahl, Panel-Synthese Punkt 5). Nur CPU-Zaehlskripte, kein COLMAP-/PatchMatch-Lauf, keine GPU. Planschritt P0-C. OBERSTE REGEL: die Wolke bleibt Lage-Veto, Hoehe, Gegenprobe, nie Gestalt-Quelle (SPEC_GESTALT_AUS_FOTOKANTEN).
+
+## 1. Dichte der heutigen Wolke (alles_modell.npy, 21,27 Mio Punkte, Stand 26.11.)
+Messung: Platte je Wand +-0,3 m um die Wandebene (Peak des Histogramms, nicht die LoD2-Ebene: Nord Peak x 3,37 statt 3,92; Sued -7,46 statt -8,21; West y 20,98 statt 21,43; Ost 9,58 statt 8,93 - der LoD2-Rahmen liegt 0,45-0,75 m daneben). Wand 12,1-12,5 m breit. Zahlen = Punkte je m2, in Klammern Anteil 1x1-m-Zellen mit < 100 Punkten je m2.
+
+- Nord (+x): z 0-5 13 700 (31 %), 5-10 23 600 (3 %), 10-15 10 900, 15-20 6 200 (11 %), 20-25 2 900, 25-30 2 000 (8 %), 30-36 1 060 (6 %).
+- Sued (-x): z 0-5 10 400 (43 %), 5-10 15 400, 10-15 8 600 (31 %), 15-20 3 600 (31 %), 20-25 1 900 (31 %), 25-30 1 030 (29 %), 30-36 450 (40 %).
+- West (+y): z 0-5 12 400 (34 %), 5-10 11 500, 10-15 6 200, 15-20 2 900 (20 %), 20-25 1 800, 25-30 1 280, 30-36 630.
+- Ost (-y): z 0-5 4 300 (17 %), 5-10 3 800 (51 %), 10-15 1 800 (71 %, 45 % der Zellen leer), 15-20 1 070 (55 %, 25 % leer), 20-25 755, 25-30 600, 30-36 420.
+
+Befund: duenn oder leer ist nur Ost z 5-20 (Median-Zelle z 10-15 = 1 Punkt/m2) und der Sockel z 0-5 an Nord/Sued (Durchfahrt/Tor, 22-29 % leer). Oben (z 30-36) ist die Wolke ueberall belegt (420-1 060/m2, Punktabstand 3-5 cm), auch wo die Einzelortho-Auswahl nur 7 Kandidaten hat. Vorsicht: die Platte nimmt alles auf der Wandebene mit (Anbauten, Steg, Rauschen); Zahlen sind Obergrenzen. Die Wolke ist eine Vereinigung (Kachelfusion 12,76 Mio + 6 lokale Fein-Wolken + Basis 16,2 Mio, Voxel 1,5 cm), Dichte also auch Ueberlagerung, nicht nur Sichtbarkeit.
+
+Sichten je Punkt: Fuer die globale Wolke fehlt `fused.ply.vis` (nicht aufgehoben, vgl. Eintrag 05.11. in wolke-wandbild/dichte-wolke.md), Anteil >= 3 / >= 5 ist dort NICHT messbar. Durch die Fusion (Kachel min_num_pixels 3) gilt >= 3 per Konstruktion. Gemessen an den lokalen Fein-Wolken (tiefe_lokal, 3200-4000 px, min_num_pixels 2, w00-w07 ohne w04): Median 2 Sichten, Anteil >= 3 = 34-45 %, >= 5 = 5-14 %, >= 8 = 0-5 %. Hoehe der Fein-Wolken: z 13-25 m (P99), nie > 25 m.
+
+## 2. SfM (Netz Nov-24, db.db + sparse/0: 1147 Bilder, 903 registriert, 158 690 Punkte)
+- Bildpaare in der Datenbank 310 969, nur 33 044 (10,6 %) mit Inlier-Matches. Matches je Paar (Inlier): P10 18, P25 29, P50 81, P75 260, P90 934, P99 3 400. 25 % der Paare < 30, 55 % < 100.
+- Beobachtungen je Kamera: P5 16, P10 94, P25 488, P50 1 510, P90 3 450. Anteil < 50: 6,6 %, < 100: 10,3 %, < 300: 17,5 %, < 1000: 38,5 %.
+- Punkte: Tracklaenge P50 6 (P10 3, P90 21); 97,9 % >= 3 Bilder, 62,2 % >= 5. Triangulationswinkel (groesster Strahlwinkel): P10 2,2, P25 4,7, P50 11,2, P90 43,7 Grad; 8 % < 2 Grad, 26 % < 5 Grad. Reprojektionsfehler P50 1,11 px, P90 1,93, P99 4,82 (Pixel der Bildaufloesung).
+- Die 1351 Kameras mit Pose (K-Dateien) sind mehr als die 903 des Bundels: 448 kamen nachtraeglich per kameras_zusatz / kamera_verfeinern dazu.
+- Die 86 Kameras ohne Klasse (15,5 % von 554 im Finder-Pool): `sfm_guete` ist bei allen leer (kein n_beob, kein rms). Ursache aus den K-Dateien: Quelle `kamera_verfeinern.py` (Inlier auf Wandpunkten), also NICHT im Bundel registriert und ohne SfM-Beobachtungen; nicht zu wenig Beobachtungen im Bundel und nicht Reprojektionsfehler > 1 px - es wurde nie bewertet (Eingabeverlust, kein Messergebnis). 426 weitere Handy-Zusatzkameras haben nur n_beob.
+- Klassen aller 1351: gut 468, grob 712, schlecht 85, ohne 86. Von 1265 mit rms: 744 > 1 px (2 > 2 px: 12). Winkelfehler rms/f: Median 0,51 mrad, P90 0,87.
+- Nach Winkelfehler statt Pixel (Fund auswahl2, Grenze 0,58 mrad = P90 der 'gut'): 775 Kameras nutzbar statt 468 'gut' (+307; davon 292 heute 'grob'). Bei 0,8 mrad 1 050, bei 1,0 mrad 1 224. Von den 'grob' haben 505 <= 0,8 mrad. Beobachtungen: kein 'grob' hat < 100 n_beob, 41 haben < 300. Die 86 ohne Klasse sind damit nicht beurteilbar, solange rms/n_beob fehlen (erst messen: Reprojektion ihrer Wandpunkte).
+
+## 3. Wo bringt eine dichtere Wolke etwas (mehr Aufloesung, Paare, kleinere Patches)?
+- Aufloesung 1600 -> 2400 px global: Register (sweetspot, Eintrag 02.11./19.11.): groesser bringt GLOBAL nichts und kostet Stunden; die Fein-Variante gibt es schon: `tools/tiefe_lokal.py` (3200-4000 px, k=12 Fotos, geometrisch, Option `--arbeit` fuer eigenen Ordner). 2400 px ist also kein neuer Hebel, sondern liegt zwischen 1600 global und 3200 lokal.
+- Oberes Band z 33-36 (Einzelortho nur 7 Kandidaten): Ursache dort ist die Auswahl der Einzelorthos (fassade_ortho: max-winkel 70, max-mpp 0,06, Verdecker), nicht die Wolke - die globale Wolke hat dort 420-1 060 Punkte/m2. Mehr Aufloesung loest die Sicht- und Winkelgrenze der Kameras nicht; fuer das Band z 27-36 kann die vorhandene Wolke schon heute als Gegenprobe dienen. Neu zu rechnen lohnt hier nicht.
+- Lohnt dagegen eine Belegung: Ost z 5-20 (Median 1-98 Punkte/m2, 45-71 % duenne Zellen). Dort fehlen vermutlich Sichten (Strasse/Nachbarhaeuser), nicht Pixel. ANNAHME: erst per CPU zaehlen, wie viele zugelassene Posen mit Strahl zur Wand z 8-20 Ost existieren (ohne Pose-Zahl >= 5 verbessern 2400 px nichts).
+- Kleinere Patches (window_radius): erhoehen Rauschen an Putz und Stein (Register F0-F3 05.-06.11.: Rauschen, keine belegte Verbesserung der Bogenextraktion) - nicht empfohlen. Mehr Bildpaare: Nur Paare mit Basis 4-35 Grad (tiefe_lokal-Regel) bringen Tiefe; 55 % der DB-Paare haben < 100 Matches, mehr Paare ohne Match erweitern nichts.
+- Gegenprobe Modell-Wolke-Abstandsbild: `tools/wolke_vs_modell.py` (Tiefenkarten-Diff) existiert; auf allen vier Waenden z 20-36 und West/Nord/Sued insgesamt reicht die Dichte (< 100/m2 nur 0-8 % der Zellen bei Nord und West oben, Sued 29-40 %). Dort koennen Fehler als Abstandsbild direkt gezeigt werden, statt per Fotovergleich; Wandebene dabei aus der Wolke (Peak), nicht aus LoD2 (0,45-0,75 m Differenz!). Offen/unbelegt: Ost z 5-20 und Sockel z 0-5 Nord/Sued sind nicht entscheidbar -> melden als "nicht entscheidbar + Fotoauftrag".
+
+GPU-Schaetzung Probelauf (ANNAHME, Herleitung): Log-Stand betrieb.md 24.11.: globale dichte Wolke Teil 0 (1600 px, alle Bilder) 3 290 s; `tiefe_lokal` 432-650 s je Wand bei 3200-4000 px mit k=12, VRAM laut tiefe_lokal.py 2,2 GB (3200 px), 3 GB (4000 px). 2400 px hat 56 % der Pixel von 3200 px -> ANNAHME 1,5-1,9 GB VRAM und 300-500 s je Wandfeld (Rechenzeit ~ Pixel x Fotos; Zeit wird durch Undistort/Fusion CPU mitbestimmt). Obergrenze Budget 4 500 MiB wie in tiefe_lokal.py. RAM 5,3 GB je Fein-Platz.
+
+## 4. Urteil
+Globaler Probelauf mit 2400 px: NEIN (Register: bringt global nichts, Stunden; Wolke ist oben schon dicht, die Luecke bei 7 Kandidaten liegt in der Fotoauswahl).
+Gezielter Probelauf: JA UNTER BEDINGUNG - nur Wand Ost, Band z 5-20, `tiefe_lokal` mit `--max_size 2400 --k 12 --arbeit /media/oem/rcdaten/tmp/probe_dicht_ost_1217`, eigener Ordner, nur lesend auf Sparse/Kameras (Posen, K-Dateien, Messgeraet bleiben unveraendert; `--nur_raster` nicht noetig), GPU-Buchung per `tools/job_start.sh` (JOB_GPU_MB 4500), nicht neben laufender Kette. Bedingung vorher (CPU, wenige Minuten): >= 5 zugelassene Posen (Winkel 4-35 Grad zueinander) mit Sicht auf Ost z 8-20 zaehlen; sind es weniger -> Fotoauftrag statt Rechnen. Erfolgsmass: Anteil Zellen < 100/m2 an Ost z 10-15 von 71 % auf < 30 % und >= 3 Sichten je Punkt gemessen an `.vis`. Danach nur als Gegenprobe (Abstandsbild), Gestalt weiter aus Fotokanten.
+Vorher sinnvoll und billiger (CPU): Eingabeverlust der 86 Kameras schliessen (rms aus Wandpunkt-Reprojektion nachtragen), Winkelfehler-Klasse einfuehren (775 statt 468 nutzbar), und `fused.ply.vis` kuenftig aufheben, damit Sichten messbar sind.
+
+Skripte (nicht ins Repo): Scratchpad dichte.py, kam.py, sfm.py, vis.py, nord.py (CPU, nice 15).
