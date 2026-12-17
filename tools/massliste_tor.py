@@ -26,7 +26,28 @@ def druckmindestmass_m(root, h0=87.0):
     return mm * h0 / 1000.0
 
 
-def pruefe_messung(name, bauteil, modell, samples, art, druck_min_m, quelle, unsicherheit_m=0.0):
+TYPEN = {"mass_m": "m", "anzahl": "Stueck", "profil_m": "m"}   # Typfeld je Masslisten-Eintrag (setzt der ERZEUGER, nie aus dem Namen raten)
+
+
+def zaehl_mehrheit(xs, k_min=3):
+    """Zaehlregel (EINE Stelle, auch uhren_wandbild.haeufigster): haeufigster Wert, wenn er in >= k_min Fotos steht UND eindeutig ist;
+    sonst gerundeter Median (halb auf gerade wie np.round; nie der kleinste Wert eines Gleichstands); < k_min Werte -> None."""
+    xs = [int(round(float(x))) for x in xs]
+    if len(xs) < k_min: return None
+    c = {}
+    for x in xs: c[x] = c.get(x, 0) + 1
+    top = max(c.values()); w = [x for x, n in c.items() if n == top]
+    if top >= k_min and len(w) == 1: return int(w[0])
+    return int(round(statistics.median(xs)))
+
+
+def _ganz(x):
+    return x is not None and math.isfinite(x) and abs(x - round(x)) < 1e-9
+
+
+def pruefe_messung(name, bauteil, modell, samples, art, druck_min_m, quelle, unsicherheit_m=0.0, typ="mass_m"):
+    """typ 'mass_m' = Laenge/Koordinate in m (MAD-Regel); typ 'anzahl' = Zaehlgroesse in Stueck (ganzzahlig, Zaehlregel zaehl_mehrheit,
+    ganzzahlige Toleranz floor(3*1,4826*MAD)). Fehlender/unbekannter Typ -> rot (der Erzeuger muss ihn setzen)."""
     try: modell_num = float(modell) if modell is not None else None
     except (TypeError, ValueError): modell_num = None
     if modell_num is not None and not math.isfinite(modell_num): modell_num = None
@@ -42,13 +63,33 @@ def pruefe_messung(name, bauteil, modell, samples, art, druck_min_m, quelle, uns
     med = statistics.median(xs) if xs else None
     mad = statistics.median([abs(x - med) for x in xs]) if xs else None
     max_ = max(xs) if xs else None
-    status = "gruen"; grund = ""
-    if art not in ("exakt", "untergrenze"):
+    einheit = TYPEN.get(typ)
+    status = "gruen"; grund = ""; referenz = None; toleranz = None
+    if typ is None:
+        status, grund = "rot", "typ fehlt (Erzeuger setzt kein Typfeld mass_m|anzahl|profil_m) - Einheit unbekannt, wird nicht aus dem Namen geraten"
+    elif einheit is None:
+        status, grund = "rot", f"unbekannter typ {typ!r} (erlaubt: {', '.join(TYPEN)})"
+    elif typ == "profil_m":
+        status, grund = "rot", "Profil (Liste [s, b] in m) - das Tor hat noch keine Profilregel; nicht als Einzelmass gewertet"
+    elif art not in ("exakt", "untergrenze"):
         status, grund = "rot", f"unbekannte Massart {art!r}"
+    elif typ == "anzahl" and art != "exakt":
+        status, grund = "rot", f"Zaehlgroesse mit Massart {art!r} - Anzahl wird nur exakt geprueft"
     elif modell_num is None:
         status, grund = "rot", "Modellmass fehlt"
     elif len(xs) < 3 or len({x["foto"] for x in gepruefte}) < 3:
         status, grund = "rot", f"nur {len(xs)} glaubwuerdige Werte aus {len(set(x['foto'] for x in gepruefte))} Fotos (mindestens 3 erforderlich)"
+    elif typ == "anzahl" and not all(_ganz(x) for x in xs):
+        status, grund = "rot", f"Zaehlgroesse: Fotowerte nicht ganzzahlig {xs} - Zaehlung kaputt"
+    elif typ == "anzahl" and not _ganz(modell_num):
+        status, grund = "rot", f"Zaehlgroesse: Modellwert {modell_num:g} nicht ganzzahlig"
+    elif typ == "anzahl":
+        referenz = zaehl_mehrheit(xs); toleranz = int(math.floor(3.0 * 1.4826 * mad + 1e-9)); ab = abs(int(round(modell_num)) - referenz)
+        if ab > toleranz:
+            status, grund = "rot", (f"Anzahl {int(round(modell_num))} Stueck weicht {ab} Stueck von der Fotozaehlung {referenz} Stueck ab "
+                                    f"(> Toleranz {toleranz} Stueck = floor(3*1.4826*MAD))")
+        else:
+            grund = f"Anzahl {int(round(modell_num))} Stueck innerhalb {toleranz} Stueck der Fotozaehlung {referenz} Stueck"
     elif art == "untergrenze" and modell_num < max_ - 0.5 * druck_min_m:
         status, grund = "rot", f"Modell {modell_num:.4f} m liegt unter laengstem Fotowert {max_:.4f} m minus halbes Druckmindestmass {0.5 * druck_min_m:.4f} m"
     elif art == "exakt" and abs(modell_num - med) > max(3.0 * 1.4826 * mad, unsicherheit_m):
@@ -57,8 +98,20 @@ def pruefe_messung(name, bauteil, modell, samples, art, druck_min_m, quelle, uns
         grund = "Modell erreicht laengsten glaubwuerdigen Fotowert innerhalb halben Druckmindestmasses"
     else:
         grund = "Modellmass liegt innerhalb 3*1.4826*MAD des Fotomedians"
-    return dict(bauteil=bauteil, mass=name, wert_modell=modell_num, n=len(xs), median=med,
-                max=max_, mad=mad, je_foto=werte, art=art, status=status, grund=grund, quelle=quelle)
+    out = dict(bauteil=bauteil, mass=name, typ=typ, einheit=einheit or "?", wert_modell=modell_num, n=len(xs), median=med,
+               max=max_, mad=mad, je_foto=werte, art=art, status=status, grund=grund, quelle=quelle)
+    if typ == "anzahl": out.update(referenz=referenz, toleranz=toleranz)
+    return out
+
+
+def meldezeile(m):
+    """Konsolenzeile je Messung - Werte immer mit der Einheit des Typs (m bzw. Stueck), nie Anzahl als Meter."""
+    E = m.get("einheit") or "?"
+    def f(x): return "None" if x is None else f"{x:g} {E}"
+    z = (f"MASSLISTE {m['status'].upper()}: {m['bauteil']} {m['mass']} typ={m.get('typ')} art={m['art']} modell={f(m['wert_modell'])} "
+         f"median={f(m['median'])} max={f(m['max'])} MAD={f(m['mad'])} n={m['n']}")
+    if m.get("typ") == "anzahl": z += f" referenz={f(m.get('referenz'))} toleranz={f(m.get('toleranz'))}"
+    return z + f" - {m['grund']}"
 
 
 def _nested(d, path):
@@ -91,7 +144,7 @@ def aus_uhr(pfad, druck_min_m):
                     fotos = P.get("fotos_gut") or []
                     samples = [dict(foto=(fotos[j].get("foto", j) if j < len(fotos) else j), wert=x)
                                for j, x in enumerate(M.get("je_foto") or [])]
-                r_ = pruefe_messung(name, bauteil, model, samples, art, druck_min_m, pfad)
+                r_ = pruefe_messung(name, bauteil, model, samples, art, druck_min_m, pfad, typ=M.get("typ"))   # typ setzt der Erzeuger (mass_m|anzahl)
                 if r_["status"] == "rot" and M.get("fotoauftrag"):              # P-D 16.12.: Ursache + Fotoauftrag der Messung (z. B. Mond vom Minutenzeiger verdeckt) mitfuehren
                     r_.update(grund=r_["grund"] + f" - Ursache: {(M.get('verdeckung') or {}).get('grund', 'Messung')}; Fotoauftrag: {M['fotoauftrag']}",
                               fotoauftrag=M["fotoauftrag"], verdeckung=M.get("verdeckung"))
@@ -119,7 +172,7 @@ def aus_dach(pfad, druck_min_m):
         for j, achse in enumerate(("x", "y", "z")):
             samples = [dict(foto=p.get("foto", k), wert=p.get("P", [None, None, None])[j]) for k, p in enumerate(per_foto)
                        if isinstance(p.get("P"), (list, tuple)) and len(p["P"]) == 3]
-            out.append(pruefe_messung(achse, bauteil, xyz[j], samples, "exakt", druck_min_m, pfad, unsich_z if achse == "z" else 0.0))
+            out.append(pruefe_messung(achse, bauteil, xyz[j], samples, "exakt", druck_min_m, pfad, unsich_z if achse == "z" else 0.0, typ="mass_m"))   # Punktkoordinaten in m
     return out, fehler
 
 
@@ -128,7 +181,7 @@ def pruefen(uhr_json=None, dach_json=None, druck_min_m=0.0696):
     for fn, path in ((aus_uhr, uhr_json), (aus_dach, dach_json)):
         m, f = fn(path, druck_min_m); messungen.extend(m); fehler.extend(f)
     rot = [m for m in messungen if m["status"] == "rot"]
-    return dict(schema="massliste_tor.v1", druckmindestmass_m=druck_min_m, geprueft=len(messungen), rot=len(rot) + len(fehler),
+    return dict(schema="massliste_tor.v2", druckmindestmass_m=druck_min_m, geprueft=len(messungen), rot=len(rot) + len(fehler),
                 status="rot" if rot or fehler or not messungen else "gruen", messungen=messungen, fehlend=fehler)
 
 
@@ -149,7 +202,7 @@ def main(argv=None):
     aus = a.aus or os.path.join(au, "massliste.json"); os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True)
     with open(aus, "w", encoding="utf-8") as f: json.dump(J, f, ensure_ascii=False, indent=1)
     for m in J["messungen"]:
-        print(f"MASSLISTE {m['status'].upper()}: {m['bauteil']} {m['mass']} art={m['art']} modell={m['wert_modell']} median={m['median']} max={m['max']} MAD={m['mad']} n={m['n']} - {m['grund']}")
+        print(meldezeile(m))
     for e in J["fehlend"]: print(f"MASSLISTE ROT: {e['bauteil']}: {e['grund']}")
     print(f"MASSLISTE TOR {J['status'].upper()}: {J['geprueft']} Masse, {J['rot']} rot -> {aus}")
     return 0 if J["status"] == "gruen" else 3

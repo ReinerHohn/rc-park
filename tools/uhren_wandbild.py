@@ -482,7 +482,7 @@ def nabenstern_ergaenzen(V, U, F, kams, bild_laden, fotos, d_min=0.8 * 87 / 1000
     if K.get("wert"):
         rs = [float(s["r_spitze"]) for s in st.values() if int(s.get("n") or 0) == K["wert"] and s.get("r_spitze")]
         P.setdefault("werte", {})["zeiger.nabe_r_strahl"] = dict(wert=K["r_spitze"], n=len(rs), mad=round(float(np.median(np.abs(np.array(rs) - np.median(rs)))), 4),
-                                                                 je_foto=[round(r, 4) for r in rs], art="exakt", quelle="stern_entscheiden (Masken + Rohfoto-Orthos)")
+                                                                 je_foto=[round(r, 4) for r in rs], typ="mass_m", art="exakt", quelle="stern_entscheiden (Masken + Rohfoto-Orthos)")
     else:
         K["fotoauftrag"] = (f"Nabenstern {F.get('id', '')}: mind. {UHR_PUNKTE_MIN_FOTOS} scharfe, frontale Fotos der Uhrenmitte bei DIFFUSEM Licht (bedeckt/Schatten: "
                             "im Streiflicht ist eine Seite jeder Zacke dunkel, der Schlagschatten liegt daneben) und mit den Zeigern nicht ueber dem Stern")
@@ -590,7 +590,7 @@ def sonne_ergaenzen(V, U, F, kams, bild_laden, d_min=0.8 * 87 / 1000.0, bilder_a
     K["quellen"] = dict(rohfoto_gemessen=sum(1 for e in roh if e.get("n")), rohfoto_koerper=K["n_abstand"], rohfoto_versucht=len(roh))
     if K.get("abstand") is not None:
         Zg["sonne_abstand"] = float(K["abstand"])
-        P.setdefault("werte", {})["zeiger.sonne_abstand"] = dict(wert=K["abstand"], n=K["n_abstand"], mad=K["abstand_mad"], art="exakt",
+        P.setdefault("werte", {})["zeiger.sonne_abstand"] = dict(wert=K["abstand"], n=K["n_abstand"], mad=K["abstand_mad"], typ="mass_m", art="exakt",
                                                                  quelle="sonne_entscheiden: Abstand Nabenmitte->Sonnenmitte im selben Rohfoto-Ortho (parallaxefrei)")
     if K.get("wert"):
         Zg.update(sonne_strahlen=int(K["wert"]), sonne_r_strahl=float(K["r_spitze"]), sonne_r=float(K["sonne_r"]), sonne_phase=float(K.get("phase") or 0.0),
@@ -604,15 +604,19 @@ def sonne_ergaenzen(V, U, F, kams, bild_laden, d_min=0.8 * 87 / 1000.0, bilder_a
                                     f"Laenge wie gemessen (vorher druckbedingt um bis zu {r1_ - r_d:.3f} m gekuerzt)")
         rs = [float(s["r_spitze"]) for s in roh if int(s.get("n") or 0) == K["wert"]]
         P.setdefault("werte", {})["zeiger.sonne_r_strahl"] = dict(wert=K["r_spitze"], n=len(rs), mad=round(float(np.median(np.abs(np.array(rs) - np.median(rs)))), 4),
-                                                                  je_foto=[round(r, 4) for r in rs], art="exakt", quelle="sonne_entscheiden (Rohfoto-Orthos)")
-        P["werte"]["zeiger.sonne_r"] = dict(wert=K["sonne_r"], n=K["n_einig"], art="exakt", quelle="sonne_entscheiden: Scheibenradius (Inkreis) der einigen Rohfoto-Orthos")
+                                                                  je_foto=[round(r, 4) for r in rs], typ="mass_m", art="exakt", quelle="sonne_entscheiden (Rohfoto-Orthos)")
+        P["werte"]["zeiger.sonne_r"] = dict(wert=K["sonne_r"], n=K["n_einig"], typ="mass_m", art="exakt", quelle="sonne_entscheiden: Scheibenradius (Inkreis) der einigen Rohfoto-Orthos")
     else:
         Zg.update(sonne_strahlen=0, sonne_r_strahl=None, sonne_phase=None, sonne_fuss_b=None, sonne_spitze_b=None)
         if K.get("sonne_r"):                                                   # Scheibe ohne Strahlen: Inkreis der Rohfotos statt Maskenradius (der Strahlfuesse enthaelt)
             Zg["sonne_r"] = float(K["sonne_r"])
-            P.setdefault("werte", {})["zeiger.sonne_r"] = dict(wert=K["sonne_r"], n=K["n_abstand"], art="exakt", quelle="sonne_entscheiden: Scheibenradius (Inkreis) aller Rohfoto-Orthos mit Sonnenkoerper")
+            P.setdefault("werte", {})["zeiger.sonne_r"] = dict(wert=K["sonne_r"], n=K["n_abstand"], typ="mass_m", art="exakt", quelle="sonne_entscheiden: Scheibenradius (Inkreis) aller Rohfoto-Orthos mit Sonnenkoerper")
         K["fotoauftrag"] = (f"Sonne am Stundenzeiger {F.get('id', '')}: mind. {UHR_PUNKTE_MIN_FOTOS} scharfe, frontale Fotos der Sonne (nah, diffuses Licht), "
                             "Strahlen einzeln erkennbar")
+        ws_ = (P.get("werte") or {}).get("zeiger.sonne_strahlen")              # 17.12.2026: Massliste-Tor nennt die Ursache (Modell 0 Stueck = Rohfotos uneinig), statt nur Zahl gegen Zahl
+        if ws_ is not None:
+            ws_.update(verdeckung=dict(grund=f"sonne_entscheiden: keine einige Strahlenzahl in den Rohfoto-Orthos ({K.get('grund') or 'zu wenig Stimmen'}) -> Modell ohne Strahlen (0 Stueck)"),
+                       fotoauftrag=K["fotoauftrag"])
     kl["sonne.strahlen"] = K; return K
 
 
@@ -885,7 +889,7 @@ def zeiger_ebenen_ergaenzen(V, U, F, kams, bild_laden, d_min=0.8 * 87 / 1000.0, 
     for arm, key in (("stunde_sonne", "stunde_b"), ("stunde_mond", "stunde_b_mond"), ("minute_pfeil", "minute_b"), ("minute_gegen", "minute_b_gegen")):
         if arm in K["breiten"]:
             Zg[key] = float(K["breiten"][arm]["wert"])
-            W["zeiger." + key] = dict(K["breiten"][arm], art="exakt", quelle="zeiger_ebenen_entscheiden: Aussenbreite des Querprofils (halbe Hoehe) in Rohfoto-Orthos der Nabenebene")
+            W["zeiger." + key] = dict(K["breiten"][arm], typ="mass_m", art="exakt", quelle="zeiger_ebenen_entscheiden: Aussenbreite des Querprofils (halbe Hoehe) in Rohfoto-Orthos der Nabenebene")
     GU = K.get("gegen_umriss") or {}
     if GU.get("profil"):
         # 17.12.2026 P-N: Gegenarm-Umriss (Endstueck) fuer bauteile.zifferblatt_vektor_flaeche; Ende = gesehene Enden (>= 3 Fotos), sonst gegen_r der Zeichenmasken
@@ -897,13 +901,13 @@ def zeiger_ebenen_ergaenzen(V, U, F, kams, bild_laden, d_min=0.8 * 87 / 1000.0, 
                              f"({'gesehene Enden' if GU.get('ende') else 'gegen_r der Zeichenmasken'}) bleibt die letzte gemessene Breite {GU['profil'][-1][1]:.3f} m")
             GU["fotoauftrag"] = (f"Gegenende Minutenzeiger {F.get('id', '')}: mind. {UHR_PUNKTE_MIN_FOTOS} Fotos, in denen das Gegenende NICHT ueber Innenring/Ziffern "
                                  "liegt (Minutenzeiger zwischen 2 und 4 bzw. 8 und 10 Uhr, frontal) - Ende und Kerbe sind sonst verdeckt")
-        W["zeiger.gegen_profil"] = dict(wert=Zg["gegen_profil"], n=GU["n_fotos"], art="exakt", quelle=GU["quelle"])
+        W["zeiger.gegen_profil"] = dict(wert=Zg["gegen_profil"], n=GU["n_fotos"], typ="profil_m", art="exakt", quelle=GU["quelle"])   # Liste [s, b] in m, kein Einzelmass
     else:
         Zg.pop("gegen_profil", None); Zg.pop("gegen_ende", None); Zg.pop("gegen_kerbe", None)
     kl["zeiger.gegen_umriss"] = GU
     if (K.get("stunde") or {}).get("laenge"):
         St = K["stunde"]; Zg["sonne_abstand"] = float(St["laenge"])
-        W["zeiger.sonne_abstand"] = dict(wert=St["laenge"], n=St["n"], mad=St["mad_laenge"], art="exakt",
+        W["zeiger.sonne_abstand"] = dict(wert=St["laenge"], n=St["n"], mad=St["mad_laenge"], typ="mass_m", art="exakt",
                                          quelle="zeiger_ebenen_entscheiden: Nabe->Sonne mit Laengs-Parallaxe der Stundenebene (vorher Nabenebene angenommen)")
     if not K.get("getrennt"):
         K["fotoauftrag"] = (f"Zeigerebenen {F.get('id', '')}: mind. {UHR_PUNKTE_MIN_FOTOS} Fotos der Uhr von deutlich verschiedenen Standpunkten (links/rechts UND "
@@ -1216,11 +1220,9 @@ UHR_FOTO_DECKUNG_MIN = 0.9     # gutes Foto: Scheibe zu >= 90 % gedeckt (Randsau
 def haeufigster(xs, k_min=None):
     """Ganzzahl-Mehrheit (Strahlenzahl) aus >= k_min (UHR_PUNKTE_MIN_FOTOS) Fotos: haeufigster Wert, wenn er in >= k_min Fotos steht UND eindeutig ist;
     sonst gerundeter Median (wie die Laengen: Median, nie der kleinste Wert eines Gleichstands); < k_min Werte -> None (Gestaltfoto bleibt)."""
-    k_min = UHR_PUNKTE_MIN_FOTOS if k_min is None else k_min
-    if len(xs) < k_min: return None
-    w_, c_ = np.unique(np.asarray(xs, int), return_counts=True); i = int(np.argmax(c_))
-    if c_[i] >= k_min and (c_ == c_[i]).sum() == 1: return int(w_[i])
-    return int(np.round(np.median(np.asarray(xs, float))))
+    # 17.12.2026: EINE Zaehlregel fuer Messung und Masslisten-Tor (massliste_tor.zaehl_mehrheit), damit das Tor Anzahlen nach derselben Regel urteilt
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from massliste_tor import zaehl_mehrheit
+    return zaehl_mehrheit(xs, UHR_PUNKTE_MIN_FOTOS if k_min is None else k_min)
 
 
 UHR_GQ_KERN = ("ziffer.r0", "ziffer.r1")   # Formfamilie der Uhr = Ziffernband; diese Masse muessen aus >= UHR_PUNKTE_MIN_FOTOS guten Fotos stammen
@@ -1316,7 +1318,8 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
     # Wert aus >= UHR_PUNKTE_MIN_FOTOS Fotos, sonst gerundeter Median; < 3 Werte -> Gestaltfoto (haeufigster()).
     ns_w = haeufigster(ns_)
     if ns_w is not None: V0["zeiger"]["sonne_strahlen"] = ns_w
-    werte["zeiger.sonne_strahlen"] = dict(wert=V0["zeiger"]["sonne_strahlen"], n=len(ns_), je_foto=[int(x) for x in ns_], **({} if ns_w is not None else {"grund": "zu_wenig; Gestaltfoto"}))
+    werte["zeiger.sonne_strahlen"] = dict(wert=V0["zeiger"]["sonne_strahlen"], n=len(ns_), je_foto=[int(x) for x in ns_], typ="anzahl",   # Zaehlgroesse (Stueck), nie Meter
+                                          **({} if ns_w is not None else {"grund": "zu_wenig; Gestaltfoto"}))
     # 16.12.2026 P-N: Nabenstern nur mit Beleg aus >= UHR_PUNKTE_MIN_FOTOS Fotos (Zackenzahl haeufigster Wert, Spitzenradius Mehrheit); sonst KEIN Stern gebaut
     # (nichts aus einem Foto erfinden) und klassen['nabe.stern'] sagt warum. Die Phase dreht sich nicht mit den Zeigern (Stern fest auf der Achse? ANNAHME,
     # nur Gestaltfoto) - der Bau nimmt die Phase des Gestaltfotos.
@@ -1378,6 +1381,9 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
         dat["je_foto_daten"] = samples
         if int(dat.get("n") or 0) > len(samples): luecken.append(f"{name}: n {dat.get('n')} > {len(samples)} Fotowerte mit Foto-ID")
         dat["art"] = "untergrenze" if name in LAENGEN_UNTERGRENZE else "exakt"
+        # 17.12.2026 Typfeld (massliste_tor): alle uebrigen Eintraege entstehen in mehrheit() bzw. den Laengen-Zweigen oben = Laengen in m;
+        # Zaehlgroessen setzen typ='anzahl' an ihrer Entstehungsstelle (sonne_strahlen). Kein Raten aus dem Namen.
+        dat.setdefault("typ", "mass_m")
         if name in LAENGEN_UNTERGRENZE: dat["obergrenze"] = round(float(V0["ra"]) - d_min, 4)
     for l_ in luecken: print(f"FEHLER MESSPFAD-LUECKE (punkte_mass): {l_} - das Massliste-Tor saehe weniger Fotos als die Messung")
     return dict(fotos_gut=gut, fotos_verworfen=verw, werte=werte, klassen=klassen, stellung_je_foto=stellung, **({"messpfad_luecken": luecken} if luecken else {}), quelle="uhren_wandbild.punkte_mass (Zeichenmaske je Foto, Median nach MAD-Schnitt)")

@@ -19,6 +19,10 @@ def pruef(ok, text):
     if not ok: FEHLER.append(text); print("FEHLER", text)
 
 
+def UW_haeufigster_gleich():
+    return all(U.haeufigster(xs) == T.zaehl_mehrheit(xs) for xs in ([13, 9, 6], [12, 12], [10, 10, 10, 9], [13, 9, 10, 8], []))
+
+
 def main():
     f = os.path.join(H, "testdaten", "uhr_kette1211_f01.npz")
     neu = U.vektor_mass(f)
@@ -83,6 +87,34 @@ def main():
         rot, info = K.massliste_tor_kurz({"R": d, "ziel": "x"}, lauf_fn=fake)
         pruef(bool(rot) and info["status"] == "rot", "Kurzkette muss rote Fotomassliste als rot melden")
     pruef(any(x[0] == "massliste_tor" for x in K.PRUEFSTUFEN), "Massliste-Tor fehlt in Kurzkette.PRUEFSTUFEN")
+
+    print("5 Zaehlgroesse (Klasse: Anzahl als Laenge gemeldet, kurz_20261217_164222 'sonne_strahlen 9.5 m')")
+    def st(xs): return [dict(foto=i, wert=float(x)) for i, x in enumerate(xs)]
+    f01 = st([13, 9, 10, 8]); f00 = st([10, 6, 13, 10, 13, 8, 8, 14, 10, 10, 12])
+    r = T.pruefe_messung("zeiger.sonne_strahlen", "uhr:f01:0", 0.0, f01, "exakt", 0.0696, "probe", typ="anzahl")
+    zeile = T.meldezeile(r)
+    pruef(r.get("einheit") == "Stueck" and r.get("typ") == "anzahl", f"Zaehlgroesse muss Einheit Stueck tragen: {r.get('typ')} {r.get('einheit')}")
+    pruef(r["status"] == "rot" and " m " not in r["grund"] + " " and " m)" not in r["grund"] and "Stueck" in r["grund"], f"0 gegen 9.5 muss rot nach Zaehlregel sein, nie in m: {r['grund']}")
+    pruef(r.get("referenz") == 10 and isinstance(r.get("toleranz"), int), f"Referenz = Zaehlmehrheit 10, Toleranz ganzzahlig: {r.get('referenz')} {r.get('toleranz')}")
+    pruef("Stueck" in zeile and "9.5 m" not in zeile, f"Meldezeile darf keine Meter fuer Anzahl melden: {zeile}")
+    pruef(T.pruefe_messung("s", "t", 10, f01, "exakt", 0.0696, "p", typ="anzahl")["status"] == "gruen", "10 Strahlen gegen [13,9,10,8] muss gruen sein")
+    pruef(T.pruefe_messung("s", "t", 12, f00, "exakt", 0.0696, "p", typ="anzahl")["status"] == "gruen", "12 gegen f00-Fotos (Mehrheit 10, MAD 2) muss gruen sein")
+    pruef(T.pruefe_messung("s", "t", 9.5, f01, "exakt", 0.0696, "p", typ="anzahl")["status"] == "rot", "nicht ganzzahliges Modell muss rot sein")
+    pruef(T.pruefe_messung("s", "t", 10, st([10, 10, 9.5]), "exakt", 0.0696, "p", typ="anzahl")["status"] == "rot", "nicht ganzzahliger Fotowert muss rot sein")
+    pruef(T.pruefe_messung("s", "t", 1.0, f01, "exakt", 0.0696, "p", typ="quatsch")["status"] == "rot", "unbekannter Typ muss rot sein")
+    pruef(T.pruefe_messung("s", "t", 1.0, st([1, 1, 1]), "exakt", 0.0696, "p")["einheit"] == "m", "Laenge bleibt in m")
+    pr = T.pruefe_messung("zeiger.gegen_profil", "t", [[0.1, 0.05]], st([1, 1, 1]), "exakt", 0.0696, "p", typ="profil_m")
+    pruef(pr["status"] == "rot" and "Profil" in pr["grund"], f"Profil-Liste darf nicht als Einzelmass 'Modellmass fehlt' laufen: {pr['grund']}")
+    pruef(UW_haeufigster_gleich(), "uhren_wandbild.haeufigster und Tor-Zaehlregel muessen dieselbe Funktion sein")
+    with tempfile.TemporaryDirectory(prefix="massliste_typ_") as d:
+        p = os.path.join(d, "uhren.json")
+        v = copy.deepcopy(neu)
+        pruef(v["punkte"]["werte"]["zeiger.sonne_strahlen"].get("typ") == "anzahl", "Erzeuger uhren_wandbild muss sonne_strahlen als typ=anzahl setzen")
+        pruef(all(w.get("typ") in T.TYPEN for w in v["punkte"]["werte"].values()), "Erzeuger muss jedem Masslisten-Eintrag einen Typ geben")
+        for w in v["punkte"]["werte"].values(): w.pop("typ", None)
+        json.dump({"f01": {"uhren": [{"vektor": v}]}}, open(p, "w"))
+        ms, _ = T.aus_uhr(p, 0.0696)
+        pruef(ms and all(m["status"] == "rot" and "typ" in m["grund"].lower() for m in ms), "Eintrag ohne Typ muss sichtbar rot sein (nicht aus Namen raten)")
     print(f"test_massliste_tor: {len(FEHLER)} Fehler")
     return 1 if FEHLER else 0
 
