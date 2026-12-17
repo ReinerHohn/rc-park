@@ -94,18 +94,25 @@ def messen(a):
     def finder(name, extra=()):
         if os.path.isfile(os.path.join(a.aus, name, "abweichungen.json")): print(f"  {name}: schon gemessen", flush=True); return
         cmd = [py, "-W", "ignore", "-I", os.path.join(T, "abweichungsfinder.py"), obj, "--stl", a.stl, "--name", name, "--aus", a.aus,
-               "--kameras", str(a.kameras), "--bilder", "0"] + cache + list(extra)
-        t0 = time.time(); r = subprocess.run(cmd, capture_output=True, text=True)
+               "--kameras", "0" if a.fotosatz else str(a.kameras), "--bilder", "0"] + cache \
+            + (["--kameras_wie", a.fotosatz] if (a.fotosatz and not extra) else []) + list(extra)
+        t0 = time.time(); r = subprocess.run(cmd, capture_output=True, text=True, env=env)
         print(f"  {name}: rc {r.returncode}, {time.time() - t0:.0f} s | {(r.stdout.strip().splitlines() or ['-'])[-1][:200]}", flush=True)
         if r.returncode != 0: raise RuntimeError(f"Finder {name} rc {r.returncode}: {(r.stderr or r.stdout)[-600:]}")
+    # 17.12.2026 P0-C: --fotosatz = Messgeraet der KURZKETTE (fester Fotosatz bestand/finder_fotosatz.json, kurzkette.finder_cmd: --kameras 0 --kameras_wie)
+    # und deren Kantenbeleg-Umgebung (kurzkette.finder_env: eingefrorener Beleg oder '0', nie der des Laufs) - sonst misst die Nullkontrolle ein anderes Geraet.
+    env = dict(os.environ)
+    if a.kanten_guete is not None: env["RCPARK_KANTEN_GUETE"] = a.kanten_guete
     os.makedirs(a.aus, exist_ok=True)
+    json.dump(dict(fotosatz=a.fotosatz, kanten_guete=env.get("RCPARK_KANTEN_GUETE"), stl=os.path.abspath(a.stl), weg=a.weg, seeds=a.seeds, tausch=a.tausch),
+              open(os.path.join(a.aus, "geraet.json"), "w"), indent=1)
     finder("A"); finder("W")
     A = _lade(os.path.join(a.aus, "A")); satz = A["kamera_liste"]
     def liste(name, L):
         p = os.path.join(a.aus, f"satz_{name}.json"); json.dump(L, open(p, "w")); finder(name, ["--kameras_wie", p])
     liste("R", satz[::-1])
     pool = []
-    if a.seeds:
+    if a.seeds and a.tausch:
         import numpy as np, abweichungsfinder as AF, fotokanten_tor as FK
         o = json.load(open(obj)); m = FK.stl_laden(a.stl, o.get("stl_massstab", 87) / 1000.0)
         if o.get("zentrierung", "huelle") == "huelle":
@@ -115,6 +122,7 @@ def messen(a):
     for k in range(1, a.seeds + 1):
         rnd = random.Random(k); weg = set(rnd.sample(satz, a.weg))
         liste(f"D{k}", [x for x in satz if x not in weg])
+        if not a.tausch: continue
         if len(pool) >= a.weg: liste(f"T{k}", [x for x in satz if x not in weg] + rnd.sample(pool, a.weg))
         else: print(f"  T{k}: nur {len(pool)} ungewaehlte Fotos im Pool - Tausch entfaellt", flush=True)
     return auswerten(a.aus, a.json)
@@ -124,7 +132,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["messen", "auswerten"]); ap.add_argument("--objekt", default="schwabentor-1122")
     ap.add_argument("--objekt_json", help="Standard: modelle/<objekt>/objekt.json dieses Repos (im Worktree: die der Haupt-Arbeitskopie angeben)")
     ap.add_argument("--stl"); ap.add_argument("--aus", required=True); ap.add_argument("--json", default=JSON); ap.add_argument("--seeds", type=int, default=2)
-    ap.add_argument("--weg", type=int, default=5); ap.add_argument("--kameras", type=int, default=64); a = ap.parse_args(argv)
+    ap.add_argument("--weg", type=int, default=5); ap.add_argument("--kameras", type=int, default=64)
+    ap.add_argument("--fotosatz", help="17.12.2026 P0-C: fester Fotosatz wie die Kurzkette (bestand/finder_fotosatz.json) statt Auswahl --kameras")
+    ap.add_argument("--kanten_guete", default=None, help="RCPARK_KANTEN_GUETE fuer den Finder ('0' oder eingefrorene Datei, wie kurzkette.finder_env)")
+    ap.add_argument("--tausch", type=int, default=1, help="0 = ohne T-Laeufe (Tausch gegen ungewaehlte Fotos; beim festen Fotosatz nicht das Kurzketten-Geraet)")
+    a = ap.parse_args(argv)
     if a.modus == "auswerten": return auswerten(a.aus, a.json)
     if not a.stl: print("--stl fehlt (vorher kopieren: das STL darf sich waehrend der Nullkontrolle nicht aendern)"); return 2
     return messen(a)

@@ -108,6 +108,55 @@ def messgeraet_paar(J, JV):
     return True, "" if satz_gleich else f"Kamerasatz {MV.get('n_kameras')} -> {M.get('n_kameras')} (anderes STL, Sichtwahl)"
 
 
+def messgeraet_ursache(J, JV):
+    """17.12.2026 P0-C: KLASSE eines Messgeraet-Wechsels (gemessen an 15 Kurzketten 16./17.12.) -> 'lineal' (Code von Finder/Fototor/Verdeckung anders:
+    echter Wechsel, nur gepaart urteilbar) | 'kamerawahl_stl' (gleicher Code, anderes STL, Pool/Kantenbeleg anders: die Kurzketten-Stufe kamera_kanten_guete
+    bewertet die Kameras gegen das STL DES LAUFS, z. B. 021934 -> 031419 Kantenbeleg 125 -> 126 bei 1351 gleichen Messprotokollen) | 'kamerasatz' (gleiches
+    STL, anderer Satz/Pool: Eingabe oder Code der Kamerawahl) | None (gleich oder nicht pruefbar)."""
+    gp, _ = messgeraet_paar(J, JV)
+    if gp is not False: return None
+    M, MV = J.get("messgeraet"), JV.get("messgeraet")
+    if not (isinstance(M, dict) and isinstance(MV, dict)): return "kamerasatz"
+    if M.get("lineal") != MV.get("lineal"): return "lineal"
+    stl_gleich = bool(M.get("neu_sha")) and M.get("neu_sha") == MV.get("neu_sha")
+    return "kamerasatz" if stl_gleich else "kamerawahl_stl"
+
+
+RAUSCHBAND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "abweichung_rauschen.json")
+
+
+def rauschband_warnung(finder_liste, band_pfad=None):
+    """17.12.2026 P0-C (Methoden-Review 08.12. D: WARNUNG statt dauerrotem Tor): Finder-Version der Arbeitsliste ohne Nullkontrolle (tools/abweichung_rauschen.json,
+    finder_version) -> laute Zeile mit dem Befehl, sonst ''. Kein Rot: 23 Finder-Commits in 6 Tagen wuerden ein Tor dauerrot machen."""
+    fv = (_lade(finder_liste) or {}).get("finder_version") if finder_liste and os.path.exists(finder_liste) else None
+    if not fv: return ""
+    rb = (_lade(band_pfad or RAUSCHBAND) or {})
+    if rb.get("finder_version") == fv: return ""
+    return (f"RAUSCHBAND FEHLT fuer Finder {fv} (Band gehoert zu {rb.get('finder_version')}, {rb.get('datum')}): Flecken-Summe ungepaart nicht urteilbar - "
+            f"Nullkontrolle: tools/py tools/abweichung_rauschen.py messen --fotosatz <repo>/modelle/<ziel>/bestand/finder_fotosatz.json --tausch 0 --stl <STL> --aus DIR")
+
+
+def _real(p): return os.path.realpath(str(p)) if p else None
+
+
+def gepaart_regionen_urteil(J, JV):
+    """17.12.2026 P0-C GEPAARTES STANDARDURTEIL: das Zonen-Tor der Bestenliste (bestenliste_tor --vorlauf_gepaart) misst das Vorlauf-STL IM SELBEN LAUF mit
+    denselben Kameras und demselben Lineal - das ist die gepaarte Messung. Gehoert sie zum gewaehlten Vorlauf (zonen_tor.vorlauf_gepaart == JV['neu']) und ist
+    aktiv, liefert sie die Ampeln: rot (schlechter als Vorlauf UND Bestenliste, in der Zone) -> NEU, geerbt -> GEERBT, besser_vorlauf -> BESSER.
+    -> (zeilen | None, grund). None = kein gepaartes Urteil (dann bleibt UNVERGLEICHBAR)."""
+    Z = (J or {}).get("zonen_tor")
+    if not isinstance(Z, dict): return None, "kein Zonen-Tor (Lauf ohne --vorlauf_gepaart)"
+    if not Z.get("aktiv"): return None, f"Zonen-Tor nicht aktiv ({str(Z.get('zeile') or '')[:100]})"
+    if not JV or not JV.get("neu") or _real(Z.get("vorlauf_gepaart")) != _real(JV.get("neu")):
+        return None, f"Zonen-Tor gepaart gegen {Z.get('vorlauf_gepaart')}, Vorlauf des Urteils {(JV or {}).get('neu')} - anderer Lauf"
+    g = f"GEPAART (Zonen-Tor gegen {os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(str(Z['vorlauf_gepaart']))))))}, gleiche Kameras/Lineal)"
+    out = [_zeile_r(r, "NEU", f"{g}: schlechter als Vorlauf UND Bestenliste in der Zone - {str(r.get('grund') or '')[:160]}", "gepaart") for r in Z.get("rot") or []]
+    out += [_zeile_r(r, "GEERBT", f"{g}: {str(r.get('grund_geerbt') or 'gegen den gepaarten Vorlauf nicht schlechter')[:160]}", "gepaart") for r in Z.get("geerbt") or []]
+    out += [_zeile_r(r, "BESSER", f"{g}: besser als der Vorlauf in der Zone ({r.get('n_besser')} Fotos besser / {r.get('n_schlechter')} schlechter)", "gepaart")
+            for r in Z.get("besser_vorlauf") or []]
+    return out, g
+
+
 def regionen_urteil(J, JV, stand_ref):
     """J = bestenliste_tor.json des Laufs, JV = des Vorlaufs (oder None). -> Liste Zeilen, EINE je Ort mit roter Region (Lauf oder Vorlauf).
     10.12.2026 S01: Laengenvergleich Lauf/Vorlauf nur bei gepaartem Messgeraet (messgeraet_paar); gewechselt -> Ampel UNVERGLEICHBAR statt NEU/BESSER
@@ -118,6 +167,9 @@ def regionen_urteil(J, JV, stand_ref):
     out = []; RL = _regionen(J); RV = _regionen(JV) if JV else []
     lg = lambda x: float(x.get("laenge_m") or 0)
     gp, gp_grund = messgeraet_paar(J, JV) if JV else (None, "")
+    if gp is False:                                                                  # 17.12.2026 P0-C: gepaartes Urteil vor 'nicht vergleichbar'
+        GZ, _ = gepaart_regionen_urteil(J, JV)
+        if GZ is not None: return GZ
     mw = f"Messgeraet gewechselt, nicht vergleichbar ({gp_grund})"
     G = [dict(x, _seite="L") for x in RL] + [dict(x, _seite="V") for x in RV]
     for o in sorted(orte(G), key=lambda o: -max(lg(x) for x in o)):
@@ -364,6 +416,9 @@ def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None,
     st_ref = stand_referenz(J, stand)
     MG = messgeraet_paar(J, JV) if (J and JV) else (None, "kein Vorlauf")          # 10.12.2026 S01: gepaarte Messlatte
     R = regionen_urteil(J, JV, st_ref) if J else []
+    MU = messgeraet_ursache(J, JV) if (J and JV) else None                          # 17.12.2026 P0-C: Klasse des Wechsels benennen
+    GZ_g = gepaart_regionen_urteil(J, JV)[1] if (J and JV and MG[0] is False) else ""
+    gepaart_n = sum(r.get("quelle") == "gepaart" for r in R)
     a_dir = os.path.join(lauf, "repo", "modelle", ziel, "audit")
     BS = _lade(bauweise_stand or os.path.join(lauf, "bauweise_stand.json")); BN = _lade(bauweise or os.path.join(a_dir, "bauweise_bilanz.json"))
     bvq = bauweise_vorlauf or (os.path.join(vorlauf, "repo", "modelle", (EV or {}).get("ziel") or ziel, "audit", "bauweise_bilanz.json")
@@ -376,6 +431,7 @@ def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None,
     BE = bestand_urteil(E.get("bestand"), (EV or {}).get("bestand"))
     stl = stl or (J or {}).get("neu") or os.path.join(lauf, "repo", "modelle", "stl", f"{ziel}_1-87.stl")
     FI, rot = finder_urteil(finder or os.path.join(a_dir, "abweichungen_liste.json"), stl, top)
+    RB_w = rauschband_warnung(finder or os.path.join(a_dir, "abweichungen_liste.json"))
     zaehl = {a: sum(r["ampel"] == a for r in R) + BT["zaehl"].get(a, 0) + sum(b["ampel"] == a for b in BE) for a in AMPELN}
     zr = {a: sum(r["ampel"] == a for r in R) for a in AMPELN}; zb = {a: sum(b["ampel"] == a for b in BE) for a in AMPELN}
     TS = teilstand(lauf); TSV = teilstand(vorlauf) if (JV and vorlauf and os.path.isdir(str(vorlauf))) else None      # 10.12.2026 KET168
@@ -383,13 +439,16 @@ def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None,
     if vgl is False: rot = list(rot) + [f"NICHT VERGLEICHBAR: {vgl_g}"]
     zeile = (f"URTEIL {os.path.basename(os.path.abspath(lauf))}" + {True: "", False: f" NICHT VERGLEICHBAR ({vgl_g[:160]})", None: f" ({vgl_g})"}[vgl]
              + f": neu schlechter {zaehl['NEU']}, geerbt {zaehl['GEERBT']}, besser {zaehl['BESSER']} (gleich {zaehl['GLEICH']})"
-             + (f" - MESSGERAET GEWECHSELT ({MG[1][:160]}): {zr['UNVERGLEICHBAR']} Regionen nicht vergleichbar (kein Rueckschritt-Urteil gegen den Vorlauf)" if MG[0] is False else "")
+             + ((f" - MESSGERAET GEWECHSELT [{MU}] ({MG[1][:160]}): " + (f"GEPAART GEURTEILT ({GZ_g[:140]})" if gepaart_n else
+                 f"{zr['UNVERGLEICHBAR']} Regionen nicht vergleichbar (kein Rueckschritt-Urteil gegen den Vorlauf; {GZ_g[:140]})")) if MG[0] is False else "")
+             + (f" - {RB_w}" if RB_w else "")
              + f" - Regionen {zr['NEU']}/{zr['GEERBT']}/{zr['BESSER']} (Kante neu {sum(float(r.get('laenge_m') or 0) for r in R if r['ampel'] == 'NEU'):.0f} m; Vorlauf {os.path.basename(str(vorlauf)) if JV else 'keiner'} [{vl_grund[:160]}], Stand-Referenz {st_ref})"
              f", Bauteile Nenner {BT['nenner']} fest: {BT['zaehl'].get('NEU', 0)}/{BT['zaehl'].get('GEERBT', 0)}/{BT['zaehl'].get('BESSER', 0)} gleich {BT['zaehl'].get('GLEICH', 0)} dazu {BT['dazu']}"
              f", Bestand-Tor {zb['NEU']}/{zb['GEERBT']}/{zb['BESSER']}" + (" | ROT: " + "; ".join(rot) if rot else ""))
     return dict(werkzeug="tools/kette_urteil.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), lauf=os.path.abspath(lauf), vorlauf=vorlauf if JV else None, vorlauf_grund=vl_grund, stand=stand,
                 stand_referenz=st_ref, commit=E.get("commit"), regeln=dict(NAH_M=NAH_M, WACHS_FAKTOR=WACHS_FAKTOR, PAAR_M=PAAR_M), zaehl=zaehl, zeile=zeile, rot=rot,
                 vergleichbar=vgl, vergleichbar_grund=vgl_g, messgeraet_gepaart=MG[0], messgeraet_grund=MG[1], teilstand=TS, teilstand_vorlauf=TSV,
+                messgeraet_ursache=MU, regionen_gepaart_geurteilt=gepaart_n, rauschband_warnung=RB_w,
                 regionen=R, bauteile=BT, bestand=BE, finder=FI, bauweise_absolut=E.get("bauweise") and {k: E["bauweise"].get(k) for k in ("stand", "N_stand", "neu", "N_neu")})
 
 

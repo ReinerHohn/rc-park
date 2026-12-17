@@ -735,6 +735,14 @@
    "quelle": "Planschritt P1-L (Zweig p-l-laterne-rest-1217)",
    "detektor": "tools/test_laterne_mess_gleich_bau.py",
    "grund": "M1 vergleicht den gebauten Radius knapp unter der Krempenkante mit der Vorhersage der Messung je Krempenform; M2/M3 Block krempe_form = gebaute Form"
+  },
+  {
+   "id": "MM89",
+   "klasse": "gepaartes_urteil_verworfen",
+   "titel": "kette_urteil meldete bei Messgeraet-Wechsel 'nicht vergleichbar', obwohl im selben bestenliste_tor.json das GEPAARTE Urteil (Zonen-Tor: Vorlauf-STL mit gleichen Kameras/Lineal) lag; Bestenliste-Kamerapool haengt ueber den Kantenbeleg des Laufs am STL (Klasse kamerawahl_stl, Geschwister von MM74)",
+   "beleg": "P0-C 17.12.2026: 15 Kurzketten 16./17.12., 11 mit Wechsel (5 Lineal-Code, 6 nur Kamerapool/Kantenbeleg bei gleichem Code und 1351 gleichen Messprotokollen; kamera_kanten_guete.json je Lauf 1-8 Kameras anders), 65 Regionen UNVERGLEICHBAR -> 7 nach Fix (10 von 11 gepaart geurteilt; 200237 ohne Zonen-Tor)",
+   "quelle": "Planschritt P0-C (plan_befunde_2026-12-17.md), Zweig p0c-messgeraet-rauschband-1217",
+   "detektor": "tools/test_urteil_messgeraet_gepaart.py"
   }
  ]
 }

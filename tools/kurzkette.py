@@ -1216,6 +1216,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     if FL is not None: E["finder_liste"] = FL
     import kette_codestand as KC_; E["schalter"] = ctx.get("schalter") if "schalter" in ctx else KC_.schalter(ctx.get("env") or os.environ)   # 16.12.2026 P-D
     E["nutzerwahlen"] = ctx.get("nutzerwahlen")
+    # 17.12.2026 P0-C/WER162: uncommitteter Codestand des Laufs (3 Paare 14./15.12. gleicher Commit+Stand -> anderes STL; ohne dieses Feld ist "gleicher Code" unbelegt)
+    E["codestand"] = dict(sauber=C0.get("sauber"), geaendert=C0.get("geaendert"), ende_sauber=C1.get("sauber"), ende_geaendert=C1.get("geaendert"))
     if TP is not None: E["tiefenprobe"] = {k_: v_ for k_, v_ in TP.items() if k_ != "cmd"}
     E["massliste_tor"] = ML
     if FR is not None: E["flecken_rangliste"] = FR
