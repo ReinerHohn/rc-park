@@ -2577,6 +2577,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "WER201",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "GPU 0 % waehrend gepaart-p17w/Finder (17.12. 15:10): Kamera-Render (embreex, CPU, 6-7 Kerne) ist ~10 von 18 min der Auswertung, SegFormer nur 23 s auf GPU; gpu_wache meldet nicht, weil der Job die GPU teilweise nutzt (Teilnutzung blind). Hebel: GPU-Render (nvdiffrast/pytorch3d, Gleichheitsbeweis) oder Runpod; Wache auf Auslastung je Phase",
+   "erstellt": "2026-12-17T15:10+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
