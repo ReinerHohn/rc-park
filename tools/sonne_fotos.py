@@ -11,7 +11,7 @@ macht die Schattensuche am Foto (Widerspruch = offene Beobachtung, nicht mitteln
 import os, sys, json, glob, math, argparse, datetime as dt
 from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from schatten import sonnenstand
+from schatten import sonnenstand, exif_offset
 
 
 def dwd_laden(d):
@@ -40,12 +40,13 @@ def main(argv=None):
     for p in sorted(glob.glob(os.path.join(fd, "*"))):
         st_ = os.path.splitext(os.path.basename(p))[0]                                               # Kaufhaus: '018_...' -> '018' (foto_diff --foto 018); sonst ganzer Name
         nr = st_[:3] if len(st_) > 3 and st_[:3].isdigit() and st_[3] == "_" else st_
-        try: ex = Image.open(p).getexif(); sub = ex.get_ifd(0x8769); t = sub.get(36867) or ex.get(306); oz = sub.get(36881)
+        try: ex = Image.open(p).getexif(); sub = ex.get_ifd(0x8769); t = sub.get(36867) or ex.get(306); oz = sub.get(36881) or sub.get(36880)
         except Exception: continue
         if not t: continue
         try: lok = dt.datetime.strptime(str(t).strip()[:19], "%Y:%m:%d %H:%M:%S")
         except ValueError: continue
-        if oz: h_, m_ = int(oz[:3]), int(oz[0] + oz[4:6]); utc = lok - dt.timedelta(hours=h_, minutes=m_); zq = f"EXIF-Offset {oz}"
+        tz_, oz_ = exif_offset(oz)                                                                      # 17.12.2026: gemeinsamer Leser (NUL-Fuellbytes, Bytes, OffsetTime als Rueckfall)
+        if tz_ is not None: utc = lok - tz_.utcoffset(None); zq = f"EXIF-Offset {oz_}"
         else: utc = lok.replace(tzinfo=ZoneInfo("Europe/Berlin")).astimezone(dt.timezone.utc).replace(tzinfo=None); zq = "ANNAHME Europe/Berlin (kein Offset)"
         az, el = sonnenstand(utc, la, lo); ag = math.radians(az - gam); e_ = math.cos(math.radians(el))
         ve, vn = math.sin(ag) * e_, math.cos(ag) * e_; s = [ve * xh[0] + vn * xh[1], ve * yh[0] + vn * yh[1], math.sin(math.radians(el))]
