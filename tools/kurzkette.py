@@ -1167,9 +1167,8 @@ class AuswertungVorab:
                 f"{g.get('max_stufen')} Stufe(n), RSS-Summe {g.get('rss_summe_spitze_mb')} MB, VRAM-Summe {g.get('vram_summe_spitze_mib')} MiB -> {s.ctx['aus']}/auswertung_parallel.json")
 
 
-def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=None):
-    """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
-    stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
+def stl_abbruch(ctx):
+    """17.12.2026 P0-C: Vorpruefung von auswerten(): byteidentisches STL + gleiches Messgeraet -> Ergebnis abbruch=stl_unveraendert (sonst None)."""
     if not ctx.get("getrennt") and ctx.get("finder_liste") and ctx.get("rk") in GUT_RC_KETTE + (None,) \
             and os.path.exists(ctx["stl"]) and os.path.getmtime(ctx["stl"]) > ctx.get("t0", 0):   # 17.12.2026 P0-C: byteidentisches STL + gleiches Messgeraet -> nicht messen
         su, su_z = stl_unveraendert(ctx)
@@ -1181,6 +1180,14 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
             print(f"KURZKETTE ABBRUCH {su_z} (kein Eintrag unter ergebnisse/, Messung des Vorlaufs gilt; trotzdem messen: RCPARK_KURZKETTE_GLEICHES_STL=1)", flush=True)
             return E
         print(f"KURZKETTE STL-VERGLEICH: {su_z}", flush=True)
+    return None
+
+
+def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=None):
+    """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
+    stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
+    E_ab = stl_abbruch(ctx)                                                          # 17.12.2026 P0-C: STL unveraendert -> nicht messen
+    if E_ab: return E_ab
     ziel, stand, repo, fotos, wurzel, ziel_min, t0, rot, C0, P, BT_stand, aus, bz, R, stl, rk, t_k, t_kopie = (ctx[k] for k in (
         "ziel", "stand", "repo", "fotos", "wurzel", "ziel_min", "t0", "rot", "C0", "P", "BT_stand", "aus", "bz", "R", "stl", "rk", "t_k", "t_kopie"))
     t_m = 0
