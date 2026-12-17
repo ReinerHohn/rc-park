@@ -51,11 +51,12 @@ def test_facetten():
 
 
 def test_krempe_flach():
-    """(a) keine Trichter-Schuerze: unter der Krempenkante ist der Koerper nicht breiter als Rahmen/Pfosten (alt: Schuerze bis r 1,0-1,2 m)."""
-    lp, _ = BT.laterne_aus_block(LF); m, _ = koerper(dict(lp, z_fuss=46.26)); zk = lp["krempe"]["z_kante"]; r_a = lp["r_pfosten"] + lp["b_pfosten"] / 2
+    """(a) 17.12.2026 Bau-Tor-Runde (tools/test_laterne_bautor.py): flache Platte nur mit Beleg (krempe form 'flach'); Standard = Vorlauf-Form (Bestenliste: flach ROT).
+    Mit form 'flach': keine Trichter-Schuerze unter der Kante. Silhouetten-Modell der Messung: Krempe beginnt an der Kante."""
+    lp, _ = BT.laterne_aus_block(LF); lpf = dict(lp, krempe=dict(lp["krempe"], form="flach")); m, _ = koerper(dict(lpf, z_fuss=46.26)); zk = lp["krempe"]["z_kante"]; r_a = lp["r_pfosten"] + lp["b_pfosten"] / 2
     for dz in (0.05, 0.15):
         _, rmax = r_schnitt(m, zk - dz)
-        ok(rmax is not None and rmax <= r_a * math.sqrt(2) + 0.02, f"A1 Schnitt {dz:.2f} m unter der Krempenkante: r max {rmax} <= Rahmen-Ecke {r_a * math.sqrt(2):.3f}")
+        ok(rmax is not None and rmax <= r_a * math.sqrt(2) + 0.02, f"A1 form flach: Schnitt {dz:.2f} m unter der Krempenkante: r max {rmax} <= Rahmen-Ecke {r_a * math.sqrt(2):.3f}")
     T = DP.laterne_teile(DP.punkte_als_P(LF["profil_punkte"]), r_pfosten_silh=0.75); zs, rs, n, ph = T[1]
     ok(abs(zs[0] - LF["profil_punkte"]["punkte"]["krempe"]["z"]) < 1e-6, f"A2 Silhouetten-Modell: Krempe beginnt an der Kante (z {zs[0]:.2f}), keine Schuerze vom Rahmen")
 
