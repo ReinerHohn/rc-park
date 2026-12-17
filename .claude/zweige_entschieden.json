@@ -433,5 +433,6 @@
  "p-w-laterne-krempe-glocke-1217": "enthalten in origin/int-integration-1217r (merge-base --is-ancestor, 17.12.); Glocke/Krempe-Rueckschritt durch p-w-laterne-bautor-1217 (Bau-Tor) behoben; main gesperrt",
  "p-w-fuss-profil-1217": "enthalten in origin/int-integration-1217r (merge-base --is-ancestor, 17.12.); main gesperrt bis Kurzkette 1217r",
  "int-integration-1216q": "enthalten in origin/int-integration-1217r (merge-base --is-ancestor, 17.12.); main gesperrt bis Laternen-Rest-Rueckschritt (Bestenliste z48.5/49.0) geklaert",
- "p-w-boden-1217": "enthalten in origin/int-integration-1217r (merge-base --is-ancestor, 17.12.); main gesperrt bis Laternen-Rest-Rueckschritt (Bestenliste z48.5/49.0) geklaert"
+ "p-w-boden-1217": "enthalten in origin/int-integration-1217r (merge-base --is-ancestor, 17.12.); main gesperrt bis Laternen-Rest-Rueckschritt (Bestenliste z48.5/49.0) geklaert",
+ "p-w-laterne-bautor-1217": "enthalten in origin/int-integration-1217r und -1217s (merge-base --is-ancestor, 17.12.); Bau-Tor Glocke, Krempe Vorlauf-Schuerze; main gesperrt bis Kurzkette 1217s/1217t"
 }
