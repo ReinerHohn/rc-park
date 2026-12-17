@@ -6620,6 +6620,12 @@
    "beleg": "17.12.2026 P-W: 1/20 Druckmindestmass (0,8 mm x 87 / 20 = 3,5 mm real = 0,04 mm H0 < Schichthoehe 0,05 mm); vorher 12 feste Stuetzpunkte, Sehne am Zwiebelfuss bis 0,17 m daneben",
    "wirkung": "Stuetzpunktzahl des Haubenprofils (Schwabentor 12 -> 24)"
   },
+  "tools/test_laterne_mess_gleich_bau.py:TOL_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "17.12.2026 P1-L: Schuerze Bau (ab Rahmen oben, Umkreis r_pfosten + b) gegen Silhouettenmodell (ab Rahmen, r_pfosten_silh) knapp unter der Kante gemessen 0,02 m auseinander; flach gegen Schuerze 0,51 m",
+   "wirkung": "Test Messmodell = Baumodell der Laterne (Radius knapp unter der Krempenkante)"
+  },
   "tools/stufigkeit_tor.py:FACETTE_MAX": {
    "klasse": "B",
    "wert": 45.0,
