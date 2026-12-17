@@ -125,6 +125,35 @@ def _umgebung_schluessel(U):
     return "i" + hashlib.sha256(json.dumps([bool(U.get("seg_dir")), sorted((U.get("segnamen") or {}).items()), wa], default=str).encode()).hexdigest()[:8]
 
 
+# 17.12.2026 RENDER-SCHLUESSEL (Plan B4, kurz_20261217_102929: bestenliste_pruefung 659 s, Masken rechnen 271 s fuer 295 + 237 Renders, Cache-Ordner
+# je STL-sha -> eine Aenderung IRGENDWO rendert JEDE Kamera neu). foto_messen liest das Modell NUR ueber rendern() (Treffer, Tiefe, Normale, Kosinus;
+# R/t/C aus der Kamera). Schluessel je Kamera = sha dieser Felder + Kamera-Schluessel + Lineal; foto_messen bekommt GENAU diesen Render als Vorgabe
+# (je Faden, _RENDER_VORGABE) -> Ergebnis per Konstruktion gleich. Eintrag nur, wenn die Vorgabe verbraucht wurde. Index: <cache>/<obj>/render_<lineal>_<breite>_<umg>/.
+# Test tools/test_bestenliste_render_schluessel.py; Schalter RCPARK_BESTENLISTE_RENDER (1 = an).
+RENDER_AN = os.environ.get("RCPARK_BESTENLISTE_RENDER", "0") == "1"
+import threading as _threading
+_RENDER_VORGABE = _threading.local()
+_RENDERN_ORIG = [None]
+
+
+def _rendern_mit_vorgabe(cam, ray, mesh, P0):
+    v = getattr(_RENDER_VORGABE, "v", None)
+    if v is not None and v[0] == (id(cam), id(ray), P0["W"], P0["H"], float(P0["f"]), float(P0["cx"]), float(P0["cy"])):
+        _RENDER_VORGABE.v = None; return v[1]
+    return _RENDERN_ORIG[0](cam, ray, mesh, P0)
+
+
+def _vorgabe_einbauen(AF):
+    if _RENDERN_ORIG[0] is None: _RENDERN_ORIG[0] = AF.rendern; AF.rendern = _rendern_mit_vorgabe
+
+
+def render_hash(r):
+    h = hashlib.sha1()
+    for x in r[:4]:
+        a = np.ascontiguousarray(np.asarray(x)); h.update(f"{a.dtype}{a.shape}".encode()); h.update(a.tobytes())
+    return h.hexdigest()[:24]
+
+
 def masken_packen(m):
     """Finder-Masken -> kompakt (Tiefe float16, Masken bitgepackt). Auch das NEUE Modell geht durch diese Rundung, damit Null = 0 bleibt."""
     H, W = m["dep"].shape
@@ -158,7 +187,8 @@ class Masken:
         self.stl, self.obj, self.U, self.breite = stl, obj, U, breite
         zus = _umgebung_schluessel(U)
         self.dir = os.path.join(cache, objname, f"{_sha_datei(stl)}_{lineal_sha()}_{breite}_{zus}") if cache else None
-        self.ray = None; self.treffer = self.neu = 0; self.mem = {}
+        self.rdir = os.path.join(cache, objname, f"render_{lineal_sha()}_{breite}_{zus}") if cache else None   # 17.12. Render-Index (B4)
+        self.ray = None; self.treffer = self.neu = self.render_treffer = 0; self.mem = {}
         import threading; self._lock = threading.Lock()
 
     def _mesh(self):
@@ -192,16 +222,38 @@ class Masken:
     def rechnen(self, cam, kam=EIGEN):
         """Finder-Masken rendern + in den Cache schreiben; Ergebnis gepackt im Speicher (Lauf ohne Cache rechnet nicht doppelt). Fadensicher.
         kam = Masken.EIGEN (Standard: eigenes Kamerarauschen) oder das Lineal der Referenz (float/None, S2 gepaart)."""
-        kam = self._eigen(kam); p = self._pfad(cam, kam); ray, mesh = self._mesh(); U = self.U
-        m, g = _AT()._finder_masken(cam, ray, mesh, U["hdirs"], U["seg_dir"], U["segnamen"], self.breite, kam_px_fest=kam)
+        kam = self._eigen(kam); p = self._pfad(cam, kam); ray, mesh = self._mesh(); U = self.U; AT = _AT(); rp = None
+        if RENDER_AN and self.rdir:                                                         # 17.12. B4: gleicher Render -> Masken eines frueheren STL
+            im, P0 = AT.AF.foto_arbeit(cam, self.breite)
+            if im is not None:
+                _vorgabe_einbauen(AT.AF); rr = _RENDERN_ORIG[0](cam, ray, mesh, P0)
+                rp = os.path.join(self.rdir, f"{_kam_schluessel(cam, U['rv'], U)}_{render_hash(rr)}{_kam_kennung(kam)}.npz")
+                e = self._laden(rp)
+                if e is not None:
+                    if p: os.makedirs(self.dir, exist_ok=True); self._verknuepfen(rp, p)
+                    with self._lock: self.mem[(cam["nr"], _kam_kennung(kam))] = e; self.render_treffer += 1
+                    return e
+                _RENDER_VORGABE.v = ((id(cam), id(ray), P0["W"], P0["H"], float(P0["f"]), float(P0["cx"]), float(P0["cy"])), rr)
+        try: m, g = AT._finder_masken(cam, ray, mesh, U["hdirs"], U["seg_dir"], U["segnamen"], self.breite, kam_px_fest=kam)
+        finally:
+            verbraucht = rp is not None and getattr(_RENDER_VORGABE, "v", None) is None; _RENDER_VORGABE.v = None
         e = ("grund", str(g)) if m is None else ("ok", masken_packen(m))
         if p:
             os.makedirs(self.dir, exist_ok=True); tmp = p + f".{os.getpid()}.tmp.npz"
             if m is None: np.savez(tmp, grund=np.array(str(g)))
             else: np.savez_compressed(tmp, **e[1])
             os.replace(tmp, p)
+            if verbraucht: os.makedirs(self.rdir, exist_ok=True); self._verknuepfen(p, rp)   # nur belegte Eintraege (foto_messen las genau diesen Render)
         with self._lock: self.mem[(cam["nr"], _kam_kennung(kam))] = e; self.neu += 1
         return e
+
+    @staticmethod
+    def _verknuepfen(q, z):
+        """Harter Link (kein Platz), sonst Kopie; atomar ueber eine Temp-Datei."""
+        tmp = z + f".{os.getpid()}.{_threading.get_ident()}.tmp"
+        try: os.link(q, tmp)
+        except OSError: shutil.copyfile(q, tmp)
+        os.replace(tmp, z)
 
     def holen(self, cam, kam=EIGEN):
         """-> (masken dict, None) oder (None, Grund)."""
@@ -687,7 +739,8 @@ def pruefen(a):
                kameras=len(U["kams"]), messgeraet=messgeraet_kennung(U, a.neu), fotos_neu=len(kam_nr), nicht=gruende, lineal_ungepaart=ungepaart, melde_m=a.melde_m if a.melde_m is not None else MELDE_M,
                rot=E["rot"], gedeckt=E["gedeckt"], unter_schwelle=E["unter_schwelle"], ausgenommen=E["ausgenommen"],
                regionen_je_referenz={r["name"]: [x for x in R if x["urteil"] == "schlechter"][:40] for r, R in je_ref},
-               cache=dict(neu_treffer=N.treffer, neu_gerechnet=N.neu, ref_treffer=sum(M.treffer for M in RM), ref_gerechnet=sum(M.neu for M in RM)),
+               cache=dict(neu_treffer=N.treffer, neu_gerechnet=N.neu, ref_treffer=sum(M.treffer for M in RM), ref_gerechnet=sum(M.neu for M in RM),
+                          render_treffer=sum(M.render_treffer for M in [N] + RM), render_schluessel=RENDER_AN),
                laufzeit_s=round(time.time() - t0, 1), laufzeit_messung_s=round(t_mess, 1),
                zeitveraenderlich=dict(zk_info, fotos=len(zk_info["fotos"])))                 # 17.12.: nie still (Kapseln, Quellen, maskierte Pixel)
     if Z is not None:                                                                        # S03: nur mit --vorlauf_gepaart; ohne bleibt die Datei wie bisher
@@ -712,7 +765,7 @@ def pruefen(a):
              if Z is not None and Z["aktiv"] else f"{len(E['rot'])} ROT")
     print(f"ERGEBNIS bestenliste_tor: {n_rot}, {len(E['gedeckt'])} gedeckt, {len(E['unter_schwelle'])} unter Meldeschwelle {erg['melde_m']} m, "
           f"{len(E['ausgenommen'])} ausgenommen; Referenzen {[r['name'] for r in refs]}; Cache neu {N.treffer}/{N.treffer + N.neu}, Referenzen "
-          f"{erg['cache']['ref_treffer']}/{erg['cache']['ref_treffer'] + erg['cache']['ref_gerechnet']}; {erg['laufzeit_s']:.0f} s -> {os.path.join(a.aus, 'bestenliste_tor.json')}", flush=True)
+          f"{erg['cache']['ref_treffer']}/{erg['cache']['ref_treffer'] + erg['cache']['ref_gerechnet']}, Render-Index {erg['cache']['render_treffer']} ({'an' if RENDER_AN else 'aus'}); {erg['laufzeit_s']:.0f} s -> {os.path.join(a.aus, 'bestenliste_tor.json')}", flush=True)
     if Z is not None and Z["aktiv"]: return 5 if Z["rot"] else 0
     return 5 if E["rot"] else 0
 
