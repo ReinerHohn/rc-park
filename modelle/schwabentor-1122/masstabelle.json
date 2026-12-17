@@ -437,6 +437,13 @@
    "wer": "nutzer_sicht",
    "auto_id": "uhr-ziffern-groesse-1215",
    "text": "Uhr-Ziffernseite (uhr_ziffern_wahl_v1, beide Uhren 'Alle Ziffern passen'): Nutzer: Position hat gepasst, die gruenen Ziffernkaesten waren aber noch etwas zu klein gegenueber den Ziffern im Foto."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "agent_p0a_teil2",
+   "auto_id": "tuer-f04-flach-auf-rundem-turm-1217",
+   "text": "Tuer f04 (Treppenturm Nord, Zone fenster_tuer_f04): Kette Foto-F1 0,542 gegen Bestand 0,727 (gepaart 0,710), Rahmen ragt in Schraegfotos rechts in die weisse Wand, endet oben ueber dem Gewaende. Ursache 1: loch_gewaende misst die rechte Tuerkante 0,13 m HINTER der f04-Ebene (seite_fotos.rechts.tiefe_kante -0,13; Einzelwerte in der Ebene 1,07..1,22, tiefenrichtig 1,06) - das Wandbild endet bei u 0,80, rechts kruemmt sich der runde Turm weg -, aber KEIN Baustein liest tiefe_kante: Loch und Gewaendeplatte werden eben in der Facette gebaut und stehen rechts bis 0,13 m vor der echten Wand. Ursache 2: Gewaende-Oberkante aussen aus zwei Gruppen (2,56-2,59 aus 4 Fotos, 2,65-2,73 aus 5) - Sturz gebogen/Ohren (TOR75); gebaut wird ein Rechteck auf 2,72.",
+   "naechster_schritt": "Fix-Vorschlag: (1) Loch + Gewaende auf die gemessene Kantentiefe legen (w je Seite aus tiefe_kante, dazwischen der Turmbogen) statt eben; (2) zweigipflige Aussenkante oben = Fotos uneinig -> Seiten auf die untere Gruppe, Mitte als Sturzbogen nur aus Fotokanten (sonst nicht bauen). Erfolg = gepaartes Foto-F1 der Zone >= 0,727 (bestand_tor --nur_zonen fenster_tuer_f04 --teilbau)."
   }
  ]
 }

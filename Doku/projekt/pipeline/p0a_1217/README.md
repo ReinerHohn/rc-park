@@ -26,3 +26,30 @@ Bild (gelb = Modellkanten auf dem Foto): Der Bestand trifft den Umriss des Türb
 Lage: Die Kette liegt näher an der Wolke (0,08 m gegenüber 0,28 m). Die Wolke ist nur Lage-Veto und entscheidet die Form nicht.
 Urteil: Die Fotos sprechen gegen den Bestand-Reset vom 14.12. (0,727 → 0,548). Er hat einen Formfehler der Kette zum Bezug gemacht. Empfehlung (Nutzerfreigabe nötig): Zone `fenster_tuer_f04`/`_f04_3` wieder auf `bestand.vor_ersetzen_2026-12-14_170706.json` (0,727) setzen, Beleg in dieser Datei. Danach die Tür per `bauteil-runde` aus Fotokanten bauen: Öffnungslage u, Gewände-Umriss, Sturzbogen.
 Achtung: Mit dem Bezug-Fix urteilt die Kurzkette jetzt wie der volle Lauf gegen 0,548. Bleibt der Reset stehen, ist f04 grün, obwohl die Fotos dagegen sprechen.
+
+## Teil 2 · Umsetzung (17.12.2026, Zweig `p0a-b-f03-f04-umsetzung-1217`)
+Nutzerentscheide 17.12. (A) und (B), beide ausdrücklich bestätigt.
+
+### (A) Bestand Tür f04 zurück auf 0,727
+`tools/bestand_ersetzen.py` hat einen neuen Modus `zurueck`. Er holt Zonen unverändert aus einer Sicherung `*.vor_ersetzen_*.json` zurück, ohne neue Messung. Kasten und Fotosatz müssen in Sicherung und Bestand gleich sein.
+Wie bei den anderen Modi gibt es eine Sicherung, einen Eintrag in `historie` und die Selbstprüfung „alles andere bytegleich“. Test: `tools/test_bestand_ersetzen.py` Teil 4.
+Angewandt auf `fenster_tuer_f04` und `fenster_tuer_f04_3`: F1 0,548 → 0,7272, Werte aus `bestand.vor_ersetzen_2026-12-14_170706.json`. Beleg: diese Datei mit f04.jpg und f04_kanten.jpg. Der Stand davor ist gesichert in `bestand.vor_ersetzen_2026-12-17_112522.json`.
+
+### (B) Annahme-Loch mit unbelegtem Vorsprung-Haufen wird nicht gebaut
+Klasse MM90: Ein Loch hat nur ANNAHME-Tiefe, und in ihm liegt ein Vorsprung-Haufen ohne Mehrfoto-Parallaxe-Beleg. Ohne Beleg heißt: Die Parallaxe ist nicht messbar, unsicher (d − 2σ < Druckmaß) oder uneinig mit dem Umriss.
+Das gilt jetzt als „Fotos uneinig“. `linien_bauteile.balkenkoepfe` schreibt das Loch nach `linien_auto.json fassaden.<fid>.fenster_nicht_gebaut`, mit Grund und dem Fotoauftrag „OFFEN: Fotoauftrag … aus >=2 Standpunkten mit deutlich verschiedenem Blickwinkel“.
+`fassaden_kette.fenster_fuer_bau` baut diese Löcher nicht, sie stehen in `fenster_bau.json fenster_nicht_gebaut`. `foto_auftrag.py` nimmt sie in die Fotoauftragsliste der Kette auf (`wuensche_nicht_gebaut`).
+Weiter gebaut wird das Loch in zwei Fällen: Die Parallaxe des Haufens ist GEMESSEN flach, oder im Loch liegt kein Haufen.
+Test `tools/test_linien_kopf_statt_loch.py`: vor dem Fix rot (4 Fehler), danach grün. Die Gegenprobe vom 05.12. („unbelegter Haufen widerlegt nichts“) ist für diese Klasse umgekehrt, die Begründung steht im Docstring.
+Wirkung auf vier echte Läufe, nachgerechnet aus deren `linien_auto.json`/`fenster_bau.json` (kurz_20261216_182027, _200237, _205319 und kurz_20261217_081022): Jedes Mal fällt genau ein Loch weg, nämlich f03 u 0,67..1,10, z 34,14–35,24. Sonst ändert sich nichts.
+
+### f04 Tür · Ursache in der Kette (nicht gebaut, Vorschlag)
+![Wandbild f04](f04_wandbild_kurz0817.jpg)
+Das Wandbild der Facette f04 endet bei u ≈ 0,80, weil der Treppenturm rund ist. Die Tür reicht darüber hinaus.
+`loch_gewaende` misst die rechte Kante aus den Fotos bei u 1,06 (9/12 Fotos), und zwar **0,13 m hinter der Ebene** (`seite_fotos.rechts.tiefe_kante −0,13`). In der Ebene gemessen streuen die Einzelwerte von 1,07 bis 1,22.
+Kein Baustein liest `tiefe_kante`. Loch und Gewändeplatte (−0,08..1,25) werden darum eben in der Facette gebaut und stehen rechts bis 0,13 m vor der echten Wand. Deshalb landet der Rahmen in den Schrägfotos in der weißen Wand.
+Die Außenkante oben ist zweigipflig: 2,56–2,59 aus 4 Fotos und 2,65–2,73 aus 5 Fotos. Das sind Sturzbogen und Ohren (TOR75). Gebaut wird ein Rechteck auf 2,72.
+Vorschlag:
+1. Loch und Gewände auf die gemessene Kantentiefe legen: w je Seite aus `tiefe_kante`, dazwischen dem Turmbogen folgend.
+2. Eine zweigipflige Außenkante gilt als „Fotos uneinig“. Die Seiten kommen auf die untere Gruppe, der Sturzbogen nur aus Fotokanten.
+Erfolgsmaß: gepaartes Foto-F1 der Zone ≥ 0,727. Nicht umgesetzt, weil das ein Generatorbau mit Kurzkette ist. Eingetragen in `masstabelle.json beobachtungen_offen` (`tuer-f04-flach-auf-rundem-turm-1217`).
