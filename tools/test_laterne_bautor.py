@@ -60,8 +60,21 @@ def test_echter_block_nicht_gebaut():
     ok(lp2.get("glocke") is not None, "E3 mit bestandenem Bau-Tor wird die gemessene Glocke gebaut (Regel sperrt nicht pauschal)")
 
 
+def test_krempe_vorlauf_form():
+    """Krempe: flache Platte (08d9535ac) im Bestenliste-Tor gepaart gegen den Vorlauf ROT (z 48,6: 62 Fotos schlechter / 33 besser, 40,7 m Kante), Vorlauf-Form
+    (Schuerze Rahmen -> Kante) + dichtes Profil 0 ROT -> ohne Beleg wird die Vorlauf-Form gebaut, 'flach' nur mit krempe form 'flach'."""
+    import bauteile as BT, trimesh
+    lp, _ = BT.laterne_aus_block(LF); zk = lp["krempe"]["z_kante"]; r_a = lp["r_pfosten"] + lp["b_pfosten"] / 2; A = LF["achse"]
+    def rmax(kr, z):
+        k, _ = BT.laterne(**dict(lp, krempe=kr, z_fuss=46.26)); m_ = k.to_mesh(); m = trimesh.Trimesh(m_.vert_properties[:, :3], m_.tri_verts)
+        s = m.section(plane_origin=[0, 0, z], plane_normal=[0, 0, 1]); P = np.asarray(s.vertices)[:, :2]; return float(np.hypot(P[:, 0] - A[0], P[:, 1] - A[1]).max())
+    z = zk - 0.05
+    ok(rmax(lp["krempe"], z) > r_a * np.sqrt(2) + 0.05, f"K1 Standard: Schuerze unter der Kante breiter als der Rahmen (r {rmax(lp['krempe'], z):.2f} > {r_a * np.sqrt(2):.2f})")
+    ok(rmax(dict(lp["krempe"], form="flach"), z) <= r_a * np.sqrt(2) + 0.02, "K2 form 'flach' (mit Beleg) baut die Platte")
+
+
 if __name__ == "__main__":
-    for f in (test_bau_tor_regel, test_paar_foto, test_echter_block_nicht_gebaut):
+    for f in (test_bau_tor_regel, test_paar_foto, test_echter_block_nicht_gebaut, test_krempe_vorlauf_form):
         print(f.__name__)
         try: f()
         except Exception as ex: ok(False, f"{f.__name__}: {type(ex).__name__} {ex}")

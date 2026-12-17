@@ -1609,7 +1609,7 @@ def _dach_aufsatz(koerper, teile, fl_, oben, SF, D, R, P, z0, z_r0, bel_sp, bel_
                        hinweis="; ".join([hq] + lh + list(LF.get("annahmen", [])) + ([LF["nadel_grund"]] if LF.get("nadel_grund") else []) + ["ANNAHME: Nadelradius 0,03 m (nicht gemessen)"]
                                      + ([f"OFFEN: Innenkoerper (Glocke) gemessen, NICHT GEBAUT - Bau-Tor: {((LF.get('glocke') or {}).get('bau_tor') or {}).get('grund') or 'kein gepaartes Urteil'} -> Fleck + Fotoauftrag (Innenraum der Laterne von mehreren Seiten, flach gegen Himmel)"]
                                         if (LF.get("glocke") or {}).get("gueltig") and not _glocke_bauen(LF) else [])
-                                     + ["OFFEN: Krempen-Neigung (Ober-/Untersicht) aus Silhouetten nicht bestimmbar - flache Platte, Fotoauftrag Untersicht/Profil der Krempe"]))]
+                                     + ["OFFEN: Krempen-Neigung (Ober-/Untersicht) aus Silhouetten nicht bestimmbar - gebaut Vorlauf-Form (Schuerze Rahmen -> Kante; flache Platte im Bestenliste-Tor ROT, 17.12.), Fotoauftrag Untersicht/Profil der Krempe"]))]
         ab = None
     if ab is not None:
         A = SF["achse"]; FP = [p for p in SF["profil"] if p[0] >= ab - 1e-6] or SF["profil"][-1:]
@@ -1840,7 +1840,8 @@ def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, 
     achse (x, y); n Pfosten an den Ecken eines regelmaessigen n-Ecks (Umkreis r_pfosten der Pfostenmitten, Ecke 0 bei phase_grad), Querschnitt b_pfosten x b_pfosten,
     von z_fuss bis z_pfosten_oben (Pfosten reichen 0,3 m unter z_fuss ins Dach).
     deck: Dicke des Rahmens auf den Pfosten (Standard = b_pfosten), Umkreis r_pfosten + b_pfosten.
-    krempe: dict(z_kante, r_kante, dicke) - Platte auf der Kantenhoehe (n-Eck wie die Pfosten, flache Untersicht; 17.12.2026), Oberseite bis zum Haubenfuss.
+    krempe: dict(z_kante, r_kante, dicke[, form]) - Schuerze vom Rahmen zur Kante (Vorlauf-Form, Standard) bzw. form 'flach' = Platte auf der Kantenhoehe (nur mit
+            Beleg; 17.12.2026 Bestenliste: flach ROT), n-Eck wie die Pfosten, Oberseite bis zum Haubenfuss.
     glocke: Block laterne_foto.glocke (gueltig, profil [[z, r, n]], z_unten, z_oben) - Innenkoerper zwischen den Pfosten, None = keiner.
     haube: Liste (z, r_umkreis) aufsteigend (Haubenfuss .. Hals) - n_haube-Eck (Standard n) mit phase_haube (Standard phase_grad), Huellen je Ringpaar (geschweift/Zwiebel).
     knauf: (z_mitte, r) Kugel bzw. (z_mitte, r, c) Drehellipsoid (waagrecht r, senkrecht c; 06.12.2026 AF-SPITZE: Linsenknauf); nadel: (z_oben, r) Stange vom Knauf bis z_oben.
@@ -1867,14 +1868,22 @@ def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, 
             k_ = k_ - M.hull_points(pts)
         teile.append(k_); hin.append(f"ANNAHME: Pfosten {b_pfosten:.2f} m unter dem Druckmindestmass {d_min:.3f} m -> geschlossener {n}-Eck-Koerper mit Nischen {t_:.3f} m (Andeutung der offenen Laterne)")
     zr0 = z_pfosten_oben; zk, rk, dk = float(krempe["z_kante"]), float(krempe["r_kante"]), float(krempe.get("dicke") or d_min)
-    # 17.12.2026 P-W ("Teller unter der Zwiebel falsch herum"): die Krempe war ein Huellkoerper vom Rahmen (r_aussen, zr1) schraeg hinauf zur Kante = Trichter (oben
-    # breiter), eine nie gemessene Form. Jetzt: Rahmen auf den Pfosten bis zur Krempen-Untersicht, Krempe = Platte auf der gemessenen Kantenhoehe (flache Untersicht);
-    # Neigung von Ober-/Untersicht aus Silhouetten nicht bestimmbar (drehprofil_punkte Kopf), Oberseite nur bis zum gemessenen Haubenfuss.
-    zr1 = max(zr0 + deck, zk + 0.01)
-    teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr0 - 0.01) + _ring_n(A, n, phase_grad, r_aussen, zr1)))        # Rahmen auf den Pfosten
+    # 17.12.2026 P-W ("Teller unter der Zwiebel falsch herum"): Krempe als Platte auf der Kantenhoehe (flache Untersicht, Rahmen bis zur Untersicht) GEGEN die
+    # Vorlauf-Form (Schuerze Rahmen -> Kante). Beide nie gemessen (Neigung aus Silhouetten nicht bestimmbar, drehprofil_punkte Kopf). Gepaart im Bestenliste-Tor
+    # (Vorlauf kurz_20261217_004231, nur Laterne getauscht, /media/oem/rcdaten/tmp/laterne_bautor_1217): flach = ROT z 48,6 (62 Fotos schlechter / 33 besser,
+    # 40,7 m Kante), Schuerze + dichtes Profil = 0 ROT. Darum Standard = Vorlauf-Form; 'flach' nur, wenn ein Messblock es belegt (krempe['form'] == 'flach').
+    # OFFEN: Neigung von Ober-/Untersicht (Fleck + Fotoauftrag).
     hz0, hr0 = haube[0]
-    teile.append(M.hull_points(_ring_n(A, n, phase_grad, rk, zk) + _ring_n(A, n, phase_grad, rk, zk + dk)
-                               + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk) - 0.005)))   # 5 mm unter dem Haubenfuss: Haube (drehprofil_koerper) greift hinein, keine gemeinsamen Ecken
+    if krempe.get("form") == "flach":
+        zr1 = max(zr0 + deck, zk + 0.01)
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr0 - 0.01) + _ring_n(A, n, phase_grad, r_aussen, zr1)))        # Rahmen bis zur Untersicht
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, rk, zk) + _ring_n(A, n, phase_grad, rk, zk + dk)
+                                   + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk) - 0.005)))   # 5 mm unter dem Haubenfuss: Haube greift hinein
+    else:
+        zr1 = zr0 + deck
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr0 - 0.01) + _ring_n(A, n, phase_grad, r_aussen, zr1)))        # Rahmen auf den Pfosten
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr1 - 0.01) + _ring_n(A, n, phase_grad, rk, zk) + _ring_n(A, n, phase_grad, rk, zk + dk)
+                                   + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk) - 0.005)))   # Schuerze Rahmen -> Kante (Vorlauf-Form), Haube greift hinein
     if glocke:
         # 17.12.2026 P-W: INNENKOERPER (Glocke) aus laterne_aus_fotos.glocke_aus_fotos (Drehprofil je 5 cm, Mehrheit der Fotos), haengt an einem Joch r_druck(d_min, 16)
         # bis unter den Rahmen (ANNAHME Aufhaengung: im Foto nicht aufgeloest; druckbar verbunden, keine Insel)
