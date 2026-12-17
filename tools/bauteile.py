@@ -2489,7 +2489,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
     J = json.load(open(datei)); teile = []; belege = []; VPJ = {}; grenzen = []
     vpd = os.path.join(os.path.dirname(os.path.abspath(datei)), "vordach_profil.json")       # tools/vordach_profil.py (Kettenstufe 'bauplan'); OHNE_VORDACH_PROFIL=1 = ebene Platte wie bisher
     if os.path.exists(vpd) and os.environ.get("OHNE_VORDACH_PROFIL") != "1":
-        try: VPJ = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(vpd)).get("fassaden", []) if e.get("profil")}
+        try: VPJ = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(vpd)).get("fassaden", []) if e.get("profil") and not e.get("nicht_gebaut")}   # P1-L: Messung ohne baubare Form
         except Exception: VPJ = {}
     # 29.11.2026 V3-REZEPT (Nutzer 29.11.: "Baukasten ist erlaubt ... wenn wir das 3D-Modell ins Kantenmodell rueckprojizieren und es gut passt"): Galerie-Punkte aus guten
     # Fotos (tools/galerie_punkte.py: Strebenzahl/-lage/-fuss nach Mehrheit) -> Baustein Wand.galerie im Kasten-Zweig. OHNE_GALERIE_BAUKASTEN=1 = alter Weg (rote Probe).

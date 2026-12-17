@@ -6679,6 +6679,12 @@
    "wert": 3,
    "beleg": "KERNMETHODE: Formfamilie/Teil aus >= 3 Fotos",
    "wirkung": "mindestens 3 Fotos gepaart besser"
+  },
+  "tools/drehprofil_punkte.py:UNTERBAU_TIEFE": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "17.12.2026 P1-L: Synthese-Band der Haube reicht 0,4 m unter den Fuss, Fuss-Suche +-0,3 m (zf_grid) -> 1 m deckt jede Zeile ab, die die Vorhersage sieht",
+   "wirkung": "Unterbau (gebauter Schaft) in der Haubenvorhersage bis 1 m unter den Fuss"
   }
  },
  "weitere": [
