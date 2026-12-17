@@ -64,3 +64,10 @@ und `tools/kurzkette.py` meldete das nur als Hinweis („FINDER-CODE GEWECHSELT�
 - Die Bestenliste zieht ihren Kamera-Pool und Kantenbeleg aus dem STL des Laufs (M1d, `kamera_kanten_guete` je Lauf). `kette_urteil.messgeraet_paar` meldet das nur als UNVERGLEICHBAR. Sie ist nicht eingefroren, und ein Rauschband für sie fehlt.
 - Ob der Wechsel des Kantenbelegs 126 → 122 auf demselben STL vom Code (f5ae2af7c gegen 96aa5df) oder von Nichtdeterminismus kommt, ist ungeklärt.
 - WER162 (der Bau ist nicht wiederholbar) bleibt offen. Diese Nullkontrolle misst nur das Messgerät.
+
+## Wechsel 17.12. abends: Finder 4c541f2ce05c (main) → a76d78c6053d (Sammelzweig `messgeraete-sammel-1217`)
+- Inhalt: Fotozuordnung exakt (`pfade.foto_zu_nr`), Kamera im LoD2-Nachbarn (fassade_ortho, kein Finder-Code), Messgerät-Einfrieren. Massliste-Typfeld (13b05a8dc) ausgelassen: braucht den Uhr-Block aus 1217y (6 Commits nicht auf main).
+- Gepaart (gleiches STL `kurz_20261217_164222`, gleiche Daten, Fotosatz int1217x 176): 9 Kameras wechseln ihr Bild (`<nr>_2.jpg` → `<nr>.jpg`: LMS3Va6psfY vf_008/009/013/025/026/116/117/118, eigen IMG_20261106_113459).
+  Restwert je Foto −2,323 m (Band 0,031) – genau diese 9 Fotos besser, die übrigen 151 exakt 0. Restkarte 11969,2 → 11595,8 m².
+  Summe Schwere 60,08 → 65,45 (+5,37, über dem Band): stammt ganz aus Flecken mit Wechselfoto (gepaarte Flecken ohne Wechselfoto: −0,004). 22 Flecken neu und 23 weg, meist dieselben Stellen, nur neu geschnitten (z. B. Nord-Uhr fehlt_kante z 21,8 → 23,7). Neu ist fehlt_umriss Ost z 19,5 am Nachbarhaus.
+  Urteil: Linealwechsel, kein Modellrückschritt → neuer Bezug. Eintrag a76d78c6053d in `modelle/schwabentor-1122/messgeraet_eingefroren.json`, Rauschband von 6d876e0a4b0c übernommen (ANNAHME, nicht neu gemessen). Daten `/media/oem/rcdaten/tmp/mg1217/`.

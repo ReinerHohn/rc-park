@@ -45,6 +45,41 @@
     "datum": "2026-12-17 19:48",
     "stl_sha1": "f456c650b321959b"
    }
+  },
+  {
+   "finder_version": "a76d78c6053d",
+   "pool_hash": "0a5c97a4fb44",
+   "fotosatz_sha": "760fb84a5ee4",
+   "n_kameras": 160,
+   "kantenbeleg": "0",
+   "n_kantenbeleg": 0,
+   "zeit": "2026-12-17 21:08:25",
+   "grund": "17.12.2026 Messgeraete-Sammelblock messgeraete-sammel-1217 (P0-C): Finder 4c541f2ce05c -> a76d78c6053d durch Fotozuordnung exakt (pfade.foto_zu_nr, bf06f0edf): 9 der 176 Kameras des festen Fotosatzes (vf_008/009/013/025/026/116/117/118 LMS3Va6psfY, eigen IMG_20261106_113459) bekamen vorher das fremde <nr>_2.jpg. GEPAART (gleiches STL kurz_20261217_164222 f456c650b321959b, gleiche Daten, Fotosatz int1217x 176): Restwert je Foto -2,323 m (Band 0,031), 9 Fotos besser = genau die 9 Wechselkameras, 151 Fotos exakt 0; Restkarte 11969,2 -> 11595,8 m2; Summe Schwere 60,08 -> 65,45 (+5,37, ueber Band 2,1/sicher 5): ganz aus Flecken mit Wechselfoto (gepaarte Flecken ohne Wechselfoto Delta -0,004) = Linealwechsel, kein Modellrueckschritt. Rauschband UEBERNOMMEN von 6d876e0a4b0c (ANNAHME, s. Datei). Pool hier = main-Fotosatz 160 Kameras. Ergebnis /media/oem/rcdaten/tmp/mg1217/gepaart_messgeraet.json",
+   "rauschband": {
+    "summe_schwere": 2.075,
+    "n_flecken": 2,
+    "summe_bewertet": 8.297,
+    "je_art": {
+     "farbkante_flach": 0.0,
+     "fehlt_kante": 5.404,
+     "fehlt_umriss": 0.0,
+     "fremd_umriss": 0.0,
+     "kamerarest_umriss": 0.0,
+     "kantentiefe": 0.368,
+     "umriss_innen": 0.302,
+     "versetzt": 7.089,
+     "zuviel_kante": 3.319,
+     "zuviel_umriss": 0.14
+    },
+    "rest_mittel_m": 0.0,
+    "rest_foto_m": 0.0,
+    "rest_foto_p95_m": 0,
+    "summe_schwere_ki95": 4.973,
+    "rest_mittel_ki95_m": 0.0,
+    "datei": "/media/oem/rcdaten/tmp/mg1217/rauschband_a76d78c6053d.json",
+    "datum": "2026-12-17 21:00",
+    "stl_sha1": "f456c650b321959b"
+   }
   }
  ]
 }

@@ -209,5 +209,10 @@
  "stau-a-tiefenprobe-1217": "gemergt 17.12. (P0-B Korb A): Fast-forward nach main, 6cadc24f3+efb1c0554 aus int-integration-1217y; Sortierung Doku/projekt/pipeline/sortierung_stau_1217.md",
  "stau-a-testpflege-1217": "gemergt 17.12. (P0-B Korb A): 604e9b0c5, 80e443318, 90386b034, fcaffcdd6 teilweise (Testdateien auf main)",
  "stau-a-inventar-1217": "gemergt 17.12. (P0-B Korb A): c1c4fc68b rot_inventar, dfa8c37a4 Auslastung Kurzketten-Auswertung (f1554522d zurueck: GPU_ARM ohne Register)",
- "wt-agent-a61af7251030345bc": "P0-B Stau-Sortierung 17.12., Ergebnis in stau-a-*-1217 gemergt"
+ "wt-agent-a61af7251030345bc": "P0-B Stau-Sortierung 17.12., Ergebnis in stau-a-*-1217 gemergt",
+ "worktree-agent-ab17b6e71ad38cd36": "gemergt 17.12. via messgeraete-sammel-1217 (bf06f0edf Fotozuordnung exakt, gepaart gemessen: Restwert je Foto -2,323 m, Messgeraet a76d78c6053d eingefroren)",
+ "worktree-agent-a74651a624aff7c9c": "gemergt 17.12. via messgeraete-sammel-1217 (c3ff62d78 Kamera im LoD2-Nachbarn)",
+ "worktree-agent-a7047aee262cc7c27": "gemergt 17.12. via messgeraete-sammel-1217 (c6d7418d2 + 8111f89c2 Messgeraet eingefroren/stl_abbruch)",
+ "fix-massliste-anzahl-1217": "offen 17.12.: 13b05a8dc NICHT in messgeraete-sammel-1217 - Konflikt uhren_wandbild/massliste_tor, braucht Uhr-Block 1217y (6ebe865d5..283b34319) auf main; mit diesem zusammen einpflegen",
+ "messgeraete-sammel-1217": "gemergt 17.12.: Fast-forward nach main (Messgeraete-Sammelblock P0-C)"
 }
