@@ -80,6 +80,41 @@
     "datum": "2026-12-17 21:00",
     "stl_sha1": "f456c650b321959b"
    }
+  },
+  {
+   "finder_version": "f14be99b0dfb",
+   "pool_hash": "0a5c97a4fb44",
+   "fotosatz_sha": "760fb84a5ee4",
+   "n_kameras": 160,
+   "kantenbeleg": "0",
+   "n_kantenbeleg": 0,
+   "zeit": "2026-12-17 23:30:42",
+   "grund": "17.12.2026 P0-C Messgeraete-Wechsel Kamerapool (Winkelklasse, Zweig kamera-guete-1217 b588e90ed + finder_version-Fix): Finder a76d78c6053d -> f14be99b0dfb, Pool unveraendert 0a5c97a4fb44 (160). Schalter RCPARK_KAMERA_KLASSE_WINKEL Standard 0. Nullpaar gemessen (r0 main vs r1 Zweig Schalter 0, gleiches STL f456c650b321959b, gleicher Fotosatz): Schwere 65,449 = 65,449, 99/99 Flecken gepaart = bitgleich -> Band von a76d78c6053d belegt uebernommen. Schalter 1 (c262eeacd394) NICHT eingetragen: braucht neuen Fotosatz + Bezug (13 von 160 Satzfotos fallen auf grob). Messung /media/oem/rcdaten/tmp/mgwinkel1217/ergebnis.json",
+   "rauschband": {
+    "summe_schwere": 2.075,
+    "n_flecken": 2,
+    "summe_bewertet": 8.297,
+    "je_art": {
+     "farbkante_flach": 0.0,
+     "fehlt_kante": 5.404,
+     "fehlt_umriss": 0.0,
+     "fremd_umriss": 0.0,
+     "kamerarest_umriss": 0.0,
+     "kantentiefe": 0.368,
+     "umriss_innen": 0.302,
+     "versetzt": 7.089,
+     "zuviel_kante": 3.319,
+     "zuviel_umriss": 0.14
+    },
+    "rest_mittel_m": 0.0,
+    "rest_foto_m": 0.0,
+    "rest_foto_p95_m": 0,
+    "summe_schwere_ki95": 4.973,
+    "rest_mittel_ki95_m": 0.0,
+    "datei": "/media/oem/rcdaten/tmp/mgwinkel1217/rauschband_f14be99b0dfb.json",
+    "datum": "2026-12-17 23:45",
+    "stl_sha1": "f456c650b321959b"
+   }
   }
  ]
 }
