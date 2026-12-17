@@ -1602,10 +1602,14 @@ def _dach_aufsatz(koerper, teile, fl_, oben, SF, D, R, P, z0, z_r0, bel_sp, bel_
         bel_sp = [dict(seite="dach", **(dict(klasse="ROT", rot_grund="Laterne sitzt nicht auf der Dachflaeche") if rot_sitz else {}), sitz=dict(dachkopf=sp_, luecke_ohne_kopplung_m=lu_, koerper_dach=n_dach, koerper_mit_laterne=n_mit),
                        element=("ROT " if rot_sitz else "") + f"Laterne aus Fotokanten: {lp['n']} Pfosten (b {lp['b_pfosten']:.2f} m, Umkreis {lp['r_pfosten']:.2f} m) z {lp['z_fuss']:.2f}..{lp['z_pfosten_oben']:.2f}, "
                                               f"Krempe z {lp['krempe']['z_kante']:.2f} (r {lp['krempe']['r_kante']:.2f}), Haube {LF.get('familie')} {lp['n_haube']}-Eck bis Hals z {lp['haube'][-1][0]:.2f}, "
-                                              f"Knauf {lp['knauf']}, Nadel bis z {lp['nadel'][0] if lp['nadel'] else None}",
+                                              f"Knauf {lp['knauf']}, Nadel bis z {lp['nadel'][0] if lp['nadel'] else None}"
+                                              + (f", Glocke z {lp['glocke']['z_unten']:.2f}..{lp['glocke']['z_oben']:.2f}" if lp.get("glocke") else ""),
                        quelle=f"tools/laterne_aus_fotos.py: {len(LF.get('fotos', [])) - len(LF.get('ausreisser', []))} Fotos (az {LF.get('az_bereich')}), Pfosten-Kontrastabstand {LF['pfosten'].get('abstand')}; bauteile.laterne",
                        gestalt_quelle=GQ.messung("laterne_aus_fotos", fotos=[f_ for f_ in LF.get("fotos", []) if f_ not in set(LF.get("ausreisser", []))]),
-                       hinweis="; ".join([hq] + lh + list(LF.get("annahmen", [])) + ([LF["nadel_grund"]] if LF.get("nadel_grund") else []) + ["ANNAHME: Nadelradius 0,03 m (nicht gemessen)"]))]
+                       hinweis="; ".join([hq] + lh + list(LF.get("annahmen", [])) + ([LF["nadel_grund"]] if LF.get("nadel_grund") else []) + ["ANNAHME: Nadelradius 0,03 m (nicht gemessen)"]
+                                     + ([f"OFFEN: Innenkoerper (Glocke) gemessen, NICHT GEBAUT - Bau-Tor: {((LF.get('glocke') or {}).get('bau_tor') or {}).get('grund') or 'kein gepaartes Urteil'} -> Fleck + Fotoauftrag (Innenraum der Laterne von mehreren Seiten, flach gegen Himmel)"]
+                                        if (LF.get("glocke") or {}).get("gueltig") and not _glocke_bauen(LF) else [])
+                                     + ["OFFEN: Krempen-Neigung (Ober-/Untersicht) aus Silhouetten nicht bestimmbar - gebaut Vorlauf-Form (Schuerze Rahmen -> Kante; flache Platte im Bestenliste-Tor ROT, 17.12.), Fotoauftrag Untersicht/Profil der Krempe"]))]
         ab = None
     if ab is not None:
         A = SF["achse"]; FP = [p for p in SF["profil"] if p[0] >= ab - 1e-6] or SF["profil"][-1:]
@@ -1831,12 +1835,14 @@ def _ring_n(achse, n, phase_grad, r, z):
 
 
 def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, krempe, haube, knauf=None, nadel=None, n_haube=None, phase_haube=None,
-            massstab=87.0, min_mm=0.8, deck=None):
+            massstab=87.0, min_mm=0.8, deck=None, glocke=None):
     """OFFENE n-ECK-LATERNE (Dachreiter) mit Pfosten, Krempe, Haube, Knauf, Nadel (GENERISCH, 22.11.2026; Masse aus tools/laterne_aus_fotos.py, kein Musterteil).
     achse (x, y); n Pfosten an den Ecken eines regelmaessigen n-Ecks (Umkreis r_pfosten der Pfostenmitten, Ecke 0 bei phase_grad), Querschnitt b_pfosten x b_pfosten,
     von z_fuss bis z_pfosten_oben (Pfosten reichen 0,3 m unter z_fuss ins Dach).
     deck: Dicke des Rahmens auf den Pfosten (Standard = b_pfosten), Umkreis r_pfosten + b_pfosten.
-    krempe: dict(z_kante, r_kante, dicke) - Untersicht vom Rahmen schraeg bis zur Kante (n-Eck wie die Pfosten), Oberseite von der Kante bis zum Haubenfuss.
+    krempe: dict(z_kante, r_kante, dicke[, form]) - Schuerze vom Rahmen zur Kante (Vorlauf-Form, Standard) bzw. form 'flach' = Platte auf der Kantenhoehe (nur mit
+            Beleg; 17.12.2026 Bestenliste: flach ROT), n-Eck wie die Pfosten, Oberseite bis zum Haubenfuss.
+    glocke: Block laterne_foto.glocke (gueltig, profil [[z, r, n]], z_unten, z_oben) - Innenkoerper zwischen den Pfosten, None = keiner.
     haube: Liste (z, r_umkreis) aufsteigend (Haubenfuss .. Hals) - n_haube-Eck (Standard n) mit phase_haube (Standard phase_grad), Huellen je Ringpaar (geschweift/Zwiebel).
     knauf: (z_mitte, r) Kugel bzw. (z_mitte, r, c) Drehellipsoid (waagrecht r, senkrecht c; 06.12.2026 AF-SPITZE: Linsenknauf); nadel: (z_oben, r) Stange vom Knauf bis z_oben.
     DRUCKBAR (H0 1:massstab): Mindestmass min_mm -> d_min = min_mm * massstab / 1000 m (0,8 mm -> 7 cm). Pfosten schmaler als d_min: geschlossener n-Eck-Koerper
@@ -1861,12 +1867,32 @@ def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, 
             pts = [[A[0] + q[0] + s * nm[0], A[1] + q[1] + s * nm[1], z] for q in (q0, q1) for s in (-t_, 0.3) for z in zb]
             k_ = k_ - M.hull_points(pts)
         teile.append(k_); hin.append(f"ANNAHME: Pfosten {b_pfosten:.2f} m unter dem Druckmindestmass {d_min:.3f} m -> geschlossener {n}-Eck-Koerper mit Nischen {t_:.3f} m (Andeutung der offenen Laterne)")
-    zr0 = z_pfosten_oben; zr1 = zr0 + deck
-    teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr0 - 0.01) + _ring_n(A, n, phase_grad, r_aussen, zr1)))        # Rahmen auf den Pfosten
-    zk, rk, dk = float(krempe["z_kante"]), float(krempe["r_kante"]), float(krempe.get("dicke") or d_min)
+    zr0 = z_pfosten_oben; zk, rk, dk = float(krempe["z_kante"]), float(krempe["r_kante"]), float(krempe.get("dicke") or d_min)
+    # 17.12.2026 P-W ("Teller unter der Zwiebel falsch herum"): Krempe als Platte auf der Kantenhoehe (flache Untersicht, Rahmen bis zur Untersicht) GEGEN die
+    # Vorlauf-Form (Schuerze Rahmen -> Kante). Beide nie gemessen (Neigung aus Silhouetten nicht bestimmbar, drehprofil_punkte Kopf). Gepaart im Bestenliste-Tor
+    # (Vorlauf kurz_20261217_004231, nur Laterne getauscht, /media/oem/rcdaten/tmp/laterne_bautor_1217): flach = ROT z 48,6 (62 Fotos schlechter / 33 besser,
+    # 40,7 m Kante), Schuerze + dichtes Profil = 0 ROT. Darum Standard = Vorlauf-Form; 'flach' nur, wenn ein Messblock es belegt (krempe['form'] == 'flach').
+    # OFFEN: Neigung von Ober-/Untersicht (Fleck + Fotoauftrag).
     hz0, hr0 = haube[0]
-    teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr1 - 0.01) + _ring_n(A, n, phase_grad, rk, zk) + _ring_n(A, n, phase_grad, rk, zk + dk)
-                               + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk) - 0.005)))   # 5 mm unter dem Haubenfuss: Haube (drehprofil_koerper) greift hinein, keine gemeinsamen Ecken
+    if krempe.get("form") == "flach":
+        zr1 = max(zr0 + deck, zk + 0.01)
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr0 - 0.01) + _ring_n(A, n, phase_grad, r_aussen, zr1)))        # Rahmen bis zur Untersicht
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, rk, zk) + _ring_n(A, n, phase_grad, rk, zk + dk)
+                                   + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk) - 0.005)))   # 5 mm unter dem Haubenfuss: Haube greift hinein
+    else:
+        zr1 = zr0 + deck
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr0 - 0.01) + _ring_n(A, n, phase_grad, r_aussen, zr1)))        # Rahmen auf den Pfosten
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr1 - 0.01) + _ring_n(A, n, phase_grad, rk, zk) + _ring_n(A, n, phase_grad, rk, zk + dk)
+                                   + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk) - 0.005)))   # Schuerze Rahmen -> Kante (Vorlauf-Form), Haube greift hinein
+    if glocke:
+        # 17.12.2026 P-W: INNENKOERPER (Glocke) aus laterne_aus_fotos.glocke_aus_fotos (Drehprofil je 5 cm, Mehrheit der Fotos), haengt an einem Joch r_druck(d_min, 16)
+        # bis unter den Rahmen (ANNAHME Aufhaengung: im Foto nicht aufgeloest; druckbar verbunden, keine Insel)
+        gp = [(float(p[0]), max(float(p[1]), d_min / 2)) for p in glocke["profil"]]        # [z, r, n_fotos]
+        z_u, z_o = float(glocke["z_unten"]), float(glocke["z_oben"])
+        pr_g = [(z_u, gp[0][1])] + gp + [(z_o, gp[-1][1])]
+        teile.append(drehprofil_koerper(A, pr_g, N_RUND)); rj = r_druck(d_min, 16)
+        if zr0 > z_o: teile.append(M.cylinder(zr0 - z_o + 0.02, rj, rj, 16).translate((A[0], A[1], z_o - 0.01)))
+        hin.append(f"Glocke z {z_u:.2f}..{z_o:.2f} r max {max(r for _, r in gp):.2f} ({glocke.get('n_fotos')} Fotos), ANNAHME Joch r {rj:.3f} bis zum Rahmen")
     # 30.11.2026 (Blindpruefung Befund 17, Kerben im Zwiebelbauch): Haube als EIN Drehkoerper (drehprofil_koerper) statt Huellen je Ringpaar - die Ringpaar-Huellen
     # ueberlappten 1e-4 m und liessen an jeder Profilhoehe waagrechte Mikro-Stufen stehen (im Endmodell Kerben). Mindestmass am gebauten n-Eck (r_druck).
     rh_min = r_druck(d_min, nh)
@@ -1972,6 +1998,13 @@ def laterne_sitz(ringe, lp):
     return z_dach + 0.25, luecke, f"Laternenfuss auf der Dachflaeche: Pfostenecken z {z_dach:.2f}..{max(zs):.2f} (Messung z_fuss {lp['z_fuss']:.2f} -> Luecke ohne Kopplung {luecke:.2f} m)"
 
 
+def _glocke_bauen(LF):
+    """17.12.2026 P-W Rueckschritt (Bestenliste z 47,89, kurz_20261217_021934): Glocke + Joch nur mit bestandenem Bau-Tor (laterne_aus_fotos.glocke_bau_tor:
+    gemessen UND gepaart mit/ohne je Foto belegt, tools/bau_tor.py) - 'Mehrheit/MAD' bei uneinigen Fotos baute ein Phantom."""
+    g = (LF or {}).get("glocke") or {}
+    return g if g.get("gueltig") and (g.get("bau_tor") or {}).get("bauen") else None      # ohne Bau-Tor-Urteil = nicht belegt -> nicht bauen
+
+
 def laterne_aus_block(LF, SF=None, massstab=87.0):
     """Block 'laterne_foto' (tools/laterne_aus_fotos.py) -> Parameter fuer laterne(); None, wenn ungueltig/abgelehnt. Haube: eigene Eckenzahl nur wenn eindeutig,
     sonst die der Pfosten (ANNAHME im Beleg). Radien = Silhouetten-Halbbreite / Silhouettenfaktor des Vielecks. Nadel: eigene Messung, sonst spitze_foto.spitze_z."""
@@ -1994,7 +2027,8 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
         return dict(achse=LF["achse"], n=int(Pf["n"]), phase_grad=float(Pf["phase"]), r_pfosten=float(Pf["R"]), b_pfosten=float(Pf["breite"]), z_fuss=float(Z.get("z_pfosten_unten", LF["z_fuss"])),
                     z_pfosten_oben=float(Z["z_pfosten_oben"]), krempe=dict(z_kante=zk, r_kante=float(p_["krempe"]["r"]), dicke=max(float(PP.get("krempe_dicke") or d_min), d_min)),
                     haube=hb, knauf=((float(kn["z"]), float(kn["r"])) + ((float(kn["c"]),) if kn.get("c") else ())) if kn else None, nadel=(float(p_["spitze"]["z"]), 0.03),
-                    n_haube=N_RUND if rund_ else int(Qh["n"]), phase_haube=0.0 if rund_ else float(Qh.get("phase") or 0.0), massstab=massstab), hq
+                    n_haube=N_RUND if rund_ else int(Qh["n"]), phase_haube=0.0 if rund_ else float(Qh.get("phase") or 0.0), massstab=massstab,
+                    glocke=_glocke_bauen(LF)), hq
     if H.get("eindeutig"): nh, phh, fh, hq = int(H["n"]), float(H["phase"]), float(H.get("silh_faktor") or 1.0), f"Haube {H['n']}-Eck aus Facettenstufen (Abstand {H.get('abstand')})"
     else: nh, phh, fh, hq = int(Pf["n"]), float(Pf["phase"]), float(Pf.get("silh_faktor") or 1.0), f"ANNAHME: Haube {Pf['n']}-Eck wie die Pfosten (Facettenprobe unentschieden: bestes {H.get('n')}-Eck, Abstand {H.get('abstand')})"
     fp = float(Pf.get("silh_faktor") or 1.0)

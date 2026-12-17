@@ -6613,6 +6613,66 @@
    ],
    "beleg": "Befund: Wolke bis -1,1 m, Fuss im Foto ~-0,3; oben 0,4 m ueber z 0 fuer die Nullkontrolle (P-W 17.12.2026)",
    "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/drehprofil_punkte.py:PROFIL_PFEIL": {
+   "klasse": "A",
+   "wert": 0.0035,
+   "beleg": "17.12.2026 P-W: 1/20 Druckmindestmass (0,8 mm x 87 / 20 = 3,5 mm real = 0,04 mm H0 < Schichthoehe 0,05 mm); vorher 12 feste Stuetzpunkte, Sehne am Zwiebelfuss bis 0,17 m daneben",
+   "wirkung": "Stuetzpunktzahl des Haubenprofils (Schwabentor 12 -> 24)"
+  },
+  "tools/stufigkeit_tor.py:FACETTE_MAX": {
+   "klasse": "B",
+   "wert": 45.0,
+   "beleg": "17.12.2026 P-W: Knick einer Facettenkette (Viertelkreis in >= 2 Schritten); alte Zwiebel hatte Knicke bis 29 Grad, gewollte Kanten (Krempe/Pfosten 90 Grad) sind ohnehin 'kantig'",
+   "wirkung": "welche weichen Knicke als Facette zaehlen"
+  },
+  "tools/endmodell_tor.py:Z_TEXT_RAND": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "17.12.2026 P-W: Teilhoehe eines Sammelelements zaehlt erst > 0,1 m ausserhalb des ersten Bereichs (Rundung '3.78' gegen 3.783 bleibt; wie U_RAND); Probe kurz_20261217_004231: nur Laterne und Kegeldach aendern sich",
+   "wirkung": "Hoehenbereich/Zone von Sammelelementen"
+  },
+  "tools/laterne_aus_fotos.py:GLOCKE_DZ": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "17.12.2026 P-W: Zeilenabstand wie das Breitenprofil der Laterne (5-cm-Raster)",
+   "wirkung": "Hoehenraster des Innenkoerpers"
+  },
+  "tools/laterne_aus_fotos.py:GLOCKE_RAND_M": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "17.12.2026 P-W: Pfostenmaske halbe Pfostenbreite + 4 cm (Kamerarest ~1 px bei 25-50 px/m, Unschaerfe)",
+   "wirkung": "Spalten neben Pfosten gelten nicht als Innenkoerper"
+  },
+  "tools/laterne_aus_fotos.py:GLOCKE_MITTE_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "17.12.2026 P-W: Achse auf 10 cm (Registrierung der Pfostenmitte je Foto ~5 cm)",
+   "wirkung": "Himmel an der Achse nur, wenn +-10 cm frei"
+  },
+  "tools/laterne_aus_fotos.py:GLOCKE_KANTE_FENSTER_M": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "17.12.2026 P-W Bau-Tor: Fotokante am vorhergesagten Umriss im Fenster +-4 cm (wie GLOCKE_RAND_M, ~1-2 px Kamerarest/Unschaerfe)",
+   "wirkung": "Umrisskante des Innenkoerpers gilt als gesehen, wenn der Gradient dort im Fenster gross ist"
+  },
+  "tools/bau_tor.py:DELTA_MIN": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "17.12.2026 P-W Laterne-Rueckschritt: wie fuss_aus_silhouette.gepaart (+-0,05 auf der normierten Skala); Auftrag Koordinator 'gepaart besser >= +0,05'",
+   "wirkung": "Foto zaehlt als besser/schlechter erst ab +-0,05; Mittel muss >= +0,05 sein"
+  },
+  "tools/bau_tor.py:VERHAELTNIS": {
+   "klasse": "B",
+   "wert": 1.2,
+   "beleg": "17.12.2026 P-W Auftrag 'besser > schlechter + 20 %'",
+   "wirkung": "Teil nur gebaut, wenn besser > 1,2 x schlechter"
+  },
+  "tools/bau_tor.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "KERNMETHODE: Formfamilie/Teil aus >= 3 Fotos",
+   "wirkung": "mindestens 3 Fotos gepaart besser"
   }
  },
  "weitere": [

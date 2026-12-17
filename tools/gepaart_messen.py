@@ -45,12 +45,23 @@ def daten_repo(repo, objekt, explizit=None):
         g = subprocess.run(["git", "-C", repo, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True).stdout.strip()
         if g: kand.append(os.path.dirname(g.rstrip("/")))
     except Exception: pass
-    fehlt = {}
+    fehlt = {}; ex = os.path.abspath(explizit or os.environ.get("RCPARK_DATEN_REPO") or "") if (explizit or os.environ.get("RCPARK_DATEN_REPO")) else None; voll = []
     for k in dict.fromkeys(os.path.abspath(k) for k in kand):
         f = _daten_ok(k, objekt)
-        if not f: return k, fehlt
-        fehlt[k] = f
+        if not f:
+            if k == ex: return k, fehlt                                  # explizit gewinnt
+            voll.append(k)
+        else: fehlt[k] = f
+    # 17.12.2026 (P-W Laterne): ein Worktree hat nur die EINGECHECKTEN Messprotokolle (72 von 2397) - 'vollstaendig' nach _daten_ok, aber der Finder fand 1 Kamera
+    # und meldete 'gleich' (stiller Eingabeverlust). Unter den vollstaendigen Kandidaten gewinnt der mit den meisten Messprotokollen.
+    if voll: return max(voll, key=lambda k: (_n_protokolle(k, objekt), -voll.index(k))), fehlt
     return None, fehlt
+
+
+def _n_protokolle(repo, objekt):
+    mp = os.path.join(repo, "modelle", objekt, "messprotokoll")
+    try: return sum(1 for f in os.listdir(mp) if f.endswith(".json"))
+    except OSError: return 0
 
 
 def finder_befehl(repo, objekt, stl, aus, daten, bestand):
