@@ -735,6 +735,15 @@
    "quelle": "Planschritt P1-L (Zweig p-l-laterne-rest-1217)",
    "detektor": "tools/test_laterne_mess_gleich_bau.py",
    "grund": "M1 vergleicht den gebauten Radius knapp unter der Krempenkante mit der Vorhersage der Messung je Krempenform; M2/M3 Block krempe_form = gebaute Form"
+  },
+  {
+   "id": "MM93",
+   "klasse": "teil_ohne_fotobeleg_unsichtbar",
+   "titel": "Gebautes Vorsprung-Teil (Leiste/Band/Kopf) ohne eigene Fotokante oder mit Ausladung, die die Fotos gepaart widerlegen, blieb unsichtbar: Finder-Toleranz 0,2 m, Bauteil-Tore fragen nur nach Messzone, nicht ob die Teilkanten im Foto stehen",
+   "beleg": "kurz_20261217_102929 Sued: Verdachung f01 z 9,7 (KET103-Phantom am Drachenbild zurueck, Teilkanten -0,11..+0,05 ueber Zufall, 31 Fotos) und Verdachung f01 z 18,8 0,18 m (flach besser auf 14 von 21 trennbaren Fotos) - Finder 0 Flecken an beiden Stellen; teil_beleg meldet beide ohne Lagewissen (17.12.)",
+   "quelle": "Planschritt P2-P (Zweig p2p-phantom-balken-sued)",
+   "detektor": "tools/test_teil_beleg.py",
+   "grund": "Attrappe: Fotokante in der Wandebene -> ausladung_widerlegt, keine Kante -> keine_fotokante, schwebende Leiste -> schwebend; Kurzketten-Stufe teil_beleg in PRUEFSTUFEN"
   }
  ]
 }

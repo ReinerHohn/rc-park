@@ -6679,6 +6679,131 @@
    "wert": 3,
    "beleg": "KERNMETHODE: Formfamilie/Teil aus >= 3 Fotos",
    "wirkung": "mindestens 3 Fotos gepaart besser"
+  },
+  "tools/teil_beleg.py:MINMM": {
+   "klasse": "A",
+   "wert": 0.8,
+   "beleg": "Nutzerregel 20.11.2026: Druckmindestmass 0,8 mm H0 (wie linien_bauteile.druck_min)",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:PROT_MIN_M": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 17.12.2026 P2-P: halbes Druckmass; Quaderrelief der Kette +-0,07 m, Rillen 0,035 m - Vorsprung erst ab 3 cm vor dem Wandbezug",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:TOL_PX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Kamerarauschen am Himmelsumriss 1,5 px (abweichungsfinder Rueckfall) bei 1280 px, auf Arbeitsbreite skaliert",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:TRENN_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Foto entscheidet vor/flach nur, wenn beide Lagen >= 1 Toleranz auseinander liegen; Messung 17.12. k102929: bei 2 x tol und 1280 px 0 trennbare Fotos",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:GLEICH_TOL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 17.12.2026 P2-P: je Probe gilt eine Lage als naeher ab 0,25 x Toleranz (Pixelquantisierung der Distanzkarte)",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:ZUFALL_DZ_M": {
+   "klasse": "B",
+   "wert": [
+    -0.6,
+    -0.35,
+    0.35,
+    0.6
+   ],
+   "beleg": "ANNAHME 17.12.2026 P2-P: Zufallslinien +-0,35/0,6 m: groesser als kleine Leisten, kleiner als zwei Quaderlagen",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:EXIST_MIN": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Teilkante traegt, wenn Beleg >= 10 Prozentpunkte ueber der Kantendichte der Wand liegt; Messung 17.12.: Phantome -0,11..+0,08, Gesims f03 +0,18",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:KANTEN_OHNE_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Mehrheit der Teilkanten (nach Laenge) ohne Fotokante = erfunden (Mehrheitsregel)",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:MIN_SICHT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Foto zaehlt fuer ein Teil, wenn >= Haelfte seiner Proben unverdeckt/frontal/fein genug sind",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:MAX_MPP": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Proben nur bei <= 5 cm je 1280-px-Pixel (Fernfotos: Ausladung unter dem Pixel)",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:MIN_COS": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "ANNAHME 17.12.2026 P2-P: wie abweichungsfinder sicht (cosv >= 0,15)",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:VIS_TOL_M": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Kante liegt auf zwei Flaechen: Sehstrahl darf 8 cm vor der Probe treffen",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:SCHWEB_LUECKE_M": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Luecke hinter dem Teil > 1 cm = kein Wandanschluss (Netzverschweissung <= 7 mm, element_ids.EPS_M)",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:SCHWEB_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Mehrheit der Stichstrahlen mit Luecke",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:U_SCHRITT_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Rasterweite der Gestaltabtastung (Druckmass 0,07 m)",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:Z_SCHRITT_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Rasterweite in der Hoehe (Leisten ab 0,05 m hoch)",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:PROBE_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Probenabstand auf den Teilkanten",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:KOPF_FENSTER_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Suchfenster je Kopf +-0,6 m (Kopfbreiten 0,08..0,36 m in elemente.json)",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:W_AUSSEN_M": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "ANNAHME 17.12.2026 P2-P: Strahlstart vor der Fassade (Vorbauten < 1,5 m, element_ids.FASSADE_W_M)",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
+  },
+  "tools/teil_beleg.py:BILD_HALB_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 17.12.2026 P2-P: nur Darstellung: Sichtbild-Ausschnitt +-1 m",
+   "wirkung": "nur Meldung Phantom-Kandidat (tools/teil_beleg.py, Kurzketten-Stufe teil_beleg, reine Ausgabe), keine Gestalt, kein Rot"
   }
  },
  "weitere": [

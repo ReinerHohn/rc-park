@@ -308,6 +308,7 @@ PRUEFSTUFEN = (("kamera_kanten_guete", "kanten_guete_kurz", "immer (RCPARK_KANTE
                ("abweichungsfinder_liste", "finder_liste", "lauf ohne Fliessband (RCPARK_KURZKETTE_FINDER=0 aus)"),
                ("tiefenprobe_flecken", "tiefenprobe_kurz", "nach abweichungsfinder_liste (RCPARK_KURZKETTE_TIEFENPROBE=0 aus)"),
                ("flecken_rangliste", "flecken_rangliste_kurz", "nach abweichungsfinder_liste, reine Ausgabe (Fehler nur laut, nie Abbruch)"),
+               ("teil_beleg", "teil_beleg_kurz", "nach abweichungsfinder_liste, reine Ausgabe: Phantom-Kandidaten je Vorsprung-Teil als WARNUNG (MM93)"),
                ("massliste_tor", "massliste_tor_kurz", "nach Bau, wenn Uhr-/Dach-Punktmasse vorliegen"),
                ("methoden_messpruefer", "messpruefer_kurz", "immer, reine Ausgabe"))
 
@@ -923,6 +924,43 @@ def flecken_rangliste_kurz(ctx, FL, lauf_fn=None):
                       f"URSACHE UNBEKANNT {sum(1 for g in top if str(g.get('ursache', '')).startswith('URSACHE UNBEKANNT'))} -> {j}")
 
 
+TEIL_BELEG_WERKZEUG = "teil_beleg.py"
+
+
+def teil_beleg_kurz(ctx, FL, lauf_fn=None):
+    """17.12.2026 P2-P / MM93 STUFE teil_beleg NACH abweichungsfinder_liste: je gebautem Vorsprung-Teil (elemente.json) Fotokanten-Beleg auf dem STL DIESES Laufs,
+    gleicher Fotosatz + SegFormer-Karten wie der Finder (<aus>/finder/seg). Ausgabe <R>/modelle/<ziel>/audit/teil_beleg.json (+ teil_beleg_befunde.json fuer die
+    Abweichungsliste). REINE AUSGABE: Phantom-Kandidaten = WARNUNG mit Namen (Fehlalarm-Messung 17.12.: 7 Kandidaten von 14 Teilen, davon 2 echte Teile mit
+    falscher Lage/Ausladung) - Rot erst nach gepaarter Abnahme. Frische per Inhalt: stl_sha1 im JSON == STL der Kette. -> (warn, info)."""
+    if not FL or FL.get("nicht_gelaufen") or not FL.get("fotosatz"):
+        return [], dict(zeile="TEIL-BELEG NICHT GELAUFEN: keine Finder-Liste/Fotosatz dieses Laufs (Folge von FINDER-LISTE)", nicht_gelaufen=True)
+    R, ziel = ctx["R"], ctx["ziel"]; A = os.path.join(R, "modelle", ziel, "audit"); aus = os.path.join(A, "teil_beleg")
+    w = os.path.join(R, "tools", TEIL_BELEG_WERKZEUG); w = w if os.path.exists(w) else os.path.join(T, TEIL_BELEG_WERKZEUG)
+    cmd = [PY, "-W", "ignore", "-I", w, os.path.join(R, "modelle", ziel, "objekt.json"), "--stl", ctx["stl"], "--aus", aus, "--kameras_wie", FL["fotosatz"],
+           "--seg_dir", os.path.join(ctx["aus"], "finder", "seg")] + (["--daten", ctx["P"]["daten"]] if (ctx.get("P") or {}).get("daten") else [])
+    t = time.time(); log = os.path.join(ctx["aus"], "kurzkette.log")
+    try:
+        if lauf_fn: rc = lauf_fn(cmd, aus)
+        else:
+            with open(log, "a") as L:
+                L.write(f"\n[{time.strftime('%H:%M:%S')}] teil_beleg: {' '.join(cmd)}\n"); L.flush()
+                rc = subprocess.run(cmd, cwd=ctx["repo"], stdout=L, stderr=subprocess.STDOUT, timeout=1800).returncode
+    except Exception as e: rc = f"{type(e).__name__}: {e}"
+    j = os.path.join(aus, "teil_beleg.json"); J = _lade(j) if os.path.exists(j) else None
+    try: s = hashlib.sha1(open(ctx["stl"], "rb").read()).hexdigest()[:16]
+    except OSError: s = None
+    if rc != 0 or not isinstance(J, dict) or str(J.get("stl_sha1") or "")[:16] != s:
+        z = (f"TEIL-BELEG NICHT GELAUFEN (reine Ausgabe, Kette laeuft weiter): rc {rc}, "
+             + ("keine Datei" if not J else f"stl_sha1 {J.get('stl_sha1')} != STL der Kette {s} (veraltet)") + f" - {j}, Log {log}")
+        return [z], dict(rc=rc, json=j, zeile=z, nicht_gelaufen=True, sekunden=round(time.time() - t, 1))
+    kand = [(t_["name"], st.get("urteil", {}).get("gruende")) for t_ in J.get("teile") or [] for st in t_.get("stuecke") or [] if (st.get("urteil") or {}).get("kandidat")]
+    n = J.get("anzahl") or {}
+    info = dict(rc=0, json=j, befunde=os.path.join(aus, "teil_beleg_befunde.json"), stl_sha1=s, kandidaten=len(kand), teile=n.get("teile"),
+                nicht_geprueft=n.get("nicht_geprueft"), sekunden=round(time.time() - t, 1),
+                zeile=f"TEIL-BELEG: {len(kand)} Phantom-Kandidaten von {n.get('teile')} Vorsprung-Teilen ({n.get('nicht_geprueft')} nicht geprueft) -> {j}")
+    return ([f"TEIL-BELEG PHANTOM-KANDIDAT (nur Ausgabe, kein Rot): {k[:80]} | {'; '.join(g or [])[:200]}" for k, g in kand]), info
+
+
 def messpruefer_kurz(ctx, lauf_fn=None):
     """08.12.2026: tools/methoden_messpruefer.py nach JEDEM Kurzlauf (Rueckblick 52 Befunde, lief nach keinem Kurzlauf) - REINE AUSGABE, kein Rot-Kriterium.
     --lauf <Vorlauf (kette_urteil.vorlauf_finden)> <aus> [--befunde <repo>/tools/befunde_status.json --pruefstand <commit>] --json <aus>/messpruefer.json.
@@ -1197,6 +1235,9 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     print(VA_z, flush=True)
     FR = flecken_rangliste_kurz(ctx, FL, lauf_fn=ctx.get("flecken_rangliste_lauf_fn")) if ctx.get("finder_liste") else None   # 12.12.: reine Ausgabe
     if FR is not None: print(f"KURZKETTE {FR['zeile']}", flush=True)
+    TB_w, TB = teil_beleg_kurz(ctx, FL, lauf_fn=ctx.get("teil_beleg_lauf_fn")) if ctx.get("finder_liste") else ([], None)   # 17.12. MM93: reine Ausgabe
+    if TB is not None: print(f"KURZKETTE {TB['zeile']}", flush=True)
+    for z_ in TB_w: print(f"KURZKETTE {z_}", flush=True)
     ML_rot, ML = massliste_tor_kurz(ctx, lauf_fn=ctx.get("massliste_tor_lauf_fn")); rot += ML_rot; print(f"KURZKETTE {ML['zeile']}", flush=True)
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
@@ -1206,13 +1247,13 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
     C1 = codestand(repo); cs_rot, cs_hinweis = codestand_vergleich(repo, C0, C1)      # 05.12.2026: Doku-Commit waehrend des Laufs = Hinweis, nicht ROT
     if cs_rot: rot.append(cs_rot)
     dauer = round((time.time() - t0) / 60, 1)
-    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else []) + EV_w + ([EF["warnung"]] if EF.get("warnung") else [])
+    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else []) + EV_w + ([EF["warnung"]] if EF.get("warnung") else []) + TB_w
     E = dict(gruen=not rot, rot=rot, warnung=warn, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), ergaenzt=P.get("ergaenzt") or {}, nicht_geprueft=P.get("nicht_geprueft_text") or [], bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
-             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF, kanten_guete=KG)
+             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF, kanten_guete=KG, teil_beleg=TB)
     if FL is not None: E["finder_liste"] = FL
     import kette_codestand as KC_; E["schalter"] = ctx.get("schalter") if "schalter" in ctx else KC_.schalter(ctx.get("env") or os.environ)   # 16.12.2026 P-D
     E["nutzerwahlen"] = ctx.get("nutzerwahlen")

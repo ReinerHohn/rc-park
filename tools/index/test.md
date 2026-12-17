@@ -1,4 +1,4 @@
-# Werkzeuge: test (672)
+# Werkzeuge: test (697)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -69,8 +69,10 @@
 - `tools/test_bestand_lage.py` [-] Test bestand_tor.lage_vergleich / lage_gegenprobe (25.11.2026, Kette 1122zf fenster_tuer_f04: Bestand-Tuer 0,28 m vor der Wolke, neu 0,02 m - die Zonen-F1 belohnte den falsch gelag
 - `tools/test_bestand_tor.py` [-] Test BESTAND-TOR (24.11.2026, Rueckfall Galerie -> Treppenkloetze 1122z-zc; Verwandt: test_foto_tor_bezug.py, test_vorbau_keine_treppe.py; Vorlaeufer: keiner je Zone). Ohne GPU: Me
 - `tools/test_bestand_tor_buendel.py` [seg] test_bestand_tor_buendel.py - ERGEBNISGLEICHHEIT bestand_tor.messen: EIN teil_fotoform-Aufruf fuer alle Zonen (Vereinigung der Fotos, je Zone gefiltert) gegen den alten Weg (ein Au
+- `tools/test_bestand_waechter_am_ort.py` [-] test_bestand_waechter_am_ort.py - P-W 16.12.2026 (Kurzkette kurz_20261216_170815, Zahlen aus dem Lauf). (1) 'fehlt' vs 'Mass geaendert': Schlitz f03 Bestand 0,87-0,98 x 17,83-18,58
 - `tools/test_bestand_zone_neu.py` [-] Test bestand_zone_neu.py (26.11.2026, Bestand-Tor f04: eingefrorener Kasten mass nur die linke Tuerhaelfte; Verwandt: test_bestand_tor.py). Ohne GPU (Messungen als teil_fotoform-Be
 - `tools/test_bestenliste_tor.py` [-] test_bestenliste_tor.py - Klasse "Rueckschritt gegen den BESTEN frueheren Stand bleibt in keinem Test rot" (07.12.2026, TOR125/TOR126). Ohne Rendern, ohne GPU (kuenstliche Voxel/Ma
+- `tools/test_bestenliste_zeitv.py` [-] test_bestenliste_zeitv.py - Klasse "Messgeraet zaehlt zeitveraenderliche Teile, die der Finder ausnimmt" (17.12.2026, Kurzkette kurz_20261217_004231: bestenliste@x-7.9y15.2z31.5 Su
 - `tools/test_bestenliste_zonen.py` [-] test_bestenliste_zonen.py - ZONEN-TOR des Bestenliste-Tors (10.12.2026, Planschritt S03, Nutzer-JA "Merge-Tor je Zone"). Klasse: ein Teilbau/Fix, der nur eine Zone aendert, wird du
 - `tools/test_bild_cache.py` [seg] test_bild_cache.py - tools/bild_cache.py: Treffer bitgleich zu cv2.imread, Kopie (Veraendern schadet nicht), Datei geaendert/neu geschrieben -> frisch, LRU-Grenze, kleine Dateien/F
 - `tools/test_bildschaerfe.py` [seg] Tests fuer tools/bildschaerfe.py und tools/zusatzfotos_registrieren.py (vorbereiten: Dubletten, Ausschlussliste, Wasserzeichenstreifen, Namen). /media/oem/scan/venv-seg/bin/python 
@@ -176,6 +178,7 @@
 - `tools/test_finder_ortsprobe.py` [gen] test_finder_ortsprobe.py - ORTSPROBE MIT ALLEN ZUGELASSENEN KAMERAS (10.12.2026, Planschritt S04, stiller Eingabeverlust, MM72).
 - `tools/test_finder_recall.py` [-] test_finder_recall.py - Attrappen-Test fuer tools/finder_recall.py + Schema 'ort' in tools/befund_status.py (08.12.2026, < 1 s). WARUM: Methoden-Review 08.12. / Doku/projekt/kanten
 - `tools/test_finder_trennschaerfe.py` [seg] test_finder_trennschaerfe.py - ROTE PROBE (Vorschlag, S04b 10.12.2026, NICHT im Schnelltest): der Koerper-Sweep (abweichungsfinder.kantentiefe modus 'vorn', Ortsprobe) meldet einen
+- `tools/test_finder_vorlauf.py` [seg] test_finder_vorlauf.py - RENDER-VORLAUF im Abweichungsfinder (P-O 16.12.2026: GPU 0 % in der Kette; Strahl-GPU allein nur 362 -> 345 s, weil Render und Auswertung nacheinander lauf
 - `tools/test_flaeche_ortho.py` [seg] test_flaeche_ortho.py - synthetische Pruefung von flaeche_ortho.py (18.11.2026): Zylinder, Kegel und n-Eck-Erker mit BEKANNTER Textur werden von Kameras ringsum analytisch gerender
 - `tools/test_flaeche_w_lokal.py` [gen] test_flaeche_w_lokal.py - Laufzeit-Hebel 01.12.2026: bauteile.flaeche_w schneidet erst EINMAL den Stab w_innen..w_aussen aus dem Koerper und halbiert dann nur in diesem Stueck (sta
 - `tools/test_flaechen_gegen_netz.py` [seg] test_flaechen_gegen_netz.py - synthetischer BEWEIS (bekannte Wahrheit) fuer flaechen_gegen_netz.py. Gate vor dem Kaufhaus (Nutzerregel Beweis zuerst). Szene (Meter): Wand 16 x 9 m,
@@ -215,6 +218,7 @@
 - `tools/test_fremd_anzahl.py` [-] seiten.json 'fremd' als Liste (Martinstor 1121b: SfM-Ziel blieb 1053 statt ~373, weil int(list) still scheiterte).
 - `tools/test_frische_ohne_code_mtime.py` [-] test_frische_ohne_code_mtime.py - KLASSE 'Frische per mtime der Code-Datei' (10.12.2026, Planschritt M1, Befund 'gleicher Code, anderes STL je Startort').
 - `tools/test_fusion_vorab.py` [-] Test tools/fusion_vorab.py (24.11.2026, Laufzeit 1122z: dichte Wolke je Lauf ZWEIMAL fusioniert, 470 s + 445 s). Ersatzwerkzeuge zaehlen die Fusionsaufrufe (keine echte Fusion, kei
+- `tools/test_fuss_aus_silhouette.py` [seg] test_fuss_aus_silhouette.py - Klasse 'Fuss unter dem Messfenster' (17.12.2026, P-W): ausladender Fuss eines Rundkoerpers wird aus den Foto-Silhouetten gemessen, gemeldet (FUSS_FEHL
 - `tools/test_galerie_dichte_kanten.py` [-] test_galerie_dichte_kanten.py [--alt] - synthetischer Test (25.11.2026, Nutzerbefund nach Kamerawahl je Zone: "Neu ist schlechter" - dicke Klotz-Pfosten unter der Galerie und eine 
 - `tools/test_galerie_eine_strebe.py` [gen] test_galerie_eine_strebe.py - fester Test (11.12.2026, Abweichungsliste V3 Rang 4 "Nord-Galerie-Konsolen", Planschritt P-J). Befund (Rueckprojektion kurz_20261210_230349 auf Foto I
 - `tools/test_galerie_knaggen_pfosten.py` [-] test_galerie_knaggen_pfosten.py - fester Test (26.11.2026) fuer ebenen_masse.knaggen_pfosten (Galerie-Pfosten aus Kanten + Knaggen). Verwandt/Vorlaeufer: tools/test_vorbau_pfosten.
@@ -223,12 +227,14 @@
 - `tools/test_galerie_querschnitt.py` [gen] Test (25.11.2026, Befund Kette 1122zd Schwabentor; Verwandt: test_vorbau_keine_treppe.py, test_vorbau_pfosten.py, test_vordach_ohne_kasten.py, test_koerper_schleife.py). Bild audit
 - `tools/test_galerie_streben_phantom.py` [-] test_galerie_streben_phantom.py - fester Test (05.12.2026, Befund BL1/BL2 Nordgalerie, Ist-Pruefung auf Stand auto12050603). Bild audit/neben_detail_vorbau_f00.jpg: offene Laube + 
 - `tools/test_gegenbogen.py` [seg] test_gegenbogen.py - P-D 16.12.2026 (Befund ERFINDUNG OHNE FOTOBELEG Tordurchfahrt f00/f01, Lauf kurz_20261216_092156; Foto eigen__eigen__IMG_20261123_153636_usb0: am Ende des Torw
+- `tools/test_gelaende_fuss.py` [seg] test_gelaende_fuss.py - Klasse 'Modellboden = eine Ebene' (17.12.2026, P-W): Drehkoerper auf Gelaende UNTER z 0 endet im Modell ueber dem Boden. Synthetische Fotos (analytisch gere
 - `tools/test_generator_elemente_schleife.py` [gen] test_generator_elemente_schleife.py - BEWEIS (bekannte Wahrheit) fuer generator_elemente_schleife.py. Synthetisch, ohne Fotos (Foto-Tor = eigener Lauf auf Kaufhaus). A Wahrheit = H
 - `tools/test_generator_schleife.py` [seg] test_generator_schleife.py - BEWEIS (bekannte Wahrheit, OHNE echte Fotos) fuer generator_schleife.py (2026-11-06).
 - `tools/test_gepaart_messen_worktree.py` [-] test_gepaart_messen_worktree.py - Klasse 'Messgeraet falsch verdrahtet': gepaart_messen.py muss aus einem Worktree/einer Kopie ohne messprotokoll und bestand/finder_*.json die Date
 - `tools/test_geraet_cpu_begruendet.py` [-] test_geraet_cpu_begruendet.py - Quelltext-Pruefung (10.12.2026, Befund WER170, Nutzerregel 03.12.: alles was auf die GPU kann, auf die GPU).
 - `tools/test_gesamtkette_abdeckung.py` [-] Mini-Test (< 2 s) Stufe 'abdeckung_zusatz' in tools/gesamtkette.py (Abdeckungsmeldung nach der Registrierung von Zusatzfotos, 26.11.2026). lauf() ist ersetzt (kein Rechnen): er pru
 - `tools/test_gestalt_vorgang_beleg.py` [gen] Test TOR78 (04.12.2026, Kette 1204b2: 93 Elemente "keine Foto-Messung (Feld gestalt_quelle fehlt)"): Belege tragen ihre Herkunft als FELD. C Druck-Vorgaenge (Drucktechnik, keine Ba
+- `tools/test_gestrichen_nicht_bauen.py` [-] test_gestrichen_nicht_bauen.py - P-W 17.12.2026 (Kurzkette kurz_20261216_224400, Zahlen aus dem Lauf). KLASSE: Nutzer-Streichung wirkt nur im Waechter, nicht im Bau. bestand/bautei
 - `tools/test_gewaende_bauart.py` [-] test_gewaende_bauart.py - Bauart der Rahmung (29.11.2026, Nutzer: 'was den Realismus erhoeht' -> Messung entscheidet): RCPARK_GEWAENDE_BAUART Standard 'auto' (gewaende_bauart_messe
 - `tools/test_gewaende_vorderseite.py` [gen] test_gewaende_vorderseite.py - synthetischer Test KET55 (04.12.2026, Bestand-Tor TOR55 Tuer f04 auf dem runden Treppenturm), < 10 s, nur CPU.
 - `tools/test_gewaende_vorstand.py` [gen] test_gewaende_vorstand.py - Abnahme Fenster r7 (29.11.2026, Runde 8): buendige Rahmung auf der ECHTEN Oberflaeche + Modellbau-Mindestvorstand. A Tuer im RUNDEN Turm (Zylinder 0,15 
@@ -346,6 +352,7 @@
 - `tools/test_kurz_bedarf.py` [-] test_kurz_bedarf.py - KURZE STUFEN bekommen einen GEMESSENEN Bedarf (10.12.2026, Plan M2 'Beschleunigung', Kurzlauf kurz_20261210_004631). Befund: 9 Stufen (0-11 s) standen als 'Be
 - `tools/test_kurzkette.py` [-] Test tools/kurzkette.py (Sperre) + Einbau in tools/job_start.sh (30.11.2026, Irrfahrt-Bericht 2 B; < 10 s, startet keinen Dienst, rechnet nichts). A ROT-Probe: kein Kurzketten-Erge
 - `tools/test_kurzkette_ableiten.py` [-] test_kurzkette_ableiten.py - Kurzkette leitet ihre Stufenliste SELBST ab (07.12.2026, Befund TOR124 / Kurzkette kurz_20261207_152114 auf int-integration-1207e: rc 0 GRUEN, obwohl b
+- `tools/test_kurzkette_auslastung.py` [-] test_kurzkette_auslastung.py - P-O 16.12.2026: die Auslastungsmessung (tools/auslastung_messen.py) haengt an der gesamtkette (--eltern) und endete VOR der Auswertung der Kurzkette 
 - `tools/test_kurzkette_finder_rot.py` [-] test_kurzkette_finder_rot.py - Kurzkette: NICHT GELAUFENE Finder-Stufe ist ROT (09.12.2026, Methoden-Review Rangliste 1). WARUM: Laeufe 011134/021114/024352/032416 meldeten 'FINDER
 - `tools/test_kurzkette_parallel.py` [-] test_kurzkette_parallel.py - AUSWERTUNG NEBENEINANDER in tools/kurzkette.py (12.12.2026, Nutzer: "Investiere alles in Beschleunigung der Methode"). Ohne GPU, < 10 s. Echte Stufenfu
 - `tools/test_kurzkette_tiefenprobe.py` [-] test_kurzkette_tiefenprobe.py - Stufe tiefenprobe_flecken in tools/kurzkette.py (11.12.2026, MM79 automatisch, Klassen-Absicherung). Ohne GPU, < 5 s. A QUELLTEXT PRUEFSTUFEN nennt 
@@ -359,7 +366,10 @@
 - `tools/test_lage_pruefstand.py` [-] Fester Test (CPU, synthetisch, ~1 min): Lage-Pruefstand + Zwischenstand der Ausrichtung (22.11.2026). 1 sfm_lod2_ausrichten.ausrichten als Funktion auf einer kuenstlichen Szene (3 
 - `tools/test_laibung_aus_fotos.py` [seg] test_laibung_aus_fotos.py - fester synthetischer Test fuer tools/laibung_aus_fotos.py (21.11.2026 spaet), < 10 s, nur CPU.
 - `tools/test_laterne_aus_fotos.py` [gen] test_laterne_aus_fotos.py - feste synthetische Tests fuer tools/laterne_aus_fotos.py und bauteile.laterne (22.11.2026). Ohne Dateien, Sekunden.
+- `tools/test_laterne_bautor.py` [gen] test_laterne_bautor.py - P-W 17.12.2026 Rueckschritt Laterne (Bestenliste kurz_20261217_021934, z 47,89: 100 Fotos schlechter / 58 besser, 398 m Kante neu). Klasse: ein gemessenes 
 - `tools/test_laterne_drehprofil.py` [-] test_laterne_drehprofil.py - Haube der Laterne als DREHKOERPER aus Silhouetten (tools/laterne_aus_fotos.py: Sehstrahl-Huelle, Registrierung, Querschnitt), 23.11.2026.
+- `tools/test_laterne_krempe_glocke_facetten.py` [gen] test_laterne_krempe_glocke_facetten.py - P-W 17.12.2026 (eigene Sichtpruefung 3D-Seite k224400/k004231 gegen Fotos 114655/033/087): (a) Teller/Krempe unter der Zwiebel falsch herum
+- `tools/test_laterne_mess_gleich_bau.py` [gen] test_laterne_mess_gleich_bau.py - P1-L 17.12.2026: MESSMODELL = BAUMODELL (Klasse, nicht Laterne-Sonderfall). Befund: Kurzkette kurz_20261217_081022 (int-integration-1217r) Bestenl
 - `tools/test_laterne_sitz.py` [gen] test_laterne_sitz.py - LATERNE SITZT AUF DEM DACH (bauteile.dach_aus_profil: dach_spitze + laterne_sitz + Guard, 28.11.2026).
 - `tools/test_lauf_bitgleich_inhalt.py` [-] test_lauf_bitgleich_inhalt.py - lauf_bitgleich --inhalt (29.11.2026): gleicher Inhalt mit anderer Zip-Uhrzeit (.npz) bzw. anderen Zeitfeldern (.json) = gleich; anderer Inhalt bleib
 - `tools/test_laufzeit_bericht.py` [-] Test laufzeit_bericht.py: Familien, Doppel-Fusion (Kettenlog + Unterlog), Wiederholung teurer Bauten, Vorlauf aus derselben Datei, Job-Log-Format.
@@ -378,11 +388,13 @@
 - `tools/test_linien_keine_uebertragung.py` [-] test_linien_keine_uebertragung.py - Profil einer Seite wird nicht auf eine andere uebertragen (06.12.2026, KET104, Nutzerregel).
 - `tools/test_linien_kopf_einzelveto.py` [-] test_linien_kopf_einzelveto.py - Einzel-Balkenkoepfe ohne Fotobeleg (rot_inventar Lauf 1204j, Klasse abdeckung_bauteile|balkenkopf_e#, 05.12.2026), < 5 s, nur CPU.
 - `tools/test_linien_kopf_statt_loch.py` [-] test_linien_kopf_statt_loch.py - Vorsprung schlaegt Loch: dunkler VORSTEHENDER Balkenkopf als 'Fenster' erkannt (Fleck auto12051442#1, 05.12.2026), < 5 s, nur CPU.
+- `tools/test_linien_nase_aus_zeilen.py` [-] test_linien_nase_aus_zeilen.py - fester Test (17.12.2026, Planschritt P-W) fuer linien_bauteile.nase_aus_zeilen: eine schraeg/gestuft zuruecklaufende Gesimsfront darf nicht zu EINE
 - `tools/test_linien_punkte_cache.py` [seg] test_linien_punkte_cache.py - linien_bauteile.stoer_im_ortho rechnet die Wandpunkte der Ortho-Zellen je Wand einmal statt je Foto (07.12.2026, Laufzeit: Profil bauplan_linien Stand
 - `tools/test_linien_sweep_gegen_kappa.py` [-] test_linien_sweep_gegen_kappa.py - Sweep-Median gegen SICHERE Parallaxe derselben Kante (07.12.2026, Befund TOR127; verwandt TOR126 Region r06). Aufruf: python3 -I tools/test_linie
 - `tools/test_linien_unterkante_stirn.py` [-] test_linien_unterkante_stirn.py - fester Test (06.12.2026, KET105) fuer linien_bauteile.profile_bilden/stufe_statt_band: die UNTERKANTE der Stirn eines Gesimses ist eine eigene, an
 - `tools/test_linien_zonen_beschnitt.py` [-] test_linien_zonen_beschnitt.py - KET103 (06.12.2026): eine waagerechte Fotokante, die eine Ausschlusszone (Ortstein-Pfeiler, Fenster, Uhr ...) nur TEILWEISE quert, ist nur 'vor', w
 - `tools/test_linienschnitt_tempo.py` [-] test_linienschnitt_tempo.py - ecken_linienschnitt.zusammenfassen (neu, Paarmatrix) == zusammenfassen_alt (O(n^3)), 15.12.2026. Anlass: form_klickseite Durchfahrt > 5 h, Profil: 580
+- `tools/test_loch_dunkel_farbton.py` [seg] test_loch_dunkel_farbton.py - P-W 16.12.2026 (Kurzkette kurz_20261216_170815, Bestand-Tor rot: Schlitz f03 West u +0,93 z 18,2 'fehlt gegenueber Bestand').
 - `tools/test_loch_gewaende.py` [seg] test_loch_gewaende.py - fester synthetischer Test fuer den Befund 'Oeffnungen und Fenster' aus Kettenlauf 1122o (23.11.2026), < 20 s, nur CPU.
 - `tools/test_loch_gewaende_tuer.py` [seg] test_loch_gewaende_tuer.py - Tuer/Loch am Wandbildrand: Gewaende-Streifen, Fransen unter der Schwelle/neben dem Gewaende, angeschnittene Seite aus Mehrfotokanten (25.11.2026), < 20
 - `tools/test_lod2_nebenteil_rund.py` [gen] test_lod2_nebenteil_rund.py - LoD2-Nebenteil nie ZUSAETZLICH zu einem Foto-Rundkoerper (Audit Schwabentor 28.11.2026: LoD2-Teil 1, Prisma 2,99 x 2,65 m mit ANNAHME-Flachdach 13,69 
@@ -443,6 +455,7 @@
 - `tools/test_pod_dateiliste.py` [-] test_pod_dateiliste.py - 03.12.2026 Befund Kaufhaus-Pod (zonen_fremd_0312): dateiliste.py lud <daten>/fassade/fassaden.json NICHT hoch. Die Datei steht im Frische-Schluessel von zo
 - `tools/test_pod_dreiervergleich.sh` [sh] test_pod_dreiervergleich.sh - tools/pod_dreiervergleich.sh OHNE echten Pod (falsches runpodctl per RPC=..., < 30 s, kein Netz, kein Geld): A  erste GPU ohne Bestand (create 400) ->
 - `tools/test_portal_profil.py` [gen] test_portal_profil.py - synthetischer Test 'Portal mit Profil' + 'Lage des Rundkoerpers aus Fotokanten' (04.12.2026, Befund TOR55 Tuer f04), < 15 s, nur CPU.
+- `tools/test_portal_vorschnitt.py` [gen] test_portal_vorschnitt.py - P-W 16.12.2026 (Kurzkette kurz_20261216_170815: BAUWEISE 64/67 rot, #110 '1 Fenster Fassade f04 (automatisch erkannt)' = katalog).
 - `tools/test_pose_vertrauen.py` [-] Synthetischer Test fuer pose_vertrauen.py: /media/oem/scan/venv-colmap/bin/python -I tools/test_pose_vertrauen.py
 - `tools/test_probe_norm.py` [-] test_probe_norm.py - wiederverwendung_probe.abdruck: Zeitfelder auch verschachtelt normalisiert, Ergebnisfelder NICHT (15.12.2026, H2: bestenliste_tor.json zonen_tor.zone.sekunden 
 - `tools/test_profil_diff.py` [-] Beweis profil_diff: synthetische Wand + 2 Erker; Modell = Wahrheit -> 0 Abweichungen; rechter Erker um 0,8 m verschoben -> Abweichung erkannt (Exit-Logik, nicht Zufall).
@@ -451,7 +464,7 @@
 - `tools/test_putz_uhr.py` [seg] test_putz_uhr.py - fester synthetischer Test (21.11.2026, Nutzerbild schwabentor-1120 umgang_bau_ansicht: Kruemel auf dem Putz, Uhr nur flacher Kreis) fuer (1) putz_wandbild.glatt_
 - `tools/test_py_umgebung.py` [-] test_py_umgebung.py - rote Probe fuer die Umgebungswahl von tools/py (25.11.2026).
 - `tools/test_quader_bossen.py` [-] test_quader_bossen.py - synthetisch, < 5 s (30.11.2026, Blindpruefung wand1 Befund 4: Sockel-Buckelquader als flaches, regelmaessiges 'Ziegelraster').
-- `tools/test_quader_lagen_plausibel.py` [-] test_quader_lagen_plausibel.py - synthetisch, < 10 s (16.12.2026 P-S w05 Sockel: Lage 0,74 m ohne Fuge 0,62 -> hochkant-Steine; Nachsuche nur bis 1,3 x schicht max, w07-Brunnen-Gegenprobe)
+- `tools/test_quader_lagen_plausibel.py` [-] Test quader_raster.raster_segmentieren: Lagenhoehe plausibel (16.12.2026, P-S w05 Suedpfeiler z 0-1 m: Kette baute hohe schmale Steine, Foto zeigt liegende Quader). URSACHE (Klasse
 - `tools/test_quader_raster.py` [-] Test tools/quader_raster.py (21.11.2026, Schwabentor Stadtseite: Quader 'geschmolzen', Eckquader 'Rauschen'). Synthetisch, numpy/scipy/PIL, < 30 s. A) Wandbild-Raster 1 cm, 4 x 4 m
 - `tools/test_quader_relief.py` [-] Beweis quader_relief an KUENSTLICHER SZENE (Wahrheit bekannt): Wand s=0, 2 Erker (0,8 m vor der Wand, z 5-11), 4 Segmentbogen-Arkaden (3,3 m breit, 3,9 m tief), Treppengiebel-Oberk
 - `tools/test_quellfilter_gpu.py` [-] test_quellfilter_gpu.py [workspace] - GPU-Zaehlung des Quellfilters gleich der CPU-Zaehlung (26.11.2026). Ohne Workspace: synthetischer Test (eine Ebene + Hintergrund). Mit Workspa
@@ -476,6 +489,7 @@
 - `tools/test_rueckprojektion.py` [-] Fester Test (~3 s, ohne GPU) fuer tools/rueckprojektion.py - DIE EINE Foto-Rueckprojektion je Bauteil (29.11.2026, Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md, Nutzer
 - `tools/test_rueckrechnung.py` [-] test_rueckrechnung.py - rote Proben fuer tools/rueckrechnung.py (Rueckrechnung baut Mass, 03.12.2026). Synthetisch, CPU, < 2 s, im Schnelltest.
 - `tools/test_rueckschritt_bilder.py` [-] test_rueckschritt_bilder.py - Stellenwahl von tools/rueckschritt_bilder.py (10.12.2026). Verwandt: tools/rueckschritt_bilder.py. Vorlaeufer: keiner. Synthetisch: neue Bestenliste m
+- `tools/test_rueckwand_gestalt.py` [-] test_rueckwand_gestalt.py - P-W 16.12.2026 (Kurzkette kurz_20261216_170815: BAUWEISE 64/67 rot, #116 'Rueckwand hinter 14 Oeffnungen in Leibungstiefe 0.22 m' = ungemessen 'Feld ges
 - `tools/test_rumpf_wolke.py` [gen] test_rumpf_wolke.py - synthetischer Beweis fuer bauteil_rumpf_wolke (bekanntes Haus: Quader + Satteldach, gedreht 15 Grad; Rauschen 3 cm, Ausreisser, Luecken, Sims; Szenario A = al
 - `tools/test_rund_achse_unabhaengig.py` [seg] test_rund_achse_unabhaengig.py - Rundkoerper-ACHSE unabhaengig vom Vormodell + Haube robust gegen kleine Achsfehler (25.11.2026).
 - `tools/test_rund_aus_umriss.py` [seg] test_rund_aus_umriss.py - fester synthetischer Test fuer tools/rund_aus_umriss.py (21.11.2026). Zylinder r 1,50 m (Mitte 0,3 / -0,2) mit Steinfugen-Textur vor gestreiftem Hintergru
@@ -530,7 +544,9 @@
 - `tools/test_stand_huelle.py` [-] test_stand_huelle.py - EINGEFROREN IST EINGEFROREN: ein Stand darf nicht still an Live-Dateien ausserhalb haengen (29.11.2026, synthetisch, CPU, < 5 s). Verwandt/Vorlaeufer: tools/
 - `tools/test_standort_und_svd.py` [-] test_standort_und_svd.py - Kette 1122r (23.11.2026): zwei Abstuerze, die das vereinte Sued-Modell zerstoerten.
 - `tools/test_stein_einigkeit.py` [seg] test_stein_einigkeit.py - Steinurteil und Fugen aus MEHRFOTO-EINIGKEIT (steine_aus_foto.mehrfoto_urteil), 12.12.2026, Befund BL4 (Buckelquader Sockel).
+- `tools/test_stein_netz.py` [-] test_stein_netz.py - synthetisch, < 30 s, nur CPU (Planschritt P-S 16.12.2026, V3-Mauerwerk-Verfahren in der Kette: Steinflaechen-Relief aus dem OpenMVS-Netz-Hoehenbild, Schalter R
 - `tools/test_stein_oberflaeche.py` [-] test_stein_oberflaeche.py - synthetisch, < 60 s, nur CPU (Planschritt P-S 16.12.2026, Formfamilie Steinoberflaeche 'Bosse').
+- `tools/test_stein_rauh.py` [-] test_stein_rauh.py - synthetisch, < 20 s, nur CPU (Planschritt P-S 16.12.2026, Nutzerentscheid: die lokale Feinrechnung (w*_misch 'fein', COLMAP PatchMatch) darf die RAUHEIT der St
 - `tools/test_steine_materialzone.py` [-] test_steine_materialzone.py - Materialzone (Stein/Putz) darf nicht an EINEM Fotopaar haengen (29.11.2026, Schwabentor Nord w02/w00, Kette 1129a -> 1129b).
 - `tools/test_steine_paar.py` [seg] Test steine_aus_foto.py Paar-Probe (21.11.2026, Schwabentor West w00): synthetische Quaderwand (3 x 3 m, Schichten 35 cm, Fugen 2 cm) und vier Fotos. A1 = naechstes Foto, aber verw
 - `tools/test_steine_standort.py` [seg] Test steine_aus_foto.py Fotowahl je STANDORT (23.11.2026, Schwabentor Sued w05/w07 "STRENG: kein Ergebnis (kein Gegenfoto)"). Befund: die Rangliste nahm die 12 Fotos mit der feinst
@@ -543,9 +559,11 @@
 - `tools/test_stoermaske.py` [seg] test_stoermaske.py - SYNTHETISCHER BEWEIS fuer teil_fotoform --stoermaske (SPEC_STOERMASKE). Foto t1 = echtes Foto, t2 = dasselbe mit eingesetztem 'Stoerer' (Schachbrett-Rechteck m
 - `tools/test_stoermaske_cache.py` [seg] test_stoermaske_cache.py - Laufzeit-Port 05.12.2026 (LZ1, bauplan_loch_gewaende 109 s, imread 21 s: foto_stoermaske.maske_laden 1350 x auf dieselben Dateien): 1. PackMaske (bitgepa
 - `tools/test_strahl_gpu.py` [seg] test_strahl_gpu.py - Laufzeit-Port 05.12.2026 (LZ1: fenster_ortho_fein 'fotos' 77 s Embree auf der CPU, GPU 0 %): tools/strahl_gpu.py (Triton: Kachelliste + Moeller-Trumbore) liefe
+- `tools/test_strahl_gpu_finder.py` [seg] test_strahl_gpu_finder.py - P-O 16.12.2026 (Messung: GPU 0 % waehrend der Kette, Finder-Render Embree 0,21-0,61 s je Bild auf 6 CPU-Faeden): Messgeraet-Schalter RCPARK_STRAHL_GPU i
 - `tools/test_stufen_cache.py` [-] test_stufen_cache.py - Stufe ueberspringen nur bei gleichen Eingaben + Code-Stand (tools/stufen_cache.py; Kette: draehte, Schalter RCPARK_DRAEHTE_CACHE). Synthetisch (kleines Pytho
 - `tools/test_stufen_graph.py` [-] test_stufen_graph.py - Test von tools/stufen_graph.py (Abhaengigkeiten aus der Datei-Spur; 30.11.2026 nachgetragen, stufen_graph.md nannte ihn schon). Synthetische Spur: a schreibt
 - `tools/test_stufen_inplace.py` [-] test_stufen_inplace.py - In-place-Stufen im Stufen-Cache (tools/stufen_spur_cache.py inplace-Teil; 06.12.2026, Zweig cache-inplace). Stufen, die dieselbe Datei lesen und ueberschre
+- `tools/test_stufen_klassen.py` [-] test_stufen_klassen.py - Klassentabelle je Stufe (tools/stufen_klassen.py, P-O 16.12.2026): Code-Klasse (beides/nur_gpu/nur_cpu, auch ueber Importe), Messfenster je Stufe (Mittel G
 - `tools/test_stufen_ort.py` [-] test_stufen_ort.py - Merker tools/stufen_ort.py (welche Stufe wo, Faktor Pod/lokal, Kosten, Urteil). Synthetisch, CPU, < 1 s: E einlesen: laufzeit.json + Messplatz-Ordner (LIESMICH
 - `tools/test_stufen_parallel.py` [-] Test tools/stufen_parallel.py + gesamtkette.lauf (28.11.2026, Parallelgruppen der Kette), < 30 s, ohne GPU, Dummy-Stufen (sleep + Dateien): A Schalter aus -> {} (alter sequentielle
 - `tools/test_stufen_parallel_bedarf.py` [-] test_stufen_parallel_bedarf.py - Befund 29.11.2026 Kette 1129b: Gruppe tor lief mit ANNAHME-Bedarf (4200 MiB VRAM) bei RCPARK_GPU_MB=0 gegen 6985 MiB "frei" -> konvergenz CUDA OutO
@@ -559,6 +577,7 @@
 - `tools/test_synth_pruefsatz.py` [-] test_synth_pruefsatz.py - Kurztest fuer tests/synth_pruefsatz.py (synthetischer Pruefsatz 'gleiche Arten', 03.12.2026). Ohne GPU-Pflicht, < 30 s. 1. Szene: jeder Stand weicht von d
 - `tools/test_takt_deckel_loesen.sh` [sh] Test: synthetischer sysfs-Baum, 4 Kerne, 2 gedeckelt -> loesen() setzt sie auf cpuinfo_max und meldet 2; zweiter Durchgang 0.
 - `tools/test_tauschtest.py` [-] Test TAUSCHTEST-TOR (tools/tauschtest.py) + Ausladungs-Tauschtest (tools/ebenen_masse.py) + GUT-GEGEN-SCHLECHT-DIFF (tools/bestand_tor.py bestand_diff), 25.11.2026. Anlass: modelle
+- `tools/test_teil_beleg.py` [seg] test_teil_beleg.py - Teil-Beleg-Pruefer (tools/teil_beleg.py, MM93, 17.12.2026) ohne echte Fotos/GPU.
 - `tools/test_teil_fotoform.sh` [sh] Beweis (L-KR25): Varianten per Generator; bestanden 10.11. 11:20: OG-Fenster F1 0,891 -> 0,860 (u+0,3 m) / 0,826 (1 statt 3 Lichter), rumpf_og 0,750 -> 0,711 / 0,715. Gegenprobe te
 - `tools/test_teil_fotoform_gpu.py` [seg] test_teil_fotoform_gpu.py - ERGEBNISGLEICHHEIT teil_fotoform Durchlauf 1 auf der GPU (durchlauf1_gpu, 30.11.2026 Laufzeit) gegen die alte numpy-Schleife (TFF_ALT_SCHLEIFE=1). Der E
 - `tools/test_teil_gelaende_tor.py` [-] Test tools/teil_gelaende_tor.py + Einbindung in tools/sfm_seiten_modelle.py (24.11.2026, 1122z: Ost-Teil 6,4 m im Boden, kein Tor fand es). Synthetische Szene in Metern (Strasse 40
@@ -576,6 +595,7 @@
 - `tools/test_tiefe_lokal_ablage.py` [-] test_tiefe_lokal_ablage.py - Zwischenstand der Feinrechnung JE SCHLUESSEL (tiefe_lokal.zwischenstand_bereitstellen, Schalter RCPARK_TIEFE_ABLAGE).
 - `tools/test_tiefe_lokal_paar.py` [-] test_tiefe_lokal_paar.py - Feinrechnung der Tiefe (tools/tiefe_lokal.py) bekommt ein passendes Buendel/Bild-Paar (21.11.2026). Anlass: Kettenlauf schwabentor 1121o/p - tiefe_lokal 
 - `tools/test_tiefenprobe_flecken.py` [gen] test_tiefenprobe_flecken.py - Synthetik fuer tools/tiefenprobe_flecken.py + Rauschband in kanten_tiefenprobe_nah.auswerten (11.12.2026, P-J, MM79). Ohne GPU. R1 RAUSCHBAND Abschnit
+- `tools/test_tiefenprobe_laufzeit.py` [gen] test_tiefenprobe_laufzeit.py - LAUFZEIT der Tiefenprobe ohne Ergebnisaenderung (16.12.2026, Plan P-O, Profil kurz_20261216_161602). Ohne GPU. L1 RAY-CACHE kanten_tiefenprobe_nah.si
 - `tools/test_tor_elementbuch.py` [-] test_tor_elementbuch.py - Beweise fuer Uebernahmetor + Elementbuch (SPEC_S1b_TOR_ELEMENTBUCH Abschnitt 4, 2026-11-06).
 - `tools/test_tor_gemeinsame_fotos.py` [-] Test Torluecke 3 (11.11.): Foto-Gewinn nur auf GEMEINSAMEN Fotos (bauteil_kreis.angleichen). 1) synthetisch: Nachher verliert ein schlechtes Foto -> scheinbarer Gewinn muss verschw
 - `tools/test_tor_gewaende_abschluss.py` [-] test_tor_gewaende_abschluss.py - Befund TOR41 (Kette 1201c gegen Bestand, 01.12.2026): oeffnung_bogen_f01 F1 0,516 -> 0,318. Verwandt/Vorlaeufer: tools/test_kette_1122c.py (Teil B:
@@ -594,11 +614,14 @@
 - `tools/test_turm_vektor.py` [gen] Test tools/turm_vektor.py (30.11.2026): Turmkoerper nach dem V3-Rezept aus Foto-Messungen, synthetisch (10 x 12 m Turm, Wand bis 30 m, Zeltdach mit Knick). A Massliste: 4 belastbar
 - `tools/test_uhr_beleg.py` [seg] test_uhr_beleg.py - fester synthetischer Test (23.11.2026, Kettenlauf 1122p: goldener Heiligenschein im Wandgemaelde f01 als Uhr gebaut, dieselbe Uhr zweimal (Aussenrand + Ziffernr
 - `tools/test_uhr_ein_mass.py` [-] test_uhr_ein_mass.py - UHR: EIN MASS treibt den Rand (04.12.2026, Auftrag "Uebernahme foto_suche + Uhr ein Mass"; synthetisch, CPU, < 5 s). WARUM: bauteile.uhren_aus_json (Variante
+- `tools/test_uhr_gegen_endstueck.py` [seg] test_uhr_gegen_endstueck.py - UMRISS DES MINUTEN-GEGENARMS (Endstueck) aus Rohfoto-Orthos (17.12.2026 P-N, eigener Vergleich Foto/Modell Nord-Uhr f00, Bild /media/oem/rcdaten/tmp/p
 - `tools/test_uhr_gestalt_quelle.py` [-] test_uhr_gestalt_quelle.py - UHR-VEKTOR (07.12.2026): das Vektor-Zifferblatt traegt die Foto-Messung seiner Masse als gestalt_quelle (synthetisch, CPU, < 15 s). WARUM: BAUWEISE-Bil
 - `tools/test_uhr_mitte_fotos.py` [seg] test_uhr_mitte_fotos.py - Uhr-Mitte aus den Fotos statt aus dem Wandbild (09.12.2026, Planschritt G3: Sued-Uhr 18 cm unter der Fotomitte, Nord-Uhr schwankte zwischen Laeufen 31,83.
 - `tools/test_uhr_nabe_ziffern.py` [seg] test_uhr_nabe_ziffern.py - fester synthetischer Test (16.12.2026, Planschritt P-N Teil 2), CPU, < 60 s. Befund Uhr f00/f01: (1) Nabenstern nicht gebaut - Zackenzahl je Foto 5,7,11,
 - `tools/test_uhr_sonne.py` [seg] test_uhr_sonne.py - fester synthetischer Test (16.12.2026, Planschritt P-N Teil 3, Befund KET195 uhr_f00/f01), CPU, < 60 s. Befund: im Foto traegt der Stundenzeiger eine SONNE (Sch
 - `tools/test_uhr_variante.py` [seg] test_uhr_variante.py - fester synthetischer Test (29.11.2026, Nutzerentscheid 17:10 "Baukasten erlaubt mit Rueckprojektion"; Befund Stand 1129 032940 neben_detail_uhr_f00.jpg: Rast
+- `tools/test_uhr_zeigerebene.py` [gen] test_uhr_zeigerebene.py - ZEIGER VOR DEM BLATT (16.12.2026 P-N, eigene Sichtpruefung Stand k200237: Zeiger, Nabe, Sonne, Mond lagen in der Blattflaeche; im Foto stehen sie sichtbar
+- `tools/test_uhr_zwei_zeiger.py` [seg] test_uhr_zwei_zeiger.py - STUNDEN- UND MINUTENZEIGER JE EIGENE EBENE + GEMESSENE BREITE (17.12.2026 P-N, eigene Sichtpruefung Stand k224400 + ANNAHME 4/5 des Zeigerabstand-Fixes 26
 - `tools/test_umgang_eckbeleg.py` [gen] Test tools/umgang_eckbeleg.py + Register in Bausteinen (10.12.2026, TOR132 Fortsetzung). Ohne GPU, ohne Kette. (A) ecke_auswerten auf ECHTEN Stimmen (tools/testdaten/tor132_eckbele
 - `tools/test_umgang_eckpfosten.py` [gen] test_umgang_eckpfosten.py - fester Test (10.12.2026, Planschritt P-A, Befund Agent a2774fbf: Umgang-Eckpfosten 0,38 m, innen hohl), synthetisch, venv-seg.
 - `tools/test_umgang_eckquader.py` [seg] test_umgang_eckquader.py - fester synthetischer Test (21.11.2026) fuer (1) tools/umgang_aus_fotos.py: Zone unter der Traufe aus Zeilenkanten (dunkler Ruecksprung ueber heller Wand)
@@ -635,6 +658,7 @@
 - `tools/test_vorpruefen_cache.py` [-] Test Zwischenspeicher der Bildvorpruefung (bilder_vorpruefen.Speicher, 19.11.2026): Ergebnis bleibt ueber Neustart, geaenderte Datei = neue Kennung, anderer Referenzsatz = anderer 
 - `tools/test_vorziehen.py` [-] test_vorziehen.py - tools/vorziehen.py (01.12.2026): Ablaufplaner AUSFUEHRUNG ausser der Reihe (Overlay-Namensraum) ueber gesamtkette.lauf. Synthetisch, < 20 s. KURZKETTE s1 (schre
 - `tools/test_vorziehen_block.py` [-] test_vorziehen_block.py - KETTENBLOCK im Vorziehen (08.12.2026, Echtlauf kurz_20261207_211625: Graph-Schranke 34,4 min, Vorziehen-Plan nur 40,5 von 42,8 min, echt netto 98 s; Kurzl
+- `tools/test_vorziehen_ok_zaehlung.py` [-] test_vorziehen_ok_zaehlung.py - zwei offene Hebel aus der P-O-Laufzeitmessung 16.12.2026 (Doku/projekt/pipeline/planer.md, Verlauf 16.12.): (a) KETTENBLOCK bricht bei rc 3 ab: koer
 - `tools/test_wahl_messzone.py` [-] test_wahl_messzone.py - fester Test (16.12.2026, Planschritt P-N), < 5 s, nur CPU. Befund: Zonen-Stellen der Wahl-Datei (abweichung_wahl_v3, stelle_art zone: z. B. zone:uhr_f00_z29
 - `tools/test_wand_dicke_normalen.py` [-] Test wand_dicke_tor mit Punktnormalen (22.11.2026, Eck-Kopplung schwabentor-1122): Querwand im 3-m-Eckband und Innenwand der Tordurchfahrt (Normale nach innen) zaehlen nicht als zw
 - `tools/test_wand_dicke_tor.py` [-] Fester Test (synthetisch, Sekunden) fuer tools/wand_dicke_tor.py (22.11.2026, Nulllauf schwabentor-1122f: Westwand ~3 m dick aus zwei Seitenteilen). Grundflaeche 10 x 12 m. Teil 0 

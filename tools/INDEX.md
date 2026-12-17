@@ -2,7 +2,7 @@
 Umgebung: col = /media/oem/scan/venv-colmap (pycolmap), seg = /media/oem/scan/venv-seg (torch/CUDA), gen = ~/.venvs/rcpark (trimesh), - = beliebig.
 Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools/index/*.md`. Einstieg der Kette: tools/gesamtkette.py, ./0-3d-modell.sh.
 
-- test (672) -> `tools/index/test.md`
+- test (697) -> `tools/index/test.md`
 - kette_einstieg (12) -> `tools/index/kette_einstieg.md`
 - alt_objekte_frueher (26) -> `tools/index/alt_objekte_frueher.md`
 - sfm_mapper (69) -> `tools/index/sfm_mapper.md`
@@ -12,10 +12,10 @@ Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools
 - kanten_linien (75) -> `tools/index/kanten_linien.md`
 - foto_mass (150) -> `tools/index/foto_mass.md`
 - bauteil_generator (78) -> `tools/index/bauteil_generator.md`
-- druck_stl (44) -> `tools/index/druck_stl.md`
-- pruefung_abnahme (60) -> `tools/index/pruefung_abnahme.md`
+- druck_stl (45) -> `tools/index/druck_stl.md`
+- pruefung_abnahme (61) -> `tools/index/pruefung_abnahme.md`
 - betrieb_job_gpu (70) -> `tools/index/betrieb_job_gpu.md`
 - ansicht_html_render (26) -> `tools/index/ansicht_html_render.md`
 - bewertung_beweis (29) -> `tools/index/bewertung_beweis.md`
 - geometrie_flaechen (42) -> `tools/index/geometrie_flaechen.md`
-- sonstige (234) -> `tools/index/sonstige.md`
+- sonstige (237) -> `tools/index/sonstige.md`
