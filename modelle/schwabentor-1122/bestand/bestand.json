@@ -364,14 +364,14 @@
   },
   "fenster_tuer_f04": {
    "f1": {
-    "eigen__IMG_20261106_113426": 0.6319,
-    "eigen__IMG_20261106_114112": 0.4049,
-    "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7067,
-    "eigen__eigen__IMG_20261123_153336_usb0": 0.5143,
-    "eigen__eigen__IMG_20261123_153337_usb0": 0.5089,
-    "eigen__IMG_20261106_114122": 0.5936,
-    "eigen__video_frames_VID20261123154247__vf_000": 0.4958,
-    "eigen__video_frames_VID20261123154247__vf_016": 0.5277
+    "eigen__IMG_20261106_113426": 0.7851,
+    "eigen__IMG_20261106_114112": 0.8669,
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7229,
+    "eigen__eigen__IMG_20261123_153336_usb0": 0.7782,
+    "eigen__eigen__IMG_20261123_153337_usb0": 0.7624,
+    "eigen__IMG_20261106_114122": 0.6781,
+    "eigen__video_frames_VID20261123154247__vf_000": 0.6303,
+    "eigen__video_frames_VID20261123154247__vf_016": 0.5934
    },
    "fotos": [
     "eigen__IMG_20261106_113426",
@@ -383,7 +383,7 @@
     "eigen__video_frames_VID20261123154247__vf_000",
     "eigen__video_frames_VID20261123154247__vf_016"
    ],
-   "seit": "2026-12-14_1707",
+   "seit": "2026-11-26_081043",
    "geo": {
     "art": "fassade",
     "fassade": "f04",
@@ -410,57 +410,23 @@
     "zeit": "2026-11-26_081043",
     "freigabe": "Ja, du kannst einfrieren"
    },
-   "ersetzt": {
-    "zeit": "2026-12-14_170706",
-    "freigabe": "Ja, Bestand auf fotobelegten Stand gesetzt.",
-    "beleg": "modelle/schwabentor-1122/bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg",
-    "stl_sha": "330f7b8bfb8b9b49"
-   },
-   "pr": {
-    "eigen__IMG_20261106_113426": [
-     0.694,
-     0.58
-    ],
-    "eigen__IMG_20261106_114112": [
-     0.378,
-     0.436
-    ],
-    "eigen__eigen__IMG_20261123_153335_1f18c1ee": [
-     0.744,
-     0.673
-    ],
-    "eigen__eigen__IMG_20261123_153336_usb0": [
-     0.496,
-     0.534
-    ],
-    "eigen__eigen__IMG_20261123_153337_usb0": [
-     0.534,
-     0.486
-    ],
-    "eigen__IMG_20261106_114122": [
-     0.665,
-     0.536
-    ],
-    "eigen__video_frames_VID20261123154247__vf_000": [
-     0.505,
-     0.487
-    ],
-    "eigen__video_frames_VID20261123154247__vf_016": [
-     0.555,
-     0.503
-    ]
+   "zurueckgesetzt": {
+    "zeit": "2026-12-17_112522",
+    "freigabe": "Nutzerentscheid 17.12.2026 (A), ausdruecklich bestaetigt: alten Bestandswert f04 (F1 0,727) wiederherstellen",
+    "beleg": "Doku/projekt/pipeline/p0a_1217/README.md,Doku/projekt/pipeline/p0a_1217/f04.jpg,Doku/projekt/pipeline/p0a_1217/f04_kanten.jpg",
+    "aus": "modelle/schwabentor-1122/bestand/bestand.vor_ersetzen_2026-12-14_170706.json"
    }
   },
   "fenster_tuer_f04_3": {
    "f1": {
-    "eigen__IMG_20261106_113426": 0.6319,
-    "eigen__IMG_20261106_114112": 0.4049,
-    "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7067,
-    "eigen__eigen__IMG_20261123_153336_usb0": 0.5143,
-    "eigen__eigen__IMG_20261123_153337_usb0": 0.5089,
-    "eigen__IMG_20261106_114122": 0.5936,
-    "eigen__video_frames_VID20261123154247__vf_000": 0.4958,
-    "eigen__video_frames_VID20261123154247__vf_016": 0.5277
+    "eigen__IMG_20261106_113426": 0.7851,
+    "eigen__IMG_20261106_114112": 0.8669,
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7229,
+    "eigen__eigen__IMG_20261123_153336_usb0": 0.7782,
+    "eigen__eigen__IMG_20261123_153337_usb0": 0.7624,
+    "eigen__IMG_20261106_114122": 0.6781,
+    "eigen__video_frames_VID20261123154247__vf_000": 0.6303,
+    "eigen__video_frames_VID20261123154247__vf_016": 0.5934
    },
    "fotos": [
     "eigen__IMG_20261106_113426",
@@ -472,7 +438,7 @@
     "eigen__video_frames_VID20261123154247__vf_000",
     "eigen__video_frames_VID20261123154247__vf_016"
    ],
-   "seit": "2026-12-14_1707",
+   "seit": "2026-11-26_081043",
    "geo": {
     "art": "fassade",
     "fassade": "f04",
@@ -499,45 +465,11 @@
     "zeit": "2026-11-26_081043",
     "freigabe": "Ja, du kannst einfrieren"
    },
-   "ersetzt": {
-    "zeit": "2026-12-14_170706",
-    "freigabe": "Ja, Bestand auf fotobelegten Stand gesetzt.",
-    "beleg": "modelle/schwabentor-1122/bestand/beweis_tor121_f04_1206d_ausreisser_1207.jpg",
-    "stl_sha": "330f7b8bfb8b9b49"
-   },
-   "pr": {
-    "eigen__IMG_20261106_113426": [
-     0.694,
-     0.58
-    ],
-    "eigen__IMG_20261106_114112": [
-     0.378,
-     0.436
-    ],
-    "eigen__eigen__IMG_20261123_153335_1f18c1ee": [
-     0.744,
-     0.673
-    ],
-    "eigen__eigen__IMG_20261123_153336_usb0": [
-     0.496,
-     0.534
-    ],
-    "eigen__eigen__IMG_20261123_153337_usb0": [
-     0.534,
-     0.486
-    ],
-    "eigen__IMG_20261106_114122": [
-     0.665,
-     0.536
-    ],
-    "eigen__video_frames_VID20261123154247__vf_000": [
-     0.505,
-     0.487
-    ],
-    "eigen__video_frames_VID20261123154247__vf_016": [
-     0.555,
-     0.503
-    ]
+   "zurueckgesetzt": {
+    "zeit": "2026-12-17_112522",
+    "freigabe": "Nutzerentscheid 17.12.2026 (A), ausdruecklich bestaetigt: alten Bestandswert f04 (F1 0,727) wiederherstellen",
+    "beleg": "Doku/projekt/pipeline/p0a_1217/README.md,Doku/projekt/pipeline/p0a_1217/f04.jpg,Doku/projekt/pipeline/p0a_1217/f04_kanten.jpg",
+    "aus": "modelle/schwabentor-1122/bestand/bestand.vor_ersetzen_2026-12-14_170706.json"
    }
   },
   "fenster_f01": {
@@ -1078,6 +1010,151 @@
     }
    },
    "sicherung": "/home/oem/git/rc-park/.claude/worktrees/agent-a6c108ec98aab5544/modelle/schwabentor-1122/bestand/bestand.vor_ersetzen_2026-12-14_170706.json"
+  },
+  {
+   "zeit": "2026-12-17_112522",
+   "werkzeug": "tools/bestand_ersetzen.py zurueck",
+   "freigabe": "Nutzerentscheid 17.12.2026 (A), ausdruecklich bestaetigt: alten Bestandswert f04 (F1 0,727) wiederherstellen",
+   "grund": "P0-A Fotobefund: Reset 14.12. (0,727 -> 0,548) machte einen Kettenformfehler (zu breiter Rahmen, Oeffnung nach +u) zum Bezug; gepaart Bestand-STL 0,710 vs Kette 0,542, Praezision 0,79 -> 0,57",
+   "beleg": "Doku/projekt/pipeline/p0a_1217/README.md,Doku/projekt/pipeline/p0a_1217/f04.jpg,Doku/projekt/pipeline/p0a_1217/f04_kanten.jpg",
+   "aus_sicherung": "modelle/schwabentor-1122/bestand/bestand.vor_ersetzen_2026-12-14_170706.json",
+   "zonen": {
+    "fenster_tuer_f04": {
+     "alt": {
+      "f1": {
+       "eigen__IMG_20261106_113426": 0.6319,
+       "eigen__IMG_20261106_114112": 0.4049,
+       "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7067,
+       "eigen__eigen__IMG_20261123_153336_usb0": 0.5143,
+       "eigen__eigen__IMG_20261123_153337_usb0": 0.5089,
+       "eigen__IMG_20261106_114122": 0.5936,
+       "eigen__video_frames_VID20261123154247__vf_000": 0.4958,
+       "eigen__video_frames_VID20261123154247__vf_016": 0.5277
+      },
+      "pr": {
+       "eigen__IMG_20261106_113426": [
+        0.694,
+        0.58
+       ],
+       "eigen__IMG_20261106_114112": [
+        0.378,
+        0.436
+       ],
+       "eigen__eigen__IMG_20261123_153335_1f18c1ee": [
+        0.744,
+        0.673
+       ],
+       "eigen__eigen__IMG_20261123_153336_usb0": [
+        0.496,
+        0.534
+       ],
+       "eigen__eigen__IMG_20261123_153337_usb0": [
+        0.534,
+        0.486
+       ],
+       "eigen__IMG_20261106_114122": [
+        0.665,
+        0.536
+       ],
+       "eigen__video_frames_VID20261123154247__vf_000": [
+        0.505,
+        0.487
+       ],
+       "eigen__video_frames_VID20261123154247__vf_016": [
+        0.555,
+        0.503
+       ]
+      },
+      "seit": "2026-12-14_1707"
+     },
+     "neu": {
+      "f1": {
+       "eigen__IMG_20261106_113426": 0.7851,
+       "eigen__IMG_20261106_114112": 0.8669,
+       "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7229,
+       "eigen__eigen__IMG_20261123_153336_usb0": 0.7782,
+       "eigen__eigen__IMG_20261123_153337_usb0": 0.7624,
+       "eigen__IMG_20261106_114122": 0.6781,
+       "eigen__video_frames_VID20261123154247__vf_000": 0.6303,
+       "eigen__video_frames_VID20261123154247__vf_016": 0.5934
+      },
+      "pr": null,
+      "seit": "2026-11-26_081043"
+     },
+     "mittel": {
+      "alt": 0.548,
+      "neu": 0.7272
+     }
+    },
+    "fenster_tuer_f04_3": {
+     "alt": {
+      "f1": {
+       "eigen__IMG_20261106_113426": 0.6319,
+       "eigen__IMG_20261106_114112": 0.4049,
+       "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7067,
+       "eigen__eigen__IMG_20261123_153336_usb0": 0.5143,
+       "eigen__eigen__IMG_20261123_153337_usb0": 0.5089,
+       "eigen__IMG_20261106_114122": 0.5936,
+       "eigen__video_frames_VID20261123154247__vf_000": 0.4958,
+       "eigen__video_frames_VID20261123154247__vf_016": 0.5277
+      },
+      "pr": {
+       "eigen__IMG_20261106_113426": [
+        0.694,
+        0.58
+       ],
+       "eigen__IMG_20261106_114112": [
+        0.378,
+        0.436
+       ],
+       "eigen__eigen__IMG_20261123_153335_1f18c1ee": [
+        0.744,
+        0.673
+       ],
+       "eigen__eigen__IMG_20261123_153336_usb0": [
+        0.496,
+        0.534
+       ],
+       "eigen__eigen__IMG_20261123_153337_usb0": [
+        0.534,
+        0.486
+       ],
+       "eigen__IMG_20261106_114122": [
+        0.665,
+        0.536
+       ],
+       "eigen__video_frames_VID20261123154247__vf_000": [
+        0.505,
+        0.487
+       ],
+       "eigen__video_frames_VID20261123154247__vf_016": [
+        0.555,
+        0.503
+       ]
+      },
+      "seit": "2026-12-14_1707"
+     },
+     "neu": {
+      "f1": {
+       "eigen__IMG_20261106_113426": 0.7851,
+       "eigen__IMG_20261106_114112": 0.8669,
+       "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7229,
+       "eigen__eigen__IMG_20261123_153336_usb0": 0.7782,
+       "eigen__eigen__IMG_20261123_153337_usb0": 0.7624,
+       "eigen__IMG_20261106_114122": 0.6781,
+       "eigen__video_frames_VID20261123154247__vf_000": 0.6303,
+       "eigen__video_frames_VID20261123154247__vf_016": 0.5934
+      },
+      "pr": null,
+      "seit": "2026-11-26_081043"
+     },
+     "mittel": {
+      "alt": 0.548,
+      "neu": 0.7272
+     }
+    }
+   },
+   "sicherung": "/home/oem/git/rc-park/.claude/worktrees/agent-a8298cefb499f0f39/modelle/schwabentor-1122/bestand/bestand.vor_ersetzen_2026-12-17_112522.json"
   }
  ],
  "eingang_min": {

@@ -84,5 +84,22 @@ json.dump(dict(teile={"gesims_f03": {"a": dict(praez=0.7, recall=0.1), "x": dict
 m3 = md5(ep); rc, _ = lauf(["zone", ep, "--zone", "gesims_f03", "--stl", stl, "--messung", mp] + FR)
 pruef(rc == 4 and md5(ep) == m3, f"< 3 Fotos des Fotosatzes messbar -> rc 4, unveraendert (rc {rc})")
 
+print("4. zurueck (17.12.2026 P0-A, Tuer f04: Reset 14.12. per Sicherung zurueck, ohne Messung)")
+sich = E["historie"][-1]["sicherung"]                       # Sicherung vor dem Ersetzen oben (gesims_f03 F1 0,87)
+m4 = md5(ep)
+rc, _ = lauf(["zurueck", ep, "--zone", "gesims_f03", "--aus_sicherung", sich + "_fehlt"] + FR)
+pruef(rc == 2 and md5(ep) == m4, f"Sicherung fehlt -> rc 2 (rc {rc})")
+rc, _ = lauf(["zurueck", ep, "--zone", "gesims_f03", "--aus_sicherung", sich, "--trocken"] + FR)
+pruef(rc == 0 and md5(ep) == m4, f"--trocken schreibt nichts (rc {rc})")
+S2 = json.load(open(sich)); S2["zonen"]["gesims_f03"]["geo"]["z1"] = 30.0; s2p = sich + "_anderer_kasten.json"; json.dump(S2, open(s2p, "w"))
+rc, _ = lauf(["zurueck", ep, "--zone", "gesims_f03", "--aus_sicherung", s2p] + FR)
+pruef(rc == 2 and md5(ep) == m4, f"anderer Kasten in der Sicherung -> rc 2, unveraendert (rc {rc})")
+rc, out = lauf(["zurueck", ep, "--zone", "gesims_f03", "--aus_sicherung", sich] + FR)
+E4 = json.load(open(ep)); e4 = E4["zonen"]["gesims_f03"]
+pruef(rc == 0 and e4["f1"] == Z["gesims_f03"]["f1"] and e4["pr"] == Z["gesims_f03"]["pr"] and e4["seit"] == "alt", f"alter Eintrag unveraendert zurueck (rc {rc}, {e4.get('f1')})")
+pruef(e4["zurueckgesetzt"]["aus"] == sich and E4["zonen"]["andere"] == Z["andere"] and E4["stl_sha"] == "x", "Beleg im Eintrag, andere Zone + Kopf bytegleich")
+h4 = E4["historie"][-1]
+pruef(h4["werkzeug"].endswith("zurueck") and h4["zonen"]["gesims_f03"]["mittel"]["neu"] == 0.87 and h4["beleg"] == beleg and len(E4["historie"]) == 2, "historie: Werkzeug, Beleg, alt/neu")
+
 print(f"test_bestand_ersetzen: {len(FEHLER)} Fehler")
 sys.exit(1 if FEHLER else 0)

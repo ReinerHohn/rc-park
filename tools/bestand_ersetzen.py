@@ -16,6 +16,7 @@ danach Selbstpruefung: alles ausser den genannten Zonen/dem einen Bauteil + 'his
            aus dem Bauteil desselben Laufs (--aus_audit: audit-Ordner, gelesen wie der Waechter: bauteil_bestand_waechter.bauteile_lesen), das an seiner Stelle
            steht (gleiche Familie+Fassade, Ueberlappung >= ERSETZT_ANTEIL des kleineren Kastens). Hoehe wird aus z0/z1 nachgerechnet. Andere Felder (z. B. u)
            bleiben - nur, was das Beweisbild belegt, wird ersetzt.
+  zurueck  (17.12.2026) Zonen aus einer Sicherung <datei>.vor_ersetzen_<zeit>.json unveraendert zurueckholen (kein Messen; Kasten + Fotosatz muessen gleich sein).
 PFLICHT: --freigabe (Nutzerzitat), --grund, --beleg (vorhandene Datei(en), Komma-Liste). SPERRE /tmp/rcpark_bau_<objekt>.lock (laeuft ein Bau: rc 5).
 Aufruf:
   tools/py tools/bestand_ersetzen.py zone modelle/<obj>/bestand/endmodell_tor.json --objekt_json modelle/<obj>/objekt.json --stl S.stl --zone a,b \
@@ -168,9 +169,37 @@ def bauteil(a):
     return schreiben(p, D, H, "bauteil", {i}, vorher, zt)
 
 
+def zurueck(a):
+    """17.12.2026 (P0-A, Tuer f04: Reset 14.12. 0,727 -> 0,548 hatte einen Kettenformfehler zum Bezug gemacht, Fotos sprechen dagegen): Zonen eines Bestands
+    aus einer frueheren SICHERUNG (<datei>.vor_ersetzen_<zeit>.json) wiederherstellen - der alte Eintrag (f1/pr/seit) kommt unveraendert zurueck, KEINE neue
+    Messung. Kasten (geo) und Fotosatz muessen in Sicherung und Bestand gleich sein (sonst ist es kein Zuruecksetzen, sondern ein neuer Kasten: bestand_zone_neu)."""
+    p = a.datei; D = _lesen(p); Z = D.get("zonen") or {}
+    sp = a.aus_sicherung if os.path.isabs(a.aus_sicherung) else os.path.join(R0, a.aus_sicherung)
+    if not os.path.isfile(sp): print(f"ABBRUCH: Sicherung fehlt: {a.aus_sicherung}"); return 2
+    S = (_lesen(sp).get("zonen") or {}); namen = [z.strip() for z in a.zone.split(",") if z.strip()]
+    for z in namen:
+        if z not in Z or z not in S: print(f"ABBRUCH: Zone {z} fehlt im Bestand oder in der Sicherung"); return 2
+        if json.dumps(Z[z].get("geo"), sort_keys=True) != json.dumps(S[z].get("geo"), sort_keys=True) or list(Z[z].get("fotos") or []) != list(S[z].get("fotos") or []):
+            print(f"ABBRUCH: Zone {z}: Kasten oder Fotosatz in Sicherung und Bestand verschieden - kein Zuruecksetzen (neuer Kasten: tools/bestand_zone_neu.py)"); return 2
+        print(f"  {z}: Bestand F1 {mittel(Z[z].get('f1'))} -> Sicherung F1 {mittel(S[z].get('f1'))} (seit {S[z].get('seit')})")
+    if a.trocken: print("TROCKEN: nichts geschrieben"); return 0
+    lk = sperre(a)
+    if not lk: print(f"ABBRUCH: fuer {a.objekt} laeuft ein Bau/Kettenlauf (Sperre)"); return 5
+    zt = time.strftime("%Y-%m-%d_%H%M%S"); vorher = rest(D, "zone", namen)
+    H = dict(zeit=zt, werkzeug="tools/bestand_ersetzen.py zurueck", freigabe=a.freigabe, grund=a.grund, beleg=a.beleg, aus_sicherung=a.aus_sicherung, zonen={})
+    for z in namen:
+        alt = Z[z]; neu = copy.deepcopy(S[z])
+        H["zonen"][z] = dict(alt=dict(f1=alt.get("f1"), pr=alt.get("pr"), seit=alt.get("seit")), neu=dict(f1=neu.get("f1"), pr=neu.get("pr"), seit=neu.get("seit")),
+                             mittel=dict(alt=mittel(alt.get("f1")), neu=mittel(neu.get("f1"))))
+        neu["zurueckgesetzt"] = dict(zeit=zt, freigabe=a.freigabe, beleg=a.beleg, aus=a.aus_sicherung)
+        Z[z] = neu
+        print(f"  {z}: F1 {H['zonen'][z]['mittel']['alt']} -> {H['zonen'][z]['mittel']['neu']} (aus Sicherung)")
+    return schreiben(p, D, H, "zone", namen, vorher, zt)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Bestandswert (Zone oder Bauteil) mit Beleg + Nutzerfreigabe ersetzen")
-    ap.add_argument("art", choices=["zone", "bauteil"]); ap.add_argument("datei")
+    ap.add_argument("art", choices=["zone", "bauteil", "zurueck"]); ap.add_argument("datei"); ap.add_argument("--aus_sicherung", help="zurueck: Sicherungsdatei (.vor_ersetzen_*.json)")
     ap.add_argument("--objekt", help="Objektname (Sperre); Standard aus dem Pfad modelle/<objekt>/bestand/...")
     ap.add_argument("--grund"); ap.add_argument("--freigabe"); ap.add_argument("--beleg")
     ap.add_argument("--zone"); ap.add_argument("--stl"); ap.add_argument("--objekt_json"); ap.add_argument("--messung")
@@ -187,6 +216,9 @@ def main(argv=None):
     if a.art == "zone":
         if not a.zone: print("ABBRUCH: --zone fehlt"); return 2
         return zone(a)
+    if a.art == "zurueck":
+        if not (a.zone and a.aus_sicherung): print("ABBRUCH: --zone und --aus_sicherung sind Pflicht"); return 2
+        return zurueck(a)
     if not (a.familie and a.fassade and a.aus_audit): print("ABBRUCH: --familie, --fassade, --aus_audit sind Pflicht"); return 2
     return bauteil(a)
 
