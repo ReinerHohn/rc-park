@@ -110,7 +110,7 @@ def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
         if kl in KKG.ZULASSBAR and kb and kb[0] == "kanten_gut" and kb[1] == KKG.pose_kennung(k): gehoben.append(nr); kl = "gut"
         if not kl: unbewertet.append(nr); continue
         if kl not in gute: andere_klasse.append(nr); continue
-        fd = os.path.join(root, obj["fotos_dir"]); fp = (glob.glob(os.path.join(fd, nr + "_*")) or glob.glob(os.path.join(fd, nr + ".*")))
+        fd = os.path.join(root, obj["fotos_dir"]); fp = __import__("pfade").foto_zu_nr(fd, nr)   # 17.12.2026 kamera1: exakt statt nr_* zuerst
         fp = fp or pfade.foto_aus_k(k)                                       # 08.12.2026: Zusatzkameras (Handy) liegen unter kamera.bild_datei
         if not fp: ohne_foto.append(nr); continue
         R, _ = cv2.Rodrigues(np.array(k["rvec"], float)); C = -R.T @ np.array(k["t"], float)

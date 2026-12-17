@@ -2,7 +2,7 @@
 """pfade.py - EINE Stelle fuer Projektpfade und Python-Umgebungen (20.11.2026; bisher 179 Werkzeuge mit hart eingetragenen Objektnamen, 57 mit Datenpfad).
 Neue Werkzeuge: `from pfade import ROOT, DATEN, objekt_dir, daten_dir, PY` statt Pfade selbst zu schreiben. Ohne Abhaengigkeiten, jede Umgebung.
   python3 tools/pfade.py            zeigt alle Pfade und prueft, ob sie da sind (rc 1 = etwas fehlt)"""
-import os, sys
+import os, sys, glob
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, "tools"); MODELLE = os.path.join(ROOT, "modelle")
 SCAN = "/media/oem/scan"; GROSS = "/media/oem/rcdaten"                 # scan = Datenplatte (knapp), rcdaten = 2-TB-Platte fuer Grossdaten
@@ -57,6 +57,32 @@ def foto_aus_k(kamera):
     Zusatzordner - der Sammelordner bleibt unveraendert, seine Namensliste ist der Fotosatz-Hash der SfM-Stufe). -> [pfad] oder [] (Leser: 'glob(...) or foto_aus_k(kk)')."""
     p = (kamera or {}).get("bild_datei") if isinstance(kamera, dict) else None
     return [p] if p and os.path.isfile(p) else []
+
+
+FOTO_ENDUNGEN = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp")
+
+
+class FotoMehrdeutig(ValueError):
+    """Zu einem Kameranamen passen mehrere Fotos - nie still eines waehlen (17.12.2026, Fund kamera1)."""
+
+
+def foto_zu_nr(fotos_dir, nr):
+    """EXAKTE Zuordnung Kamera/Foto-Nr -> Foto im fotos_dir (17.12.2026, Kleinfehler-Fund kamera1: glob(nr + '_*') vor glob(nr + '.*') gab der
+    Kamera 'nr' das fremde Bild 'nr_2.jpg', schwabentor-1122 45 K-Dateien). -> [pfad] oder [] (Leser: 'foto_zu_nr(fd, nr) or foto_aus_k(kk)').
+    1) Basisname == nr, Endung aus FOTO_ENDUNGEN (gross/klein egal); mehrere (nr.jpg + nr.png) -> FotoMehrdeutig.
+    2) sonst Altbenennung '<nr>_<Originalname>' (martinstor 030_Freiburg_...jpg): genau EIN Kandidat; mehrere -> FotoMehrdeutig;
+       nur 'nr_<Ziffern>' (Kopie/anderes Bild wie vf_020_2) -> FotoMehrdeutig (Kamera nr hat kein eigenes Foto, fremdes nicht nehmen)."""
+    if not fotos_dir or not nr: return []
+    e = glob.escape(nr); ok = lambda p: os.path.splitext(p)[1].lower() in FOTO_ENDUNGEN and os.path.isfile(p)
+    ex = sorted(p for p in glob.glob(os.path.join(fotos_dir, e + ".*")) if ok(p) and os.path.splitext(os.path.basename(p))[0] == nr)
+    if len(ex) == 1: return ex
+    if ex: raise FotoMehrdeutig(f"Foto zu '{nr}' mehrdeutig: {[os.path.basename(p) for p in ex]}")
+    alt = sorted(p for p in glob.glob(os.path.join(fotos_dir, e + "_*")) if ok(p))
+    if not alt: return []
+    rest = [os.path.splitext(os.path.basename(p))[0][len(nr) + 1:] for p in alt]
+    if len(alt) > 1 or rest[0].isdigit():
+        raise FotoMehrdeutig(f"Foto zu '{nr}': kein {nr}.<endung>, nur Praefix-Kandidaten {[os.path.basename(p) for p in alt]} (anderes Bild?)")
+    return alt
 
 
 CACHE_WURZEL_STD = os.path.join(SCAN, "rc-park_tmp")

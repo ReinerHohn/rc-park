@@ -89,7 +89,7 @@ def main():
     def verw(grund): verworfen[grund] = verworfen.get(grund, 0) + 1
     t0 = time.time()
     for nr, K in sorted(kams.items()):
-        fs = glob.glob(os.path.join(root, nr + "_*")) + glob.glob(os.path.join(root, nr + ".*"))
+        fs = __import__("pfade").foto_zu_nr(root, nr)
         if not fs: verw("kein Originalfoto"); continue
         img = cv2.imread(fs[0]); H, W = img.shape[:2]
         if abs(W * K.fak - 2 * K.cx) > 4: verw("Bildgroesse passt nicht zur Kamera (Ausschnitt/Drehung)"); continue
@@ -137,7 +137,7 @@ def main():
             if len(wahl) >= a.bilder: break
         tiles = []
         for e in wahl:
-            fs = glob.glob(os.path.join(root, e["foto"] + "_*")) + glob.glob(os.path.join(root, e["foto"] + ".*")); im = cv2.imread(fs[0]); x0, y0, x1, y1 = [int(v) for v in e["box"]]
+            fs = __import__("pfade").foto_zu_nr(root, e["foto"]); im = cv2.imread(fs[0]); x0, y0, x1, y1 = [int(v) for v in e["box"]]
             cv2.rectangle(im, (x0, y0), (x1, y1), (0, 255, 0), max(2, im.shape[1] // 500))
             m = int(0.6 * (y1 - y0)); cx0, cx1 = max(0, x0 - m), min(im.shape[1], x1 + m); cy0, cy1 = max(0, y0 - m // 2), min(im.shape[0], y1 + m // 2)
             t = im[cy0:cy1, cx0:cx1]; sc = 520.0 / t.shape[0]; t = cv2.resize(t, None, fx=sc, fy=sc)

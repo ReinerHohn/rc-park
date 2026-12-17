@@ -413,7 +413,7 @@ class FotoDiffKosten:
         if tausch:
             bilder = os.path.join(self.aus, "null_bilder"); shutil.rmtree(bilder, ignore_errors=True); os.makedirs(bilder); tag = "null"
             for f, g in tausch.items():
-                q = (glob.glob(os.path.join(self.root, self.obj["fotos_dir"], g + "_*")) or glob.glob(os.path.join(self.root, self.obj["fotos_dir"], g + ".*")))   # wie foto_diff.py:462
+                q = __import__("pfade").foto_zu_nr(os.path.join(self.root, self.obj["fotos_dir"]), g)   # wie foto_diff.py:462
                 if q: os.symlink(os.path.abspath(q[0]), os.path.join(bilder, f"{f}.jpg"))
             fotos = [f for f in fotos if os.path.lexists(os.path.join(bilder, f"{f}.jpg"))]
         offen = {w: s for w, s in stls.items() if any((w, f, tag) not in self.cache for f in fotos)}

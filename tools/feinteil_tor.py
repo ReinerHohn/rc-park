@@ -179,7 +179,7 @@ def main(argv=None):
     zonen = json.load(open(a.zonen))["zonen"] if a.zonen else []
     obj = json.load(open(a.objekt)); root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(a.objekt))))
     import glob
-    def foto_pfad(nr): return (glob.glob(os.path.join(root, obj["fotos_dir"], nr + "_*")) + glob.glob(os.path.join(root, obj["fotos_dir"], nr + ".*")))[0]
+    def foto_pfad(nr): return __import__("pfade").foto_zu_nr(os.path.join(root, obj["fotos_dir"]), nr)[0]
     alle = {}
     for i, nr in enumerate(fotos):
         falsch = cv2.cvtColor(cv2.imread(foto_pfad(fotos[(i + 1) % len(fotos)])), cv2.COLOR_BGR2GRAY) if a.kontrolle and len(fotos) > 1 else None
