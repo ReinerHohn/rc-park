@@ -6,6 +6,7 @@ Synthetisch, ohne GPU, < 2 s. Je Fehlerart (Fotosatz fehlt / Buchung zu klein / 
 passendem STL -> kein Rot; stale audit/abweichungen.json zaehlt nie; Schalter aus (ctx finder_liste False) -> kein Rot, kein Aufruf.
 Ende-zu-Ende: auswerten-Quelltext uebernimmt die Rot-Liste der Stufe (rot += FL_rot). rc 0 gruen, 1 FEHLER."""
 import os, sys, json, hashlib, tempfile, shutil
+for _k in ("RCPARK_JOB", "RCPARK_RAM_MB", "RCPARK_GPU_MB"): os.environ.pop(_k, None)   # hermetisch: Buchung des umgebenden Jobs (Schnelltest als Job mit 6000 MB) gehoert nicht zum Test (16.12.)
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 F = []
 
