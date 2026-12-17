@@ -284,7 +284,16 @@ def main(argv=None):
             PH = None
             if os.environ.get("RCPARK_HAUBE_PUNKTE", "1") == "1":
                 import drehprofil_punkte as DP
-                PH = DP.punkte_haube([B for B in beob if B["nr"] in E["fotos"]], np.array(E["achse"], float), E["z_traufe"], E["r_traufe"], r_schaft=E.get("r_schaft_dach"))
+                # P1-L 17.12.2026 MESSMODELL = BAUMODELL: die Synthese sagt unter dem Haubenfuss den Schaft voraus, den bauteile baut (dieses Profil nach
+                # schaft_begrenzen, wie unten uebernommen; Kranz, Kerbe, Traufbrett) statt eines glatten r_schaft. Gepaart (kurz_20261217_081022, 38 Fotos,
+                # Rueckprojektion des gebauten Kopfes z 11,3-14,2): 18 besser, 1 schlechter. RCPARK_HAUBE_UNTERBAU=0 = alter Weg.
+                ub_ = None
+                if os.environ.get("RCPARK_HAUBE_UNTERBAU", "1") != "0" and H.get("profil"):
+                    ub_ = H["profil"]
+                    if E.get("r_schaft") is not None and E["schaft_anteil"] >= SCHAFT_ANTEIL:
+                        ub_ = schaft_begrenzen(ub_, E["r_schaft"], (H.get("umriss") or {}).get("kranz"))[0]
+                PH = DP.punkte_haube([B for B in beob if B["nr"] in E["fotos"]], np.array(E["achse"], float), E["z_traufe"], E["r_traufe"], r_schaft=E.get("r_schaft_dach"),
+                                     unterbau=ub_)
                 H["haube_punkte"] = {k: v for k, v in PH.items() if k != "synthese"}
                 print(f"  HAUBE PUNKTE: " + (f"{PH['familie']}, Traufe z {PH['profil'][0][0]} r {PH['profil'][0][1]}, Hals z {PH['profil'][-1][0]}, Aufsatz "
                       f"{[(q['art'], q.get('z', q.get('z1'))) for q in PH['aufsatz']]}, Querschnitt {PH['querschnitt'].get('art')} {PH['querschnitt'].get('n') or ''}, Fotos {len(PH['fotos'])}"

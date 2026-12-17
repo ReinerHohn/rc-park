@@ -638,7 +638,11 @@ def main(argv=None):
               f"Familie {fam_h}, bindend {len(bind_f)} Fotos, raus {list(HB['weg'])}, dz {[B['dz'] for B in HB['beob']]}; Taille z {Z['z_taille']:.2f} r {Z['r_taille']:.2f}, Bauch z {Z['z_bauch']:.2f} r {Z['r_bauch']:.2f}, Hals z {Z['z_hals']:.2f} r {Z['r_hals']:.2f}, Knauf z {Z['z_knauf']:.2f} r {Z['r_knauf']:.2f}")
     import drehprofil_punkte as DP
     Pf_pp = erg.get("pfosten") or {}
-    erg["profil_punkte"] = DP.punkte_laterne(PPB, A, float(Z_med["z_pfosten_oben"]), float(Z_med["r_pfosten_silh"]), n_krempe=Pf_pp.get("n"), phase_krempe=float(Pf_pp.get("phase") or 0.0))
+    erg["profil_punkte"] = DP.punkte_laterne(PPB, A, float(Z_med["z_pfosten_oben"]), float(Z_med["r_pfosten_silh"]), n_krempe=Pf_pp.get("n"), phase_krempe=float(Pf_pp.get("phase") or 0.0),
+                                               rahmen_dicke=(float(Pf_pp["breite"]) if Pf_pp.get("breite") and os.environ.get("RCPARK_LATERNE_RAHMEN") == "1" else None))
+    # P1-L 17.12.2026 (MM88): Rahmen wie gebaut in der Vorhersage nur als Probe (RCPARK_LATERNE_RAHMEN=1) - gepaart SCHLECHTER (40 Fotos g2_laterne_181526: 15 besser /
+    # 24 schlechter, Fussradius 0,317 -> 0,696 m, MAD 0,063 -> 0,380 = Fotos uneinig). Ursache: die gebaute Schuerze (Trichter) ist nicht die Fotoform (Untersicht flach,
+    # Fotoauftrag); Abweichung im Register tools/mess_bau_register.json als benannte Ausnahme.
     pp_ = erg["profil_punkte"]
     print("Profilpunkte:", "gueltig" if pp_["gueltig"] else f"UNGUELTIG ({pp_.get('grund')})", {k: (v.get("z"), v.get("r"), v.get("n")) for k, v in (pp_.get("punkte") or {}).items() if isinstance(v, dict) and "z" in v},
           "Querschnitt Haube", (pp_.get("querschnitt_haube") or {}).get("art"), "raus", pp_.get("fotos_weg"))
