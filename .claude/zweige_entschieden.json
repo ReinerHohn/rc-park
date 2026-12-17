@@ -205,5 +205,9 @@
  "worktree-wf_eebbfe87-9b0-4": "nichts zu mergen (12.12.): BL11 Fenster Sued war im Stand kurz_20261212_015646 schon gebaut (oeffnung_bauart 5/5 Fotos, Rueckprojektion deckt Oeffnung), Befund auf widerlegt gesetzt; Zweig enthaelt nur eine Doku-Zeile",
  "uhr-mond-1212": "zurueckgestellt 12.12.: Nutzerentscheidung offen (UEBERGABE 'Entscheidungen ? Mond-Zweig'); Mond-Messpfad ohne Sued-Foto nicht belegbar (Fotoauftrag Sued-Uhr offen), Zweig gepusht, nicht verwerfen",
  "fix-umriss-grund-abdeckung-1217": "gemergt 17.12. via umriss-grund-auf-main-1217 (cherry-pick 45d1b24f5 -> 7c2f22ddc, Fast-forward auf main): reiner Werkzeugfix, kein Messgeraete-Wechsel (Schwelle 0,95 gleich; 445 NUL-Offset-Fotos schwabentor-1122 + 193 in -1120: UTC/Sonnenstand alt=neu 0 Abweichungen); voller Schnelltest offen (Last 92)",
- "umriss-grund-auf-main-1217": "gemergt 17.12.: Fast-forward main 98fe17971 -> 7c2f22ddc"
+ "umriss-grund-auf-main-1217": "gemergt 17.12.: Fast-forward main 98fe17971 -> 7c2f22ddc",
+ "stau-a-tiefenprobe-1217": "gemergt 17.12. (P0-B Korb A): Fast-forward nach main, 6cadc24f3+efb1c0554 aus int-integration-1217y; Sortierung Doku/projekt/pipeline/sortierung_stau_1217.md",
+ "stau-a-testpflege-1217": "gemergt 17.12. (P0-B Korb A): 604e9b0c5, 80e443318, 90386b034, fcaffcdd6 teilweise (Testdateien auf main)",
+ "stau-a-inventar-1217": "gemergt 17.12. (P0-B Korb A): c1c4fc68b rot_inventar, dfa8c37a4 Auslastung Kurzketten-Auswertung (f1554522d zurueck: GPU_ARM ohne Register)",
+ "wt-agent-a61af7251030345bc": "P0-B Stau-Sortierung 17.12., Ergebnis in stau-a-*-1217 gemergt"
 }
