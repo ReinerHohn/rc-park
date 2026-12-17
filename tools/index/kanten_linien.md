@@ -1,4 +1,4 @@
-# Werkzeuge: kanten_linien (75)
+# Werkzeuge: kanten_linien (76)
 - `tools/bauart_kanten.py` [seg] bauart_kanten.py - ERWARTETE KANTEN JE BAUSTEIN ("Kantenwahl aus der Bauart", Methodenwechsel Nutzer 03.12.2026 22:00, Schritt 2). Synonyme: Bauart-Kantenliste, Kantenwahl, erwarte
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
@@ -54,6 +54,7 @@
 - `tools/limap_senkrecht.py` [seg] limap_senkrecht.py - TEST T2 (28.11.2026): SENKRECHTE Kanten (Eckquader, Lisenen, Fugen) LIMAP gegen A-Sweep, am Holdout belegt. Gesims-Referenz (linien_auto) kennt nur Waagerechte
 - `tools/limap_trichter.py` [col] limap_trichter.py - DIAGNOSE (28.11.2026, LIMAP-Test T1): wo verliert LIMAP eine bekannte Referenzkante (z. B. Gesims)? Trichter je Referenzkante aus einem fertigen limap_zone.py-L
 - `tools/limap_zone.py` [col] limap_zone.py - MESSVERSUCH LIMAP je Bauteilzone (25.11.2026, Messplan Doku/projekt/kanten-messen/limap_messplan.md). NUR MESSUNG, kein Einbau. 3D-Linien einer Zone NUR aus Fotos +
+- `tools/linien_bau_tor.py` [-] linien_bau_tor.py - BAU-TOR fuer Linien-Bauteile (Gesims, Band, Verdachung, Balkenkopf-Reihe) nach dem ersten Bau (17.12.2026, Planschritt P2-P Teil 2, MM94). Synonyme: Bau-Tor Pha
 - `tools/linien_bauteile.py` [seg] linien_bauteile.py - WAAGERECHTE LINIEN-BAUTEILE (Gesims, Band, Verdachung, Balkenkopf-Reihe) aus Mehrfoto-Kanten (Kettenstufe 'bauplan_linien', 24.11.2026). Synonyme: Gesims, Kran
 - `tools/luecken_rippen.py` [seg] luecken_rippen.py - Rippen, die im Foto da sind (Rippenmaske-Skelett, siehe kanten_ketten --farbe band), aber von keinem Modellpfad gedeckt sind, als neue Pfade vorschlagen. Aufruf
 - `tools/oeffnungen_aus_kanten.py` [seg] oeffnungen_aus_kanten.py - OEFFNUNGEN einer Wand (Tor, Rundbogen-, Spitzbogen-, Rechteckfenster) finden und vermessen, ohne Vorwissen (21.11.2026).

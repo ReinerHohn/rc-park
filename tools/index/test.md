@@ -1,4 +1,4 @@
-# Werkzeuge: test (697)
+# Werkzeuge: test (698)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -380,6 +380,7 @@
 - `tools/test_linie_verlaengern_stein.py` [-] test_linie_verlaengern_stein.py - Linienband-Ende (TOR128, 08.12.2026), < 5 s, nur CPU.
 - `tools/test_linien_anschluss_keil.py` [-] test_linien_anschluss_keil.py - fester Test (06.12.2026, TOR102) fuer linien_bauteile.bauteil_aus_profil: ein WANDNAHER Anschluss (TOR97-Regel, Kante 'unbestimmt', Sweep-Median an 
 - `tools/test_linien_anschluss_wandnah.py` [-] test_linien_anschluss_wandnah.py - fester Test (06.12.2026, TOR97) fuer linien_bauteile.profile_bilden: Wandanschluss eines Gesimses aus einer Kante, deren Sweep-MEDIAN an der Wand
+- `tools/test_linien_bau_tor.py` [gen] test_linien_bau_tor.py - BAU-TOR fuer Linien-Bauteile (17.12.2026, P2-P Teil 2, MM94). Anlass: kurz_20261217_102929 - teil_beleg meldete Verdachung f01 z 9,7 (gemaltes Drachenbild)
 - `tools/test_linien_bauteile.py` [gen] test_linien_bauteile.py - fester synthetischer Test fuer tools/linien_bauteile.py + bauteile.linien_aus_json (24.11.2026), < 30 s, nur CPU. Verwandt: tools/test_sohlbank.py (gleich
 - `tools/test_linien_gedrehte_wand.py` [gen] test_linien_gedrehte_wand.py - Linien-Bauteile (Gesims/Band) auf einer GEDREHTEN gebauten Wand (29.11.2026, Grundkoerper aus Fotokanten R3, Runde 3).
 - `tools/test_linien_kappa_flach.py` [-] test_linien_kappa_flach.py - kappa SICHER flach ist eine Foto-Messung: keine Uebertragung einer fremden Ausladung (04.12.2026, BAUWEISE-Luecke Kette 1204a). Aufruf: python3 -I tool
