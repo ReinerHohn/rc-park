@@ -1704,6 +1704,13 @@ def main():
                            "--bild", os.path.join(Z, "audit", "fuss_silhouette.jpg")] + (["--uebernehmen"] if fb_ else []), log, ok=(0, 3, 4, 5))[0] if rr_ in (0, 4) else 3
                 erg_["fuss_silhouette_rc"] = fs_
                 if fb_ and fs_ == 0: rh_ = 0                                                   # Profil geaendert -> neu bauen (wie rund_huelle)
+                # 17.12.2026 P-W (Klasse "Modellboden = eine Ebene": z 0 = rahmen.gelaende fuer das ganze Objekt, Treppenturm-Fuss 0,25-0,3 m ueber dem Boden):
+                # tools/gelaende_fuss.py - Fusshoehe je Rundkoerper aus DGM1 + Rahmenversatz (Lage), Fotokante der Kontaktlinie (Beleg), gepaart alt/neu (Bau-Tor);
+                # schreibt z_fuss in koerper_auto.json (RCPARK_GELAENDE_FUSS=0: nur melden). rc 0 = Fuss geaendert -> neu bauen, 3 = unveraendert, 4 = ROT zu tief.
+                gf_ = lauf(B, "bauplan_gelaende_fuss", [PY, "-u", "-W", "ignore", "-I", "tools/gelaende_fuss.py", ZR, "--aus", os.path.join(Z, "audit", "gelaende_fuss.json"),
+                           "--bild", os.path.join(Z, "audit", "gelaende_fuss.jpg"), "--uebernehmen"], log, ok=(0, 2, 3, 4))[0] if rr_ in (0, 4) else 3
+                erg_["gelaende_fuss_rc"] = gf_
+                if gf_ == 0: rh_ = 0                                                           # Fusshoehe geaendert -> neu bauen
                 if k_.get("baulaeufe") or rr_ == 0 or rh_ == 0 or sp_rc_ == 0 or tr_rc_ == 0 or fl_rc_ == 0: bauen(B, "bauen_mit_wolkenkoerpern", a.ziel, log)
                 if isinstance(erg_.get("wolke_am_modell_vorher"), int) and isinstance(erg_.get("wolke_am_modell_nachher"), int) and erg_["wolke_am_modell_nachher"] < erg_["wolke_am_modell_vorher"]:
                     notiz(B, "bauplan_wolkenkoerper", False, fehler=f"Wolkenkoerper/Dachprofil verschlechtern den Abgleich ({erg_['wolke_am_modell_vorher']} -> {erg_['wolke_am_modell_nachher']} Wolkenpunkte am Modell) - audit/koerper_auto.json / dach_profil.json pruefen ('angenommen': false setzt sie ausser Kraft)")

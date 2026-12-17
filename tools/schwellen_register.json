@@ -6155,6 +6155,78 @@
    "wert": 0.5,
    "beleg": "Messfenster 0,5 m unter Modellboden (Echtlauf: Wolke am Fuss -0,25..-0,3, Fuss im Foto unter z 0); Test F15 (P-W Runde 2 17.12.2026)",
    "wirkung": "Gestalt Fuss/Anlauf Rundkoerper (tools/fuss_aus_silhouette.py): ob ein Fuss gemeldet/gebaut wird"
+  },
+  "tools/gelaende_fuss.py:DZ": {
+   "klasse": "B",
+   "wert": 0.025,
+   "beleg": "Hoehenschritt der Kontaktlinie 2,5 cm << Druckmass 7 cm; Test G1/G2 +-5 cm getroffen (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:FUSS_MIN": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Nutzerregel Druckmindestmass 0,8 mm in H0 (CLAUDE.md, 0,8 x 87 / 1000 m) (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:GEPAART_GEWINN_MIN": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Auftrag 17.12. Bau-Tor wie tools/fuss_aus_silhouette.py GEPAART_GEWINN_MIN (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:GEPAART_VORSPRUNG": {
+   "klasse": "A",
+   "wert": 0.2,
+   "beleg": "Auftrag 17.12. Bau-Tor wie tools/fuss_aus_silhouette.py GEPAART_VORSPRUNG (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:KANTE_PX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Abtastung +-3 px quer zur Linie (Bild 1 px geglaettet wie fuss_aus_silhouette.bild_vorbereiten; dort STOER_RAND_PX 3) (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:KONTRAST_MIN": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "Helligkeitssprung >= 8 Grauwerte: Rauschen synthetisch 2-3, Foto 3-5 Grauwerte; Putz/Pflaster Echtlauf 004231 deutlich darueber (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:RING_LAGE": {
+   "klasse": "B",
+   "wert": [
+    0.3,
+    1.5
+   ],
+   "beleg": "DGM1 1-m-Raster: naechste Zelle neben der Wand bis 1,5 m; weiter misst das Gefaelle daneben (Schwabentor bis 1,2 m ueber das Objekt) (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:TIEF_MAX": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "boden_dgm1 Toleranz 0,23-0,3 m, Gefaelle am Objekt Schwabentor <= 1,2 m (DGM1 +0,9..-0,25); tiefer = z-Null verdaechtig (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:TOL_FOTO": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Echtlauf 004231: Foto-Konsens -0,275 gegen Lage -0,325, Sektor-Mediane -0,20..-0,375; DGM1-Restfehler ~1 Rasterzelle Gefaelle (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:TOL_WOLKE": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "boden_dgm1 tol_aus_daten 0,227 m (Lauf 004231) gerundet (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
+  },
+  "tools/gelaende_fuss.py:Z_SUCHE": {
+   "klasse": "B",
+   "wert": [
+    -1.0,
+    0.4
+   ],
+   "beleg": "Befund: Wolke bis -1,1 m, Fuss im Foto ~-0,3; oben 0,4 m ueber z 0 fuer die Nullkontrolle (P-W 17.12.2026)",
+   "wirkung": "Fusshoehe Rundkoerper auf Gelaende unter z 0 (tools/gelaende_fuss.py): ob/wie tief der Schaft bis zum Boden gebaut wird"
   }
  },
  "weitere": [
