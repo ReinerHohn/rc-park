@@ -410,5 +410,6 @@
  "worktree-agent-a8e6d1623a2265f39": "Zurueckgestellt 17.12.: reine Messung/Doku (P-S: Variantenprobe w00 Netzrelief nur in Kettenluecken verworfen), kein Kettencode; Versucht-Zeilen werden mit dem naechsten Doku-Merge uebernommen; main gesperrt",
  "int-integration-1216j": "enthalten in origin/int-integration-1216n (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
  "worktree-agent-aba0a50e74d10dbc9": "enthalten in origin/int-integration-1216n (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
- "agent-bossen-1216": "enthalten in origin/int-integration-1216n und -1216o (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt"
+ "agent-bossen-1216": "enthalten in origin/int-integration-1216n und -1216o (git merge-base --is-ancestor, 17.12.); nicht einzeln gemergt; main gesperrt",
+ "int-integration-1216k": "enthalten in origin/int-integration-1216o (git merge-base --is-ancestor, 17.12.); Integrationsstand, nicht einzeln gemergt; main gesperrt"
 }
