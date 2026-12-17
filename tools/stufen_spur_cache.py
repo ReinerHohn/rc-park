@@ -32,7 +32,7 @@ SCHALTER = "RCPARK_STUFEN_CACHE"
 MAX_EINTRAEGE = 3             # je Stufe
 MAX_GB = 80                   # alle Stufen zusammen (rcdaten: 534 GB frei am 30.11.)
 MAX_EINTRAG_GB = 8            # eine Stufe (wolken_vereinen ~1,4 GB)
-MIN_FREI_GB = 15
+MIN_FREI_GB = float(os.environ.get("RCPARK_STUFEN_CACHE_MIN_FREI_GB", "15"))   # 17.12.: rcdaten 18 GB frei -> Messlauf darf tiefer (bewusst setzen)
 STAT_INHALT_MB = 256          # nur gepruefte Dateien bis zu dieser Groesse ueber Inhalt, groessere ueber Groesse+mtime
 BERICHT_NAMEN = ("gesamtkette_bericht.json", "gesamtkette.log")
 SONDER_ORDNER = ("blobs", "inplace_lernen")     # keine Stufen-Ordner
@@ -51,6 +51,50 @@ def ablage(env=None):
     return env.get("RCPARK_STUFEN_CACHE_DIR_SPUR") or "/media/oem/rcdaten/rc-park_tmp/stufen_spur_cache"
 
 
+# 17.12.2026 LAUFWURZEL (Nutzer: "Seit Wochen versuche ich diese Kette zu beschleunigen und du nutzt noch nicht mal Cache"): jede Kurzkette rechnet in einem
+# NEUEN kurz_<zeit>/ -> Befehl, Eingabe-/Ausgabepfade und 37 von 133 Textausgaben (kurz_20261217_102929) enthalten den Laufpfad -> Schluessel nie gleich.
+# RCPARK_STUFEN_CACHE_WURZEL=<Laufordner> (kurzkette.beschleuniger_umgebung): Laufpfad -> Platzhalter <LAUF> in Schluessel, allen Pfaden, Eingabe-Hashes
+# und Textausgaben (beim Zurueckschreiben die neue Wurzel). Binaerausgabe mit Laufpfad -> kein Eintrag. Ohne Variable: alles wie bisher.
+PLATZHALTER = "<LAUF>"
+
+
+def _wurzeln(env=None):
+    w = (os.environ if env is None else env).get("RCPARK_STUFEN_CACHE_WURZEL")
+    if not w: return []
+    return sorted({os.path.abspath(w).rstrip("/"), os.path.realpath(w).rstrip("/")}, key=len, reverse=True)
+
+
+def _wre(W, b=False):
+    alt = "|".join(re.escape(w) for w in W)
+    return re.compile((f"(?:{alt})(?![A-Za-z0-9_])").encode() if b else f"(?:{alt})(?![A-Za-z0-9_])")
+
+
+def norm(x, env=None):
+    W = _wurzeln(env)
+    return _wre(W).sub(PLATZHALTER, x) if W and isinstance(x, str) else x
+
+
+def denorm(x, env=None):
+    w = (os.environ if env is None else env).get("RCPARK_STUFEN_CACHE_WURZEL")
+    return x.replace(PLATZHALTER, os.path.abspath(w).rstrip("/")) if w and isinstance(x, str) else x
+
+
+_NHASH = {}
+
+
+def inhalt_n(p, env=None):
+    """-> (Groesse, sha1, enthaelt_wurzel) des Inhalts mit Laufpfad -> <LAUF> (ohne Wurzel: wie sha())."""
+    W = _wurzeln(env)
+    if not W: return os.path.getsize(p), sha(p), False
+    s = os.stat(p); m = (p, s.st_size, s.st_mtime_ns, s.st_ino, tuple(W))
+    with _SPERRE: h = _NHASH.get(m)
+    if h: return h
+    d = open(p, "rb").read(); n = _wre(W, True).sub(PLATZHALTER.encode(), d)
+    h = (len(n), hashlib.sha1(n).hexdigest(), n != d)
+    with _SPERRE: _NHASH[m] = h
+    return h
+
+
 def _sicher(name): return re.sub(r"[^A-Za-z0-9_.-]", "_", name)[:80]
 
 
@@ -59,7 +103,7 @@ def umgebung(env):
 
 
 def schluessel(cmd, env):
-    return hashlib.sha1(json.dumps([list(cmd), umgebung(env)], sort_keys=True).encode("utf-8", "surrogateescape")).hexdigest()
+    return hashlib.sha1(json.dumps([[norm(c, env) for c in cmd], {k: norm(v, env) for k, v in umgebung(env).items()}], sort_keys=True).encode("utf-8", "surrogateescape")).hexdigest()
 
 
 def sha(p):
@@ -72,31 +116,37 @@ def sha(p):
     return v
 
 
-def _stat_wert(p):
-    if os.path.islink(p): return ["l", os.readlink(p)]
+def _stat_wert(p, env=None):
+    if os.path.islink(p): return ["l", norm(os.readlink(p), env)]
     if os.path.isdir(p): return ["d"]
     if not os.path.isfile(p): return None
     if p.startswith(BC.STAT_STATT_HASH): s = os.stat(p); return ["m", s.st_size, s.st_mtime_ns]
     s = os.stat(p)
-    return ["i", s.st_size, sha(p)] if s.st_size <= STAT_INHALT_MB * 2**20 else ["m", s.st_size, s.st_mtime_ns]
+    return ["i"] + list(inhalt_n(p, env)[:2]) if s.st_size <= STAT_INHALT_MB * 2**20 else ["m", s.st_size, s.st_mtime_ns]
 
 
-def abweichung(E):
-    """None = alles wie beim Eintrag, sonst erster Grund."""
+def abweichung(E, env=None):
+    """None = alles wie beim Eintrag, sonst erster Grund. Pfade mit <LAUF> (Eintrag mit Laufwurzel) -> Wurzel dieses Laufs."""
+    D = (lambda q: denorm(q, env)) if E.get("wurzel") else (lambda q: q)
     for p, h in (E.get("vor") or {}).items():                        # In-place: Eingang JETZT = Eingang beim Eintrag
-        if not os.path.isfile(p) or os.path.getsize(p) > STAT_INHALT_MB * 2**20 or sha(p) != h: return f"In-place-Eingang geaendert: {p}"
+        p = D(p)
+        if not os.path.isfile(p) or os.path.getsize(p) > STAT_INHALT_MB * 2**20 or inhalt_n(p, env)[1] != h: return f"In-place-Eingang geaendert: {p}"
     for p, s in E["eingaben"].items():
+        p = D(p)
         if not os.path.isfile(p): return f"Eingabe fehlt: {p}"
-        if os.path.getsize(p) != s[0]: return f"Eingabe geaendert (Groesse): {p}"
-        if sha(p) != s[1]: return f"Eingabe geaendert (Inhalt): {p}"
+        g, h, _ = inhalt_n(p, env)
+        if g != s[0]: return f"Eingabe geaendert (Groesse): {p}"
+        if h != s[1]: return f"Eingabe geaendert (Inhalt): {p}"
     for p, s in E["nur_stat"].items():
-        try: w = _stat_wert(p)
+        p = D(p)
+        try: w = _stat_wert(p, env)
         except OSError: w = None
         if w != s: return f"gepruefte Datei/Ordner geaendert: {p}"
     for p in E["fehlend"]:
-        if os.path.lexists(p): return f"neu vorhanden (vorher gesucht, fehlte): {p}"
+        if os.path.lexists(D(p)): return f"neu vorhanden (vorher gesucht, fehlte): {D(p)}"
+    aus = [D(q) for q in E["ausgaben"]]
     for p, h in E["gelistet"].items():
-        if BC._liste(p, E["ausgaben"]) != h: return f"Verzeichnisinhalt geaendert: {p}"
+        if BC._liste(D(p), aus) != h: return f"Verzeichnisinhalt geaendert: {D(p)}"
     return None
 
 
@@ -115,7 +165,7 @@ def suchen(name, cmd, env=None):
     for E in _eintraege(name, env):
         if E.get("schluessel") != k: gr.append(f"{E['id']}: anderer Befehl/Umgebung"); continue
         if E.get("vor") and not E.get("bestaetigt"): gr.append(f"{E['id']}: In-place-Eintrag noch unbestaetigt (Determinismus erst beim naechsten Lauf mit gleichem Eingang belegt)"); continue
-        try: a = abweichung(E)
+        try: a = abweichung(E, env)
         except OSError as x: a = f"Pruefung gescheitert: {x}"
         if a is None: return E, gr
         gr.append(f"{E['id']}: {a}")
@@ -123,21 +173,29 @@ def suchen(name, cmd, env=None):
 
 
 def wiederherstellen(E, env=None):
-    """Ausgaben an ihren Ort (atomar per os.replace, neue mtime), Verknuepfungen neu, Geloeschtes loeschen. -> stdout der Stufe."""
-    bl = os.path.join(ablage(env), "blobs")
-    for p, s in E["ausgaben"].items():
+    """Ausgaben an ihren Ort (atomar per os.replace, neue mtime), Verknuepfungen neu, Geloeschtes loeschen. -> stdout der Stufe.
+    Eintrag mit Laufwurzel: <LAUF> in Pfaden, Verknuepfungszielen, Textausgaben (E['text_norm']) und stdout -> Wurzel dieses Laufs."""
+    bl = os.path.join(ablage(env), "blobs"); wz = bool(E.get("wurzel")); D = (lambda q: denorm(q, env)) if wz else (lambda q: q)
+    tn = set(E.get("text_norm") or ())
+    for p0, s in E["ausgaben"].items():
+        p = D(p0)
         if s == "d": os.makedirs(p, exist_ok=True); continue
         os.makedirs(os.path.dirname(p), exist_ok=True)
         if isinstance(s, list) and s[0] == "l":
             tmp = os.path.join(os.path.dirname(p), f".stufen_cache_l_{os.getpid()}_{threading.get_ident()}")
             if os.path.lexists(tmp): os.remove(tmp)
-            os.symlink(s[1], tmp); os.replace(tmp, p); continue
+            os.symlink(D(s[1]), tmp); os.replace(tmp, p); continue
         if os.path.isdir(p) and not os.path.islink(p): raise OSError(f"Ausgabe {p} ist jetzt ein Ordner")
         fd, tmp = tempfile.mkstemp(prefix=".stufen_cache_", dir=os.path.dirname(p)); os.close(fd)
-        shutil.copyfile(os.path.join(bl, s), tmp); os.chmod(tmp, E.get("rechte", {}).get(p, 0o644)); os.replace(tmp, p)
+        if p0 in tn:
+            with open(os.path.join(bl, s), "rb") as f: d = f.read()
+            open(tmp, "wb").write(d.replace(PLATZHALTER.encode(), D(PLATZHALTER).encode()))
+        else: shutil.copyfile(os.path.join(bl, s), tmp)
+        os.chmod(tmp, E.get("rechte", {}).get(p0, 0o644)); os.replace(tmp, p)
     for p in E["geloescht"]:
+        p = D(p)
         if os.path.islink(p) or os.path.isfile(p): os.remove(p)
-    with open(os.path.join(bl, E["stdout"]), errors="replace") as f: return f.read()
+    with open(os.path.join(bl, E["stdout"]), errors="replace") as f: return D(f.read())
 
 
 def _frei_gb(p):
@@ -176,9 +234,10 @@ def vorher(name, env=None):
     """Eingangs-Abdruck VOR der Stufe: {Pfad: sha1 | None (fehlt)} fuer die Dateien, die ein frueherer Lauf als 'liest und ueberschreibt' gelernt hat."""
     if not inplace_an(env): return {}
     v = {}
-    for p in _lernen_lesen(name, env).get("pfade", []):
-        try: v[p] = sha(p) if os.path.isfile(p) and not os.path.islink(p) and os.path.getsize(p) <= STAT_INHALT_MB * 2**20 else None
-        except OSError: v[p] = None
+    for pn in _lernen_lesen(name, env).get("pfade", []):
+        p = denorm(pn, env)
+        try: v[pn] = inhalt_n(p, env)[1] if os.path.isfile(p) and not os.path.islink(p) and os.path.getsize(p) <= STAT_INHALT_MB * 2**20 else None
+        except OSError: v[pn] = None
     return v
 
 
@@ -193,10 +252,10 @@ def inplace_ausschluss(p):
 
 def _inplace(name, cmd, env, Z, vor, ein):
     """In-place-Stufe (lesen_vor_schreiben): -> (Grund | None, E-Zusatz). Lernt Pfade, belegt Determinismus (gleicher Eingang+Befehl+Code -> gleicher Ausgang)."""
-    lv = Z["lesen_vor_schreiben"]
-    for p in lv:
+    for p in Z["lesen_vor_schreiben"]:
         g = inplace_ausschluss(p)
         if g: return g, None
+    lv = [norm(p, env) for p in Z["lesen_vor_schreiben"]]
     if not inplace_an(env): return f"liest und ueberschreibt dieselbe Datei ({lv[0]}) - In-place aus (RCPARK_STUFEN_INPLACE=0)", None
     Lr = _lernen_lesen(name, env); Lr["pfade"] = sorted(set(lv))
     k = schluessel(cmd, env); fp = hashlib.sha1(json.dumps(ein, sort_keys=True).encode()).hexdigest()
@@ -204,7 +263,7 @@ def _inplace(name, cmd, env, Z, vor, ein):
     if set(lv) - set(vor) or any(vor.get(p) is None for p in lv):
         Lr.pop("letzte", None); _lernen_schreiben(name, Lr, env)
         return f"liest und ueberschreibt dieselbe Datei ({lv[0]}) - Pfad gelernt, Eintrag ab dem naechsten Lauf (Eingangs-Abdruck fehlte)", None
-    nach = {p: (sha(p) if os.path.isfile(p) else None) for p in lv}
+    nach = {p: (inhalt_n(denorm(p, env), env)[1] if os.path.isfile(denorm(p, env)) else None) for p in lv}
     letzte = Lr.get("letzte") or {}; vorh = {p: vor[p] for p in lv}; bestaetigt = False
     if letzte.get("schluessel") == k and letzte.get("fp") == fp and letzte.get("vor") == vorh:
         if letzte.get("nach") == nach: bestaetigt = True
@@ -226,30 +285,37 @@ def speichern(name, cmd, env, Z, t0, rc, stdout, vor=None):
     if gb > MAX_EINTRAG_GB: return None, f"Ausgaben {gb:.1f} GB > {MAX_EINTRAG_GB} GB"
     ab = ablage(env); bl = os.path.join(ab, "blobs"); os.makedirs(bl, exist_ok=True); os.makedirs(os.path.join(ab, _sicher(name)), exist_ok=True)
     if _frei_gb(ab) - gb < MIN_FREI_GB: return None, f"unter {MIN_FREI_GB} GB frei auf {ab}"
-    ein, nst = {}, {}
+    ein, nst = {}, {}; N = lambda q: norm(q, env)
     for p in Z["eingaben"]:
         if not os.path.isfile(p): continue
-        if p.startswith(BC.STAT_STATT_HASH): nst[p] = _stat_wert(p); continue
+        if p.startswith(BC.STAT_STATT_HASH): nst[p] = _stat_wert(p, env); continue
         if os.path.getmtime(p) >= t0: return None, f"Eingabe {p} waehrend der Stufe geaendert (fremder Schreiber?)"
-        ein[p] = [os.path.getsize(p), sha(p)]
+        ein[N(p)] = list(inhalt_n(p, env)[:2])
     for p in Z["nur_stat"]:
-        try: w = _stat_wert(p)
+        try: w = _stat_wert(p, env)
         except OSError: w = None
-        if w is not None: nst[p] = w
+        if w is not None: nst[N(p)] = w
     zus = {}
     if Z["lesen_vor_schreiben"]:
         g, zus = _inplace(name, cmd, env, Z, vor, ein)
         if g: return None, g
-    aus, rechte = {}, {}
+    aus, rechte, tn = {}, {}, []; W = _wurzeln(env)
     for p in Z["ausgaben"]:
-        if os.path.islink(p): aus[p] = ["l", os.readlink(p)]; continue
-        if os.path.isdir(p): aus[p] = "d"; continue
+        if os.path.islink(p): aus[N(p)] = ["l", N(os.readlink(p))]; continue
+        if os.path.isdir(p): aus[N(p)] = "d"; continue
         if not os.path.isfile(p): continue
-        aus[p] = _blob(bl, p); rechte[p] = os.stat(p).st_mode & 0o7777
-    E = dict(id=time.strftime("%Y%m%d_%H%M%S") + "_" + os.urandom(3).hex(), zeit=time.time(), stufe=name, cmd=list(cmd), schluessel=schluessel(cmd, env),
-             eingaben=ein, nur_stat=nst, fehlend=[p for p in Z["fehlend"] if not os.path.lexists(p)],
-             gelistet={p: BC._liste(p, aus) for p in Z["gelistet"] if BC._liste(p, aus) is not None}, ausgaben=aus, rechte=rechte,
-             geloescht=[p for p in Z["geloescht"] if not os.path.lexists(p)], rc=rc, stdout=_blob(bl, text=stdout or ""), gb=round(gb, 3), lauf_s=round(time.time() - t0, 1), **zus)
+        if W and inhalt_n(p, env)[2]:                                        # 17.12.: Ausgabe nennt den Laufpfad
+            d = open(p, "rb").read()
+            if b"\x00" in d: return None, f"Binaerausgabe {p} enthaelt den Laufpfad - Umschreiben wuerde das Format zerstoeren"
+            aus[N(p)] = _blob(bl, text=_wre(W, True).sub(PLATZHALTER.encode(), d).decode("utf-8", "surrogateescape")); tn.append(N(p))
+        else: aus[N(p)] = _blob(bl, p)
+        rechte[N(p)] = os.stat(p).st_mode & 0o7777
+    roh = list(Z["ausgaben"])
+    E = dict(id=time.strftime("%Y%m%d_%H%M%S") + "_" + os.urandom(3).hex(), zeit=time.time(), stufe=name, cmd=[N(c) for c in cmd], schluessel=schluessel(cmd, env),
+             eingaben=ein, nur_stat=nst, fehlend=[N(p) for p in Z["fehlend"] if not os.path.lexists(p)],
+             gelistet={N(p): BC._liste(p, roh) for p in Z["gelistet"] if BC._liste(p, roh) is not None}, ausgaben=aus, rechte=rechte,
+             geloescht=[N(p) for p in Z["geloescht"] if not os.path.lexists(p)], rc=rc, stdout=_blob(bl, text=norm(stdout or "", env)), gb=round(gb, 3),
+             lauf_s=round(time.time() - t0, 1), **({"wurzel": True, "text_norm": tn} if W else {}), **zus)
     pj = os.path.join(ab, _sicher(name), E["id"] + ".json"); json.dump(E, open(pj + ".tmp", "w")); os.replace(pj + ".tmp", pj)
     try: _aufraeumen(name, env)                                               # Blob-Loeschen nur > 1 h alt (laufende speichern() anderer Faeden/Prozesse)
     except OSError: pass

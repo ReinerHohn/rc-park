@@ -209,13 +209,16 @@ def _code_stand_stufe(name, cmd):
 
 def _scache_an():
     """30.11.2026 STUFEN-CACHE (Schalter RCPARK_STUFEN_CACHE=1, Standard AUS; tools/stufen_spur_cache.py): je Stufe Treffer -> Ausgaben + stdout zurueck statt rechnen."""
-    return os.environ.get("RCPARK_STUFEN_CACHE") == "1" and not _TB and os.environ.get("RCPARK_SPUR_AKTIV") != "1"
+    # 17.12.2026 (Nutzer: "du nutzt noch nicht mal Cache"): 'not _TB' schloss JEDE Kurzkette (Teilbau) seit Einfuehrung aus. Teilbau jetzt erlaubt, wenn die
+    # Laufwurzel gesetzt ist (RCPARK_STUFEN_CACHE_WURZEL, kurzkette.beschleuniger_umgebung): Schluessel/Pfade/Textinhalt mit Platzhalter <LAUF>.
+    return (os.environ.get("RCPARK_STUFEN_CACHE") == "1" and (not _TB or bool(os.environ.get("RCPARK_STUFEN_CACHE_WURZEL")))
+            and os.environ.get("RCPARK_SPUR_AKTIV") != "1")
 
 
 def _spur_vorher(B, name, erzwingen=False):
     """28.11.2026 STUFEN-SPUR (Schalter RCPARK_STUFEN_SPUR=1, Standard AUS; nur Messlaeufe): Stufe unter strace (tools/datei_spur.py) -> Pfad der rohen Spur, sonst None.
     Ergebnis je Stufe eine Zeile in RCPARK_STUFEN_SPUR_AUS (Standard <daten>/stufen_spur.jsonl) -> tools/stufen_graph.py (echte Lese-/Schreibmengen, unabhaengige Stufen)."""
-    if (os.environ.get("RCPARK_STUFEN_SPUR") != "1" and not erzwingen) or _TB: return None
+    if (os.environ.get("RCPARK_STUFEN_SPUR") != "1" and not erzwingen) or (_TB and not erzwingen): return None   # 17.12.: Teilbau + Stufen-Cache (erzwingen) erlaubt
     if not __import__("datei_spur").verfuegbar() or os.environ.get("RCPARK_SPUR_AKTIV") == "1": return None
     import tempfile
     fd, p = tempfile.mkstemp(prefix=f"spur_{re.sub(r'[^A-Za-z0-9_]', '_', name)[:40]}_", suffix=".txt", dir="/media/oem/scan/rc-park_tmp" if os.path.isdir("/media/oem/scan/rc-park_tmp") else None); os.close(fd)
