@@ -76,6 +76,20 @@ def schluessel(name):
     return f"{name}#{k}"
 
 
+def cache_treffer(name, argv, env=None):
+    """17.12.2026 B4b2 (Nullpaar kurz_20261217_154736/163507): vorgezogene Stufen laufen als 'env ..._NEBEN=<fliessband_vz_<zufall>> unshare ...' mit eigener
+    strace-Spur -> je Lauf anderer Befehl, nie ein Stufen-Cache-Treffer und kein Eintrag. Haette die Stufe AN IHRER STELLE einen Treffer (gleicher Befehl,
+    gleiche Eingaben laut stufen_spur_cache.suchen), wird sie nicht vorgezogen: dort kostet sie Sekunden statt Minuten. -> Eintrag-id oder None.
+    Ein Treffer hier ist nur eine Vorhersage; aendert sich ein Eingang bis zur Stelle, rechnet die Stufe dort normal (nur Parallelitaet verloren)."""
+    env = os.environ if env is None else env
+    if env.get("RCPARK_STUFEN_CACHE") != "1" or env.get("RCPARK_SPUR_AKTIV") == "1": return None
+    try:
+        import stufen_spur_cache as SSC
+        E_, _ = SSC.suchen(name, argv, env)
+        return E_["id"] if E_ else None
+    except Exception: return None
+
+
 def _argv(E, env=None):
     env = os.environ if env is None else env
     job = env.get("RCPARK_JOB", "")
@@ -122,6 +136,9 @@ def starten(B, key, log, lauf, notiz, env=None):
         if pg: g = f"laeuft in Parallelgruppe '{pg}' ({SPa.SCHALTER}=1, stufen_parallel.GRAPH) - nicht vorgezogen"
         w = [x for x in E.get("wurzeln") or [] if os.path.realpath(x) in _WURZELN]
         if g is None and len(w) != len(E.get("wurzeln") or []): g = f"Overlay-Wurzel fehlt in diesem Lauf ({E.get('wurzeln')} vs {_WURZELN})"
+        if g is None:
+            t_ = cache_treffer(name, _argv(E, env), env)
+            if t_: g = f"Stufen-Cache-Treffer {t_} an ihrer Stelle - nicht vorgezogen"
         if g:
             notiz(B, f"parallel_vorziehen_{name}", True, gestartet=False, grund=g, start_vor=key); continue
         sd = FB.ordner("vz_" + name); schichten = []
@@ -166,6 +183,9 @@ def _block_starten(B, key, E, log, lauf, notiz, env):
         if f"{x['stufe']}#{x['k']}" in _GELAUFEN and not g: g = f"Glied {x['stufe']} schon vorbei"
     w = [x for x in E.get("wurzeln") or [] if os.path.realpath(x) in _WURZELN]
     if g is None and len(w) != len(E.get("wurzeln") or []): g = f"Overlay-Wurzel fehlt in diesem Lauf ({E.get('wurzeln')} vs {_WURZELN})"
+    if g is None:
+        t_ = [x["stufe"] for x in G_ if cache_treffer(x["stufe"], _argv(x, env), env)]
+        if t_: g = f"Stufen-Cache-Treffer an ihrer Stelle fuer {', '.join(t_)} - Block nicht vorgezogen"
     if g:
         notiz(B, f"parallel_vorziehen_{E['stufe']}", True, gestartet=False, grund=g, start_vor=key, block=[x["stufe"] for x in G_]); return
     sd = FB.ordner("vz_blk_" + E["stufe"]); W_ = [os.path.realpath(x) for x in w]

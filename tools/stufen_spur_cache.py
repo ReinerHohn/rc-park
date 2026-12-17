@@ -38,7 +38,8 @@ BERICHT_NAMEN = ("gesamtkette_bericht.json", "gesamtkette.log")
 SONDER_ORDNER = ("blobs", "inplace_lernen")     # keine Stufen-Ordner
 VERLAUF_ENDUNGEN = (".jsonl", ".ndjson", ".log")   # angehaengte Verlaeufe: jede Ausfuehrung ist ein Ereignis, Treffer wuerde die Zeile verschlucken
 # zusaetzlich zu bau_cache.UMGEBUNG_FLUECHTIG: Schalter, die nur Reihenfolge/Cache/Spur steuern (sonst wuerde jeder Schalterwechsel alles verfehlen)
-FLUECHTIG_EXTRA = re.compile(r"^(RCPARK_STUFEN_\w+|RCPARK_BAU_CACHE\w*|RCPARK_PARALLEL_BEDARF|RCPARK_SPUR_\w+|RCPARK_GLATT_CACHE|RCPARK_VORBEREITUNG_CACHE|PYTHONUNBUFFERED)$")   # GLATT_CACHE: Temp-Ordner je Bau (Putzkarte), Inhalt ueber gepruefte Wandbilder im Schluessel
+# 17.12.2026 B4b2: Planer-/Reihenfolge-Schalter (Vorziehen-Plan, Fliessband, Planer) - Nullpaar K1/K2 0 Treffer nur wegen RCPARK_VORZIEHEN_PLAN (test_cache_umgebung)
+FLUECHTIG_EXTRA = re.compile(r"^(RCPARK_VORZIEHEN\w*|RCPARK_FLIESSBAND\w*|RCPARK_PLANER\w*|RCPARK_STUFEN_\w+|RCPARK_BAU_CACHE\w*|RCPARK_PARALLEL_BEDARF|RCPARK_SPUR_\w+|RCPARK_GLATT_CACHE|RCPARK_VORBEREITUNG_CACHE|PYTHONUNBUFFERED)$")   # GLATT_CACHE: Temp-Ordner je Bau (Putzkarte), Inhalt ueber gepruefte Wandbilder im Schluessel
 _SPERRE = threading.RLock()     # Faeden einer Parallelgruppe: Merker + Blob-Aufraeumen
 _HASH = {}                    # pfad -> (groesse, mtime_ns, inode, sha1)
 

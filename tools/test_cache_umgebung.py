@@ -25,4 +25,23 @@ pruef(SC.schluessel(cmd, c) == SC.schluessel(cmd, d) == SC.schluessel(cmd, basis
 pruef(BC.schluessel("gen", c) == BC.schluessel("gen", d) == BC.schluessel("gen", basis), "bau_cache.schluessel: dito")
 pruef(SC.schluessel(cmd, dict(basis, RCPARK_X="1")) != SC.schluessel(cmd, basis), "echte Variable (RCPARK_X) aendert den Schluessel weiterhin")
 pruef(SC.schluessel(cmd + ["--neu"], basis) != SC.schluessel(cmd, basis), "anderer Befehl aendert den Schluessel weiterhin")
+# 17.12.2026 B4b2 (Nullpaar kurz_20261217_154736 -> 163507: 0 Treffer, jede Stufe 'anderer Befehl/Umgebung'): nachgerechnet aus /proc/<pid>/environ unterschied
+# sich die normierte Umgebung NUR in RCPARK_VORZIEHEN_PLAN (K1 ohne Vorlauf: nicht gesetzt; K2: <LAUF>/vorziehen_plan.json). Planer-/Reihenfolge-Schalter
+# (Vorziehen, Fliessband, Planer) aendern keine Stufenausgabe (nur gesamtkette/kurzkette/vorziehen/fliessband lesen sie) -> nicht im Schluessel.
+w1, w2 = "/k/kurz_20261217_154736", "/k/kurz_20261217_163507"
+k1 = dict(basis, RCPARK_STUFEN_CACHE="1", RCPARK_STUFEN_CACHE_WURZEL=w1, RCPARK_BAUWEISE_VERGLEICH=w1 + "/bauweise_stand.json", RCPARK_TEILBAU="1")
+k2 = dict(basis, RCPARK_STUFEN_CACHE="1", RCPARK_STUFEN_CACHE_WURZEL=w2, RCPARK_BAUWEISE_VERGLEICH=w2 + "/bauweise_stand.json", RCPARK_TEILBAU="1",
+          RCPARK_VORZIEHEN_PLAN=w2 + "/vorziehen_plan.json", RCPARK_VORZIEHEN="1", RCPARK_FLIESSBAND="1", RCPARK_PLANER="1", RCPARK_VORZIEHEN_BLOCK="0")
+c1, c2 = [c.replace("/d", w1 + "/daten") for c in cmd], [c.replace("/d", w2 + "/daten") for c in cmd]
+pruef(SC.schluessel(c1, k1) == SC.schluessel(c2, k2), "stufen_spur_cache.schluessel: Kurzlauf 1 (ohne Vorziehen-Plan) == Kurzlauf 2 (mit RCPARK_VORZIEHEN_PLAN/Planer-Schaltern), Laufpfad -> <LAUF>")
+# 17.12.2026 B4b2: vorgezogene Stufe (Overlay-Befehl mit Zufallspfad) trifft nie -> vorziehen.cache_treffer: Treffer an ihrer Stelle -> nicht vorziehen.
+import vorziehen as VZ
+_alt = SC.suchen
+try:
+    SC.suchen = lambda name, argv, env=None: (({"id": "e1"}, []) if name == "treffer" else (None, ["anderer Befehl/Umgebung"]))
+    pruef(VZ.cache_treffer("treffer", cmd, dict(basis, RCPARK_STUFEN_CACHE="1")) == "e1", "vorziehen.cache_treffer: Treffer an der Stelle -> Eintrag-id (Stufe wird nicht vorgezogen)")
+    pruef(VZ.cache_treffer("kein", cmd, dict(basis, RCPARK_STUFEN_CACHE="1")) is None, "vorziehen.cache_treffer: kein Treffer -> None (Vorziehen wie bisher)")
+    pruef(VZ.cache_treffer("treffer", cmd, dict(basis)) is None, "vorziehen.cache_treffer: Stufen-Cache aus -> None")
+finally:
+    SC.suchen = _alt
 print("ALLES GRUEN" if not F else f"{len(F)} ROT"); sys.exit(1 if F else 0)
