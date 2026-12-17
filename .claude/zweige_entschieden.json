@@ -438,5 +438,6 @@
  "int-integration-1217r": "enthalten in origin/int-integration-1217s und -1217t (merge-base --is-ancestor, 17.12.); 1217r war ROT wegen Laternen-Rest (Messmodell != Baumodell), behoben in p-l-laterne-rest-1217, Probe 1217s: neu schlechter 0; main gesperrt",
  "int-integration-1217s": "17.12.: vollstaendig in int-integration-1217x enthalten (git merge-base --is-ancestor = ja); main gesperrt, Weg nach main ueber 1217x erst nach Kurzkette kurz-1217x ohne Rueckschritt + Schnelltest + Bildabnahme",
  "p-l-laterne-rest-1217": "17.12.: vollstaendig in int-integration-1217x enthalten (git merge-base --is-ancestor = ja); main gesperrt, Weg nach main ueber 1217x erst nach Kurzkette kurz-1217x ohne Rueckschritt + Schnelltest + Bildabnahme",
- "p0c-messgeraet-rauschband-1217": "17.12.: vollstaendig in int-integration-1217x enthalten (git merge-base --is-ancestor = ja); main gesperrt, Weg nach main ueber 1217x erst nach Kurzkette kurz-1217x ohne Rueckschritt + Schnelltest + Bildabnahme"
+ "p0c-messgeraet-rauschband-1217": "17.12.: vollstaendig in int-integration-1217x enthalten (git merge-base --is-ancestor = ja); main gesperrt, Weg nach main ueber 1217x erst nach Kurzkette kurz-1217x ohne Rueckschritt + Schnelltest + Bildabnahme",
+ "p1-l-mess-gleich-bau-1217": "17.12.: vollstaendig in int-integration-1217x enthalten (git merge-base --is-ancestor = ja); main gesperrt, Weg nach main ueber 1217x erst nach Kurzkette kurz-1217x ohne Rueckschritt + Schnelltest + Bildabnahme"
 }
