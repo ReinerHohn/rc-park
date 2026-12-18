@@ -1,4 +1,4 @@
-# Werkzeuge: test (714)
+# Werkzeuge: test (715)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -705,6 +705,7 @@
 - `tools/test_workflow_werkzeuge.py` [-] Test gepaart_messen.py / vorab_check.py / bild_klein.py ohne GPU und ohne Finder-Lauf (Attrappen). Lehre 11.12.: Cache nur bei gleichem stl_sha1; kein Urteil -> 'unvergleichbar'; P
 - `tools/test_worktrees_aufraeumen.py` [-] test_worktrees_aufraeumen.py - Aufraeumregeln (10.12.2026). Verwandt: tools/worktrees_aufraeumen.py. Vorlaeufer: keiner. Echtes Wegwerf-Repo: ein sauberer gepushter Worktree wird e
 - `tools/test_zone_koerper_lage.py` [-] test_zone_koerper_lage.py - Element beschreibt einen gezonten Koerper (06.12.2026, Auftrag AF-KEGELDACH, Lauf main1206d Fleck #3). Befund: der Abweichungsfinder beschriftete Fleck 
+- `tools/test_zonen_fotosatz.py` [-] test_zonen_fotosatz.py - Pruefungen zu tools/zonen_fotosatz.py (18.12.2026): Kamera vor/hinter/neben der Stelle, Mindestgroesse, Wandnormale (Rueckseite faellt weg), cm je Pixel Or
 - `tools/test_zonen_kameras.py` [seg] test_zonen_kameras.py [--alt] - synthetischer Test KAMERAWAHL JE ZONE (25.11.2026, Befund Galerie 1122zd: Pfosten kurz, Vordach schief, Vorbau-Ebene mit der Haelfte der Kantenpunkt
 - `tools/test_zonen_nachfuellen.py` [seg] test_zonen_nachfuellen.py [--alt] - synthetischer Test NACHFUELLEN der Kamerawahl je Zone (28.11.2026, Befund Kette 1128g: Bestand-Tor ROT, EINGANG f02_wand:kantenpunkte 50153 -> 2
 - `tools/test_zonen_namen.py` [-] test_zonen_namen.py - Fehlerklasse 'gleicher Zonenname, anderes Bauteil' (29.11.2026, fenster_f03 im dreiervergleich = Schlitzfenster z 10,8-12,2, neben_detail_fenster_f03 des Teil

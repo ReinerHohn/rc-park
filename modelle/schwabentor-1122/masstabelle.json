@@ -444,6 +444,20 @@
    "wer": "nutzer_sicht",
    "auto_id": "uhr-ziffern-groesse-1215",
    "text": "Uhr-Ziffernseite (uhr_ziffern_wahl_v1, beide Uhren 'Alle Ziffern passen'): Nutzer: Position hat gepasst, die gruenen Ziffernkaesten waren aber noch etwas zu klein gegenueber den Ziffern im Foto."
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_f00.jpg Zeile 3, IMG_20261106_114117, zwei Linien am Eckstreifen eingezeichnet)",
+   "teil": "Turmecke f00/f03 oben (z 29-36): Querschnitt der Ecke",
+   "text": "Die Ecke wirkt als eigene, schraeg (etwa 45 Grad) stehende Flaeche zwischen den beiden Waenden, nicht als scharfe Kante",
+   "naechster_schritt": "Nutzerbild nur als Abnahme: maschinell belegt ist der Umrissbefund (Modell-Aussenkante 20-35 cm im Himmel neben der Foto-Turmkante, Agent randzone-eckquader-1218, abnahme_f00 Zeile 1); Ursache-Agent bestimmt die Formklasse des Eckquerschnitts aus >= 3 Fotos (triangulierte Kanten), ohne Vorgabe; Abnahme = Modellkanten ueber Foto"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_f00.jpg, Turmecke f00/f03 oben)",
+   "teil": "Ecksteine (Streifen der roten Eckquader) an der Turmecke f00/f03 oben - vom Nutzer per Auswahl praezisiert, kein Gesims",
+   "text": "Das Handmodell V3 hat die Ecksteine an dieser Ecke besser gebaut als die Kette",
+   "naechster_schritt": "Nutzerbild nur als Abnahme: V3-Vergleich der Ecke laeuft im Ursache-Agenten eckumriss-f00f03-1218 (Bild Foto | V3 | Kette, Bauweise in 5 Zeilen); Abnahme am Bild Modellkanten ueber Foto"
   }
  ]
 }

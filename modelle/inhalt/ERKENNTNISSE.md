@@ -60,3 +60,8 @@
   - Z.62: - 28.11.2026 · NICHT IN DER AUTOMATIK · 399 registrierte Handyfotos (327 vom 26.11. + 72 vom 28.11.; "eingeord
   - Z.63: - 08.12.2026 · MESSFEHLER/ARBEITSWEISE · Ein lesender Mehr-Agenten-Review (methoden-review, 2 Laeufe, 14 Agent
   - Z.64: - 08.12.2026 · MESSFEHLER + NICHT IN DER AUTOMATIK · (a) kette_urteil meldete Bauteile 'weg' gegen den STAND a
+  - Z.65: - 18.12.2026 · ARBEITSWEISE · Bestand-STL f456c650 stammte aus `int-integration-1217y` (388 Commits nicht in m
+  - Z.66: - 18.12.2026 · MESSFEHLER · Leitgroesse `rest_m` = Mittel aus Kante fehlt / Kante zuviel / Umriss; Umriss ~70 
+  - Z.67: - 18.12.2026 · MESSFEHLER · Positivkontrolle in BEIDE Richtungen fehlte: erfundenes Relief auf glattem Putz (2
+  - Z.68: - 18.12.2026 · STILLER FEHLER · `tools/messnachweis.py:144` setzt RCPARK_KANTEN_GUETE=0: dem Messnachweis fehl
+  - Z.69: - 18.12.2026 · ARBEITSWEISE · "Konvergenz messbar" wurde als "wir konvergieren" verstanden (kein Bau im Modell
