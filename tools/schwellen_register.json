@@ -5140,6 +5140,12 @@
    "wert": 0.5,
    "beleg": "ANNAHME 12.12.: Befundhoehe darf 0,5 m ausserhalb des z-Bereichs eines Bauteils liegen und zaehlt noch als Lage-Kandidat (Fleckmitte vs. Bauteilkante)",
    "wirkung": "nur Auswertung (Ursachen-Kandidaten der Flecken-Rangliste), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KANTE_FREI_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "18.12. P0-C kante_probe: Ortsregistrierung der Modellkanten je Foto nur, wo das Teil frei vor dem Himmel steht (Mehrheit der Nicht-Modell-Pixel im Fenster = Foto-Himmel); vor Fassade/Nachbarbau trifft eine Verschiebung bis UMRISS_SUCH_M immer irgendeine Fotokante (Zufall). Mehrheitsregel wie UMRISS_MEHRHEIT; Synthetik tools/test_abweichung_kamerarest_kante.py L0-L2",
+   "wirkung": "nur Befundliste (Schwere 0 fuer belegten Kamerarest kamerarest_kante), kein Tor, keine Gestalt; Schalter RCPARK_FINDER_KANTE_REGISTRIERUNG"
   }
  },
  "weitere": [
