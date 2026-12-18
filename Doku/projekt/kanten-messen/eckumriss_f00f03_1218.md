@@ -103,3 +103,13 @@ rc 0, Max-RSS 2,86 GB (vorher OOM > 11 GB), "Splitter: 73 Komponenten, 49 entfer
 (= wie Bestand vor Runde 1). Himmel-px NACHHER -> R3 (Ausschnitt u -7..7, z 26-37): 113205 9026 -> 4925, 113852 4011 -> 3963, 153445 12940 -> 12115, 153618 4388 -> 2889.
 Bild abnahme_r3.jpg: Fugen der buendigen Steine liegen auf den Foto-Steinkanten (153445); Restueberstand der Kante oben am NE-Eck (153445) bleibt sichtbar (Wandlage f00/f03 oben, siehe D3).
 Auffaellig/OFFEN: f01/f03-Lagen werden in z um ~7 cm laenger (z1 +0,07 = Fugenbreite?) - nicht geprueft, ANNAHME Fuge an der Oberkante mitgezaehlt.
+R3 nachgemessen mit eck_silhouette --turm auf nachher_r3.stl (Rest-delta Modell minus Foto-Silhouette, Median +- MAD je 1-m-Band, n = Fotos; eck_silhouette_r3.json):
+NE (Ecke 2) ueber z 28,5: nachher +0,27..+0,30 -> r3 -0,03..+0,03 (n 28-42, MAD 0,04-0,11) = BEHOBEN. NW (Ecke 3) ueber z 28,5: nachher +0,31..+0,51 -> r3 0,00..+0,09;
+NW unten +0,10..+0,25 -> -0,02..+0,06 = BEHOBEN. Uebrig: NE UNTER z 28 Seite s- +0,16..+0,24 (unveraendert seit vorher) und SE (Ecke 1) Seite s+ +0,15..+0,22 ueber z 21-34.
+URSACHE NE unten/SE: Wand f00 unten steht in r3 noch auf der ALTEN Lage. Schnitt r3 je 2 m (u 9..21) bei z 15/22/25: f00 +0,14..+0,24 vor der Massliste-Ebene c 3,564,
+vorher_bau / nachher / r3 gleich (c alt 3,783 = +0,219). Halbiert im Generator (Skript r4_halbieren.py): Grundkoerper nach wandversatz 0,00, nach Fenster 0,00,
+nach fassaden_kette.anbauen +0,14..+0,24 (schraeg, u 9 -> 21 faellt 0,24 -> 0,14) = die Reliefplatten von f00 (w01/w02/w03, Steinrelief) stehen 0,14-0,24 m vor
+dem Koerper; der Eckwand-Versatz von f00 unten (-0,156 / Ebene -0,219) wird vom Relief wieder aufgefuellt. Sweep/ECKWAND sind richtig, das Relief nicht. OFFEN: warum
+das f00-Relief so weit vor dem Koerper steht (Bezug flaeche_relief = Fugengrund P10 + Niveau, ANNAHME: Tiefpass des Netz-Reliefs/Trend traegt die alte Wandlage mit).
++7 cm Lagenlaenge f01/f03: KEINE Geometrie - der Vorsprung-Pfad (ortsteine.py Z. 805) kuerzt z1 bei gleich langer Nachbarlage um die Lagerfuge 7 cm, der buendige Pfad
+speichert die volle Lage und schneidet die Fuge als Nut. ANNAHME aufgeloest.

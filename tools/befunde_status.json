@@ -2473,9 +2473,11 @@
    "objekt": "system",
    "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-eckwand-bau2-1218: SPEICHER-BOMBE: Prozess python (pid 713430) belegt 14.2 GB (RAM+Swap) bei 15.3 GB physischem RAM - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
    "erstellt": "2026-12-18T13:02+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "24603026f: Ursache Manifold.decompose() Speicher ~ Komponenten x Dreiecke -> bauteile.splitter_entfernen; Bau r3 mit gedrehten Waenden rc 0, Max-RSS 2,86 GB (vorher > 14 GB), Test tools/test_splitter_entfernen.py (RLIMIT_AS 2 GB)",
+   "verlauf": [
+    "2026-12-18T14:29+01:00 offen->gebaut 24603026f: Ursache Manifold.decompose() Speicher ~ Komponenten x Dreiecke -> bauteile.splitter_entfernen; Bau r3 mit gedrehten Waenden rc 0, Max-RSS 2,86 GB (vorher > 14 GB), Test tools/test_splitter_entfernen.py (RLIMIT_AS 2 GB)"
+   ]
   },
   {
    "id": "HNGeckwandbau31218ram12181303",
@@ -2493,9 +2495,11 @@
    "objekt": "system",
    "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-eckwand-bau4-1218: SPEICHER-BOMBE: Prozess python (pid 1195429) belegt 14.4 GB (RAM+Swap) bei 15.3 GB physischem RAM - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
    "erstellt": "2026-12-18T13:29+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "24603026f: Ursache Manifold.decompose() Speicher ~ Komponenten x Dreiecke -> bauteile.splitter_entfernen; Bau r3 mit gedrehten Waenden rc 0, Max-RSS 2,86 GB (vorher > 14 GB), Test tools/test_splitter_entfernen.py (RLIMIT_AS 2 GB)",
+   "verlauf": [
+    "2026-12-18T14:29+01:00 offen->gebaut 24603026f: Ursache Manifold.decompose() Speicher ~ Komponenten x Dreiecke -> bauteile.splitter_entfernen; Bau r3 mit gedrehten Waenden rc 0, Max-RSS 2,86 GB (vorher > 14 GB), Test tools/test_splitter_entfernen.py (RLIMIT_AS 2 GB)"
+   ]
   },
   {
    "id": "SPWeckwanddiag1218",
