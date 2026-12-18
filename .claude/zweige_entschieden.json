@@ -424,5 +424,6 @@
  },
  "kamera-guete-1217": "gemergt 17.12. via kamera-klasse-messung-1217 (Schalter RCPARK_KAMERA_KLASSE_WINKEL Standard 0, Nullpaar bitgleich, Messgeraet f14be99b0dfb eingefroren)",
  "kamera-klasse-messung-1217": "gemergt 17.12. (fast-forward main): gepaarte Messung Winkelklasse + finder_version mit kamera_sfm_guete.py",
- "worktree-agent-aaf0ce36de1670278": "verworfen (17.12.): Fotoauftrag f03/f04 war unnoetig - die Posen existieren (79 zugelassene), die Ursache liegt in der Einzelortho-Auswahl (Blickwinkel <= 70 Grad groesster Verlust), nicht in fehlenden Fotos. Beleg: Doku foto_reichen_f03_f04_1217.md (Zweig worktree-p-w-v3-hebel-1216, b9d781bb0) und Bericht des Ursachen-Agenten; Inhalt (Fotoauftrag) wird nicht gebraucht."
+ "worktree-agent-aaf0ce36de1670278": "verworfen (17.12.): Fotoauftrag f03/f04 war unnoetig - die Posen existieren (79 zugelassene), die Ursache liegt in der Einzelortho-Auswahl (Blickwinkel <= 70 Grad groesster Verlust), nicht in fehlenden Fotos. Beleg: Doku foto_reichen_f03_f04_1217.md (Zweig worktree-p-w-v3-hebel-1216, b9d781bb0) und Bericht des Ursachen-Agenten; Inhalt (Fotoauftrag) wird nicht gebraucht.",
+ "worktree-agent-a66849ccef267ac09": "in main enthalten (18.12.): Commit 45d1b24f5 ist per Cherry-Pick als 7c2f22ddc auf main (git cherry: patch-gleich; Diff der 4 Werkzeugdateien + Test gegen origin/main leer). Umriss-Fix EXIF-OffsetTime/NUL-Fuellbytes."
 }
