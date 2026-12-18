@@ -211,11 +211,20 @@ class Wand:
         a = self.a + d * self.n; return Wand(a, a + self.laenge * self.t, aussen=a + self.n)
 
 
-def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None):
+def _wv_dreh(K, ok_, nk, p):
+    """18.12.2026 P0-C: gedrehte Wand (Eintrag mit drehung_grad, tools/turm_vektor.py eckwand): w_soll gilt am Bezugspunkt o des Eintrags, entlang der Wand
+    (u = (p - o).d, d = n um +90 Grad) w(u) = w_soll - u tan(drehung). Ohne Punkt p oder ohne Drehung 0."""
+    g = K.get("drehung_grad")
+    if p is None or not g: return 0.0
+    dk = np.array([-nk[1], nk[0]]); return -float((np.asarray(p, float)[:2] - ok_) @ dk) * float(np.tan(np.radians(float(g))))
+
+
+def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None, p=None):
     """Gesetzte Wandlage (m, + = aussen) der Fassade mit Bezugspunkt o / Normale n aus audit/schleife_korrekturen.json (Eintraege art 'wandversatz', angenommen != false:
     tools/wandlage_fotokanten.py, tools/ebenen_schleife.py), zugeordnet ueber Normale (< winkel Grad) und Ebenenabstand (< abstand m) wie fassade_ortho.wandversatz.
     Mehrere Eintraege: der tiefste (wie korrekturen_aus_json: die Wand steht dort, wo die tiefste Korrektur sie hinsetzt). Ohne Eintrag 0.
-    z = (z_unten, z_oben) (24.11.2026): nur Eintraege, deren Scheibe z0..z1 diesen Hoehenbereich ueberlappt (Umgang ueber der Fassaden-Oberkante bleibt auf der alten Wand)."""
+    z = (z_unten, z_oben) (24.11.2026): nur Eintraege, deren Scheibe z0..z1 diesen Hoehenbereich ueberlappt (Umgang ueber der Fassaden-Oberkante bleibt auf der alten Wand).
+    p = (x, y) (18.12.2026): Lage der gedrehten Wand (Eintrag drehung_grad) an dieser Stelle statt am Bezugspunkt (Ortsteine: gebaute Ecke der Nachbarwand)."""
     import json, os
     if not korrekturen_json or not os.path.exists(korrekturen_json): return 0.0
     try: KK = json.load(open(korrekturen_json)).get("korrekturen", [])
@@ -230,14 +239,14 @@ def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None)
             if not (float(K["z0"]) <= zm <= float(K["z1"])): continue
             try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
             except Exception: continue
-            if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: wa.append(float(K["w_soll"]) + float((ok_ - o) @ n))
+            if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: wa.append(float(K["w_soll"]) + float((ok_ - o) @ n) + _wv_dreh(K, ok_, nk, p))
         if wa: return min(wa)
     for K in KK:
         if K.get("art") != "wandversatz" or K.get("angenommen") is False or "w_soll" not in K: continue
         try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
         except Exception: continue
         if z is not None and K.get("z0") is not None and K.get("z1") is not None and not (float(K["z0"]) < z[1] and z[0] < float(K["z1"])): continue
-        if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: ws.append(float(K["w_soll"]) + float((ok_ - o) @ n))
+        if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: ws.append(float(K["w_soll"]) + float((ok_ - o) @ n) + _wv_dreh(K, ok_, nk, p))
     return min(ws) if ws else 0.0
 
 

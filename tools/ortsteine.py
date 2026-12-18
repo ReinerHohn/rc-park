@@ -731,12 +731,14 @@ def ecke_gesetzt(Fa, K, fassaden, korrekturen_json=None, max_abstand=0.6, max_co
         if ab < max_abstand and (best is None or ab < best[0]): best = (ab, Nb, on, nn)
     if best is None: return None, None, None
     _, Nb, on, nn = best
-    wv = 0.0
-    if korrekturen_json:
-        sys.path.insert(0, HIER)
-        from bauteile import wandversatz_fassade
-        wv = float(wandversatz_fassade(korrekturen_json, on, nn, z=(float(K["z0"]), float(K["z1"]))))
-    u_e = (wv - float((o - on) @ nn)) / float(d @ nn)                                            # (o + u d - on) . nn = wv
+    wv = 0.0; u_e = None
+    for _ in range(2 if korrekturen_json else 1):                                                # 18.12.2026: gedrehte Nachbarwand -> Lage an der Ecke (p), einmal nachiteriert
+        if korrekturen_json:
+            sys.path.insert(0, HIER)
+            from bauteile import wandversatz_fassade
+            wv = float(wandversatz_fassade(korrekturen_json, on, nn, z=(float(K["z0"]), float(K["z1"])), p=P))
+        u_e = (wv - float((o - on) @ nn)) / float(d @ nn)                                        # (o + u d - on) . nn = wv
+        P = o + u_e * d
     return float(u_e), Nb.get("id"), wv
 
 
