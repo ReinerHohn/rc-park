@@ -536,6 +536,13 @@
    "teil": "Steinrelief Suedwand, Runde 5",
    "text": "Die Steine sind immer noch zu flach",
    "naechster_schritt": "Abnahme Runde 5: abgelehnt wegen flacher Steine. Maschinell: Spanne je Stein 1,8 cm gegen V3 3,6 cm (Strahlprobe Agent); Auftrag: Feinrelief registrieren, sonst Bossen-Stirn als ANNAHME aus gemessenen Steinen, Ziel >= 3 cm"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (nach Abnahmebild 7. Fassung / 3D-Seite Stand 12:52)",
+   "teil": "Steinrelief",
+   "text": "Steine sind noch nicht auf V3-Niveau, viel zu abgeflacht",
+   "naechster_schritt": "Maschinell: Spanne je Stein 3,7 cm = V3 3,6 cm, Bild wirkt trotzdem flacher -> Messgroesse trifft den Seheindruck nicht; Agent klaert Leitgroesse (Fugentiefe, Flanken, Lage-Streuung, Schraeglichtbild, Profilschnitt, Ueberhoehung in V3), dann Bau; Abnahme am Bild durch den Nutzer"
   }
  ]
 }
