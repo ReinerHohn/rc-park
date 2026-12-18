@@ -236,6 +236,16 @@
    "n_kantenbeleg": 0,
    "zeit": "2026-12-18 10:04:28",
    "grund": "18.12.2026 P0-C Werkzeugfix Finder-Fotoschleife parallel (tools/finder_parallel.py, Zweig finder-parallel-1218): Finder de8c15bbe218 -> 57cd7a72c55f NUR durch 4 Zeilen Schleifen-Aufruf in abweichungsfinder.main (AST im Hash), Messung GLEICHWERTIG. Beleg: STL posk1217/bezug.stl, Fotosatz wie baseline1218 (160 Kameras), seg/himmel gleich: alter Code baseline1218 (de8c15bbe218) vs neu Schalter 0 vs neu 3 Worker -> abweichungen.json gleich bis auf laufzeit_s/kantentiefe.sekunden/finder_version/eigene Pfade, alle 36 weiteren Dateien in liste/ byte-gleich (cmp), Summe Schwere 65,449, 120 Befunde. Rauschband wie de8c15bbe218 (keins gemessen). /media/oem/rcdaten/tmp/finderpar1218/vergleich.py"
+  },
+  {
+   "finder_version": "8ca522951619",
+   "pool_hash": "cebac475e3aa",
+   "fotosatz_sha": "c47c38254dd1",
+   "n_kameras": 176,
+   "kantenbeleg": "0",
+   "n_kantenbeleg": 0,
+   "zeit": "2026-12-18 12:22:48",
+   "grund": "18.12.2026 P0-C Zusammenfuehrung main + int-integration-1217y (Zweig int-main-1217y-1218-fertig): Finder 57cd7a72c55f (main) -> 8ca522951619 = d9cc3658066c (Merge, klasse_nachtrag aus 1217y) + --kameras_wie exakt (fehlende Satzkamera = KEIN URTEIL rc 2, nur Fruehabbruch). Fotosatz bestand/finder_fotosatz.json 176 Kameras (KET195, 677fd023d) statt 160: main-Finder liess 16 Handykameras STILL weg (kein Pool-Eintrag ohne SfM-Klasse). Beleg gepaart (gleiche STL f456c650, gleicher Satz): baseline1218 (de8c15bbe218) gegen mess_zus (d9cc3658066c) je Foto bitgleich auf 160 gemeinsamen Fotos (chamfer_fehlt/zuviel, umriss_xor, rest_m, kamera_tor, kam_hash: 0 ungleich); Vorlauf+parallel ungemessen (Lauf seriell). Eigener Lauf 8ca522951619 (Job rcpark-kamwie1218) beim Eintrag noch nicht gelaufen (wartet auf freie Messzeit)."
   }
  ]
 }

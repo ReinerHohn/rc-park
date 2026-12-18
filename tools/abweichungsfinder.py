@@ -2973,7 +2973,12 @@ def main(argv=None):
     kams, n_alle, n_gross = kameras_mit_modell(objp, obj, root, a.kameras, a.kam_teil, mesh.bounds.T.copy(), mesh=mesh)
     if a.kameras_wie:                                                                        # gleicher Fotosatz wie ein frueherer Lauf (fairer Vergleich zweier Modelle)
         wl = json.load(open(a.kameras_wie)); wl = wl if isinstance(wl, list) else (wl.get("kamera_liste") or wl.get("fotosatz")); alle_k = {c["nr"]: c for c in FK.kameras_waehlen(objp, obj, root, 100000, None)[0]}
-        kams = [alle_k[k_] for k_ in wl if k_ in alle_k]
+        fehlt_wie = [k_ for k_ in wl if k_ not in alle_k]                                    # P0-C 18.12.: Satz EXAKT - nie still schrumpfen (Baseline 160 statt 176)
+        if fehlt_wie:
+            print(f"KEIN URTEIL: KAMERAS_WIE UNVOLLSTAENDIG - {len(fehlt_wie)} von {len(wl)} Satzkameras nicht im Kamerapool (kameras_waehlen): "
+                  f"{', '.join(map(str, fehlt_wie[:8]))}{' ...' if len(fehlt_wie) > 8 else ''} - anderes Messgeraet, Satz/Klassen pruefen", flush=True)
+            return 2
+        kams = [alle_k[k_] for k_ in wl]
     if not kams: print("KEIN URTEIL: keine Kameras"); return 2
     nah_ = [c["nr"] for c in kams if c.get("zulassung") == "render"]
     print(f"  Kameras: {n_alle} gut registriert, {n_gross} mit Modell gross im Bild (davon Nah-/Innenansicht per Render {len(nah_)}), {len(kams)} gewaehlt", flush=True)

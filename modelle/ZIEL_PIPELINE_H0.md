@@ -187,3 +187,6 @@ Projektweiter Stand, Sackgassen und Wege: `Doku/projekt/pipeline/gesamtfassung_2
 
 ## UEBERGABE 13.12.2026 13:15
 Siehe `.claude/UEBERGABE.md` (Stand, laufender Agent finder-malerei, naechste Schritte).
+
+## UEBERGABE 17.12.2026 18:35
+Siehe `.claude/UEBERGABE.md` (Cache-Schluessel-Fix 84ccfc39f, int-integration-1217y, Schnelltest 18 vs 19 Fehler, Kritiker-Panel-Rangliste, Brief an Codex; laufender Agent a8c2 cache-auf-main-1217).

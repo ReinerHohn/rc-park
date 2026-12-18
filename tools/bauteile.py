@@ -5057,7 +5057,39 @@ def wolkenrest_koerper(koerper, datei, nseg=48, foto_tor=True, linien=None):
 # NOCH NICHT umgestellt (Belege ohne Feld, im Quellen-Waechter ROT, hier bewusst NICHT gelistet, weil der Dekorator sie sonst ganz zuruecknaehme - Liste der
 # Gegenprobe `python3 -I tools/gestalt_quelle.py --gegenprobe <stand>`): linien_aus_json, fenster_aus_json, oeffnungen_aus_json, vorbauten_aus_json,
 # umgang_aus_json, korrekturen_aus_json, loch_gewaende_spaet, bogen_gewaende_spaet, laube_aus_wandbild, oeffnungen_aus_wandbild, uhren_aus_json (Uhr-Zweig).
-GESTALT_SCHRITTE = ("dach_aus_profil", "hoehen_aus_json", "wolkenrest_koerper")
+VORKOERPER_EINBINDE_MAX_M = 2.5   # Gueltigkeits-Guard vorkoerper_aus_json: groesste Ausladung vor der Wand (m) - weiter vorn ist eine Fehlzuordnung, kein Wandkoerper
+VORKOERPER_HOEHE_M = (0.05, 8.0)  # Guard: Hoehe eines Koerpers am Turmfuss (m)
+
+
+def vorkoerper_aus_json(koerper, datei):
+    """18.12.2026 (P0-C, Finder-Luecke M1 Wandbrunnen): KOERPER VOR DER WANDFLUCHT (Brunnenstock, Becken, Sockel) aus tools/fuss_koerper_messen.py
+    (audit/fuss_koerper.json; Masse aus gepickten, triangulierten Fotokanten). Je Koerper ein senkrechtes Prisma ueber dem Grundriss-Polygon
+    (Modellrahmen m, greift EINBINDE_M in die Wand) von z0 bis z1, vereinigt mit dem Koerper. Guard: Polygon gueltig (Flaeche > 0, einfach),
+    Hoehe in VORKOERPER_HOEHE_M, Ausladung <= VORKOERPER_EINBINDE_MAX_M, gestalt_quelle gueltig (>= 3 Fotos, sonst nimmt gestalt_pflicht den Schritt
+    zurueck). Schalter OHNE_FUSSKOERPER=1 = alter Stand (bitgleich). Liefert (koerper, belege)."""
+    if os.environ.get("OHNE_FUSSKOERPER") == "1" or not os.path.exists(datei): return koerper, []
+    J = json.load(open(datei)); belege = []
+    for k in J.get("koerper", []):
+        P = [[float(x), float(y)] for x, y in k.get("grundriss", [])]; z0, z1 = (float(v) for v in k["z"])
+        cs = CrossSection([P], FillRule.NonZero) if len(P) >= 3 else None
+        aus = float((k.get("masse") or {}).get("ausladung_m", 0.0))
+        grund = None
+        if cs is None or cs.area() <= 1e-4: grund = "Grundriss ungueltig (Flaeche 0)"
+        elif not (VORKOERPER_HOEHE_M[0] < z1 - z0 < VORKOERPER_HOEHE_M[1]): grund = "Hoehe %.2f m ausserhalb %s" % (z1 - z0, VORKOERPER_HOEHE_M)
+        elif aus > VORKOERPER_EINBINDE_MAX_M: grund = "Ausladung %.2f m > %.2f m" % (aus, VORKOERPER_EINBINDE_MAX_M)
+        if grund:
+            belege.append(dict(seite=k.get("seite") or "wand", element="Vorkoerper %s NICHT GEBAUT" % k["name"], quelle="Guard vorkoerper_aus_json: " + grund, rolle="bericht")); continue
+        PO = k.get("grundriss_oben")                                  # Anlauf/Boeschung: unten Grundriss, oben (z1) eigener Umriss -> konvexe Huelle
+        if PO and len(PO) >= 3: koerper = koerper + M.hull_points([(x, y, z0) for x, y in P] + [(float(x), float(y), z1) for x, y in PO])
+        else: koerper = koerper + M.extrude(cs, z1 - z0).translate((0, 0, z0))
+        belege.append(dict(seite=k.get("seite") or "wand", element="Vorkoerper " + k["name"], quelle="tools/fuss_koerper_messen.py (gepickte Fotokanten trianguliert)",
+                           formklasse=k.get("formklasse"), masse=k.get("masse"), grundriss=P, z=[z0, z1], bauweise="vektor", gestalt_quelle=k.get("gestalt_quelle")))
+    for k in J.get("nicht_gebaut", []):
+        belege.append(GQ.nicht_bauen("Vorkoerper " + str(k.get("name")), str(k.get("grund")), seite=k.get("seite"), versucht="tools/fuss_koerper_messen.py"))
+    return koerper, belege
+
+
+GESTALT_SCHRITTE = ("dach_aus_profil", "hoehen_aus_json", "wolkenrest_koerper", "vorkoerper_aus_json")
 for _n in GESTALT_SCHRITTE:
     globals()[_n] = GQ.gestalt_pflicht(_n)(globals()[_n])
 del _n

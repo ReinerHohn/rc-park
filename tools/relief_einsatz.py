@@ -177,8 +177,9 @@ def kappung_mitte(Z, rel, mz):
     return (float(np.median(rel[mz])) if mz.any() else 0.0), "median"
 
 
-def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None, flaeche_neigung=None):
+def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None, flaeche_neigung=None, kontur_tol=None):
     """stein_max (30.11.2026, tools/turm_vektor.py): Relief auf Putzniveau +- stein_max begrenzt (Raster nur Steinoberflaeche, Gestalt = Vektorkoerper);
+    18.12.2026: stein_max darf ein Paar (unten, oben) sein, z. B. (-0,10, +0,15) = V3-Klemme (fassaden_kette, RCPARK_STEIN_V3WEG);
     16.12.2026: Mitte der Kappung = kappung_mitte (Steinlage, wenn ein Steinraster die Schicht traegt).
     flaeche (21.11.2026): gemessener Abstand der Koerperflaeche zur Wandebene (m, + = aussen) - das Relief sitzt dann auf DIESER Flaeche statt auf der
     Ausgleichsebene des Netzes (trend). Grund: Schwabentor-Fotosteine lagen mit trend 0,24-0,5 m HINTER der korrigierten Wand (Netzebene -0,39/-0,51 m, Wand
@@ -193,7 +194,13 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=Fals
     if stein_max is not None:                                            # 30.11.2026 (turm_vektor, Rezept V3 "Raster nur Steinoberflaeche"): Hoehenbild nur als flache Struktur
         mz_ = np.isfinite(rel) & (rel != 0.0)                                # um das Putz-/Wandniveau +- stein_max; tiefer/hoeher = Bauteil (Vektor) oder fehlt - nie Kontur/Flaechensprung aus dem Raster
         c_, _ = kappung_mitte(Z, rel, mz_)
-        rel = np.where(mz_, np.clip(rel, c_ - float(stein_max), c_ + float(stein_max)), rel)
+        if isinstance(stein_max, (tuple, list)):                          # 18.12.2026 (RCPARK_STEIN_V3WEG): (unten, oben) = V3-Klemme; (unten, oben, sym) = V3-Klemme NUR
+            lo_, hi_ = float(stein_max[0]), float(stein_max[1])             # auf Steinzellen (stein_id > 0, quader_raster), alle anderen (Putz, Netzrest) +- sym wie bisher
+            if len(stein_max) > 2:
+                st_ = (np.asarray(Z["stein_id"]) > 0) if "stein_id" in Z.files and np.shape(Z["stein_id"]) == rel.shape else np.zeros(rel.shape, bool)
+                lo_ = np.where(st_, lo_, -float(stein_max[2])); hi_ = np.where(st_, hi_, float(stein_max[2]))
+        else: lo_, hi_ = -float(stein_max), float(stein_max)
+        rel = np.where(mz_, np.clip(rel, c_ + lo_, c_ + hi_), rel)
     for f0, f1, g0, g1 in null_felder:                                   # Felder (u0, u1, z0, z1), in denen der Generator selbst ein scharfes Bauteil baut: Relief dort 0
         rel[(u0 + (jj + 0.5) * px >= f0) & (u0 + (jj + 0.5) * px <= f1) & (z0 + (H - 1 - ii + 0.5) * px >= g0) & (z0 + (H - 1 - ii + 0.5) * px <= g1)] = niv
     tief = np.zeros((H, W), bool)
@@ -211,7 +218,7 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=Fals
     rel[tief] = -tiefe + 0.01; unten = tief | (rel <= -tiefe + 0.01); rel = np.maximum(rel, -tiefe + 0.01) + sockel; u = u0 + (jj + 0.5) * px; z = z0 + (H - 1 - ii + 0.5) * px
     if kontur is None: kontur = os.environ.get("OHNE_RELIEF_KONTUR") != "1"
     if kontur:                                                            # 26.11.2026: Raster nie als Gestalt - Hoehenschichten aus Vektorkonturen, Guard, Fallback = Zellraster unten
-        try: mk, info = _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, -tiefe + 0.01 + sockel)
+        try: mk, info = _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, -tiefe + 0.01 + sockel, tol=None if kontur_tol is None else min(float(kontur_tol), px))   # 18.12.: V3-Weg feinere Schichten (dz = tol/2)
         except Exception as ex: mk, info = None, dict(ok=False, grund=f"Fehler {type(ex).__name__}: {str(ex)[:160]}")
         aufruf = dict(tiefe=tiefe, trend=bool(trend), versatz=versatz, flaeche=None if flaeche is None else round(float(flaeche), 4), rand_auslauf=bool(rand_auslauf),
                       null_felder=[list(map(float, x)) for x in null_felder], tief_felder=[list(map(float, x)) for x in tief_felder], faktor=faktor, sockel=sockel)
