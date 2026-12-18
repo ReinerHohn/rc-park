@@ -2886,10 +2886,13 @@ def main(argv=None):
     mitte = np.array([0.5 * (rw["u0"] + rw["u1"]), 0.5 * (rw["v0"] + rw["v1"])]) if all(k in rw for k in ("u0", "u1", "v0", "v1")) else 0.5 * (mesh.bounds[0, :2] + mesh.bounds[1, :2])
     print(f"abweichungsfinder {a.name}: {os.path.basename(a.stl)} {len(mesh.faces)} Dreiecke, {len(kams)}/{n_alle} Kameras, Laden {time.time() - t0:.0f} s", flush=True)
     alle = []; infos = {}; gruende = {}; infos_zusatz = {}
+    def rahmen_anders(cam): return np.linalg.norm(np.asarray(cam["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - rv) > 1e-6
+    import finder_parallel as FPAR                                                           # 18.12. P0-C: Fotoschleife parallel (fork), bitgleich; Schalter RCPARK_FINDER_PARALLEL
+    messer = FPAR.Messer(sys.modules[__name__], [c for c in kams if not rahmen_anders(c)], (mesh, ray, hdirs, seg_dir, segnamen, a.breite))
     for i, cam in enumerate(kams):
-        if np.linalg.norm(np.asarray(cam["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - rv) > 1e-6: gruende[cam["nr"]] = "anderer Rahmen"; continue
+        if rahmen_anders(cam): gruende[cam["nr"]] = "anderer Rahmen"; continue
         t1 = time.time()
-        r, g = foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, a.breite)
+        r, g = messer(cam)
         if r is None: gruende[cam["nr"]] = g; continue
         F, info = r
         for x in F: x["P"] = x["P"] - (rv + vs).astype(np.float32)                    # zurueck in den Modellrahmen (ohne Kamera-/Nullkontroll-Verschiebung)
@@ -2901,6 +2904,7 @@ def main(argv=None):
         alle += F; info["t_rahmen"] = rv + vs; infos[cam["nr"]] = info
         if a.fotobilder: foto_ueberlagerung(info, os.path.join(aus, "fotos", cam["nr"] + ".jpg"))
         if i % 8 == 0: print(f"  [{i + 1}/{len(kams)}] {cam['nr'][:30]}: {len(F)} Flecken, kam_px {info['kam_px']}, tol {info['tol_med_px']:.1f} px, {time.time() - t1:.1f} s", flush=True)
+    messer.ende()
     print(f"  {len(infos)} Fotos gemessen, {len(alle)} Flecken, {time.time() - t0:.0f} s", flush=True)
     if not infos:
         for nr, grund in gruende.items():
