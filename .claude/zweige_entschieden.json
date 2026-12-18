@@ -454,5 +454,7 @@
  "worktree-agent-ad0ffb804d7ec6f99": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze 11a9a8c08) 18.12.; Agent laeuft noch (alle6p), neue Commits kommen auf steinrelief-v3weg-1218",
  "int-main-1217y-1218-fertig": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze fd9e10507) 18.12.",
  "sammel-relief-fuss-1218": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze 7cdc6022d) 18.12.",
- "int-integration-1218m": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze ed5b74d17) 18.12."
+ "int-integration-1218m": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze ed5b74d17) 18.12.",
+ "worktree-agent-a68fa4b63212cc41a": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze 3c2f0fd68) 18.12.",
+ "worktree-agent-a7893a33aa1380be0": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze 3c2f0fd68) 18.12."
 }
