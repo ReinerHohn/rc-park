@@ -142,7 +142,11 @@ def messen(a):
         if aus_ is None: gruende[c["nr"]] = g; continue
         dist = float(np.linalg.norm(Ez.mean(0) - DT.kamera_zentrum(c["R"], np.asarray(c["k"]["t"], float)))); cp = 100 * dist / float(c["k"]["f_px"])
         if cp > a.max_cmpx * 1.5: gruende[c["nr"]] = f"zu grob {cp:.1f} cm/px (Vorauswahl)"; continue
-        vor.append(c)
+        vor.append((cp, c["nr"], c))
+    vor = [c for _, _, c in sorted(vor, key=lambda x: (x[0], x[1]))]          # feinste zuerst (nur Kamera + Zone: fuer alle Varianten gleich)
+    if a.max_fotos and len(vor) > a.max_fotos:
+        for c in vor[a.max_fotos:]: gruende[c["nr"]] = f"ueber max_fotos {a.max_fotos}"
+        vor = vor[:a.max_fotos]
     print(f"  ZONE {kx} (+{a.rand_m} m): {len(vor)} Kameras in der Vorauswahl", flush=True)
     if a.seg_dir: G.seg_sicherstellen(vor, a.seg_dir)
     fotos = {}; zellen = {}
@@ -246,6 +250,7 @@ def main(argv=None):
     m.add_argument("--fenster", required=True); m.add_argument("--aus", required=True); m.add_argument("--licht", help="Lichtrichtung je Foto aus diesem Messordner uebernehmen")
     m.add_argument("--code", default=DT.CODE_STANDARD); m.add_argument("--objekt", default="schwabentor-1122"); m.add_argument("--fotosatz", default=DT.FOTOSATZ_STANDARD)
     m.add_argument("--cache", default=DT.CACHE_STANDARD); m.add_argument("--seg_dir"); m.add_argument("--max_cmpx", type=float, default=MAX_CMPX); m.add_argument("--rand_m", type=float, default=RAND_M)
+    m.add_argument("--max_fotos", type=int, default=0, help="nur die N feinsten Fotos an der Zone (0 = alle)")
     w = sp.add_parser("auswerten"); w.add_argument("--bezug", required=True); w.add_argument("--dosen", nargs="+", required=True); w.add_argument("--rho_min", type=float, default=RHO_MIN)
     a = ap.parse_args(argv)
     return messen(a) if a.cmd == "messen" else auswerten(a)
