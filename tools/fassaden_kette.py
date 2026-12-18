@@ -870,7 +870,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
     def relief_koerper(*a_, **k_):
         if sm_ is None: return _rk(*a_, **k_)
         v3_ = QR_.stein_v3weg_an(str(a_[0]))
-        return _rk(*a_, stein_max=(min(-sm_, QR_.STEIN_V3_KLEMME[0]), max(sm_, QR_.STEIN_V3_KLEMME[1])) if v3_ else sm_, **k_)
+        return _rk(*a_, stein_max=(min(-sm_, QR_.STEIN_V3_KLEMME[0]), max(sm_, QR_.STEIN_V3_KLEMME[1]), sm_) if v3_ else sm_, **k_)   # V3-Klemme nur auf Steinzellen; Putz/Netzrest wie bisher
     belege = [] if sm_ is None else [dict(seite="wand", rolle="bericht", element=f"Relief nur Steinoberflaeche: Hoehenbild auf Putzniveau +- {sm_:.3f} m begrenzt (Turmkoerper = Vektor aus Fotoebenen)", quelle="tools/turm_vektor.stein_max + relief_einsatz.koerper(stein_max)")]; basis = koerper      # 16.11.2026: Huelle je Wand aus dem GRUNDKOERPER, nicht aus dem wachsenden Koerper (sonst wird jede weitere Wand gegen alle frueheren Reliefs geschnitten: schwab_auto, 8 Waende, 13,6 GB -> vom System beendet)
     WL = [w for w in json.load(open(B))["waende"] if os.path.exists(os.path.join(od, "relief", w["name"] + "_voll.npz")) and not w.get("aus")]
     # 24.11.2026 (Profil Schwabentor-1122: 2/3 der Bauzeit = Relief-Dateien je Wand, einfaedig): Dateiteil je Wand in eigenen Prozessen (tools/bau_parallel.py),

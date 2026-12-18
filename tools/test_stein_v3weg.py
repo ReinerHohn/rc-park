@@ -103,6 +103,16 @@ try:
     v = np.asarray(m.to_mesh().vert_properties)[:, 1]
     pruef(abs(v.max() - (0.02 + 0.15)) < 0.002 and abs(v[v > -0.9].min() - (0.02 - 0.10)) < 0.002, f"Kappung +0,15/-0,10 (max {v.max():.3f}, min {v[v > -0.9].min():.3f})")
 except Exception as e: pruef(False, f"koerper(stein_max=(lo, hi)) wirft {type(e).__name__}: {e}")
+print("(e) koerper: V3-Klemme nur auf Steinzellen, Putz/Netzrest +- sym wie bisher")
+sid = np.zeros((40, 40), np.int32); sid[5:15, 5:15] = 1                                    # Ausreisser (10,10) im Stein, (20,20) ausserhalb
+r2 = r.copy(); r2[20, 20] = 0.5; pk2 = os.path.join(d, "k2.npz")
+np.savez(pk2, rel=r2.astype(np.float32), stein_id=sid, a=np.array([0.0, 0.0, 0.0]), t=np.array([1.0, 0.0, 0.0]), n=np.array([0.0, 1.0, 0.0]), u0=0.0, z0=0.0, px=0.02, putz_niveau_m=0.02)
+try:
+    m2 = RE.koerper(pk2, tiefe=1.0, stein_max=(-0.10, 0.15, 0.07), kontur=False, rand_auslauf=False, sockel=0.0)
+    V2 = np.asarray(m2.to_mesh().vert_properties); y2 = V2[:, 1]; x2 = V2[:, 0]; z2 = V2[:, 2]
+    im = (np.abs(x2 - 0.21) < 0.011) & (np.abs(z2 - (0.80 - 0.21)) < 0.011); ia = (np.abs(x2 - 0.41) < 0.011) & (np.abs(z2 - (0.80 - 0.41)) < 0.011)
+    pruef(abs(y2[im].max() - 0.17) < 0.002 and abs(y2[ia].max() - 0.09) < 0.002, f"Stein bis +0,15 ({y2[im].max():.3f}), ausserhalb +0,07 ({y2[ia].max():.3f})")
+except Exception as e: pruef(False, f"koerper(stein_max=(lo, hi, sym)) wirft {type(e).__name__}: {e}")
 
 if alt is not None: os.environ["RCPARK_STEIN_V3WEG"] = alt
 print("ERGEBNIS:", "alle Pruefungen bestanden" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)

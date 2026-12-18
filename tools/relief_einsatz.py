@@ -194,7 +194,12 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=Fals
     if stein_max is not None:                                            # 30.11.2026 (turm_vektor, Rezept V3 "Raster nur Steinoberflaeche"): Hoehenbild nur als flache Struktur
         mz_ = np.isfinite(rel) & (rel != 0.0)                                # um das Putz-/Wandniveau +- stein_max; tiefer/hoeher = Bauteil (Vektor) oder fehlt - nie Kontur/Flaechensprung aus dem Raster
         c_, _ = kappung_mitte(Z, rel, mz_)
-        lo_, hi_ = (float(stein_max[0]), float(stein_max[1])) if isinstance(stein_max, (tuple, list)) else (-float(stein_max), float(stein_max))   # 18.12.2026: (unten, oben) = V3-Klemme
+        if isinstance(stein_max, (tuple, list)):                          # 18.12.2026 (RCPARK_STEIN_V3WEG): (unten, oben) = V3-Klemme; (unten, oben, sym) = V3-Klemme NUR
+            lo_, hi_ = float(stein_max[0]), float(stein_max[1])             # auf Steinzellen (stein_id > 0, quader_raster), alle anderen (Putz, Netzrest) +- sym wie bisher
+            if len(stein_max) > 2:
+                st_ = (np.asarray(Z["stein_id"]) > 0) if "stein_id" in Z.files and np.shape(Z["stein_id"]) == rel.shape else np.zeros(rel.shape, bool)
+                lo_ = np.where(st_, lo_, -float(stein_max[2])); hi_ = np.where(st_, hi_, float(stein_max[2]))
+        else: lo_, hi_ = -float(stein_max), float(stein_max)
         rel = np.where(mz_, np.clip(rel, c_ + lo_, c_ + hi_), rel)
     for f0, f1, g0, g1 in null_felder:                                   # Felder (u0, u1, z0, z1), in denen der Generator selbst ein scharfes Bauteil baut: Relief dort 0
         rel[(u0 + (jj + 0.5) * px >= f0) & (u0 + (jj + 0.5) * px <= f1) & (z0 + (H - 1 - ii + 0.5) * px >= g0) & (z0 + (H - 1 - ii + 0.5) * px <= g1)] = niv
