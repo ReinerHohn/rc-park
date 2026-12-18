@@ -6716,6 +6716,42 @@
    "wert": 1.0,
    "beleg": "17.12.2026 P1-L: Synthese-Band der Haube reicht 0,4 m unter den Fuss, Fuss-Suche +-0,3 m (zf_grid) -> 1 m deckt jede Zeile ab, die die Vorhersage sieht",
    "wirkung": "Unterbau (gebauter Schaft) in der Haubenvorhersage bis 1 m unter den Fuss"
+  },
+  "tools/eck_silhouette.py:MPP_MAX": {
+   "klasse": "A",
+   "wert": 0.015,
+   "beleg": "Auftrag P0-C 18.12.2026: nur Originalfotos <= 1,5 cm/px (wie vorsprung_kantenparallaxe.MPP_MAX)",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/eck_silhouette.py:R_ECKE": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "Ecke ist Umriss, wenn der Modell-Extrempunkt <= 0,9 m von der Ecke liegt: halbe laengste Ortsteinlaenge (Wandbild f00/f03 ~1,2-1,4 m) + Vorsprung; Synthetik test_eck_silhouette",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/eck_silhouette.py:FERN_MIN": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Himmelfenster beginnt 0,1 m ausserhalb des Modellumrisses; liegt die Fotokante weiter aussen, steht Stein im Fenster -> HIMMEL_SD_MAX verwirft (test streifen_verworfen), nie Fehlmessung",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/eck_silhouette.py:HIMMEL_SD_MAX": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "Lab-Streuung im Himmelfenster: Schwabentor 18.12. echte Himmel 0,5-3; Streifen-Hintergrund (Synthetik) > 20 -> verworfen",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/eck_silhouette.py:KONTRAST_MIN": {
+   "klasse": "B",
+   "wert": 18.0,
+   "beleg": "Lab-Abstand Stein-Himmel: Schwabentor 18.12. typ. 60-190; unter 18 ist die Kante im Rauschen (4 sigma bei sd 4,5)",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/eck_silhouette.py:GRAZ_GRAD": {
+   "klasse": "B",
+   "wert": 15.0,
+   "beleg": "Tangenten < 15 Grad zu einer Wand beruehren die Wandflaeche statt der Ecke (Schwabentor 18.12.: Blicke az 0/90/180/270 +-10 Grad streuten +-0,4 m)",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
   }
  },
  "weitere": [
