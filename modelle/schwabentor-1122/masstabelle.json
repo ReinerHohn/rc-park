@@ -508,6 +508,13 @@
    "wer": "nutzer_sicht",
    "auto_id": "gemaeuer-gesims-nicht-v3-1217",
    "text": "Das Gemaeuer-Gesims (Gesimsband/Mauerwerk-Gesims der Waende) ist im Modell noch nicht so gut wie in V3 (Nutzer 17.12. nach 12:45, Stand k102929). Zu pruefen gegen schwab_v3 (Handmodell): Profil, Ausladung, Verlauf je Wand, Anschluss an Ecken; ob der Teil-Beleg-Pruefer und der Finder die Abweichung gegen V3 sehen. Verwandt: schwebende-balken-sued-1217."
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_relief_sued.jpg 12:28, zwei rote Rahmen in Zeile 3)",
+   "teil": "Steinrelief Suedwand, Teilbau steinrelief-v3weg-1218 Runde 1",
+   "text": "Pfeilerstreifen links: geht in die richtige Richtung, noch nicht perfekt. Flaeche ueber dem Torbogen: nur einzelne Steine zu erkennen = nicht gut",
+   "naechster_schritt": "Abnahme Runde 1: Pfeiler = Richtung bestaetigt; Flaeche ueber dem Bogen = abgelehnt. Maschinell: Bildpruefung der Hauptsitzung am selben Bild (Inseln statt Flaeche), Agent klaert Ursache je Stufe und baut nach; naechstes Abnahmebild wieder an den Nutzer"
   }
  ]
 }
