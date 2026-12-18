@@ -58,6 +58,9 @@ def pruefungen(M):
     B = M.band_aus_paaren(P); p(B["schwere"]["p95"] < 1.0 and B["schwere"]["max"] == 5.0, f"Band nicht Quantil: p95 {B['schwere']['p95']}")
     p(M.nachweis(0.05, 0.1) == "im_band" and M.nachweis(0.5, 0.1) == "nachweisbar" and M.nachweis(-0.5, 0.1) == "falsches_vorzeichen", "Nachweis-Urteil falsch")
     d, s = M.kleinste_dosis([0.05, 0.15, 0.30], [1.0, 3.0, 6.0], 2.0); p(d is not None and abs(d - 0.1) < 1e-6, f"kleinste Dosis {d} != 0,1")
+    d, s = M.kleinste_dosis([0.05, 0.15, 0.30], [0.265, 1.555, 4.007], 0.0312)    # echte Wand-Dosen 17.12. (konvex): zwischen 0 und 5 cm interpolieren
+    p(d is not None and abs(d - 0.05 * 0.0312 / 0.265) < 1e-4, f"kleinste Dosis konvex {d} != {0.05 * 0.0312 / 0.265:.4f} (Gerade durch 0 ueberschaetzt)")
+    p(M.kleinste_dosis([0.05], [0.01], 0.0312) == (None, None), "kleinste Dosis ohne Nachweis nicht None")
     try: M.kennzahlen_paar(alt, abw({"a": 1.0}, [], ver="v2"), sf); p(False, "gemischtes Messgeraet nicht erkannt")
     except ValueError: pass
     return F
@@ -80,6 +83,7 @@ def main():
         k = MN.kennzahlen_paar(alt, neu, sf); r = lambda e: sum(v["rest_m"] for v in e["rest_je_foto"].values()); k["rest_summe_m"] = round(r(neu) - r(alt), 4); return k
     S = dict(versatz_innen=dict(wand_versetzen=lambda V, ax, vz, e, d, schnitt=6: MN.wand_versetzen(V, ax, -vz, e, d, schnitt)),
              band_max_mal_1_5=dict(band_aus_paaren=band_max15), restwert_ungepaart=dict(kennzahlen_paar=kz_ungepaart),
+             gerade_durch_null=dict(kleinste_dosis=lambda ds, ws, b: ((lambda st: (round(b / st, 4), st) if st > 0 else (None, None))(sum(d * w for d, w in zip(ds, ws)) / sum(d * d for d in ds)))),
              vorzeichen_egal=dict(nachweis=lambda w, b, erwartet=1: "nachweisbar" if w is not None and abs(w) > b else "im_band"))
     for n, ers in S.items():
         with contextlib.redirect_stdout(io.StringIO()): G = pruefungen(sabotage(**ers))

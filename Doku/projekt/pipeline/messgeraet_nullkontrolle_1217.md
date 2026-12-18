@@ -71,3 +71,45 @@ und `tools/kurzkette.py` meldete das nur als Hinweis („FINDER-CODE GEWECHSELT�
   Restwert je Foto −2,323 m (Band 0,031) – genau diese 9 Fotos besser, die übrigen 151 exakt 0. Restkarte 11969,2 → 11595,8 m².
   Summe Schwere 60,08 → 65,45 (+5,37, über dem Band): stammt ganz aus Flecken mit Wechselfoto (gepaarte Flecken ohne Wechselfoto: −0,004). 22 Flecken neu und 23 weg, meist dieselben Stellen, nur neu geschnitten (z. B. Nord-Uhr fehlt_kante z 21,8 → 23,7). Neu ist fehlt_umriss Ost z 19,5 am Nachbarhaus.
   Urteil: Linealwechsel, kein Modellrückschritt → neuer Bezug. Eintrag a76d78c6053d in `modelle/schwabentor-1122/messgeraet_eingefroren.json`, Rauschband von 6d876e0a4b0c übernommen (ANNAHME, nicht neu gemessen). Daten `/media/oem/rcdaten/tmp/mg1217/`.
+
+## Messnachweis 17./18.12.: Positivkontrolle mit Dosis-Wirkung + Rauschband aus 10 Nullpaaren (Finder a76d78c6053d, Plan P0-C)
+Werkzeug `tools/messnachweis.py` (varianten | teilsaetze | messen | auswerten | alles; Test `tools/test_messnachweis.py` mit rotem Gegentest gegen 5 Sabotagen).
+Daten `/media/oem/rcdaten/tmp/posk1217/` (Band + alle Kennzahlen: `rauschband_neu.json`, Läufe `laeufe.json`, Aufruf `lauf.sh`).
+- Messgerät: Finder-Code `mg1217/neu` (a76d78c6053d), fester Fotosatz int1217x (176, davon 160 Kameras, 143 gemessen), Bezug `finder_bezug.json` int1217x, ohne Kantenbeleg.
+- Bezug = Kopie des STL `kurz_20261217_164222`. Neu gerechnet ist er **bitgleich** zu `mg1217/aus_neu` (rest_je_foto identisch, Schwere 65,449): Der Finder ist deterministisch.
+- 19 Finder-Läufe, je 268–400 s (Teilsätze ~285 s, volle Sätze ~360 s), zusammen 6089 s ≈ 1 h 41 min, GPU 2000 MiB, RAM 9000 MiB.
+
+### Dosis-Wirkung (gepaart gegen den Bezug, gleicher Fotosatz; + = schlechter)
+Restwert = Summe der Deltas je Foto auf den gemeinsamen Fotos (Band: Bau-Rauschen 0,031 m, da Messgerät-Band 0). Schwere = Summe Schwere (abweichung_bilanz).
+- Westwand +1 cm: Restwert +0,047 m (89 schlechter / 48 besser), West −0,024; Schwere −1,13 (West +2,71); Restkarte „schlechter“.
+- Westwand +2 cm: Restwert +0,057 m (89/55), West −0,052; Schwere −4,41 (West +0,58); Restkarte „schlechter“.
+- Westwand +5 cm: Restwert +0,265 m (98/47), West +0,008; Schwere −1,24 (West +2,86); Restkarte „schlechter“.
+- Westwand +15 cm: Restwert +1,555 m (115/34), West +0,371; Schwere +2,31 (West +9,50); Restkarte „schlechter“.
+- Westwand +30 cm: Restwert +4,007 m (129/19), West +1,216; Schwere +6,89 (West +15,90); Restkarte „schlechter“.
+- Vorsprung Nord entfernt (1,6 m tief, z 9,8–19 m): Restwert +2,036 m (74/6), Nord +1,943; Schwere **−8,20** (Nord −8,04, fehlt_kante 18,6 → 10,9); Restkarte „schlechter“.
+- Lot 0,2° (Kopf 0,19 m): Restwert +0,428 m (90/70); Schwere **−4,80**; Restkarte „schlechter“.
+- Lot 0,5° (Kopf 0,46 m): Restwert +5,202 m (111/49); Schwere +3,71; Restkarte „schlechter“.
+
+### Rauschband neu (10 Nullpaare Bezug ~ S_k, S_k = 80-%-Teilsatz Seed k; zusätzlich 45 Paare S_i ~ S_j)
+- Restwert je Foto gepaart: **exakt 0** in allen 55 Paaren, auch je Seite. Der Restwert eines Fotos hängt nicht vom übrigen Fotosatz ab.
+- Summe Schwere (Bezug ~ S_k): p50 8,89, **p95 13,71**, max 13,91. Alle 10 Deltas sind negativ (−0,16 bis −13,9): 20 % weniger Fotos senken die Schwere **systematisch**. Das ist eine Verzerrung, kein symmetrisches Rauschen. Zwischen S_i und S_j: p95 13,13.
+- Schwere je Seite p95: Ost 2,58, Nord 6,41, Süd 6,44, West 2,86. Flecken p95 ±11,7.
+
+### Urteil
+- **Der Restwert je Foto misst verlässlich.** Er ist monoton in der Dosis (1/2/5/15/30 cm → 0,047/0,057/0,265/1,56/4,01 m), hat in allen 8 Dosen das richtige Vorzeichen und rauscht bei wechselndem Fotosatz nicht (0).
+  - Kleinste nachweisbare Änderung: **1 cm** (kleinste gemessene Dosis, 1,5× Bau-Band). Das entspricht 0,11 mm bei H0. Interpoliert liegt die Grenze bei 0,7 cm.
+  - Je Seite (nur West-Fotos) ist erst ab 15 cm etwas nachweisbar. Den Versatz sehen vor allem die Nord- und Süd-Fotos (Kante im Umriss).
+- **Die Summe Schwere ist als Messgröße für kleine Änderungen untauglich:**
+  - Sie ist nicht monoton und hat in 5 von 8 Dosen das falsche Vorzeichen (1/2/5 cm, Vorsprung weg, Lot 0,2°).
+  - Keine Dosis liegt über ihrem Fotosatz-Band (13,7).
+  - Je Seite (West) ist sie ab 15 cm nachweisbar.
+  - Restwert und Schwere sind sich in **keiner** Dosis einig.
+- Finder-Lücke (Befund-Kandidat): Ein **entferntes Bauteil senkt die Schwere** (Nord −8). Flecken „fehlt_kante“ hängen an der Modellfläche; ist die Fläche weg, gibt es keinen Ort mehr für den Fleck. Nur der Restwert und die Restkarte sehen den Verlust.
+- BEOBACHTUNG (ANNAHME, nicht gemessen): Bei 1 und 2 cm werden die West-Fotos *besser* (−0,024 / −0,052). Die echte Westwand liegt also vielleicht wenige cm weiter außen als im Modell. Prüfen nur über Fotokanten.
+- Folge für Tore: Merge- und Rückschritt-Urteile laufen über den gepaarten Restwert (Band = Bau-Rauschen 0,031 m) und über `restkarte_vergleich` (in allen 8 Dosen „schlechter“). Die Summe Schwere zählt nur als Arbeitsliste, und nur bei gleichem Fotosatz.
+- Das alte Restwert-Band (0,031 m = 2 Nullpaare × 1,5) bleibt als **Bau**-Band gültig (WER162). Neu gemessen ist nur das Messgerät-Band.
+
+### Offen
+- WER162: ein Bau-Rauschband aus mehr als 2 Bau-Nullpaaren (zwei Kurzketten, gleicher Code).
+- Die Schwere-Verzerrung durch die Fotozahl (Ursache: MIN_FOTOS/Quote je Fleck) gehört in die Auto-Schleifen-Bilanz. Ungepaarte Schwere-Vergleiche bei verschiedenem Fotosatz sind wertlos.
+- Fehlt-Flecken bei entferntem Bauteil: Ort aus den Fotokanten statt aus der Modellfläche (Klasse „fehlendes Teil unsichtbar“, vgl. Methode Abweichungsfinder).

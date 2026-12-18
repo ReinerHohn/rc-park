@@ -134,8 +134,9 @@ def laufplan(aus, fotosatz):
 def messen(a):
     lp = os.path.join(a.aus, "laeufe.json"); L = json.load(open(lp)) if os.path.exists(lp) else {}
     obj = os.path.join(a.code, "modelle", a.objekt, "objekt.json"); nur = set(a.nur.split(",")) if a.nur else None
-    for name, stl, satz in laufplan(a.aus, a.fotosatz):
-        if nur and name not in nur: continue
+    plan = laufplan(a.aus, a.fotosatz)
+    if nur: o = a.nur.split(","); plan = sorted((x for x in plan if x[0] in nur), key=lambda x: o.index(x[0]))   # --nur gibt auch die Reihenfolge vor
+    for name, stl, satz in plan:
         j = os.path.join(a.aus, name, "liste", "abweichungen.json")
         if os.path.exists(j) and L.get(name, {}).get("rc") == 0 and json.load(open(j)).get("stl_sha1") == _sha(stl)[:16]: print(f"  {name}: schon gemessen", flush=True); continue
         cmd = [PY_SEG, "-W", "ignore", "-I", os.path.join(a.code, "tools", "abweichungsfinder.py"), obj, "--stl", stl, "--name", "liste", "--aus", os.path.join(a.aus, name),
@@ -205,10 +206,15 @@ def nachweis(wirkung, band, erwartet=1):
 
 
 def kleinste_dosis(dosen, wirkungen, band):
-    """Ausgleichsgerade durch 0 (w = s * dosis) -> Dosis, bei der w das Band erreicht; None wenn Steigung <= 0."""
-    num = sum(d * w for d, w in zip(dosen, wirkungen)); den = sum(d * d for d in dosen)
-    s = num / den if den else 0.0
-    return (round(band / s, 4), round(s, 4)) if s > 0 else (None, round(s, 4))
+    """Dosis, bei der die Wirkung das Band erreicht: linear zwischen der groessten Dosis IM Band und der kleinsten nachweisbaren (davor (0, 0)).
+    Keine Gerade durch 0 ueber alle Dosen: die Antwort ist nicht linear (17.12.: 5/15/30 cm -> 5,3/10,4/13,4 m je m), die Gerade wuerde die
+    Empfindlichkeit bei kleinen Dosen ueberschaetzen. -> (dosis, oertliche Steigung) oder (None, None) wenn keine Dosis nachweisbar."""
+    P = [(0.0, 0.0)] + sorted(zip(dosen, wirkungen))
+    for i in range(1, len(P)):
+        if P[i][1] > band:
+            (d0, w0), (d1, w1) = P[i - 1], P[i]; s = (w1 - w0) / (d1 - d0) if d1 > d0 else 0.0
+            return (round(d0 + (band - w0) / s, 4), round(s, 4)) if s > 0 and w0 <= band else (round(d1, 4), round(s, 4))
+    return None, None
 
 
 def _lade(aus, name):
@@ -290,12 +296,12 @@ def main(argv=None):
     ap.add_argument("--fotosatz"); ap.add_argument("--n", type=int, default=10); ap.add_argument("--daten"); ap.add_argument("--bestand")
     ap.add_argument("--bilder", type=int, default=30); ap.add_argument("--nur"); ap.add_argument("--band_json")
     ap.add_argument("--wand_seite", default="West"); ap.add_argument("--teil_seite", default="Nord"); ap.add_argument("--lot_seite", default="Nord")
-    ap.add_argument("--teil_z_max_m", type=float); a = ap.parse_args(argv)
+    ap.add_argument("--teil_z_max_m", type=float); ap.add_argument("--wand_cm", default="5,15,30", help="Wand-Dosen in cm, Komma"); a = ap.parse_args(argv)
     a.band_json = a.band_json or os.path.join(a.aus, "rauschband_neu.json"); a.objekt_json = a.objekt_json or os.path.join(a.code, "modelle", a.objekt, "objekt.json")
     a.fotosatz = a.fotosatz or (os.path.join(a.bestand, "finder_fotosatz.json") if a.bestand else None)
     if a.modus in ("varianten", "alles"):
         if not a.stl: print("--stl fehlt"); return 2
-        varianten(a.stl, a.aus, a.objekt_json, wand_seite=a.wand_seite, teil_seite=a.teil_seite, teil_z_max_m=a.teil_z_max_m, lot_seite=a.lot_seite)
+        varianten(a.stl, a.aus, a.objekt_json, wand_seite=a.wand_seite, wand_cm=tuple(int(x) for x in a.wand_cm.split(",")), teil_seite=a.teil_seite, teil_z_max_m=a.teil_z_max_m, lot_seite=a.lot_seite)
     if a.modus in ("teilsaetze", "alles"):
         if not a.fotosatz: print("--fotosatz/--bestand fehlt"); return 2
         teilsaetze(a.fotosatz, a.aus, a.n)
