@@ -889,7 +889,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
         if sm_ is None: return _rk(*a_, **k_)
         v3_ = QR_.stein_v3weg_an(str(a_[0]))
         if v3_: k_ = dict(k_, kontur_tol=QR_.STEIN_V3_KONTUR_TOL)          # Schichten dz 1 cm statt px/2 (5-cm-Netz: 2,5 cm -> Steinstirn eben)
-        if v3_ and "rand_auslauf" not in k_: k_["rand_auslauf"] = False    # kein 10-cm-Auslauf am Kachelrand (Sued w05/w06: glatter Streifen Pfeiler/Bogenfeld, 18.12.)
+        if v3_ and "rand_auslauf" not in k_ and QR_.hat_steine(str(a_[0])): k_["rand_auslauf"] = False    # kein 10-cm-Auslauf am Kachelrand einer Steindatei (Sued w05/w06: glatter Streifen Pfeiler/Bogenfeld, 18.12.); Putzdateien behalten ihn (Putz-Probe w05/w07: Randzellen 1-10 cm verschoben)
         return _rk(*a_, stein_max=(min(-sm_, QR_.STEIN_V3_KLEMME[0]), max(sm_, QR_.STEIN_V3_KLEMME[1]), sm_) if v3_ else sm_, **k_)   # V3-Klemme nur auf Steinzellen; Putz/Netzrest wie bisher
     belege = [] if sm_ is None else [dict(seite="wand", rolle="bericht", element=f"Relief nur Steinoberflaeche: Hoehenbild auf Putzniveau +- {sm_:.3f} m begrenzt (Turmkoerper = Vektor aus Fotoebenen)", quelle="tools/turm_vektor.stein_max + relief_einsatz.koerper(stein_max)")]; basis = koerper      # 16.11.2026: Huelle je Wand aus dem GRUNDKOERPER, nicht aus dem wachsenden Koerper (sonst wird jede weitere Wand gegen alle frueheren Reliefs geschnitten: schwab_auto, 8 Waende, 13,6 GB -> vom System beendet)
     WL = [w for w in json.load(open(B))["waende"] if os.path.exists(os.path.join(od, "relief", w["name"] + "_voll.npz")) and not w.get("aus")]

@@ -228,6 +228,13 @@ def stein_v3weg_an(pfad):
     return os.path.basename(pfad).split("_")[0].split(".")[0] in {x.strip() for x in v.split(",") if x.strip()}
 
 
+def hat_steine(pfad):
+    """Reliefdatei mit Steinen (stein_id > 0, quader_raster)?"""
+    try:
+        Z = np.load(pfad); return "stein_id" in Z.files and bool((np.asarray(Z["stein_id"]) > 0).any())
+    except Exception: return False
+
+
 def v3weg_quelle(pfad):
     """Quelle des V3-Steinreliefs fuer eine Reliefdatei: die Datei SELBST, wenn sie Feinrechnung/Mono-Tiefe traegt ('fein' irgendwo wahr - wie V3 nord_mono/
     west_misch), sonst das Netz-Hoehenbild der Wand (relief/<wand>.npz, wie V3 nord_eben). None = keine Quelle (gemeldet vom Aufrufer)."""
@@ -833,7 +840,14 @@ def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke
             for k_ in ("vordergrund", "oeffnung") + (("putz",) if v3weg else ()):   # Schild/Kabel vor der Wand und Oeffnungen sind kein Steinrelief; V3-Weg: Putz bleibt glatt
                 if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: ok_n &= ~np.asarray(Z[k_], bool)
     if v3weg:                                                             # 18.12.2026 V3-Weg: Steinzone = Quaderkarte UND Materialbeleg (Farbe, Scan-Rauheit); nur dort Steine/generierte Quader
-        zb_, zone_info = steinzone_beleg(Z, ffn, F["id"], hn, ok_roh_ if hn is not None else None)
+        hr_, okr_ = hn, (ok_roh_ if hn is not None else None)            # Rauheit nur aus GEMESSENEM Netz: <wand>_voll traegt generierte Quader (ANNAHME) in den Netzloechern -
+        if isinstance(netz, str) and netz.endswith("_voll.npz") and os.path.exists(netz[:-9] + ".npz"):   # Sued w06 18.12.: Putzbezug 0,55 -> 1,14 cm, Steinzone 25 -> 6,6 m2
+            hr_, okr2_ = netz_ins_raster(Z, dict(np.load(netz[:-9] + ".npz")))
+            if hr_ is not None:
+                okr_ = okr2_
+                for k_ in ("vordergrund", "oeffnung"):
+                    if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: okr_ &= ~np.asarray(Z[k_], bool)
+        zb_, zone_info = steinzone_beleg(Z, ffn, F["id"], hr_, okr_)
         if zb_ is not None:
             ids_ = np.unique(lab[lab > 0])
             if len(ids_):
