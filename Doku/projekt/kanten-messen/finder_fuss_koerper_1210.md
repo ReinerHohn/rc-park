@@ -236,3 +236,13 @@ Bau der Fuss-Koerper (Zweig `fuss-koerper-1218`). Quelle der Gestalt: gepickte F
 - Ursache-Klassen offen: (1) Vorzeichen per naechster Flaechennormale -> besser Strahl-/Sichttest (Kamera sieht Punkt vor der Modellflaeche); (2) Zone = ganze
   Zusammenhangsgruppe -> angehaengte Fremdkoerper blaehen sie auf (Schnitt an Engstellen/Stoerermaske noetig); (3) Fotobeleg trennt nur Bewegtes, nicht bestaendige
   Fremdkoerper (Arm, Tonnen, Nachbarhaus) - Unterscheidung Bau/Fremd fehlt. Deshalb KEIN Einbau in den Finder, Stufe 2 (Gestalt aus Fotokanten in der Zone) nicht begonnen.
+- UEBERGABE 18.12. abends (Kontext des Agenten voll; Entscheidung Hauptsitzung: Erkennen am Zielfall belegt -> Stufe 2 am Brunnenstock beginnen, Finder-Einbau wartet):
+  A) `vorkoerper_wolke.py`: (1) Vorzeichen per Sichttest statt Normale - Punkt X ist "vor", wenn Kameras mit freiem Strahl auf X (erster_treffer: t > |X-c|) existieren
+     und die Modellflaeche auf dem Strahl HINTER X liegt (Funktion `erster_treffer` vorhanden); (2) Zone an Engstellen schneiden (Erosion der Voxelgruppe, dann Teile
+     zurueckwachsen) und nur Teile behalten, die an Modellflaeche ODER Gelaende am Bau anschliessen, sonst Art 'offen'; feste Wandteile (Arm/Schild N z 6,3) als eigene
+     Zeile 'fehlt_koerper (Anbau)', nicht filtern; (3) Rundkoerper-Kontrolle mit Generator-Modell OHNE Rundkoerper statt Flaechen loeschen. Kontrollen neu: Skript
+     `/media/oem/rcdaten/tmp/fusskoerper1218/auto/wolke/kontrollen2.sh` + `paare.py` + `auswerten.py` (Zonen) + `bild_flecken.py`.
+  B) Stufe 2 Brunnenstock in den Stufe-4/nachher-Zonen (sw2_nachher.json: Becken x -10,3..-9,4 y 18,2..20,1 z 0,3..0,8; Aufsatz x -8,9..-8,2 y 18,7..19,5 z 3,7..4,6;
+     Kranz aus voll2 #214 x -9,2..-9,0 y 18,6..19,7 z 3,2..3,6): Stoermaske je Foto, Gelaende z 0, Silhouetten/Fotokanten >= 3 Richtungen, waagrechte Kanten per Sweep als
+     Schichtgrenzen -> `schichten` fuer bauteile.vorkoerper_aus_json (Test S1 vorhanden), Tiefe nur in der Zone; Kontrollwerte Picks: Schaft 0,52 x 0,78 x 3,22, Kranz 1,02 x 1,11.
+  C) Abnahmebild `/media/oem/rcdaten/tmp/fusskoerper1218/auto/abnahme_auto.jpg` (Koerper-STL + vorher.stl, Foto | schattiert, 3 Richtungen, Profilschnitt).
