@@ -6752,6 +6752,72 @@
    "wert": 15.0,
    "beleg": "Tangenten < 15 Grad zu einer Wand beruehren die Wandflaeche statt der Ecke (Schwabentor 18.12.: Blicke az 0/90/180/270 +-10 Grad streuten +-0,4 m)",
    "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/turm_vektor.py:ECKWAND_MIN_SEITE": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "Formfamilie >= 3 Fotos je Blickseite (Kernmethode); Schwabentor SW unten 8/22, SO 33/17",
+   "wirkung": "Wandlage je Wand+Band aus Eck-Silhouetten (tools/turm_vektor.py eckwand_baender, P0-C 18.12.2026): Band nur gesetzt, wenn beide Ecken bestehen"
+  },
+  "tools/turm_vektor.py:ECKWAND_REST_MAX": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "Rest-MAD der Tangenten untere Baender 18.12.: 0,03-0,07 (Median 0,057), x2; obere SW/SO 0,23-0,39 = keine Ecke",
+   "wirkung": "Wandlage je Wand+Band aus Eck-Silhouetten (tools/turm_vektor.py eckwand_baender, P0-C 18.12.2026): Band nur gesetzt, wenn beide Ecken bestehen"
+  },
+  "tools/turm_vektor.py:ECKWAND_SD_MAX": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Bootstrap-sd entlang n: gute Ecken 0,01-0,03, SO unten 0,065 (8/18 Seiten ungleich)",
+   "wirkung": "Wandlage je Wand+Band aus Eck-Silhouetten (tools/turm_vektor.py eckwand_baender, P0-C 18.12.2026): Band nur gesetzt, wenn beide Ecken bestehen"
+  },
+  "tools/eck_silhouette.py:STUFE_MIN": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Sprung delta an der Absatz-Grenze: NE/NW 0,22, SO 0,02-0,06, SW 0,10 (Grenze 32 = kein Gesims); Synthetik Rauschen < 0,01",
+   "wirkung": "Absatz-Grenze des Turms (eck_silhouette --turm)"
+  },
+  "tools/eck_silhouette.py:STUFE_EINIG": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "Ecken-Grenzen eines umlaufenden Gesimses innerhalb +-1 m (NE 29,0 / NW 28,0)",
+   "wirkung": "Absatz-Grenze des Turms (eck_silhouette --turm)"
+  },
+  "tools/eck_silhouette.py:BAND_ABSTAND": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Gesims/Wasserschlag 0,3-0,4 m hoch (linien_auto 27,40-27,76) + Rasterschritt 0,5 m vom Band fernhalten",
+   "wirkung": "Messbaender eck_silhouette --turm"
+  },
+  "tools/eck_silhouette.py:BAND_HOEHE": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "10 Hoehen je 0,5 m: >= 30 Tangenten je Ecke (Schwabentor 30-63)",
+   "wirkung": "Messbaender eck_silhouette --turm"
+  },
+  "tools/eck_silhouette.py:DS": {
+   "klasse": "B",
+   "wert": 0.005,
+   "beleg": "Abtastschritt 5 mm entlang der Messgerade < 1/3 der groebsten zugelassenen Pixelgroesse (MPP_MAX 0,015)",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026)"
+  },
+  "tools/eck_silhouette.py:SUCH": {
+   "klasse": "B",
+   "wert": [
+    -0.8,
+    0.8
+   ],
+   "beleg": "Suchfenster +-0,8 m um die Modellecke: groesster gemessener Versatz 0,55 m (NE oben) + Reserve",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026)"
+  },
+  "tools/eck_silhouette.py:STUFE_SUCHE": {
+   "klasse": "B",
+   "wert": [
+    25.0,
+    32.0
+   ],
+   "beleg": "Suchfenster der Absatz-Grenze um das Gesims (linien_auto 26,85-28,06); Grenze selbst aus der Stufen-Anpassung",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026)"
   }
  },
  "weitere": [
