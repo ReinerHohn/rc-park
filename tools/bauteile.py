@@ -556,7 +556,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     kp_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"); ers_ = zylinder_ersetzt(datei)
     for fid, F in json.load(open(datei)).items():
         o = np.array(F["o"], float); wv_ = wandversatz_fassade(kp_, o, F["n"]); o = o + wv_ * np.array(F["n"], float)[:len(o)]
-        W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []; lage_ = []
+        W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []; lage_ = []; art_je = {}
         if wv_: belege.append(dict(seite="wand", element=f"Fenster Fassade {fid}: Bezugsebene {wv_:+.2f} m (gesetzte Wandlage)", quelle="bauteile.wandversatz_fassade (audit/schleife_korrekturen.json)", rolle="bericht"))   # TOR78: Bezug fuer die Fenster, keine eigene Geometrie
         for f in F["fenster"]:
             if f.get("stimmen_min", 0) < min(min_stimmen, 2): continue          # Stimmen prueft schon fenster_aus_parsing.py (anteilig); hier nur noch Einzelstimmen aussieben
@@ -573,6 +573,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
             G = gewaende_vektor(f.get("gewaende") or {}, DRUCK_MIN); w_vor = 0.05         # KET51: Werkstein-Umriss (Quaderlagen) statt Farbmasken-Kontur
             art_, hg_, vm_ = gewaende_form(G, DRUCK_MIN) if len(G.get("umriss") or []) >= 3 else ("buendig", 0.0, "")
             if vm_: ann.append(f"Gewaende {fid} u {f['u0']:.2f}: {vm_}")
+            art_je[id(f)] = art_ if len(G.get("umriss") or []) >= 3 else None     # 18.12.2026: Beleg nennt die GEBAUTE Bauart (Steine nur erhaben)
             if len(G.get("umriss") or []) >= 3 and art_ == "buendig":
                 gmk_ = gewaende_malkante(W_f, G["umriss"], DRUCK_MIN)
                 if gmk_ is not None: koerper = koerper - gmk_; formen["Gewaende buendig (Malkante)"] = formen.get("Gewaende buendig (Malkante)", 0) + 1
@@ -628,7 +629,8 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
         for g_ in gm_:                                                         # 30.11.2026 BAUWEISE (Irrfahrt-Bericht 2 A): OWLv2 = nur Zone; Form gemessen -> eigener Beleg mit gestalt_quelle
             belege.append(dict(seite="wand", element=f"Fenster Fassade {fid} u {g_['u0']:.2f}..{g_['u1']:.2f} z {g_['z0']:.2f}..{g_['z1']:.2f}: Form aus Einzelfoto-Mehrheit",
                                quelle=str(g_.get("form_quelle") or "tools/oeffnung_bauart.py")[:200], gestalt_quelle=g_["gestalt_quelle"], bauweise="vektor",
-                               formen={k: v for k, v in (("Gewaende-Steine", len((g_.get("gewaende") or {}).get("steine") or [])),
+                               formen={k: v for k, v in (("Gewaende-Steine", len((g_.get("gewaende") or {}).get("steine") or []) if art_je.get(id(g_)) == "erhaben" else 0),
+                                                         ("Gewaende buendig (Malkante)", 1 if art_je.get(id(g_)) == "buendig" else 0),
                                                          ((g_.get("art") + " " if g_.get("art") else "") + (g_.get("bogen") or {}).get("form", "gerade"), 1)) if v}))
         n_ -= len(gm_)
         if n_: belege.append(dict(seite="wand", element=f"{n_} Fenster Fassade {fid} (automatisch erkannt)", formen=formen, **({"annahmen": "ANNAHME: " + "; ".join(ann)} if ann else {}), **({"wandlage": "; ".join(lage_)} if lage_ else {}), quelle="OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),

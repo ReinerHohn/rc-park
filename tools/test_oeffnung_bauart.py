@@ -69,6 +69,25 @@ def main():
         v1, v2 = k1.volume(), k2.volume(); fl = sum(abs(sum(s[i][0] * s[(i + 1) % len(s)][1] - s[(i + 1) % len(s)][0] * s[i][1] for i in range(len(s)))) / 2 for s in e["gewaende"]["steine"])
         pruef(v1 < v2 - 1e-4, f"C: Steine einzeln (Volumen {v1:.4f}) < voller Umriss ({v2:.4f}) - Fugen auf Wandniveau")
         pruef(any("Gewaende-Steine" in str(b.get("formen")) for b in b1), "C: Beleg nennt Gewaende-Steine")
+        pruef("bauart_mess" not in e["gewaende"] and "ANNAHME" in e["gewaende"]["hoehe_quelle"], "D0: ohne Ebenen-Sweep wie bisher (keine Bauart-Messung, ANNAHME)")
+        # D (18.12.2026, P0-C Schwabentor: Sandsteinrahmung stand 7 cm als Block vor dem Putz, im Foto buendig): Bauart aus dem Ebenen-Sweep wie loch_gewaende
+        for vor, soll in ((0.0, "buendig"), (0.10, "erhaben")):
+            c5 = 0.05; Hs, Ws = int((Z1 - Z0) / c5), int((U1 - U0) / c5)
+            jj, ii = np.meshgrid(np.arange(Ws), np.arange(Hs)); U = U0 + (jj + 0.5) * c5; Z = Z1 - (ii + 0.5) * c5
+            inn = (np.abs(U) <= 0.40) & (Z >= 0) & ((Z <= 1.0) | (np.hypot(U, Z - 1.0) <= 0.40))
+            aus = (np.abs(U) <= 0.65) & (Z >= -0.25) & ((Z <= 1.0) | (np.hypot(U, Z - 1.0) <= 0.65))
+            w = np.zeros((Hs, Ws), np.float32); w[aus & ~inn] = vor; w[inn] = -0.30            # Sweep in 5-cm-Schritten: Rahmung vor/auf dem Putz, Loch dahinter
+            npz = dict(w=w, gut=np.ones((Hs, Ws), bool), zelle=c5, u0=U0, z1=Z1)
+            e3 = dict(u0=-0.35, u1=0.35, z0=0.1, z1=1.1, stimmen_min=5); OB.eintrag_setzen(e3, erg, 0.07, npz=npz); G3 = e3["gewaende"]
+            bm = G3.get("bauart_mess") or {}
+            pruef(bm.get("bauart") == soll, f"D: Rahmung {vor:+.2f} m im Sweep -> Bauart {bm.get('bauart')} (soll {soll}; {bm.get('grund')})")
+            pruef(B.gewaende_bauart_fuer(G3) == soll, f"D: Bau-Bauart {B.gewaende_bauart_fuer(G3)} (soll {soll})")
+            if soll == "erhaben": pruef(abs(G3["hoehe"] - vor) < 0.02 and "ANNAHME" not in G3["hoehe_quelle"], f"D: Hoehe {G3['hoehe']} gemessen ({G3['hoehe_quelle'][:60]})")
+            else:
+                json.dump(dict(f09=dict(F["f09"], fenster=[e3])), open(p, "w")); k3, b3 = B.fenster_aus_json(wand, p)
+                pruef(any("Malkante" in str(b.get("formen")) for b in b3) and not any("Gewaende-Steine" in str(b.get("formen")) for b in b3),
+                      f"D: Beleg buendig = Malkante, keine Stein-Prismen ({[b.get('formen') for b in b3 if b.get('formen')][:1]})")
+                pruef(k3.volume() < v1 - 1e-4, f"D: buendig ohne Steinrelief (Volumen {k3.volume():.4f} < erhaben {v1:.4f})")
     for nf in (2, 3, 4):   # 30.11.2026: unter 5 Fotos ist die Mehrheit von 3 Einstimmigkeit (Schnittmenge) -> nicht messen (fenster_f01 F1 0,50 -> 0,38)
         d2 = ordner(nf); erg2 = OB.messen(d2, "f09", R, [-0.35, 0.35, 0.1, 1.1])
         pruef(not erg2["ok"] and "< 5" in erg2["grund"], f"B: {nf} Fotos -> nicht gemessen ({erg2.get('grund')})")

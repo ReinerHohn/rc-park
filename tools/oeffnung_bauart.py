@@ -17,7 +17,8 @@ Baustein (generisch, keine Objektwerte):
      Vektorpolygon (approxPolyDP 1,5 cm). Fugen bleiben auf Wandniveau -> die Fugenkanten stehen im Modell wie im Foto.
   4. Eintrag (fenster_auto.json): Lochkasten, bogen, gewaende{umriss, steine, hoehe, gestalt_quelle}; Bau: bauteile.fenster_aus_json (Steine je Vektor-Prisma).
 GUARD: < MEHRHEIT_MIN_FOTOS (5) gueltige Fotos -> Eintrag unveraendert + Fotoauftrag-Zeile im Bericht (nie aus Wolke/V3 ergaenzen). Formfamilie ohne Mehrheit -> Form bleibt.
-Relief-Hoehe der Steine: ANNAHME Druckmindestmass (MINMM x SCALE) - die Fotos messen die Ausladung nicht (im Eintrag vermerkt).
+Relief-Hoehe/Bauart der Rahmung (18.12.2026): Ebenen-Sweep der Fassade (tiefe_<fid>.npz, --tiefe) wie loch_gewaende -> gewaende.bauart_mess; erhaben nur mit
+gemessenem Vorstand, sonst buendig mit Malkante (bauteile.gewaende_bauart_fuer). Ohne Sweep wie bisher ANNAHME Druckmindestmass (MINMM x SCALE), erhaben.
 
   tools/py seg tools/oeffnung_bauart.py <fenster_auto.json> <fassade_fein-Ordner> [--nur f01,f03] [--zonen u0,u1,z0,z1@fid ...] [--aus DIR] [--bilder]
 Ausgaben: <aus>/<fenster_auto.json> (Vorlage *_vor_bauart.json), <aus>/oeffnung_bauart.json (Bericht je Eintrag), <aus>/oeffnung_bauart_<fid>_<n>.jpg (--bilder).
@@ -297,8 +298,22 @@ def kontrollbild(fein, fid, R, erg, pfad, rand=0.6):
     s = max(1, int(400 / max(H_, 1))); cv2.imwrite(pfad, cv2.resize(np.hstack([A, B]), None, fx=s, fy=s, interpolation=cv2.INTER_NEAREST))
 
 
-def eintrag_setzen(e, erg, druck_min):
-    """Eintrag der Fensterliste auf die Mehrfoto-Messung setzen (Lochkasten, Bogen, Gewaende mit Steinen, gestalt_quelle)."""
+def bauart_messen(G, e, npz):
+    """AUSLADUNG DES GEWAENDES AUS DEN FOTOKANTEN (18.12.2026, P0-C Nebeneinander-Bild Schwabentor West/Sued: die Sandsteinrahmung der Fenster stand 7 cm als
+    gestufter Block vor dem Putz, im Foto liegt sie buendig - Hoehe war ANNAHME Druckmindestmass, bauteile.gewaende_bauart_fuer baute sie ohne Messung 'erhaben').
+    Gleiche Messung wie loch_gewaende (gewaende_bauart_messen: Ebenen-Sweep = Mehrfoto-Tiefe je Zelle, Rahmung gegen den Wandring) auf dem Umriss DIESER Stufe.
+    -> (bauart_mess dict, hoehe m oder None, hoehe_quelle). Ohne Sweep (npz None): (None, None, ANNAHME-Text) = Stand 30.11. (erhaben, Druckmindestmass)."""
+    if npz is None or not (G or {}).get("umriss"):
+        return None, None, "ANNAHME Druckmindestmass (MINMM x SCALE) - Ausladung der Steine aus Fotos nicht gemessen (kein Ebenen-Sweep tiefe_<fid>.npz)"
+    import loch_gewaende as LG
+    bm = LG.gewaende_bauart_messen(npz, G["umriss"], e)
+    if bm.get("bauart") == "erhaben": return bm, float(bm["tiefe"]), "Ebenen-Sweep (Gewaende gegen Wandring, loch_gewaende.gewaende_bauart_messen)"
+    return bm, None, f"Ebenen-Sweep: {bm.get('bauart')} ({bm.get('grund', '')}) - Bau buendig mit Malkante (bauteile.gewaende_bauart_fuer)"
+
+
+def eintrag_setzen(e, erg, druck_min, npz=None):
+    """Eintrag der Fensterliste auf die Mehrfoto-Messung setzen (Lochkasten, Bogen, Gewaende mit Steinen, gestalt_quelle). npz = Ebenen-Sweep der Fassade
+    (tiefe_<fid>.npz wie loch_gewaende) -> gewaende.bauart_mess (bauart_messen); ohne npz wie bisher ohne Bauart-Messung."""
     import gestalt_quelle as GQ
     L = erg["loch"]; vor = {q: e.get(q) for q in ("u0", "u1", "z0", "z1")}
     e.update({q: L[q] for q in ("u0", "u1", "z0", "z1")}); e["bogen"] = {q: v for q, v in erg["bogen"].items() if q in ("form", "kaempfer", "scheitel")}
@@ -308,8 +323,9 @@ def eintrag_setzen(e, erg, druck_min):
     e["gestalt_quelle"] = gq; e["form_quelle"] = f"oeffnung_bauart: Formfamilie {e['bogen']['form']} aus {erg.get('n_familie')} von {erg['n_fotos']} Einzelfotos (Mehrheit {erg['mehrheit']}), vorher {vor}"
     G = erg.get("gewaende")
     if G and G.get("umriss"):
-        e["gewaende"] = dict(umriss=G["umriss"], steine=G["steine"], flaeche_m2=G["flaeche_m2"], fugen_anteil=G["fugen_anteil"], hoehe=round(druck_min, 3),
-                             hoehe_quelle="ANNAHME Druckmindestmass (MINMM x SCALE) - Ausladung der Steine aus Fotos nicht gemessen",
+        bm_, h_, hq_ = bauart_messen(G, e, npz)
+        e["gewaende"] = dict(umriss=G["umriss"], steine=G["steine"], flaeche_m2=G["flaeche_m2"], fugen_anteil=G["fugen_anteil"],
+                             hoehe=round(h_ if h_ is not None else druck_min, 3), hoehe_quelle=hq_, **({"bauart_mess": bm_} if bm_ is not None else {}),
                              quelle=f"oeffnung_bauart: Gewaende = Nicht-Wand-Farbe, Fugen = duenne Linien, je Zelle Mehrheit von {erg['n_fotos']} Einzelfotos",
                              gestalt_quelle=GQ.messung("oeffnung_bauart", fotos=erg["fotos"], steine=len(G["steine"]), flaeche_m2=G["flaeche_m2"]),
                              **({"steine_grenze": G["steine_grenze"]} if G.get("steine_grenze") else {}),
@@ -321,7 +337,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("fenster"); ap.add_argument("fein"); ap.add_argument("--nur"); ap.add_argument("--aus"); ap.add_argument("--bilder", action="store_true")
     ap.add_argument("--min_flaeche", type=float, default=0.05, help="m2: kleinere Loecher (Schlitze ohne Gewaende) bleiben, wie sie sind")
     ap.add_argument("--objekt", help="objekt.json (Messkameras fuer die Fotowahl); Standard: neben dem Ordner der Fensterliste (<obj>/audit/fenster_auto.json)")
+    ap.add_argument("--tiefe", help="18.12.2026: Ordner mit dem Ebenen-Sweep tiefe_<fid>.npz (wie loch_gewaende 'ordner') fuer die Bauart der Rahmung; Standard: "
+                                    "<fassade_fein> ohne '_fein' (Kette: daten/fassade). Fehlt die Datei: Bauart ungemessen wie bisher")
     a = ap.parse_args(argv)
+    tief_ = a.tiefe or (a.fein.rstrip("/")[:-5] if a.fein.rstrip("/").endswith("_fein") else None)
     import loch_gewaende as LG
     aus = a.aus or os.path.dirname(os.path.abspath(a.fenster)); os.makedirs(aus, exist_ok=True)
     J = json.load(open(a.fenster)); vor = a.fenster[:-5] + "_vor_bauart.json"
@@ -336,6 +355,8 @@ def main(argv=None):
     for fid, F in J.items():
         if not isinstance(F, dict) or "fenster" not in F or (a.nur and fid not in a.nur.split(",")) or fid not in FF: continue
         rs = FF[fid]["raster"]; R = LG.Raster(rs["u0"], rs["z1"], rs["zelle"], rs["nz"], rs["nu"]); br = []
+        nz_ = os.path.join(tief_, f"tiefe_{fid}.npz") if tief_ else ""; npz_ = dict(np.load(nz_)) if nz_ and os.path.exists(nz_) else None
+        if npz_ is None: print(f"{fid}: kein Ebenen-Sweep {nz_ or '(--tiefe fehlt)'} - Bauart der Rahmung ungemessen (ANNAHME erhaben, Druckmindestmass)")
         for ix, e in enumerate(F["fenster"]):
             r = dict(zone=[round(e[q], 3) for q in ("u0", "u1", "z0", "z1")])
             if e.get("nische"): r["urteil"] = "uebersprungen: Fenster in Nische (nischen_fenster)"; br.append(r); continue
@@ -344,7 +365,8 @@ def main(argv=None):
             if not erg["ok"]:
                 r["urteil"] = "unveraendert: " + erg["grund"]; r["fotowahl_aus"] = erg.get("fotowahl_aus"); r["fotoauftrag"] = __import__("gestalt_quelle").fotoauftrag(f"Oeffnung {fid} u {e['u0']:.2f} z {e['z0']:.2f}", seite=fid); br.append(r); continue
             if a.bilder and erg.get("gewaende"): kontrollbild(a.fein, fid, R, erg, os.path.join(aus, f"oeffnung_bauart_{fid}_{ix}.jpg"))
-            erg.pop("_masken", None); eintrag_setzen(e, erg, dmin); n_ok += 1
+            erg.pop("_masken", None); eintrag_setzen(e, erg, dmin, npz=npz_); n_ok += 1
+            if (e.get("gewaende") or {}).get("bauart_mess"): r["bauart_mess"] = e["gewaende"]["bauart_mess"]
             r.update(urteil="gemessen", loch=erg["loch"], bogen=erg["bogen"], fotos=erg["fotos"], fotowahl_aus=erg.get("fotowahl_aus"), formen=erg["formen"],
                      steine=len((erg.get("gewaende") or {}).get("steine") or []), gewaende_m2=(erg.get("gewaende") or {}).get("flaeche_m2"),
                      **({"steine_grund": erg["gewaende"]["steine_grund"]} if (erg.get("gewaende") or {}).get("steine_grund") else {}),
