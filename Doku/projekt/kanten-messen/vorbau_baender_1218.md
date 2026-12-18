@@ -37,6 +37,10 @@ der Code des eingefrorenen Stands). Arbeitsordner: `/media/oem/rcdaten/tmp/vorba
 - Zweig `finder-unter-druckmass-1218` (Basis `finder-kleinstufe-1218`): `abweichungsfinder.druck_linien` (weisser/schwarzer Top-Hat mit Kreis 0,07 m / m je Pixel,
   90-%-Quantil auf dem Modell) nimmt die Canny-Flanken schmaler Linien aus den Fotokanten (gezaehlt `druck_linien`). Schalter `RCPARK_FINDER_DRUCKLINIE=0`.
   Test `tools/test_abweichung_drucklinie.py`. Gesammelt halten (Messgeraet-Wechsel), nicht direkt nach main.
+- **Messgeraet-Paar 18.12. 02:04 (gleiches STL B, Finder d5b07bc27cfb mit Schalter 0/1): WIRKUNGSLOS UND SCHLECHTER.** 21 Fotos, 1,69 Mio. Fotokanten-Pixel
+  entfernt, aber die Vorbau-Flecken unveraendert (gleiche Lage/Schwere); Restwert je Foto +0,184 m, 22 Fotos schlechter / 0 besser, Restkarte +123 m2.
+  Ursache vermutlich: 90-%-Quantil m/px ist fuer Nahfotos zu grob (Kreis < 3 px in den Untersicht-Fotos -> dort keine Maske), dafuer frisst der
+  Top-Hat in fernen Fotos echte Kanten (Fugen/Gesimse). Zweig NICHT uebernehmen; naechster Ansatz: Massstab je Pixel (mpp lokal) statt Quantil.
 - Fahne (Fremdobjekt, Video Bbzk0) bleibt offen: die Segmentierung fuehrt keine Klasse Fahne als Stoerer.
 
 ## Offen
