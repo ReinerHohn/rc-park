@@ -2233,6 +2233,12 @@
    "beleg": "ANNAHME 30.11.: Facettenknick > 8 Grad (Kegel mit 24 Segmenten = 15 Grad) kann im Foto als Schattierungslinie erscheinen -> deckt Fotolinien ab (Test T1: sonst Scheinbefund am Kegel)",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
   },
+  "tools/abweichungsfinder.py:STUFE_MIN_M": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "18.12.2026 Fleck mg1217 #5 (fehlt_kante Nord z 23,7, S 2,30): Ortstein-Innenkante f00 links liegt im Modell bei u -3,78..-3,90 (ortsteine_auto.json), Fleckmitte u -3,83, 5 aktuelle Einzelorthos (1106/1129) zeigen die Stein/Putz-Grenze dort - Modellstufe 5-7 cm war fuer modellkanten() unsichtbar (nur Sprung > TOL_M). Untergrenze 3 cm: unter dem Druckmass 0,07 m (0,8 mm bei 1:87), ueber Render-/Fugenrauschen (K3: 1 cm bleibt ohne Kante). Test tools/test_abweichung_kleinstufe.py",
+   "wirkung": "nur Befundliste (weiche Modellkante deckt Fotolinien ab, zaehlt nie als 'zu viel'), kein Tor, keine Gestalt"
+  },
   "tools/abweichungsfinder.py:KAM_MAX_M": {
    "klasse": "B",
    "wert": 0.5,
