@@ -715,3 +715,4 @@
 - `tools/test_zusatzfotos_kameras.py` [-] Test zusatzfotos_registrieren.kamera_gruppen: Gruppen aus Format UND Zoomklasse, f/k1/cy aus Parameter-JSON (f in Bildpixeln = f_orig*skala), Hauptpunkt auf das UNGECROPPTE Origina
 - `tools/test_zusatzfotos_lightglue.py` [-] Test zusatzfotos_lightglue.py: Stufen/Argumente vorhanden, Modul ohne torch/pycolmap importierbar, GPU-Werkzeugliste enthaelt es; bei vorhandenem Ergebnis (kaufhaus_handy/lg) Plaus
 - `tools/test_zylinder_oeffnung_mass.py` [gen] test_zylinder_oeffnung_mass.py - synthetisch, CPU, Sekunden (30.11.2026, Befund Tuer f04 Schwabentor auf dem runden Treppenturm: Kette F1 0,11-0,28, V3 0,378, ebene Orthos zeigen d
+- `tools/test_turm_eckstufe.py` [-] Absatz (Turmoberteil-Ruecksprung) als Stufe je Ecke (turm_vektor._eckwand_stufe), drehungsfrei; Dosen, Nullkontrolle, Schalter RCPARK_ECKSTUFE.

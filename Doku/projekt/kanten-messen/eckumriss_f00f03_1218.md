@@ -123,3 +123,21 @@ SE s- (MAD 0,3, n 14-20) streut. Himmel-px (abnahme_r4.jpg, 8 Fotos): 114117 806
 113205 13349 -> 10402, 153445 13954 -> 8069; Uhr und Ortsteine f00 wieder sichtbar (r3: von der schwebenden Platte verdeckt).
 OFFEN: Bau-Tor ROT w01_mono_q_kb_kg (f00 z 0-10) +0,127 m: KEIN Klemmfall - flaeche_relief setzt den Fugengrund (P10) auf den Koerper, Putzniveau 0,118
 darueber (= Steintiefe-Bezug (b), Zweig steinrelief-v3weg). Uhr bauteile.py 2292 (_rk tiefe=t_, flaeche=b_) = gleiche Klasse moeglich, nicht geprueft.
+
+## Turmoberteil-Ruecksprung je Wand (18.12. spaet, Auftrag turmoberteil-ruecksprung-1218, Zweig wf_1b63d3e6-8d5-1 = eckumriss + Stufe)
+Frage (Nutzer): weisses Oberteil schmaler als der Steinschaft, Modell lotrecht? MESSUNG aus `eck_silhouette.json` (Stand f456c650 = Lauf kurz_20261218_171934, Schnitt
+z 22-33 beider STL identisch lotrecht; 112-143 Fotos je Ecke): robuste Eckfunktion e(z) je 1-m-Band (Modell minus Foto-Silhouette), Rueckversatz = Median z 30-34,5
+minus Median z 20-27,5 je Ecke (+-: Band-Streuung). Sprung liegt bei z 28,5-30 (Stufe, keine Drift) -> real, kein Posefehler:
+- f00: NO +0,36 +-0,04 / SO +0,12 +-0,02 (Ecken uneinig, SO oben Rest-MAD 0,2-0,3); Eckpunktmethode 0,23 / 0,34. Mittel ~0,24, Streuung 0,12.
+- f03: NO +0,11 +-0,02 / NW +0,13 +-0,04 (einig); Eckpunkt 0,20 / 0,10; Stufe je Ecke im Code -0,163 +-0,023 (47 Linien). 0,12-0,16 m = 1,4-1,9 mm in H0.
+- f01: NW +0,14 +-0,02, SW +0,03 +-0,04 (SW oben unscharf, Rest-MAD 0,39) -> nur EINE Ecke, nicht gesetzt.
+- f02: SO +0,08 +-0,06, SW -0,01 +-0,03 -> nicht von 0 unterscheidbar / nicht messbar. FOTOAUFTRAG wie oben (Suedseite, Ecken z 26-36 schraeg, SW oben).
+Welche Stufe verliert ihn: (1) Lauf 171934 hat den Zweig eckumriss nicht (kein eckwand) -> lotrecht; (2) im Zweig verlangt `eckwand_baender` fuer 'oben' die ABSOLUTE obere
+Lage beider Ecken einig - bei gedrehter Wand (f03 1,5 Grad) uneinig (0,125 > 0,061) obwohl die Stufe beider Ecken einig ist.
+FIX (generisch, kein Einzelwert): `turm_vektor._eckwand_stufe` = Absatz r = n.(Eckpunkt oben - Eckpunkt unten) DERSELBEN Ecke; Drehung/Schaftfehler kuerzen sich; Gate beide
+Ecken, |r1-r2|/2 <= Rest-MAD, |r| >= 2 sigma; `eckwand_absatz` nimmt `stufe` wenn kein 'oben'. Schalter `RCPARK_ECKSTUFE=0` = aus. Test `tools/test_turm_eckstufe.py`
+(Positivkontrolle gedrehte Wand, Dosen 0,10 gefunden / 0,02 nicht, Nullkontrolle, uneinig, ohne Band, Schalter). Echtdaten: nur f03 (-0,163) kommt neu dazu, f00 war schon gesetzt.
+NICHT gebaut/gemessen im Gesamtmodell. PRUEFLAUF nach Kurzkette Lauf 3/4: Bau mit Zweig, RCPARK_ECKSTUFE=1 gegen =0 gepaart; `tools/eck_silhouette.py --turm` auf beide STL,
+Rest-delta f03 oben (z 29-35, Ecke NO/NW y) soll von +0,18/+0,47 gegen ~0 (+-0,05); Himmel-px 153445/113852 vorher/nachher; Bestand-Tor f03 und Bild neben_*.jpg gegen bestand/.
+ANNAHME: Absatz gilt relativ zur gebauten Schaftwand (Schaft f03 unten noch 0,06-0,33 m zu weit aussen, Bestand). Bild: /media/oem/rcdaten/tmp/eckumriss1218/turmoberteil_ruecksprung_1218.png
+(Grundriss Foto-Ecken Schaft/Oberteil gegen Modell + Eckversatz e(z)); Foto-Render-Abnahmebilder des Zweigs: abnahme_ecke_bau.jpg, abnahme_r4.jpg, blick_ne.jpg im selben Ordner.

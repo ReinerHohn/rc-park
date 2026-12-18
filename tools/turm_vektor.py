@@ -550,6 +550,30 @@ def _ecke_gut(e, band, n):
     return dict(P, z0=b.get("z0"), z1=b.get("z1")), sdn, None
 
 
+ECKSTUFE_SCHALTER = "RCPARK_ECKSTUFE"   # 0 = aus (Vergleich); Standard an (18.12. Turmoberteil-Ruecksprung)
+
+
+def _eckwand_stufe(zu, kk2, n0):
+    """ABSATZ ALS STUFE JE ECKE (18.12.2026, turmoberteil-ruecksprung-1218): r_k = n . (Eckpunkt oben - Eckpunkt unten) DERSELBEN Ecke (Foto-Tangenten,
+    beide Baender gut). Eine gemeinsame Wanddrehung/Lagefehler des Schaftes kuerzt sich heraus - darum geht es dort, wo die ABSOLUTE obere Wandlage beider
+    Ecken uneinig ist (f03: 1,5 Grad Drehung -> 'Ecken uneinig 0,125 m', die Stufe selbst 0,11/0,13 einig). Gate: beide Ecken, |r1-r2|/2 <= Rest-MAD, |r| >=
+    ABSATZ_SIGNIFIKANZ x Streuung. -> (dict | None, Grund). r < 0 = Oberteil weiter innen; gilt relativ zur Schaftwand wie gebaut."""
+    r, sd, rest, grund, pz = [], [], [], [], []
+    for kk in kk2:
+        Pu, su, gu = _ecke_gut(zu.get(kk), "unten", n0); Po, so, go = _ecke_gut(zu.get(kk), "oben", n0)
+        if Pu is None or Po is None: grund.append(f"Ecke {kk}: unten {gu or 'ok'} / oben {go or 'ok'}"); continue
+        r.append(float(np.asarray(n0, float) @ (np.array([Po["x"], Po["y"]]) - np.array([Pu["x"], Pu["y"]]))))
+        sd.append(math.hypot(su, so)); rest.append(max(Pu["rest_mad"], Po["rest_mad"])); pz.append((Po, Pu))
+    if len(r) < 2: return None, "Stufe: " + ("; ".join(grund) or "zu wenige Ecken")
+    half = 0.5 * abs(r[0] - r[1]); streu = max(rest)
+    if half > streu: return None, f"Stufe: Ecken uneinig {r[0]:+.3f}/{r[1]:+.3f} (|r1-r2|/2 {half:.3f} > Streuung {streu:.3f})"
+    m = 0.5 * (r[0] + r[1]); sg = max(0.5 * math.hypot(sd[0], sd[1]), half)
+    if abs(m) < ABSATZ_SIGNIFIKANZ * sg: return None, f"Stufe {m:+.3f} unter {ABSATZ_SIGNIFIKANZ} x {sg:.3f} (nicht von 0 unterscheidbar)"
+    Po = pz[0][0]
+    return dict(ruecksprung_m=round(m, 3), je_ecke=[round(x, 3) for x in r], sigma=round(sg, 3), streuung_m=round(streu, 3), ecken=list(kk2), z0=Po.get("z0"), z1=Po.get("z1"),
+                fotos_min=min(int(p[0]["linien"]) for p in pz)), None
+
+
 def eckwand_baender(T, EK, FD=None):
     """Entscheid je Wand und Band aus audit/eck_silhouette.json (EK). T = Massliste mit waende (n, c), umlauf, ecken (Sweep-Ebenen); FD = flaeche_drehung.
     -> dict(waende {f: {unten: {n, c, drehung_grad, versatz_m, ...} | None, unten_grund, oben: ... | None, oben_grund, z_grenze}}, quelle, regel)."""
@@ -607,6 +631,10 @@ def eckwand_baender(T, EK, FD=None):
             else:
                 ein[band] = res
                 if band == "unten": n_u = np.asarray(res["n"], float)
+        if ein.get("oben") is None and os.environ.get(ECKSTUFE_SCHALTER, "1") != "0":
+            st, gst = _eckwand_stufe(zu, kk2, n0)
+            if st is not None: ein["stufe"] = st
+            else: ein["stufe_grund"] = gst
         erg["waende"][f] = ein
     return erg
 
@@ -619,7 +647,14 @@ def eckwand_absatz(T, AB):
     BW = {b.get("fassade"): b for b in (AB or {}).get("bewertung") or []}
     z_kopf = (T.get("wandkopf") or {}).get("z"); neu = {}
     for f, b in EW.items():
-        o_ = b.get("oben"); w = WB.get(f)
+        o_ = b.get("oben"); w = WB.get(f); st = b.get("stufe")
+        if not o_ and st and w and b.get("z_grenze") is not None:                       # Absatz als Stufe je Ecke (drehungsfrei), s. _eckwand_stufe
+            zb = float(b["z_grenze"])
+            if z_kopf is not None and zb >= float(z_kopf) - 0.5: b["stufe_grund"] = f"Grenze {zb:.2f} nicht unter dem Wandkopf"; continue
+            if abs(st["ruecksprung_m"]) >= 0.5 * _druck_min():
+                neu[f] = dict(z=round(zb, 3), ruecksprung_m=st["ruecksprung_m"], wert_aus="eck_silhouette_stufe", je_ecke=st["je_ecke"], fotos=st["fotos_min"], annahme=None,
+                              gegenprobe=None, quelle="Stufe oben - unten je Ecke (Foto-Tangenten eck_silhouette), oben z %.1f-%.1f" % (st["z0"], st["z1"]))
+            continue
         if not o_ or not w or b.get("z_grenze") is None: continue
         nw = np.asarray(w["n"], float)[:2]; nw = nw / np.linalg.norm(nw)
         if float(np.asarray(o_["n"], float) @ nw) < math.cos(math.radians(0.05)): b["oben"] = None; b["oben_grund"] = "obere Normale weicht von der Wand ab (unteres Band nicht gesetzt, oben gedreht)"; continue
