@@ -550,6 +550,13 @@
    "teil": "Steinrelief Suedwand, Zone ueber der Mauerwerk-Oberkante",
    "text": "Das Wandbild (Bemalung auf Putz) wird als Stein erkannt - dort stehen jetzt Steinreihen; ausserdem: zu flache Steine muss die Kette automatisch erkennen, nicht der Nutzer",
    "naechster_schritt": "Maschinell: Bildpruefung Hauptsitzung (Foto Putz mit Malerei, nachher Steine, vorher/V3 glatt); Agent: Steinzone = Quaderkarte UND Materialbeleg aus >= 3 Fotos, generierte Steine nur dort, Putz-Probe gegen Bau ohne V3-Weg als fester Test; Messgeraet: Schattenrelief-Mass mit Dosen (Agent Detailtreue)"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (3D-Seite Sammelstand 13:29 + Bild sammel_sw.jpg)",
+   "teil": "Brunnenstock, Kranz, Eckfuss Suedwest (Teilbau fuss-koerper-1218)",
+   "text": "Lage von Fuss und Brunnen richtig; alles andere schlecht, weil es nur Quader sind. Ausserdem: kein spezialisierter Fuss-Agent, die Kette soll solche Koerper allgemein automatisch erkennen",
+   "naechster_schritt": "Abnahme: Lage bestanden, Gestalt abgelehnt. Agent: Erkennen allgemein im Finder (Koerper vor Modellflaeche), Gestalt generisch aus Silhouetten mehrerer Fotos -> Profilkoerper (Vektor), Positivkontrolle an gebautem Vorkoerper; Abnahmebild Foto | Modell schattiert"
   }
  ]
 }
