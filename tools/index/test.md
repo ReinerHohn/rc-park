@@ -1,4 +1,4 @@
-# Werkzeuge: test (632)
+# Werkzeuge: test (633)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -433,6 +433,7 @@
 - `tools/test_relief_vorbau_parallaxe.py` [-] test_relief_vorbau_parallaxe.py - rote Probe fuer putz_wandbild.relief_vorbau_flach (25.11.2026, Lauf 1122zf neben_detail_vorbau_f00: Wand hinter der Holzgalerie wellig mit Brocken
 - `tools/test_repo_pfad.py` [-] test_repo_pfad.py - pfade.repo_pfad (22.11.2026): Schnelltest im git-Worktree liest fehlende unversionierte Eingaben (daten/<obj>/fotos, modelle/stl/*.stl) NUR LESEND aus dem Haupt
 - `tools/test_ressourcen_prognose.py` [-] test_ressourcen_prognose.py - Berichtmodus der Ressourcenprognose (Stufe 1, Doku/projekt/betrieb/ressourcen-prognose.md), synthetisch, < 5 s.
+- `tools/test_rest_gepaart.py` [-] test_rest_gepaart.py - Pruefungen zu tools/rest_gepaart.py (18.12.2026): Nullpaar = 0, Dosis mit Vorzeichen, kamera_tor ausgeschlossen, fehlender Umriss wird nicht gemischt, Buende
 - `tools/test_restkarte_vergleich.py` [-] test_restkarte_vergleich.py - Finder-Luecke KET147 (09.12.2026): Rueckschritt, den die Schwellen-Flecken-Summe nicht sieht, wird ueber die stetige Restkarte (tools/abweichungsfinde
 - `tools/test_rot_inventar.py` [-] test_rot_inventar.py - Test fuer tools/rot_inventar.py (ROT-SAMMLER, Massnahme M1, 04.12.2026). Synthetisch < 2 s + echter Fall (falls Daten da).
 - `tools/test_rr_fotowahl.py` [-] test_rr_fotowahl.py - Rueckrechnung nutzt die EINE Fotowahl (tools/fotowahl.py) (03.12.2026). Befund: echt 03.12. Durchfahrt f00 - rueckrechnung_kette nahm Fotos nur nach Geometrie
