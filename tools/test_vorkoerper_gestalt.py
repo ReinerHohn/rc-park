@@ -109,7 +109,9 @@ try:
                   gestalt_quelle=dict(gq, werkzeug="vorkoerper_gestalt"))
         json.dump(dict(koerper=[ak]), open(os.path.join(td, "vorkoerper_gestalt_t.json"), "w"))
         leer = B.M.cube((0.1, 0.1, 0.1)).translate((50, 50, 50)); p = os.path.join(td, "fuss_koerper.json")
-        os.environ.pop("VORKOERPER_AUTO", None); k0, b0 = B.vorkoerper_aus_json(leer, p)
+        os.environ["VORKOERPER_AUTO"] = "0"; k0, b0 = B.vorkoerper_aus_json(leer, p); del os.environ["VORKOERPER_AUTO"]
+        k_std, _ = B.vorkoerper_aus_json(leer, p)
+        pruef("G7 Standard (ohne Variable) = Schalter an", abs(k_std.volume() - leer.volume() - 1.0) < 1e-6, "%.4f" % (k_std.volume() - leer.volume()))
         pruef("G7 Schalter aus: Picks (1,0 + 0,5 m3)", abs(k0.volume() - leer.volume() - 1.5) < 1e-6, "%.4f" % (k0.volume() - leer.volume()))
         os.environ["VORKOERPER_AUTO"] = "1"; k1, b1 = B.vorkoerper_aus_json(leer, p); del os.environ["VORKOERPER_AUTO"]
         pruef("G7 Schalter an: Stock ersetzt (0,5 + 0,5 m3)", abs(k1.volume() - leer.volume() - 1.0) < 1e-6, "%.4f" % (k1.volume() - leer.volume()))

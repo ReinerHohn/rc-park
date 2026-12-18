@@ -5060,9 +5060,9 @@ def vorkoerper_aus_json(koerper, datei):
     zurueck). Schalter OHNE_FUSSKOERPER=1 = alter Stand (bitgleich). Liefert (koerper, belege)."""
     if os.environ.get("OHNE_FUSSKOERPER") == "1" or not os.path.exists(datei): return koerper, []
     J = json.load(open(datei)); belege = []
-    # Schalter VORKOERPER_AUTO=1 (Standard AUS, 18.12.2026 P0-C Stufe 2): Koerper aus tools/vorkoerper_gestalt.py (audit/vorkoerper_gestalt_*.json neben datei)
+    # Schalter VORKOERPER_AUTO (Standard AN seit 18.12. spaet, nur Zweig fuss-koerper-1218; 0 = alter Pick-Stand; P0-C Stufe 2): Koerper aus tools/vorkoerper_gestalt.py (audit/vorkoerper_gestalt_*.json neben datei)
     # ersetzen die Pick-Koerper, die sie in 'ersetzt' nennen; uebrige Picks (z. B. Eckanlauf) bleiben.
-    if os.environ.get("VORKOERPER_AUTO") == "1":
+    if os.environ.get("VORKOERPER_AUTO", "1") != "0":   # 18.12. spaet: Standard AN im Zweig fuss-koerper-1218 (gepaartes Bild an/aus: an besser); 0 = Picks
         import glob as _gl
         for f_ in sorted(_gl.glob(os.path.join(os.path.dirname(datei), "vorkoerper_gestalt_*.json"))):
             A_ = json.load(open(f_)); auto = A_.get("koerper", [])
