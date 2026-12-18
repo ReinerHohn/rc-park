@@ -432,6 +432,13 @@
    "teil": "Turmecke f00/f03 oben (z 29-36): Querschnitt der Ecke",
    "text": "Die Ecke wirkt als eigene, schraeg (etwa 45 Grad) stehende Flaeche zwischen den beiden Waenden, nicht als scharfe Kante",
    "naechster_schritt": "Nutzerbild nur als Abnahme: maschinell belegt ist der Umrissbefund (Modell-Aussenkante 20-35 cm im Himmel neben der Foto-Turmkante, Agent randzone-eckquader-1218, abnahme_f00 Zeile 1); Ursache-Agent bestimmt die Formklasse des Eckquerschnitts aus >= 3 Fotos (triangulierte Kanten), ohne Vorgabe; Abnahme = Modellkanten ueber Foto"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_f00.jpg, Turmecke f00/f03 oben)",
+   "teil": "Gesims an der Turmecke f00/f03 (im Abnahmebild sichtbar; welches Gesims genau = beim Nutzer nachfragen)",
+   "text": "Das Handmodell V3 hat dieses Gesims besser gebaut als die Kette",
+   "naechster_schritt": "Nutzerbild nur als Abnahme: Bild Foto | V3 | Kette derselben Kamera fuer die Gesimse an dieser Ecke erzeugen (Hauptsitzung), Bauweise V3 gegen Kette vergleichen (Skill v3-rezept), maschinellen Befund (Finder-Fleck/Bauweise-Element) suchen, erst dann Agent"
   }
  ]
 }
