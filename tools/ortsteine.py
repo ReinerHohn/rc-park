@@ -793,18 +793,12 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
             gemessen = K.get("vorsprung_m") is not None
             vor = max(K["vorsprung_m"], v_min) if gemessen else max(v_fam if v_fam is not None else v_min, v_min)
             buendig = bool(K.get("vorsprung_buendig")) and os.environ.get("ORTSTEINE_BUENDIG_FLACH") == "1"
-            # 18.12.2026 P0-C: Standard AUS - flach machen verlor an f03 die Deckung mit den Foto-Farbkanten der Zahnung (Foto->Modell 1,3-1,7 -> 12-26 cm, neben_f03.jpg);
-            # buendig gemessen bleibt dann Druckmass-Relief (Darstellung der Fototeilung im Druck), Hinweis traegt das Mass. Entscheidung Nutzer (Option, nicht Fortschritt).
-            if buendig:                                                       # 18.12.2026 P0-C: gemessen buendig -> kein Relief (nicht auf Druckmass heben = erfinden)
-                belege.append(dict(seite="wand", element=f"Ortsteine/Eckverzahnung Fassade {Fa['id']} am Wand{K['ende']}: z {K['z0']:.1f}..{K['z1']:.1f} BUENDIG (Teilung {K['lagen']} Lagen, lang {K['lang_m']:.2f} / kurz {K['kurz_m']:.2f} m, nur Farbe)",
-                                   quelle="tools/ortsteine.py + tools/vorsprung_kantenparallaxe.py", vorsprung_m=0.0, ortsteine=[],
-                                   gestalt_quelle=__import__("gestalt_quelle").messung("ortsteine", n_fotos=fm, fassade=Fa.get("id"), ende=K.get("ende"), z0=K.get("z0"), z1=K.get("z1"),
-                                                                                      mosaik_fotos=Fa.get("mosaik_fotos"), vorsprung_gemessen=True),
-                                   hinweis=f"Vorsprung gemessen buendig ({K.get('vorsprung_quelle')}): kein Relief gebaut, Steinteilung nur als Bemalung"))
-                continue
+            # 18.12.2026 P0-C: Standard AUS. Runde 1 baute buendig GAR NICHTS (nur Bemalung) -> die Fotokanten der Zahnung fanden kein Modell-Gegenstueck mehr und
+            # die Deckung fiel auf die naechste Koerperkante (f03 1,3-1,7 -> 12-26 cm). Jetzt (Runde 3): buendig = Steinflaeche eben mit dem Putz, die Steinkanten bleiben
+            # als Fuge (Breite/Tiefe Druckmass, MITTIG auf der Foto-Steinkante) an derselben Lage wie beim Relief; die Ecke selbst wird nicht genutet.
             pk = [(u_s + r_ * (s["b"] + probe_ab), 0.5 * (s["z0"] + s["z1"])) for s in st]
             ws = _oberflaeche_w(koerper, W, pk)
-            gebaut = []; teile = None; n_teil = 0; orte = []
+            gebaut = []; teile = None; nuten = None; n_teil = 0; orte = []
             for q, (s, w_s) in enumerate(zip(st, ws)):
                 if w_s is None: continue
                 z0_, z1_ = s["z0"], s["z1"]
@@ -816,6 +810,18 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
                 if u_e is not None:                                              # 07.12.2026 ABW107: Ecke je Stein (Absatz: oben andere Nachbarwandlage als unten)
                     u_es = ecke_gesetzt(Fa, dict(K, z0=s["z0"], z1=s["z1"]), J.get("fassaden", []), korrekturen_json)[0]
                     if u_es is not None: u_ks = u_es
+                if buendig:                                                      # Nut-Ring um jeden Teilstein, mittig auf seiner Kante (Lage = Foto-Steinkante)
+                    g2 = fuge / 2
+                    for t, (ua, ub) in enumerate(tl):
+                        aussen = (t == 0) if r_ > 0 else (t == m_ - 1)
+                        if aussen: ua, ub = (u_ks, ub) if r_ > 0 else (ua, u_ks)
+                        if ub - ua < 2 * fuge or s["z1"] - s["z0"] < 2 * fuge: continue
+                        ia, ib = ua + g2, ub - g2
+                        if aussen: ia, ib = (ia - 1.0, ib) if r_ > 0 else (ia, ib + 1.0)   # Ecke nicht nuten (Koerperkante bleibt scharf)
+                        ring = W.kasten(ua - g2, ub + g2, s["z0"] - g2, s["z1"] + g2, w_s - v_min, w_s + 0.05) - W.kasten(ia, ib, s["z0"] + g2, s["z1"] - g2, w_s - v_min - 0.05, w_s + 0.1)
+                        nuten = ring if nuten is None else nuten + ring; n_teil += 1
+                    gebaut.append(dict(z0=round(s["z0"], 2), z1=round(s["z1"], 2), b=s["b"], teile=m_, w=round(w_s, 3), u_ecke=round(u_ks, 3), buendig=True))
+                    continue
                 for t, (ua, ub) in enumerate(tl):
                     aussen = (t == 0) if r_ > 0 else (t == m_ - 1)               # Teilstein an der Ecke: um die Ecke gefuehrt
                     if aussen: ua, ub = (u_ks - vor, ub) if r_ > 0 else (ua, u_ks + vor)
@@ -825,7 +831,18 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
                     k_ = W.kasten(ua, ub, z0_, z1_, w_s - einbinden, w_s + vor); teile = k_ if teile is None else teile + k_; n_teil += 1
                     orte.append((W.ort(ua, ub, z0_, z1_, w_s, w_s + vor), (ub - ua) * (z1_ - z0_)))      # Vorsprung-Schicht vor der Putzflaeche
                 gebaut.append(dict(z0=round(z0_, 2), z1=round(z1_, 2), b=s["b"], teile=m_, w=round(w_s, 3), u_ecke=round(u_ks, 3)))
-            if teile is None: continue
+            if (nuten if buendig else teile) is None:                           # 18.12.2026: nie still verlieren (f02 Wandanfang fehlte ohne Beleg)
+                belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Ortsteine {Fa['id']} {K['ende']} z {K['z0']:.1f}-{K['z1']:.1f} NICHT gebaut", quelle="tools/ortsteine.py",
+                                   hinweis=f"keine Lage gebaut: Putzflaeche neben {sum(1 for w_ in ws if w_ is None)} von {len(ws)} Steinen nicht getroffen (Strahlsonde), sonst Teile < Druckmass"))
+                continue
+            if buendig:
+                koerper = koerper - nuten
+                belege.append(dict(seite="wand", element=f"Ortsteine/Eckverzahnung Fassade {Fa['id']} am Wand{K['ende']}: {len(gebaut)} Lagen ({n_teil} Steine) BUENDIG mit Fuge, z {K['z0']:.1f}..{K['z1']:.1f}, lang {K['lang_m']:.2f} / kurz {K['kurz_m']:.2f} m",
+                                   quelle="tools/ortsteine.py (Teilung aus dem Wandbild) + tools/vorsprung_kantenparallaxe.py (Vorsprung buendig)", vorsprung_m=0.0, ortsteine=gebaut,
+                                   gestalt_quelle=__import__("gestalt_quelle").messung("ortsteine", n_fotos=fm, fassade=Fa.get("id"), ende=K.get("ende"), z0=K.get("z0"), z1=K.get("z1"),
+                                                                                      mosaik_fotos=Fa.get("mosaik_fotos"), vorsprung_gemessen=True),
+                                   hinweis=f"Vorsprung gemessen buendig ({K.get('vorsprung_quelle')}): Steinflaeche eben mit dem Putz, Steinkanten als Fuge {fuge:.3f} x {v_min:.3f} m (Druckmass) mittig auf der Foto-Steinkante"))
+                continue
             koerper = koerper + teile
             if not gemessen:                                                  # Vorsprung = ANNAHME (Formfamilie/Druckmass): Material vor der Putzflaeche ohne eigenes Fotomass
                 GQ.annahme(f"Ortsteine Fassade {Fa['id']} am Wand{K['ende']} z {K['z0']:.1f}-{K['z1']:.1f}", f"Vorsprung {vor:.3f} m = " + ("Formfamilie" if v_fam is not None else "Druckmass")

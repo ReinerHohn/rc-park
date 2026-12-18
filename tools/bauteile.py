@@ -667,12 +667,15 @@ def _oberflaeche_w(koerper, W, punkte, w_von=3.0, w_bis=-1.5, radius=4.0):
     Nur Dreiecke im Umkreis 'radius' um die Punkte (schnell auch bei 1 Mio. Dreiecken).
     24.11.2026: Netz + Dreiecksmitten des zuletzt befragten Koerpers zwischengespeichert (Manifold ist unveraenderlich: gleicher Koerper = gleiches Netz) -
     loch_gewaende_spaet/ortsteine_bauen fragen denselben Koerper je Fenster/Kante neu (16 Aufrufe, 45 s je Bau). _oberflaeche_w_leeren() gibt den Speicher frei."""
-    if _OW_CACHE[0] is koerper and os.environ.get("RCPARK_BAU_SERIELL") != "1": V, F, C = _OW_CACHE[1]
+    if _OW_CACHE[0] is koerper and os.environ.get("RCPARK_BAU_SERIELL") != "1": V, F, C, Rt = _OW_CACHE[1]
     else:
         me = koerper.to_mesh(); V = np.asarray(me.vert_properties)[:, :3].astype(float); F = np.asarray(me.tri_verts); C = V[F].mean(1)
-        _OW_CACHE[:] = [koerper, (V, F, C)]
+        Rt = np.linalg.norm(V[F] - C[:, None, :], axis=2).max(1)          # Umkreis je Dreieck um die Mitte
+        _OW_CACHE[:] = [koerper, (V, F, C, Rt)]
     P = np.array([W.punkt(u, z, 0.0) for u, z in punkte], float); m = P.mean(0)
-    sel = np.linalg.norm(C - m, axis=1) < radius + float(np.max(np.linalg.norm(P - m, axis=1)))
+    # 18.12.2026 (P0-C Runde 3, Ortstein f02 Wandanfang fehlte): Vorauswahl ueber Dreiecks-MITTE verlor GROSSE Dreiecke (glatte Wand = 2 Dreiecke, Mitte > radius
+    # entfernt) -> Strahl ohne Treffer -> Stein still nicht gebaut. Jetzt Abstand Mitte minus Dreiecksumkreis.
+    sel = np.linalg.norm(C - m, axis=1) - Rt < radius + float(np.max(np.linalg.norm(P - m, axis=1)))
     if not sel.any(): return [None] * len(punkte)
     A, B, Cc = V[F[sel, 0]], V[F[sel, 1]], V[F[sel, 2]]; e1, e2 = B - A, Cc - A; n3 = np.array([W.n[0], W.n[1], 0.0]); d = -n3
     pv = np.cross(d, e2); det = np.einsum("ij,ij->i", e1, pv); ok = np.abs(det) > 1e-12; inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
