@@ -252,7 +252,7 @@ def v3weg_quelle(pfad):
         if "fein" in Z.files and np.asarray(Z["fein"]).any(): return pfad
     except Exception: return None
     nd = netz_datei(pfad); nv = nd[:-4] + "_voll.npz"                    # _voll = Netz + generierte Quader in den Netzloechern (steine_generieren, ANNAHME 'generiert') wie V3 nord_voll
-    for q_ in (nv, nd):
+    for q_ in (nd, nv):                                                  # 18.12.2026: gemessenes Netz ZUERST - Sued w06 _voll war in der Steinzone eben (14/15 cm, Netz 2-8 cm) -> Steine Platten
         if os.path.exists(q_) and os.path.abspath(q_) != os.path.abspath(pfad): return q_
     return None
 
