@@ -62,3 +62,17 @@ Entscheid je Wand/Band:
 Bau (Teilbau, Job): vorher mit RCPARK_ECKWAND=0 bitgleich f456c650 (Nullkontrolle), nachher 657451f8. Modell-im-Himmel 113205 71386 -> 69450,
 153445 31066 -> 30759, 113300 26827 -> 26580, uebrige 5 Fotos gleich. Der Hauptfehler oben (Absatz +0,2-0,5 m) bleibt, weil kein oberes Band besteht.
 Bilder: /media/oem/rcdaten/tmp/eckumriss1218/abnahme_ecke_bau.jpg, grundriss_ecken_bau.png.
+
+## Nachtrag 18.12. abends: Wanddrehung + oberes Band (Folgeauftrag)
+- Warum turm_vektor die Drehung nicht konnte: 29.11. baute grundkoerper_fotokanten gedrehte Waende (wand_linie b, f03 0,98 Grad); Anbauteile folgen per Sonde
+  (bauteile.wand_rahmen_gebaut, koerper_flaeche_neigung, wand_lokal). turm_vektor (30.11., V3-Rezept) nimmt n fest aus dem Fassadenrahmen + skalares w.
+- Gebaut (Code): Wand = Gerade durch beide Foto-Eckpunkte, Drehung nur wenn Flaechen-Fotokanten (Sweep b_u, sonst Grundkoerper wand_linie) sie gleich zeigen.
+  Drehung gegen Rahmen (Grad, gleiche Vorzeichenregel): f03 Foto +1,53+-0,15 / Sweep +1,45 / Grundkoerper +0,98; f00 -0,23+-0,37 / -0,34 / +0,29;
+  f01 +0,86+-0,29 / - / +0,69; f02 -0,29+-0,49 / - / -0,95. Leser im Rahmen: wandversatz_fassade(p=...) + drehung_grad; Ortstein-Ecke an der gedrehten Nachbarwand.
+- BLOCKER: Bau mit gedrehten Waenden (f00, f01, f03) 2x OOM in koerper.decompose() (> 11 GB + 14 GB Swap; ulimit-Diagnose: MemoryError in decompose).
+  Darum Schalter RCPARK_ECKWAND_DREHUNG (Standard AUS). OFFEN: Ursache (Verdacht: Splitter rahmenparalleler Teile an der gedrehten Wand).
+- Ohne Drehung gebaut: f00 unten -0,156 m + Absatz f00 ab z 28,5 um -0,249 m aus EINER Ecke (NE oben; SO oben unscharf) = ANNAHME, Sweep je Hoehenband
+  fuer f00 nicht messbar (kein Widerspruch, keine Stuetze). STL 1b250d2f (vorher RCPARK_ECKWAND=0 bitgleich f456c650).
+  Himmel-px: 113205 71386 -> 52516, 153445 31066 -> 24536, 113300 26827 -> 20000, 5 weitere Fotos gleich.
+- Nebenwirkung Runde 1 erklaert: f03-Streifen bis 1,4 m von NE = Ortsteine (lange Steine 1,4-2,2 m) folgen der verschobenen Ecke. Der verschwundene
+  Ortstein f02 Wandanfang (2 Steine z 34,6-36) und die NW-Aenderung f01 0,3 m2 sind nicht geklaert.
