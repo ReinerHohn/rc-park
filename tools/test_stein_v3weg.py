@@ -72,6 +72,8 @@ if hasattr(Q, "v3weg_quelle"):
     pruef(Q.v3weg_quelle(pf) == pf, "mit 'fein' -> Datei selbst")
     pruef(Q.v3weg_quelle(pg) == pn, "ohne 'fein' -> Netz <wand>.npz")
     pruef(Q.v3weg_quelle(px_) is None, "ohne beides -> None")
+    pv = os.path.join(d, "relief", "w00_voll.npz"); np.savez(pv, rel=np.zeros((Hh, W), np.float32), **basis)
+    pruef(Q.v3weg_quelle(pg) == pv, "ohne 'fein' -> <wand>_voll.npz (Netz + generierte Quader) vor dem Netz")
 else: pruef(False, "v3weg_quelle fehlt")
 
 print("(c) Steinrelief nach V3 auf der Fotomauer")

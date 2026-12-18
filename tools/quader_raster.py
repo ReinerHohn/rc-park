@@ -235,8 +235,10 @@ def v3weg_quelle(pfad):
         Z = np.load(pfad)
         if "fein" in Z.files and np.asarray(Z["fein"]).any(): return pfad
     except Exception: return None
-    nd = netz_datei(pfad)
-    return nd if os.path.exists(nd) and os.path.abspath(nd) != os.path.abspath(pfad) else None
+    nd = netz_datei(pfad); nv = nd[:-4] + "_voll.npz"                    # _voll = Netz + generierte Quader in den Netzloechern (steine_generieren, ANNAHME 'generiert') wie V3 nord_voll
+    for q_ in (nv, nd):
+        if os.path.exists(q_) and os.path.abspath(q_) != os.path.abspath(pfad): return q_
+    return None
 
 
 def quader_maske(Z, ffn):
