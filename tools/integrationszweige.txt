@@ -5,3 +5,4 @@ merge-1128   # Kamerawahl je Zone, Sicht je Bildstelle, Tuer-Gewaende; Bestwerte
 integ-1201   # Integration aller Agentenzweige 30.11./01.12. (Grundkoerper, kantenstufe, Cache-Namensraum, Tuer f04, Viewer-Cache, Konsolenreihe), entfernen nach Merge in main (01.12.2026)
 int-integration-1207e   # Sammel: abnahme-vordach (TOR124), abnahme-flaechew, abnahme-wolke-freiraum, aenderung-foto-tor (07.12.2026)
 int-stein1212b  # Sammel: stein-einigkeit-1212 + main 12.12. (Steine aus Mehrfoto-Einigkeit), Nachtlauf 12./13.12., entfernen nach Merge in main
+int-integration-1217y   # Bestand-STL f456c650 (kurz_20261217_164222, Commit 96aa5df04) und Teilbau-Stand stand_20261217_135150 (f5ae2af7c) stammen aus der 1217x/y-Linie; Probe-Merge int-main-1217y-1218, entfernen nach Merge in main (18.12.2026)
