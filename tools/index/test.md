@@ -1,4 +1,4 @@
-# Werkzeuge: test (712)
+# Werkzeuge: test (716)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -135,6 +135,7 @@
 - `tools/test_ebenen_modell.py` [seg] test_ebenen_modell.py - synthetischer Beweis fuer kanten_3d.py + ebenen_modell.py (SPEC S8). Szene (Modellrahmen, m): Kasten 20 x 10 x 8, Halle dahinter, 4 Rundbogen-Arkaden in der
 - `tools/test_ebenen_stapel_schleife.py` [-] test_ebenen_stapel_schleife.py - fester synthetischer Test (27.11.2026, K7: Schichtstapel + Abweichungsschleife in der Kette hinter RCPARK_EBENEN_SCHLEIFE=1). Rot ohne die K7-Aende
 - `tools/test_eck_reproj.py` [col] Test seiten_eck_koppeln REPROJ (23.11.2026): Kopplungsweg pycolmap.align_reconstructions_via_reprojections, dieselben Tore wie der Punkt-Weg. (1) Synthetisch (pycolmap.synthesize_d
+- `tools/test_eck_silhouette.py` [seg] test_eck_silhouette.py - Null-/Positivkontrolle fuer tools/eck_silhouette.py (18.12.2026, P0-C Eckumriss f00/f03), CPU, ~20 s.
 - `tools/test_eck_teilkameras.py` [-] Test seiten_eck_koppeln, Stand 23.11.2026 (Befund 1122t: Teil 1 'Massstab nicht belegt', Haelften 2,3 %): (1) KAMERA-PROBE: flache Wand + gespiegelter Teil - die Punkte allein best
 - `tools/test_ecken_beispiel.py` [seg] Test Beispiel/Schema/Taste "nicht erkennbar"/Kantenpruefung der Klickseite (14.12.2026, Plan G1; synthetisch, < 15 s; braucht cv2 -> tools/py). B1 jede Ecken-Art hat ein SVG-Schema
 - `tools/test_ecken_fotowahl.py` [gen] Test Verdeckungspruefung der Ecken-Fotowahl (tools/ecken_peilung.py sicht_frei, 13.12.2026, synthetisch, < 5 s, CPU; braucht trimesh -> tools/py). V1 Wand verdeckt den Punkt (Kamer
@@ -497,6 +498,7 @@
 - `tools/test_relief_vorbau_parallaxe.py` [-] test_relief_vorbau_parallaxe.py - rote Probe fuer putz_wandbild.relief_vorbau_flach (25.11.2026, Lauf 1122zf neben_detail_vorbau_f00: Wand hinter der Holzgalerie wellig mit Brocken
 - `tools/test_repo_pfad.py` [-] test_repo_pfad.py - pfade.repo_pfad (22.11.2026): Schnelltest im git-Worktree liest fehlende unversionierte Eingaben (daten/<obj>/fotos, modelle/stl/*.stl) NUR LESEND aus dem Haupt
 - `tools/test_ressourcen_prognose.py` [-] test_ressourcen_prognose.py - Berichtmodus der Ressourcenprognose (Stufe 1, Doku/projekt/betrieb/ressourcen-prognose.md), synthetisch, < 5 s.
+- `tools/test_rest_gepaart.py` [-] test_rest_gepaart.py - Pruefungen zu tools/rest_gepaart.py (18.12.2026): Nullpaar = 0, Dosis mit Vorzeichen, kamera_tor ausgeschlossen, fehlender Umriss wird nicht gemischt, Buende
 - `tools/test_restkarte_vergleich.py` [-] test_restkarte_vergleich.py - Finder-Luecke KET147 (09.12.2026): Rueckschritt, den die Schwellen-Flecken-Summe nicht sieht, wird ueber die stetige Restkarte (tools/abweichungsfinde
 - `tools/test_rot_inventar.py` [-] test_rot_inventar.py - Test fuer tools/rot_inventar.py (ROT-SAMMLER, Massnahme M1, 04.12.2026). Synthetisch < 2 s + echter Fall (falls Daten da).
 - `tools/test_rr_fotowahl.py` [-] test_rr_fotowahl.py - Rueckrechnung nutzt die EINE Fotowahl (tools/fotowahl.py) (03.12.2026). Befund: echt 03.12. Durchfahrt f00 - rueckrechnung_kette nahm Fotos nur nach Geometrie
@@ -561,7 +563,6 @@
 - `tools/test_stein_netz.py` [-] test_stein_netz.py - synthetisch, < 30 s, nur CPU (Planschritt P-S 16.12.2026, V3-Mauerwerk-Verfahren in der Kette: Steinflaechen-Relief aus dem OpenMVS-Netz-Hoehenbild, Schalter R
 - `tools/test_stein_oberflaeche.py` [-] test_stein_oberflaeche.py - synthetisch, < 60 s, nur CPU (Planschritt P-S 16.12.2026, Formfamilie Steinoberflaeche 'Bosse').
 - `tools/test_stein_rauh.py` [-] test_stein_rauh.py - synthetisch, < 20 s, nur CPU (Planschritt P-S 16.12.2026, Nutzerentscheid: die lokale Feinrechnung (w*_misch 'fein', COLMAP PatchMatch) darf die RAUHEIT der St
-- `tools/test_stein_v3weg.py` [-] test_stein_v3weg.py - synthetisch, < 30 s, nur CPU (Planschritt P0-C 18.12.2026: Steinoberflaeche nach dem V3-Weg, Schalter RCPARK_STEIN_V3WEG, Standard AN; Spec-Ausnahme Steinoberflaeche)
 - `tools/test_steine_materialzone.py` [-] test_steine_materialzone.py - Materialzone (Stein/Putz) darf nicht an EINEM Fotopaar haengen (29.11.2026, Schwabentor Nord w02/w00, Kette 1129a -> 1129b).
 - `tools/test_steine_paar.py` [seg] Test steine_aus_foto.py Paar-Probe (21.11.2026, Schwabentor West w00): synthetische Quaderwand (3 x 3 m, Schichten 35 cm, Fugen 2 cm) und vier Fotos. A1 = naechstes Foto, aber verw
 - `tools/test_steine_standort.py` [seg] Test steine_aus_foto.py Fotowahl je STANDORT (23.11.2026, Schwabentor Sued w05/w07 "STRENG: kein Ergebnis (kein Gegenfoto)"). Befund: die Rangliste nahm die 12 Fotos mit der feinst
@@ -626,6 +627,7 @@
 - `tools/test_traufe_gerade.py` [gen] test_traufe_gerade.py - TRAUFKANTE BLEIBT EINE WAAGERECHTE GERADE (Befund Kette 1129b, 29.11.2026; Guard in tools/hoehen_angleich.py + bauteile.hoehen_aus_json).
 - `tools/test_traufenden_je_foto.py` [-] test_traufenden_je_foto.py - TOR125 (07.12.2026): Traufenden des Vordachs JE FOTO messen, Verdeckung benennen, Fotos uneinig -> nicht bauen.
 - `tools/test_tuermchen_haube.py` [-] test_tuermchen_haube.py - Abnahme Nutzerbefund 29.11.2026 18:27 (Treppentuermchen: glatter Kegel mit kleiner Spitze) + ABDECKUNGS-TOR (< 5 s, ohne GPU).
+- `tools/test_turm_eckwand.py` [-] test_turm_eckwand.py - Guard und Einbau der Wandlage aus Eck-Silhouetten (tools/turm_vektor.py eckwand_baender / eckwand_absatz / eckwand_korrekturen, 18.12.2026 P0-C), CPU, < 2 s.
 - `tools/test_turm_vektor.py` [gen] Test tools/turm_vektor.py (30.11.2026): Turmkoerper nach dem V3-Rezept aus Foto-Messungen, synthetisch (10 x 12 m Turm, Wand bis 30 m, Zeltdach mit Knick). A Massliste: 4 belastbar
 - `tools/test_uhr_beleg.py` [seg] test_uhr_beleg.py - fester synthetischer Test (23.11.2026, Kettenlauf 1122p: goldener Heiligenschein im Wandgemaelde f01 als Uhr gebaut, dieselbe Uhr zweimal (Aussenrand + Ziffernr
 - `tools/test_uhr_ein_mass.py` [-] test_uhr_ein_mass.py - UHR: EIN MASS treibt den Rand (04.12.2026, Auftrag "Uebernahme foto_suche + Uhr ein Mass"; synthetisch, CPU, < 5 s). WARUM: bauteile.uhren_aus_json (Variante
@@ -672,6 +674,7 @@
 - `tools/test_vordergrund_quader.py` [-] test_vordergrund_quader.py - synthetischer Test (21.11.2026, Schwabentor w01, Lauf 1121s) fuer (1) tools/relief_vordergrund.py: Verkehrsschild (0,6 x 0,8 m, +15 cm) DIREKT auf eine
 - `tools/test_vorlauf_abstammung.py` [-] test_vorlauf_abstammung.py - Vorlauf des Kurzketten-Urteils nach ABSTAMMUNG, nicht nach Uhrzeit (10.12.2026, Planschritt M1, Befund KET169).
 - `tools/test_vorpruefen_cache.py` [-] Test Zwischenspeicher der Bildvorpruefung (bilder_vorpruefen.Speicher, 19.11.2026): Ergebnis bleibt ueber Neustart, geaenderte Datei = neue Kennung, anderer Referenzsatz = anderer 
+- `tools/test_vorsprung_kantenparallaxe.py` [seg] test_vorsprung_kantenparallaxe.py - Positiv- und Nullkontrolle fuer tools/vorsprung_kantenparallaxe.py (18.12.2026, Plan P0-C), CPU, ~20 s.
 - `tools/test_vorziehen.py` [-] test_vorziehen.py - tools/vorziehen.py (01.12.2026): Ablaufplaner AUSFUEHRUNG ausser der Reihe (Overlay-Namensraum) ueber gesamtkette.lauf. Synthetisch, < 20 s. KURZKETTE s1 (schre
 - `tools/test_vorziehen_block.py` [-] test_vorziehen_block.py - KETTENBLOCK im Vorziehen (08.12.2026, Echtlauf kurz_20261207_211625: Graph-Schranke 34,4 min, Vorziehen-Plan nur 40,5 von 42,8 min, echt netto 98 s; Kurzl
 - `tools/test_vorziehen_ok_zaehlung.py` [-] test_vorziehen_ok_zaehlung.py - zwei offene Hebel aus der P-O-Laufzeitmessung 16.12.2026 (Doku/projekt/pipeline/planer.md, Verlauf 16.12.): (a) KETTENBLOCK bricht bei rc 3 ab: koer

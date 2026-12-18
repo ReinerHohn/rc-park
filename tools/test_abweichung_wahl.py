@@ -106,13 +106,16 @@ pruef(any("Hash" in x for x in AW.pruefen(E1b, M1)), "I v1 mit falschem Foto-Has
 pruef(not D1["notizen"] and all(w["befund_fuer"] == ("finder" if w["klasse"] == "ok" else "modell") for w in D1["wahlen"]), "I v1 erfindet nichts dazu (keine Notizen, Klassen unveraendert)")
 SW = os.path.join(os.path.dirname(HIER), "modelle", "schwabentor-1122", "wahlen", "abweichung_wahl.json")
 if os.path.exists(SW):
-    S = json.load(open(SW)); kern = lambda W: sorted((w["fleck"], w["klasse"], w.get("foto"), tuple(w.get("pixel") or ()), w.get("foto_sha256")) for w in W)
+    # 18.12. (P0-C Zusammenfuehrung): seit 16.12. stehen auch Zonen-Stellen (fleck 'zone:...', str) und spaetere Exporte in der Datei -> Schluessel als str
+    # sortieren (TypeError str < int), Vergleich nur ueber die Fleck-Stellen von 0748+0805; 'offen' gilt fuer den Leser-Stand R5n, nicht die fortgeschriebene Datei.
+    S = json.load(open(SW)); kern = lambda W: sorted((str(w["fleck"]), w["klasse"], w.get("foto"), tuple(w.get("pixel") or ()), w.get("foto_sha256")) for w in W)
+    S_fleck = [w for w in S["wahlen"] if w.get("stelle_art", "fleck") != "zone"]
     E8s = json.load(open(os.path.join(TD, "abweichung_wahl_v2_export_0748.json"))); E5s = json.load(open(os.path.join(TD, "abweichung_wahl_v2_export_0805.json")))
     A5s = json.load(open(os.path.join(TD, "abweichung_wahl_stand_vor_0805.json"))); gut8 = [w for w in E8s["wahlen"] if w["fleck"] not in (6, 8)]
     pruef(kern(A5s["wahlen"]) == kern(gut8), "I Stand vor 0805 = genau die gueltigen Wahlen aus export_0748")
     R5, _ = AW.aus_export(E5s, M1, alt=A5s, log=lambda *a: None)
     R8n, _ = AW.aus_export(E8s, M1, log=lambda *a: None); R5n, _ = AW.aus_export(E5s, M1, alt=R8n, log=lambda *a: None)
-    pruef(kern(S["wahlen"]) == kern(R5n["wahlen"]) and S["offen"] == [] and not S.get("abgelehnt") and sorted(S.get("notizen") or {}) == ["1", "2", "5", "6", "7", "8"]
+    pruef(kern(S_fleck) == kern(R5n["wahlen"]) and R5n["offen"] == [] and not S.get("abgelehnt") and sorted(S.get("notizen") or {}) == ["1", "2", "5", "6", "7", "8"]
           and sorted(w["klasse"] for w in S["wahlen"] if w["fleck"] == 6) == ["fehlt", "form"] and any(w.get("ort") == "fleckmitte" for w in S["wahlen"] if w["fleck"] == 6),
           "I versionierte Schwabentor-Wahl = 0748 + 0805 durch den heutigen Leser (F0: offen [], nichts abgelehnt, Stelle 6 fehlt@fleckmitte + form, 6 Notizen)")
 else: pruef(False, f"I {SW} fehlt (Probe-Export nicht uebernommen)")

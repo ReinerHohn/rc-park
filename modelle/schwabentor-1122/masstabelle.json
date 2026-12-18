@@ -444,6 +444,126 @@
    "wer": "nutzer_sicht",
    "auto_id": "uhr-ziffern-groesse-1215",
    "text": "Uhr-Ziffernseite (uhr_ziffern_wahl_v1, beide Uhren 'Alle Ziffern passen'): Nutzer: Position hat gepasst, die gruenen Ziffernkaesten waren aber noch etwas zu klein gegenueber den Ziffern im Foto."
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_f00.jpg Zeile 3, IMG_20261106_114117, zwei Linien am Eckstreifen eingezeichnet)",
+   "teil": "Turmecke f00/f03 oben (z 29-36): Querschnitt der Ecke",
+   "text": "Die Ecke wirkt als eigene, schraeg (etwa 45 Grad) stehende Flaeche zwischen den beiden Waenden, nicht als scharfe Kante",
+   "naechster_schritt": "Nutzerbild nur als Abnahme: maschinell belegt ist der Umrissbefund (Modell-Aussenkante 20-35 cm im Himmel neben der Foto-Turmkante, Agent randzone-eckquader-1218, abnahme_f00 Zeile 1); Ursache-Agent bestimmt die Formklasse des Eckquerschnitts aus >= 3 Fotos (triangulierte Kanten), ohne Vorgabe; Abnahme = Modellkanten ueber Foto"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_f00.jpg, Turmecke f00/f03 oben)",
+   "teil": "Ecksteine (Streifen der roten Eckquader) an der Turmecke f00/f03 oben - vom Nutzer per Auswahl praezisiert, kein Gesims",
+   "text": "Das Handmodell V3 hat die Ecksteine an dieser Ecke besser gebaut als die Kette",
+   "naechster_schritt": "Nutzerbild nur als Abnahme: V3-Vergleich der Ecke laeuft im Ursache-Agenten eckumriss-f00f03-1218 (Bild Foto | V3 | Kette, Bauweise in 5 Zeilen); Abnahme am Bild Modellkanten ueber Foto"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (3D-Seite Kette k164222, Suedansicht, zwei rote Rahmen)",
+   "teil": "Suedwand f01: (a) breites Band unter der Uhr, (b) waagrechter Balken in Wandmitte",
+   "text": "Beide Teile sind im Kettenmodell falsch und wurden nicht erkannt und behoben",
+   "naechster_schritt": "Maschinell belegt: tools/teil_beleg.py (Lauf /media/oem/rcdaten/tmp/teil_beleg_1217/k130257/teil_beleg.json) meldet (b) 'Verdachung f01 z 18.79-19.25, Ausladung 0.18 m' als Kandidat ausladung_widerlegt - Bau-Tor handelte nicht; (a) 'Gesims f01 z 26.85-28.06, Ausladung 0.30 m' (1,21 m hoch; f00/f03 dasselbe Gesims 0,17-0,29 m hoch, 0,10 m Ausladung) NICHT Kandidat = Luecke im Pruefer (kein Vergleich desselben Bauteils ueber die Waende, Hoehe ohne Beleg). Agent per Befund-ID, Abnahme am Bild Modellkanten ueber Foto"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (3D-Seite Kette | V3 nebeneinander)",
+   "teil": "Steinrelief (Bruchstein/Quader) gesamt",
+   "text": "Lage der Kette besser als V3, aber das Steinrelief von V3 ist deutlich besser",
+   "naechster_schritt": "Nutzerbild nur als Abnahme: Bauweise V3 Steinrelief gegen Kette vergleichen (Skill v3-rezept), maschinellen Befund suchen (Bauweise-Bilanz, Finder-Flecken Relief), dann Agent"
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "laterne-teller-1217",
+   "text": "Laterne: der Teller (Krempe) unter der Zwiebel ist im Modell falsch herum; Nutzer hatte das schon in einer frueheren Abfrage gemeldet, kein Befund/Test eingetragen (Luecke). Agent a0672ee7 (Laterne) bearbeitet."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "laterne-gloeckchen-1217",
+   "text": "Laterne: das Gloeckchen fehlt im Modell (Nutzer, Bild 3D-Seite 17.12. 01:50). Agent a0672ee7."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "laterne-zwiebel-facetten-1217",
+   "text": "Laterne: die Zwiebel ist facettiert (sichtbare Kanten) statt glatt gerundet (Nutzer, Bild 17.12. 01:50). Agent a0672ee7."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "treppenturm-fuss-ausladend-1217",
+   "text": "Ausladende Fuesse (Anlauf/Sockel) am Treppenturm und an Eckpfeilern fehlen im Modell; Wolkenpunkte links vom Zylinder zeigen die Ausladung (Nutzer, Bild 17.12. 01:53, roter Kreis). Bekannte Finder-Luecke M1 (10.12., fehlt_koerper Standard AUS). Naechster freier Agent."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "schwebende-balken-sued-1217",
+   "text": "Zwei rot markierte Balken/Platten auf der Wandansicht Sued (Handy 3D 12:37, Stand k102929): (1) breite schraege Platte unter der Uhr (Band/Gesims, ragt weit vor), (2) duenner langer Stab/Balken tiefer an der Wand. Beide wirken wie schwebende/falsche Einzelteile. Ich hatte sie im Sued-Pflichtbild gesehen (weisser Balken bei Bildhoehe ~655 px = z ca 20,5 m, kleiner bei ~830 px = z ca 10 m) und im Bericht uebergangen. Ursache + Finder-Luecke klaeren (warum sah Finder/Bestenliste sie nicht? Bauteil ohne Fotokante?)."
+  },
+  {
+   "datum": "2026-12-17",
+   "wer": "nutzer_sicht",
+   "auto_id": "gemaeuer-gesims-nicht-v3-1217",
+   "text": "Das Gemaeuer-Gesims (Gesimsband/Mauerwerk-Gesims der Waende) ist im Modell noch nicht so gut wie in V3 (Nutzer 17.12. nach 12:45, Stand k102929). Zu pruefen gegen schwab_v3 (Handmodell): Profil, Ausladung, Verlauf je Wand, Anschluss an Ecken; ob der Teil-Beleg-Pruefer und der Finder die Abweichung gegen V3 sehen. Verwandt: schwebende-balken-sued-1217."
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_relief_sued.jpg 12:28, zwei rote Rahmen in Zeile 3)",
+   "teil": "Steinrelief Suedwand, Teilbau steinrelief-v3weg-1218 Runde 1",
+   "text": "Pfeilerstreifen links: geht in die richtige Richtung, noch nicht perfekt. Flaeche ueber dem Torbogen: nur einzelne Steine zu erkennen = nicht gut",
+   "naechster_schritt": "Abnahme Runde 1: Pfeiler = Richtung bestaetigt; Flaeche ueber dem Bogen = abgelehnt. Maschinell: Bildpruefung der Hauptsitzung am selben Bild (Inseln statt Flaeche), Agent klaert Ursache je Stufe und baut nach; naechstes Abnahmebild wieder an den Nutzer"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Foto der Suedseite mit rot umrandeter Stelle, Upload 12:37)",
+   "teil": "Turmfuss Suedwest-Ecke, links neben dem Wandbrunnen, z 0 bis ca. 3 m",
+   "text": "'Ausladende Fuesse' = der nach unten breiter werdende, abgetreppt geboeschte Steinkoerper an der Turmecke neben dem Brunnen (nicht nur der Brunnen, nicht das Relief)",
+   "naechster_schritt": "Maschinell: Agent fuss-koerper-1218 fuehrt denselben Koerper als nicht_gebaut[2] 'Anlauf/Schraege am Suedwest-Eck' (gesehen an 153556/153511, nicht gemessen); als Hauptziel priorisiert (Formklasse am Foto, Messung aus Fotokanten, Bau, Abnahmebild). V3 hat den Koerper laut Grundriss-Schnitten nicht. Abnahme am Bild durch den Nutzer"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_relief_sued.jpg 3. Fassung, sued3 940c2bfe)",
+   "teil": "Steinrelief Suedwand, Teilbau steinrelief-v3weg-1218 Runde 3",
+   "text": "Richtung gut, weitermachen; die Steine sind glatt gebuegelt",
+   "naechster_schritt": "Abnahme Runde 3: Richtung bestaetigt, flache Steine abgelehnt. Maschinell: Bildpruefung der Hauptsitzung am selben Bild (ebene Stirn ueber dem Bogen, 37 % Luecken, neue leere Rechtecke Pfeiler unten); Agent erhaelt Relief je Zelle, fuellt Luecken, naechstes Bild an den Nutzer"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_relief_sued.jpg 5. Fassung, sued5 39f4d0f4)",
+   "teil": "Steinrelief Suedwand, Runde 5",
+   "text": "Die Steine sind immer noch zu flach",
+   "naechster_schritt": "Abnahme Runde 5: abgelehnt wegen flacher Steine. Maschinell: Spanne je Stein 1,8 cm gegen V3 3,6 cm (Strahlprobe Agent); Auftrag: Feinrelief registrieren, sonst Bossen-Stirn als ANNAHME aus gemessenen Steinen, Ziel >= 3 cm"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (nach Abnahmebild 7. Fassung / 3D-Seite Stand 12:52)",
+   "teil": "Steinrelief",
+   "text": "Steine sind noch nicht auf V3-Niveau, viel zu abgeflacht",
+   "naechster_schritt": "Maschinell: Spanne je Stein 3,7 cm = V3 3,6 cm, Bild wirkt trotzdem flacher -> Messgroesse trifft den Seheindruck nicht; Agent klaert Leitgroesse (Fugentiefe, Flanken, Lage-Streuung, Schraeglichtbild, Profilschnitt, Ueberhoehung in V3), dann Bau; Abnahme am Bild durch den Nutzer"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_relief_sued.jpg, rote Rahmen Zeile 3 oben rechts)",
+   "teil": "Steinrelief Suedwand, Zone ueber der Mauerwerk-Oberkante",
+   "text": "Das Wandbild (Bemalung auf Putz) wird als Stein erkannt - dort stehen jetzt Steinreihen; ausserdem: zu flache Steine muss die Kette automatisch erkennen, nicht der Nutzer",
+   "naechster_schritt": "Maschinell: Bildpruefung Hauptsitzung (Foto Putz mit Malerei, nachher Steine, vorher/V3 glatt); Agent: Steinzone = Quaderkarte UND Materialbeleg aus >= 3 Fotos, generierte Steine nur dort, Putz-Probe gegen Bau ohne V3-Weg als fester Test; Messgeraet: Schattenrelief-Mass mit Dosen (Agent Detailtreue)"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (3D-Seite Sammelstand 13:29 + Bild sammel_sw.jpg)",
+   "teil": "Brunnenstock, Kranz, Eckfuss Suedwest (Teilbau fuss-koerper-1218)",
+   "text": "Lage von Fuss und Brunnen richtig; alles andere schlecht, weil es nur Quader sind. Ausserdem: kein spezialisierter Fuss-Agent, die Kette soll solche Koerper allgemein automatisch erkennen",
+   "naechster_schritt": "Abnahme: Lage bestanden, Gestalt abgelehnt. Agent: Erkennen allgemein im Finder (Koerper vor Modellflaeche), Gestalt generisch aus Silhouetten mehrerer Fotos -> Profilkoerper (Vektor), Positivkontrolle an gebautem Vorkoerper; Abnahmebild Foto | Modell schattiert"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Bild gesims_f00_detail.jpg, zwei rote Linien am Eckband ueber dem Gesims)",
+   "teil": "Turmecke oben, Eckquader ueber dem Gesims (f00/f03, z > 28,5)",
+   "text": "Frage: ist die Ecke dort nicht eine flache Wand? (Eckband ueber dem Gesims buendig/glatt statt vortretender Steine)",
+   "naechster_schritt": "Messen: Vorsprung der Eckquader oben per Kantenparallaxe (tools/vorsprung_kantenparallaxe.py) je Hoehenband unter/ueber Gesims; wenn buendig, Ortsteine oben als Flaeche (nur Fuge/Farbe), nicht als Koerper"
   }
  ]
 }

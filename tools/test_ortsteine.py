@@ -168,4 +168,25 @@ e10 = [b["ecke"] for b in b10 if "ecke" in b]; ok(any(e.get("nachbar") == "f01" 
 k10b, _ = O.ortsteine_bauen(koerper, J10); V10b = np.asarray(k10b.to_mesh().vert_properties)[:, :3]
 ok(abs(V10b[:, 0].min() - V[:, 0].min()) < 0.01, f"ohne Wandversatz: Ecke wie bisher ({V10b[:, 0].min():.3f} = {V[:, 0].min():.3f})")
 src_o = open(os.path.join(HIER, "ortsteine.py")).read(); ok('korrekturen_json=os.path.join(od, "audit", "schleife_korrekturen.json")' in src_o, "Generatorweg ortsteine_anbauen reicht die gesetzte Wandlage durch")
+# 11 buendig gemessen (18.12.2026 P0-C Runde 3): ORTSTEINE_BUENDIG_FLACH=1 -> eben mit Fuge an DERSELBEN Lage wie die Relief-Steinkante (Runde 1 baute nichts -> Zahnung weg)
+Jb = json.loads(json.dumps(J))
+for k_ in Jb["fassaden"][0]["kanten"]: k_["vorsprung_m"] = 0.0; k_["vorsprung_buendig"] = True
+os.environ["ORTSTEINE_BUENDIG_FLACH"] = "1"
+try: kb, bb = O.ortsteine_bauen(koerper, Jb)
+finally: os.environ.pop("ORTSTEINE_BUENDIG_FLACH", None)
+Vb = np.asarray(kb.to_mesh().vert_properties)[:, :3]
+ok(Vb[:, 1].min() >= -1e-6 and kb.volume() < koerper.volume() - 0.01 and len(kb.decompose()) == 1, f"buendig: nichts vor der Wand, Fugen eingetieft (-{koerper.volume() - kb.volume():.3f} m3), ein Koerper")
+def nut_kante(s_, links=True):                                                 # Fugenmitte der Zahnung in einem Schnitt: x der genuteten Punkte (y > 0) nahe der Wand
+    P = np.vstack([np.asarray(p) for p in s_.to_polygons()]); v = P[(P[:, 1] > 0.005) & (P[:, 1] < 0.2)]; x = v[:, 0][(v[:, 0] < UW / 2) == links]
+    x = x[x > 0.2] if links else x
+    if not len(x): return None
+    x = x[x > x.max() - 0.1]; return 0.5 * (x.min() + x.max())    # aeusserste Fuge = Zahnungskante (innere Fugen = Stossfugen)
+eb = [nut_kante(kb.slice(z_)) for z_ in (9.25, 9.75)]; er = [vorn_bis(sl), vorn_bis(sl2)]
+ok(all(e_ is not None for e_ in eb) and max(abs(a_ - b_) for a_, b_ in zip(eb, er)) <= 0.02, f"buendig: Fuge mittig auf der Relief-Steinkante (Fuge {eb} / Relief {er} m)")
+ok(abs(Vb[:, 0].min()) < 1e-6, "buendig: Ecke nicht genutet (Koerperkante bleibt)")
+ok(any("BUENDIG mit Fuge" in b_.get("element", "") for b_ in bb), "Beleg nennt buendig mit Fuge")
+# 12 Strahlsonde trifft GROSSE Dreiecke (18.12.2026: glatte Turmwand aus 2 Dreiecken, Mitte > 4 m vom Probepunkt -> None -> f02 Wandanfang still weg)
+from bauteile import Wand as _W, _oberflaeche_w as _ow, _oberflaeche_w_leeren as _owl
+_owl(); wg = _ow(M.cube((30.0, 8.0, 40.0)), _W(np.array([0., 0.]), np.array([1., 0.]), np.array([0., -1.])), [(2.0, 35.0), (15.0, 20.0)]); _owl()
+ok(wg == [0.0, 0.0], f"Strahlsonde trifft grosse Wanddreiecke ({wg})")
 print(f"alle {n_ok} Ortstein-Pruefungen bestanden")

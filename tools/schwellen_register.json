@@ -6139,9 +6139,9 @@
    "wirkung": "Kantenwert der Bogenlinie (gegenbogen_wert)"
   },
   "tools/durchfahrt_innen_fotos.py:GB_DW": {
-   "klasse": "C",
+   "klasse": "B",
    "wert": 0.15,
-   "beleg": "P-D 16.12.2026: Tiefenraster des Bogen-Sweeps, danach Feinschritt Nelder-Mead ueber Tiefe + Masse (synthetisch 0,18 m Tiefenfehler bei 23 Grad Spreizung)",
+   "beleg": "P-D 16.12.2026: Tiefenraster des Bogen-Sweeps, danach Feinschritt Nelder-Mead ueber Tiefe + Masse (synthetisch 0,18 m Tiefenfehler bei 23 Grad Spreizung). Klasse 18.12. (P0-C Zusammenfuehrung 1217y, Herkunft Commit 2783fd8cd) von C auf B: nur Startraster, der Feinschritt Nelder-Mead (Tiefe + Masse gemeinsam) bestimmt die Tiefe. ANNAHME: Wert 0,15 m nicht aus Fotos hergeleitet; zu grobes Raster koennte ein Nebenminimum treffen (ungemessen)",
    "wirkung": "Rechenraster, Feinschritt bestimmt die Tiefe"
   },
   "tools/durchfahrt_innen_fotos.py:GB_SPREIZUNG_MIN": {
@@ -6301,12 +6301,13 @@
    "klasse": "C",
    "wert": 0.6,
    "beleg": "ANNAHME 16.12.2026 P-S Netz: Stein braucht Mehrheit gueltiger Netzzellen; gemessen w00/w01/w05/w07 traegt 203/215, 141/148, 173/176, 140/148 Steine",
-   "wirkung": "Stein traegt Netz-Relief, sonst eben/Foto-Kissen (gezaehlt)"
+   "wirkung": "Stein traegt Netz-Relief, sonst eben/Foto-Kissen (gezaehlt)",
+   "geduldet": "18.12.2026 P0-C Zusammenfuehrung 1217y (Commit b0e8db3ac): wirkt nur hinter Schalter RCPARK_STEIN_NETZ (Standard AUS); Herleitung aus den Netzdaten OFFEN - vor dem Einschalten des Schalters nachholen (ANNAHME 0,6)"
   },
   "tools/quader_raster.py:STEIN_NETZ_HOEHE_MM": {
-   "klasse": "C",
+   "klasse": "B",
    "wert": 0.1,
-   "beleg": "ANNAHME ~ eine Druckschicht 0,1 mm; nur Berichtsgroesse (unter_mindestmass_*), steuert nichts",
+   "beleg": "ANNAHME ~ eine Druckschicht 0,1 mm; nur Berichtsgroesse (unter_mindestmass_*), steuert nichts. Klasse 18.12. (P0-C Zusammenfuehrung 1217y, Herkunft Commit b0e8db3ac) C -> B: reine Berichtsgroesse, keine Wirkung auf die Gestalt",
    "wirkung": "Anteil Strukturen schmaler als MINMM x SCALE im Bericht"
   },
   "tools/quader_raster.py:STEIN_RAUH_KLEMME": {
@@ -6716,6 +6717,120 @@
    "wert": 1.0,
    "beleg": "17.12.2026 P1-L: Synthese-Band der Haube reicht 0,4 m unter den Fuss, Fuss-Suche +-0,3 m (zf_grid) -> 1 m deckt jede Zeile ab, die die Vorhersage sieht",
    "wirkung": "Unterbau (gebauter Schaft) in der Haubenvorhersage bis 1 m unter den Fuss"
+  },
+  "tools/eck_silhouette.py:MPP_MAX": {
+   "klasse": "A",
+   "wert": 0.015,
+   "beleg": "Auftrag P0-C 18.12.2026: nur Originalfotos <= 1,5 cm/px (wie vorsprung_kantenparallaxe.MPP_MAX)",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/eck_silhouette.py:R_ECKE": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "Ecke ist Umriss, wenn der Modell-Extrempunkt <= 0,9 m von der Ecke liegt: halbe laengste Ortsteinlaenge (Wandbild f00/f03 ~1,2-1,4 m) + Vorsprung; Synthetik test_eck_silhouette",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/eck_silhouette.py:FERN_MIN": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Himmelfenster beginnt 0,1 m ausserhalb des Modellumrisses; liegt die Fotokante weiter aussen, steht Stein im Fenster -> HIMMEL_SD_MAX verwirft (test streifen_verworfen), nie Fehlmessung",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/eck_silhouette.py:HIMMEL_SD_MAX": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "Lab-Streuung im Himmelfenster: Schwabentor 18.12. echte Himmel 0,5-3; Streifen-Hintergrund (Synthetik) > 20 -> verworfen",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/eck_silhouette.py:KONTRAST_MIN": {
+   "klasse": "B",
+   "wert": 18.0,
+   "beleg": "Lab-Abstand Stein-Himmel: Schwabentor 18.12. typ. 60-190; unter 18 ist die Kante im Rauschen (4 sigma bei sd 4,5)",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/eck_silhouette.py:GRAZ_GRAD": {
+   "klasse": "B",
+   "wert": 15.0,
+   "beleg": "Tangenten < 15 Grad zu einer Wand beruehren die Wandflaeche statt der Ecke (Schwabentor 18.12.: Blicke az 0/90/180/270 +-10 Grad streuten +-0,4 m)",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026) - noch keine Kettenstufe, nur Befund/Gegenprobe"
+  },
+  "tools/turm_vektor.py:ECKWAND_MIN_SEITE": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "Formfamilie >= 3 Fotos je Blickseite (Kernmethode); Schwabentor SW unten 8/22, SO 33/17",
+   "wirkung": "Wandlage je Wand+Band aus Eck-Silhouetten (tools/turm_vektor.py eckwand_baender, P0-C 18.12.2026): Band nur gesetzt, wenn beide Ecken bestehen"
+  },
+  "tools/turm_vektor.py:ECKWAND_REST_MAX": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "Rest-MAD der Tangenten untere Baender 18.12.: 0,03-0,07 (Median 0,057), x2; obere SW/SO 0,23-0,39 = keine Ecke",
+   "wirkung": "Wandlage je Wand+Band aus Eck-Silhouetten (tools/turm_vektor.py eckwand_baender, P0-C 18.12.2026): Band nur gesetzt, wenn beide Ecken bestehen"
+  },
+  "tools/turm_vektor.py:ECKWAND_SD_MAX": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Bootstrap-sd entlang n: gute Ecken 0,01-0,03, SO unten 0,065 (8/18 Seiten ungleich)",
+   "wirkung": "Wandlage je Wand+Band aus Eck-Silhouetten (tools/turm_vektor.py eckwand_baender, P0-C 18.12.2026): Band nur gesetzt, wenn beide Ecken bestehen"
+  },
+  "tools/eck_silhouette.py:STUFE_MIN": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Sprung delta an der Absatz-Grenze: NE/NW 0,22, SO 0,02-0,06, SW 0,10 (Grenze 32 = kein Gesims); Synthetik Rauschen < 0,01",
+   "wirkung": "Absatz-Grenze des Turms (eck_silhouette --turm)"
+  },
+  "tools/eck_silhouette.py:STUFE_EINIG": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "Ecken-Grenzen eines umlaufenden Gesimses innerhalb +-1 m (NE 29,0 / NW 28,0)",
+   "wirkung": "Absatz-Grenze des Turms (eck_silhouette --turm)"
+  },
+  "tools/eck_silhouette.py:BAND_ABSTAND": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Gesims/Wasserschlag 0,3-0,4 m hoch (linien_auto 27,40-27,76) + Rasterschritt 0,5 m vom Band fernhalten",
+   "wirkung": "Messbaender eck_silhouette --turm"
+  },
+  "tools/eck_silhouette.py:BAND_HOEHE": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "10 Hoehen je 0,5 m: >= 30 Tangenten je Ecke (Schwabentor 30-63)",
+   "wirkung": "Messbaender eck_silhouette --turm"
+  },
+  "tools/eck_silhouette.py:DS": {
+   "klasse": "B",
+   "wert": 0.005,
+   "beleg": "Abtastschritt 5 mm entlang der Messgerade < 1/3 der groebsten zugelassenen Pixelgroesse (MPP_MAX 0,015)",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026)"
+  },
+  "tools/eck_silhouette.py:SUCH": {
+   "klasse": "B",
+   "wert": [
+    -0.8,
+    0.8
+   ],
+   "beleg": "Suchfenster +-0,8 m um die Modellecke: groesster gemessener Versatz 0,55 m (NE oben) + Reserve",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026)"
+  },
+  "tools/eck_silhouette.py:STUFE_SUCHE": {
+   "klasse": "B",
+   "wert": [
+    25.0,
+    32.0
+   ],
+   "beleg": "Suchfenster der Absatz-Grenze um das Gesims (linien_auto 26,85-28,06); Grenze selbst aus der Stufen-Anpassung",
+   "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026)"
+  },
+  "tools/abweichungsfinder.py:KANTE_BARY": {
+   "klasse": "B",
+   "wert": 0.0001,
+   "beleg": "P-O 16.12.2026 (Commit 9f9e96377, Finder-Strahl-Render GPU-Schalter): float32-Kerne ~1e-7 relativ, 1e-4 = Sicherheitsfaktor 1000; mit Kantenpruefung gemessen bitgleich zu Embree (Doku/projekt/pipeline/planer.md, Verlauf 16.12. P-O GPU-Strahl), Kosten ~0,1 % Pixel. Registereintrag nachgetragen 18.12. (P0-C Zusammenfuehrung 1217y)",
+   "wirkung": "nur bei RCPARK_STRAHL_GPU=1 (Standard AUS): Pixel nahe einer Dreieckskante wird per Embree nachgerechnet; kleiner = schneller, aber Abweichung zu Embree moeglich. Keine Wirkung auf die Gestalt"
+  },
+  "tools/stufen_klassen.py:GPU_ARM": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "P-O 16.12.2026 (Commit f1554522d, Klassentabelle je Stufe): Stufe mit GPU-Auslastung < 5 % gilt als CPU-lastig (Docstring tools/stufen_klassen.py). ANNAHME: Grenze nicht aus einer Verteilung hergeleitet; Registereintrag nachgetragen 18.12. (P0-C Zusammenfuehrung 1217y)",
+   "wirkung": "nur Planungstabelle (Kandidaten fuer parallele Stufenpaare, Obergrenze ohne Beleg) - keine Wirkung auf Gestalt oder Messung"
   }
  },
  "weitere": [

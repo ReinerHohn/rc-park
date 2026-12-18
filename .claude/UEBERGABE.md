@@ -1,46 +1,43 @@
-# Übergabe 14.12.2026 13:15
-Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl, Schätzungen = ANNAHME. Tokens sparen, Workflows/Agenten günstigstes Modell, keine Zeitversprechen ohne Messung.
+# Übergabe 18.12.2026 13:45
+Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl, Schätzungen = ANNAHME, keine Zeitversprechen ohne Messung.
 
 ## Auftrag
-- Ziel: Schwabentor automatisch aus der Kette, an jeder Stelle mindestens V3-Niveau; GENERELLE Methode, keine Speziallösungen.
-- Zitate: „ich will ja die Wahl der richtigen Kante. Da will ich so gut werden wie Codex" · „Verdeckung in die Peilung, Ketten einschalten, ja klar, wenn es Verbesserung bringt" · „Wie du denkst" · „Ich meine im Tool drin oder ein Schema oder irgendwas, damit ich weiß, worum es überhaupt geht. Aber im Tool." · „Was sind das für komische Müllbilder?"
-- Standing: fertige, gepushte, saubere Agenten-Worktrees sofort löschen (Dauer-Erlaubnis 13.12.); schmutzige nur nach „Ja". Codex-Übergabe: ALLERERSTE Zeile „JETZT AN CODEX SCHICKEN:" + kopierfertiger Text.
+- Ziel: Schwabentor automatisch aus der Kette, mindestens V3-Niveau; sichtbare Verbesserungen im 3D-Modell.
+- Zitate 18.12.: „Relief und ausladende Füße will ich haben und den Brunnen" · „Steine sind viel zu abgeflacht" (Relief = Kernfeature) · „Es soll automatisch erkannt werden" · „kein Spezialwerkzeug. Es muss allgemein erkannt werden" · „Die Lage vom Fuß und Brunnen ist richtig, alles andere ist schlecht, weil es nur Quader sind" · „Das mal ein Main" (= Sammelstand nach main, erledigt).
+- Schlusszeile jedes Berichts ZWEIGETEILT: 3D-Seite geändert ja/nein + Kette in main ja/nein, BAUWEISE.
 
-## Erledigt und geprüft (alles in int-stein1212b, gepusht)
-- Klickwahl-Kette (Schalter ANSCHLUSSDACH_ECKEN_WAHL AUS, Stufendatei byte-identisch): Klickseite (tools/ecken_klickseite.py, ecken_wahl_lesen.py, ecken_wahl_zusammen.py), Stufe liest gewählte Ecken, Fotozahl-Tor (stützende Fotos neu gerechnet, ≥ 3), Zufallsprobe nur Warnung (R: gewählt z 3,28, falsche Kandidatin z 3,87 → trennt nicht, nur Klick entscheidet), Schema + Beispielfoto + Taste „Ecke nicht erkennbar", Kantenprüfung, Pose-/Herkunftsfilter, Relevanzmass. Tests einzeln grün.
-- Nutzerklick R (Kandidat 2, 3,8 px) = Codex' Kandidat; Klick L (Kandidat 1) NICHT als Beleg gewertet (Kantenprüfung: Peilpunkt L an keiner Kante, Befund TOR189).
-- GPU-Wache durchfahrt_innen: Ursache = Sammelzweige ohne WER180-Port; Befund widerlegt; CPU-Rückfall jetzt laut (gemerged).
-- West-Rückschritt f03/f04 (TOR186/KET127): KEIN Code-Rückschritt, veralteter Bestand-Bezug (f03 Phantom, f04 verworfene Tür; TOR75/TOR121 nie zurückgeschrieben); rot_inventar meldet Widerspruch (gemerged). Beleg Doku/projekt/pipeline/west_rueckschritt_1214/README.md.
-- Befunde: KET93/TOR122/KET169 gebaut, 5 HNG-Duplikate widerlegt; Sichtung /media/oem/rcdaten/tmp/befund_sichtung_1214.md (77 bleiben ohne Entscheidung).
-- Schnelltest über Merge-Stand: nur Basis-Rot (Befund-Status, Doku-Worktrees, stufen_parallel Bedarf, Wissensbaum 3 Memory-Einträge); importe_pruefen-Dunder-Fix gepusht. Nach den letzten Merges (Pose, Relevanz, West) KEIN voller Lauf über int-stein.
-- BAUWEISE 69/72 unverändert (nichts davon ist am Modell gemessen; kein Kettenlauf seit stein1212).
+## Erledigt und geprüft
+- main `ed5b74d17` (13:36): Sammel Steinrelief V3-Weg + Brunnenstock/Kranz/Eckfuss, auf Nutzerwunsch NICHT abgenommen gemerged. Schalter zurück: `RCPARK_STEIN_V3WEG=0`, `OHNE_FUSSKOERPER=1`. Tests einzeln grün (fuss_koerper, stein_v3weg, vorsprung_kantenparallaxe, quader_raster, ortsteine), Wissensbaum 0 Lücken. Voller Schnelltest NICHT gelaufen.
+- 3D-Seite https://claude.ai/artifact/X1aPyZYN71M9qrPjYZkejf Version 1797596972-8cd4: Stände „Relief + Fuss + Brunnen" (Teilbau 13:26) | Kette k164222 | V3. Alle Pflichtansichten angesehen.
+- Abnahmen in `masstabelle.json` `beobachtungen_offen` (Relief flach/Kastenprofil, Steine auf Malerei, Fuss/Brunnen Lage ok/Gestalt abgelehnt).
+- Befunde: Kette baute Kastenprofil statt Kuppen (Profilschnitt `/media/oem/rcdaten/tmp/steinrelief1218/profil_sued_w06.png`); Quaderkarte hält Malerei für Stein, Scan-Rauheit trennt (Mauerwerk 0,80 cm, Malerei 0,42, Putz ~0,40), Steinzone Süd 53,6 → 25,1 m².
 
-## Läuft gerade
-- Nichts (alle Agenten fertig). Kein Kettenjob.
+## Läuft gerade (RAM 15 GB = ein schwerer Bau zugleich; Reihenfolge: kurze Bauten, dann Kettenlauf, Messjobs zuletzt)
+- Agent ad0ffb804d7ec6f99 Steinrelief (Zweig steinrelief-v3weg-1218, 1ae624b6a): Nullkontrolle V3WEG=0, dann sued9 (Kuppe + Steinzone). Verdacht Überveto Westwand w00. Ablage `/media/oem/rcdaten/tmp/steinrelief1218/`.
+- Agent a25506bd869ecc30e Fuss/Brunnen (fuss-koerper-1218): allgemeine Erkennung „Körper vor Modellfläche" im Finder + Gestalt aus Silhouetten → Profilkörper; Positivkontrolle an gebautem Vorkörper. Ablage `/media/oem/rcdaten/tmp/fusskoerper1218/`.
+- Agent ac73e587441527751 Turmecke (eckumriss-f00f03-1218): Wanddrehung f03 ~1,4°, oberes Band, danach Finder-Lücke Südgesims (Skill fehlersucher-luecke). Job eckwand-bau5-1218 wartet.
+- Agent ac94d9c71c3093348 Messgerät (tools/detail_treue.py): Schattenrelief-Mass + Silhouetten-Rauheit mit Dosen.
+- Job `kurz-int1218m` (Worktree `/media/oem/rcdaten/rc-park_wt/int1218m`, Log `/media/oem/scan/rc-park_daten/job_logs/kurz-int1218m.log`): Kurzkette auf main, 65 Stufen, wartet auf RAM. fassaden_kette + mono_messkoerper von der Kurzkette NICHT geprüft → ggf. voller Lauf. Danach Skill lauf-auswerten, handy-3d, Druckprüfung.
 
 ## Nächste Schritte
-1. Nutzer tippt die Seiten L5/B5/R6 (Link s. u.), schickt die kopierten Exporte. Danach: `tools/ecken_wahl_zusammen.py` → eine Ecken-Datei → Stufe mit `--ecken_wahl` rechnen → Kurzkette (Skill langer-job) → Bild neben Bestand + BAUWEISE.
-2. Nutzerentscheidung Bestand West: f03 Phantom streichen (Beleg west.jpg)? f04: `tools/bestand_ersetzen.py zone … --freigabe "<Zitat>"` ODER als Formfehler bauen; dann kennungen[] in TOR75/TOR121 eintragen, KET127 schliessen → main entsperrt.
-3. Sechs Duldungen (TOR71/72/78/102/123/150) laufen 16.12. ab; Plan-Datei-24-h-Grenze (Hook, nur Nutzer).
-4. Codex (5-h-Limit): Auftrag in Doku/projekt/pipeline/codex_ecken_auftrag/PROTOKOLL.md, Rückgabe auf Zweig codex-ecken-rueckgabe-1213; danach Workflow ecken-erkennung stufe "vergleich".
-5. Vollen Schnelltest über int-stein1212b einmal in einem Worktree MIT Zweigname laufen lassen (detached HEAD gibt Auto-Schleife-Artefakt).
+1. `systemctl --user list-units 'rcpark-*'`; Agentenberichte an Bildern prüfen (3d-agent-abnahme), Abnahmebilder sofort an den Nutzer.
+2. Kurzkette auswerten (lauf-auswerten): Bild neben Bestand, BAUWEISE, prüfen ob Relief im STL steckt.
+3. Gestoppte Messläufe nachholen: `/media/oem/rcdaten/tmp/detaildosen1218/lauf_voll.sh` (6 fehlende 1280er), kamwie1218 (Finder-Kennung 8ca522951619 neu setzen).
+4. `python3 -I tools/zweige_inventur.py --kurz`; fertige Agenten-Worktrees entfernen (Root nur ~3,7 GB frei).
+5. Drei Hooks als Dateien vorbereiten (Nutzer trägt ein).
 
 ## Entscheidungen des Nutzers
-- ✓ Klickseite bauen, Stufe liest Klickwahl, Zufallsprobe, Beispiel/Schema im Tool, Fotowahl-Qualität, Relevanz.
-- ? Bestand f03/f04 (s. oben), Duldungen, 24-h-Grenze, ob Schalter einzuschalten (alle AUS).
+- ✓ Steinoberfläche nach V3-Weg (Scan-Relief + Annahmen) erlaubt; Kanten/Masse weiter Fotokanten.
+- ✓ Erkennen automatisch und allgemein, kein Spezialwerkzeug/-agent je Bauteil; Picks nur als Kontrollwerte.
+- ✓ Sammelstand in main trotz fehlender Abnahme. ✓ Tempo erst ohne Kosten (kein Cloud-Rechner).
+- ? Fotos: Südseite oben mit beiden Ecken, Fusslinie + Becken ohne Fahrräder, Füsse NO/NW, Streiflicht.
 
-## Fehler und Lehren
-- Falsche Aussagen zurückgenommen: Codex wähle Kante „automatisch" (war Handprobe); Verzeichnung (war Entfernung); Verdeckung löse Kantenwahl (nein); Fotoauftrag nötig (nein).
-- Klickseiten waren erst unverständlich (Ecke nicht benannt, Laub/Ampel-Fotos): Eckenbeschreibung + Schema + Beispiel + Filter nachgebaut. Lehre: jedes Nutzer-Werkzeug erst selbst im Bild prüfen (Kontaktbild), bevor es rausgeht.
-- Agentenwächter lehnt Quellen mit „Nutzer" ab: maschinelle Quelle nennen (Tor-Messung …). Befund-Status: in_arbeit zählt nach 24 h als ohne Entscheidung; nicht täglich neu etikettieren.
-- Leerlauf-Hook feuert auch bei laufenden Schnelltests; Grund in /media/oem/scan/rc-park_daten/nachtfragen.md.
-
-## Wichtige Pfade und Befehle
-- Klick-Link (privat): https://claude.ai/artifact/Hnd7SVQQRNW59A9LtBdXHK ; Seiten/Exporte: /media/oem/rcdaten/tmp/klickseite_1214/ ; Kopien für Artifact im Session-Scratchpad.
-- Kamerastand der Seiten: kurz_20261213_003812 ; Peilungsdateien /media/oem/rcdaten/tmp/anschlussdach_1213/ecken_peilung/{n_L,n_B,n_R08}.json.
-- Plan /media/oem/rcdaten/tmp/plan_schleife/plan_befunde_2026-12-14.md.
-- Zweige-Entscheidungen .claude/zweige_entschieden.json (Stop-Hook verlangt Eintrag je worktree-agent-<id>).
+## Fehler und Lehren dieser Sitzung
+- Vereinfachtes Viewer-Netz nicht angesehen → eckige Fenster gezeigt; jetzt `--dreiecke 600000 --max_mb 13`.
+- Kennzahl „Spanne je Stein" = V3, Auge sagt flach → Messgrösse traf den Seheindruck nicht (Profilform).
+- Ziel „≥ 90 % Quaderkarte belegen" erzeugte Steine auf Malerei. Turmecke-Auftrag ohne wissen_suchen vergeben. Spezial-Wandvergleich beauftragt, vom Nutzer gestoppt.
+- „Modell geändert: nein" war missverständlich, solange die 3D-Seite einen Teilbau zeigt (Memory feedback-bericht-modell-geaendert-und-rohdaten).
 
 ## Vorsicht
-- int-stein1212b NICHT nach main (West-Bestand-Bezug offen; letzter voller Lauf rc 6).
-- Bestand/Sollwerte nie ohne Freigabe ändern. kaufhaus_grob3_teile/*teil_03.stl nie committen. Kein git stash ohne eindeutigen Tag. Schmutzige Worktrees a7f8bc…, ada794…, af441c… nicht ohne „Ja" löschen. Toshiba-Platte nie anfassen.
+- Fusskörper-Masse in main stammen aus Handpicks (`modelle/schwabentor-1122/fuss_koerper_picks.json`) – Automatik ersetzt sie.
+- Voller schnelltest.sh nie neben laufenden Jobs. Agenten nicht doppelt starten. publish_files nur aus dem Scratchpad.

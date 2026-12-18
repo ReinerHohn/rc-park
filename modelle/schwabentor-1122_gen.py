@@ -76,6 +76,9 @@ if obj.get("lod2", {}).get("id"):                    # Standard: LoD2-Grundriss 
         from bauteile import uhren_aus_json            # 21.11.2026: Turmuhren (Kettenstufe 'bauplan': tools/uhren_wandbild.py -> audit/uhren_auto.json)
         koerper, bel_u = uhren_aus_json(koerper, os.path.join(HERE, "schwabentor-1122", "audit", "uhren_auto.json"))
         for b_ in bel_u: beleg(**b_)
+    from bauteile import vorkoerper_aus_json          # 18.12.2026 (P0-C, M1): Koerper vor der Wandflucht (Brunnenstock) aus gepickten Fotokanten (tools/fuss_koerper_messen.py -> audit/fuss_koerper.json); OHNE_FUSSKOERPER=1 = alt
+    koerper, bel_fk = vorkoerper_aus_json(koerper, os.path.join(HERE, "schwabentor-1122", "audit", "fuss_koerper.json"))
+    for b_ in bel_fk: beleg(**b_)
     from bauteile import linien_aus_json              # 24.11.2026: Gesimse/Baender/Verdachungen/Balkenkoepfe (Kettenstufe 'bauplan_linien': tools/linien_bauteile.py -> audit/linien_auto.json)
     koerper, bel_li = linien_aus_json(koerper, os.path.join(HERE, "schwabentor-1122", "audit", "linien_auto.json"))
     for b_ in bel_li: beleg(**b_)
@@ -88,9 +91,9 @@ if obj.get("lod2", {}).get("id"):                    # Standard: LoD2-Grundriss 
     from bauteile import hoehen_aus_json              # 24.11.2026: Hoehen-Angleich waagerechter Bauteile (Kettenstufe 'bauplan_hoehen': tools/hoehen_angleich.py -> audit/hoehen_angleich.json), LETZTER Bauschritt
     koerper, bel_h = hoehen_aus_json(koerper, os.path.join(HERE, "schwabentor-1122", "audit", "hoehen_angleich.json"))
     for b_ in bel_h: beleg(**b_)
-    tl_ = koerper.decompose()                        # Null-Volumen-Splitter entfernen (wie Kaufhaus-Generator 17.11.); echte schwebende Teile bleiben und fallen in der Pruefung auf
-    if len(tl_) > 1 and any(t_.volume() < 1e-5 for t_ in tl_):
-        koerper = M.batch_boolean([t_ for t_ in tl_ if t_.volume() >= 1e-5], __import__("manifold3d").OpType.Add); beleg("wand", "%d Null-Volumen-Splitter entfernt" % sum(1 for t_ in tl_ if t_.volume() < 1e-5), "Generator (decompose, Volumen < 1e-5 m3)", rolle="vorgang")
+    from bauteile import splitter_entfernen          # 18.12.2026 (P0-C R3): statt koerper.decompose() - Speicher ~ Komponenten x Dreiecke, gedrehte Turmwaende -> OOM (> 11 GB)
+    koerper, n_komp_, n_spl_ = splitter_entfernen(koerper, 1e-5); print(f"  Splitter: {n_komp_} Komponenten, {n_spl_} mit Volumen < 1e-5 entfernt", flush=True)
+    if n_spl_: beleg("wand", "%d Null-Volumen-Splitter entfernt" % n_spl_, "Generator (bauteile.splitter_entfernen, Volumen < 1e-5 m3)", rolle="vorgang")
     cu, cv = haupt.mean(0); model = koerper.scale((K, K, K))   # 15.11.2026: NICHT zentrieren - STL bleibt im Rahmen (objekt.json rahmen); die Fotowerkzeuge (zentrierung 'achse') erwarten STL = Rahmen, sonst liegt das Modell um (cu, cv) neben Kameras/Wolke
 else:
     H = 10.0                               # Gesamthoehe (m) - Quelle in masstabelle.json

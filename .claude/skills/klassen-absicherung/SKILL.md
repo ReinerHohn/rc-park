@@ -18,6 +18,8 @@ die Pruefungen selbst sind Tests im Schnelltest. Anrede "mein grosser Meister", 
 9. **CPU-Stufe ohne GPU (WER174-Muster):** Werkzeug mit >60 s CPU und GPU-faehig -> Port mit Messung alt/neu, Eintrag `gpu_werkzeuge.txt`/`gpu_budget.txt`, Befund setzen.
 10. **Fremde Dateien angefasst:** Hilfsskripte schreiben nie in `audit/` eines fremden Laufs (Env-Pfad umleiten, z. B. `RCPARK_EINGABE_ZAEHLUNG`).
 
+11. **Beschleuniger/Optimierung gebaut, im Standardpfad nie wirksam (Nutzer 17.12.2026: "Seit Wochen versuche ich die Kette zu beschleunigen und du nutzt noch nicht mal Cache"):** Schalter `RCPARK_*CACHE*/PARALLEL*/VORZIEHEN*` Standard AUS + Aufrufer (Skill, Hauptsitzung, kurzkette.py) setzt ihn nicht = 0 Treffer ueber Wochen (07.12. gleiche Klasse, damals nur Variablen durchgereicht). Regeln: (a) neue Optimierung ist Standard AN oder steht mit Begruendung in der Schalter-Registerdatei; (b) jede Optimierung meldet ihre WIRKSAMKEIT im Lauf-Ergebnis ("CACHE: n Treffer von m Stufen, x s gespart"), 0 Treffer bei unveraendertem Eingang = Warnung; (c) ein Fix gilt erst, wenn ein ECHTER Lauf die Wirkung zeigt (Zahl vorher/nachher aus dem Log), nicht wenn der Test gruen ist; (d) Optimierung hinter Schalter nie mit "gebaut" melden, nur mit "wirkt: <Zahl aus Lauf>". Test: Schalter-Inventar (Zweig af26bbda, B4) + Kurzkette-Start ohne Aufruferumgebung.
+
 ## 2. Ablauf
 1. Welche Klassen beruehrt die Aenderung? (Diff lesen; Spalte oben)
 2. Je beruehrter Klasse den genannten Test laufen lassen:

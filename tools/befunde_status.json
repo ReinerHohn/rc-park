@@ -2466,6 +2466,173 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "SPWeckwandbau21218",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-eckwand-bau2-1218: SPEICHER-BOMBE: Prozess python (pid 713430) belegt 14.2 GB (RAM+Swap) bei 15.3 GB physischem RAM - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-18T13:02+01:00",
+   "status": "gebaut",
+   "beleg": "24603026f: Ursache Manifold.decompose() Speicher ~ Komponenten x Dreiecke -> bauteile.splitter_entfernen; Bau r3 mit gedrehten Waenden rc 0, Max-RSS 2,86 GB (vorher > 14 GB), Test tools/test_splitter_entfernen.py (RLIMIT_AS 2 GB)",
+   "verlauf": [
+    "2026-12-18T14:29+01:00 offen->gebaut 24603026f: Ursache Manifold.decompose() Speicher ~ Komponenten x Dreiecke -> bauteile.splitter_entfernen; Bau r3 mit gedrehten Waenden rc 0, Max-RSS 2,86 GB (vorher > 14 GB), Test tools/test_splitter_entfernen.py (RLIMIT_AS 2 GB)"
+   ]
+  },
+  {
+   "id": "HNGeckwandbau31218ram12181303",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: eckwand-bau3-1218 (ram) wartet seit 1021 s, obwohl RAM frei 11075 MiB (Bedarf 11000), GPU belegt 15 MiB (Bedarf 0, Grenze 7000) - Grund: RAM-Buchung: gebucht 6000 MiB + Job 11000 MiB > Grenze 13337 MiB (steinrelief-sued8 6000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-18T13:20+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "SPWeckwandbau41218",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-eckwand-bau4-1218: SPEICHER-BOMBE: Prozess python (pid 1195429) belegt 14.4 GB (RAM+Swap) bei 15.3 GB physischem RAM - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-18T13:29+01:00",
+   "status": "gebaut",
+   "beleg": "24603026f: Ursache Manifold.decompose() Speicher ~ Komponenten x Dreiecke -> bauteile.splitter_entfernen; Bau r3 mit gedrehten Waenden rc 0, Max-RSS 2,86 GB (vorher > 14 GB), Test tools/test_splitter_entfernen.py (RLIMIT_AS 2 GB)",
+   "verlauf": [
+    "2026-12-18T14:29+01:00 offen->gebaut 24603026f: Ursache Manifold.decompose() Speicher ~ Komponenten x Dreiecke -> bauteile.splitter_entfernen; Bau r3 mit gedrehten Waenden rc 0, Max-RSS 2,86 GB (vorher > 14 GB), Test tools/test_splitter_entfernen.py (RLIMIT_AS 2 GB)"
+   ]
+  },
+  {
+   "id": "SPWeckwanddiag1218",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-eckwand-diag-1218: SPEICHERDRUCK: freier Swap 0.1 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-18T13:32+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "HNGuhrziffern1215ram12151300",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: uhrziffern1215 (ram) wartet seit 901 s, obwohl RAM frei 9015 MiB (Bedarf 8300), GPU belegt 473 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 8300 MiB + Job 8300 MiB > Grenze 13337 MiB (kurz-d5wahl1215 8300 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-15T13:15+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "GPU-test_formsitz.py",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'test_formsitz.py' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-15T09:57:45 WARNUNG GPU-WACHE: rcpark-schnell-basis1215b stufe=- werkzeug=test_formsitz.py rechnet auf 26 CPU-Kernen ohne GPU (zuordnung=cpu-zeit: test_) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-15T13:22+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig gpu-formsitz-1216 (90386b034): Faeden begrenzt, 23->1,9 Kerne; Wache-Lauf nach Merge pruefen",
+   "verlauf": [
+    "2026-12-16T14:05+01:00 offen->in_arbeit GPU-Port-Agent (Sonnet, Worktree, 16.12.), Zweig folgt im Bericht; Messung alt/neu",
+    "2026-12-16T14:11+01:00 in_arbeit->in_arbeit Zweig gpu-formsitz-1216 (90386b034): Faeden begrenzt, 23->1,9 Kerne; Wache-Lauf nach Merge pruefen"
+   ]
+  },
+  {
+   "id": "HNGuhrwahl1215bram12152313",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: uhrwahl1215b (ram) wartet seit 961 s, obwohl RAM frei 10359 MiB (Bedarf 8500), GPU belegt 15 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 9000 MiB + Job 8500 MiB > Grenze 13337 MiB (kurz-klick-anker-1215 9000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-15T23:29+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET193",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Uhr Mittelschmuck: Mond spiegelverkehrt, Sonne am Zeigerdrehpunkt falsch (Foto IMG_20261128_113957); Zifferblatt-Mitte nie gegen Foto geprueft",
+   "erstellt": "2026-12-16T06:33+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET194",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Durchfahrt Gegenseite: Modell Rechteckblock, Foto Spitzbogen-Oeffnung mit Strassenblick (Kamera f01); ERFINDUNG OHNE FOTOBELEG Tordurchfahrt",
+   "erstellt": "2026-12-16T06:33+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET195",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Finder-Luecke: kameras_waehlen verwirft 512 von 964 Kameras ohne sfm_guete.klasse (alle Handyfotos 26./28./29.11., u.a. Uhrfoto); eingabe_zaehlung ROT, Lauf geht weiter",
+   "erstellt": "2026-12-16T06:50+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET196",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Finder-Luecke: Elemente Uhr f00/f01 (113/114) und Tordurchfahrt f01 (110) ungeprueft, Zonenableitung findet keinen Hoehenbereich, keine Messzone",
+   "erstellt": "2026-12-16T06:50+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "SPWkurzint1216j",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-kurz-int1216j: SPEICHERDRUCK: freier Swap 1.3 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-16T18:57+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET198",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "kurz_20261217_102929 WARNUNG VERLUST fassaden_fotostein: 3 von 6 Steinwaenden (50 %) OHNE benannten Grund verloren (Grenze 5 %) - Stein-Wand fehlt, Kette laeuft trotzdem weiter (nur Warnung)",
+   "erstellt": "2026-12-17T14:01+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET199",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "kurz_20261217_102929 WARNUNG EINGABEVERLUST ROT fotokanten_tor.kameras_waehlen: 86 von 554-1060 Kameras (8-15 %) ohne Klasse (sfm_guete nie bewertet), ueber Grenze 5 %, Kette laeuft weiter - Kameras gehen still verloren",
+   "erstellt": "2026-12-17T14:01+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "WER200",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "Nutzerentscheidung 17.12. 15:10: Bestenliste-Tor (Fehlerkante in Metern) nur noch Hinweis, sperrt nie allein; Entscheidung am Foto|Modell-Bild (Auge/Bildrichter); Rauschband + Fotomehrheit statt Meter als Kriterium",
+   "erstellt": "2026-12-17T15:08+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "WER201",
+   "quelle": "werkzeug",
+   "objekt": "schwabentor-1122",
+   "text": "GPU 0 % waehrend gepaart-p17w/Finder (17.12. 15:10): Kamera-Render (embreex, CPU, 6-7 Kerne) ist ~10 von 18 min der Auswertung, SegFormer nur 23 s auf GPU; gpu_wache meldet nicht, weil der Job die GPU teilweise nutzt (Teilnutzung blind). Hebel: GPU-Render (nvdiffrast/pytorch3d, Gleichheitsbeweis) oder Runpod; Wache auf Auslastung je Phase",
+   "erstellt": "2026-12-17T15:10+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }

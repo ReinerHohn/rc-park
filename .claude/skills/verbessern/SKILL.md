@@ -31,3 +31,11 @@ Opus: Bau, Methodenkritik, Skeptiker. Skripte statt Modell fuer Messen, Paaren, 
 ## Betrieb (heute gelernt)
 Max 2 Agenten + 1 Kette; EIN Messjob zugleich (RAM 15 GB); Maschine nie leer (Folgejob vorbereiten); Datenplatte `/media/oem/rcdaten`
 (Ausfall 18.12. 08:55, Skript /media/oem/scan/platte_reparieren.sh); Tests nur in Checkout MIT .git; kein Merge ohne Beweis.
+
+## Messen in drei Befehlen (18.12., vorhanden - NICHT je Agent neu schreiben)
+1. `tools/zonen_fotosatz.py SATZ --k_dir .../messprotokoll --mitte X,Y,Z --radius R --normale NX,NY,0 --aus teil.json` = Vormessung nur auf den Fotos, die die Stelle sehen (f01: 51 statt 160; Wandnormale aus dem Wandrahmen, nie raten).
+2. `tools/gepaart_messen.sh` / `tools/gepaart_messen.py ALT.stl NEU.stl --tag ... --aus ... --daten ...` = Finder alt/neu + Restkarte in EINEM Befehl (seit 11.12.).
+3. `tools/rest_gepaart.py VORHER/abweichungen.json NACHHER/abweichungen.json --k_dir ...` = je Teil (Kante fehlt / zu viel / Umriss), gebuendelt, kamera_tor raus.
+Lehren 18.12.: Summe rest_m ist zu ~70 % Umriss; Relief gilt nur als belegt, wenn 'fehlt' besser UND 'zu viel' nicht schlechter (Scheinrelief senkt 'fehlt', Glaetten senkt 'zu viel');
+Arbeitsbild 1280 px = 3-4 cm je Pixel -> Details < 2 cm nur am Originalfoto. Vor JEDEM neuen Messgeraet: `diskussion-panel` mit Recherche, die Loesung nie im Agentenauftrag vorgeben.
+Vor jeder Baseline/jedem Agentenauftrag: `python3 -I tools/bestand_codestand.py` (Bestand aus einem Stand, der Vorfahr von main ist?) und `python3 -I tools/wissen_suchen.py`.
