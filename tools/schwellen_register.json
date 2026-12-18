@@ -6729,6 +6729,96 @@
    "wert": 5.0,
    "beleg": "P-O 16.12.2026 (Commit f1554522d, Klassentabelle je Stufe): Stufe mit GPU-Auslastung < 5 % gilt als CPU-lastig (Docstring tools/stufen_klassen.py). ANNAHME: Grenze nicht aus einer Verteilung hergeleitet; Registereintrag nachgetragen 18.12. (P0-C Zusammenfuehrung 1217y)",
    "wirkung": "nur Planungstabelle (Kandidaten fuer parallele Stufenpaare, Obergrenze ohne Beleg) - keine Wirkung auf Gestalt oder Messung"
+  },
+  "tools/vorkoerper_wolke.py:VOR_MAX": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "ANNAHME 18.12. (P0-C): Suchfenster vor der Flaeche; groesster gebauter Vorkoerper Schwabentor = Rundkoerper r 1,93 + Vorbau 1,3 m Ausladung -> 4 m deckt beide (Positivkontrolle); weiter = Strasse/Nachbarhaus",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:GELAENDE_ZELLE": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Rechenraster der Gelaendeschaetzung (m); Bodenhoehe je Zelle, Erosion 3 Zellen = 1,5 m Umkreis",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:GELAENDE_UEBER": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 18.12.: Pflasterrauschen der Wolke (Gelaendepunkte bis 0,2 m ueber dem unteren Quantil); Bordstein-Stufen faengt zusaetzlich MIN_KANTE_VOX",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:GELAENDE_Q": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "18.12.: unteres 10-%-Quantil je Zelle statt Minimum (Minimum lag durch Ausreisser unter dem Pflaster zu tief -> Bodenrauschen vor dem Tor als Kandidat z -0,3..0,2)",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:VOXEL": {
+   "klasse": "A",
+   "wert": 0.1,
+   "beleg": "Rechenraster 0,1 m (Druckmindestmass 0,8 mm x 87 = 7 cm aufgerundet)",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:NCC_GUT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "wie tools/vorkoerper_finden.py NCC_GUT (S04c: einziger Abgleich mit Trennschaerfe am Bossenquader)",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:NCC_ABSTAND": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "ANNAHME 18.12.: Koerperhypothese muss die Modellhypothese um 0,15 NCC schlagen (sonst unentschieden)",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:STD_MIN": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "wie tools/vorkoerper_finden.py STD_MIN (texturarm -> keine Stimme)",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:WINKEL_MIN": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Mindest-Strahlwinkel Bezugs-/Partnerfoto (darunter keine Tiefentrennung); ANNAHME, Groessenordnung Triangulationswinkel P10 2,2 Grad (dichte_wolke_lohnt_1217)",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:WINKEL_MAX": {
+   "klasse": "B",
+   "wert": 50.0,
+   "beleg": "groesster Strahlwinkel fuer den Fensterabgleich (Verzerrung); ANNAHME wie vorkoerper_finden.partner_waehlen wmax 45 + Rand",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:KAM_DIST": {
+   "klasse": "B",
+   "wert": 45.0,
+   "beleg": "Kameras bis 45 m (ferne Fotos 30-60 m trennen nicht, finder_fuss_koerper_1210 Ursache-Klasse); ANNAHME",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:FOTO_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Foto stimmt fuer Koerper, wenn >= 60 % seiner entschiedenen Stimmen Koerper sind; ANNAHME",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:ANTEIL_BELEG": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "wie abweichungsfinder KV_SICHT 0,5 (Mehrheit der entscheidenden Fotos)",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:STOER_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "wie abweichungsfinder grund stoerer (Stelle in >= 50 % der Fotos auf der Stoerermaske)",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:OFFEN_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "18.12.: Koerperpunkte bis 90 % des Suchfensters -> laeuft aus dem Fenster (Nachbarhaus Ost: P90 3,36-3,66 m bei VOR_MAX 4)",
+   "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
   }
  },
  "weitere": [
