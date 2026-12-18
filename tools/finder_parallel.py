@@ -14,7 +14,7 @@ Test: tools/test_abweichung_parallel.py (synthetisch: parallel == seriell, mit V
 import os, sys, time, traceback, threading, pickle
 
 SCHALTER = "RCPARK_FINDER_PARALLEL"
-STANDARD = "0"          # Standard AUS bis zum Bitgleich-Beweis am echten Lauf (danach "auto")
+STANDARD = "auto"       # Standard AN seit Bitgleich-Beweis 18.12. (finderpar1218: alt == seriell == 3 Worker); "0" = seriell
 MAX_WORKER = 4          # A Speicher: Hauptprozess ~4-8 GB (631k Dreiecke + Infos aller Fotos), 15-GB-Rechner; Messung 18.12. siehe WORKER_MB
 WORKER_MB = 1500        # B zusaetzlicher eigener Speicher (PSS) je Worker, gemessen 18.12. am Schwabentor (Render 1280 px + Foto-Cache), Puffer inkl.
 RESERVE_MB = 2500       # B frei zu lassender Speicher (Hauptprozess waechst um die Infos aller Fotos, Pickle-Puffer)

@@ -226,6 +226,16 @@
    "n_kantenbeleg": 0,
    "zeit": "2026-12-18 05:00:00",
    "grund": "18.12.2026 Entscheidung Hauptsitzung: Kleinstufe-Schalter Standard AUS (macht Vorsprung-weg-Dosis 2,036->0,836 m, 59 % unempfindlicher). Verhalten identisch zu 1745a6cfe00c (Agentenlauf abl_ks0: Restwert +2,0362 m = alter Finder); nur der Code-Hash wechselte durch die Standard-Aenderung + Testfix. Eckquader-/Feinrelief-Zonen-Fixes bleiben an (Beschriftung, Restwert unveraendert). Positivkontrolle: Dosis Vorsprung weg am aus-Lauf gemessen, restliche 7 Dosen ANNAHME gleich (Zonenfixes aendern nur Beschriftung, Restwerte je Foto gleich). | 18.12.2026 P0-C Sammelblock messgeraete-sammel-1218 mit RCPARK_FINDER_KLEINSTUFE=0: Finder 1745a6cfe00c = nur Eckquader-/Feinrelief-Lage + endmodell_tor im Hash. Gepaart gleiches STL f456c650 (/media/oem/rcdaten/tmp/posk1218/abl_ks0): Restwert-Antwort weg_nord +2,0362 m und ort_10cm -0,4422 m BITGLEICH zum alten Finder a76d78c6053d -> Restwert unveraendert, nur Beschriftung. Rauschband = a76d78c6053d (posk1217)."
+  },
+  {
+   "finder_version": "57cd7a72c55f",
+   "pool_hash": "0a5c97a4fb44",
+   "fotosatz_sha": "760fb84a5ee4",
+   "n_kameras": 160,
+   "kantenbeleg": "0",
+   "n_kantenbeleg": 0,
+   "zeit": "2026-12-18 10:04:28",
+   "grund": "18.12.2026 P0-C Werkzeugfix Finder-Fotoschleife parallel (tools/finder_parallel.py, Zweig finder-parallel-1218): Finder de8c15bbe218 -> 57cd7a72c55f NUR durch 4 Zeilen Schleifen-Aufruf in abweichungsfinder.main (AST im Hash), Messung GLEICHWERTIG. Beleg: STL posk1217/bezug.stl, Fotosatz wie baseline1218 (160 Kameras), seg/himmel gleich: alter Code baseline1218 (de8c15bbe218) vs neu Schalter 0 vs neu 3 Worker -> abweichungen.json gleich bis auf laufzeit_s/kantentiefe.sekunden/finder_version/eigene Pfade, alle 36 weiteren Dateien in liste/ byte-gleich (cmp), Summe Schwere 65,449, 120 Befunde. Rauschband wie de8c15bbe218 (keins gemessen). /media/oem/rcdaten/tmp/finderpar1218/vergleich.py"
   }
  ]
 }

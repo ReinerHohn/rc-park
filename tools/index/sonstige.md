@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (220)
+# Werkzeuge: sonstige (222)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -39,6 +39,7 @@
 - `tools/fehlstellen_3d.py` [seg] fehlstellen_3d.py - FEHLENDE Elemente eines Modells aus dem Foto-Diff als 3D-Kandidatenregionen (2026-11-08).
 - `tools/fertigung_split.py` [gen] fertigung_split.py - beliebiges Modell (STL, mm) in LASERCUT-Platten + 3D-DRUCK-Teile aufteilen.
 - `tools/filigran.py` [gen] filigran.py - zu filigrane Strukturen eines H0-Modells finden und als Einsteck-Teile (Stab/Nadel/Kugel) vorschlagen (Register BU, Phase 1: Erkennung + Bericht).
+- `tools/finder_parallel.py` [-] finder_parallel.py - FOTOSCHLEIFE DES ABWEICHUNGSFINDERS PARALLEL, BITGLEICH (18.12.2026, Plan P0-C Werkzeug-Beschleuniger). Anlass: baseline1218 finder.log - Laden 34 s, SegFormer
 - `tools/finder_recall.py` [-] finder_recall.py - RECALL DES ABWEICHUNGSFINDERS je Lauf maschinell messen (08.12.2026). WARUM: Methoden-Review 08.12. + Doku/projekt/kanten-messen/finder_recall.md: kein Befund in
 - `tools/flecken_rangliste.py` [-] flecken_rangliste.py - RANGLISTE DER FINDER-FLECKEN JE SEITE x HOEHENBAND + URSACHE (welche Kettenstufe hat dort die Gestalt entschieden) (12.12.2026). Synonyme: Fleck-Rangliste, F
 - `tools/fliessband.py` [-] fliessband.py - FLIESSBAND der Gesamtkette: Mess-Tore, die nichts mehr am Bau steuern, laufen auf einem SCHNAPPSCHUSS als Nebenprozess, waehrend die Kette weiterlaeuft (01.12.2026,
@@ -100,6 +101,7 @@
 - `tools/merge_sperre.sh` [sh] merge_sperre.sh [OBJEKT ...] - MERGE-SPERRE nach main (24.11.2026, Nutzer: "sichere das hart ab!"; Skill kette-schleife Schritt 5, tools/ketten_probelauf.sh). Verweigert den Merge,
 - `tools/messen_interaktiv.py` [seg] messen_interaktiv.py <objekt> --wolke w.npy --kameras k.json --bilder dir [--foto ip_IMG_6161.jpg] [--port 8765] Interaktives Messen AUS DER WOLKE (Nutzerwunsch 8.11.): lokaler Web
 - `tools/messgeraet_eingefroren.py` [-] messgeraet_eingefroren.py - MESSGERAET DES FINDERS JE OBJEKT EINGEFROREN (17.12.2026, Plan P0-C, Befunde KET73/WER162/KET195, Klasse messgeraet_wechsel MM70). Anlass: Finder-Code 8
+- `tools/messnachweis.py` [gen] messnachweis.py - NACHWEIS "WIR MESSEN VERLAESSLICH" fuer den Abweichungsfinder (17.12.2026, Plan P0-C, Diskussions-Panel Massnahmen 1-2). Verwandt: tools/abweichung_rauschen.py (N
 - `tools/messung_uebernehmen.py` [gen] messung_uebernehmen.py <objekt> [--anwenden] Uebernimmt die BESTAETIGTEN Direktmessungen aus <objekt>/messungen_wolke.json (tools/messen_interaktiv.py) in die Parameter von objekt.
 - `tools/messwert.py` [-] EINE Endlich-Pruefung fuer Messwerte in Vergleichs-Toren (04.12.2026, Klasse NaN; Befund M4-Stufigkeit-Agent). Warum: NaN ist bei jedem Vergleich (<, >, abs(d) > tol) False. Ein To
 - `tools/model3d_textured.py` [seg] (kein Docstring)
