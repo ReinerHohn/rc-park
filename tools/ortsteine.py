@@ -26,6 +26,7 @@ ABLAUF (nur Daten der Kette, nichts von Hand):
   stossfugen(G, ...)         senkrechte Fugen je Lage (dunkle Spalten im Steinstreifen, Mindeststeinlaenge) -> Teilsteine statt eines 2-m-Balkens.
   vorsprung_messen(...)      Vorsprung = Median der Ebenen-Sweep-Tiefe (fassade/tiefe_<fid>.npz) der Steinzellen minus Putzzellen daneben; Guard 0,01-0,30 m, sonst ANNAHME = Druckmass.
   tor_kante(...)             TOR je Kante: gebaute Steinflaeche (Lagen x Breite) gegen die Steinflaeche der Karte (IoU) + Abdeckung der Ortsteinzeilen; durchgefallen = nicht gebaut.
+  fotokante_je_zeile / kante_fortsetzen  (18.12.2026) Kante im Schatten, wo die Farbklasse nichts sieht: Dunkel->Hell-Sprung je Zeile, >= 3 Einzelfotos einig, Gegenseite belegt Quader.
   ortsteine_erkennen(...)    alles je Fassade -> JSON (KETTENSTUFE bauplan_ortsteine: ortsteine.py <objekt.json> --aus audit/ortsteine_auto.json --bild audit/ortsteine_auto.jpg).
   ortsteine_bauen(koerper, J) Bloecke vor die ECHTE Koerperflaeche (Strahltreffer neben dem Stein, bauteile._oberflaeche_w), um die Ecke um den Vorsprung gefuehrt;
                              Lagerfuge (Druckmass) zwischen gleich langen Nachbarlagen, Stossfuge (Druckmass) zwischen Teilsteinen.
@@ -572,10 +573,94 @@ def tor_kante(kl, c, jk, r_, i0, i1, breite, lagen_zeilen, max_b=2.5, min_iou=0.
     return dict(iou=round(iou, 3), deckung=round(deck, 3), bestanden=bool(ok), grund="" if ok else f"IoU {iou:.2f} (min {min_iou}) / Deckung {deck:.2f} (min {min_deckung})")
 
 
+def fotokante_je_zeile(h, dat, c, jk, richtung, min_sprung=40.0, lo=0.2, hi=2.5, glatt=0.06, min_daten=0.8):
+    """FOTOKANTE Stein/Putz je Zeile (keine Farbklasse, kein Farbschwellwert): staerkster Dunkel->Hell-Sprung der Grauwerte von der Steinkante (Spalte jk, richtung +1/-1)
+    nach innen, im Fenster lo..hi m; Sprung = Mittel der naechsten glatt m minus Mittel der vorherigen glatt m >= min_sprung Grauwerte, Zeile zu >= min_daten mit Daten.
+    18.12.2026 Eckquader f03 NW: Schattenstein ist fuer die Farbklasse 'unbekannt', die Kante Stein(dunkel)/Putz(hell) steht im Foto scharf (Gegenprobe z 15-28: Median je
+    0,5 m gleich der Klassenbreite +-0,06 m). Liefert (E_m je Zeile oder nan, Sprung je Zeile)."""
+    H, W = h.shape; k = max(1, int(round(glatt / c))); a = max(k, int(lo / c)); e = int(hi / c)
+    idx = np.clip(jk + richtung * np.arange(0, e + 2 * k), 0, W - 1)
+    R = np.asarray(h, np.float64)[:, idx]; D = np.asarray(dat, bool)[:, idx]
+    cs = np.concatenate([np.zeros((H, 1)), np.cumsum(R, 1)], 1); pos = np.arange(a, e)
+    g = (cs[:, pos + k] - cs[:, pos]) / k - (cs[:, pos] - cs[:, pos - k]) / k
+    j = np.argmax(g, 1); gm = g[np.arange(H), j]
+    ok = (gm >= min_sprung) & (D.mean(1) >= min_daten)
+    return np.where(ok, pos[j] * c, np.nan), np.where(ok, gm, 0.0)
+
+
+def kante_fortsetzen(K, hell, daten, fotos, c, u0, z1, z_oben, gegen_z=None, min_fotos=3, tol=0.12, min_anteil=0.7, block=0.3, luecke=0.9, gegen_min=0.5, gegen_luecke=1.05,
+                     min_sprung=40.0, max_b=2.5):
+    """Eine gebaute Eckquaderkante K (Tor bestanden) NACH OBEN aus FOTOKANTEN fortsetzen, wo die Farbklasse im Schatten nichts mehr sieht (18.12.2026, f03 NW: Quader im
+    Foto bis zur Dachkante, Modell endet z 28,3). Je Zeile oberhalb K['z1'] (bis z_oben): Fotokante (fotokante_je_zeile) im Mosaik (hell/daten) UND in >= min_fotos
+    ausgerichteten Einzelfotos (fotos: [(grau, daten)], gleiches Raster, schon verschoben) auf +-tol m gleich; Blockweise (block m) >= min_anteil der Zeilen, hoechstens
+    luecke m ohne Beleg. Plausibilitaet: die Gegenseite/Nachbarzone (gegen_z: [(z0, z1)] ihrer gebauten Quader) belegt Quader auf >= gegen_min der Fortsetzung (Luecken <=
+    gegen_luecke m) - OHNE Gegenseite KEINE Fortsetzung; ohne Fotobeleg wird nie gespiegelt/erfunden. Lagen = steinlagen (Breitenspruenge + Lagerfugen aus dem Foto), Stossfugen
+    aus dunklen Spalten; Teilsteine nur mit Beleg. Veraendert K (steine/z1/lagen/fortsetzung) und liefert dict, sonst None (K unveraendert)."""
+    if not gegen_z or len(fotos) < min_fotos: return None
+    r_ = int(K["richtung"]); u_s = float(K.get("u_stein", K["u_kante"])); jk = int(round((u_s - u0) / c)) - (0 if r_ > 0 else 1)
+    i_start = int(round((z1 - float(K["z1"])) / c)); i_stop = max(0, int(np.ceil((z1 - z_oben) / c)))
+    if i_start - i_stop < int(0.6 / c): return None
+    sl = slice(i_stop, i_start); kw = dict(min_sprung=min_sprung, hi=max_b)
+    Em, _ = fotokante_je_zeile(hell[sl], daten[sl], c, jk, r_, **kw)
+    Ef = np.array([fotokante_je_zeile(g_[sl], d_[sl], c, jk, r_, **kw)[0] for g_, d_ in fotos])
+    # Bezugskante je Zeile = die Kante, der die meisten Einzelfotos auf +-tol folgen (Mosaik zaehlt als Kandidat, nicht als Beleg); Beleg = Einzelfotos >= min_fotos.
+    # (Das Mosaik hat dort Luecken - f03 z 29,2-30,0 Daten nur aus Einzelfotos - die Einzelfotos tragen die Fortsetzung.)
+    V = np.vstack([Ef, Em[None]]); nf = len(Ef)
+    with np.errstate(invalid="ignore"): P = np.abs(V[:, None, :] - V[None, :, :]) <= tol                    # P[a, b, zeile]: Kante a ~ Kante b
+    zaehl = P[:, :nf, :].sum(1); zaehl[~np.isfinite(V)] = -1; bezug = np.argmax(zaehl, 0)                  # Einzelfotos, die zu Kandidat a passen
+    n = i_start - i_stop; zi = np.arange(n); ein = P[bezug, :nf, zi].T; cnt = ein.sum(0); ok = (cnt >= min_fotos) & np.isfinite(V[bezug, zi])
+    Em = np.where(ok, np.array([np.median(np.concatenate([[V[bezug[i], i]], Ef[ein[:, i], i]])) if ok[i] else np.nan for i in zi]), np.nan)
+    nb = max(2, int(block / c)); nl = int(luecke / c) // nb
+    # von unten (i_start) nach oben blockweise gehen
+    oben = n; fehl = 0; q = 0; letzter = 0
+    while q * nb < n:
+        a_ = n - (q + 1) * nb; e_ = n - q * nb; a_ = max(a_, 0)
+        if ok[a_:e_].mean() >= min_anteil: letzter = n - a_; fehl = 0
+        else:
+            fehl += 1
+            if fehl > nl: break
+        q += 1
+    if letzter * c < 0.6: return None
+    zeilen = np.arange(n - letzter, n)                                        # Zeilen der Fortsetzung (Index relativ zu i_stop), oben zuerst
+    zz = z1 - (i_stop + zeilen + 0.5) * c; cov = np.zeros(len(zeilen), bool)
+    for g0, g1 in gegen_z: cov |= (zz >= g0) & (zz <= g1)
+    if not cov[-1] and not cov[-max(1, int(0.5 / c)):].any(): return None     # Gegenseite muss direkt am Anschluss Quader belegen
+    gl = int(gegen_luecke / c); r = len(zeilen) - 1; vorher = r
+    while r >= 0:                                                              # von unten nach oben, Luecken > gegen_luecke ohne Gegenseite beenden die Fortsetzung
+        if cov[r]: vorher = r; r -= 1; continue
+        if vorher - r > gl: break
+        r -= 1
+    zeilen = zeilen[r + 1:]; cov = cov[r + 1:]
+    if len(zeilen) * c < 0.6 or cov.mean() < gegen_min: return None
+    b = np.full(len(zeilen), np.nan)
+    for t, i in enumerate(zeilen):
+        if ok[i]: b[t] = float(Em[i])
+    i0 = i_stop + int(zeilen[0]); cs_ = np.clip(jk + r_ * np.arange(0, max(2, int(0.8 / c))), 0, hell.shape[1] - 1)
+    fg = fugen_profil(hell[i0:i_start][:, cs_], np.asarray(daten[i0:i_start][:, cs_], np.uint8), c)
+    lg = steinlagen(b, fg, c)
+    if len(lg) < 2: return None
+    steine = []
+    for a_, e_, bw in lg:
+        z_hi = z1 - (i0 + a_) * c; z_lo = z1 - (i0 + e_) * c; bw = max(bw, druck_m(1.0)); nbw = max(1, int(round(bw / c)))
+        cc = np.clip(jk + r_ * np.arange(nbw), 0, hell.shape[1] - 1)
+        fu = stossfugen(hell[i0 + a_:i0 + e_][:, cc], c)
+        gr_ = [0.0] + [f_ for f_ in fu if f_ < bw] + [bw]
+        teile = sorted([(round(u_s + gr_[p], 3), round(u_s + gr_[p + 1], 3)) if r_ > 0 else
+                        (round(u_s - gr_[p + 1], 3), round(u_s - gr_[p], 3)) for p in range(len(gr_) - 1)])
+        steine.append(dict(z0=round(z_lo, 3), z1=round(z_hi, 3), b=round(bw, 3), teile=[list(t) for t in teile]))
+    K["steine"] = sorted(list(K["steine"]) + steine, key=lambda s: s["z0"]); K["lagen"] = len(K["steine"]); K["z1"] = K["steine"][-1]["z1"]
+    K["stossfugen"] = int(sum(len(s["teile"]) - 1 for s in K["steine"]))
+    info = dict(z0=min(x["z0"] for x in steine), z1=max(x["z1"] for x in steine), lagen=len(steine), fotos_min=int(cnt[zeilen][ok[zeilen]].min()), fotos_median=float(np.median(cnt[zeilen][ok[zeilen]])),
+                zeilen_belegt=round(float(ok[zeilen].mean()), 2), gegenseite_anteil=round(float(cov.mean()), 2), tol_m=tol,
+                quelle="Fotokante (Dunkel->Hell-Sprung Stein/Putz) je Zeile, in >= min_fotos ausgerichteten Einzelfotos auf +-tol m gleich; Lagen aus Breitenspruengen + Lagerfugen; Gegenseite belegt Quader (keine Farbklasse)")
+    K["fortsetzung"] = info
+    return info
+
+
 _VORSCHAU = {}
 
 
-def fassade_ortsteine(F, fein, tiefe_dir, stufe=2, min_fotos=3, min_einig_ausr=0.8, max_versatz=1.5, grob_dir=None, **kw):
+def fassade_ortsteine(F, fein, tiefe_dir, stufe=2, min_fotos=3, min_einig_ausr=0.8, max_versatz=1.5, grob_dir=None, fortsetzung=None, **kw):
     """Eine Fassade (fassade_fein/fassaden.json-Eintrag) -> dict mit Kanten/Lagen oder grund. grob_dir: Ordner des groben Wandbilds (Standard tiefe_dir = 'fassade')
     - seine Einzelbilder ergaenzen die feinen, wo diese wegen der Aufloesungsgrenze leer sind (grob_einzeln_laden)."""
     fs = sorted(glob.glob(os.path.join(fein, f"ortho_{F['id']}_einzeln", "*.png")))
@@ -671,6 +756,19 @@ def fassade_ortsteine(F, fein, tiefe_dir, stufe=2, min_fotos=3, min_einig_ausr=0
         erg["kanten"] += kanten; zeilen_je_ende[ende] = zm
         if verw: erg.setdefault("verworfen", []).extend(verw)
     erg["ortsteinzeilen_m"] = zeilen_je_ende
+    # FORTSETZUNG AUS FOTOKANTEN (18.12.2026, Eckquader f03 NW): wo die Farbklasse im Schatten endet, die Fotokante aber weiterlaeuft (>= min_fotos Einzelfotos), und die
+    # Gegenseite dort Quader belegt. Nur Kanten mit bestandenem Tor; Abschalten ORTSTEINE_OHNE_FORTSETZUNG=1. Test tools/test_ortsteine_fotokante_fortsetzung.py.
+    if (fortsetzung if fortsetzung is not None else os.environ.get("ORTSTEINE_OHNE_FORTSETZUNG") != "1") and erg["kanten"]:
+        fo = []
+        for e in fein_gut:
+            a_ = verschieben(e["rgb"], e["dy"], e["dx"]); fo.append((a_.astype(np.float32).mean(2), a_.astype(np.int32).sum(2) > 30))
+        zb = {K["ende"]: [(G["z0"], G["z1"]) for G in erg["kanten"] if G["ende"] == K["ende"] and G["tor"]["bestanden"]] for K in erg["kanten"]}
+        for K in erg["kanten"]:
+            if not K["tor"]["bestanden"]: continue
+            gegen = [q for en, v in zb.items() if en != K["ende"] for q in v]
+            # nicht in eine andere Zone desselben Wandendes hinein (f00/f01: mehrere Zonen je Ende -> sonst doppelte Lagen)
+            z_ob = min([float(F["z"][1])] + [G["z0"] for G in erg["kanten"] if G is not K and G["ende"] == K["ende"] and G["z0"] >= K["z1"] - 0.05])
+            kante_fortsetzen(K, hell, daten, fo, c, float(R["u0"]), float(R["z1"]), z_ob, gegen_z=gegen, min_fotos=min_fotos)
     return erg
 
 
