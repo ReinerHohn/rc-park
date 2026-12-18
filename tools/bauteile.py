@@ -4372,6 +4372,38 @@ def mindestwand(model, k=None, min_mm=None):
     return model + band, dict(band_mm3=round(float(v), 3), min_mm=mm)
 
 
+def splitter_entfernen(koerper, vol_min=1e-5):
+    """Komponenten mit Volumen < vol_min entfernen, OHNE Manifold.decompose() (18.12.2026, P0-C Runde 3: decompose braucht Speicher ~ Komponenten x Dreiecke;
+    Schwabentor mit gedrehten Turmwaenden lief damit > 11 GB RAM + 14 GB Swap in den OOM, Pruefkoerper 330k Dreiecke/800 Komponenten: +290 MB).
+    Hier: Zusammenhang ueber gemeinsame Ecken des Netzes (scipy), Volumen je Komponente als Tetraeder-Summe, Netz der Rest-Komponenten neu als Manifold.
+    -> (koerper, n_komponenten, n_splitter). Unveraenderter Koerper, wenn nichts zu entfernen ist."""
+    import manifold3d as m3
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    me = koerper.to_mesh(); V = np.asarray(me.vert_properties)[:, :3].astype(np.float64); F = np.asarray(me.tri_verts).astype(np.int64)
+    if len(F) == 0: return koerper, 0, 0
+    nv = len(V)
+    mf = np.asarray(me.merge_from_vert, np.int64).ravel() if me.merge_from_vert is not None and len(me.merge_from_vert) else np.zeros(0, np.int64)
+    mt = np.asarray(me.merge_to_vert, np.int64).ravel() if me.merge_to_vert is not None and len(me.merge_to_vert) else np.zeros(0, np.int64)
+    r = np.concatenate([F[:, 0], F[:, 1], mf]); c = np.concatenate([F[:, 1], F[:, 2], mt])          # Kanten + Naht-Ecken (Eigenschafts-Naehte)
+    nk, lab = connected_components(coo_matrix((np.ones(len(r), np.int8), (r, c)), shape=(nv, nv)), directed=False)
+    if nk <= 1: return koerper, int(nk), 0
+    A, B, C = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    vol = np.bincount(lab[F[:, 0]], weights=np.einsum("ij,ij->i", A, np.cross(B, C)) / 6.0, minlength=nk)
+    hat_tri = np.bincount(lab[F[:, 0]], minlength=nk) > 0
+    klein = hat_tri & (np.abs(vol) < vol_min)
+    if not klein.any(): return koerper, int(hat_tri.sum()), 0
+    keep = ~klein[lab[F[:, 0]]]
+    Fk = F[keep]; used = np.unique(Fk); neu_ = -np.ones(nv, np.int64); neu_[used] = np.arange(len(used))
+    kw = dict(vert_properties=np.ascontiguousarray(V[used], np.float32), tri_verts=np.ascontiguousarray(neu_[Fk], np.uint32))
+    if len(mf):
+        ok = (neu_[mf] >= 0) & (neu_[mt] >= 0)
+        if ok.any(): kw.update(merge_from_vert=np.ascontiguousarray(neu_[mf[ok]], np.uint32), merge_to_vert=np.ascontiguousarray(neu_[mt[ok]], np.uint32))
+    k2 = m3.Manifold(m3.Mesh(**kw))
+    if k2.status() != m3.Error.NoError or k2.is_empty(): return koerper, int(hat_tri.sum()), 0       # Rueckfall: lieber Splitter behalten als Koerper verlieren
+    return k2, int(hat_tri.sum()), int(klein.sum())
+
+
 def stl_schreiben(model, pfad, kopf=b"rcpark"):
     """Binaeres STL; Ecken auf 1 Mikrometer verschweisst, entartete Dreiecke entfernt (sonst fallen Splitter als Einzelkoerper heraus)."""
     import os
