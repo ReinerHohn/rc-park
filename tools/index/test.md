@@ -561,6 +561,7 @@
 - `tools/test_stein_netz.py` [-] test_stein_netz.py - synthetisch, < 30 s, nur CPU (Planschritt P-S 16.12.2026, V3-Mauerwerk-Verfahren in der Kette: Steinflaechen-Relief aus dem OpenMVS-Netz-Hoehenbild, Schalter R
 - `tools/test_stein_oberflaeche.py` [-] test_stein_oberflaeche.py - synthetisch, < 60 s, nur CPU (Planschritt P-S 16.12.2026, Formfamilie Steinoberflaeche 'Bosse').
 - `tools/test_stein_rauh.py` [-] test_stein_rauh.py - synthetisch, < 20 s, nur CPU (Planschritt P-S 16.12.2026, Nutzerentscheid: die lokale Feinrechnung (w*_misch 'fein', COLMAP PatchMatch) darf die RAUHEIT der St
+- `tools/test_stein_v3weg.py` [-] test_stein_v3weg.py - synthetisch, < 30 s, nur CPU (Planschritt P0-C 18.12.2026: Steinoberflaeche nach dem V3-Weg, Schalter RCPARK_STEIN_V3WEG, Standard AN; Spec-Ausnahme Steinoberflaeche)
 - `tools/test_steine_materialzone.py` [-] test_steine_materialzone.py - Materialzone (Stein/Putz) darf nicht an EINEM Fotopaar haengen (29.11.2026, Schwabentor Nord w02/w00, Kette 1129a -> 1129b).
 - `tools/test_steine_paar.py` [seg] Test steine_aus_foto.py Paar-Probe (21.11.2026, Schwabentor West w00): synthetische Quaderwand (3 x 3 m, Schichten 35 cm, Fugen 2 cm) und vier Fotos. A1 = naechstes Foto, aber verw
 - `tools/test_steine_standort.py` [seg] Test steine_aus_foto.py Fotowahl je STANDORT (23.11.2026, Schwabentor Sued w05/w07 "STRENG: kein Ergebnis (kein Gegenfoto)"). Befund: die Rangliste nahm die 12 Fotos mit der feinst
