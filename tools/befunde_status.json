@@ -2466,6 +2466,46 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "SPWeckwandbau21218",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-eckwand-bau2-1218: SPEICHER-BOMBE: Prozess python (pid 713430) belegt 14.2 GB (RAM+Swap) bei 15.3 GB physischem RAM - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-18T13:02+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "HNGeckwandbau31218ram12181303",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: eckwand-bau3-1218 (ram) wartet seit 1021 s, obwohl RAM frei 11075 MiB (Bedarf 11000), GPU belegt 15 MiB (Bedarf 0, Grenze 7000) - Grund: RAM-Buchung: gebucht 6000 MiB + Job 11000 MiB > Grenze 13337 MiB (steinrelief-sued8 6000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-18T13:20+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "SPWeckwandbau41218",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-eckwand-bau4-1218: SPEICHER-BOMBE: Prozess python (pid 1195429) belegt 14.4 GB (RAM+Swap) bei 15.3 GB physischem RAM - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-18T13:29+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "SPWeckwanddiag1218",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-eckwand-diag-1218: SPEICHERDRUCK: freier Swap 0.1 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-18T13:32+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
