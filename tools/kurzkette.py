@@ -400,11 +400,16 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
                **({"RCPARK_VORZIEHEN_PLAN": vz_p} if vz_p else {}))
     t_k = time.time()
     cmd = kette_cmd or [PY, "-u", "-I", os.path.join(R, "tools", "gesamtkette.py"), P.get("quelle") or ziel, "--ziel", ziel, "--ab", P["ab"], "--bis", "bauplan", "--teilbau", pj]
-    with open(os.path.join(aus, "kurzkette.log"), "w") as L: rk = subprocess.run(cmd, cwd=R, stdout=L, stderr=subprocess.STDOUT, env=env).returncode
+    import kette_codestand as KC; SW = KC.schalter(env)                     # 16.12.2026 P-D: Schalter des Laufs sichtbar (kurz_20261215_170753 RCPARK_FORM_WAHL stand nirgends)
+    WA = sorted(os.listdir(os.path.join(R, "modelle", ziel, "wahlen"))) if os.path.isdir(os.path.join(R, "modelle", ziel, "wahlen")) else []
+    print(f"KURZKETTE SCHALTER DES LAUFS: {' '.join(f'{k}={v}' for k, v in SW.items()) or 'keine'}; Nutzerwahlen {', '.join(WA) or 'keine'}", flush=True)
+    with open(os.path.join(aus, "kurzkette.log"), "w") as L:
+        L.write(f"SCHALTER DES LAUFS (kurzkette): {' '.join(f'{k}={v}' for k, v in SW.items()) or 'keine'}\nNUTZERWAHLEN (modelle/{ziel}/wahlen): {', '.join(WA) or 'keine'}\n"); L.flush()
+        rk = subprocess.run(cmd, cwd=R, stdout=L, stderr=subprocess.STDOUT, env=env).returncode
     t_k = round(time.time() - t_k)
     ctx = dict(ziel=ziel, stand=stand, repo=repo, fotos=fotos, wurzel=wurzel, ziel_min=ziel_min, t0=t0, rot=rot, C0=C0, SM=SM, P=P, BT_stand=BT_stand, aus=aus, bz=bz,
-               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env, kette_echt=kette_cmd is None, messgeraet=dict(MG or {}, zeile=mg_z),
-               finder_version=(MG or {}).get("finder_version"),
+               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env, schalter=SW, nutzerwahlen=WA, kette_echt=kette_cmd is None,
+               messgeraet=dict(MG or {}, zeile=mg_z), finder_version=(MG or {}).get("finder_version"),
                finder_liste=not getrennt and os.environ.get("RCPARK_KURZKETTE_FINDER", "1") != "0",
                kanten_guete=not getrennt and os.environ.get("RCPARK_KANTEN_GUETE", "1") != "0",
                tiefenprobe=not getrennt and os.environ.get("RCPARK_KURZKETTE_TIEFENPROBE", "1") != "0")      # M1d: Fliessband ohne (GPU/RAM neben dem naechsten Bau)     # Sammel/Fliessband: kein Finder (7,4 GB neben dem naechsten Bau)
@@ -623,13 +628,22 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
     # einem Worktree keine SfM-Daten (nicht in git) -> 'keine Kameras' in jeder Agenten-Kurzkette. Code = R/tools (geprueftes Repo, wie die Kette), nicht T.
     werkzeug = os.path.join(ctx["R"], "tools", "bestenliste_tor.py")
     cmd = [PY, "-W", "ignore", "-I", werkzeug if os.path.exists(werkzeug) else os.path.join(T, "bestenliste_tor.py"), "pruefen", os.path.join(ctx["R"], "modelle", ziel, "objekt.json"),
-           "--neu", ctx["stl"], "--aus", aus, "--audit", os.path.join(ctx["R"], "modelle", ziel, "audit"),
+           "--neu", ctx["stl"], "--aus", aus,
            "--liste", os.path.join(ctx["repo"], "modelle", ziel, "bestand", "bestenliste.json")] + (["--vorlauf", st_stl] if os.path.exists(st_stl) else [])
     vg, vg_grund = gepaarter_vorlauf(ctx)                                        # 10.12.2026 S03 ZONEN-TOR: gegen den Vorlauf-LAUF (Vorfahr-Commit), nicht nur den Stand
     if vg: cmd += ["--vorlauf_gepaart", vg]
     t = time.time(); wv = {}
     if lauf_fn: rc = lauf_fn(cmd, aus)
-    else: rc, wv = stufe_laufen(ctx, "bestenliste_tor", cmd, aus)
+    else:
+        # 15.12.2026 H2: Masken-Cache der Bestenliste ist inhaltsadressiert (Schluessel nach Inhalt, 08.12.) -> fluechtig fuer die Wiederverwendung
+        env_b = dict(ctx.get("env") or os.environ); env_b["RCPARK_FLUECHTIG"] = os.pathsep.join(x for x in (env_b.get("RCPARK_FLUECHTIG"),
+                     env_b.get("RCPARK_BESTENLISTE_CACHE") or "/media/oem/rcdaten/rc-park_bestenliste_cache") if x)
+        rc, wv = stufe_laufen(ctx, "bestenliste_tor", cmd, aus, env=env_b)
+    # 15.12.2026 H2: Audit-Kopie HIER statt per --audit in der Stufe - die Stufe schreibt so nur in ihren Ausgabeordner (Bedingung der Ergebnis-Wiederverwendung,
+    # Ablehnung 10.12. in tools/wiederverwendung_freigabe.json); Inhalt gleich (bestenliste_tor.py kopierte dieselbe Datei).
+    if os.path.isfile(os.path.join(aus, "bestenliste_tor.json")):
+        _ad = os.path.join(ctx["R"], "modelle", ziel, "audit"); os.makedirs(_ad, exist_ok=True)
+        shutil.copy(os.path.join(aus, "bestenliste_tor.json"), os.path.join(_ad, "bestenliste_tor.json"))
     J = _lade(os.path.join(aus, "bestenliste_tor.json")) or {}
     info = dict(rc=rc, sekunden=round(time.time() - t), wiederverwendung=wv.get("zeile"), rot=len(J.get("rot") or []), gedeckt=len(J.get("gedeckt") or []), unter_schwelle=len(J.get("unter_schwelle") or []),
                 referenzen=[r.get("name") for r in J.get("referenzen") or []], json=os.path.join(aus, "bestenliste_tor.json"))
@@ -1284,6 +1298,10 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=No
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
              rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV, teilstand=TS, erfindung=EF, kanten_guete=KG, stufen_cache=CB)
     if FL is not None: E["finder_liste"] = FL
+    import kette_codestand as KC_; E["schalter"] = ctx.get("schalter") if "schalter" in ctx else KC_.schalter(ctx.get("env") or os.environ)   # 16.12.2026 P-D
+    E["nutzerwahlen"] = ctx.get("nutzerwahlen")
+    # 17.12.2026 P0-C/WER162: uncommitteter Codestand des Laufs (3 Paare 14./15.12. gleicher Commit+Stand -> anderes STL; ohne dieses Feld ist "gleicher Code" unbelegt)
+    E["codestand"] = dict(sauber=C0.get("sauber"), geaendert=C0.get("geaendert"), ende_sauber=C1.get("sauber"), ende_geaendert=C1.get("geaendert"))
     if TP is not None: E["tiefenprobe"] = {k_: v_ for k_, v_ in TP.items() if k_ != "cmd"}
     E["massliste_tor"] = ML
     if FR is not None: E["flecken_rangliste"] = FR

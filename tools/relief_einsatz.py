@@ -162,8 +162,24 @@ def _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, boden, tol=No
     info["dreiecke"] = int(m.num_tri()); return m, info
 
 
-def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None, flaeche_neigung=None):
-    """stein_max (30.11.2026, tools/turm_vektor.py): Relief auf Putzniveau +- stein_max begrenzt (Raster nur Steinoberflaeche, Gestalt = Vektorkoerper).
+def kappung_mitte(Z, rel, mz):
+    """Bezugshoehe der stein_max-Kappung (koerper): die Flaeche, die die Schicht TRAEGT. (Planschritt P-S Klasse B, 16.12.2026, Test tools/test_relief_steinlage.py.)
+    Befund Kette 161602: in <w>_mono_q_kb_kg.npz liegt putz_niveau_m (3-6 % der Zellen) 5-12 cm vor der Steinlage (64-82 % stein_id) -> Kappung um das
+    Putzniveau klemmte an w01 79 % der Steinzellen samt Rillen auf eine Ebene, das Fotoraster kam im STL nicht an (Hochpass-Korrelation 0,19).
+    Regel: hat die Schicht ein Steinraster (stein_id, quader_raster) mit mehr Stein- als Putzzellen, ist die Mitte die Steinlage (Median der Steinzellen);
+    sonst das Putzniveau (alter Stand), ohne beides der Median. -> (mitte_m, 'steinlage' | 'putzniveau' | 'median')."""
+    files = Z.files if hasattr(Z, "files") else list(Z.keys())
+    if "stein_id" in files and np.shape(Z["stein_id"]) == np.shape(rel):
+        st = (np.asarray(Z["stein_id"]) > 0) & mz
+        n_putz = int((np.asarray(Z["putz"], bool) & mz).sum()) if "putz" in files and np.shape(Z["putz"]) == np.shape(rel) else 0
+        if st.any() and int(st.sum()) > n_putz: return float(np.median(rel[st])), "steinlage"
+    if "putz_niveau_m" in files: return float(Z["putz_niveau_m"]), "putzniveau"
+    return (float(np.median(rel[mz])) if mz.any() else 0.0), "median"
+
+
+def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None, flaeche_neigung=None):
+    """stein_max (30.11.2026, tools/turm_vektor.py): Relief auf Putzniveau +- stein_max begrenzt (Raster nur Steinoberflaeche, Gestalt = Vektorkoerper);
+    16.12.2026: Mitte der Kappung = kappung_mitte (Steinlage, wenn ein Steinraster die Schicht traegt).
     flaeche (21.11.2026): gemessener Abstand der Koerperflaeche zur Wandebene (m, + = aussen) - das Relief sitzt dann auf DIESER Flaeche statt auf der
     Ausgleichsebene des Netzes (trend). Grund: Schwabentor-Fotosteine lagen mit trend 0,24-0,5 m HINTER der korrigierten Wand (Netzebene -0,39/-0,51 m, Wand
     nach Abweichungsschleife -0,15 m) - Eckquader im Beleg, im Modell unsichtbar.
@@ -176,7 +192,7 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=Fal
     ii, jj = np.mgrid[0:H, 0:W]; niv = float(Z["putz_niveau_m"]) if "putz_niveau_m" in Z.files else 0.0      # Putzniveau (tools/relief_putz.py): Bauteilfelder im Putz liegen auf DIESER Hoehe, sonst zeichnet sich das Feld als Rechteck ab
     if stein_max is not None:                                            # 30.11.2026 (turm_vektor, Rezept V3 "Raster nur Steinoberflaeche"): Hoehenbild nur als flache Struktur
         mz_ = np.isfinite(rel) & (rel != 0.0)                                # um das Putz-/Wandniveau +- stein_max; tiefer/hoeher = Bauteil (Vektor) oder fehlt - nie Kontur/Flaechensprung aus dem Raster
-        c_ = float(Z["putz_niveau_m"]) if "putz_niveau_m" in Z.files else (float(np.median(rel[mz_])) if mz_.any() else 0.0)
+        c_, _ = kappung_mitte(Z, rel, mz_)
         rel = np.where(mz_, np.clip(rel, c_ - float(stein_max), c_ + float(stein_max)), rel)
     for f0, f1, g0, g1 in null_felder:                                   # Felder (u0, u1, z0, z1), in denen der Generator selbst ein scharfes Bauteil baut: Relief dort 0
         rel[(u0 + (jj + 0.5) * px >= f0) & (u0 + (jj + 0.5) * px <= f1) & (z0 + (H - 1 - ii + 0.5) * px >= g0) & (z0 + (H - 1 - ii + 0.5) * px <= g1)] = niv
@@ -228,7 +244,7 @@ def flaeche_raster(Z, sehne=0.01, ra=None):
     return G
 
 
-def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, ra=None):
+def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, ra=None, Gz=None, h_zeiger=None, d_zeiger=None, r_achse=None, platten=None):
     """ZIFFERBLATT AUS VEKTORKONTUREN (25.11.2026, Nutzer: Uhr der Kette "verrauscht, ein bisschen verpixelt"). Liest die Konturen aus tools/uhren_wandbild.py
     (kontur_xy/kontur_n: Polygone in m um die Scheibenmitte, Loecher gerade/ungerade) und baut dieselbe Hoehenordnung wie koerper() auf dem Hoehenfeld -
     Ring bis w_ring, Innenfeld bis w_feld, Zeichen + hoch, Randwulst an den gemessenen Kreisen (Breite d_min) - aber als senkrecht extrudierte glatte Flaechen
@@ -237,6 +253,13 @@ def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, 
     ra (04.12.2026, Uhr EIN Mass - Auftrag Uebernahme foto_suche): Aussenradius aus der Massliste (bauteile.uhren_aus_json: JSON d_aussen/2) treibt Basis UND
     Randwulst; der npz-Radius ist dann nur noch Rahmen der Zeichenflaeche (Textur). Vorher: Basis kr(npz d/2), Wulst ring(ra - d_min, ra), Scheibe JSON d ->
     sichtbarer Rand = min(npz d, JSON d, 2 ra), eine Masskorrektur nach oben war wirkungslos (Test tools/test_uhr_ein_mass.py). None = npz (alter Aufruf).
+    Gz/h_zeiger (16.12.2026 P-N, Sichtpruefung k200237: Zeiger lagen IN der Blattflaeche, im Foto stehen sie davor): Zeigerflaeche (bauteile.zifferblatt_vektor_flaeche
+    teil="zeiger") als EIGENE Platte der Dicke d_zeiger (Standard d_min des npz = druckbare Mindestdicke), Vorderkante h_zeiger m vor der Vorderkante des
+    Randwulsts (= Ebene des in den Rohfotos gemessenen Aussenkreises; h aus uhren_wandbild.zeigerebene_aus_parallaxe). Eine Achse (Radius r_achse, mind. d_min/2)
+    von der Feldflaeche bis in die Platte traegt den Zeiger - Druckmerkmal: Zeiger freitragend an der Nabenachse, Luft darunter h_zeiger - d_zeiger.
+    platten (17.12.2026 P-N, zwei Zeigerebenen): Liste (G, h) - je Zeiger (bauteile.zifferblatt_vektor_flaeche teil="stunde"/"minute") eine Platte der Dicke
+    d_zeiger mit Vorderkante h vor dem Randwulst (uhren_wandbild.zeiger_ebenen_ergaenzen); EINE Achse von der Feldflaeche bis in die vorderste Platte traegt alle
+    (jede Platte enthaelt die Nabenscheibe). Ersetzt Gz/h_zeiger.
     Rueckgabe manifold3d.Manifold im Fassadenrahmen (a, t, n) oder None (keine Konturen im npz bzw. OHNE_KONTUR=1 -> Aufrufer nimmt koerper())."""
     Z = np.load(npz)
     if G is None and ("kontur_xy" not in Z.files or os.environ.get("OHNE_KONTUR") == "1"): return None
@@ -250,6 +273,14 @@ def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, 
     G = flaeche_raster(Z, sehne, ra=ra) if G is None else G + (kr(ra) - kr(ra - dm))
     Gr = (G ^ kr(ra)) - kr(ri); Gf = G ^ kr(ri)
     m = basis + Gr.extrude(ho + e).translate((0, 0, hR - e)) + Gf.extrude(ho + e).translate((0, 0, hF - e))
+    pl_ = [(G_, float(h_)) for G_, h_ in (platten or []) if G_ is not None and h_ is not None and float(h_) > 0]
+    if not pl_ and Gz is not None and h_zeiger is not None and float(h_zeiger) > 0: pl_ = [(Gz, float(h_zeiger))]
+    if pl_:
+        dz = float(d_zeiger) if d_zeiger else dm; ra_ = max(float(r_achse or 0.0), 0.5 * dm); z_achse = hF
+        for G_, h_ in pl_:
+            zf = hR + ho + h_; z0 = max(zf - dz, hF + ho); z_achse = max(z_achse, z0)
+            m = m + (G_ ^ kr(ra)).extrude(zf - z0).translate((0, 0, z0))
+        m = m + kr(ra_).extrude(z_achse - hF + 2 * e).translate((0, 0, hF - e))
     tl = m.decompose()                                                    # Ring- und Feldteil teilen sich den Innenkreis -> Splitter ohne Volumen (STL nicht sauber) weg
     if len(tl) > 1: m = Manifold.compose([p for p in tl if p.volume() > 1e-9])
     T = np.array([[t[0], 0.0, n[0], a[0] + uc * t[0]], [t[1], 0.0, n[1], a[1] + uc * t[1]], [0.0, 1.0, 0.0, zc]])
@@ -278,11 +309,12 @@ def main():
     hm = np.full((H, W), -9, np.float32); np.maximum.at(hm, (iv[g], iu[g]), dd[g].astype(np.float32)); loch = hm < -5; roh = float(loch.mean())
     fl = cv2.dilate(hm, np.ones((3, 3), np.uint8)); hm[loch] = fl[loch]; loch = hm < -5
     yy, xx = np.mgrid[0:H, 0:W]; G = np.c_[xx[~loch], yy[~loch], np.ones((~loch).sum())]; ko = np.linalg.lstsq(G, hm[~loch], rcond=None)[0]
-    rel = hm - (ko[0] * xx + ko[1] * yy + ko[2]); rel -= np.median(rel[~loch]); rel[loch] = 0.0; q5, q95 = np.percentile(rel[~loch], [5, 95]); rel = np.clip(rel, a.klemme[0], a.klemme[1])
+    rel = hm - (ko[0] * xx + ko[1] * yy + ko[2]); rel -= np.median(rel[~loch]); rel[loch] = 0.0; q5, q95 = np.percentile(rel[~loch], [5, 95]); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import projektion_verlust as _pv; _kl = _pv.klemm_statistik(rel, ~loch, a.klemme); rel = np.clip(rel, a.klemme[0], a.klemme[1])
     oeffnung = loch & cv2.morphologyEx(cv2.dilate(hinten.astype(np.uint8), np.ones((5, 5), np.uint8)), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)).astype(bool)   # Loch UND Netz dahinter = Oeffnung (15.11.: steine_generieren laesst sie aus)
     os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True)
     np.savez_compressed(a.aus, rel=rel.astype(np.float32), a=A, t=t, n=n, u0=u0, z0=z0, px=px, oeffnung=oeffnung, lochanteil=float(loch.mean()), lochanteil_roh=roh, hub_p5_p95=float(q95 - q5), ebene_abstand_m=float(ko[2]),
                         trend_je_m=np.array([ko[0] / px, -ko[1] / px]))
+    _pv.schreiben(a.aus, "relief_einsatz", dict(trend_cm_je_m=[round(float(ko[0] / px * 100), 2), round(float(-ko[1] / px * 100), 2)], trend_hub_m=round(float(abs(ko[0]) * W + abs(ko[1]) * H), 4), offset_m=round(float(ko[2]), 4), **_kl))   # nur Protokoll
     lx = np.gradient(rel, px, axis=1); lz = np.gradient(rel, px, axis=0); s = np.clip(0.7 - 0.5 * lx + 0.7 * lz, 0, 1); im = cv2.cvtColor((s * 255).astype(np.uint8), cv2.COLOR_GRAY2BGR); im[loch] = (0, 0, 255)
     cv2.imwrite(os.path.splitext(a.aus)[0] + ".jpg", cv2.resize(im, None, fx=3, fy=3, interpolation=cv2.INTER_NEAREST))
     print(f"{os.path.basename(a.aus)}: {W}x{H} Zellen a {px*100:.0f} cm, Loecher {loch.mean()*100:.2f} % (roh {roh*100:.1f} %), Hub p5-p95 {(q95-q5)*100:.1f} cm = {(q95-q5)*1000/87:.2f} mm bei 1:87, "

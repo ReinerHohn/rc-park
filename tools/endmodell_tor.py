@@ -37,6 +37,8 @@ import bestand_tor as BT
 RC_ROT = 5
 RX_BEREICH = re.compile(r"\bz\s*(-?\d+(?:[.,]\d+)?)\s*(?:\.\.|-|bis)\s*(-?\d+(?:[.,]\d+)?)")
 RX_AB = re.compile(r"\bab z\s*(-?\d+(?:[.,]\d+)?)")
+RX_Z_TEXT = re.compile(r"\bz\s*(-?\d+(?:[.,]\d+)?)")   # jede Hoehenangabe 'z 48.41' im Elementtext (Teilhoehen eines Sammelelements)
+Z_TEXT_RAND = 0.1        # m: Teilhoehe zaehlt erst, wenn sie den ersten Bereich um > 0,1 m verlaesst (Rundung '3.78' gegen Schluessel 3.783 = gleich; wie U_RAND)
 RX_U = re.compile(r"\bu\s*(-?\d+(?:[.,]\d+)?)\s*(?:\.\.|-|bis)\s*(-?\d+(?:[.,]\d+)?)")   # 05.12.2026 (TOR88): 'u 0.93..1.14' im Elementtext
 U_RAND = 0.1     # m um den u-Bereich aus dem Elementtext (Gewaende-/Laibungskante im Bild, Kamerafehler ~1 dm; gleicher Rand wie FENSTER_RAND)
 RX_FASSADE = re.compile(r"\b(f\d\d)\b")
@@ -71,10 +73,40 @@ def element_bereich(e, ztop):
         if isinstance(e.get(a), (int, float)) and isinstance(e.get(b), (int, float)) and e[b] > e[a]: return float(e[a]), float(e[b])
     t = str(e.get("element") or "")
     m = RX_BEREICH.search(t)
-    if m and _f(m.group(2)) > _f(m.group(1)): return _f(m.group(1)), _f(m.group(2))
+    if m and _f(m.group(2)) > _f(m.group(1)):
+        # 17.12.2026 P-W (Finder-Luecke Laterne): ein SAMMELELEMENT nennt mehrere Teilhoehen ('Pfosten z 46.01..47.91, Krempe z 48.41, ... Nadel bis z 52.81') - der
+        # erste Bereich allein liess Krempe/Haube/Knauf/Nadel ohne Messzone (still gruen, Abdeckung 'laterne_z460-479'); ebenso Kegeldach 'Traufe z 11.90 ... z 14.0-15.2'.
+        # Bereich = alle z-Angaben des Textes (min..max); Rundungsabweichung <= Z_TEXT_RAND bleibt beim ersten Bereich (Name/Zone unveraendert).
+        z0, z1 = _f(m.group(1)), _f(m.group(2)); zz = [_f(x) for x in RX_Z_TEXT.findall(t)]
+        if zz and (min(zz) < z0 - Z_TEXT_RAND or max(zz) > z1 + Z_TEXT_RAND): return min(zz + [z0]), max(zz + [z1])
+        return z0, z1
     m = RX_AB.search(t)
     if m and ztop > _f(m.group(1)): return _f(m.group(1)), float(ztop)
-    return None
+    return element_z_teile(e)
+
+
+Z_GROESSE = ("d_aussen", "durchmesser", "hoehe")   # Groesse um mitte_z (Kreis-/Scheibenbauteile); 'hoehe' nur hier, als Paar mit 'traufe' in Z_PAARE
+
+
+def element_z_teile(e):
+    """16.12.2026 (KET196, Kurzkette kurz_20261216_004625: Uhr f00/f01 und Tordurchfahrt f01 im Finder 'ungeprueft', weil weder Schluesselpaar noch
+    'z a-b' im Text - die Erzeuger schreiben die Hoehe als BAUTEILGRENZEN in ihre eigenen Masse). Wie element_u_teile fuer u: Hoehenbereich aus den
+    Massen, mit denen das Bauteil GEBAUT wird (keine neue Quelle, nur gelesen):
+      - mitte_z +- halbe Groesse (d_aussen | durchmesser | hoehe)    - Zifferblatt/Scheibe (uhr_punkte -> bauteile.zifferblatt_*)
+      - kreis {mitte [x, y, z], r}: mitte z +- r                       - Kreisbauteil im Modellrahmen
+      - scheitel (+ unten, sonst 0 wie bauteile.oeffnungen: x.get('unten', 0.0)) - Bogen-/Toroeffnung (oeffnungen_bogen)
+    Vereinigung aller Treffer. -> (z0, z1) oder None (dann bleibt das Element UNGEPRUEFT ROT 'kein Hoehenbereich')."""
+    I = []
+    d_ = next((float(e[k]) for k in Z_GROESSE if _zahl(e.get(k)) and e[k] > 0), 0.0)
+    if _zahl(e.get("mitte_z")) and d_ > 0: I.append((e["mitte_z"] - d_ / 2, e["mitte_z"] + d_ / 2))
+    kr = e.get("kreis")
+    if isinstance(kr, dict) and isinstance(kr.get("mitte"), list) and len(kr["mitte"]) == 3 and _zahl(kr["mitte"][2]) and _zahl(kr.get("r")) and kr["r"] > 0:
+        I.append((kr["mitte"][2] - kr["r"], kr["mitte"][2] + kr["r"]))
+    if _zahl(e.get("scheitel")):
+        un = float(e["unten"]) if _zahl(e.get("unten")) else 0.0
+        if e["scheitel"] > un: I.append((un, float(e["scheitel"])))
+    if not I: return None
+    return float(min(a for a, _ in I)), float(max(b for _, b in I))
 
 
 FENSTER_RAND = 0.1     # m um den Fensterkasten (Gewaende-/Laibungskante im Bild, Kamerafehler ~1 dm wie abdeckung_bauteile RAND_R/3)
@@ -264,7 +296,7 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
             if not isinstance(e, dict) or e.get("verworfen") is True: continue
             if koerper_bezug(e, koerper_ids): continue      # beschreibt gezonten Koerper (Id im Text, gestalt_quelle.haufen oder 'x y' im Kreis)
             zb = element_bereich(e, ztop)
-            if not zb: luecke(i, e, "kein Hoehenbereich (weder Schluesselpaar " + "/".join(a + "-" + b for a, b in Z_PAARE) + " noch 'z a-b m' im Text)"); continue
+            if not zb: luecke(i, e, "kein Hoehenbereich (weder Schluesselpaar " + "/".join(a + "-" + b for a, b in Z_PAARE) + " noch 'z a-b m' im Text noch Bauteilgrenzen mitte_z+d/kreis/scheitel)"); continue
             m = RX_FASSADE.search(str(e.get("element") or "")); F = FA.get(m.group(1)) if m else None
             art = _art(e.get("element"))
             if F:
@@ -537,6 +569,25 @@ def verwaist_zeile(z, v, urteil_nachfolger=None):
     return f"{z}: kein Element dieses Laufs deckt den Kasten {v['kasten_alt']} (beste IoU {v['iou']}) - Bauteil verworfen? Verwurf am Foto pruefen (Phantom im Bestand oder echter Verlust)"
 
 
+def wahl_anhaengen(zonen, pfad):
+    """16.12.2026 P-N: ABNEHMER der Zonen-Wahlen (abweichung_wahl.zonen_pruefauftraege in audit/abweichung_wahl.json): je Auftrag die gleichnamige Messzone
+    -> e['wahl'] = Auftrag (Pruefungen, Bauteil-ids, Klickfotos). Zone hier BELEGT, Nutzer sagt fehlt/form/lage/... = WIDERSPRUCH (Tor sieht den Fehler nicht ->
+    fehlersucher-luecke); Auftrag ohne Zone dieses Laufs = 'ohne_zone' (laut, Zone umbenannt/verschwunden). Aendert keine Urteile (keine neue Annahme)."""
+    out = dict(quelle=pfad, angehaengt=[], widerspruch=[], ohne_zone=[], zeilen=[])
+    try: A = (json.load(open(pfad)) or {}).get("zonen_pruefauftraege") or []
+    except (OSError, ValueError): return out
+    for a_ in A:
+        z = a_.get("zone"); e = zonen.get(z)
+        if e is None:
+            out["ohne_zone"].append(z); out["zeilen"].append(f"{z}: Pruefauftrag {[p_['art'] for p_ in a_.get('pruefungen') or []]} OHNE Messzone in diesem Lauf (Zone umbenannt/verschwunden?)"); continue
+        e["wahl"] = a_; out["angehaengt"].append(z)
+        if e.get("urteil") == "BELEGT":
+            out["widerspruch"].append(z); e["wahl_widerspruch"] = f"Tor BELEGT, Nutzer-Wahl {a_.get('klassen')} - Luecke im Tor (Skill fehlersucher-luecke)"
+        out["zeilen"].append(f"{z}: {', '.join(p_['art'] for p_ in a_.get('pruefungen') or [])} (Bauteil-Befunde {a_.get('bauteil_ids')}, Urteil {e.get('urteil')})"
+                             + (" - WIDERSPRUCH" if z in out["widerspruch"] else ""))
+    return out
+
+
 def modell_rahmen(stl, obj):
     import neben_details as ND
     fk = float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0
@@ -617,6 +668,9 @@ def main(argv=None):
         if z in U["zonen"]: U["zonen"][z]["verwaist"] = v
         if z in rot_z: print("ENDMODELL VERWAIST: " + verwaist_zeile(z, v, (U["zonen"].get(v.get("nachfolger")) or {}).get("urteil")), flush=True)   # nur an roten Zonen (Sortierhilfe)
     if VW: print(f"ENDMODELL verwaiste Bestandszonen: {len(VW)} (davon rot {len(rot_z & set(VW))}) - Feld 'verwaist' im Bericht", flush=True)
+    WA = wahl_anhaengen(U["zonen"], os.path.join(od, "audit", "abweichung_wahl.json"))
+    for r in WA["zeilen"]: print("ENDMODELL WAHL: " + r, flush=True)
+    U["wahl_pruefauftraege"] = {k: v for k, v in WA.items() if k != "zeilen"}
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), zonen_neu_zugeschnitten=NEU_ZU, verwaist=VW, u_fallback=FB_, stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U,
                    fotowahl=dict(quelle="tools/fotowahl.py (vorrat_waehlen je Zone, eingefrorene Bestandszonen behalten ihre Fotos)", zonen=FWI))
     for z, e in sorted(U["zonen"].items()):

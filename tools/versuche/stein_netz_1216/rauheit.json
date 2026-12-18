@@ -1,0 +1,82 @@
+[
+ {
+  "wand": "w00",
+  "steine": 188,
+  "steine_fein": 175,
+  "rauheit_rms_mm": {
+   "kette_misch_fein": 7.3,
+   "netz_5cm": 1.2,
+   "v3": 6.4
+  },
+  "spearman_foto_kontrast": {
+   "misch": 0.1,
+   "netz": 0.05,
+   "v3": 0.0
+  },
+  "fugenkorr_hell": {
+   "alt": 0.133,
+   "alt_plus_fein_rauheit": 0.163,
+   "besser": 7
+  }
+ },
+ {
+  "wand": "w05",
+  "steine": 85,
+  "steine_fein": 74,
+  "rauheit_rms_mm": {
+   "kette_misch_fein": 6.3,
+   "netz_5cm": 1.4,
+   "v3": 4.8
+  },
+  "spearman_foto_kontrast": {
+   "misch": 0.11,
+   "netz": -0.01,
+   "v3": 0.07
+  },
+  "fugenkorr_hell": {
+   "alt": 0.03,
+   "alt_plus_fein_rauheit": 0.099,
+   "besser": 6
+  }
+ },
+ {
+  "wand": "w01",
+  "steine": 85,
+  "steine_fein": 33,
+  "rauheit_rms_mm": {
+   "kette_misch_fein": 7.9,
+   "netz_5cm": 1.3,
+   "v3": 7.0
+  },
+  "spearman_foto_kontrast": {
+   "misch": 0.26,
+   "netz": -0.18,
+   "v3": -0.14
+  },
+  "fugenkorr_hell": {
+   "alt": 0.202,
+   "alt_plus_fein_rauheit": 0.158,
+   "besser": 2
+  }
+ },
+ {
+  "wand": "w07",
+  "steine": 101,
+  "steine_fein": 79,
+  "rauheit_rms_mm": {
+   "kette_misch_fein": 8.1,
+   "netz_5cm": 1.8,
+   "v3": 4.2
+  },
+  "spearman_foto_kontrast": {
+   "misch": 0.01,
+   "netz": -0.23,
+   "v3": -0.03
+  },
+  "fugenkorr_hell": {
+   "alt": 0.135,
+   "alt_plus_fein_rauheit": 0.134,
+   "besser": 13
+  }
+ }
+]

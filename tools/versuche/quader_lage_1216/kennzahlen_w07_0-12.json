@@ -1,0 +1,47 @@
+[
+ {
+  "wand": "w07",
+  "fassade": "f01",
+  "z": [
+   0.0,
+   12.0
+  ],
+  "fugenkorr_dunkel": {
+   "proben": 20,
+   "alt_median": -0.083,
+   "neu_median": -0.083,
+   "neu_besser": 0,
+   "gesamt_alt": -0.044,
+   "gesamt_neu": -0.044
+  },
+  "fugenkorr_hell": {
+   "proben": 20,
+   "alt_median": 0.085,
+   "neu_median": 0.085,
+   "neu_besser": 0,
+   "gesamt_alt": 0.087,
+   "gesamt_neu": 0.087
+  },
+  "steinform": {
+   "alt": {
+    "steine": 148,
+    "breite_je_hoehe_median": 1.18,
+    "hochkant": 61,
+    "hoehe_max_m": 0.66,
+    "flaeche_belegt": 0.743
+   },
+   "neu": {
+    "steine": 148,
+    "breite_je_hoehe_median": 1.18,
+    "hochkant": 61,
+    "hoehe_max_m": 0.66,
+    "flaeche_belegt": 0.743
+   }
+  },
+  "kern_minus_rand_cm": {
+   "alt": 4.34,
+   "neu": 4.34
+  },
+  "kanten_stichprobe": []
+ }
+]

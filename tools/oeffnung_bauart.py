@@ -23,7 +23,7 @@ Relief-Hoehe der Steine: ANNAHME Druckmindestmass (MINMM x SCALE) - die Fotos me
 Ausgaben: <aus>/<fenster_auto.json> (Vorlage *_vor_bauart.json), <aus>/oeffnung_bauart.json (Bericht je Eintrag), <aus>/oeffnung_bauart_<fid>_<n>.jpg (--bilder).
 Exit 0 = mindestens ein Eintrag gemessen, 3 = keiner.
 """
-import os, sys, json, glob, argparse, shutil, functools
+import os, sys, json, glob, argparse, shutil, functools, copy
 print = functools.partial(print, flush=True)
 import numpy as np
 
@@ -297,10 +297,40 @@ def kontrollbild(fein, fid, R, erg, pfad, rand=0.6):
     s = max(1, int(400 / max(H_, 1))); cv2.imwrite(pfad, cv2.resize(np.hstack([A, B]), None, fx=s, fy=s, interpolation=cv2.INTER_NEAREST))
 
 
+def _eigen(e):
+    """Eintrag traegt schon eine Messung dieser Stufe."""
+    return str((e.get("loch") or {}).get("quelle", "")).startswith("oeffnung_bauart")
+
+
+def eingabe_zuruecksetzen(J, V=None):
+    """Zweiter Lauf auf derselben Fensterliste: NUR die eigenen Eintraege (_eigen) auf ihren Vor-Stand setzen - aus e['vor_bauart'], sonst (aeltere Listen) der
+    Vorlage-Eintrag V derselben Fassade ohne eigene Messung und ohne Nische mit der groessten Ueberlappung. Alle anderen Eintraege (Nischen, Schlitze, Loecher der
+    Vorstufen dieses Laufs) bleiben aus J. -> (J, Hinweise); ein eigener Eintrag ohne Vor-Stand bleibt wie er ist (Hinweis, nie still)."""
+    hinw = []
+    for fid, F in J.items():
+        if not isinstance(F, dict) or not isinstance(F.get("fenster"), list): continue
+        VF = [v for v in (((V or {}).get(fid) or {}).get("fenster") or []) if not _eigen(v) and not v.get("nische")]; benutzt = set(); neu = []
+        for e in F["fenster"]:
+            if not _eigen(e): neu.append(e); continue
+            if isinstance(e.get("vor_bauart"), dict): neu.append(copy.deepcopy(e["vor_bauart"])); continue
+            best, bi = 0.0, None
+            for i, v in enumerate(VF):
+                if i in benutzt: continue
+                try: ov = max(0.0, min(e["u1"], v["u1"]) - max(e["u0"], v["u0"])) * max(0.0, min(e["z1"], v["z1"]) - max(e["z0"], v["z0"]))
+                except (KeyError, TypeError): continue
+                if ov > best: best, bi = ov, i
+            if bi is None:
+                hinw.append(f"{fid} u {e.get('u0')}..{e.get('u1')} z {e.get('z0')}: oeffnung_bauart-Eintrag ohne Vor-Stand (kein vor_bauart, keine Vorlage) - bleibt wie gemessen"); neu.append(e); continue
+            benutzt.add(bi); neu.append(copy.deepcopy(VF[bi]))
+        F["fenster"] = neu
+    return J, hinw
+
+
 def eintrag_setzen(e, erg, druck_min):
     """Eintrag der Fensterliste auf die Mehrfoto-Messung setzen (Lochkasten, Bogen, Gewaende mit Steinen, gestalt_quelle)."""
     import gestalt_quelle as GQ
     L = erg["loch"]; vor = {q: e.get(q) for q in ("u0", "u1", "z0", "z1")}
+    e["vor_bauart"] = copy.deepcopy({k: v for k, v in e.items() if k != "vor_bauart"})       # 16.12.2026: Vor-Stand im Eintrag (Wiederholung ohne Vorlage-Datei)
     e.update({q: L[q] for q in ("u0", "u1", "z0", "z1")}); e["bogen"] = {q: v for q, v in erg["bogen"].items() if q in ("form", "kaempfer", "scheitel")}
     e["loch"] = dict(L, quelle="oeffnung_bauart: Mehrheit der Einzelfoto-Orthos (loch_gewaende.loch_messen je Foto)")
     e.pop("klein", None)
@@ -327,8 +357,16 @@ def main(argv=None):
     J = json.load(open(a.fenster)); vor = a.fenster[:-5] + "_vor_bauart.json"
     # 30.11.2026 (2. Lauf auf derselben Datei: Eingabe war schon die eigene Ausgabe, Messzonen + Vorlage verschoben - f03 #1 12 -> 11 Fotos): idempotent -
     # traegt die Eingabe schon Eintraege dieser Stufe und gibt es die Vorlage, wird die Vorlage gemessen und nie ueberschrieben
-    schon = any(str((e.get("loch") or {}).get("quelle", "")).startswith("oeffnung_bauart") for F in J.values() if isinstance(F, dict) for e in (F.get("fenster") or []))
-    if schon and os.path.exists(vor): print(f"Eingabe enthaelt schon oeffnung_bauart-Eintraege -> Vorlage {vor}", flush=True); J = json.load(open(vor))
+    # 16.12.2026 P-N (Kurzkette 150641: Nische f00 rechts in fenster_auto.json alt 1,28..2,64 statt 1,28..3,40 aus nischen_fenster): die GANZE Vorlage ersetzte
+    # die Eingabe und verwarf damit alles, was Vorstufen DIESES Laufs neu gerechnet hatten. Jetzt werden nur die eigenen Eintraege auf ihren Vor-Stand gesetzt
+    # (eingabe_zuruecksetzen); RCPARK_BAUART_VORLAGE_ALT=1 = altes Verhalten (nur fuer den Rot-Beweis tools/test_bauart_vorlage_veraltet.py --alt).
+    schon = any(_eigen(e) for F in J.values() if isinstance(F, dict) for e in (F.get("fenster") or []))
+    if schon and os.environ.get("RCPARK_BAUART_VORLAGE_ALT") == "1" and os.path.exists(vor):
+        print(f"Eingabe enthaelt schon oeffnung_bauart-Eintraege -> Vorlage {vor} (ALTES Verhalten)", flush=True); J = json.load(open(vor))
+    elif schon:
+        J, hinw_ = eingabe_zuruecksetzen(J, json.load(open(vor)) if os.path.exists(vor) else None)
+        print(f"Eingabe enthaelt schon oeffnung_bauart-Eintraege -> nur diese auf ihren Vor-Stand gesetzt (Vorstufen dieses Laufs bleiben)", flush=True)
+        for h_ in hinw_: print("WARNUNG " + h_, flush=True)
     FF = {F["id"]: F for F in json.load(open(os.path.join(a.fein, "fassaden.json")))["fassaden"]}
     objp = a.objekt or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.fenster))), "objekt.json")
     dmin = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0

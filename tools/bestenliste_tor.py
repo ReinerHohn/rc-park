@@ -125,6 +125,35 @@ def _umgebung_schluessel(U):
     return "i" + hashlib.sha256(json.dumps([bool(U.get("seg_dir")), sorted((U.get("segnamen") or {}).items()), wa], default=str).encode()).hexdigest()[:8]
 
 
+# 17.12.2026 RENDER-SCHLUESSEL (Plan B4, kurz_20261217_102929: bestenliste_pruefung 659 s, Masken rechnen 271 s fuer 295 + 237 Renders, Cache-Ordner
+# je STL-sha -> eine Aenderung IRGENDWO rendert JEDE Kamera neu). foto_messen liest das Modell NUR ueber rendern() (Treffer, Tiefe, Normale, Kosinus;
+# R/t/C aus der Kamera). Schluessel je Kamera = sha dieser Felder + Kamera-Schluessel + Lineal; foto_messen bekommt GENAU diesen Render als Vorgabe
+# (je Faden, _RENDER_VORGABE) -> Ergebnis per Konstruktion gleich. Eintrag nur, wenn die Vorgabe verbraucht wurde. Index: <cache>/<obj>/render_<lineal>_<breite>_<umg>/.
+# Test tools/test_bestenliste_render_schluessel.py; Schalter RCPARK_BESTENLISTE_RENDER (1 = an).
+RENDER_AN = os.environ.get("RCPARK_BESTENLISTE_RENDER", "0") == "1"
+import threading as _threading
+_RENDER_VORGABE = _threading.local()
+_RENDERN_ORIG = [None]
+
+
+def _rendern_mit_vorgabe(cam, ray, mesh, P0):
+    v = getattr(_RENDER_VORGABE, "v", None)
+    if v is not None and v[0] == (id(cam), id(ray), P0["W"], P0["H"], float(P0["f"]), float(P0["cx"]), float(P0["cy"])):
+        _RENDER_VORGABE.v = None; return v[1]
+    return _RENDERN_ORIG[0](cam, ray, mesh, P0)
+
+
+def _vorgabe_einbauen(AF):
+    if _RENDERN_ORIG[0] is None: _RENDERN_ORIG[0] = AF.rendern; AF.rendern = _rendern_mit_vorgabe
+
+
+def render_hash(r):
+    h = hashlib.sha1()
+    for x in r[:4]:
+        a = np.ascontiguousarray(np.asarray(x)); h.update(f"{a.dtype}{a.shape}".encode()); h.update(a.tobytes())
+    return h.hexdigest()[:24]
+
+
 def masken_packen(m):
     """Finder-Masken -> kompakt (Tiefe float16, Masken bitgepackt). Auch das NEUE Modell geht durch diese Rundung, damit Null = 0 bleibt."""
     H, W = m["dep"].shape
@@ -158,7 +187,8 @@ class Masken:
         self.stl, self.obj, self.U, self.breite = stl, obj, U, breite
         zus = _umgebung_schluessel(U)
         self.dir = os.path.join(cache, objname, f"{_sha_datei(stl)}_{lineal_sha()}_{breite}_{zus}") if cache else None
-        self.ray = None; self.treffer = self.neu = 0; self.mem = {}
+        self.rdir = os.path.join(cache, objname, f"render_{lineal_sha()}_{breite}_{zus}") if cache else None   # 17.12. Render-Index (B4)
+        self.ray = None; self.treffer = self.neu = self.render_treffer = 0; self.mem = {}
         import threading; self._lock = threading.Lock()
 
     def _mesh(self):
@@ -192,16 +222,38 @@ class Masken:
     def rechnen(self, cam, kam=EIGEN):
         """Finder-Masken rendern + in den Cache schreiben; Ergebnis gepackt im Speicher (Lauf ohne Cache rechnet nicht doppelt). Fadensicher.
         kam = Masken.EIGEN (Standard: eigenes Kamerarauschen) oder das Lineal der Referenz (float/None, S2 gepaart)."""
-        kam = self._eigen(kam); p = self._pfad(cam, kam); ray, mesh = self._mesh(); U = self.U
-        m, g = _AT()._finder_masken(cam, ray, mesh, U["hdirs"], U["seg_dir"], U["segnamen"], self.breite, kam_px_fest=kam)
+        kam = self._eigen(kam); p = self._pfad(cam, kam); ray, mesh = self._mesh(); U = self.U; AT = _AT(); rp = None
+        if RENDER_AN and self.rdir:                                                         # 17.12. B4: gleicher Render -> Masken eines frueheren STL
+            im, P0 = AT.AF.foto_arbeit(cam, self.breite)
+            if im is not None:
+                _vorgabe_einbauen(AT.AF); rr = _RENDERN_ORIG[0](cam, ray, mesh, P0)
+                rp = os.path.join(self.rdir, f"{_kam_schluessel(cam, U['rv'], U)}_{render_hash(rr)}{_kam_kennung(kam)}.npz")
+                e = self._laden(rp)
+                if e is not None:
+                    if p: os.makedirs(self.dir, exist_ok=True); self._verknuepfen(rp, p)
+                    with self._lock: self.mem[(cam["nr"], _kam_kennung(kam))] = e; self.render_treffer += 1
+                    return e
+                _RENDER_VORGABE.v = ((id(cam), id(ray), P0["W"], P0["H"], float(P0["f"]), float(P0["cx"]), float(P0["cy"])), rr)
+        try: m, g = AT._finder_masken(cam, ray, mesh, U["hdirs"], U["seg_dir"], U["segnamen"], self.breite, kam_px_fest=kam)
+        finally:
+            verbraucht = rp is not None and getattr(_RENDER_VORGABE, "v", None) is None; _RENDER_VORGABE.v = None
         e = ("grund", str(g)) if m is None else ("ok", masken_packen(m))
         if p:
             os.makedirs(self.dir, exist_ok=True); tmp = p + f".{os.getpid()}.tmp.npz"
             if m is None: np.savez(tmp, grund=np.array(str(g)))
             else: np.savez_compressed(tmp, **e[1])
             os.replace(tmp, p)
+            if verbraucht: os.makedirs(self.rdir, exist_ok=True); self._verknuepfen(p, rp)   # nur belegte Eintraege (foto_messen las genau diesen Render)
         with self._lock: self.mem[(cam["nr"], _kam_kennung(kam))] = e; self.neu += 1
         return e
+
+    @staticmethod
+    def _verknuepfen(q, z):
+        """Harter Link (kein Platz), sonst Kopie; atomar ueber eine Temp-Datei."""
+        tmp = z + f".{os.getpid()}.{_threading.get_ident()}.tmp"
+        try: os.link(q, tmp)
+        except OSError: shutil.copyfile(q, tmp)
+        os.replace(tmp, z)
 
     def holen(self, cam, kam=EIGEN):
         """-> (masken dict, None) oder (None, Grund)."""
@@ -212,6 +264,58 @@ class Masken:
         if e is None: e = self.rechnen(cam, kam)
         if e[0] == "grund": return None, e[1]
         return masken_entpacken(e[1]), None
+
+
+# 17.12.2026 P-N (kurz_20261217_004231, bestenliste@x-7.9y15.2z31.5 Sued-Uhr 'gewachsen x1.57' 249 -> 392 m, Bild Bezug/Neu fast gleich, Finder-Flecken
+# an der Uhr unveraendert): dieses Tor lud elemente.json 'zeitveraenderlich.teile' NIE (AF.ZEITV setzt nur das Finder-Hauptprogramm) -> Zeiger, deren
+# Stellung aus EINEM Foto stammt, zaehlten in jedem Foto anderer Uhrzeit als Form; jede Zeigeraenderung wuerfelte schlechter/besser. Jetzt wie der
+# Finder: Modellpixel <= r + TOL_M von einer Kapsel (je Zeigerebene eigene Kapsel, Tiefe zaehlt) zaehlen weder alt noch neu - NACH dem Cache
+# (Masken bleiben unveraendert, Cache-Schluessel gleich), Kapseln = Vereinigung aus elemente.json neben JEDEM verglichenen STL (gepaart).
+# RCPARK_BESTENLISTE_ZEITV=0 = alter Weg (gepaarte Messung). Test tools/test_bestenliste_zeitv.py.
+ZEITV_AN = os.environ.get("RCPARK_BESTENLISTE_ZEITV", "1") != "0"
+
+
+def zeitv_fuer_stls(stls, obj_name):
+    """Zeitkapseln (AF.zeitv_laden, Modellrahmen) aus <repo>/modelle/<obj>/elemente.json neben jedem STL (<repo>/modelle/stl/X.stl). -> (Liste, info).
+    STL ohne elemente.json (Bestenliste-Ablage) -> laute Zeile, zaehlt nicht."""
+    AF = _AT().AF; K = []; quellen = []
+    for s in stls:
+        if not s: continue
+        eo = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(s))), obj_name)
+        if not os.path.isfile(os.path.join(eo, "elemente.json")):
+            print(f"  zeitveraenderlich: {s} ohne elemente.json daneben - keine Kapseln aus diesem Stand", flush=True); continue
+        k_ = AF.zeitv_laden(eo, np.zeros(3)); K += k_; quellen.append(dict(stl=s, kapseln=len(k_)))
+    return K, dict(kapseln=len(K), elemente=sorted({k["element"] for k in K}), quellen=quellen)
+
+
+def zeitv_ausschluss(m, kaps, rv):
+    """Pixel einer Finder-Maske, deren Modellpunkt <= r + TOL_M von einer Kapsel liegt (wie AF.zeitv_maske, 5x5 geweitet wie im Finder)."""
+    import cv2
+    AF = _AT().AF; hit = m["hit"]; ex = np.zeros(hit.shape, bool)
+    if not kaps or not hit.any(): return ex
+    P0 = m["P0"]; f = float(P0["f"]); ys, xs = np.nonzero(hit); z = np.asarray(m["dep"], np.float64)[ys, xs]
+    Xc = np.stack([(xs + 0.5 - P0["cx"]) / f * z, (ys + 0.5 - P0["cy"]) / f * z, z], -1)
+    P = (Xc - np.asarray(m["t"], np.float64)) @ np.asarray(m["R"], np.float64) - np.asarray(rv, np.float64)
+    lo_p, hi_p = P.min(0), P.max(0)
+    for k in kaps:
+        a, b = np.asarray(k["a"], float), np.asarray(k["b"], float); rr = float(k["r"]) + AF.TOL_M
+        lo, hi = np.minimum(a, b) - rr, np.maximum(a, b) + rr
+        if (hi < lo_p).any() or (lo > hi_p).any(): continue
+        sel = np.nonzero(np.all((P >= lo) & (P <= hi), axis=1))[0]
+        if not len(sel): continue
+        ab = b - a; tt = np.clip(((P[sel] - a) @ ab) / max(float(ab @ ab), 1e-12), 0.0, 1.0)
+        k_ = sel[np.linalg.norm(P[sel] - (a + tt[:, None] * ab), axis=1) <= rr]
+        ex[ys[k_], xs[k_]] = True
+    return cv2.dilate(ex.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) if ex.any() else ex
+
+
+def zeitv_anwenden(a, n, kaps, rv):
+    """-> (a', n', maskierte Pixel): Widerspruchsmasken beider Seiten ohne die Zeitkapseln BEIDER Modelle (gepaart, Eingaben unveraendert)."""
+    if not kaps: return a, n, 0
+    ex = zeitv_ausschluss(a, kaps, rv) | zeitv_ausschluss(n, kaps, rv)
+    if not ex.any(): return a, n, 0
+    weg = lambda m: dict(m, bad=m["bad"] & ~ex, **({"bad_positiv": m["bad_positiv"] & ~ex} if "bad_positiv" in m else {}))
+    return weg(a), weg(n), int((ex & (a["bad"] | n["bad"])).sum())
 
 
 FAEDEN = int(os.environ.get("RCPARK_BESTENLISTE_FAEDEN", "0") or 0)   # 0 = automatisch (freie Kerne, hoechstens 6)
@@ -461,6 +565,7 @@ def zonen_urteil(E, regionen_gepaart, zone_fn, geo_fn, melde_m=None, tol=None):
     AT = _AT(); melde_m = MELDE_M if melde_m is None else melde_m; tol = _zkonst()[0] if tol is None else tol
     G = [g for g in regionen_gepaart if g.get("urteil") == "schlechter"]
     rot, nur_vor, unter_tol, unter_v, warn_b, getroffen = [], [], [], [], [], set()
+    besser_v = []                                                                     # 17.12.2026 P0-C: gepaart BESSER in der Zone (kette_urteil.gepaart_regionen_urteil)
     glob = list(E.get("rot") or []) + list(E.get("gedeckt") or [])
 
     def eintrag(g, zone, grund, **x):
@@ -497,7 +602,10 @@ def zonen_urteil(E, regionen_gepaart, zone_fn, geo_fn, melde_m=None, tol=None):
         x["grund_geerbt"] = ("gegen den gepaarten Vorlauf nicht schlechter (Fehler stammt nicht aus diesem Diff)" if h["kennung"] not in getroffen
                              else "am Ort schlechter als der Vorlauf, aber Geometrie <= TOL_M bzw. nur Lineal-Rauschen")
         geerbt.append(x)
-    return dict(rot=rot, geerbt=geerbt, nur_vorlauf=nur_vor, unter_tol=unter_tol, unter_schwelle_vorlauf=unter_v, warnung_ausserhalb=warn_b)
+    for g in sorted((g for g in regionen_gepaart if g.get("urteil") == "besser"), key=lambda r: (-r["laenge_m"], tuple(r["mitte"]))):
+        if g["laenge_m"] >= melde_m and zone_fn(g["kasten"]):                      # ausserhalb der Zone: Geometrie gleich -> Lineal/Verdeckung, kein Gewinn
+            e = eintrag(g, True, "gepaart BESSER als der Vorlauf in der Zone"); e["referenzen"] = ["vorlauf_gepaart"]; besser_v.append(e)
+    return dict(rot=rot, geerbt=geerbt, nur_vorlauf=nur_vor, unter_tol=unter_tol, unter_schwelle_vorlauf=unter_v, warnung_ausserhalb=warn_b, besser_vorlauf=besser_v)
 
 
 # ---------------------------------------------------------------- Pruefen
@@ -539,11 +647,19 @@ def pruefen(a):
     if U is None:                                                                            # 07.12.2026 TOR129: Grund nennen (Worktree ohne SfM-Daten)
         print("KEIN URTEIL: keine Kameras - " + kameras_fehlen_grund(objp, obj, a.root or os.path.dirname(os.path.dirname(os.path.dirname(objp))))); return 2
     del mN
+    weg_ = [x for x in (os.environ.get("RCPARK_BESTENLISTE_OHNE_FOTOS") or "").split(",") if x]   # 17.12.2026 P0-C: NUR Nullkontrolle (Fotos weg), laut im Log
+    if weg_:
+        n0_ = len(U["kams"]); U = dict(U, kams=[c for c in U["kams"] if str(c.get("nr")) not in weg_])
+        print(f"NULLKONTROLLE RCPARK_BESTENLISTE_OHNE_FOTOS: {n0_ - len(U['kams'])} von {len(weg_)} Fotos aus dem Kamerasatz genommen ({n0_} -> {len(U['kams'])})", flush=True)
     cache = None if a.ohne_cache else CACHE
     N = Masken(a.neu, obj, U, a.breite, cache=cache, objname=obj_name); RM = [Masken(r["stl"], obj, U, a.breite, cache=cache, objname=obj_name) for r in refs]
     ZG = zonen_vorbereiten(getattr(a, "vorlauf_gepaart", None), a.neu)                      # S03 Zonen-Tor: None = nicht verlangt (voller Lauf, altes Urteil)
     if ZG and ZG.get("rendern"): RM.append(Masken(ZG["stl"], obj, U, a.breite, cache=cache, objname=obj_name))   # gleiche Kameras U (Wahl nur aus neu + Bestenliste)
     print(f"bestenliste_tor: neu {a.neu}, {len(refs)} Referenz(en) {[r['name'] for r in refs]}, {len(U['kams'])}/{U['n_alle']} Kameras", flush=True)
+    # 17.12.2026 P-N: Zeitkapseln (Zeiger je Ebene) aller verglichenen Staende, wie der Finder ausgenommen (zeitv_anwenden nach dem Cache)
+    ZK, zk_info = zeitv_fuer_stls([a.neu] + [r["stl"] for r in refs] + ([ZG["stl"]] if ZG and ZG.get("rendern") else []), obj_name) if ZEITV_AN else ([], dict(aus="RCPARK_BESTENLISTE_ZEITV=0"))
+    zk_info["px"] = 0; zk_info["fotos"] = set()
+    print(f"  zeitveraenderlich: {zk_info.get('kapseln', 0)} Kapseln aus {len(zk_info.get('elemente', []))} Elementen - dort misst das Tor nicht (wie der Finder)", flush=True)
     fotos = [[] for _ in RM]; gruende = {}; rv = U["rv"]; kam_nr = {}; ungepaart = {}
     kams = [c for c in U["kams"] if np.linalg.norm(np.asarray(c["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - rv) <= 1e-6]
     ids = {id(c) for c in kams}
@@ -577,6 +693,8 @@ def pruefen(a):
                 m, _ = M.holen(cam); n, g = N.holen(cam, x[0])
                 if n is None: g_neu = g_neu or g; continue
                 gemessen = True; kam_nr[cam["nr"]] = cam
+                m, n, zpx = zeitv_anwenden(m, n, ZK, rv)
+                if zpx: zk_info["px"] += zpx; zk_info["fotos"].add(cam["nr"])
                 r, _ = AT.masken_vergleich(cam["nr"], m, n, rv, mit_bild=False); fotos[i].append(r)
                 if r.get("lineal_ungepaart"): ungepaart[cam["nr"]] = r.get("kam_px")
             if not gemessen:
@@ -605,6 +723,7 @@ def pruefen(a):
             im, _ = AF.foto_arbeit(kam_nr[nr], a.breite)
             if n is None or m is None or im is None: continue
             import cv2; n["im"] = cv2.imencode(".jpg", im)[1]
+            m, n, _ = zeitv_anwenden(m, n, ZK, rv)                                         # 17.12.: Bild misst wie das Urteil
             _, mk = AT.masken_vergleich(nr, m, n, rv)
             if mk: masken[nr] = mk
         AT.bild(reg, masken, pfad); return pfad
@@ -619,7 +738,7 @@ def pruefen(a):
     if Z is not None:
         bk = {e["kennung"]: e.get("bild") for e in E["rot"]}
         for e in Z.get("geerbt") or []: e["bild"] = bk.get(e["kennung"])
-        for k_ in ("rot", "nur_vorlauf", "unter_tol", "unter_schwelle_vorlauf", "warnung_ausserhalb"):
+        for k_ in ("rot", "nur_vorlauf", "unter_tol", "unter_schwelle_vorlauf", "warnung_ausserhalb", "besser_vorlauf"):
             for e in Z.get(k_) or []: e.pop("_g", None)
     for e in E["rot"]: e["text"] += f" -> {e.get('bild')}"
     for e in E["rot"] + E["gedeckt"] + E["unter_schwelle"]: e.pop("_kopf", None)
@@ -628,8 +747,10 @@ def pruefen(a):
                kameras=len(U["kams"]), messgeraet=messgeraet_kennung(U, a.neu), fotos_neu=len(kam_nr), nicht=gruende, lineal_ungepaart=ungepaart, melde_m=a.melde_m if a.melde_m is not None else MELDE_M,
                rot=E["rot"], gedeckt=E["gedeckt"], unter_schwelle=E["unter_schwelle"], ausgenommen=E["ausgenommen"],
                regionen_je_referenz={r["name"]: [x for x in R if x["urteil"] == "schlechter"][:40] for r, R in je_ref},
-               cache=dict(neu_treffer=N.treffer, neu_gerechnet=N.neu, ref_treffer=sum(M.treffer for M in RM), ref_gerechnet=sum(M.neu for M in RM)),
-               laufzeit_s=round(time.time() - t0, 1), laufzeit_messung_s=round(t_mess, 1))
+               cache=dict(neu_treffer=N.treffer, neu_gerechnet=N.neu, ref_treffer=sum(M.treffer for M in RM), ref_gerechnet=sum(M.neu for M in RM),
+                          render_treffer=sum(M.render_treffer for M in [N] + RM), render_schluessel=RENDER_AN),
+               laufzeit_s=round(time.time() - t0, 1), laufzeit_messung_s=round(t_mess, 1),
+               zeitveraenderlich=dict(zk_info, fotos=len(zk_info["fotos"])))                 # 17.12.: nie still (Kapseln, Quellen, maskierte Pixel)
     if Z is not None:                                                                        # S03: nur mit --vorlauf_gepaart; ohne bleibt die Datei wie bisher
         erg["zonen_tor"] = {k: v for k, v in Z.items() if k != "rot"}
         if Z["aktiv"]: erg["rot_global"] = erg["rot"]; erg["rot"] = Z["rot"]                  # 'rot' = sperrendes Urteil (merge_sperre/rot_inventar), global bleibt sichtbar
@@ -652,7 +773,7 @@ def pruefen(a):
              if Z is not None and Z["aktiv"] else f"{len(E['rot'])} ROT")
     print(f"ERGEBNIS bestenliste_tor: {n_rot}, {len(E['gedeckt'])} gedeckt, {len(E['unter_schwelle'])} unter Meldeschwelle {erg['melde_m']} m, "
           f"{len(E['ausgenommen'])} ausgenommen; Referenzen {[r['name'] for r in refs]}; Cache neu {N.treffer}/{N.treffer + N.neu}, Referenzen "
-          f"{erg['cache']['ref_treffer']}/{erg['cache']['ref_treffer'] + erg['cache']['ref_gerechnet']}; {erg['laufzeit_s']:.0f} s -> {os.path.join(a.aus, 'bestenliste_tor.json')}", flush=True)
+          f"{erg['cache']['ref_treffer']}/{erg['cache']['ref_treffer'] + erg['cache']['ref_gerechnet']}, Render-Index {erg['cache']['render_treffer']} ({'an' if RENDER_AN else 'aus'}); {erg['laufzeit_s']:.0f} s -> {os.path.join(a.aus, 'bestenliste_tor.json')}", flush=True)
     if Z is not None and Z["aktiv"]: return 5 if Z["rot"] else 0
     return 5 if E["rot"] else 0
 

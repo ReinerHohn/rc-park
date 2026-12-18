@@ -25,6 +25,45 @@ def ergebnis_ok(json_pfad, stl):
     except Exception: return False
 
 
+def _daten_ok(repo, objekt):
+    """Fehlende Datenteile einer Repo-Wurzel (leer = vollstaendig): messprotokoll/*.json, bestand/finder_fotosatz.json + finder_bezug.json, objekt.json."""
+    od = os.path.join(repo, "modelle", objekt); fehlt = []
+    if not os.path.exists(os.path.join(od, "objekt.json")): fehlt.append(os.path.join(od, "objekt.json"))
+    mp = os.path.join(od, "messprotokoll")
+    if not (os.path.isdir(mp) and any(f.endswith(".json") for f in os.listdir(mp))): fehlt.append(mp + "/*.json (leer/fehlt: sonst 'keine Kameras')")
+    for f in ("finder_fotosatz.json", "finder_bezug.json"):
+        if not os.path.exists(os.path.join(od, "bestand", f)): fehlt.append(os.path.join(od, "bestand", f))
+    return fehlt
+
+
+def daten_repo(repo, objekt, explizit=None):
+    """Repo-Wurzel fuer DATEN (messprotokoll, Fotos, bestand/finder_*): explizit (--daten_repo/RCPARK_DATEN_REPO) > repo selbst > Haupt-Checkout (git-common-dir,
+    wenn repo ein Worktree/Kurzketten-Kopie ist). Ursache 13.12.: ein Worktree als --repo hat weder messprotokoll noch Fotos -> 'keine Kameras' ohne Hinweis.
+    -> (pfad, fehlt_je_kandidat); pfad None = kein Kandidat vollstaendig."""
+    kand = [k for k in (explizit or os.environ.get("RCPARK_DATEN_REPO"), repo) if k]
+    try:
+        g = subprocess.run(["git", "-C", repo, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True).stdout.strip()
+        if g: kand.append(os.path.dirname(g.rstrip("/")))
+    except Exception: pass
+    fehlt = {}; ex = os.path.abspath(explizit or os.environ.get("RCPARK_DATEN_REPO") or "") if (explizit or os.environ.get("RCPARK_DATEN_REPO")) else None; voll = []
+    for k in dict.fromkeys(os.path.abspath(k) for k in kand):
+        f = _daten_ok(k, objekt)
+        if not f:
+            if k == ex: return k, fehlt                                  # explizit gewinnt
+            voll.append(k)
+        else: fehlt[k] = f
+    # 17.12.2026 (P-W Laterne): ein Worktree hat nur die EINGECHECKTEN Messprotokolle (72 von 2397) - 'vollstaendig' nach _daten_ok, aber der Finder fand 1 Kamera
+    # und meldete 'gleich' (stiller Eingabeverlust). Unter den vollstaendigen Kandidaten gewinnt der mit den meisten Messprotokollen.
+    if voll: return max(voll, key=lambda k: (_n_protokolle(k, objekt), -voll.index(k))), fehlt
+    return None, fehlt
+
+
+def _n_protokolle(repo, objekt):
+    mp = os.path.join(repo, "modelle", objekt, "messprotokoll")
+    try: return sum(1 for f in os.listdir(mp) if f.endswith(".json"))
+    except OSError: return 0
+
+
 def finder_befehl(repo, objekt, stl, aus, daten, bestand):
     return [PY, "-W", "ignore", "-I", os.path.join(HIER, "abweichungsfinder.py"), os.path.join(repo, "modelle", objekt, "objekt.json"), "--stl", stl,
             "--name", "liste", "--aus", aus, "--kameras", "0", "--kameras_wie", os.path.join(bestand, "finder_fotosatz.json"), "--bilder", "30",
@@ -42,9 +81,14 @@ def zusammenfassung(v):
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("alt"); ap.add_argument("neu"); ap.add_argument("--tag", required=True); ap.add_argument("--aus", required=True)
     ap.add_argument("--daten", required=True); ap.add_argument("--repo", default=os.path.dirname(HIER)); ap.add_argument("--objekt", default="schwabentor-1122")
+    ap.add_argument("--daten_repo", default=None, help="Repo-Wurzel mit messprotokoll/Fotos/bestand (Standard: --repo, sonst Haupt-Checkout)")
     ap.add_argument("--neu_rechnen", action="store_true"); ap.add_argument("--trocken", action="store_true"); a = ap.parse_args(argv)
+    fehlt = [p for p in (a.alt, a.neu, a.daten) if not os.path.exists(p)]
+    dr, dfehlt = daten_repo(a.repo, a.objekt, a.daten_repo)
+    if dr is None:
+        fehlt += [x for v in dfehlt.values() for x in v]; print(f"gepaart_messen: KEINE Daten-Repo-Wurzel vollstaendig (geprueft: {', '.join(dfehlt)})", file=sys.stderr)
+    else: a.repo = dr
     bestand = os.path.join(a.repo, "modelle", a.objekt, "bestand")
-    fehlt = [p for p in (a.alt, a.neu, a.daten, os.path.join(bestand, "finder_fotosatz.json"), os.path.join(bestand, "finder_bezug.json")) if not os.path.exists(p)]
     if fehlt: print(json.dumps({"fehler": "Eingabe fehlt", "fehlt": fehlt}, ensure_ascii=False)); return 2
     ergebnis = {}
     for rolle, stl in (("alt", a.alt), ("neu", a.neu)):

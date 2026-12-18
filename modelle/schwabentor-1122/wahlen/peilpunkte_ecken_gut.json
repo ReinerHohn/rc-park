@@ -1,0 +1,132 @@
+{
+ "quelle": {
+  "werkzeug": "tools/ecken_wahl_lesen.py",
+  "export": "ecken_gut_1215.json",
+  "seite_id": "5bb4de43ff0c2a25",
+  "kamera_bezug": "kurz_20261215_124004",
+  "format": "ecken_wahl_v1"
+ },
+ "ecken": {
+  "b002": {
+   "punkt": [
+    4.695,
+    16.643,
+    10.65
+   ],
+   "gewaehlt": true,
+   "kandidat": 1,
+   "verfahren": "einzelklick",
+   "zeit": "2026-12-15T21:20:44.023Z",
+   "klicks": [
+    {
+     "foto": "IMG_20261126_164111",
+     "pixel_orig": [
+      661.9241396378093,
+      1216.349615166196
+     ],
+     "foto_sha256": "933316856ffd0f438d412e4e57fb43b2e5a52eb36c0fd9af1c8c0ffe5b454e78",
+     "kamera_sha256": "4736b91a42bc480c45e10b6d39836df572c0c6e3c91f285f21542416cc9c1b73",
+     "abstand_px": 15.775888987608544
+    }
+   ]
+  },
+  "b003": {
+   "punkt": [
+    -2.29,
+    15.34,
+    47.77
+   ],
+   "gewaehlt": true,
+   "kandidat": 2,
+   "verfahren": "einzelklick",
+   "zeit": "2026-12-15T21:20:44.023Z",
+   "klicks": [
+    {
+     "foto": "IMG_20261128_115723",
+     "pixel_orig": [
+      1020.567047232697,
+      440.77890637586506
+     ],
+     "foto_sha256": "6b1c95346a5542962748cc6dbc354675eb5540db19218ddd724b9f7d5223968d",
+     "kamera_sha256": "d72636122677ec8dbc7bec8eabde886362cc41580035e788fc23623f1731cb81",
+     "abstand_px": 20.347323730630507
+    }
+   ]
+  },
+  "b009": {
+   "punkt": [
+    0.51,
+    21.34,
+    12.97
+   ],
+   "gewaehlt": true,
+   "kandidat": 2,
+   "verfahren": "einzelklick",
+   "zeit": "2026-12-15T21:20:44.023Z",
+   "klicks": [
+    {
+     "foto": "eigen__eigen__IMG_20261123_153510_1ae941d0",
+     "pixel_orig": [
+      822.6071101128236,
+      113.26658915863364
+     ],
+     "foto_sha256": "7699c9d14c3cabf8dd94455824f4a34f6bd6c63ad186ebbc2c292986512ad335",
+     "kamera_sha256": "1dc9fd6e97f15375189230037b1aeea14744429c6f878a154a0e4fa4ed430655",
+     "abstand_px": 11.845787271754677
+    }
+   ]
+  },
+  "b020": {
+   "punkt": [
+    -7.892,
+    20.891,
+    30.967
+   ],
+   "gewaehlt": true,
+   "kandidat": 1,
+   "verfahren": "einzelklick",
+   "zeit": "2026-12-15T21:20:44.023Z",
+   "klicks": [
+    {
+     "foto": "IMG_20261128_114041",
+     "pixel_orig": [
+      257.03550113191534,
+      1091.291667199218
+     ],
+     "foto_sha256": "03102a0c385412d6fe5b00b4e63a38d27cfa557d91935e5682d4973c3cb0800a",
+     "kamera_sha256": "7690bcc8a4f2f21e24ecab070d3735c0f2a2ac8f85f49cac8c6805211fafa716",
+     "abstand_px": 9.669112232522563
+    }
+   ]
+  }
+ },
+ "keine_wahl": [
+  "b008",
+  "b016",
+  "b028",
+  "b033"
+ ],
+ "keine_wahl_gruende": {
+  "b008": "keine_wahl",
+  "b016": "keine_wahl",
+  "b028": "keine_wahl",
+  "b033": "keine_wahl"
+ },
+ "verworfen_fotos": [
+  {
+   "ecke": "b008",
+   "foto": "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg",
+   "foto_sha256": "6f46696d2a58524c1ebf699c2e4ff8016c627da5b9456ebc16183b158b0cdba6"
+  },
+  {
+   "ecke": "b008",
+   "foto": "eigen__IMG_20261106_114122",
+   "foto_sha256": "424ef9255237bf74586618e8e4a9ba98831624509ec89cd954d05dca1d60427a"
+  },
+  {
+   "ecke": "b008",
+   "foto": "IMG_20261129_102332",
+   "foto_sha256": "cda77243c9f0503bd67acc995fea71a31da725f8599ef59705cda85cda06ff70"
+  }
+ ]
+}

@@ -1,0 +1,1189 @@
+{
+ "format": "abweichung_wahl_v3",
+ "quelle": {
+  "werkzeug": "tools/abweichung_wahl.py",
+  "seite_id": "7079ac0261a2",
+  "lauf": "modelle",
+  "stl_sha1": "be4150a47587731e",
+  "export_format": "abweichung_wahl_v3"
+ },
+ "wahlen": [
+  {
+   "fleck": 1,
+   "klasse": "ok",
+   "auftrag": "finder_fehlalarm",
+   "finder_art": "fehlt_kante",
+   "seite": "Nord",
+   "bauteil_finder": "eckquader_z100-267",
+   "mitte": [
+    3.309999942779541,
+    12.539999961853027,
+    14.170000076293945
+   ],
+   "kasten": [
+    [
+     3.309999942779541,
+     10.140000343322754,
+     12.050000190734863
+    ],
+    [
+     3.7100000381469727,
+     16.540000915527344,
+     16.170000076293945
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z",
+   "befund_fuer": "finder",
+   "export_format": "abweichung_wahl_v2"
+  },
+  {
+   "fleck": 2,
+   "klasse": "gespiegelt",
+   "auftrag": "orientierung_pruefen",
+   "finder_art": "versetzt",
+   "seite": "Nord",
+   "bauteil_finder": "vorbau_f00_z106-120",
+   "mitte": [
+    3.81,
+    17.06,
+    11.32
+   ],
+   "kasten": [
+    [
+     3.309999942779541,
+     14.819999694824219,
+     10.970000267028809
+    ],
+    [
+     4.510000228881836,
+     19.34000015258789,
+     11.770000457763672
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "foto": "commons_orig2__051",
+   "pixel": [
+    1207.2,
+    1731
+   ],
+   "foto_sha256": "2c5a87ecd5b66ffd1ca48ddc7fb492068b29c323717395d568a60b2adf0373f1",
+   "kamera_sha256": "67cdff2a562d06417a6dfb24056552171ad662472088a17ae5d78d5509532907",
+   "strahl": {
+    "C": [
+     28.4638,
+     3.9061,
+     1.2844
+    ],
+    "d": [
+     -0.839965,
+     0.417771,
+     0.346303
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.534,
+    16.305,
+    11.562
+   ]
+  },
+  {
+   "fleck": 3,
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "zuviel_kante",
+   "seite": "West",
+   "bauteil_finder": "laterne_z460-479",
+   "mitte": [
+    -2.2899999618530273,
+    15.34000015258789,
+    47.77000045776367
+   ],
+   "kasten": [
+    [
+     -2.690000057220459,
+     14.539999961853027,
+     46.16999816894531
+    ],
+    [
+     -1.1699999570846558,
+     15.739999771118164,
+     48.56999969482422
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "foto": "online2_orig__od_04",
+   "pixel": [
+    2071.4,
+    1334.1
+   ],
+   "foto_sha256": "6cebe6a60a06154d109d5ee3a43c74fd0e1f0e096a3e3a5c78c58e7e328396da",
+   "kamera_sha256": "a91362b1bab0e2745b50e3fe1db526422804eae7cce51a33b7bdbdc51d54b564",
+   "strahl": {
+    "C": [
+     -44.4549,
+     -62.9683,
+     36.486
+    ],
+    "d": [
+     0.471341,
+     0.873626,
+     0.120896
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    -2.199,
+    15.353,
+    47.324
+   ]
+  },
+  {
+   "fleck": 3,
+   "klasse": "gespiegelt",
+   "auftrag": "orientierung_pruefen",
+   "finder_art": "zuviel_kante",
+   "seite": "West",
+   "bauteil_finder": "laterne_z460-479",
+   "mitte": [
+    -2.2899999618530273,
+    15.34000015258789,
+    47.77000045776367
+   ],
+   "kasten": [
+    [
+     -2.690000057220459,
+     14.539999961853027,
+     46.16999816894531
+    ],
+    [
+     -1.1699999570846558,
+     15.739999771118164,
+     48.56999969482422
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "foto": "online2_orig__od_04",
+   "pixel": [
+    2103.1,
+    1258.6
+   ],
+   "foto_sha256": "6cebe6a60a06154d109d5ee3a43c74fd0e1f0e096a3e3a5c78c58e7e328396da",
+   "kamera_sha256": "a91362b1bab0e2745b50e3fe1db526422804eae7cce51a33b7bdbdc51d54b564",
+   "strahl": {
+    "C": [
+     -44.4549,
+     -62.9683,
+     36.486
+    ],
+    "d": [
+     0.474567,
+     0.870196,
+     0.132457
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    -1.911,
+    15.043,
+    48.361
+   ]
+  },
+  {
+   "fleck": 4,
+   "klasse": "lage",
+   "auftrag": "peil_anker",
+   "finder_art": "fehlt_kante",
+   "seite": "Nord",
+   "bauteil_finder": "eckquader_z256-301",
+   "mitte": [
+    3.309999942779541,
+    18.34000015258789,
+    25.56999969482422
+   ],
+   "kasten": [
+    [
+     3.309999942779541,
+     17.8799991607666,
+     24.969999313354492
+    ],
+    [
+     3.309999942779541,
+     18.799999237060547,
+     26.030000686645508
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "foto": "commons_orig2__051",
+   "pixel": [
+    1231.3,
+    863.5
+   ],
+   "foto_sha256": "2c5a87ecd5b66ffd1ca48ddc7fb492068b29c323717395d568a60b2adf0373f1",
+   "kamera_sha256": "67cdff2a562d06417a6dfb24056552171ad662472088a17ae5d78d5509532907",
+   "strahl": {
+    "C": [
+     28.4638,
+     3.9061,
+     1.2844
+    ],
+    "d": [
+     -0.667027,
+     0.364505,
+     0.649778
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.237,
+    17.692,
+    25.859
+   ]
+  },
+  {
+   "fleck": 5,
+   "klasse": "ok",
+   "auftrag": "finder_fehlalarm",
+   "finder_art": "fehlt_kante",
+   "seite": "Sued",
+   "bauteil_finder": "eckquader_z100-267",
+   "mitte": [
+    -7.67,
+    14.26,
+    14.4
+   ],
+   "kasten": [
+    [
+     -7.84,
+     10.78,
+     10.43
+    ],
+    [
+     -7.54,
+     18.04,
+     18.0
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z",
+   "befund_fuer": "finder",
+   "export_format": "abweichung_wahl_v2"
+  },
+  {
+   "fleck": 7,
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "versetzt",
+   "seite": "Nord",
+   "bauteil_finder": "ortsteine_f00_z174-363",
+   "mitte": [
+    3.49,
+    11.29,
+    21.82
+   ],
+   "kasten": [
+    [
+     3.42,
+     9.739999771118164,
+     18.05
+    ],
+    [
+     3.7100000381469727,
+     12.89,
+     25.86
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "foto": "eigen__IMG_20261106_113031",
+   "pixel": [
+    1479.1,
+    1168.7
+   ],
+   "foto_sha256": "c2e4d8ba5401041a23668f655521a6c763b84e5a4e49a7941f6e73d38ca4d572",
+   "kamera_sha256": "1af08d99cab2dc819a7a1c2ca4cfafb93f2204bea9282cc70baf5be696680a02",
+   "strahl": {
+    "C": [
+     78.9865,
+     10.9709,
+     1.1166
+    ],
+    "d": [
+     -0.958623,
+     -0.004546,
+     0.284641
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.961,
+    10.615,
+    23.394
+   ]
+  },
+  {
+   "fleck": 6,
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "fehlt_kante",
+   "seite": "Nord",
+   "bauteil_finder": "vorbau_f00_z106-120",
+   "mitte": [
+    3.509999990463257,
+    16.940000534057617,
+    10.569999694824219
+   ],
+   "kasten": [
+    [
+     3.309999942779541,
+     16.940000534057617,
+     9.949999809265137
+    ],
+    [
+     4.510000228881836,
+     17.34000015258789,
+     10.789999961853027
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T07:05:20.274Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "ort": "fleckmitte",
+   "ort_annahme": "ANNAHME: kein Tipp - Ort = Fleckmitte des Finders (nur Ort fuer die Arbeitsliste, nie Gestalt; kein Sehstrahl)"
+  },
+  {
+   "fleck": 6,
+   "klasse": "form",
+   "auftrag": "formwahl",
+   "finder_art": "fehlt_kante",
+   "seite": "Nord",
+   "bauteil_finder": "vorbau_f00_z106-120",
+   "mitte": [
+    3.509999990463257,
+    16.940000534057617,
+    10.569999694824219
+   ],
+   "kasten": [
+    [
+     3.309999942779541,
+     16.940000534057617,
+     9.949999809265137
+    ],
+    [
+     4.510000228881836,
+     17.34000015258789,
+     10.789999961853027
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T07:05:20.274Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "foto": "eigen__IMG_20261106_113514",
+   "pixel": [
+    1944.2,
+    1457
+   ],
+   "foto_sha256": "eac4bfec5943cb98b1da23795607d15f4579636fb17c75c856a03ed754926e44",
+   "kamera_sha256": "cc22b121585c5c4bfef5071dda2a24edc9a86e1bf1f960bba911d0d4f5592f3a",
+   "strahl": {
+    "C": [
+     6.1159,
+     12.3959,
+     1.6932
+    ],
+    "d": [
+     -0.237898,
+     0.535207,
+     0.81053
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.678,
+    17.88,
+    9.999
+   ]
+  },
+  {
+   "fleck": 8,
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "fehlt_umriss",
+   "seite": "West",
+   "bauteil_finder": "feinrelief_z0-100",
+   "mitte": [
+    1.7100000381469727,
+    24.940000534057617,
+    3.7699999809265137
+   ],
+   "kasten": [
+    [
+     -5.090000152587891,
+     21.739999771118164,
+     1.3700000047683716
+    ],
+    [
+     8.109999656677246,
+     28.540000915527344,
+     6.570000171661377
+    ]
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T07:05:20.274Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v2",
+   "foto": "online2_orig__od_16",
+   "pixel": [
+    1947.3,
+    3697.9
+   ],
+   "foto_sha256": "a1fa7e3ea7556b5d6139d6d973dc8e919bc4312d94302ea7e2126ffa8f78040b",
+   "kamera_sha256": "2c51487fefff645c707952619fba90f1ff164ae57c2eef6165f6ddec8089c615",
+   "strahl": {
+    "C": [
+     -42.7038,
+     -69.6772,
+     36.4019
+    ],
+    "d": [
+     0.431147,
+     0.844824,
+     -0.316836
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    4.474,
+    22.766,
+    1.733
+   ]
+  },
+  {
+   "fleck": "zone:ortsteine_f00_z295-363",
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "zone",
+   "seite": "West",
+   "bauteil_finder": "ortsteine_f00_z295-363",
+   "mitte": [
+    3.83,
+    20.72,
+    32.9
+   ],
+   "kasten": [
+    [
+     3.051,
+     19.85,
+     29.5
+    ],
+    [
+     4.601,
+     21.589,
+     36.3
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "ortsteine_f00_z295-363",
+   "zone_befunde": [
+    23,
+    37,
+    90
+   ],
+   "foto": "eigen__IMG_20261106_113029",
+   "pixel": [
+    2518.1,
+    1468.1
+   ],
+   "foto_sha256": "0f51dfc753040c3e7d165eba42dca9f2f89c7d053e59f91a7fc0c9e0a34ee2ab",
+   "kamera_sha256": "7b25a29db17710be0f3dffe645422e944e131ba6f23002979b20fb7b3bf963ec",
+   "strahl": {
+    "C": [
+     79.0098,
+     10.9703,
+     1.131
+    ],
+    "d": [
+     -0.918397,
+     0.11701,
+     0.377961
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.524,
+    20.588,
+    32.197
+   ]
+  },
+  {
+   "fleck": "zone:ortsteine_f01_z266-356",
+   "klasse": "ok",
+   "auftrag": "finder_fehlalarm",
+   "finder_art": "zone",
+   "seite": "Ost",
+   "bauteil_finder": "ortsteine_f01_z266-356",
+   "mitte": [
+    -7.99,
+    10.35,
+    31.1
+   ],
+   "kasten": [
+    [
+     -8.79,
+     9.2,
+     26.6
+    ],
+    [
+     -7.193,
+     11.499,
+     35.6
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "finder",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "ortsteine_f01_z266-356",
+   "zone_befunde": [
+    14,
+    74
+   ]
+  },
+  {
+   "fleck": "zone:ortsteine_f02_z276-360",
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "zone",
+   "seite": "Ost",
+   "bauteil_finder": "ortsteine_f02_z276-360",
+   "mitte": [
+    -6.56,
+    8.71,
+    31.8
+   ],
+   "kasten": [
+    [
+     -7.585,
+     7.935,
+     27.6
+    ],
+    [
+     -5.529,
+     9.492,
+     36.0
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "ortsteine_f02_z276-360",
+   "zone_befunde": [
+    21
+   ],
+   "foto": "eigen__eigen__IMG_20261123_153915_usb0",
+   "pixel": [
+    563,
+    224.5
+   ],
+   "foto_sha256": "479349fe99d18d0356cc6e37678baeea384a35720782f62f85c986b2bc547a47",
+   "kamera_sha256": "3473eaa9306c1598f8bc5de3aec25cdf0912c17508dcd6ef076cde7037afd6cd",
+   "strahl": {
+    "C": [
+     -11.0057,
+     -36.968,
+     8.3178
+    ],
+    "d": [
+     0.095346,
+     0.872808,
+     0.47866
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    -6.092,
+    8.01,
+    32.984
+   ]
+  },
+  {
+   "fleck": "zone:ortsteine_f00_z179-284",
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "zone",
+   "seite": "Nord",
+   "bauteil_finder": "ortsteine_f00_z179-284",
+   "mitte": [
+    3.83,
+    20.65,
+    23.15
+   ],
+   "kasten": [
+    [
+     3.051,
+     19.69,
+     17.9
+    ],
+    [
+     4.606,
+     21.607,
+     28.4
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "ortsteine_f00_z179-284",
+   "zone_befunde": [
+    26,
+    72
+   ],
+   "foto": "commons_orig2__033",
+   "pixel": [
+    1678.9,
+    1304.9
+   ],
+   "foto_sha256": "c0ae2ed602969b95994169aaafbd05faed9b429dbfe09d5f0789c669aac5ea97",
+   "kamera_sha256": "46440a7438bbcd7fca7321ad2dbc7fbfacdf643127d773fb423d6b8a0215b948",
+   "strahl": {
+    "C": [
+     92.2581,
+     18.5981,
+     2.2561
+    ],
+    "d": [
+     -0.977178,
+     0.017909,
+     0.211665
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.463,
+    20.225,
+    21.49
+   ]
+  },
+  {
+   "fleck": "zone:ortsteine_f00_z179-284",
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "zone",
+   "seite": "Nord",
+   "bauteil_finder": "ortsteine_f00_z179-284",
+   "mitte": [
+    3.83,
+    20.65,
+    23.15
+   ],
+   "kasten": [
+    [
+     3.051,
+     19.69,
+     17.9
+    ],
+    [
+     4.606,
+     21.607,
+     28.4
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "ortsteine_f00_z179-284",
+   "zone_befunde": [
+    26,
+    72
+   ],
+   "foto": "commons_orig2__033",
+   "pixel": [
+    1721,
+    1054.9
+   ],
+   "foto_sha256": "c0ae2ed602969b95994169aaafbd05faed9b429dbfe09d5f0789c669aac5ea97",
+   "kamera_sha256": "46440a7438bbcd7fca7321ad2dbc7fbfacdf643127d773fb423d6b8a0215b948",
+   "strahl": {
+    "C": [
+     92.2581,
+     18.5981,
+     2.2561
+    ],
+    "d": [
+     -0.963031,
+     0.029234,
+     0.2678
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    4.801,
+    21.253,
+    26.576
+   ]
+  },
+  {
+   "fleck": "zone:uhr_f00_z298-349",
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "zone",
+   "seite": "Nord",
+   "bauteil_finder": "uhr_f00_z298-349",
+   "mitte": [
+    3.57,
+    15.51,
+    32.35
+   ],
+   "kasten": [
+    [
+     2.748,
+     12.868,
+     29.832
+    ],
+    [
+     4.403,
+     18.152,
+     34.874
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "uhr_f00_z298-349",
+   "zone_befunde": [
+    30
+   ],
+   "foto": "eigen__IMG_20261106_113025",
+   "pixel": [
+    1665.6,
+    1500.3
+   ],
+   "foto_sha256": "2f31492a3f90292a97369bfc0afe452a81d153630c92f7e6347af2c597b7e8df",
+   "kamera_sha256": "0607b10a5dfcbc6affcd1822c474ffe5dc4977f6de54a1b3473629b75b5c88f3",
+   "strahl": {
+    "C": [
+     78.9198,
+     10.9813,
+     1.1625
+    ],
+    "d": [
+     -0.923635,
+     0.052685,
+     0.379635
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.483,
+    15.284,
+    32.169
+   ]
+  },
+  {
+   "fleck": "zone:uhr_f00_z298-349",
+   "klasse": "form",
+   "auftrag": "formwahl",
+   "finder_art": "zone",
+   "seite": "Nord",
+   "bauteil_finder": "uhr_f00_z298-349",
+   "mitte": [
+    3.57,
+    15.51,
+    32.35
+   ],
+   "kasten": [
+    [
+     2.748,
+     12.868,
+     29.832
+    ],
+    [
+     4.403,
+     18.152,
+     34.874
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "uhr_f00_z298-349",
+   "zone_befunde": [
+    30
+   ],
+   "foto": "eigen__IMG_20261106_113025",
+   "pixel": [
+    1684.7,
+    1531.4
+   ],
+   "foto_sha256": "2f31492a3f90292a97369bfc0afe452a81d153630c92f7e6347af2c597b7e8df",
+   "kamera_sha256": "0607b10a5dfcbc6affcd1822c474ffe5dc4977f6de54a1b3473629b75b5c88f3",
+   "strahl": {
+    "C": [
+     78.9198,
+     10.9813,
+     1.1625
+    ],
+    "d": [
+     -0.927306,
+     0.059568,
+     0.369534
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.19,
+    15.846,
+    31.341
+   ]
+  },
+  {
+   "fleck": "zone:ortsteine_f01_z88-253",
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "zone",
+   "seite": "Sued",
+   "bauteil_finder": "ortsteine_f01_z88-253",
+   "mitte": [
+    -8.0,
+    10.55,
+    17.05
+   ],
+   "kasten": [
+    [
+     -8.807,
+     9.2,
+     8.8
+    ],
+    [
+     -7.193,
+     11.898,
+     25.3
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "ortsteine_f01_z88-253",
+   "zone_befunde": [
+    48,
+    71,
+    87
+   ],
+   "foto": "commons_orig2__052",
+   "pixel": [
+    695.9,
+    1506.5
+   ],
+   "foto_sha256": "b21c7d6f0c3e5467c641c66b2a5fe73b898715eb590667d9b470279d49b47dc9",
+   "kamera_sha256": "85826d486fc79edf08acace5e8a966413555bc037949e66793550a67793673a1",
+   "strahl": {
+    "C": [
+     -63.9155,
+     6.0109,
+     0.3678
+    ],
+    "d": [
+     0.954341,
+     0.068906,
+     0.290663
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    -8.064,
+    10.044,
+    17.379
+   ]
+  },
+  {
+   "fleck": "zone:uhr_f01_z294-344",
+   "klasse": "fehlt",
+   "auftrag": "bauen_aus_fotokanten",
+   "finder_art": "zone",
+   "seite": "Sued",
+   "bauteil_finder": "uhr_f01_z294-344",
+   "mitte": [
+    -7.95,
+    15.03,
+    31.93
+   ],
+   "kasten": [
+    [
+     -8.816,
+     12.416,
+     29.444
+    ],
+    [
+     -7.091,
+     17.655,
+     34.422
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "uhr_f01_z294-344",
+   "zone_befunde": [
+    31
+   ],
+   "foto": "commons_orig2__052",
+   "pixel": [
+    456.8,
+    781.8
+   ],
+   "foto_sha256": "b21c7d6f0c3e5467c641c66b2a5fe73b898715eb590667d9b470279d49b47dc9",
+   "kamera_sha256": "85826d486fc79edf08acace5e8a966413555bc037949e66793550a67793673a1",
+   "strahl": {
+    "C": [
+     -63.9155,
+     6.0109,
+     0.3678
+    ],
+    "d": [
+     0.86352,
+     0.139326,
+     0.484687
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    -7.889,
+    15.051,
+    31.815
+   ]
+  },
+  {
+   "fleck": "zone:uhr_f01_z294-344",
+   "klasse": "form",
+   "auftrag": "formwahl",
+   "finder_art": "zone",
+   "seite": "Sued",
+   "bauteil_finder": "uhr_f01_z294-344",
+   "mitte": [
+    -7.95,
+    15.03,
+    31.93
+   ],
+   "kasten": [
+    [
+     -8.816,
+     12.416,
+     29.444
+    ],
+    [
+     -7.091,
+     17.655,
+     34.422
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "uhr_f01_z294-344",
+   "zone_befunde": [
+    31
+   ],
+   "foto": "commons_orig2__052",
+   "pixel": [
+    459.9,
+    831.9
+   ],
+   "foto_sha256": "b21c7d6f0c3e5467c641c66b2a5fe73b898715eb590667d9b470279d49b47dc9",
+   "kamera_sha256": "85826d486fc79edf08acace5e8a966413555bc037949e66793550a67793673a1",
+   "strahl": {
+    "C": [
+     -63.9155,
+     6.0109,
+     0.3678
+    ],
+    "d": [
+     0.870597,
+     0.138661,
+     0.472053
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    -7.437,
+    15.006,
+    30.991
+   ]
+  },
+  {
+   "fleck": "zone:fenster_f00_u22_z235-254",
+   "klasse": "lage",
+   "auftrag": "peil_anker",
+   "finder_art": "zone",
+   "seite": "Nord",
+   "bauteil_finder": "fenster_f00_u22_z235-254",
+   "mitte": [
+    3.47,
+    17.48,
+    24.43
+   ],
+   "kasten": [
+    [
+     2.95,
+     17.093,
+     23.4
+    ],
+    [
+     3.983,
+     17.872,
+     25.457
+    ]
+   ],
+   "lauf": "modelle",
+   "zeit": "2026-12-16T10:05:59.742Z",
+   "befund_fuer": "modell",
+   "export_format": "abweichung_wahl_v3",
+   "stelle_art": "zone",
+   "element": "fenster_f00_u22_z235-254",
+   "zone_befunde": [
+    35
+   ],
+   "foto": "eigen__IMG_20261106_113019",
+   "pixel": [
+    2511.1,
+    1553.3
+   ],
+   "foto_sha256": "b4e2113cf829415bfa73fad11a1dc70ad3b6b733fea4beff91c0276378140867",
+   "kamera_sha256": "74c364942080109bf9c2e7be08b2ac988ef1265b715f1db962bf51fd77a04825",
+   "strahl": {
+    "C": [
+     79.0368,
+     10.9362,
+     1.1503
+    ],
+    "d": [
+     -0.948716,
+     0.072431,
+     0.307721
+    ]
+   },
+   "punkt_fleck_tiefe": [
+    3.776,
+    16.682,
+    25.562
+   ]
+  }
+ ],
+ "notizen": {
+  "1": {
+   "text": "Im Foto ist linker Balken im Modell nur teilweise",
+   "mitte": [
+    3.309999942779541,
+    12.539999961853027,
+    14.170000076293945
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z"
+  },
+  "2": {
+   "text": "Verstärkung der Pfosten ist in echt von unten im Modell von oben",
+   "mitte": [
+    3.81,
+    17.06,
+    11.32
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z"
+  },
+  "5": {
+   "text": "Der Baum stört",
+   "mitte": [
+    -7.67,
+    14.26,
+    14.4
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z"
+  },
+  "6": {
+   "text": "Balken ungenau",
+   "mitte": [
+    3.509999990463257,
+    16.940000534057617,
+    10.569999694824219
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z"
+  },
+  "7": {
+   "text": "Gesims fehlt",
+   "mitte": [
+    3.49,
+    11.29,
+    21.82
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z"
+  },
+  "8": {
+   "text": "Wir haben nur den Turm",
+   "mitte": [
+    1.7100000381469727,
+    24.940000534057617,
+    3.7699999809265137
+   ],
+   "lauf": "kurz_20261216_004625",
+   "zeit": "2026-12-16T06:48:13.092Z"
+  }
+ },
+ "notiz_hinweis": "Notizen sind Beilage fuer die Arbeitsliste, NIE Quelle der Gestalt",
+ "offen": [
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  "zone:gesims_f00_z275-278",
+  "zone:gesims_f01_z268-281",
+  "zone:ortsteine_f00_z174-363",
+  "zone:ortsteine_f01_z217-330",
+  "zone:ortsteine_f01_z89-204",
+  "zone:ortsteine_f02_z276-363",
+  "zone:ortsteine_f03_z278-310",
+  "zone:ortsteine_f03_z89-263",
+  "zone:rund_rund0_dach",
+  "zone:rund_x2y23z1",
+  "zone:tordurchfahrt_f00_z0-67",
+  "zone:tordurchfahrt_f01_z0-68",
+  "zone:vorbau_f00_z106-120"
+ ],
+ "offen_quelle": "Manifest-Stellen ohne gueltige Wahl (nie aus dem Export)"
+}

@@ -17,6 +17,12 @@ aus.npz hat das Format der Relief-Einsaetze (px 2 cm, Maske 'fein' = alles) und 
 Weitere Optionen: --ohne u0 u1 z0 z1 (mehrfach), --tor 0.12, --schwelle 2.4, --foto/--objekt/--stl/--streng/--gegenfoto (Feld direkt aus Fotos),
 --paar 0.3 (21.11.2026 Paar-Probe: Haupt- und Gegenfoto, die fast nirgends uebereinstimmen, haben eine falsche Kamera - naechstes Foto statt die Wand als "Verdecker" zu loeschen).
 Ausgaben: <aus.npz> + <aus>.jpg (Fassadenbild | Steinbild). Umgebung: cv2 -> /media/oem/scan/venv-seg/bin/python -I tools/steine_aus_foto.py ... (oder `tools/py seg ...`; ohne 'seg' waehlt tools/py ~/.venvs/rcpark, dort fehlt cv2).
+MEHRFOTO-EINIGKEIT (12.12.2026, BL4 Buckelquader Schwabentor w06/w02; --einig_max 6, 0 = aus): je Standort das schaerfste Foto (schaerfe), auf der Wandebene fein
+ausgerichtet (wand_feinausrichtung), Oeffnung des Reliefs und oertlich widerspruechliche Struktur (Blick durch die Durchfahrt, Verdecker) ausgespart; Kanten (Top-Hat,
+beide Polaritaeten) gelten, wenn >= 3 Fotos sie an derselben Stelle (+-2 cm) zeigen; Steine = Becken zwischen einigen Fugen mit gestuetztem Rand (steine_aus_kanten).
+Stein, wenn kappa (Einigkeit gegen Zufallsnull) und Deckung (gegen Deckung der Null) reichen (mehrfoto_urteil). Ein Ja des Schichttors bleibt; ein Nein wird von einer
+einigen Mehrfoto-Probe ueberstimmt - dann Fugen/Steine NUR aus der Einigkeit. Fotos uneinig -> rc 5/3 mit Meldung, nichts gebaut. Ausgabe traegt 'gestalt_quelle'
+(steinurteil, fotos, kappa, deckung, steine_mehrfoto). Test: tools/test_stein_einigkeit.py. Diagnose: STEINE_BILDER_NPZ=<x.npz> [STEINE_BILDER_ALLE=1] schreibt die Wandbilder.
 Exit: 0 = geschrieben, 2 = kaum Stein mit Fotodaten, 3 = kein vertrauenswuerdiges Foto / --streng ohne Ergebnis, 5 = Quader-Tor: kein Fugenraster.
 """
 import sys, os, json, argparse, numpy as np, cv2
@@ -42,6 +48,121 @@ def tor_mehrheit(stimmen):
     ja = sum(1 for s in stimmen if s); return (len(stimmen) >= 3 and 2 * ja > len(stimmen)), ja
 
 
+# 12.12.2026 MEHRFOTO-EINIGKEIT (BL4 Buckelquader Sockel, Schwabentor Sued w06 / Nord w02): Steinurteil und Fugen aus Kanten, die >= 3 Fotos verschiedener
+# Standorte auf der Wandebene an DERSELBEN Stelle zeigen - statt der Formannahme "durchlaufende waagerechte Lagerfugen 25-70 cm" eines Einzelfotos.
+FUGE_BREITE_M = 0.05     # A: 'duenne' Struktur = schmaler als 5 cm (echte Fugen 1-3 cm, quader_raster ANNAHMEN; Top-Hat-Element)
+EINIG_TOL_M = 0.02       # A: Lagetoleranz zweier Fotokanten = Restversatz nach wand_feinausrichtung (<= 1 cm) + halbe Fugenbreite
+EINIG_NULL_M = 0.09      # A: Verschiebung der Zufallsnull je Foto (> 2 x (Toleranz + 3 cm Fuge), damit dieselbe Fuge nicht mehr trifft)
+FUGE_MIN_LAENGE_M = 0.12  # A: Fugenstueck zaehlt ab 12 cm Ausdehnung (kleinste Steinflaeche wie --duenn 0,12; kuerzere einige Flecken = Steinkorn/Bosse)
+STEIN_STUETZE = 0.5      # C: Steinrand zu >= 50 % auf einigen Fugen (Mehrheit des Randes belegt)
+EINIG_KAPPA_MIN = 0.30   # C: Fotos zeigen Kanten deutlich oefter an derselben Stelle als die Zufallsnull (gemessen 12.12.: uneinige Fotosaetze 0,17-0,28, einige 0,44-0,83)
+EINIG_DECKUNG_MIN = 0.20 # C: Steine aus einigen Fugen decken >= 20 Punkte mehr als bei der Zufallsnull (gemessen 12.12.: Quader +27..+43, Uhr +14, Wandgemaelde +3, Putz 0)
+KANTEN_SIGMA = 1.0       # B: Kante = Duenn-Antwort ueber dem Feinrauschen des Fotos (Korn+Sensor); gemessen 12.12.: Top-Hat-q90 echter Fotos 1,7-3,9 x Rauschen, glatte Wolken im Putz (synthetisch) 0,8 x
+KANTEN_ANTEIL = 0.10     # B: die staerksten 10 % der Duenn-Antwort eines Fotos gelten als Kante (selbstnormierend: glatter Putz -> Rauschen -> keine Einigkeit)
+
+
+def duenn_antwort(bild, gueltig, c):
+    """Duenne helle/dunkle Struktur eines Wandbilds (Top-Hat, Element FUGE_BREITE_M): (hell, dunkel, gueltig_innen). Keine Farbregel, keine Richtung."""
+    k = max(3, int(round(FUGE_BREITE_M / c)) | 1); se = np.ones((k, k), np.uint8)
+    g0 = cv2.cvtColor(bild, cv2.COLOR_BGR2GRAY).astype(np.float32); g = cv2.GaussianBlur(g0, (0, 0), 1.0)
+    da = cv2.erode(np.asarray(gueltig, np.uint8), np.ones((2 * k - 1,) * 2, np.uint8)).astype(bool)
+    rausch = 1.4826 * float(np.median(np.abs(g0 - g)[da])) if da.sum() >= 100 else 0.0      # Bildrauschen + Korn (robust) - eine Fuge hebt sich deutlich davon ab
+    return g - cv2.morphologyEx(g, cv2.MORPH_OPEN, se), cv2.morphologyEx(g, cv2.MORPH_CLOSE, se) - g, da, rausch
+
+
+def schaerfe(bild, gueltig):
+    """Schaerfe eines Wandbilds: feines Band (DoG 0,5-1,5 Zellen) relativ zum groben (1,5-4 Zellen) - verwackelt/unscharf -> klein, unabhaengig von Helligkeit/Kontrast."""
+    m = np.asarray(gueltig, bool)
+    if m.sum() < 100: return 0.0
+    g = cv2.cvtColor(bild, cv2.COLOR_BGR2GRAY).astype(np.float32); b0, b1, b2 = (cv2.GaussianBlur(g, (0, 0), s) for s in (0.5, 1.5, 4.0))
+    m = cv2.erode(m.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+    return float(np.abs(b0 - b1)[m].mean() / max(np.abs(b1 - b2)[m].mean(), 1e-6)) if m.any() else 0.0
+
+
+def kanten_einigkeit(bilder, masken, c, min_fotos=3, versatz_m=0.0):
+    """Kanten-Einigkeit: je Foto die staerksten KANTEN_ANTEIL der Duenn-Antwort; eine Kante gilt, wenn >= min_fotos - 1 ANDERE Fotos innerhalb EINIG_TOL_M
+    ebenfalls eine Kante zeigen. versatz_m > 0 = Zufallsnull (Foto i um i x versatz verschoben). -> dict(gesehen, hell/dunkel: (anteil_einig, A)) oder None."""
+    T = [duenn_antwort(b, m, c) for b, m in zip(bilder, masken)]; gesehen = sum(t[2].astype(np.int32) for t in T) >= min_fotos
+    if len(T) < min_fotos or gesehen.sum() < 2000: return None
+    tol = max(1, int(round(EINIG_TOL_M / c))); se = np.ones((2 * tol + 1,) * 2, np.uint8); s = int(round(versatz_m / c)); aus = dict(gesehen=gesehen)
+    for pol, name in ((0, "hell"), (1, "dunkel")):
+        E = []
+        for i, t in enumerate(T):
+            m = t[2] & gesehen; e = m & (t[pol] > max(np.quantile(t[pol][m], 1 - KANTEN_ANTEIL), KANTEN_SIGMA * t[3])) if m.sum() >= 100 else np.zeros(m.shape, bool)
+            E.append(np.roll(e, (s * i, (s * i) // 2), (0, 1)) if s else e)
+        D = [cv2.dilate(e.astype(np.uint8), se) for e in E]; n = sum(D); A = np.zeros(gesehen.shape, bool); ok_n = 0; e_n = 0
+        for i, e in enumerate(E): ok = e & ((n - D[i]) >= min_fotos - 1); A |= ok; ok_n += int(ok.sum()); e_n += int(e.sum())
+        aus[name] = (ok_n / max(e_n, 1), A)
+    return aus
+
+
+def steine_aus_kanten(A, gesehen, c, stuetze=None):
+    """Steine = Becken zwischen den einigen Fugen (Wasserscheide auf dem Abstand zur Fuge), die am Rand zu >= stuetze auf einigen Fugen liegen,
+    steingross (quader_raster: >= 0,01 m2, Hoehe <= 1,3 x 0,70 m, Laenge <= 2,5 m) und kompakt (Flaeche/Huellrechteck >= 0,6 wie raster_segmentieren).
+    -> (lab, fuge, info). Keine Schichtannahme: unregelmaessige Lagen (Buckelquader, Bogensteine) gehen genauso."""
+    stuetze = STEIN_STUETZE if stuetze is None else stuetze
+    lab_l, n_l = ndi.label(A, np.ones((3, 3)))
+    if n_l:
+        sl = ndi.find_objects(lab_l); lang = np.array([max(q[0].stop - q[0].start, q[1].stop - q[1].start) * c for q in sl]) >= FUGE_MIN_LAENGE_M
+        A = np.r_[False, lang][lab_l]
+    tol = max(1, int(round(EINIG_TOL_M / c))); Ad = cv2.dilate(A.astype(np.uint8), np.ones((2 * tol + 1,) * 2, np.uint8)).astype(bool)
+    dist = ndi.distance_transform_edt(~A) * c; r_min = 0.5 * FUGE_MIN_LAENGE_M; w = max(3, int(round(2 * r_min / c)) | 1)
+    mk = gesehen & ~Ad & (dist >= r_min) & (dist >= ndi.maximum_filter(dist, size=w) - 1e-6); mlab, nm = ndi.label(mk)
+    info = dict(fugen_zellen=int(A.sum()), becken=0, steine=0)
+    if not nm: return np.zeros(A.shape, np.int32), np.zeros(A.shape, bool), info
+    from skimage.segmentation import watershed                           # (ndi.watershed_ift legte die Linien nicht auf die Fugen: Rand nur 1 % auf Fugen, gemessen w06)
+    lab = watershed(-dist, mlab, mask=gesehen).astype(np.int32)
+    idx = np.arange(1, nm + 1); fl = ndi.sum(np.ones(lab.shape), lab, idx) * c * c; sl = ndi.find_objects(lab, nm)
+    rand = (lab > 0) & ((ndi.grey_dilation(lab, size=(3, 3)) != lab) | (ndi.grey_erosion(lab, size=(3, 3)) != lab))      # Randring je Becken (Nachbar anders oder ungesehen)
+    sup = np.nan_to_num(np.asarray(ndi.mean(Ad[rand].astype(np.float64), lab[rand], idx))) if rand.any() else np.zeros(nm)
+    hb = np.array([(q[0].stop - q[0].start) * c if q else 0.0 for q in sl]); wb = np.array([(q[1].stop - q[1].start) * c if q else 0.0 for q in sl]); voll = fl / np.maximum(hb * wb, 1e-9)
+    gut = (fl >= 0.01) & (hb <= 1.3 * 0.70) & (wb <= 2.5) & (voll >= 0.6) & (sup >= stuetze)
+    ok = np.isin(lab, idx[gut]); fuge = ok & rand                                  # Fuge = Randring der gestuetzten Steine (Wasserscheidenlinie)
+    lab, n = ndi.label(ok & ~fuge)
+    info.update(becken=int(nm), steine=int(n), stuetze_median=round(float(np.median(sup)) if nm else 0.0, 2))
+    return lab.astype(np.int32), fuge, info
+
+
+def mehrfoto_urteil(bilder, masken, c, min_fotos=3, ausrichten=True, uneinig=0.25, textur=8.0):
+    """Steinurteil aus Mehrfoto-Einigkeit: Fotos (verschiedene Standorte) auf der Wandebene fein ausrichten (wand_feinausrichtung, starr <= 15 cm + Feld <= 5 cm),
+    Kanten-Einigkeit gegen die Zufallsnull (kappa = (einig - null) / (1 - null)), Steine aus den einigen Fugen, Deckung gegen die Deckung der Null.
+    Stein, wenn kappa >= EINIG_KAPPA_MIN UND Deckung - Deckung(Null) >= EINIG_DECKUNG_MIN. -> dict (stein: True/False/None = nicht entscheidbar, Gruende)."""
+    paar_ = [(b, np.asarray(m, bool)) for b, m in zip(bilder, masken) if np.asarray(m).sum() >= 2000]      # Foto sieht das Feld kaum (< 0,2 m2) -> nicht mitzaehlen
+    # Reihenfolge der Fotos darf das Urteil nicht aendern (Zufallsnull verschiebt Foto i um i x Schritt): feste Ordnung nach dem Bildinhalt (Nullpaar-Klasse 'reihenfolge')
+    paar_.sort(key=lambda q_: (int(q_[1].sum()), float(np.asarray(q_[0], np.float64)[q_[1]].mean())))
+    bilder = [np.where(m[..., None], b, 0).astype(np.uint8) for b, m in paar_]; masken = [m for _, m in paar_]
+    if len(bilder) < min_fotos: return dict(stein=None, grund=f"nur {len(bilder)} Foto(s) verschiedener Standorte (noetig {min_fotos})", fotos=len(bilder))
+    if ausrichten:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import wand_feinausrichtung as WF
+        bilder, masken, _, ber = WF.fein_ausrichten(bilder, masken, c, global_m=0.15, gpu_mb=1500, bericht_dis=False, log=lambda *x, **k: None)
+    # NICHT AUF DER WANDEBENE (Blick durch die Durchfahrt, Laibung, Verdecker): Struktur, auf der die Fotos sich oertlich widersprechen (gleiche Regel wie die
+    # Verdecker-Gegenprobe: oertliche Korrelation < uneinig auf Struktur > textur, Fenster 81 cm-Zellen wie dort). Glatte Flaeche bleibt Wand (Putz zaehlt mit).
+    k_ = max(5, int(round(0.81 / c)) | 1); gn = []
+    for b, m in zip(bilder, masken):
+        g_ = cv2.GaussianBlur(cv2.cvtColor(b, cv2.COLOR_BGR2GRAY).astype(np.float32), (0, 0), 3.0); mu = cv2.blur(g_, (61, 61)); sd = np.sqrt(np.maximum(cv2.blur(g_ * g_, (61, 61)) - mu * mu, 0))
+        gn.append(((g_ - mu) / (sd + 2.0), sd, m))
+    kor = []; tex = np.zeros(masken[0].shape, bool)
+    for i in range(len(gn)):
+        for j in range(i + 1, len(gn)):
+            bd = gn[i][2] & gn[j][2]; kj = cv2.blur(gn[i][0] * gn[j][0], (k_, k_)); kor.append(np.where(bd, kj, np.nan)); tex |= bd & ((gn[i][1] > textur) | (gn[j][1] > textur))
+    import warnings
+    with warnings.catch_warnings(): warnings.simplefilter("ignore"); km = np.nanmedian(np.stack(kor), 0)
+    uneben = tex & np.isfinite(km) & (km < uneinig); masken = [m & ~uneben for m in masken]
+    E0 = kanten_einigkeit(bilder, masken, c, min_fotos); E1 = kanten_einigkeit(bilder, masken, c, min_fotos, EINIG_NULL_M)
+    if E0 is None or E1 is None: return dict(stein=None, grund=f"weniger als 0,2 m2 von >= {min_fotos} Fotos gesehen", fotos=len(bilder))
+    best = None
+    for name in ("hell", "dunkel"):
+        e0, A = E0[name]; e1, A1 = E1[name]; kap = (e0 - e1) / max(1.0 - e1, 1e-6)
+        lab, fuge, inf = steine_aus_kanten(A, E0["gesehen"], c); lab1, _, _ = steine_aus_kanten(A1, E1["gesehen"], c)
+        g = E0["gesehen"]; dk = float((lab > 0)[g].mean() + fuge[g].mean()); dk1 = float((lab1 > 0)[E1["gesehen"]].mean())
+        r = dict(polaritaet=name, einig=round(e0, 3), null=round(e1, 3), kappa=round(kap, 3), deckung=round(dk, 3), deckung_null=round(dk1, 3), steine=inf["steine"], lab=lab, fuge=fuge, gesehen=g)
+        if best is None or kap > best["kappa"]: best = r
+    best["stein"] = bool(best["kappa"] >= EINIG_KAPPA_MIN and best["deckung"] - best["deckung_null"] >= EINIG_DECKUNG_MIN); best["fotos"] = len(bilder); best["uneben"] = round(float(uneben.mean()), 3)
+    best["grund"] = (f"{best['uneben'] * 100:.0f} % nicht auf der Wandebene (Fotos widersprechen sich oertlich) ausgespart; Kanten von {len(bilder)} Fotos einig {best['einig'] * 100:.0f} % (Zufall {best['null'] * 100:.0f} %, kappa {best['kappa']:.2f} / noetig {EINIG_KAPPA_MIN}), "
+                     f"Steine aus einigen Fugen decken {best['deckung'] * 100:.0f} % (Zufall {best['deckung_null'] * 100:.0f} %, Abstand noetig {EINIG_DECKUNG_MIN * 100:.0f} Punkte), {best['steine']} Steine, Fugen {best['polaritaet']}")
+    return best
+
+
 def linien(m, min_len):
     lab, n = ndi.label(m, np.ones((3, 3)))
     if not n: return m & False, 0.0
@@ -61,16 +182,19 @@ def main():
     ap.add_argument("--paar", type=float, default=0.3, help="Paar-Probe: Haupt- und Gegenfoto muessen auf mindestens diesem Anteil der gemeinsam gesehenen Struktur uebereinstimmen, sonst ist eine Kamera falsch (kein Verdecker) und das naechste Foto wird versucht")
     ap.add_argument("--haupt_max", type=int, default=3, help="so viele Hauptfotos (Rangfolge) hoechstens versuchen"); ap.add_argument("--gegen_max", type=int, default=4, help="so viele Gegenfotos je Hauptfoto hoechstens versuchen")
     ap.add_argument("--bestaetigt", type=int, default=None, help="so viele Gegenfotos anderer Standorte muessen dem Hauptfoto zustimmen (Standard: 1, mit --streng BESTAETIGT_STRENG=2, d. h. Materialzone aus >= 3 Fotos)"); ap.add_argument("--je_standort", type=int, default=4, help="--foto auto: hoechstens so viele Fotos eines Standorts (Serie) unter den 12 Kandidaten, damit Gegenfotos anderer Standorte nicht verdraengt werden (4: verwackelte Serienbilder haben noch scharfe Nachbarn)")
+    ap.add_argument("--einig_max", type=int, default=6, help="Mehrfoto-Einigkeit: hoechstens so viele Standorte (je das schaerfste Foto); 0 = aus (nur Schichttor)")
     ap.add_argument("--schwelle", type=float, default=2.4, help="Fuge ab so vielen Standardabweichungen der Abweichung vom oertlichen Median"); a = ap.parse_args()
     Z = dict(np.load(a.relief)); rel = Z["rel"].astype(np.float32); H, W = rel.shape; rp = float(Z["px"]); u0 = float(Z["u0"]); z0 = float(Z["z0"]); A = Z["a"]; t = Z["t"]; niv = float(Z.get("putz_niveau_m", 0.0))
     if not a.foto: F = json.load(open(a.fassaden))["fassaden"][int(a.nr)]; R = F["raster"]; o = np.array(F["o"]); d = np.array(F["d"]); im = cv2.imread(a.ortho)
-    mehr_fotos = []
+    mehr_fotos = []; streng_fehlt = None
     f0, f1, g0, g1 = a.feld; c = 0.01; nu = int(round((f1 - f0) / c)); nz = int(round((g1 - g0) / c)); jj, ii = np.meshgrid(np.arange(nu), np.arange(nz)); U = f0 + (jj + 0.5) * c; ZZ = g1 - (ii + 0.5) * c
+    # 12.12.2026 (w06/w02 Torbogen): die OEFFNUNG des Reliefs (Durchfahrt, Tor) ist keine Wand - Blick hindurch ging bisher in Fotoprobe, Fugen und Steine ein
+    oeff_ = (cv2.remap(Z["oeffnung"].astype(np.float32), ((U - u0) / rp - 0.5).astype(np.float32), (H - (ZZ - z0) / rp - 0.5).astype(np.float32), cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE) > 0.5) if "oeffnung" in Z else np.zeros(U.shape, bool)
     if a.foto:
         # 16.11.2026: DIREKT aus dem Foto auf der WANDEBENE DES RELIEFS lesen (nicht ueber ein Ortho auf der LoD2-Fassadenebene): die LoD2-Ebene liegt bis 0,75 m neben der Wand,
         # bei schraegem Blick verschiebt das den Bildinhalt seitlich um Dezimeter (West Schwabentor: Nordwestecke erschien 1 m zu frueh, dahinter "Steine" aus Himmel).
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glob, fassade_ein_foto as FE
-        nv_ = Z["n"]; tu_, tz_ = [float(v) for v in Z["trend_je_m"]]; dpl = float(Z["ebene_abstand_m"]) + tu_ * (U - u0) - tz_ * ((z0 + H * rp) - ZZ)
+        nv_ = Z["n"]; tu_, tz_ = [float(v) for v in Z["trend_je_m"]]; dpl = float(Z["ebene_abstand_m"]) + float(os.environ.get("STEINE_EBENE_D", "0")) + tu_ * (U - u0) - tz_ * ((z0 + H * rp) - ZZ)
         X = A[0] + U * t[0] + dpl * nv_[0]; Y = A[1] + U * t[1] + dpl * nv_[1]; Zw = ZZ
         if a.massstab: k = a.massstab[0]; Mp = a.massstab[1:]; X = Mp[0] + k * (X - Mp[0]); Y = Mp[1] + k * (Y - Mp[1]); Zw = Mp[2] + k * (ZZ - Mp[2])
         od_ = os.path.dirname(os.path.abspath(a.objekt)); root_ = os.path.dirname(os.path.dirname(od_)); obj_ = json.load(open(a.objekt)); mm_ = None; rk_ = None; mp_ = os.path.join(od_, "messprotokoll")
@@ -122,6 +246,7 @@ def main():
         def lesen(n_):                                                    # Foto n_ auf der Wandebene des Reliefs: (sichtbar, Bild, Tiefe, Kamera)
             K_ = FE.kamera(os.path.join(mp_, "K-" + n_ + ".json")); ok_, mx_, my_, zc_ = FE.sichtbar(mm_, K_, P_, rk_, tol=0.6)
             if a.stl and a.rand > 0: ok_ = cv2.erode(ok_.reshape(U.shape).astype(np.uint8), np.ones((2 * int(a.rand / c) + 1,) * 2, np.uint8)).astype(bool).ravel()
+            ok_ = ok_ & ~oeff_.ravel()                                    # Oeffnung = nicht gesehen (keine Wand)
             im_ = cv2.imread(glob.glob(os.path.join(root_, obj_["fotos_dir"], n_ + ".*"))[0]); b_ = cv2.remap(im_, mx_.astype(np.float32).reshape(U.shape), my_.astype(np.float32).reshape(U.shape), cv2.INTER_LINEAR, borderValue=(0, 0, 0)); b_[~ok_.reshape(U.shape)] = 0
             return ok_, b_, zc_, K_
         def nrm_(b_, s_=3.0): g_ = cv2.GaussianBlur(cv2.cvtColor(b_, cv2.COLOR_BGR2GRAY).astype(np.float32), (0, 0), s_); m_ = cv2.blur(g_, (61, 61)); sd_ = np.sqrt(np.maximum(cv2.blur(g_ * g_, (61, 61)) - m_ * m_, 0)); return (g_ - m_) / (sd_ + 2.0), sd_
@@ -167,7 +292,9 @@ def main():
             a.foto, ok_, bild, zc_, Kc = erst; print("kein passendes Gegenfoto von anderem Standort - Verdecker ausserhalb des Modells NICHT geprueft")
         mpp_ist = float(np.median(zc_[ok_]) / Kc["f_px"]) if ok_.any() else 9.0
         if a.streng and (zweit is None or mpp_ist > 0.02):               # Kette: lieber nichts als Steine aus einem groben oder ungeprueften Einzelfoto (Haertetest: Holzgeruest in 6 cm/px wurde zu "Quadern")
-            print(f"STRENG: kein Ergebnis ({'kein Gegenfoto' if zweit is None else f'Foto zu grob: {mpp_ist * 100:.1f} cm/px > 2'})"); return 3
+            streng_fehlt = f"STRENG: kein Ergebnis ({'kein Gegenfoto' if zweit is None else f'Foto zu grob: {mpp_ist * 100:.1f} cm/px > 2'})"
+            if not (a.tor > 0 and a.einig_max > 0 and rang): print(streng_fehlt); return 3
+            print(streng_fehlt + " fuer das Einzelfoto - Mehrfoto-Einigkeit entscheidet allein (nur Fotos <= 2 cm/px)")
         print(f"Foto {a.foto[-40:]}: {np.median(zc_[ok_]) / Kc['f_px'] * 100:.1f} cm/px an der Wand, {ok_.mean() * 100:.0f} % des Feldes sichtbar")
     else:
         X = A[0] + U * t[0]; Y = A[1] + U * t[1]; Zw = ZZ
@@ -178,7 +305,8 @@ def main():
         daten = bild.max(2) > 8; grau = cv2.cvtColor(bild, cv2.COLOR_BGR2GRAY).astype(np.float32)
         def gross(x, interp=cv2.INTER_LINEAR): return cv2.remap(x, ((U - u0) / rp - 0.5).astype(np.float32), (H - (ZZ - z0) / rp - 0.5).astype(np.float32), interp, borderMode=cv2.BORDER_REPLICATE)
         putz = gross((Z["putz"] if "putz" in Z else np.zeros(rel.shape, bool)).astype(np.float32)) > 0.5; grob = gross(rel)      # 17.11.2026: ohne Putzmaske (farbiger Putzbau, relief_putz fand nichts) gilt alles als moeglicher Stein - das Quader-Tor entscheidet
-        if "wand" in Z: daten &= gross(Z["wand"].astype(np.float32)) > 0.5      # 17.11.2026: Wandflaeche laut LoD2 (fassaden_kette.wand_flaeche): Dach ueber der Traufe, Himmel und angebaute Nachbarn sind keine Wand (Dachziegel haben auch 'Lagerfugen')
+        if "wand" in Z: daten &= gross(Z["wand"].astype(np.float32)) > 0.5
+        daten &= ~oeff_                                                   # 12.12.2026: Oeffnung (Durchfahrt) ist keine Wand - auch im Ortho-Weg      # 17.11.2026: Wandflaeche laut LoD2 (fassaden_kette.wand_flaeche): Dach ueber der Traufe, Himmel und angebaute Nachbarn sind keine Wand (Dachziegel haben auch 'Lagerfugen')
         hsv = cv2.cvtColor(cv2.GaussianBlur(bild, (0, 0), 2.0), cv2.COLOR_BGR2HSV).astype(np.float32); pf = (hsv[..., 1] / 255 < a.putz_s) & (hsv[..., 2] / 255 > a.putz_v)   # Kontur Putz/Stein im 1-cm-Bild neu (gleiche Regel wie relief_putz.py, dort nur 5 cm): Verzahnung scharf statt ausgefranst
         if (putz & daten).sum() > 500: pf &= hsv[..., 2] > 0.82 * float(np.median(hsv[..., 2][putz & daten]))      # Putz ist so hell wie der sichere Putz daneben - graue (wenig gesaettigte) Steine sind dunkler
         pf = ndi.binary_closing(ndi.binary_opening(pf, np.ones((7, 7))), np.ones((7, 7))); nah = ndi.binary_dilation(~putz, np.ones((2 * int(a.nah / c) + 1,) * 2)) if a.nah > 0 else np.ones(putz.shape, bool)          # Stein nur in der Naehe (25 cm) der groben Steinmaske: Wandbilder/Fenster im Putz bleiben Putz
@@ -222,10 +350,14 @@ def main():
             deck = tor_deck / max(tor_h, 1.0); _p(f"Fugen {name}: {summe / 100:.0f} m, Deutlichkeit der Lagerfugen {guete:.1f}; Quader-Tor: {tor_n} Schichten (25-70 cm) zwischen durchlaufenden Lagerfugen, auf {deck * 100:.0f} % der Feldhoehe")
             if best is None or guete > best[3]: best = (name, fuge, summe, guete, deck, tor_n)
         return daten, grob, putz, stein, best
+    if os.environ.get("STEINE_BILDER_NPZ") and a.foto:                    # Diagnose: Wandbilder der einigen Fotos (Hauptfoto + Gegenfotos) fuer Testdaten/Messung
+        nd_ = [q_[1] for q_ in rang[:8]] if os.environ.get("STEINE_BILDER_ALLE") and rang else [a.foto] + mehr_fotos
+        np.savez_compressed(os.environ["STEINE_BILDER_NPZ"], namen=np.array(nd_), bilder=np.stack([bild if n_ == a.foto and not os.environ.get("STEINE_BILDER_ALLE") else lesen(n_)[1] for n_ in nd_]), c=c, feld=np.array(a.feld),
+                            oeffnung=oeff_)
     T = material(bild)
     if T is None: return 2
     daten, grob, putz, stein, best = T
-    tor_ok = best[4] >= a.tor and best[5] >= 4
+    tor_ok = best[4] >= a.tor and best[5] >= 4 and not streng_fehlt          # ohne bestaetigtes Gegenfoto zaehlt das Einzelfoto-Schichttor nicht (STRENG)
     if a.foto and a.tor > 0 and len(mehr_fotos) >= 2:                  # MEHRHEIT ueber Hauptfoto + einige Gegenfotos (>= 3 Fotos): Quader ja/nein haengt nicht an EINEM Foto
         st_ = [(a.foto[-14:], tor_ok, best[4])]
         for n2 in mehr_fotos:
@@ -234,8 +366,42 @@ def main():
         print(f"QUADER-TOR MEHRHEIT ({len(st_)} Fotos): {ja} ja -> {'Quader' if tor_ok else 'kein Quader'};", [f'{n}: {d * 100:.0f} %' for n, _, d in st_])
     elif a.foto and a.tor > 0 and a.streng: print(f'QUADER-TOR: nur {1 + len(mehr_fotos)} Foto(s) mit Urteil - Mehrheit nicht moeglich'); tor_ok = False
     name, fuge, summe = best[:3]
-    if a.tor > 0 and not tor_ok:                   # kein Fugenraster im Bild = kein Quaderwerk (Putz, Holz, Nachbarhaus, Laub): lieber nichts als erfundene Steine
-        print(f"QUADER-TOR: kein Fugenraster (Schichten zwischen durchlaufenden Lagerfugen auf {best[4] * 100:.0f} % der Feldhoehe < {a.tor * 100:.0f} % oder nur {best[5]} Schichten < 4) - keine Steine. Von Hand uebersteuern: --tor 0"); return 5
+    # 12.12.2026 MEHRFOTO-EINIGKEIT (BL4, Schwabentor Sued w06: Buckelquader ueber dem Torbogen im Foto klar, Schichttor 0 tragende Lagerfugen - ihre Lagerfugen
+    # springen +-5..8 cm und die rauhen Stirnflaechen heben die Rauschschwelle; Fotos zweier Standorte lagen 3-4 cm gegeneinander). Je Standort das schaerfste Foto,
+    # fein ausgerichtet; Stein, wo >= 3 Fotos dieselben Fugen an derselben Stelle zeigen (gegen die Zufallsnull). Zweiter, unabhaengiger Beleg neben dem Schichttor:
+    # ein Ja des Schichttors bleibt (kein Rueckschritt der Waende, die es schon findet), ein Nein wird ueberstimmt, wenn die Fotos einig sind.
+    mf = None
+    if a.foto and a.tor > 0 and rang and a.einig_max > 0:
+        Pm_ = P_.mean(0); gr_ = []
+        for q_ in rang:
+            if q_[2] < 0.3 or (a.streng and q_[3] > 0.02): continue        # STRENG: nur Fotos <= 2 cm/px an der Wand (wie das Einzelfoto)
+            C_ = standort(FE.kamera(os.path.join(mp_, "K-" + q_[1] + ".json"))); j_ = next((i_ for i_, (C1_, _) in enumerate(gr_) if np.linalg.norm(C_ - C1_) <= 0.08 * np.linalg.norm(C1_ - Pm_)), None)
+            if j_ is None: gr_.append((C_, [q_[1]]))
+            else: gr_[j_][1].append(q_[1])
+        bi_ = []; ma_ = []; na_ = []
+        for _, ns_ in gr_[:a.einig_max]:
+            bs_ = None
+            for n_ in ns_[:3]:                                           # schaerfstes Foto des Standorts (verwackelte Serienbilder verwischen die Fugen)
+                ok_, b_, _, _ = lesen(n_); m_ = ok_.reshape(U.shape); sv_ = schaerfe(b_, m_)
+                if bs_ is None or sv_ > bs_[0]: bs_ = (sv_, n_, b_, m_)
+            if bs_ and bs_[3].sum() >= 2000: bi_.append(bs_[2]); ma_.append(bs_[3]); na_.append(bs_[1])
+        mf = mehrfoto_urteil(bi_, ma_, c, uneinig=a.uneinig, textur=a.textur); mf["namen"] = na_
+        print(f"MEHRFOTO-EINIGKEIT ({len(gr_)} Standorte, {len(na_)} Fotos: {[n_[-14:] for n_ in na_]}): {'Stein' if mf['stein'] else ('nicht entscheidbar' if mf['stein'] is None else 'kein Stein')} - {mf['grund']}")
+        if mf["stein"] and not tor_ok: print("QUADER-TOR: Schichttor sagt nein, Mehrfoto-Einigkeit sagt Stein -> Stein (Fugen aus den einigen Fotos)")
+        if mf["stein"] is False and tor_ok: print("WARNUNG: Schichttor sagt Quader, Fotos aber nicht einig genug - Schichttor gilt weiter (Altbestand), Mehrfoto-Beleg fehlt")
+    if streng_fehlt and not (mf and mf["stein"]): print(streng_fehlt + (f"; Mehrfoto-Einigkeit: {'nicht entscheidbar' if mf['stein'] is None else 'kein Stein'}" if mf else "")); return 3
+    if a.tor > 0 and not tor_ok and not (mf and mf["stein"]):     # kein Fugenraster im Bild = kein Quaderwerk (Putz, Holz, Nachbarhaus, Laub): lieber nichts als erfundene Steine
+        print(f"QUADER-TOR: kein Fugenraster (Schichten zwischen durchlaufenden Lagerfugen auf {best[4] * 100:.0f} % der Feldhoehe < {a.tor * 100:.0f} % oder nur {best[5]} Schichten < 4)"
+              + (f"; Mehrfoto-Einigkeit: {'nicht entscheidbar' if mf['stein'] is None else 'kein Stein'}" if mf else "") + " - keine Steine. Von Hand uebersteuern: --tor 0"); return 5
+    quelle_ = dict(steinurteil="schichttor" if tor_ok else ("mehrfoto_einigkeit" if mf and mf["stein"] else "aus (--tor 0)"), fotos=(1 + len(mehr_fotos)) if a.foto else 0)
+    if mf and mf["stein"]:                                                # Fugen/Steine im von >= 3 Fotos gesehenen Wandteil aus der Einigkeit; ausserhalb nur, wenn das Schichttor ja sagt
+        g_ = mf["gesehen"]; st_mf = (mf["lab"] > 0) | mf["fuge"]
+        aussen_ = (stein & ~g_) if tor_ok else np.zeros(stein.shape, bool)
+        stein = (aussen_ | (st_mf & daten)); fuge = (fuge & aussen_) | (mf["fuge"] & daten); putz = putz & ~stein
+        name = mf["polaritaet"]; summe = float(fuge.sum())
+        quelle_.update(steinurteil="mehrfoto_einigkeit", fotos=mf["fotos"], fotonamen=mf["namen"], kappa=mf["kappa"], einig=mf["einig"], zufall=mf["null"], deckung=mf["deckung"],
+                       deckung_zufall=mf["deckung_null"], steine_mehrfoto=mf["steine"], schichttor=bool(tor_ok), anteil_einzelfoto=round(float(aussen_.sum() / max(stein.sum(), 1)), 3))
+    elif mf: quelle_.update(mehrfoto=dict(stein=mf["stein"], grund=mf["grund"]))
     lab, n = ndi.label(stein & ~fuge); fl = ndi.sum(stein, lab, np.arange(1, n + 1)); klein = np.isin(lab, 1 + np.flatnonzero(fl < 60)); fuge |= klein & stein          # Kruemel < 60 cm2 zur Fuge
     fl = fl[fl >= 60]; dt = ndi.distance_transform_edt(~fuge) * c
     niveau = cv2.GaussianBlur(np.where(stein, grob, 0).astype(np.float32), (0, 0), 30) / np.maximum(cv2.GaussianBlur(stein.astype(np.float32), (0, 0), 30), 1e-3)
@@ -248,7 +414,9 @@ def main():
         # (quader_raster.quader_relief: Breite >= MINMM x SCALE = 7 cm, Tiefe >= halbe Breite, flacher Grund). STEINE_ALT=1 oder --bosse > 0 = alter Stand.
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from quader_raster import quader_relief
         lab_q, _ = ndi.label(stein & ~fuge); fq = ndi.sum(np.ones(lab_q.shape), lab_q, np.arange(1, lab_q.max() + 1)); lab_q[np.isin(lab_q, 1 + np.flatnonzero(fq < 60))] = 0
-        hq, qinfo = quader_relief(np.maximum(grob, niv + 0.02), lab_q, c, gueltig=stein & daten); h = np.where(stein, hq, h).astype(np.float32)
+        # 16.12.2026 P-S: quader_relief baut Netz-Woelbung nur noch auf ausdruecklichen Wunsch. Hier (Fotostein-Feld z >= 10 m, Eckquader oben) gibt es noch KEINE
+        # Fotomessung der Woelbung -> alter Stand bleibt (Netz-Kissen, gegen die OBERSTE REGEL, offen), bis stein_oberflaeche hier misst. =0 -> eben.
+        hq, qinfo = quader_relief(np.maximum(grob, niv + 0.02), lab_q, c, gueltig=stein & daten, bossen=os.environ.get("BOSSEN_NETZ_FOTOSTEIN", "1") == "1"); h = np.where(stein, hq, h).astype(np.float32)
     if a.bosse > 0:                                                       # Buckelquader: Kissen je Stein + rauhe Bruchflaeche. ERFUNDEN (Form der einzelnen Bosse ist nicht gemessen), nur Fugenlage und Kontur sind echt
         rng = np.random.default_rng(1); lab2, n2 = ndi.label(stein & ~fuge); je = np.r_[0.0, rng.uniform(0.6, 1.2, n2)][lab2]
         rauh = ndi.gaussian_filter(rng.standard_normal(stein.shape), 3.0); rauh = rauh / (rauh.std() + 1e-9) * 0.008 + ndi.gaussian_filter(rng.standard_normal(stein.shape), 9.0) * 0.12
@@ -259,7 +427,8 @@ def main():
     Zo["ebene_abstand_m"] = float(Z["ebene_abstand_m"]) + tu * (f0 - u0) + tz * (g1 - (z0 + H * rp))      # Ebene des Trends am neuen Ursprung (links oben)
     Zo.update(rel=aus2, u0=f0, z0=g0, px=a.px, trend_je_m=Z["trend_je_m"], putz_niveau_m=niv, fein=np.ones(aus2.shape, bool), fugen_polaritaet=name, fugen_m=summe / 100, steine=len(fl), stein_median_m2=float(np.median(fl)) * c * c if len(fl) else 0.0)
     if qinfo: Zo["quader_relief"] = json.dumps(qinfo)                     # Rillenmass/Stirnflaechen (quader_raster.quader_relief)
-    Zo["fotos_einig"] = (1 + len(mehr_fotos)) if a.foto else 0            # 29.11.2026: aus wie vielen einigen Fotos die Materialzone stammt (Waechter: Bestand aus EINEM Paar = schwacher Beleg)
+    Zo["gestalt_quelle"] = json.dumps(quelle_, ensure_ascii=False)         # 12.12.2026: woher Steinurteil und Fugen kommen (Fotozahl, Einigkeit) wie bei den uebrigen Bauteilen
+    Zo["fotos_einig"] = quelle_["fotos"] if quelle_["steinurteil"] == "mehrfoto_einigkeit" else ((1 + len(mehr_fotos)) if a.foto else 0)            # 29.11.2026: aus wie vielen einigen Fotos die Materialzone stammt (Waechter: Bestand aus EINEM Paar = schwacher Beleg)
     np.savez_compressed(a.aus, **Zo)
     lx = np.gradient(aus, c, axis=1); lz = np.gradient(aus, c, axis=0); sh = (np.clip(0.7 - 0.5 * lx + 0.7 * lz, 0, 1) * 255).astype(np.uint8)
     cv2.imwrite(os.path.splitext(a.aus)[0] + ".jpg", np.hstack([bild, cv2.cvtColor(sh, cv2.COLOR_GRAY2BGR)]))

@@ -519,12 +519,21 @@ def _messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=Non
     log(f"  Traufkante im Foto (Band oben - unten) {g_tr:.3f}, Ueberstand vor der Galeriefront {q['w_t'] - wf:.2f} m, seitlich {s_:.2f} m" + (f"; AM SUCHRAND: {', '.join(am_rand)}" if am_rand else ""))
     c_b = q["c"]; fam = familie(c_b); n_fam = sum(1 for e in je if e["familie"] == fam); gerade = ges(dict(q, c=0.0)); belegt = n_fam >= min_fotos
     log(f"  Profil: {fam} ({n_fam}/{len(FO)} Fotos einzeln gleich), Kontrast {g_b:.3f} gegen gerade {gerade:.3f}")
-    if not belegt: c_b = 0.0
+    c_gem = float(q["c"]); nicht_gebaut = None
+    if not belegt:
+        # P1-L 17.12.2026 (MM88, Klasse MESSMODELL != BAUMODELL): Rueckfall 'gerade' baut c 0 - die uebrigen Masse (Traufe, Anschluss, Walm) waren aber an c_best
+        # angepasst (wie Laterne: Krempe flach gemessen, Schuerze gebaut). Darum mit c 0 NEU anpassen (gleiches Abstiegsverfahren); Test tools/test_mess_gleich_bau.py R4.
+        c_b = 0.0
+        if abs(c_gem) > 1e-9:
+            frei_ = tuple(k_ for k_ in ("s", "sl", "sr", "w_t", "z_t", "z_a", "k", "kl", "kr") if k_ in q)
+            q, g_b, runde = abstieg(dict(q, c=0.0), (4,), frei_); H_ = hyp(q)
+            log(f"  Rueckfall gerade: Masse mit c 0 neu angepasst (Guete {g_b:.3f}): Traufe w {q['w_t']:.2f} z {q['z_t']:.2f}, Anschluss z {q['z_a']:.2f}")
+            if g_b <= -9.0: nicht_gebaut = "Rueckfall gerade ohne gueltige Hypothese"
     w_t, z_t, z_a = q["w_t"], q["z_t"], q["z_a"]; u0, u1 = H_["u0"], H_["u1"]; A = w_t - ww
     As_b = round(float(H_.get("As_l", H_["As"])), 3); As_r_b = round(float(H_.get("As_r", H_["As"])), 3)
     ww, w_t, wf = ww - kipp_, w_t - kipp_, wf - kipp_      # zurueck in den Baurahmen (A und Hoehen unveraendert)
     t = np.linspace(0, 1, 13); prof = [[round(float(w_t - x * A), 3), round(float(z_t + (z_a - z_t) * g_profil(x, c_b)), 3)] for x in t]
-    return dict(id=F.get("id"), u0=round(u0, 3), u1=round(u1, 3), w_wand=ww, w_t=round(float(w_t), 3), z_t=round(z_t, 3), z_a=round(z_a, 3), c=c_b, As=As_b, As_r=As_r_b, unsymmetrisch=bool(asym), guete_symmetrisch=(None if g_sym is None else round(g_sym, 3)), familie=fam if belegt else "gerade",
+    return dict(id=F.get("id"), u0=round(u0, 3), u1=round(u1, 3), w_wand=ww, w_t=round(float(w_t), 3), z_t=round(z_t, 3), z_a=round(z_a, 3), c=c_b, c_angepasst=float(q["c"]), c_bestes=c_gem, nicht_gebaut=nicht_gebaut, As=As_b, As_r=As_r_b, unsymmetrisch=bool(asym), guete_symmetrisch=(None if g_sym is None else round(g_sym, 3)), familie=fam if belegt else "gerade",
                 familie_gemessen=fam, fotos_familie=n_fam, fotos=[f_.name for f_ in FO], guete=round(g_b, 3), guete_gerade=round(gerade, 3),
                 je_foto=je, fotowahl_aus=fw_aus, profil=prof, belegt=belegt, ueberstand_seitlich=s_, kasten_quelle=Kb.get("quelle"), front=round(wf, 3), ueberstand_front=round(float(w_t - wf), 3), guete_traufe=round(g_tr, 3), am_suchrand=am_rand,
                 traufenden=dict(links=TE["links"], rechts=TE["rechts"], hoehe=round(TE["hoehe"], 3), grund_links=TE.get("grund_links"), grund_rechts=TE.get("grund_rechts"), paare=TE.get("paare"), s_quelle=TE.get("s_quelle"),

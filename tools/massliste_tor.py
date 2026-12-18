@@ -91,7 +91,11 @@ def aus_uhr(pfad, druck_min_m):
                     fotos = P.get("fotos_gut") or []
                     samples = [dict(foto=(fotos[j].get("foto", j) if j < len(fotos) else j), wert=x)
                                for j, x in enumerate(M.get("je_foto") or [])]
-                out.append(pruefe_messung(name, bauteil, model, samples, art, druck_min_m, pfad))
+                r_ = pruefe_messung(name, bauteil, model, samples, art, druck_min_m, pfad)
+                if r_["status"] == "rot" and M.get("fotoauftrag"):              # P-D 16.12.: Ursache + Fotoauftrag der Messung (z. B. Mond vom Minutenzeiger verdeckt) mitfuehren
+                    r_.update(grund=r_["grund"] + f" - Ursache: {(M.get('verdeckung') or {}).get('grund', 'Messung')}; Fotoauftrag: {M['fotoauftrag']}",
+                              fotoauftrag=M["fotoauftrag"], verdeckung=M.get("verdeckung"))
+                out.append(r_)
     return out, fehler
 
 

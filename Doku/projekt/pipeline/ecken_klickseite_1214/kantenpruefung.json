@@ -1,0 +1,858 @@
+{
+ "stand": "2026-12-14",
+ "werkzeug": "tools/ecken_kantenpruefung.py",
+ "schwellen": {
+  "fenster_px": 25,
+  "z_min": 2.0,
+  "kohaerenz_min": 0.35,
+  "regel": "Kante ja je Foto: Z(Staerke gegen Zufallspunkte im Ausschnitt)>=2 und Kohaerenz>=0,35; je Kandidat: >= halbe Fotozahl ja",
+  "beleg": "Arbeitswert aus Positiv R Kand. 2 gegen 200 Zufallspunkte Seed 1214 (nur 1 Positiv, ANNAHME)"
+ },
+ "seiten": {
+  "L": "L3.html",
+  "B": "B3.html",
+  "R": "R4.html"
+ },
+ "ecken": {
+  "L": {
+   "ecke": "L",
+   "seite": "L3.html",
+   "kamera_bezug": "kurz_20261213_003812",
+   "fotos": [
+    {
+     "foto": "commons_orig2__082",
+     "zufall_staerke_mittel": 5.01,
+     "zufall_staerke_std": 5.85,
+     "n_zufall": 50
+    },
+    {
+     "foto": "eigen__IMG_20261106_114123",
+     "zufall_staerke_mittel": 1.32,
+     "zufall_staerke_std": 3.65,
+     "n_zufall": 50
+    },
+    {
+     "foto": "eigen__IMG_20261106_113418",
+     "zufall_staerke_mittel": 5.57,
+     "zufall_staerke_std": 3.48,
+     "n_zufall": 50
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153240_usb0",
+     "zufall_staerke_mittel": 3.68,
+     "zufall_staerke_std": 4.47,
+     "n_zufall": 50
+    }
+   ],
+   "kandidaten": [
+    {
+     "kandidat": 1,
+     "punkt": [
+      -0.1182,
+      21.4192,
+      11.8367
+     ],
+     "stimmen": 15,
+     "kante_ja_fotos": "0 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "commons_orig2__082",
+       "staerke": 8.78,
+       "kohaerenz": 0.932,
+       "z": 0.65,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_114123",
+       "staerke": 0.0,
+       "kohaerenz": 0.0,
+       "z": -0.36,
+       "kante": false,
+       "am_rand": true
+      },
+      {
+       "foto": "eigen__IMG_20261106_113418",
+       "staerke": 2.23,
+       "kohaerenz": 0.759,
+       "z": -0.96,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__eigen__IMG_20261123_153240_usb0",
+       "staerke": 11.99,
+       "kohaerenz": 0.197,
+       "z": 1.86,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 2,
+     "punkt": [
+      0.372,
+      20.977,
+      12.122
+     ],
+     "stimmen": 9,
+     "kante_ja_fotos": "0 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "commons_orig2__082",
+       "staerke": 5.38,
+       "kohaerenz": 0.414,
+       "z": 0.06,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_114123",
+       "staerke": 0.5,
+       "kohaerenz": 0.212,
+       "z": -0.22,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113418",
+       "staerke": 2.82,
+       "kohaerenz": 0.384,
+       "z": -0.79,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__eigen__IMG_20261123_153240_usb0",
+       "staerke": 9.98,
+       "kohaerenz": 0.927,
+       "z": 1.41,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 3,
+     "punkt": [
+      0.548,
+      21.677,
+      12.024
+     ],
+     "stimmen": 8,
+     "kante_ja_fotos": "0 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "commons_orig2__082",
+       "staerke": 2.76,
+       "kohaerenz": 0.961,
+       "z": -0.38,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_114123",
+       "staerke": 0.5,
+       "kohaerenz": 0.184,
+       "z": -0.23,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113418",
+       "staerke": 6.69,
+       "kohaerenz": 0.693,
+       "z": 0.32,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__eigen__IMG_20261123_153240_usb0",
+       "staerke": 1.02,
+       "kohaerenz": 0.424,
+       "z": -0.59,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 4,
+     "punkt": [
+      0.406,
+      21.293,
+      11.442
+     ],
+     "stimmen": 6,
+     "kante_ja_fotos": "0 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "commons_orig2__082",
+       "staerke": 14.86,
+       "kohaerenz": 0.999,
+       "z": 1.68,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_114123",
+       "staerke": 0.39,
+       "kohaerenz": 0.217,
+       "z": -0.25,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113418",
+       "staerke": 7.41,
+       "kohaerenz": 0.908,
+       "z": 0.53,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__eigen__IMG_20261123_153240_usb0",
+       "staerke": 1.49,
+       "kohaerenz": 0.646,
+       "z": -0.49,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    }
+   ],
+   "zufall": {
+    "n": 200,
+    "seed": 1214,
+    "anteil_ja": 0.04,
+    "staerke_p90": 10.03,
+    "kohaerenz_p90": 0.938
+   }
+  },
+  "B": {
+   "ecke": "B",
+   "seite": "B3.html",
+   "kamera_bezug": "kurz_20261213_003812",
+   "fotos": [
+    {
+     "foto": "online_orig__od_03",
+     "zufall_staerke_mittel": 1.79,
+     "zufall_staerke_std": 2.01,
+     "n_zufall": 50
+    },
+    {
+     "foto": "eigen__IMG_20261106_113141",
+     "zufall_staerke_mittel": 6.3,
+     "zufall_staerke_std": 4.27,
+     "n_zufall": 50
+    },
+    {
+     "foto": "IMG_20261126_164038",
+     "zufall_staerke_mittel": 1.53,
+     "zufall_staerke_std": 2.77,
+     "n_zufall": 50
+    },
+    {
+     "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+     "zufall_staerke_mittel": 0.96,
+     "zufall_staerke_std": 1.65,
+     "n_zufall": 50
+    }
+   ],
+   "kandidaten": [
+    {
+     "kandidat": 1,
+     "punkt": [
+      1.4619,
+      21.2569,
+      14.0188
+     ],
+     "stimmen": 11,
+     "kante_ja_fotos": "0 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "online_orig__od_03",
+       "staerke": 3.32,
+       "kohaerenz": 0.644,
+       "z": 0.76,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113141",
+       "staerke": 9.04,
+       "kohaerenz": 0.946,
+       "z": 0.64,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "IMG_20261126_164038",
+       "staerke": 0.47,
+       "kohaerenz": 0.388,
+       "z": -0.38,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 0.29,
+       "kohaerenz": 0.213,
+       "z": -0.41,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 2,
+     "punkt": [
+      2.171,
+      21.142,
+      13.649
+     ],
+     "stimmen": 9,
+     "kante_ja_fotos": "1 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "online_orig__od_03",
+       "staerke": 12.26,
+       "kohaerenz": 0.967,
+       "z": 5.21,
+       "kante": true,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113141",
+       "staerke": 6.78,
+       "kohaerenz": 0.876,
+       "z": 0.11,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "IMG_20261126_164038",
+       "staerke": 0.51,
+       "kohaerenz": 0.6,
+       "z": -0.37,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 1.47,
+       "kohaerenz": 0.546,
+       "z": 0.31,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 3,
+     "punkt": [
+      1.861,
+      21.896,
+      14.463
+     ],
+     "stimmen": 9,
+     "kante_ja_fotos": "1 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "online_orig__od_03",
+       "staerke": 3.25,
+       "kohaerenz": 0.488,
+       "z": 0.73,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113141",
+       "staerke": 16.35,
+       "kohaerenz": 0.394,
+       "z": 2.35,
+       "kante": true,
+       "am_rand": false
+      },
+      {
+       "foto": "IMG_20261126_164038",
+       "staerke": 0.0,
+       "kohaerenz": 0.0,
+       "z": -0.55,
+       "kante": false,
+       "am_rand": true
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 0.54,
+       "kohaerenz": 0.554,
+       "z": -0.26,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 4,
+     "punkt": [
+      0.869,
+      21.566,
+      14.617
+     ],
+     "stimmen": 9,
+     "kante_ja_fotos": "0 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "online_orig__od_03",
+       "staerke": 5.0,
+       "kohaerenz": 0.672,
+       "z": 1.6,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113141",
+       "staerke": 3.47,
+       "kohaerenz": 0.264,
+       "z": -0.66,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "IMG_20261126_164038",
+       "staerke": 0.43,
+       "kohaerenz": 0.325,
+       "z": -0.4,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 0.26,
+       "kohaerenz": 0.298,
+       "z": -0.42,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 5,
+     "punkt": [
+      2.115,
+      21.345,
+      14.335
+     ],
+     "stimmen": 9,
+     "kante_ja_fotos": "1 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "online_orig__od_03",
+       "staerke": 8.43,
+       "kohaerenz": 0.874,
+       "z": 3.3,
+       "kante": true,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113141",
+       "staerke": 7.68,
+       "kohaerenz": 0.586,
+       "z": 0.32,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "IMG_20261126_164038",
+       "staerke": 0.63,
+       "kohaerenz": 0.491,
+       "z": -0.32,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 0.4,
+       "kohaerenz": 0.13,
+       "z": -0.34,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 6,
+     "punkt": [
+      1.403,
+      21.393,
+      15.125
+     ],
+     "stimmen": 9,
+     "kante_ja_fotos": "1 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "online_orig__od_03",
+       "staerke": 11.22,
+       "kohaerenz": 0.659,
+       "z": 4.69,
+       "kante": true,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113141",
+       "staerke": 6.96,
+       "kohaerenz": 0.294,
+       "z": 0.16,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "IMG_20261126_164038",
+       "staerke": 0.48,
+       "kohaerenz": 0.478,
+       "z": -0.38,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 0.61,
+       "kohaerenz": 0.464,
+       "z": -0.21,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    }
+   ],
+   "zufall": {
+    "n": 200,
+    "seed": 1214,
+    "anteil_ja": 0.035,
+    "staerke_p90": 7.57,
+    "kohaerenz_p90": 0.842
+   }
+  },
+  "R": {
+   "ecke": "R",
+   "seite": "R4.html",
+   "kamera_bezug": "kurz_20261213_003812",
+   "fotos": [
+    {
+     "foto": "dl_openverse__ov_0041",
+     "zufall_staerke_mittel": 2.28,
+     "zufall_staerke_std": 2.45,
+     "n_zufall": 50
+    },
+    {
+     "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+     "zufall_staerke_mittel": 3.58,
+     "zufall_staerke_std": 3.39,
+     "n_zufall": 50
+    },
+    {
+     "foto": "eigen__IMG_20261106_113418",
+     "zufall_staerke_mittel": 4.42,
+     "zufall_staerke_std": 5.0,
+     "n_zufall": 50
+    },
+    {
+     "foto": "eigen__eigen__IMG_20261123_153419_usb0",
+     "zufall_staerke_mittel": 1.22,
+     "zufall_staerke_std": 2.31,
+     "n_zufall": 50
+    }
+   ],
+   "kandidaten": [
+    {
+     "kandidat": 1,
+     "punkt": [
+      3.0689,
+      21.2579,
+      11.1635
+     ],
+     "stimmen": 17,
+     "kante_ja_fotos": "0 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "dl_openverse__ov_0041",
+       "staerke": 4.16,
+       "kohaerenz": 0.157,
+       "z": 0.77,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 1.41,
+       "kohaerenz": 0.342,
+       "z": -0.64,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113418",
+       "staerke": 10.89,
+       "kohaerenz": 0.836,
+       "z": 1.3,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__eigen__IMG_20261123_153419_usb0",
+       "staerke": 0.52,
+       "kohaerenz": 0.438,
+       "z": -0.3,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 2,
+     "punkt": [
+      3.374,
+      21.504,
+      11.856
+     ],
+     "stimmen": 14,
+     "kante_ja_fotos": "2 von 4",
+     "kante": true,
+     "je_foto": [
+      {
+       "foto": "dl_openverse__ov_0041",
+       "staerke": 10.88,
+       "kohaerenz": 0.366,
+       "z": 3.5,
+       "kante": true,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 1.77,
+       "kohaerenz": 0.315,
+       "z": -0.53,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113418",
+       "staerke": 15.72,
+       "kohaerenz": 0.784,
+       "z": 2.26,
+       "kante": true,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__eigen__IMG_20261123_153419_usb0",
+       "staerke": 0.51,
+       "kohaerenz": 0.346,
+       "z": -0.31,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 3,
+     "punkt": [
+      3.7,
+      22.014,
+      11.597
+     ],
+     "stimmen": 10,
+     "kante_ja_fotos": "2 von 4",
+     "kante": true,
+     "je_foto": [
+      {
+       "foto": "dl_openverse__ov_0041",
+       "staerke": 11.77,
+       "kohaerenz": 0.983,
+       "z": 3.87,
+       "kante": true,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 2.54,
+       "kohaerenz": 0.915,
+       "z": -0.31,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113418",
+       "staerke": 0.0,
+       "kohaerenz": 0.0,
+       "z": -0.88,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__eigen__IMG_20261123_153419_usb0",
+       "staerke": 8.25,
+       "kohaerenz": 0.997,
+       "z": 3.04,
+       "kante": true,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 4,
+     "punkt": [
+      3.103,
+      20.965,
+      11.843
+     ],
+     "stimmen": 9,
+     "kante_ja_fotos": "0 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "dl_openverse__ov_0041",
+       "staerke": 2.8,
+       "kohaerenz": 0.666,
+       "z": 0.21,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 2.44,
+       "kohaerenz": 0.584,
+       "z": -0.33,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113418",
+       "staerke": 5.66,
+       "kohaerenz": 0.912,
+       "z": 0.25,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__eigen__IMG_20261123_153419_usb0",
+       "staerke": 0.68,
+       "kohaerenz": 0.542,
+       "z": -0.23,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 5,
+     "punkt": [
+      2.669,
+      21.425,
+      11.843
+     ],
+     "stimmen": 9,
+     "kante_ja_fotos": "0 von 4",
+     "kante": false,
+     "je_foto": [
+      {
+       "foto": "dl_openverse__ov_0041",
+       "staerke": 2.17,
+       "kohaerenz": 0.767,
+       "z": -0.04,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 8.63,
+       "kohaerenz": 0.535,
+       "z": 1.49,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113418",
+       "staerke": 7.26,
+       "kohaerenz": 0.505,
+       "z": 0.57,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__eigen__IMG_20261123_153419_usb0",
+       "staerke": 0.42,
+       "kohaerenz": 0.274,
+       "z": -0.34,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    },
+    {
+     "kandidat": 6,
+     "punkt": [
+      2.98,
+      21.763,
+      12.489
+     ],
+     "stimmen": 9,
+     "kante_ja_fotos": "2 von 4",
+     "kante": true,
+     "je_foto": [
+      {
+       "foto": "dl_openverse__ov_0041",
+       "staerke": 11.17,
+       "kohaerenz": 0.978,
+       "z": 3.62,
+       "kante": true,
+       "am_rand": false
+      },
+      {
+       "foto": "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051",
+       "staerke": 1.24,
+       "kohaerenz": 0.673,
+       "z": -0.69,
+       "kante": false,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__IMG_20261106_113418",
+       "staerke": 19.84,
+       "kohaerenz": 0.709,
+       "z": 3.09,
+       "kante": true,
+       "am_rand": false
+      },
+      {
+       "foto": "eigen__eigen__IMG_20261123_153419_usb0",
+       "staerke": 0.42,
+       "kohaerenz": 0.29,
+       "z": -0.35,
+       "kante": false,
+       "am_rand": false
+      }
+     ]
+    }
+   ],
+   "zufall": {
+    "n": 200,
+    "seed": 1214,
+    "anteil_ja": 0.065,
+    "staerke_p90": 8.47,
+    "kohaerenz_p90": 0.954
+   }
+  }
+ }
+}

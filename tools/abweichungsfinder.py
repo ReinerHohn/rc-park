@@ -867,11 +867,108 @@ def lange_teile(maske, laenge_px_karte):
     return ok[lab]
 
 
+# Messgeraet Strahl-Render (P-O 16.12.2026): RCPARK_STRAHL_GPU=1 -> erster Treffer je Pixel mit tools/strahl_gpu.py (Triton) statt Embree (6 CPU-Faeden).
+# Standard AUS bis Nutzerentscheid (Klasse 5 Messgeraetwechsel). Roh weicht der GPU-Kern an Dreieckskanten ab (2-54 Pixel je Bild anderes Dreieck);
+# RCPARK_STRAHL_GPU_KANTE (Standard 1) prueft darum jedes Pixel, dessen Dreieck sich von einem 8-Nachbarn unterscheidet oder nahe einer Dreieckskante liegt,, mit Embree nach
+# (3-5 % der Pixel, ~0,01 s) -> gemessen bitgleich zu Embree (Doku/projekt/pipeline/planer.md, Verlauf 16.12. P-O GPU-Strahl). Fehler -> LAUT, Embree.
+STRAHL_GPU = [os.environ.get("RCPARK_STRAHL_GPU", "0") == "1"]
+STRAHL_GPU_KANTE = os.environ.get("RCPARK_STRAHL_GPU_KANTE", "1") != "0"
+STRAHL_STAT = dict(gpu=0, embree=0, kante_px=0, px=0)
+KANTE_BARY = 1e-4        # baryzentrischer Abstand zur Dreieckskante, unter dem Embree nachrechnet (float32-Kerne: ~1e-7 relativ; 1e-4 = Sicherheitsfaktor 1000, Kosten ~0,1 % Pixel)
+
+
+def kanten_pixel(fid):
+    """Pixel, deren Dreiecksnummer sich von einem 8-Nachbarn unterscheidet (dort weicht ein anderer Strahlkern ab: Strahl auf Dreieckskante; Risse des
+    GPU-Kerns laufen als Fehltreffer-Linie entlang exakt getroffener Kanten - Diagonalnachbarn fangen auch Kreuzungen, Test Gitter)."""
+    H, W = fid.shape; k = np.zeros((H, W), bool)
+    for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
+        a = (slice(0, H - dy), slice(max(0, -dx), W - max(0, dx))); b = (slice(dy, H), slice(max(0, dx), W - max(0, -dx)))
+        d = fid[a] != fid[b]; k[a] |= d; k[b] |= d
+    return k
+
+
+_GPU_LOCK = _threading.Lock()     # Triton/CUDA nie aus zwei Faeden gleichzeitig (Render-Vorlauf + Hauptfaden)
+
+
+def erster_treffer_bild(ray, mesh, O, D, H, W):
+    """Dreiecksnummer je Pixel (H, W), -1 = kein Treffer. Embree (Standard) oder GPU + Embree-Nachpruefung der Kantenpixel (RCPARK_STRAHL_GPU=1)."""
+    if STRAHL_GPU[0] and len(O) and np.array_equal(O[0], O[-1]):
+        try:
+            import strahl_gpu as SG
+            with _GPU_LOCK: fid = SG.erster_treffer(O[0], D, np.asarray(mesh.triangles, np.float64)).cpu().numpy().astype(np.int64).reshape(H, W)
+            if STRAHL_GPU_KANTE:
+                k = kanten_pixel(fid); f1 = fid.ravel(); h = np.flatnonzero(f1 >= 0)
+                if len(h):                                                                   # Treffer nahe der Dreieckskante (Gleichstand mit dem Nachbardreieck)
+                    T = np.asarray(mesh.triangles, np.float64)[f1[h]]; e1 = T[:, 1] - T[:, 0]; e2 = T[:, 2] - T[:, 0]; Dh = D[h]
+                    p = np.cross(Dh, e2); det = (e1 * p).sum(1); det[np.abs(det) < 1e-300] = 1e-300; s = O[0] - T[:, 0]
+                    u = (s * p).sum(1) / det; v = (Dh * np.cross(s, e1)).sum(1) / det
+                    k.ravel()[h[np.minimum(np.minimum(u, v), 1 - u - v) < KANTE_BARY]] = True
+                idx = np.flatnonzero(k.ravel())
+                if len(idx): fid.ravel()[idx] = ray.intersects_first(O[idx], D[idx])
+                STRAHL_STAT["kante_px"] += len(idx)
+            STRAHL_STAT["gpu"] += 1; STRAHL_STAT["px"] += H * W
+            return fid
+        except Exception as e:                                                               # Speicher/Triton: laut melden, Rest des Laufs Embree
+            print(f"  WARNUNG STRAHL_GPU: {type(e).__name__}: {e} -> Embree fuer den Rest des Laufs", flush=True); STRAHL_GPU[0] = False
+    STRAHL_STAT["embree"] += 1
+    return np.asarray(ray.intersects_first(O, D)).reshape(H, W)
+
+
+# RENDER-VORLAUF (P-O 16.12.2026): EIN Hilfsfaden laedt Foto (foto_arbeit, JPG-Decode) und rendert Modell + Nachbar-Verdecker fuer die naechsten
+# RCPARK_FINDER_VORLAUF Fotos, waehrend der Hauptfaden das aktuelle Foto auswertet. rendern() nimmt das fertige Ergebnis (gleiche Funktion, gleiche Eingaben
+# -> bitgleich), sonst rechnet es selbst. 0 = aus (altes Verhalten, Standard bis Messung/Nutzerentscheid). Speicher: ~25 MB je Render (1280 px).
+VORLAUF_N = int(os.environ.get("RCPARK_FINDER_VORLAUF", "2") or 0)
+_VL = {}; _VL_LOCK = _threading.Lock(); _VL_EX = [None]; VORLAUF_STAT = dict(genommen=0, selbst=0, verworfen=0)
+
+
+def _vl_key(ray, P0):
+    return (id(ray), P0["W"], P0["H"], float(P0["f"]), float(P0["cx"]), float(P0["cy"]))
+
+
+def vorlauf_anstossen(kams, i, breite, ray, mesh):
+    """Hauptfaden vor Foto i: Fotos i..i+VORLAUF_N im Hilfsfaden anstossen (je Foto einmal), Ergebnisse vor i verwerfen."""
+    if VORLAUF_N <= 0: return
+    if _VL_EX[0] is None:
+        from concurrent.futures import ThreadPoolExecutor
+        _VL_EX[0] = ThreadPoolExecutor(1, thread_name_prefix="finder_vorlauf")
+    with _VL_LOCK:
+        for c in [c for c, (j, _) in _VL.items() if j < i]: _VL.pop(c); VORLAUF_STAT["verworfen"] += 1
+        for j in range(i, min(len(kams), i + 1 + VORLAUF_N)):
+            if id(kams[j]) not in _VL: _VL[id(kams[j])] = (j, _VL_EX[0].submit(_vorlauf_eins, kams[j], breite, ray, mesh))
+
+
+def _vorlauf_eins(cam, breite, ray, mesh):
+    """-> {render-schluessel: Ergebnis} fuer Modell und Nachbar-Verdecker. Fehler -> leer (Hauptfaden rechnet selbst, laut)."""
+    out = {}
+    try:
+        im, P0 = foto_arbeit(cam, breite)
+        if im is None: return out
+        for r_, m_ in [(ray, mesh)] + ([(NACHBAR["ray"], NACHBAR["mesh"])] if NACHBAR is not None else []):
+            out[_vl_key(r_, P0)] = _rendern_rechnen(cam, r_, m_, P0)
+    except Exception as e: print(f"  WARNUNG Render-Vorlauf Foto {cam.get('nr')}: {type(e).__name__}: {e} (Hauptfaden rechnet selbst)", flush=True)
+    return out
+
+
+def vorlauf_ende():
+    if _VL_EX[0] is not None: _VL_EX[0].shutdown(wait=True); _VL_EX[0] = None
+    with _VL_LOCK: VORLAUF_STAT["verworfen"] += len(_VL); _VL.clear()
+
+
 def rendern(cam, ray, mesh, P0):
-    """Strahl-Render: Treffer, Tiefe (z), Normale, Kosinus. P0 = Arbeitskamera (W, H, f, cx, cy)."""
+    """Strahl-Render: Treffer, Tiefe (z), Normale, Kosinus. P0 = Arbeitskamera (W, H, f, cx, cy). Mit Render-Vorlauf: fertiges Ergebnis des Hilfsfadens."""
+    if VORLAUF_N > 0:
+        with _VL_LOCK: e = _VL.get(id(cam))
+        if e is not None:
+            v = e[1].result().pop(_vl_key(ray, P0), None)
+            if v is not None: VORLAUF_STAT["genommen"] += 1; return v
+        VORLAUF_STAT["selbst"] += 1
+    return _rendern_rechnen(cam, ray, mesh, P0)
+
+
+def _rendern_rechnen(cam, ray, mesh, P0):
     k = cam["k"]; R = cam["R"]; t = np.array(k["t"], float); W, H = P0["W"], P0["H"]
     O, D, Dc = FK.strahlen(R, t, P0["f"], P0["cx"], P0["cy"], W, H)
-    fid = ray.intersects_first(O, D).reshape(H, W); hit = fid >= 0
+    fid = erster_treffer_bild(ray, mesh, O, D, H, W); hit = fid >= 0
     Fn = np.asarray(mesh.face_normals); V0 = np.asarray(mesh.triangles[:, 0])
     fh = fid[hit]; Dh = D.reshape(H, W, 3)[hit]; Oh = O[0]
     nn = Fn[fh]; den = (Dh * nn).sum(1); den[np.abs(den) < 1e-9] = 1e-9
@@ -1836,14 +1933,16 @@ def umriss_probe(P, infos):
                     anteil_form=round(form / max(1, n_reg), 2))
 
 
-def farb_probe(fl_, infos, art="fehlt_kante"):
+def farb_probe(fl_, infos, art="fehlt_kante", wolke_flach=False):
     """MALEREI-PROBE fuer eine fehlt_kante-Gruppe (Fleck auto12051636#3 Georgsbild; vorher nur Wolke 'flach' -> x FLACH_DAEMPFUNG, Schwere blieb 2,3).
     KANTEN-TIEFEN-SWEEP entlang des Sehstrahls: jeder Linienpunkt (Modelltiefe im Foto A) wird um Delta in [-FARB_SWEEP_M, +FARB_SWEEP_M] (Schritt FLACH_M/2)
     verschoben und in die fehlt_kante-Masken der anderen Gruppenfotos B projiziert (Treffer <= tol_med_px von B). Je (Punkt, B): eben = Treffer nur bei
     |Delta| <= FLACH_M, Relief = Treffer nur bei |Delta| >= 2 x FLACH_M; trifft B beides (zu kleine Basis, Linie parallel zur Epipolaren), trennt B nicht und
     zaehlt nicht (so werden 'getrennte' Kameras gemessen, nicht gesetzt). Punkt eben/Relief mit >= MIN_FOTOS - 1 trennenden B und Mehrheit, sonst unklar.
     Malerei, wenn >= FARB_ANTEIL der verorteten Punkte eben, eben >= MIN_QUOTE aller Punkte und die ebenen Punkte aus >= MIN_FOTOS Fotos stammen.
-    Echte Kanten (Fenster mit Laibung, Band mit Ausladung) tragen Relief-Punkte und bleiben. Rueckgabe (ja, probe-dict)."""
+    Echte Kanten (Fenster mit Laibung, Band mit Ausladung) tragen Relief-Punkte und bleiben. Rueckgabe (ja, probe-dict).
+    wolke_flach (16.12.2026, F1, Fleck kurz_20261216_004625#5 Georgsbild hinter Geaest): die Wolken-Gegenprobe sagt am Fleck FLACH (flach_rampe 0). Dann
+    gilt mit kt-Beleg die FOTO-QUOTE statt der Punktquote (siehe Urteil unten)."""
     rng = np.random.default_rng(3); pts, nra, ric = [], [], []
     for x in fl_:
         if x["nr"] not in infos or not len(x["P"]): continue
@@ -1927,8 +2026,19 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     # (T13 Fenster, test_abweichung_farbprobe T9). Mit Masken-Beleg (ohne kt) bleibt die alte Grundgesamtheit (die Maske ist zu duenn, um 'einmalig' zu belegen).
     einmalig = (n_sieht >= MIN_FOTOS - 1) & (n_zeigt < MIN_FOTOS - 1) & ~eben & ~rel if kt_beleg else np.zeros(len(pts), bool); n_einm = int(einmalig.sum())
     ja = fe >= MIN_FOTOS and ne >= MIN_QUOTE * (len(pts) - n_einm) and anteil >= FARB_ANTEIL
+    # 16.12.2026 (F1, Finder-Fehlalarm kurz_20261216_004625#5 S 1,78 = Georgsbild hinter Aesten/Fahrdraehten, Nutzerwahl 'ok, Finder-Fehlalarm'; #34 Quaderfugen
+    # + kahles Geaest): in echten Fotos hat JEDER Partner irgendwo im Sweep eine richtungsgleiche kurze Kante (Geaest, Putz, Fugen) -> 'einmalig' 0 von 600,
+    # unklar 351, und die Stoertreffer streuen beidseitig (Relief hinter 51 / vor 63). Die Punktquote (eben 135 < 0,3 x 600) sprach die Malerei so nie frei,
+    # obwohl 40 von 63 Fotos ebene Kanten zeigen. FOTO-REGEL (nur kt-Beleg UND Wolken-Gegenprobe flach, zwei unabhaengige Quellen einig): Malerei, wenn
+    # >= MIN_QUOTE der Gruppenfotos ebene Kanten tragen (dieselbe Mehrheitsregel wie die Fleck-Quote; echte Modellfehler des Laufs: Blendnische #4 3/22,
+    # Gesims #7 11/42, Leisten #6 1/14) und das EINSEITIGE Relief (|hinter - vor|; beidseitige Streuung ist Stoerung, vgl. kantentiefe KT_VORZEICHEN)
+    # hoechstens (1 - FARB_ANTEIL)/FARB_ANTEIL der ebenen Punkte erreicht. Ohne Wolke oder mit Widerspruch bleibt die Punktregel (test_abweichung_farbprobe T12-T15).
+    n_gr = len({x["nr"] for x in fl_ if x["nr"] in infos}); netto = abs(n_hin - n_vor); anteil_netto = ne / max(1, ne + netto)
+    regel = "punkte"
+    if not ja and wolke_flach and kt_beleg and fe >= max(MIN_FOTOS, MIN_QUOTE * n_gr) and anteil_netto >= FARB_ANTEIL:
+        ja, regel = True, "fotos_wolke_flach"
     return ja, dict(punkte=int(len(pts)), beleg="kt" if kt_beleg else "maske", eben=ne, relief=nrl, relief_hinter=n_hin, relief_vor=n_vor, unklar=int(len(pts) - ne - nrl),
-                    einmalig=n_einm, anteil_eben=round(anteil, 2), fotos_eben=fe)
+                    einmalig=n_einm, anteil_eben=round(anteil, 2), fotos_eben=fe, fotos_gruppe=n_gr, anteil_eben_netto=round(anteil_netto, 2), regel=regel)
 
 
 def _kt_bits(inf):
@@ -2491,7 +2601,7 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
             b.update(art="bildfest", schwere_roh=b["schwere"], schwere=0.0, fotos=fest, n_fotos=len(fest),
                      _flecken=[x for x in b["_flecken"] if x["nr"] in fest] or b["_flecken"])
             return [b] + rest
-        ja, b["farbkante_probe"] = farb_probe(fl_, infos, art)
+        ja, b["farbkante_probe"] = farb_probe(fl_, infos, art, wolke_flach=(wm is not None and rampe <= 0.0))   # 16.12. F1: Wolke flach -> Foto-Quote
         rampe_f = rampe if wm is not None else 0.0                                          # ohne Wolke: Fotos allein entscheiden (wie bisher belegt)
         if ja and rampe_f >= 1.0: b["farbkante"] = f"strittig: Fotos eben, Wolke {wm:+.2f} m"   # Gegenprobe widerspricht -> bleibt
         elif ja and rampe_f > 0.0:                                                            # im Band: Schwere-Anteil stetig statt Sprung 0 / voll
@@ -2672,6 +2782,20 @@ def in_geo(P, g, rand=0.0):
     return m & (P[:, 2] >= g["z0"] - rand) & (P[:, 2] <= g["z1"] + rand)
 
 
+def zone_kasten(g, rahmen_off=None):
+    """ZONEN-KASTEN (16.12.2026, KET195/196 Klickseite): Zonengeometrie (in_geo) -> (kasten [[x0,y0,z0],[x1,y1,z1]] achsparallel, normale [nx,ny,0] oder None),
+    im Rahmen der Befunde (minus rahmen_off). Nur fuer Anzeige/Stelle der Klickseite (tools/abweichung_klickseite.zonen_stellen), nie Gestalt."""
+    off = np.zeros(3) if rahmen_off is None else np.asarray(rahmen_off, float)
+    if g.get("art") == "rund":
+        a = np.asarray(g["achse"][:2], float); r = float(g["r"]); xy = np.array([a - r, a + r]); n = None
+    else:
+        o = np.asarray(g["o"][:2], float); d = np.asarray(g["d"][:2], float); nn = np.asarray(g["n"][:2], float)
+        P = np.array([o + u * d + w * nn for u in (g["u0"], g["u1"]) for w in (g["w0"], g["w1"])]); xy = np.array([P.min(0), P.max(0)])
+        n = (np.r_[nn, 0.0] / (np.linalg.norm(nn) + 1e-12)).round(4).tolist()
+    k = np.array([np.r_[xy[0], g["z0"]], np.r_[xy[1], g["z1"]]]) - off
+    return np.round(k, 3).tolist(), n
+
+
 def bauteil_beschriftung(befunde, abd):
     """BAUTEIL-BESCHRIFTUNG je Befund aus der Abdeckungskarte: Elemente, deren Zone die Befundmitte enthaelt; VERORTETE Zonen zuerst, darin kleinste
     Messflaeche zuerst. 06.12.2026 (AF-KEGELDACH, Lauf main1206d Fleck #3): Zonen ohne Lage im Grundriss (lage 'grundriss_scheibe' = ganzer Grundriss im
@@ -2719,7 +2843,9 @@ def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
         else: urteil, grund = "gemessen, ohne Befund", f"{len(mess)} messende Fotos"
         zc = (np.asarray([g["achse"][0], g["achse"][1]]) if g.get("art") == "rund" else
               np.asarray(g["o"][:2]) + 0.5 * (g["u0"] + g["u1"]) * np.asarray(g["d"][:2]) + 0.5 * (g["w0"] + g["w1"]) * np.asarray(g["n"][:2]))
+        zk, zn = zone_kasten(g, rahmen_off)
         out.append(dict(element=nm, herkunft=e.get("herkunft"), z=[round(g["z0"], 2), round(g["z1"], 2)], mitte=np.round(np.r_[zc, 0.5 * (g["z0"] + g["z1"])] - rahmen_off, 2).tolist(),
+                        kasten=zk, **({"normale": zn} if zn else {}),
                         fotos_sehen=len(je), fotos_messen=len(mess), messflaeche_m2=round(float(np.median([je[k][0] for k in mess])) if mess else 0.0, 3),
                         kantenpunkte=int(sum(je[k][1] for k in mess)), befunde=bf, urteil=urteil, grund=grund, **({"lage": e["lage"]} if e.get("lage") else {})))
     sm = False                                                                               # Steinoberflaeche-Bericht im Bau (wie bauweise_bilanz.bilanz)
@@ -2892,6 +3018,7 @@ def main(argv=None):
     for i, cam in enumerate(kams):
         if rahmen_anders(cam): gruende[cam["nr"]] = "anderer Rahmen"; continue
         t1 = time.time()
+        if not messer.par: vorlauf_anstossen(kams, i, a.breite, ray, mesh)                 # 18.12. Zusammenfuehrung main+1217y: Render-Vorlauf (Faden) nur seriell; parallel rendern die fork-Worker selbst
         r, g = messer(cam)
         if r is None: gruende[cam["nr"]] = g; continue
         F, info = r
@@ -2904,8 +3031,11 @@ def main(argv=None):
         alle += F; info["t_rahmen"] = rv + vs; infos[cam["nr"]] = info
         if a.fotobilder: foto_ueberlagerung(info, os.path.join(aus, "fotos", cam["nr"] + ".jpg"))
         if i % 8 == 0: print(f"  [{i + 1}/{len(kams)}] {cam['nr'][:30]}: {len(F)} Flecken, kam_px {info['kam_px']}, tol {info['tol_med_px']:.1f} px, {time.time() - t1:.1f} s", flush=True)
-    messer.ende()
+    messer.ende(); vorlauf_ende()
     print(f"  {len(infos)} Fotos gemessen, {len(alle)} Flecken, {time.time() - t0:.0f} s", flush=True)
+    if VORLAUF_N > 0: print(f"  RENDER_VORLAUF {VORLAUF_N}: {VORLAUF_STAT}", flush=True)
+    print(f"  STRAHL_RENDER: GPU {STRAHL_STAT['gpu']} Bilder (Kantenpixel per Embree nachgeprueft {STRAHL_STAT['kante_px']} von {STRAHL_STAT['px']}), "
+          f"Embree {STRAHL_STAT['embree']} Bilder (RCPARK_STRAHL_GPU={'1' if STRAHL_GPU[0] else '0'}, KANTE={'1' if STRAHL_GPU_KANTE else '0'})", flush=True)
     if not infos:
         for nr, grund in gruende.items():
             print(f"    {nr}: {grund}", flush=True)

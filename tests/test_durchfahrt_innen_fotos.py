@@ -88,9 +88,9 @@ with tempfile.TemporaryDirectory() as td:
     B = DI.messen(td, dict(X), O, D, N, "f00", td, kams=kameras(td, 1.0, 6.0, n=2))
     pruef(not B.get("ok") and "Fotoauftrag" not in str(B.get("grund")) and B.get("fotoauftrag"), f"keine Messung + Fotoauftrag ({B.get('grund')})")
 
-print("E GEGENSEITE nicht messbar -> Decke vom Torweg (Gegenseite), Stirntiefe ANNAHME")
+print("E GEGENSEITE nicht messbar -> Decke vom Torweg (Gegenseite), Stirntiefe ANNAHME (P-D 16.12.: Platzhalter ausdruecklich, nie still gespiegelt)")
 xg = dict(X); ok_ = DI.eintragen(xg, dict(ok=False, grund="nur 1 Kamera"), dict(ok=True, art="flach", decke=6.0, stirn_vorn=1.0, gestalt_quelle=XA["innen"]["gestalt_quelle"]))
-pruef(ok_ and xg.get("innen", {}).get("decke") == 6.0 and any("Stirntiefe dieser Seite" in a for a in xg["innen"]["annahmen"]), f"innen von der Gegenseite ({xg.get('innen', {}).get('decke')})")
+pruef(ok_ and xg.get("innen", {}).get("decke") == 6.0 and any(a.startswith("ANNAHME: Stirntiefe vorn NICHT gemessen") for a in xg["innen"]["annahmen"]), f"innen von der Gegenseite ({xg.get('innen', {}).get('decke')})")
 
 print("D GENERATOR: Innenform ohne Foto-Messung = ROT")
 import bauteile as BT

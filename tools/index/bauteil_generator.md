@@ -1,6 +1,9 @@
-# Werkzeuge: bauteil_generator (73)
+# Werkzeuge: bauteil_generator (78)
 - `tools/_test_baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/abdeckung_bauteile.py` [-] abdeckung_bauteile.py - ABDECKUNGS-TOR: ist JEDES gebaute Bauteil am Foto gemessen? (29.11.2026)
+- `tools/anschlussdach_an_stl.py` [gen] anschlussdach_an_stl.py BASIS.stl anschlussdach.json --aus NEU.stl [--stl_massstab 87] Fuegt das Anschlussdach (bauteile.anschlussdach_spaet, letzter, rein additiver Schritt des Ge
+- `tools/anschlussdach_ecken.py` [seg] anschlussdach_ecken.py <objekt.json> <anschlussdach.json> --aus <neu.json> [--beleg DIR] [--max_fotos 60] ANSCHLUSSDACH-ENDPUNKTE aus der ECKEN-PEILUNG (13.12.2026, Plan F, Branch 
+- `tools/anschlussdach_luecke.py` [gen] anschlussdach_luecke.py MODELL.stl anschlussdach.json [--aus luecke.json] [--stl_massstab 87] [--tol_mm 2.0] VERBINDUNGS-TOR des Anschlussdachs (16.12.2026, Planschritt P-B, KET185
 - `tools/baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/baum_erzeugen.py` [-] baum_erzeugen.py - Wissensbaum fuer KI-Suche (Nutzer 20.11.2026: "Informationen baumartig, damit der Kontext nicht vollballert"). Erzeugt (nie von Hand pflegen, nach neuen Dateien 
 - `tools/bauteil_bestand_waechter.py` [-] bauteil_bestand_waechter.py - BESTANDS-WAECHTER BAUTEILZAHL: je Familie und Wand Zahl und Lage der GEBAUTEN Bauteile gegen den besten Stand (29.11.2026).
@@ -24,6 +27,8 @@
 - `tools/ebenen_form.py` [seg] ebenen_form.py - GESTALT eines Vorbaus aus dem feinen Wandbild AUF SEINER EIGENEN EBENE (21.11.2026, Kettenstufe 'bauplan').
 - `tools/entscheidungen.py` [-] entscheidungen.py - ENTSCHEIDUNGS-REGISTER lesen und durchsetzen (30.11.2026, Irrfahrt-Bericht 2 C, Nutzerentscheidung 30.11.). WARUM: die Massstabsfrage war 5-mal offen (15.11. La
 - `tools/erker_finden.py` [seg] erker_finden.py — ERKER robust lokalisieren über die HELMSPITZEN (ragen über den First).
+- `tools/form_klickseite.py` [seg] form_klickseite.py - FORMVARIANTEN zur Auswahl per Einzelklick (14.12.2026, Plan G1 Traufe/Umgang + G2 Durchfahrt; Schwester von tools/ecken_klickseite.py).
+- `tools/form_wahl_lesen.py` [-] form_wahl_lesen.py <export.json> --aus <form_gewaehlt.json> - Rueckweg der Formwahl-Seite (tools/form_klickseite.py, 14.12.2026, Schema form_wahl_v1). Prueft den Export (Format, je
 - `tools/formen_zusammen.py` [-] Formsegmente (helm_fit/gauben_fit/baluster_fit-Ausgaben) an ein Kantengitter anhaengen: formen_zusammen.py GITTER.json OUT.json FORM1.json [FORM2.json ...] Jede Formdatei traegt 's
 - `tools/formfamilie_pruefen.py` [seg] formfamilie_pruefen.py - FORMFAMILIEN-SICHTPRUEFUNG JE BAUTEIL (Spec modelle/archiv/SPEC_FORMFAMILIE_SICHTPRUEFUNG.md, Nutzerauftrag 11.11.).
 - `tools/formfund_pruefen.py` [seg] formfund_pruefen.py - FORMFUND-PRUEFER (Spec modelle/archiv/SPEC_FORMFUND_TOR.md, Nutzerentscheid 11.11.).

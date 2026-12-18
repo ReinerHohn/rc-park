@@ -1,0 +1,323 @@
+{
+"quelle": "Kurzkette kurz_20261217_004231, laterne_aus_fotos (Stand P-W 17.12.2026), gekuerzt",
+"achse": [
+-2.213,
+15.312
+],
+"z_fuss": 46.26,
+"gueltig": true,
+"familie": "zwiebel",
+"pfosten": {
+"n": 4,
+"phase": 2.0,
+"R": 0.667,
+"breite": 0.176,
+"silh_faktor": 0.99,
+"abstand": 0.304
+},
+"zonen": {
+"z_pfosten_unten": 46.41,
+"z_pfosten_oben": 47.91,
+"r_pfosten_silh": 0.75,
+"z_krempe": 48.36,
+"r_krempe": 1.201,
+"z_taille": 48.41,
+"r_taille": 1.19,
+"z_bauch": 49.56,
+"r_bauch": 1.235,
+"z_hals": 51.31,
+"r_hals": 0.149,
+"z_knauf": 51.41,
+"r_knauf": 0.227
+},
+"fotos": [
+"eigen__IMG_20261106_113205",
+"IMG_20261128_120709",
+"dl_openverse__ov_0044"
+],
+"ausreisser": [],
+"az_bereich": [
+-167.2,
+168.8
+],
+"profil_punkte": {
+"gueltig": true,
+"punkte": {
+"bauch": {
+"z": 49.36,
+"n": 23,
+"mad": 0.05,
+"r": 1.266,
+"n_r": 28,
+"mad_r": 0.0342
+},
+"spitze": {
+"z": 52.81,
+"n": 15,
+"mad": 0.15
+},
+"knauf": {
+"z": 51.96,
+"n": 12,
+"mad": 0.025,
+"r": 0.251,
+"n_r": 13,
+"mad_r": 0.0085,
+"c_grund": "ANNAHME: Knauf Kugel (senkrechte Halbachse ohne Mehrheit: nur 2 einige Fotos (verlangt 3), Fotos <= 30 Grad)"
+},
+"krempe": {
+"z": 48.26,
+"n": 31,
+"mad": 0.2,
+"r": 1.298,
+"n_r": 31,
+"mad_r": 0.1583
+},
+"hals": {
+"z": 51.31,
+"n": 30,
+"mad": 0.1,
+"r": 0.12,
+"n_r": 25,
+"mad_r": 0.02
+},
+"fuss": {
+"z": 48.33,
+"r": 0.823,
+"n": 31,
+"mad": 0.4432
+},
+"form": {
+"a": 2.0,
+"b": 1.5,
+"n": 27,
+"u": 2.0,
+"n_u": 31,
+"mad_u": 0.0
+}
+},
+"profil": [
+[
+48.33,
+0.823
+],
+[
+48.335,
+0.866
+],
+[
+48.35,
+0.91
+],
+[
+48.374,
+0.952
+],
+[
+48.408,
+0.992
+],
+[
+48.452,
+1.032
+],
+[
+48.504,
+1.069
+],
+[
+48.632,
+1.136
+],
+[
+48.788,
+1.191
+],
+[
+48.966,
+1.232
+],
+[
+49.159,
+1.257
+],
+[
+49.36,
+1.266
+],
+[
+49.53,
+1.253
+],
+[
+49.702,
+1.214
+],
+[
+49.876,
+1.148
+],
+[
+50.056,
+1.054
+],
+[
+50.222,
+0.947
+],
+[
+50.401,
+0.813
+],
+[
+50.57,
+0.672
+],
+[
+50.921,
+0.366
+],
+[
+51.068,
+0.249
+],
+[
+51.209,
+0.157
+],
+[
+51.266,
+0.131
+],
+[
+51.31,
+0.12
+]
+],
+"querschnitt_haube": {
+"streu_rund": 0.0459,
+"streu_eck": 0.0236,
+"bestes_n": 4,
+"t": -0.59,
+"t_grenze": 2.05,
+"besser": 16,
+"art": "rund",
+"n": null,
+"phase": 0.0,
+"R": 1.2694469006118396
+},
+"querschnitt_krempe": {
+"art": "n-eck",
+"n": 4,
+"phase": 2.0,
+"quelle": "ANNAHME: Krempe hat Eckenzahl und Lage der Pfosten"
+},
+"krempe_dicke": 0.06960000000000001,
+"z_rahmen": 47.91
+},
+"glocke": {
+"gueltig": true,
+"profil": [
+[
+46.9,
+0.098,
+4
+],
+[
+46.95,
+0.184,
+3
+],
+[
+47.0,
+0.221,
+2
+],
+[
+47.05,
+0.241,
+4
+],
+[
+47.1,
+0.257,
+6
+],
+[
+47.15,
+0.226,
+8
+],
+[
+47.2,
+0.28,
+8
+],
+[
+47.25,
+0.272,
+10
+],
+[
+47.3,
+0.263,
+9
+],
+[
+47.35,
+0.266,
+8
+],
+[
+47.4,
+0.285,
+7
+],
+[
+47.45,
+0.251,
+7
+],
+[
+47.5,
+0.233,
+5
+],
+[
+47.55,
+0.257,
+5
+],
+[
+47.6,
+0.271,
+3
+],
+[
+47.65,
+0.257,
+3
+],
+[
+47.7,
+0.326,
+4
+]
+],
+"z_unten": 46.875,
+"z_oben": 47.725,
+"n_fotos": 5,
+"sektoren": [
+0,
+5,
+6,
+7
+]
+},
+"annahmen": [
+"ANNAHME: regelmaessiges n-Eck um die Dachachse (Lage aus dach_profil.json)",
+"ANNAHME: Krempe hat die Eckenzahl und Lage der Pfosten (Dach ueber dem Pfostenviereck); Haube: Querschnitt siehe haube_huelle.querschnitt (Fotobeleg oder benannte ANNAHME)",
+"Pfostenbreite = Breite der Dunkelheit um die aeusseren Pfosten (Unschaerfe macht sie etwas breiter)",
+"Innenkoerper (Glocke) siehe Block glocke (Drehprofil aus der dunklen Strecke zwischen den Pfosten; Zifferblaetter nicht gebaut)"
+]
+}

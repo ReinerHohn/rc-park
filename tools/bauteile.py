@@ -12,7 +12,7 @@ tools/wand_ortho.py. Reihenfolge im Generator: Relief (relief_einsatz.koerper) z
 Kein Kommandozeilenwerkzeug: Bibliothek, nur per import (Generator laeuft mit ~/.venvs/rcpark, braucht manifold3d/trimesh).
 Neue Bauteile nur hier als generische Funktion (Katalog in modelle/PIPELINE_FASSADEN.md); am Generatorende bauteile.aushoehlen (Fenster = Loecher).
 """
-import json, math, os, random, sys
+import json, math, os, random, re, sys
 import numpy as np
 from manifold3d import Manifold as M, CrossSection, OpType, JoinType, FillRule
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -97,7 +97,7 @@ class Wand:
         p = np.array(p, float); q = np.array(q, float); d = q - p; d = d / np.linalg.norm(d); s = np.array([-d[1], d[0]]) * b / 2
         return self.huelle([(c[0], c[1], w_) for c in (p + s, p - s, q + s, q - s) for w_ in (w0, w1)])
     def galerie(self, u0, u1, z_boden, z_holm, z_dach, w, pfosten=3, streben=6, z_fuss=None, boden=0.35, b=0.22, tafeln=True, knaggen=True, w_wand=-0.05,
-                bruestung=True, b_strebe=0.2, knagge_dicke=0.06, konsolen=None, nur_koepfe=False):
+                bruestung=True, b_strebe=0.2, knagge_dicke=0.06, konsolen=None, nur_koepfe=False, knagge_richtung=None):
         """Auskragende Holzgalerie / Holzerker vor einer Wand (GENERISCH, Nutzer 16.11.2026: "lerne daraus und baue generische Tools").
         u0..u1 Breite, z_boden Unterkante Schwelle, z_holm Oberkante Bruestung, z_dach Oberkante der Pfosten (Anschluss Vordach), w Ausladung.
         Teile: Bodenplatte, Schwelle und Holm als vorstehende Riegel, geschlossene Bruestung, 'pfosten' Pfosten (Zahl oder Liste von u-Lagen),
@@ -108,7 +108,9 @@ class Wand:
         (nur Holm + Schwelle + Knaggen, Feld dazwischen offen; Foto 113130: Wandbild hinter dem Holm sichtbar), b_strebe = Strebenbreite, knagge_dicke = Knaggenstaerke
         (Druck: >= 0,8 mm bei 1:87 = 0,07 m). Standardwerte = bisheriges Verhalten (schwab_v3 unveraendert).
         30.11.2026: konsolen = dict(h, b) -> BALKENKOPF/Konsole je Strebe: Balken unter dem Boden von der Wand bis zur Schwellenflucht, Hoehe h, Breite b
-        (gemessen: tools/galerie_punkte.konsole_mass); die Strebe laeuft in ihn hinein. None = keine (bisher)."""
+        (gemessen: tools/galerie_punkte.konsole_mass); die Strebe laeuft in ihn hinein. None = keine (bisher).
+        16.12.2026 (F2, Fleck #2 'gespiegelt', Foto commons_orig2__051): knagge_richtung = RICHTUNG der Knaggen aus den Fotokanten (galerie_punkte.knaggen_richtung):
+        'unten' = Lambda (breit auf der Schwelle, Spitze oben am Pfosten unter dem Holm, ganze Feldhoehe), 'oben'/None = V wie bisher (breit unter dem Holm, Spitze unten)."""
         K = self.kasten; ups = list(np.linspace(u0 + b / 2, u1 - b / 2, pfosten)) if np.isscalar(pfosten) else list(pfosten)
         g = K(u0, u1, z_boden, z_boden + boden, w_wand, w) + K(u0, u0 + 0.15, z_boden, z_holm, w_wand, w) + K(u1 - 0.15, u1, z_boden, z_holm, w_wand, w)
         if bruestung: g = g + K(u0, u1, z_boden, z_holm, w - 0.15, w)
@@ -118,7 +120,11 @@ class Wand:
             if knaggen:
                 for sg in (-1.0, 1.0):
                     kw_ = (w - 0.02, w - 0.02 + knagge_dicke)
-                    if u0 + 0.3 < up + sg * 0.5 < u1 - 0.3: g = g + self.huelle([(up + sg * b / 2, z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * b / 2, z_holm - 0.62, w_) for w_ in kw_])
+                    if not (u0 + 0.3 < up + sg * 0.5 < u1 - 0.3): continue
+                    if knagge_richtung == "unten":      # Lambda: Fuss auf der Schwelle (Oberkante z_boden + 0,22), Kopf am Pfosten unter dem Holm (z_holm - 0,20)
+                        zs_, zk_ = z_boden + 0.22, z_holm - 0.2
+                        g = g + self.huelle([(up + sg * b / 2, zk_, w_) for w_ in kw_] + [(up + sg * b / 2, zs_, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), zs_, w_) for w_ in kw_])
+                    else: g = g + self.huelle([(up + sg * b / 2, z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * b / 2, z_holm - 0.62, w_) for w_ in kw_])
         if tafeln:
             for ua, ub in zip(ups[:-1], ups[1:]): g = g + K(ua + b / 2 - 0.01, ub - b / 2 + 0.01, z_holm, z_dach, w - 0.17, w - 0.07)
             g = g + K(u0, u0 + 0.1, z_holm, z_dach, w_wand, w - 0.05) + K(u1 - 0.1, u1, z_holm, z_dach, w_wand, w - 0.05)                                      # Seiten geschlossen
@@ -556,7 +562,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     kp_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"); ers_ = zylinder_ersetzt(datei)
     for fid, F in json.load(open(datei)).items():
         o = np.array(F["o"], float); wv_ = wandversatz_fassade(kp_, o, F["n"]); o = o + wv_ * np.array(F["n"], float)[:len(o)]
-        W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []; lage_ = []
+        W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []; lage_ = []; pv_ = []
         if wv_: belege.append(dict(seite="wand", element=f"Fenster Fassade {fid}: Bezugsebene {wv_:+.2f} m (gesetzte Wandlage)", quelle="bauteile.wandversatz_fassade (audit/schleife_korrekturen.json)", rolle="bericht"))   # TOR78: Bezug fuer die Fenster, keine eigene Geometrie
         for f in F["fenster"]:
             if f.get("stimmen_min", 0) < min(min_stimmen, 2): continue          # Stimmen prueft schon fenster_aus_parsing.py (anteilig); hier nur noch Einzelstimmen aussieben
@@ -568,6 +574,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
             sonde = W_f.kasten(A_["u0"], A_["u1"], A_["z0"], A_["z1"], 0.03, 0.08)
             if (koerper ^ sonde).volume() > 0.2 * sonde.volume(): continue
             if GQ.gueltig(f.get("gestalt_quelle"))[0]: gm_.append(f)            # 30.11.2026 BAUWEISE: Form aus Einzelfoto-Mehrheit (oeffnung_bauart) = Vektor aus Fotomass, eigener Beleg
+            elif f.get("loch") and portal_profil_gueltig(f)[0]: pv_.append(f)   # 16.12.2026 P-W (#110): Vorschnitt, den loch_gewaende_spaet fuellt und als Portal mit Profil neu baut
             # 23.11.2026 tools/loch_gewaende.py (1122o: Fenster/Tuer = Erkennerkasten um Loch UND Gewaende): Gewaende als Relief aus dem Wandbild-Umriss VOR dem Lochschnitt,
             # Loch = dunkle Komponente (u0..z1 des Eintrags) mit Laibungstiefe 'tiefe'. Hoehe mindestens Druckmindestmass (sonst im Druck unsichtbar).
             G = gewaende_vektor(f.get("gewaende") or {}, DRUCK_MIN); w_vor = 0.05         # KET51: Werkstein-Umriss (Quaderlagen) statt Farbmasken-Kontur
@@ -630,7 +637,11 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
                                quelle=str(g_.get("form_quelle") or "tools/oeffnung_bauart.py")[:200], gestalt_quelle=g_["gestalt_quelle"], bauweise="vektor",
                                formen={k: v for k, v in (("Gewaende-Steine", len((g_.get("gewaende") or {}).get("steine") or [])),
                                                          ((g_.get("art") + " " if g_.get("art") else "") + (g_.get("bogen") or {}).get("form", "gerade"), 1)) if v}))
-        n_ -= len(gm_)
+        for p_ in pv_:                                                         # 16.12.2026 P-W (#110 katalog '1 Fenster Fassade f04'): Gestalt kommt aus dem Profil (eigenes Vektor-Element)
+            belege.append(dict(seite="wand", element=f"{'Tuer' if p_.get('art') == 'tuer' else 'Oeffnung'} Fassade {fid} u {p_['u0']:.2f}..{p_['u1']:.2f}: Vorschnitt in der Ebene "
+                               "(loch_gewaende_spaet fuellt ihn und baut das Portal mit Profil aus triangulierten Fotokanten)", quelle="bauteile.fenster_aus_json -> loch_gewaende_spaet",
+                               rolle="vorgang"))
+        n_ -= len(gm_) + len(pv_)
         if n_: belege.append(dict(seite="wand", element=f"{n_} Fenster Fassade {fid} (automatisch erkannt)", formen=formen, **({"annahmen": "ANNAHME: " + "; ".join(ann)} if ann else {}), **({"wandlage": "; ".join(lage_)} if lage_ else {}), quelle="OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),
                                   hinweis="ERKENNUNG, am Bild fenster_<id>.jpg pruefen; Nischentiefe und Rahmenbreiten ANNAHME"))
     return koerper, belege
@@ -808,6 +819,8 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
     # 30.11.2026: Oeffnungen in GEKRUEMMTEN Waenden (tools/zylinder_oeffnung_mass.py -> audit/zylinder_oeffnungen.json) im selben spaeten Schritt
     koerper, b_zt = zylinder_tuer_spaet(koerper, os.path.join(os.path.dirname(os.path.abspath(datei)), "zylinder_oeffnungen.json")); belege += b_zt
     koerper, b_zs = zylinder_schlitze_spaet(koerper, os.path.join(os.path.dirname(os.path.abspath(datei)), "zylinder_schlitze.json")); belege += b_zs
+    # 13.12.2026 KET185: Anschlussdach Rundkoerper-Dach -> Wand (tools/anschlussdach_mass.py -> audit/anschlussdach.json), nach allen Wand-/Rundkoerper-Schritten
+    koerper, b_ad = anschlussdach_spaet(koerper, os.path.join(os.path.dirname(os.path.abspath(datei)), "anschlussdach.json")); belege += b_ad
     return koerper, belege
 
 
@@ -1334,7 +1347,13 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         # 09.12.2026 TOR72 (Treppenturm rund_x2y23z1, Praezision 0,498: ~10 waagrechte Ringe im glatten Putz, die kein Foto zeigt). Klasse "Drehprofil als Stapel
         # ueberlappender Kegelstuempfe": jedes Stueck ragte 5 mm ueber die naechste Profilhoehe -> wo sich r aendert, eine Mikrostufe (waagrechte Flaeche, 90-Grad-Knick)
         # = erfundene Modellkante je 0,5 m. Wie Haube/Kegeldach (30.11.) jetzt EIN Drehkoerper aus denselben Profilpunkten (drehprofil_koerper): Knick nur, wo das Profil knickt.
-        teile = [schaft_aus_profil((x, y), P, (kd[0] + 0.005) if kd else P[-1][0] + dz / 2, nseg)]
+        # 17.12.2026 P-W (Klasse "Modellboden = eine Ebene", tools/gelaende_fuss.py): steht der Koerper auf Gelaende UNTER z 0 (DGM1 + Rahmenversatz als Lage, Fotokante
+        # der Kontaktlinie als Beleg, gepaart besser), reicht der Schaft bis dorthin (z_fuss); Gestalt bleibt das Drehprofil. Guard: 0 >= z_fuss >= -TIEF_MAX, sonst z 0 wie bisher.
+        from gelaende_fuss import TIEF_MAX as _TM; zf_ = H.get("z_fuss"); zf_ = float(zf_) if isinstance(zf_, (int, float)) and -_TM <= float(zf_) <= 0.0 else 0.0
+        teile = [schaft_aus_profil((x, y), P, (kd[0] + 0.005) if kd else P[-1][0] + dz / 2, nseg, z_unten=zf_)]
+        if zf_ < 0: belege.append(dict(seite="wand", rolle="bericht", element=f"Rundkoerper {H.get('id', '')}: Fuss bis Gelaende z {zf_:+.2f} (statt z 0)",
+                                       quelle="tools/gelaende_fuss.py: Lage DGM1 + Rahmenversatz, Fotobeleg Kontaktlinie, gepaart " + str((H.get("gelaende_fuss") or {}).get("gepaart")),
+                                       hinweis="Hoehe = erlaubte Rolle (Lage); Gestalt = Drehprofil aus Fotokanten, unterster Radius nach unten verlaengert"))
         if kd: teile += kd[1]
         # 28.11.2026 (Kette 1128e, Nutzer "Anbau-Dach schlecht"): das LoD2-Prisma des Anbaus (ANNAHME Flachdach auf Wandoberkante 13,69 m, Ecken ausserhalb des Kreises) stand
         # als Kasten um das gemessene geschweifte Kegeldach (Spitze 14,30 m). Ein LoD2-Teil, dessen Grundriss der gemessene Rundkoerper deckt, wird durch ihn ERSETZT, nicht ergaenzt.
@@ -1583,10 +1602,14 @@ def _dach_aufsatz(koerper, teile, fl_, oben, SF, D, R, P, z0, z_r0, bel_sp, bel_
         bel_sp = [dict(seite="dach", **(dict(klasse="ROT", rot_grund="Laterne sitzt nicht auf der Dachflaeche") if rot_sitz else {}), sitz=dict(dachkopf=sp_, luecke_ohne_kopplung_m=lu_, koerper_dach=n_dach, koerper_mit_laterne=n_mit),
                        element=("ROT " if rot_sitz else "") + f"Laterne aus Fotokanten: {lp['n']} Pfosten (b {lp['b_pfosten']:.2f} m, Umkreis {lp['r_pfosten']:.2f} m) z {lp['z_fuss']:.2f}..{lp['z_pfosten_oben']:.2f}, "
                                               f"Krempe z {lp['krempe']['z_kante']:.2f} (r {lp['krempe']['r_kante']:.2f}), Haube {LF.get('familie')} {lp['n_haube']}-Eck bis Hals z {lp['haube'][-1][0]:.2f}, "
-                                              f"Knauf {lp['knauf']}, Nadel bis z {lp['nadel'][0] if lp['nadel'] else None}",
+                                              f"Knauf {lp['knauf']}, Nadel bis z {lp['nadel'][0] if lp['nadel'] else None}"
+                                              + (f", Glocke z {lp['glocke']['z_unten']:.2f}..{lp['glocke']['z_oben']:.2f}" if lp.get("glocke") else ""),
                        quelle=f"tools/laterne_aus_fotos.py: {len(LF.get('fotos', [])) - len(LF.get('ausreisser', []))} Fotos (az {LF.get('az_bereich')}), Pfosten-Kontrastabstand {LF['pfosten'].get('abstand')}; bauteile.laterne",
                        gestalt_quelle=GQ.messung("laterne_aus_fotos", fotos=[f_ for f_ in LF.get("fotos", []) if f_ not in set(LF.get("ausreisser", []))]),
-                       hinweis="; ".join([hq] + lh + list(LF.get("annahmen", [])) + ([LF["nadel_grund"]] if LF.get("nadel_grund") else []) + ["ANNAHME: Nadelradius 0,03 m (nicht gemessen)"]))]
+                       hinweis="; ".join([hq] + lh + list(LF.get("annahmen", [])) + ([LF["nadel_grund"]] if LF.get("nadel_grund") else []) + ["ANNAHME: Nadelradius 0,03 m (nicht gemessen)"]
+                                     + ([f"OFFEN: Innenkoerper (Glocke) gemessen, NICHT GEBAUT - Bau-Tor: {((LF.get('glocke') or {}).get('bau_tor') or {}).get('grund') or 'kein gepaartes Urteil'} -> Fleck + Fotoauftrag (Innenraum der Laterne von mehreren Seiten, flach gegen Himmel)"]
+                                        if (LF.get("glocke") or {}).get("gueltig") and not _glocke_bauen(LF) else [])
+                                     + ["OFFEN: Krempen-Neigung (Ober-/Untersicht) aus Silhouetten nicht bestimmbar - gebaut Vorlauf-Form (Schuerze Rahmen -> Kante; flache Platte im Bestenliste-Tor ROT, 17.12.), Fotoauftrag Untersicht/Profil der Krempe"]))]
         ab = None
     if ab is not None:
         A = SF["achse"]; FP = [p for p in SF["profil"] if p[0] >= ab - 1e-6] or SF["profil"][-1:]
@@ -1812,12 +1835,14 @@ def _ring_n(achse, n, phase_grad, r, z):
 
 
 def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, krempe, haube, knauf=None, nadel=None, n_haube=None, phase_haube=None,
-            massstab=87.0, min_mm=0.8, deck=None):
+            massstab=87.0, min_mm=0.8, deck=None, glocke=None):
     """OFFENE n-ECK-LATERNE (Dachreiter) mit Pfosten, Krempe, Haube, Knauf, Nadel (GENERISCH, 22.11.2026; Masse aus tools/laterne_aus_fotos.py, kein Musterteil).
     achse (x, y); n Pfosten an den Ecken eines regelmaessigen n-Ecks (Umkreis r_pfosten der Pfostenmitten, Ecke 0 bei phase_grad), Querschnitt b_pfosten x b_pfosten,
     von z_fuss bis z_pfosten_oben (Pfosten reichen 0,3 m unter z_fuss ins Dach).
     deck: Dicke des Rahmens auf den Pfosten (Standard = b_pfosten), Umkreis r_pfosten + b_pfosten.
-    krempe: dict(z_kante, r_kante, dicke) - Untersicht vom Rahmen schraeg bis zur Kante (n-Eck wie die Pfosten), Oberseite von der Kante bis zum Haubenfuss.
+    krempe: dict(z_kante, r_kante, dicke[, form]) - Schuerze vom Rahmen zur Kante (Vorlauf-Form, Standard) bzw. form 'flach' = Platte auf der Kantenhoehe (nur mit
+            Beleg; 17.12.2026 Bestenliste: flach ROT), n-Eck wie die Pfosten, Oberseite bis zum Haubenfuss.
+    glocke: Block laterne_foto.glocke (gueltig, profil [[z, r, n]], z_unten, z_oben) - Innenkoerper zwischen den Pfosten, None = keiner.
     haube: Liste (z, r_umkreis) aufsteigend (Haubenfuss .. Hals) - n_haube-Eck (Standard n) mit phase_haube (Standard phase_grad), Huellen je Ringpaar (geschweift/Zwiebel).
     knauf: (z_mitte, r) Kugel bzw. (z_mitte, r, c) Drehellipsoid (waagrecht r, senkrecht c; 06.12.2026 AF-SPITZE: Linsenknauf); nadel: (z_oben, r) Stange vom Knauf bis z_oben.
     DRUCKBAR (H0 1:massstab): Mindestmass min_mm -> d_min = min_mm * massstab / 1000 m (0,8 mm -> 7 cm). Pfosten schmaler als d_min: geschlossener n-Eck-Koerper
@@ -1842,12 +1867,32 @@ def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, 
             pts = [[A[0] + q[0] + s * nm[0], A[1] + q[1] + s * nm[1], z] for q in (q0, q1) for s in (-t_, 0.3) for z in zb]
             k_ = k_ - M.hull_points(pts)
         teile.append(k_); hin.append(f"ANNAHME: Pfosten {b_pfosten:.2f} m unter dem Druckmindestmass {d_min:.3f} m -> geschlossener {n}-Eck-Koerper mit Nischen {t_:.3f} m (Andeutung der offenen Laterne)")
-    zr0 = z_pfosten_oben; zr1 = zr0 + deck
-    teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr0 - 0.01) + _ring_n(A, n, phase_grad, r_aussen, zr1)))        # Rahmen auf den Pfosten
-    zk, rk, dk = float(krempe["z_kante"]), float(krempe["r_kante"]), float(krempe.get("dicke") or d_min)
+    zr0 = z_pfosten_oben; zk, rk, dk = float(krempe["z_kante"]), float(krempe["r_kante"]), float(krempe.get("dicke") or d_min)
+    # 17.12.2026 P-W ("Teller unter der Zwiebel falsch herum"): Krempe als Platte auf der Kantenhoehe (flache Untersicht, Rahmen bis zur Untersicht) GEGEN die
+    # Vorlauf-Form (Schuerze Rahmen -> Kante). Beide nie gemessen (Neigung aus Silhouetten nicht bestimmbar, drehprofil_punkte Kopf). Gepaart im Bestenliste-Tor
+    # (Vorlauf kurz_20261217_004231, nur Laterne getauscht, /media/oem/rcdaten/tmp/laterne_bautor_1217): flach = ROT z 48,6 (62 Fotos schlechter / 33 besser,
+    # 40,7 m Kante), Schuerze + dichtes Profil = 0 ROT. Darum Standard = Vorlauf-Form; 'flach' nur, wenn ein Messblock es belegt (krempe['form'] == 'flach').
+    # OFFEN: Neigung von Ober-/Untersicht (Fleck + Fotoauftrag).
     hz0, hr0 = haube[0]
-    teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr1 - 0.01) + _ring_n(A, n, phase_grad, rk, zk) + _ring_n(A, n, phase_grad, rk, zk + dk)
-                               + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk) - 0.005)))   # 5 mm unter dem Haubenfuss: Haube (drehprofil_koerper) greift hinein, keine gemeinsamen Ecken
+    if krempe.get("form") == "flach":
+        zr1 = max(zr0 + deck, zk + 0.01)
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr0 - 0.01) + _ring_n(A, n, phase_grad, r_aussen, zr1)))        # Rahmen bis zur Untersicht
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, rk, zk) + _ring_n(A, n, phase_grad, rk, zk + dk)
+                                   + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk) - 0.005)))   # 5 mm unter dem Haubenfuss: Haube greift hinein
+    else:
+        zr1 = zr0 + deck
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr0 - 0.01) + _ring_n(A, n, phase_grad, r_aussen, zr1)))        # Rahmen auf den Pfosten
+        teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr1 - 0.01) + _ring_n(A, n, phase_grad, rk, zk) + _ring_n(A, n, phase_grad, rk, zk + dk)
+                                   + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk) - 0.005)))   # Schuerze Rahmen -> Kante (Vorlauf-Form), Haube greift hinein
+    if glocke:
+        # 17.12.2026 P-W: INNENKOERPER (Glocke) aus laterne_aus_fotos.glocke_aus_fotos (Drehprofil je 5 cm, Mehrheit der Fotos), haengt an einem Joch r_druck(d_min, 16)
+        # bis unter den Rahmen (ANNAHME Aufhaengung: im Foto nicht aufgeloest; druckbar verbunden, keine Insel)
+        gp = [(float(p[0]), max(float(p[1]), d_min / 2)) for p in glocke["profil"]]        # [z, r, n_fotos]
+        z_u, z_o = float(glocke["z_unten"]), float(glocke["z_oben"])
+        pr_g = [(z_u, gp[0][1])] + gp + [(z_o, gp[-1][1])]
+        teile.append(drehprofil_koerper(A, pr_g, N_RUND)); rj = r_druck(d_min, 16)
+        if zr0 > z_o: teile.append(M.cylinder(zr0 - z_o + 0.02, rj, rj, 16).translate((A[0], A[1], z_o - 0.01)))
+        hin.append(f"Glocke z {z_u:.2f}..{z_o:.2f} r max {max(r for _, r in gp):.2f} ({glocke.get('n_fotos')} Fotos), ANNAHME Joch r {rj:.3f} bis zum Rahmen")
     # 30.11.2026 (Blindpruefung Befund 17, Kerben im Zwiebelbauch): Haube als EIN Drehkoerper (drehprofil_koerper) statt Huellen je Ringpaar - die Ringpaar-Huellen
     # ueberlappten 1e-4 m und liessen an jeder Profilhoehe waagrechte Mikro-Stufen stehen (im Endmodell Kerben). Mindestmass am gebauten n-Eck (r_druck).
     rh_min = r_druck(d_min, nh)
@@ -1953,6 +1998,13 @@ def laterne_sitz(ringe, lp):
     return z_dach + 0.25, luecke, f"Laternenfuss auf der Dachflaeche: Pfostenecken z {z_dach:.2f}..{max(zs):.2f} (Messung z_fuss {lp['z_fuss']:.2f} -> Luecke ohne Kopplung {luecke:.2f} m)"
 
 
+def _glocke_bauen(LF):
+    """17.12.2026 P-W Rueckschritt (Bestenliste z 47,89, kurz_20261217_021934): Glocke + Joch nur mit bestandenem Bau-Tor (laterne_aus_fotos.glocke_bau_tor:
+    gemessen UND gepaart mit/ohne je Foto belegt, tools/bau_tor.py) - 'Mehrheit/MAD' bei uneinigen Fotos baute ein Phantom."""
+    g = (LF or {}).get("glocke") or {}
+    return g if g.get("gueltig") and (g.get("bau_tor") or {}).get("bauen") else None      # ohne Bau-Tor-Urteil = nicht belegt -> nicht bauen
+
+
 def laterne_aus_block(LF, SF=None, massstab=87.0):
     """Block 'laterne_foto' (tools/laterne_aus_fotos.py) -> Parameter fuer laterne(); None, wenn ungueltig/abgelehnt. Haube: eigene Eckenzahl nur wenn eindeutig,
     sonst die der Pfosten (ANNAHME im Beleg). Radien = Silhouetten-Halbbreite / Silhouettenfaktor des Vielecks. Nadel: eigene Messung, sonst spitze_foto.spitze_z."""
@@ -1973,9 +2025,11 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
               + (f" (Breitenstreuung rund {Qh.get('streu_rund')}, bestes n-Eck {Qh.get('streu_eck')})" if Qh.get("streu_rund") is not None else ""))
         kn = p_.get("knauf")
         return dict(achse=LF["achse"], n=int(Pf["n"]), phase_grad=float(Pf["phase"]), r_pfosten=float(Pf["R"]), b_pfosten=float(Pf["breite"]), z_fuss=float(Z.get("z_pfosten_unten", LF["z_fuss"])),
-                    z_pfosten_oben=float(Z["z_pfosten_oben"]), krempe=dict(z_kante=zk, r_kante=float(p_["krempe"]["r"]), dicke=max(float(PP.get("krempe_dicke") or d_min), d_min)),
+                    z_pfosten_oben=float(Z["z_pfosten_oben"]), krempe=dict(z_kante=zk, r_kante=float(p_["krempe"]["r"]), dicke=max(float(PP.get("krempe_dicke") or d_min), d_min),
+                                                                           **({"form": PP["krempe_form"]} if PP.get("krempe_form") else {})),   # P1-L: gebaut wie gemessen
                     haube=hb, knauf=((float(kn["z"]), float(kn["r"])) + ((float(kn["c"]),) if kn.get("c") else ())) if kn else None, nadel=(float(p_["spitze"]["z"]), 0.03),
-                    n_haube=N_RUND if rund_ else int(Qh["n"]), phase_haube=0.0 if rund_ else float(Qh.get("phase") or 0.0), massstab=massstab), hq
+                    n_haube=N_RUND if rund_ else int(Qh["n"]), phase_haube=0.0 if rund_ else float(Qh.get("phase") or 0.0), massstab=massstab,
+                    glocke=_glocke_bauen(LF)), hq
     if H.get("eindeutig"): nh, phh, fh, hq = int(H["n"]), float(H["phase"]), float(H.get("silh_faktor") or 1.0), f"Haube {H['n']}-Eck aus Facettenstufen (Abstand {H.get('abstand')})"
     else: nh, phh, fh, hq = int(Pf["n"]), float(Pf["phase"]), float(Pf.get("silh_faktor") or 1.0), f"ANNAHME: Haube {Pf['n']}-Eck wie die Pfosten (Facettenprobe unentschieden: bestes {H.get('n')}-Eck, Abstand {H.get('abstand')})"
     fp = float(Pf.get("silh_faktor") or 1.0)
@@ -2000,14 +2054,33 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
 ROEMISCH = ("I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")     # Turmuhren: IIII statt IV (am Foto gegengeprueft: uhren_wandbild.vektor_mass richtung)
 
 
-def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
+def gegen_umriss_punkte(Zg, d_min):
+    """UMRISS DES MINUTEN-GEGENARMS (17.12.2026 P-N, eigener Vergleich Foto/Modell Nord-Uhr: Endstueck am Gegenende fehlte, Stab konstanter Breite).
+    Zg['gegen_profil'] = [[s, b], ...] aus uhren_wandbild.zeiger_ebenen_ergaenzen (Breite je 2,5-cm-Abschnitt, Median >= 3 Fotos); Ende = Zg['gegen_ende']
+    (gesehene Enden) sonst Zg['gegen_r'] (Zeichenmasken). Jede Breite >= d_min (druckbar, 0,8 mm = 7 cm real); von der Nabe bis zum ersten Abschnitt die erste
+    Breite, vom letzten gemessenen Abschnitt bis zum Ende die letzte (ANNAHME, ausgewiesen in klassen 'zeiger.gegen_umriss'). Kerbe am Ende nur, wenn
+    Zg['gegen_kerbe'] >= d_min (sonst nicht druckbar). Rueckgabe Liste (s, t) eines geschlossenen Umrisses (s laengs, t quer) oder None (kein Profil)."""
+    P = [(float(s), max(float(b), d_min)) for s, b in (Zg.get("gegen_profil") or [])]
+    s_end = float(Zg.get("gegen_ende") or Zg.get("gegen_r") or 0.0)
+    if len(P) < 3 or s_end <= P[0][0]: return None
+    P = [p for p in P if p[0] < s_end]; b_end = P[-1][1]
+    oben = [(0.0, 0.5 * P[0][1])] + [(s, 0.5 * b) for s, b in P] + [(s_end, 0.5 * b_end)]
+    kerbe = float(Zg.get("gegen_kerbe") or 0.0); mitte = [(s_end - kerbe, 0.0)] if kerbe >= d_min and b_end >= 3 * d_min else []
+    return oben + mitte + [(s, -t) for s, t in oben[::-1]]
+
+
+def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005, teil="alle"):
     """VEKTOR-BAUKASTEN eines Zifferblatts (29.11.2026, Nutzerentscheid 17:10: Baukasten erlaubt, wenn die Rueckprojektion ins Kantenmodell gut passt - Tor tools/uhr_variante.py).
     V = Masse aus tools/uhren_wandbild.vektor_mass (alles aus der Zeichenmaske der Fotos): richtung, ra/ri, band (Randwulstbreiten), ziffer (r0/r1, Strichbreite b,
     V/X-Breite wv, Abstand s), zeiger (Winkel Stunde/Minute im Ansichtsrahmen, Sonne mit Radius/Strahlen, Mond mit Mitte/Radius/Hoehlung, Pfeil, Schaft, Nabe).
     Baukasten (ANNAHME) ist nur die Glyphenform: I = senkrechter Strich, V = zwei Schraegstriche zur Fussmitte, X = zwei Diagonalen, Fuss zur Mitte, IIII statt IV;
     Mondsichel = Kreis minus Kreis 0,8 r um 0,45 r zur Hoehlung versetzt; Sonnenstrahlen Trapeze bis r_strahl.
     DRUCKBAR per Bau: jeder Strich/Abstand >= d_min (0,8 mm bei 1:87), am Ende morphologische Oeffnung mit 0,9 d_min (Spitzen/Haarstriche weg).
-    Rueckgabe manifold3d CrossSection (m um die Scheibenmitte, x = +u, y = +z) - fuer relief_einsatz.koerper_uhr(G=...)."""
+    Rueckgabe manifold3d CrossSection (m um die Scheibenmitte, x = +u, y = +z) - fuer relief_einsatz.koerper_uhr(G=...).
+    teil (16.12.2026 P-N Zeigerebene): "alle" (bisher: Blatt + Zeiger in EINER Flaeche), "blatt" (Randwulste + Ziffern) oder "zeiger" (Nabe/Nabenstern, Sonne,
+    Mond, Stundenschaft, Minutenzeiger mit Pfeil) - der Zeiger ist ein eigener Koerper VOR dem Blatt (koerper_uhr Gz=, Ebene aus uhren_wandbild.zeigerebene_aus_parallaxe).
+    17.12.2026: "stunde" (Sonne, Mond, Stundenschaft + Nabenscheibe) und "minute" (Nabe/Nabenstern + Minutenzeiger mit Gegenarm und Pfeil) je eigene Platte
+    (koerper_uhr platten=, Ebenen aus uhren_wandbild.zeiger_ebenen_ergaenzen); Breite je Arm aus V['zeiger'] stunde_b/_b_mond, minute_b/_b_gegen (>= d_min)."""
     from manifold3d import CrossSection as CS, JoinType
     d_min = float(d_min if d_min is not None else float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0)
     sg = float(V.get("richtung", 1)); ra, ri = float(V["ra"]), float(V["ri"]); B = V["band"]; Zf = V["ziffer"]; Zg = V["zeiger"]
@@ -2025,6 +2098,10 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
     G = ring(ra - max(float(B["rand_aussen"]), d_min), ra) + ring(ri - 0.5 * d_min, ri + max(float(B["rand_innen"]), 0.5 * d_min))
     # Ziffern
     bw = max(float(Zf["b"]), d_min); sp = max(float(Zf["s"]), d_min); wv = max(float(Zf["wv"]), 2 * bw + d_min); y0, y1 = float(Zf["r0"]), float(Zf["r1"])
+    # 16.12.2026 P-N Teil 2 (Uhr f00: Luecke 0,053 < d_min 0,070 -> auf d_min geweitet, jede Ziffer um (k-1) x 1,7 cm breiter als im Foto, IIII-Striche bis 5 cm
+    # neben den Fotostrichen): ist nur der Abstand zu klein, bleibt die gemessene TEILUNG (Strichmitten wie im Foto) und der Strich gibt den Rest ab
+    # (b' = b + s - d_min, nur wenn b' >= d_min; sonst wie bisher beides auf d_min).
+    if float(Zf["s"]) < d_min <= float(Zf["b"]) + float(Zf["s"]) - d_min: bw = float(Zf["b"]) + float(Zf["s"]) - d_min; sp = d_min; wv = max(float(Zf["wv"]), 2 * bw + d_min)
     for n_, txt in enumerate(ROEMISCH, 1):
         psi = np.radians(30.0 * n_); rh = np.array([np.sin(psi), np.cos(psi)]); th_ = np.array([np.cos(psi), -np.sin(psi)])
         P = lambda x, y: (x * th_ + y * rh).tolist()
@@ -2038,10 +2115,40 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
         G = G + gl
     # Zeiger
     bs = max(float(Zg["schaft_b"]), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
-    G = G + kreis((0, 0), max(float(Zg["nabe_r"]), d_min))
+    G_blatt = G; G = kreis((0, 0), max(float(Zg["nabe_r"]), d_min))         # 16.12.2026: Zeiger als eigene Flaeche (teil="zeiger"), Blatt bleibt in G_blatt
+    # 17.12.2026 P-N ZWEI ZEIGEREBENEN: Breite je Arm aus den Rohfotos (uhren_wandbild.zeiger_ebenen_ergaenzen: stunde_b/_b_mond, minute_b/_b_gegen), sonst bs.
+    # Minutenplatte = Nabe/Nabenstern + Minutenzeiger (Nabe liegt in der Minutenebene: Quer-Parallaxe 0,01 m); Stundenplatte = Sonne, Mond, Stundenschaft + Nabenscheibe
+    # (ANNAHME: Nabenscheibe r = nabe_r verbindet die Stundenplatte mit der Achse - Druckverbindung, im Foto vom Nabenstern verdeckt).
+    jb_ = lambda k_: max(float(Zg[k_]), d_min) if Zg.get(k_) else None
+    nn_ = int(Zg.get("nabe_strahlen") or 0); rn_ = float(Zg.get("nabe_r_strahl") or 0.0); ri_n = max(float(Zg["nabe_r"]), d_min)
+    if nn_ >= 5 and rn_ > ri_n + d_min:                                    # 16.12.2026 P-N: Nabenstern (uhren_wandbild: Zackenzahl/Spitzenradius aus >= 3 Fotos), Zacken = Dreiecke ab der Nabe
+        ph_ = float(Zg.get("nabe_phase") or 0.0)
+        # 16.12.2026 P-N Teil 2: Zacke = Trapez mit der GEMESSENEN Spitzenbreite (uhren_wandbild.stern_polar 'spitze_b', Median der einigen Fotos; fehlt sie:
+        # spitz). Die Druck-Oeffnung (0,45 d_min) kuerzt zu spitze Zacken - das ist die druckbare Teilmenge der Fotoform, keine Annahme.
+        sb_ = max(0.0, float(Zg.get("nabe_spitze_b") or 0.0)); pk_ = []
+        for j in range(nn_):
+            a_ = ph_ + 360.0 * j / nn_; q_ = np.array([np.cos(np.radians(a_)), -np.sin(np.radians(a_))])
+            pk_ += ([vec(a_, rn_) - 0.5 * sb_ * q_, vec(a_, rn_) + 0.5 * sb_ * q_] if sb_ > 1e-4 else [vec(a_, rn_)]) + [vec(a_ + 180.0 / nn_, ri_n)]
+        G = G + poly(pk_)
+    G_nabe = G                                                             # Nabe + Nabenstern (Minutenplatte)
     sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg["sonne_r"]), d_min); G = G + kreis(sonne, rs)
     ns = int(Zg.get("sonne_strahlen") or 0); rst = float(Zg.get("sonne_r_strahl") or rs)
-    if ns >= 6 and rst > rs + d_min:
+    if ns >= 6 and rst > rs + d_min and Zg.get("sonne_fuss_b") is not None:
+        # 16.12.2026 P-N Teil 3 (Befund KET195 uhr_f00/f01: Foto = Scheibe mit Strahlenkranz, Modell = unregelmaessiger Stern): Strahl = Trapez von der
+        # Scheibe (gemessene Fussbreite) zur Spitze (gemessene Spitzenbreite), Phase RELATIV ZUM STUNDENZEIGER (uhren_wandbild.sonne_ergaenzen, >= 3 Fotos
+        # einig). Die Druck-Oeffnung (0,45 d_min) kuerzt die spitzen Strahlenenden - druckbare Teilmenge der Fotoform, ausgewiesen in uhren_wandbild.sonne_ergaenzen (klassen sonne.strahlen druck).
+        # 17.12.2026 P-N (eigener Vergleich Foto/Modell Nord-Uhr: Strahlen im Modell halb so lang, stumpfe Stummel): die Druck-Oeffnung kuerzte jeden Strahl
+        # um 0,065 m (Spitzenbreite 0,021 < 0,9 d_min). Jetzt druckbare Huelle mit kleinstem Kantenfehler: Breite = max(gemessenes Trapez, d_min) - bis zur
+        # Breite d_min die Fotoform, danach ein d_min-Steg bis zur GEMESSENEN Spitze (Kantenfehler quer <= (d_min - Spitze) / 2 = 2,4 cm statt 6,5 cm Laenge),
+        # wie Zeigerarme (>= d_min). Druckmerkmal: kein Strahlteil schmaler als d_min (0,8 mm = 7 cm real).
+        fb0 = float(Zg["sonne_fuss_b"]); sb0 = max(float(Zg.get("sonne_spitze_b") or 0.0), 0.0); ph0 = hw + float(Zg.get("sonne_phase") or 0.0); r0 = 0.9 * rs
+        r_d = r0 + (rst - r0) * min(1.0, max(0.0, (fb0 - d_min) / (fb0 - sb0))) if fb0 > d_min > sb0 else (rst if sb0 >= d_min else r0)
+        def breite(r_): return max(fb0 + (sb0 - fb0) * (r_ - r0) / max(rst - r0, 1e-9), d_min)
+        stuetz = sorted({r0, r_d, rst})
+        for k in range(ns):
+            a = np.radians(ph0 + 360.0 * k / ns); u_ = np.array([np.sin(a), np.cos(a)]); v_ = np.array([u_[1], -u_[0]])
+            G = G + poly([sonne + r_ * u_ + 0.5 * breite(r_) * v_ for r_ in stuetz] + [sonne + r_ * u_ - 0.5 * breite(r_) * v_ for r_ in stuetz[::-1]])
+    elif ns >= 6 and rst > rs + d_min:
         for k in range(ns):
             a = 2 * np.pi * k / ns; u_ = np.array([np.sin(a), np.cos(a)]); v_ = np.array([u_[1], -u_[0]]); bb = max(0.6 * np.pi * rs / ns, d_min)
             G = G + poly([sonne + 0.85 * rs * u_ + bb * v_, sonne + rst * u_ + 0.5 * d_min * v_, sonne + rst * u_ - 0.5 * d_min * v_, sonne + 0.85 * rs * u_ - bb * v_])
@@ -2050,40 +2157,55 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
         c = np.array([float(M_["x"]), float(M_["y"])]); R = max(float(M_["r"]), 2 * d_min); zu = -c / max(np.linalg.norm(c), 1e-9)
         if M_.get("hoehlung") == "aussen": zu = -zu
         G = G + (kreis(c, R) - kreis(c + 0.45 * R * zu, 0.8 * R)); start = c - 0.6 * R * zu            # Schaft endet im Ruecken der Sichel
-    G = G + stab(start, sonne, bs)
-    r_m = float(Zg["minute_r"]); pl = float(Zg.get("pfeil_l") or 0.0); pb = float(Zg.get("pfeil_b") or 0.0)
-    basis_ = r_m - pl if pl > d_min and pb > 2 * bs else r_m
-    G = G + stab(vec(mw + 180, float(Zg["gegen_r"])), vec(mw, basis_ + 0.5 * bs), bs)
+    G_arme = (stab(start, np.zeros(2), jb_("stunde_b_mond") or bs) + stab(np.zeros(2), sonne, jb_("stunde_b") or bs)) if (jb_("stunde_b") or jb_("stunde_b_mond")) else stab(start, sonne, bs)
+    G = G + G_arme
+    G_stunde = (G - G_nabe) + G_arme + kreis((0, 0), max(float(Zg["nabe_r"]), d_min)); G_min = G_nabe          # Arme durchgehend bis zur Nabenscheibe (Stern liegt davor)
+    r_m = float(Zg["minute_r"]); pl = float(Zg.get("pfeil_l") or 0.0); pb = float(Zg.get("pfeil_b") or 0.0); bm_ = jb_("minute_b") or bs
+    basis_ = r_m - pl if pl > d_min and pb > 2 * bm_ else r_m
+    if jb_("minute_b") or jb_("minute_b_gegen"):
+        Gm_ = stab(vec(mw + 180, float(Zg["gegen_r"])), np.zeros(2), jb_("minute_b_gegen") or bs) + stab(np.zeros(2), vec(mw, basis_ + 0.5 * bm_), bm_)
+    else: Gm_ = stab(vec(mw + 180, float(Zg["gegen_r"])), vec(mw, basis_ + 0.5 * bs), bs)
     if basis_ < r_m:
-        q_ = np.array([np.cos(np.radians(mw)), -np.sin(np.radians(mw))]); G = G + poly([vec(mw, basis_) + 0.5 * pb * q_, vec(mw, r_m), vec(mw, basis_) - 0.5 * pb * q_])
-    o = 0.45 * d_min
+        q_ = np.array([np.cos(np.radians(mw)), -np.sin(np.radians(mw))]); Gm_ = Gm_ + poly([vec(mw, basis_) + 0.5 * pb * q_, vec(mw, r_m), vec(mw, basis_) - 0.5 * pb * q_])
+    gp_ = gegen_umriss_punkte(Zg, d_min)
+    if gp_ is not None: Gm_ = Gm_ + poly([vec(mw + 180, s_) + t_ * np.array([np.cos(np.radians(mw + 180)), -np.sin(np.radians(mw + 180))]) for s_, t_ in gp_])
+    G = G + Gm_; G_min = G_min + Gm_
+    o = 0.45 * d_min; G = {"blatt": G_blatt, "zeiger": G, "stunde": G_stunde, "minute": G_min}.get(teil, G_blatt + G)
     return G.offset(-o, JoinType.Round).offset(o, JoinType.Round)
 
 
 UHR_ZEIGER_W_M = 0.10   # B Mitte der Zeigerkapseln vor der gemessenen Wandflaeche (ANNAHME Feld 6 + Gold 7 cm; Finder-Toleranz TOL_M 0,2 m deckt +-0,2 m Tiefe)
 
 
-def uhr_zeiger_kapseln(V, punkt, d_min=None):
+def uhr_zeiger_kapseln(V, punkt, d_min=None, punkt_minute=None):
     """ZEITVERAENDERLICHE TEILE einer Uhr als 3D-Kapseln (06.12.2026, Fleck auto12051636#2: Zeigerstellung aus EINEM Foto, die anderen Fotos zeigen andere
     Uhrzeiten -> der Abweichungsfinder zaehlte die Zeiger als 'zuviel_kante'). Dieselben Masse und Formeln wie zifferblatt_vektor_flaeche (Nabe, Sonne samt
     Strahlen, Mond, Stundenschaft, Minutenzeiger mit Gegengewicht und Pfeil). punkt(x, y) -> 3D-Punkt im Modellrahmen (x im Ansichtsrahmen, also schon mit
     V['richtung'] auf u abzubilden, y = Hoehe ueber der Uhrmitte). Rueckgabe Liste dict(a, b, r) fuer elemente.json 'zeitveraenderlich.teile'
-    (Verbraucher: tools/abweichungsfinder.py, maskiert Modellpixel in r + TOL_M wie einen Stoerer). Ohne Zeigermasse -> []."""
+    (Verbraucher: tools/abweichungsfinder.py, maskiert Modellpixel in r + TOL_M wie einen Stoerer). Ohne Zeigermasse -> [].
+    punkt_minute (17.12.2026, zwei Zeigerebenen): eigene Abbildung fuer Nabe + Minutenzeiger (Minutenplatte), punkt dann nur fuer den Stundenzeiger; Breiten je Arm
+    (stunde_b/_b_mond, minute_b/_b_gegen) wie zifferblatt_vektor_flaeche."""
     Zg = (V or {}).get("zeiger") or {}
     if not Zg or Zg.get("stunde_w") is None or Zg.get("minute_w") is None: return []
     d_min = 0.8 * 87 / 1000.0 if d_min is None else d_min
     vec = lambda w, r: np.array([np.sin(np.radians(w)), np.cos(np.radians(w))]) * r
     bs = max(float(Zg.get("schaft_b") or 0.0), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
     K = []
-    def kap(p, q, r): K.append(dict(a=[round(float(x_), 4) for x_ in punkt(*p)], b=[round(float(x_), 4) for x_ in punkt(*q)], r=round(float(r), 4)))
-    kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), d_min))
+    pm_ = punkt_minute or punkt; jb_ = lambda k_: max(float(Zg[k_]), d_min) if Zg.get(k_) else bs
+    def kap(p, q, r, f=None): f = f or punkt; K.append(dict(a=[round(float(x_), 4) for x_ in f(*p)], b=[round(float(x_), 4) for x_ in f(*q)], r=round(float(r), 4)))
+    kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), float(Zg.get("nabe_r_strahl") or 0.0) if int(Zg.get("nabe_strahlen") or 0) >= 5 else 0.0, d_min), pm_)   # 16.12.: Nabenstern
     sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg.get("sonne_r") or 0.0), d_min); kap(sonne, sonne, max(rs, float(Zg.get("sonne_r_strahl") or rs)))
     M_ = Zg.get("mond"); start = np.zeros(2)
     if M_:
         c = np.array([float(M_["x"]), float(M_["y"])]); R = max(float(M_["r"]), 2 * d_min); kap(c, c, R); start = c
-    kap(start, sonne, 0.5 * bs)
+    kap(start, sonne, 0.5 * max(jb_("stunde_b"), jb_("stunde_b_mond")))
+    if punkt_minute is not None: kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), d_min))      # Nabenscheibe der Stundenplatte
     r_m = float(Zg["minute_r"]); pb = float(Zg.get("pfeil_b") or 0.0)
-    kap(vec(mw + 180, float(Zg.get("gegen_r") or 0.0)), vec(mw, r_m), 0.5 * max(bs, pb))
+    kap(vec(mw + 180, float(Zg.get("gegen_r") or 0.0)), vec(mw, r_m), 0.5 * max(jb_("minute_b"), jb_("minute_b_gegen"), pb), pm_)
+    gp_ = gegen_umriss_punkte(Zg, d_min)                                   # 17.12.2026: Endstueck des Gegenarms (breiter als der Stab)
+    if gp_ is not None:
+        s_e = max(s for s, _ in gp_); t_m = max(t for _, t in gp_); s_b = min(s for s, t in gp_ if t >= 0.75 * t_m)
+        kap(vec(mw + 180, s_b), vec(mw + 180, s_e), t_m, pm_)
     return K
 
 
@@ -2132,10 +2254,30 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 ra_v_ = (U.get("vektor") or {}).get("ra")
                 ra_ = float(ra_v_) if ra_v_ is not None else 0.5 * da; ra_ab_ = abs(0.5 * da - ra_); da_feld_ = da; da = 2.0 * ra_
                 V_ = U.get("vektor") or None
-                Gv_ = zifferblatt_vektor_flaeche(V_) if wahl_ == "vektor" and V_ else None
-                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_)
-                koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
                 Zz_ = np.load(zb_)
+                # 16.12.2026 P-N ZEIGEREBENE (Sichtpruefung k200237: Zeiger/Nabe/Sonne/Mond lagen IN der Blattflaeche, niedriger als die Ziffern; V3 Wand.zifferblatt
+                # staffelt sie 0,13..0,25 m vor der Wand): Klasse 'Reliefstaffelung im Vektor-Baukasten verloren' - Blatt und Zeiger waren EINE 2D-Flaeche auf EINER
+                # Hoehe, die gemessene Zeigerebene (uhren_wandbild.zeigerebene_aus_parallaxe, Nabenparallaxe >= 3 Fotos) kam im Bau nie an. Jetzt: Blatt-Flaeche +
+                # Zeiger als eigene Platte h vor der Randwulst-Vorderkante (Test tools/test_uhr_zeigerebene.py). Ohne Messung bisheriger Bau + Hinweis im Beleg.
+                ZE_ = U.get("zeigerebene") or {}; hz_ = ZE_.get("benutzt", ZE_.get("h"))
+                hz_ = float(hz_) if hz_ is not None and float(hz_) > 0 and int(ZE_.get("n") or 0) >= 3 else None
+                ze_ok_ = wahl_ == "vektor" and V_ and hz_ is not None
+                Gv_ = zifferblatt_vektor_flaeche(V_, teil="blatt" if ze_ok_ else "alle") if wahl_ == "vektor" and V_ else None
+                dz_ = float(Zz_["d_min"])
+                # 17.12.2026 P-N ZWEI ZEIGEREBENEN (ANNAHME 4/5 des Zeigerabstand-Fixes): Stunden- und Minutenzeiger lagen in EINER Platte auf der Nabenebene, Breite =
+                # Druckminimum. uhren_wandbild.zeiger_ebenen_ergaenzen misst je Zeiger die Ebene (Parallaxe) und je Arm die Breite -> je Zeiger eine Platte; nur wenn
+                # die Fotos die Ebenen trennen ('getrennt'), sonst EINE Platte + Hinweis 'Zeigerebenen NICHT getrennt' (Fotoauftrag im Vektor-Beleg). Test tools/test_uhr_zwei_zeiger.py
+                ZZ_ = U.get("zeigerebenen") or {}; zz_ok_ = bool(ze_ok_ and ZZ_.get("getrennt") and ZZ_.get("minute") and ZZ_.get("stunde"))
+                hm_ = float(ZZ_["minute"]["h"]) if zz_ok_ else hz_; hs_ = float(ZZ_["stunde"]["h"]) if zz_ok_ else hz_; hs_druck_ = None
+                if zz_ok_ and min(hm_, hs_) <= 0: zz_ok_ = False; hm_ = hs_ = hz_
+                if zz_ok_ and hm_ > hs_ > hm_ - dz_: hs_druck_ = hs_; hs_ = hm_ - dz_             # Druck: Platten (Dicke d_min) duerfen sich nicht durchdringen
+                elif zz_ok_ and hs_ > hm_ > hs_ - dz_: hs_druck_ = hs_; hs_ = hm_ + dz_
+                Gz_ = zifferblatt_vektor_flaeche(V_, teil="zeiger") if ze_ok_ and not zz_ok_ else None
+                pl_ = [(zifferblatt_vektor_flaeche(V_, teil="stunde"), hs_), (zifferblatt_vektor_flaeche(V_, teil="minute"), hm_)] if zz_ok_ else None
+                h_vorn_ = max(hm_, hs_) if zz_ok_ else hz_
+                zf_rel_ = float(Zz_["w_ring"]) + 0.005 + float(Zz_["hoch"]) + (h_vorn_ or 0.0)       # Vorderkante Zeiger ueber der Wandflaeche (Sockel 5 mm wie koerper_uhr)
+                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_, Gz=Gz_, h_zeiger=hz_, d_zeiger=dz_, platten=pl_, r_achse=float(((V_ or {}).get("zeiger") or {}).get("nabe_r") or 0.0))
+                koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, max(1.0, b_ + zf_rel_ + 0.1)))
                 vk_ = Gv_ is not None
                 # 04.12.2026: gestalt_quelle aus der Massliste (tools/foto_suche.uebernehmen: Uhr-Umriss trianguliert, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M) -> Beleg
                 gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
@@ -2143,11 +2285,21 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 # (uhren_wandbild.gestalt_quelle_vektor: punkte_mass >= 3 gute Fotos, Kernmasse Ziffernband) - nur wenn es auch als Vektor gebaut wird.
                 if gq_ is None and vk_ and GQ.gueltig(U.get("gestalt_quelle_vektor"))[0]: gq_ = U["gestalt_quelle_vektor"]
                 gqf_ = "" if gq_ is not None else (f"OHNE gestalt_quelle: {U.get('gestalt_quelle_vektor_fehlt') or 'keine Foto-Messung der Vektor-Masse'}; " if vk_ else "")
-                hw_ = gqf_ + (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
+                hw_ = gqf_ + ((f"Zwei Zeigerplatten ({ZZ_.get('grund')}): Minutenzeiger + Nabe {hm_:.3f} m, Stundenzeiger {hs_:.3f} m vor dem Randwulst"
+                               + (f" (gemessen {hs_druck_:.3f}; Druck: Platten der Dicke d_min duerfen sich nicht durchdringen)" if hs_druck_ is not None else "")
+                               + f", Dicke je {dz_:.3f} m = d_min, Armbreiten aus den Fotos (>= d_min), beide an der Nabenachse (Druckmerkmal: zwei Ueberhaenge, Luft "
+                               f"{max(min(hm_, hs_) - dz_, 0):.3f} m unter dem hinteren, {max(abs(hm_ - hs_) - dz_, 0):.3f} m zwischen den Zeigern); ") if zz_ok_ else
+                              (f"Zeigerebenen NICHT getrennt ({ZZ_.get('grund') or 'nicht gemessen'}): EINE Zeigerplatte; " if ze_ok_ else "")) + (f"Zeiger als eigene Platte {hz_:.3f} m vor dem Randwulst (Zeigerebene aus Nabenparallaxe, {ZE_.get('n')} Fotos, MAD {ZE_.get('mad')} m), Dicke {dz_:.3f} m = d_min, "
+                              f"freitragend an der Nabenachse (Druckmerkmal: Ueberhang, Luft {max(hz_ - dz_, 0):.3f} m unter dem Zeiger); " if ze_ok_ and not zz_ok_ else
+                              ("OHNE Zeigerebene (keine Nabenparallaxe aus >= 3 Fotos): Zeiger in der Blattflaeche; " if wahl_ == "vektor" and V_ and not ze_ok_ else "")) + (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
                 # 06.12.2026 (Fleck auto12051636#2) ZEITVERAENDERLICH: Zeigerstellung aus EINEM Foto (zeiger_foto), andere Fotos zeigen andere Uhrzeiten -> Zeiger als
                 # Kapseln in den Beleg; der Abweichungsfinder misst dort nicht (kein Formfehler). Mitte der Kapseln 10 cm vor der Wandflaeche (Feld 6 + Gold 7 cm ANNAHME).
                 sg_ = float((V_ or {}).get("richtung", 1))
-                zv_ = uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, b_ + UHR_ZEIGER_W_M))
+                w_k_ = b_ + zf_rel_ - 0.5 * dz_ if ze_ok_ else b_ + UHR_ZEIGER_W_M      # 16.12.2026: Kapseln in der gebauten Zeigerebene (Mitte der Zeigerplatte)
+                w0_ = b_ + float(Zz_["w_ring"]) + 0.005 + float(Zz_["hoch"]) - 0.5 * dz_  # 17.12.2026: zwei Platten -> Kapseln je Zeiger in SEINER Ebene
+                zv_ = (uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, w0_ + hs_),
+                                          punkt_minute=lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, w0_ + hm_)) if zz_ok_ else
+                       uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, w_k_)))
                 st_ = ((V_ or {}).get("punkte") or {}).get("stellung_je_foto") or {}
                 zv_ = dict(teile=zv_, art="zeiger", stellung_aus=U.get("zeiger_foto"), stellung_je_foto=st_,
                            beleg="Zeigerstellung aus EINEM Foto (Uhrzeit dieses Fotos); jedes andere Foto zeigt die Uhrzeit seiner Aufnahme") if zv_ else None
@@ -2291,6 +2443,9 @@ def treppen_anteil(mesh, o, d, n, u0, u1, z0, z1, w_min=0.1, zelle=0.1, klein=(0
     return (kl / paare if paare else 0.0), paare
 
 
+GALERIE_STREBE_EINE_STANDARD = ""  # 16.12.2026 (F2, Stelle 6 'Balken ungenau'): 'kanten' = je Konsole EIN Kragbalken + EINE Strebe aus den triangulierten Fotokanten (Konsolen-Zweig),
+#   Wand.galerie baut dort weder Strebe noch Kopf. Gepaart auf kurz_20261216_004625 (Doku/projekt/kanten-messen/galerie_f2_1216.md): Fotos von vorn besser, Untersicht 113514
+#   schlechter (Einzelstrebe duenner als am Foto) -> Standard bleibt der Doppelbau ('' = bisher), bis die Strebenbreite aus Fotos gemessen ist. 'fotos' = Strebe aus galerie_punkte.
 GALERIE_BRUESTUNG_STANDARD = "offen"   # 29.11.2026 Baustein Wand.galerie in der Kette: Bruestungsfeld offen (Foto 113130: Wandbild zwischen Holm und Schwelle sichtbar); Wahl am Foto-F1 (Logbuch), GALERIE_BRUESTUNG=zu = geschlossen
 DRUCK_MIN_M = 0.8 * 87 / 1000.0        # Druck-Mindestmass 0,8 mm bei 1:87 in Metern (CLAUDE.md "Mindestmass 0,8 mm") - Knaggenstaerke der Ketten-Galerie
 
@@ -2331,10 +2486,10 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
     vorbau_kasten_ersatz (Galerie-Messung / Grobkoerper); MIT_HOEHENFELD=1 nur fuer Vergleich und rote Probe (tools/test_vorbau_keine_treppe.py).
     Liefert (koerper, belege); ohne Datei unveraendert."""
     if not os.path.exists(datei): return koerper, []
-    J = json.load(open(datei)); teile = []; belege = []; VPJ = {}
+    J = json.load(open(datei)); teile = []; belege = []; VPJ = {}; grenzen = []
     vpd = os.path.join(os.path.dirname(os.path.abspath(datei)), "vordach_profil.json")       # tools/vordach_profil.py (Kettenstufe 'bauplan'); OHNE_VORDACH_PROFIL=1 = ebene Platte wie bisher
     if os.path.exists(vpd) and os.environ.get("OHNE_VORDACH_PROFIL") != "1":
-        try: VPJ = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(vpd)).get("fassaden", []) if e.get("profil")}
+        try: VPJ = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(vpd)).get("fassaden", []) if e.get("profil") and not e.get("nicht_gebaut")}   # P1-L: Messung ohne baubare Form
         except Exception: VPJ = {}
     # 29.11.2026 V3-REZEPT (Nutzer 29.11.: "Baukasten ist erlaubt ... wenn wir das 3D-Modell ins Kantenmodell rueckprojizieren und es gut passt"): Galerie-Punkte aus guten
     # Fotos (tools/galerie_punkte.py: Strebenzahl/-lage/-fuss nach Mehrheit) -> Baustein Wand.galerie im Kasten-Zweig. OHNE_GALERIE_BAUKASTEN=1 = alter Weg (rote Probe).
@@ -2347,7 +2502,9 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
         # 24.11.2026 (Risiko b, wandlage_fotokanten): Einbindung bis hinter die GESETZTE Wand (Front bleibt gemessen ww + Ausladung) - sonst Spalt, wenn die Wand hinter w_wand liegt
         wv_ = wandversatz_fassade(os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"), o, n); w0 = min(0.0, ww, wv_) - einbinden
         P = lambda u, z, w: [o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z]
+        grenzen.append((F.get("id"), None, len(teile), n, len(belege)))
         for gi_, g in enumerate(F["gruppen"]):
+            grenzen.append((F.get("id"), gi_, len(teile), n, len(belege)))   # 15.12.2026 Lage-Anker: Teile je Gruppe (Bereich in 'teile')
             if g.get("verworfen"): continue      # 23.11.2026: Beleg-/Fototor (tools/vorbau_fototor.py) hat die Gruppe verworfen (Phantom f03 1122t) - Index gi_ bleibt fuer vordach_profil gleich
             KM_ = g.get("kanten_mass"); G_ = g.get("galerie")
             if not (KM_ and KM_.get("kasten")) and os.environ.get("MIT_HOEHENFELD") != "1":
@@ -2435,7 +2592,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     for v_ in vphan_: ann.append("Strebe u %.2f NICHT gebaut (Phantom): %s" % (v_["u"], v_["grund"]))
                     bp_ = float(QS_["breite"]); z_top = (z_d + 0.02) if z_d and z_d > Kb["z_oben"] + 0.5 else Kb["z_oben"]
                     zf_ = St_.get("z_fuss") if St_.get("z_fuss") is not None else (G_ or {}).get("z_fuss")
-                    EINE_ = os.environ.get("GALERIE_STREBE_EINE", "")
+                    EINE_ = os.environ.get("GALERIE_STREBE_EINE", GALERIE_STREBE_EINE_STANDARD)        # 16.12.2026: Standard siehe GALERIE_STREBE_EINE_STANDARD
                     if EINE_ == "fotos" and St_.get("z_fuss") is None and (St or {}).get("z_fuss") is not None: zf_ = float(St["z_fuss"])
                     nur_koepfe_ = bool(EINE_ == "kanten" and Ko and St and St["z_fuss"] < Ko["z_unten"] - 0.3)
                     PH_ = GP_.get("pfosten_holm") or {}
@@ -2448,12 +2605,25 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                         ann.append("Pfosten am oberen Holm (Fotomehrheit je Ort, %d Fotos) bei u %s" % (PH_.get("fotos", 0), ", ".join("%.2f" % u_ for u_ in uh_)))
                     ups_ = [min(max(float(p_["u"]), Kb["u0"] + bp_ / 2), Kb["u1"] - bp_ / 2) for p_ in Pf] if z_top > Kb["z_oben"] else []
                     KN_ = St_.get("konsole") if (St_.get("konsole") or {}).get("gemessen") and os.environ.get("OHNE_KONSOLE_BAUKASTEN") != "1" else None
+                    if KN_ and nur_koepfe_:
+                        # 16.12.2026 (F2, Stelle 6 'Balken ungenau', Fotos 113514/051): der Konsolen-Zweig baut den Kragbalken schon aus den triangulierten Fotokanten
+                        # (Breite je Konsole 0,13-0,30 m); der Streifen-Balkenkopf (konsole_mass, dunkle Breite in EINEM Frontstreifen inkl. Strebenkopf) kam als zweiter,
+                        # breiterer Klotz dazu = dasselbe Bauteil doppelt. Ein Bauteil, eine Quelle: die 3D-Kantenmessung.
+                        ann.append("Balkenkoepfe = Kragbalken der Kanten-Konsolen; Streifenmass (Hoehe %.2f, Breite %.2f) NICHT zusaetzlich gebaut (sonst doppelt)" % (KN_["h"], KN_["b"])); KN_ = None
                     offen_ = os.environ.get("GALERIE_BRUESTUNG", GALERIE_BRUESTUNG_STANDARD) == "offen"
+                    # 16.12.2026 (F2, Fleck #2 'gespiegelt'): Knaggenrichtung aus den Fotokanten (galerie_punkte.knaggen) statt fester V-Form; Feld fehlt (alte JSON) = bisher (ANNAHME V);
+                    # gemessen, aber uneinig = Knaggen NICHT bauen (Fotos uneinig -> nicht raten). OHNE_KNAGGEN_RICHTUNG=1 = alter Bau (rote Probe).
+                    KR_ = GP_.get("knaggen") if os.environ.get("OHNE_KNAGGEN_RICHTUNG") != "1" else None
+                    kn_bau_ = bool(ups_) and not (KR_ is not None and not KR_.get("richtung"))
+                    if KR_ is None: ann.append("Knaggenrichtung nicht gemessen (V-Form = ANNAHME Baukasten)")
+                    elif KR_.get("richtung"): ann.append("Knaggen Richtung '%s' aus Fotokanten (%s; %d Fotos)" % (KR_["richtung"], ", ".join("u %.2f: %d unten/%d oben" % (e_["u"], e_["unten"], e_["oben"]) for e_ in KR_.get("je_pfosten") or []), KR_.get("fotos") or 0))
+                    else: ann.append("Knaggen NICHT gebaut: Richtung aus den Fotos uneinig (%s) - Fotoauftrag frontale Nahansicht der Pfostenfuesse" % (KR_.get("grund") or ""))
                     teile.append(WG.galerie(Kb["u0"], Kb["u1"], Kb["z_unten"], Kb["z_oben"], z_top, wf, pfosten=ups_, streben=[float(u_) for u_ in St_["u"]] if zf_ is not None else 0,
-                                            z_fuss=float(zf_) if zf_ is not None else None, b=bp_, tafeln=False, knaggen=bool(ups_), w_wand=wi, bruestung=not offen_,
-                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M), konsolen=KN_, nur_koepfe=nur_koepfe_))
+                                            z_fuss=float(zf_) if zf_ is not None else None, b=bp_, tafeln=False, knaggen=kn_bau_, w_wand=wi, bruestung=not offen_,
+                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M), konsolen=KN_, nur_koepfe=nur_koepfe_, knagge_richtung=(KR_ or {}).get("richtung")))
                     if KN_: ann.append("Balkenkoepfe je Strebe: Hoehe %.2f (MAD %.2f), Breite %.2f (MAD %.2f) aus %d guten Fotos; Tiefe Wand bis Schwelle = ANNAHME"
                                        % (KN_["h"], KN_["h_mad"], KN_["b"], KN_["b_mad"], KN_["fotos"]))
+                    if nur_koepfe_: ann.append("Streben je Kanten-Konsole aus dem Konsolen-Zweig (GALERIE_STREBE_EINE=kanten); die folgenden Wand.galerie-Streben sind NICHT gebaut")
                     ann.append("Baustein Wand.galerie (V3-Bauart): %d Streben bei u %s aus %d/%d guten Fotos (MAD max %.2f m), Fuss z %s; Bruestung %s; %d Pfosten; Bodenplatte 0,35 m, "
                                "Holm/Schwelle 0,28/0,22 m, Knaggenform = ANNAHME (Baukasten)" % (St_["anzahl"], ", ".join("%.2f" % u_ for u_ in St_["u"]), St_["einig"], St_["fotos_gut"],
                                max(St_.get("mad") or [0.0]), ("%.2f aus Fotos (MAD %.2f)" % (zf_, St_["z_fuss_mad"])) if St_.get("z_fuss") is not None else ("%s Sweep (Fotos uneinig)" % zf_),
@@ -2527,8 +2697,45 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                                quelle="Ebenen-Sweep tools/fassade_tiefe.py -> tools/vorbauten_bauplan.py (Hoehenfeld je Zelle)", breite=round(g["u1"] - g["u0"], 2),
                                ausladung_front=k_["w_median"], dach_ausladung=d_["w_median"] if d_ else None, kaesten=nk,
                                hinweis="Gestalt = gemessene Tiefe je %.2f-m-Zelle (3x3-Median); Unterseite geschlossen (Konsolen/Streben nicht einzeln) = ANNAHME" % r_))
+    teile = vorbau_lage_anker(teile, grenzen, datei, einbinden, belege)
     if teile: koerper = koerper + M.batch_boolean(teile, OpType.Add)
     return koerper, belege
+
+
+def vorbau_lage_anker(teile, grenzen, datei, einbinden, belege):
+    """15.12.2026 (P-D, klick-anker-1215): Nutzer-Peilpunkte als LAGE-ANKER fuer die Vorbauten. Anker = Foto-Ecke am Klick-Sehstrahl (tools/peil_anker.py, Stufe
+    bauplan_peil_anker -> audit/peil_anker.json neben vorbauten_auto.json), nur angenommene, Bauteilname 'vorbau_<fassade>_...'. Je Gruppe Verschiebung zur naechsten
+    gebauten Oberflaeche NUR innerhalb der Anker-Toleranz und hoechstens 'einbinden' aus der Wand (peil_anker.anker_angleichen), sonst Warnung im Beleg. Absolut je Lauf
+    (kein Aufsummieren). Abschalten: OHNE_PEIL_ANKER=1 (rote Probe / gepaarte Messung)."""
+    if os.environ.get("OHNE_PEIL_ANKER") == "1" or not teile or not grenzen: return teile
+    import peil_anker as PA
+    od = os.path.dirname(os.path.dirname(os.path.abspath(datei))); pj = os.path.join(os.path.dirname(os.path.abspath(datei)), PA.AUDIT); A = PA.anker_fuer(od, bauteil=r"^vorbau_", datei=pj)
+    if not A: return teile
+    tor_m = PA.tor_m_aus_audit(od, pj) or 0.12   # 0,12 = tor_meter.METER_TOR (Stufe schreibt tor_m immer; Rueckfall nur fuer Altdateien)
+    ber = {}; bel = {}
+    for i, (fid, gi, s0, n, b0) in enumerate(grenzen):
+        s1 = grenzen[i + 1][2] if i + 1 < len(grenzen) else len(teile); b1 = grenzen[i + 1][4] if i + 1 < len(grenzen) else len(belege)
+        if gi is not None and s1 > s0: ber[(fid, gi)] = (s0, s1, n); bel[(fid, gi)] = (b0, b1)
+    teile = list(teile)
+    for fid in sorted({k[0] for k in ber}, key=str):
+        Af = [a for a in A if re.match(r"^vorbau_%s(_|$)" % re.escape(str(fid)), a.get("bauteil") or "")]
+        if not Af: continue
+        G = {}
+        for k, (s0, s1, _n) in ber.items():
+            if k[0] != fid: continue
+            m_ = M.batch_boolean(teile[s0:s1], OpType.Add).to_mesh() if s1 - s0 > 1 else teile[s0].to_mesh()
+            G[k] = (np.asarray(m_.vert_properties)[:, :3], np.asarray(m_.tri_verts))   # Netz: Verschiebung zum naechsten OBERFLAECHENpunkt (kleinste noetige)
+        n_ = next(v[2] for k, v in ber.items() if k[0] == fid)
+        for k, r in PA.anker_angleichen(G, Af, normale=n_, max_aussen_m=einbinden, streu_max_m=tor_m).items():
+            s0, s1, _n = ber[k]
+            if r["verschiebung"] is not None:
+                for j in range(s0, s1): teile[j] = teile[j].translate([float(x) for x in r["verschiebung"]])
+            # KEIN eigener Beleg (Kurzkette 231326: eigener Beleg zaehlte in bauweise_bilanz als neues, ungemessenes Bauteil) - Feld am Beleg der Gruppe + Logzeile
+            la = dict(status=r["status"], anker=r["anker"], quelle="tools/peil_anker.py", verschiebung_m=None if r["verschiebung"] is None else [round(float(x), 4) for x in r["verschiebung"]], grund=r["grund"])
+            b0, b1 = bel.get(k, (0, 0)); ziel = next((belege[j] for j in range(b0, b1) if str(belege[j].get("element", "")).startswith("Vorbau")), None)
+            if ziel is not None: ziel["lage_anker"] = la
+            print(f"VORBAU-LAGE-ANKER {k[0]} Gruppe {k[1]}: {r['status']} - {r['grund']}")
+    return teile
 
 
 FASE_MIN_M = 0.02   # 06.12.2026 Paket D: Aussenkante muss die lichte Oeffnung um mehr als das ueberragen bzw. Parallaxentiefe der Innenkante mindestens das (Messauflösung Einzelfoto-Ortho 1-2 cm)
@@ -2564,6 +2771,28 @@ def fase_huelle(W, x, vor=0.8, t_min=FASE_MIN_M):
     H_ = M.batch_hull([W.prisma(QA, u=x["u"], w0=-0.005, w1=vor), W.prisma(QI, u=x["u"], w0=-t - 0.005, w1=-t)])
     return H_, (f"Fase aus Aussenkante (aussenmass b {A['breite']:.2f} s {A['scheitel']:.2f}, Fotokanten) auf lichte Oeffnung in Tiefe {t:.2f} m "
                 + ("(Parallaxe der Innenkante)" if tt else "(ANNAHME 45-Grad-Fase: Tiefe = Gewaendebreite, Innenkante ohne Parallaxe)") + "; ANNAHME: gerade Fase statt Stufe/Profil")
+
+
+def stirn_innenbogen(koerper, W, x, sb, wa, wv=0.0):
+    """BOGEN DER STIRN-INNENSEITE einer Tordurchfahrt (P-D 16.12.2026, Foto 153636: am Ende des Torwegs zeigt das Foto die Gegenoeffnung als Rundbogen,
+    das Modell einen Kasten mit gerader Oberkante bzw. nur die lichte Aussenoeffnung). sb = x['innen']['stirn_vorn_bogen'] aus
+    durchfahrt_innen_fotos.gegenbogen_messen (Fotokanten von der Gegenseite durch den Torweg, >= 3 einige Fotos, Spreizung, Tiefe trianguliert):
+    form/u/breite/kaempfer/scheitel im u-Rahmen dieser Fassade, tiefe ab ihrer Ebene. Gleicher Baustein wie die Aussenoeffnung (bogen_querschnitt + W.prisma):
+    Prisma des gemessenen Querschnitts von der gemessenen Tiefe bis zum Kastenbeginn wa (Stirn-Innenflaeche), davor konvexe Huelle zur lichten Oeffnung
+    (ANNAHME 45-Grad-Fase wie fase_huelle ohne Parallaxe: Tiefe = halber Breitenunterschied). Nur wenn der Innenbogen groesser als die lichte Oeffnung ist
+    (sonst muesste Mauer ergaenzt werden - nicht gebaut, Text). Tiefe tiefer als wa (im Kasten) -> der Kasten reicht schon weiter, nichts zu tun.
+    -> (koerper, Beleg-Text oder None)."""
+    if not sb or sb.get("breite") is None: return koerper, None
+    b, k, s = float(sb["breite"]), float(sb["kaempfer"]), float(sb["scheitel"])
+    if b <= x["breite"] + FASE_MIN_M and s <= x["scheitel"] + FASE_MIN_M:
+        return koerper, f"Stirn-Innenbogen b {b:.2f} s {s:.2f} nicht groesser als die lichte Oeffnung - nicht gebaut (Mauer ergaenzen waere Erfindung)"
+    t = min(float(sb["tiefe"]) + wv, wa); tf = min(max(0.5 * (b - x["breite"]), FASE_MIN_M), max(t, FASE_MIN_M))
+    un = x.get("unten", 0.0) - 0.5
+    QB = bogen_querschnitt(sb.get("form") or x["form"], b, k, s, un); QI = bogen_querschnitt(x["form"], x["breite"], x["kaempfer"], x["scheitel"], un)
+    H_ = M.batch_hull([W.prisma(QB, u=float(sb["u"]), w0=-t - 0.005, w1=-t), W.prisma(QI, u=x["u"], w0=-(t - tf) - 0.005, w1=-(t - tf))])
+    koerper = koerper - W.prisma(QB, u=float(sb["u"]), w0=-wa - 0.01, w1=-t) - H_
+    return koerper, (f"Stirn-Innenbogen {sb.get('form')} b {b:.2f} k {k:.2f} s {s:.2f} ab Tiefe {t:.2f} bis Kasten {wa:.2f} m aus Fotokanten ({sb.get('quelle')}, "
+                     f"{sb.get('n_fotos')} Fotos, {sb.get('spreizung_grad')} Grad); ANNAHME: Uebergang zur lichten Oeffnung 45-Grad-Fase {tf:.2f} m")
 
 
 def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None):
@@ -2609,6 +2838,8 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                     print(f"WARNUNG oeffnungen_aus_json {fid}: innen.dicke {I_['dicke']} < Gebaeudedicke {dg_:.2f} (Gegenseite {x.get('gegen')}) - Innenkasten {wb_:.2f} -> {wb_n_:.2f} m (TOR101)")
                     wb_ = wb_n_
                 koerper = koerper - W.prisma(QS_, u=x["u"], w0=-wa_ - 0.01, w1=vor) - W.kasten(I_["u_links"], I_["u_rechts"], x.get("unten", 0.0) - 0.5, I_["decke"], -wb_, -wa_)
+                koerper, sb_txt_ = stirn_innenbogen(koerper, W, x, I_.get("stirn_vorn_bogen"), wa_, wv_)
+                if sb_txt_: x = dict(x, annahmen=list(x.get("annahmen", [])) + [sb_txt_])
                 if not hinten_eigen_: koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=-wb_ + 0.01)
                 tief_ = wb_ if hinten_eigen_ else max(T_, wb_)
                 x = dict(x, annahmen=list(x.get("annahmen", [])) + [f"Innen: Kasten u {I_['u_links']:+.2f}..{I_['u_rechts']:+.2f} bis Decke {I_['decke']:.2f}, Bogen nur an den Stirnen "
@@ -2754,6 +2985,87 @@ def zylinder_schlitze_spaet(koerper, datei):
                            gestalt_quelle=o["gestalt_quelle"], hinweis=f"Einschnitt-Tiefe {t_quelle}; {o['n_fotos']}/{o['gesehen_von']} Fotos einig",
                            schwellen_herleitung=[dict(name="SCHLITZ_TIEFE", wert=tiefe, quelle=t_quelle, annahme=tiefe == SCHLITZ_TIEFE)]))
     return koerper, belege
+
+
+def _eingriff_nur_in_wand(teil, koerper, W0, d, e, ein, t_ber, z_ber, schritt=0.05):
+    """16.12.2026 (P-B, tools/anschlussdach_luecke.py): das verdeckte Eingreifen eines Anbauteils in die Wand (ANNAHME, nur zur Vereinigung) bleibt nur dort, wo
+    hinter der Wandebene WIRKLICH Modell ist. Klasse: ein Anbauteil ragt ueber die Wandkante (Traufecke der Fotos ausserhalb der Modellwand) - dann wird der
+    erfundene Stummel hinter der Wandebene sichtbar. Wandmaterial im Streifen q in [-ein - schritt, schritt] (q = Abstand vor der Wandebene, Richtung -d) wird
+    in Schritten nach vorn geschoben (Spur der Wand laengs der Normalen): Wand liegt etwas zurueck -> Stummel bleibt bis zu ihr (keine Luecke); keine Wand -> weg.
+    Leerer koerper (anschlussdach_an_stl, Einzelteil): unveraendert. -> (teil, entferntes Volumen m3)."""
+    if koerper.is_empty(): return teil, 0.0
+    off = float(-np.dot(d, W0)); vorn, hinten = teil.split_by_plane((-d[0], -d[1], 0.0), off)
+    if hinten.is_empty(): return teil, 0.0
+    P = lambda t, q, z: (W0 + t * e - q * d + np.array([0, 0, z])).tolist()
+    box = M.hull_points([P(t, q, z) for t in t_ber for q in (-ein - schritt, schritt) for z in z_ber])
+    K2 = koerper ^ box
+    if K2.is_empty(): return vorn, float(hinten.volume())
+    n = int(np.ceil((ein + schritt) / schritt)) + 1
+    spur = M.batch_boolean([K2.translate(tuple((-s * schritt * d).tolist())) for s in range(n + 1)], OpType.Add)
+    bleibt = hinten ^ spur
+    return vorn + bleibt, float(hinten.volume() - bleibt.volume())
+
+
+def anschlussdach_spaet(koerper, datei):
+    """13.12.2026 (KET185/KET184, Finder stein1212 Fleck 4 fehlt_kante am Schwabentor-Treppenturm): ANSCHLUSSDACH zwischen dem Kegeldach eines Rundkoerpers und der
+    Wand, an die er stoesst - generischer Baustein (Satteldach-Anschluss: First vom Kegel zur Wand, zwei Traufen, Wandanschluss). Masse aus tools/anschlussdach_mass.py
+    (audit/anschlussdach.json: First z_B und je Seite Traufe w/z_E an der Wand aus Fotokanten, >= 3 Fotos je Seite, Rueckprojektions-Tor).
+    Vektor-Koerper: Querschnitt an der Wand (Traufe L -> First -> Traufe R, Unterseite eben zwischen den Traufen um die Druckdicke darunter) von EIN m in der Wand
+    bis zur Achsebene; dort ist jeder Querschnittspunkt seitlich auf den Radius des Rundkoerpers in seiner Hoehe geklemmt (Einbindung in Kegel/Haube).
+    Huelle beider Querschnitte. ANNAHMEN im Beleg: Unterseite eben, Eingreifen in die Wand, Kanten gerade. Nur gueltig + gestalt_quelle. OHNE_ANSCHLUSSDACH=1 = rote Probe."""
+    import json, os
+    if os.environ.get("OHNE_ANSCHLUSSDACH") == "1" or not datei or not os.path.exists(datei): return koerper, []
+    J = json.load(open(datei))
+    if not J.get("gueltig") or not GQ.gueltig(J.get("gestalt_quelle"))[0]:
+        g_ = J.get("grund") or "; ".join(str(d_.get("grund")) for d_ in J.get("daecher", []) if d_.get("grund")) or GQ.gueltig(J.get("gestalt_quelle"))[1]
+        return koerper, [dict(seite="dach", rolle="bericht", element="Anschlussdach Rundkoerper -> Wand NICHT gebaut", quelle="tools/anschlussdach_mass.py", hinweis=str(g_)[:400])]
+    import anschlussdach_mass as AM
+    dmin = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
+    W0 = np.array(J["wand"]["fuss"] + [0.0]); d = np.array(J["wand"]["d"] + [0.0]); e = np.array(J["wand"]["e"] + [0.0]); Dw = float(J["wand"]["abstand"])
+    H_ = dict(kreis=dict(r=J["schaft_profil"][0][1] if J.get("schaft_profil") else J["kegel"]["r_traufe"]), profil=J.get("schaft_profil") or [], dach=J["kegel"]); rk_ = AM.r_koerper(H_)
+    (tl, zl), (_, zb), (tr, zr) = J["querschnitt_wand"]
+    # DACHHAUT an der Traufe (16.12.2026 P-B): Unterkante der Stirn aus Fotokanten (anschlussdach_mass.traufdicke, Profilschnitt Ober-/Unterkante), nie duenner als
+    # das Druckmindestmass; ohne gueltige Messung Druckmindestmass (ANNAHME, Beleg). Unterseite eben zwischen den beiden Traufen (ANNAHME, von aussen unsichtbar).
+    TP = J.get("traufprofil") or {}
+    hs_ = {k: (max(dmin, float(z_) - float(TP[k]["unterkante_z"])) if (TP.get(k) or {}).get("gueltig") and TP[k].get("unterkante_z") is not None else None) for k, z_ in (("L", zl), ("R", zr))}
+    hL, hR = hs_["L"] or dmin, hs_["R"] or dmin
+    Q = [(tl, zl), (0.0, zb), (tr, zr), (tr, zr - hR), (tl, zl - hL)]
+    P = lambda t, z, q: (W0 + t * e - q * d + z * np.array([0, 0, 1.0])).tolist()
+    TE = J.get("tiefe_ecken")                                                                     # nur mit Schalter ANSCHLUSSDACH_OHNE_PROJEKTION: Tiefe der Ecken je Wandnormale d (m), sonst None = unveraendert
+    def huelle(Q_):
+        wand_q = [P(t, z, -AM.EIN) for t, z in Q_]
+        if TE:                                                                                    # Wandkontakt am triangulierten Eckpunkt (ANNAHME): Dachfuss je Ecke auf der Tiefe s der Peilung (+ = hinter der Wand: zusaetzlich EIN eingreifen; - = vor der Wand: Fuss endet am Eckpunkt)
+            sk = lambda t: float(TE["L"] if t < 0 else TE["R"] if t > 0 else TE["B"])
+            wand_q = [P(t, z, -(sk(t) + (AM.EIN if sk(t) > 0 else 0.0)) if abs(sk(t)) > 1e-6 else -AM.EIN) for t, z in Q_]
+        fern = [P(float(np.sign(t) * min(abs(t), max(float(rk_(z)) - 0.01, dmin / 2))), z, Dw) for t, z in Q_]   # an der Achsebene im Rundkoerper (seitlich auf dessen Radius)
+        return M.hull_points(wand_q + fern)
+    KW = J.get("kehle_wand")
+    if KW and len(KW) >= 4:                                                                       # mind. eine Seite Polylinie (gerade beide: 3 Punkte = alte Huelle)
+        # KEHLLINIE ALS POLYLINIE (Folgeauftrag 13.12.: geschweiftes Kehlblech): je Abschnitt ein konvexer Streifen (Oberkante = Abschnitt, Unterseite eben wie oben),
+        # Vereinigung der Streifen folgt der gemessenen Polylinie (eine Huelle wuerde die Schweifung ueberbruecken)
+        zu = lambda t: (zl - hL) + (t - tl) / max(tr - tl, 1e-9) * ((zr - hR) - (zl - hL))
+        teil = None
+        for (t0, z0), (t1, z1) in zip(KW[:-1], KW[1:]):
+            st_ = huelle([(t0, z0), (t1, z1), (t1, min(zu(t1), z1 - dmin)), (t0, min(zu(t0), z0 - dmin))])
+            if not st_.is_empty(): teil = st_ if teil is None else teil + st_
+        teil = teil if teil is not None else M()
+    else:
+        teil = huelle(Q)
+    if teil.is_empty() or teil.volume() <= 0: return koerper, [dict(seite="dach", rolle="bericht", element="Anschlussdach: Huelle leer (Guard)", quelle="bauteile.anschlussdach_spaet")]
+    teil, stummel_ = _eingriff_nur_in_wand(teil, koerper, W0, d, e, AM.EIN + max([0.0] + [float(v) for v in (TE or {}).values()]),   # Tiefe hinter der Wand: EIN + Eckentiefe (ohne Projektion)
+                                             (tl - 0.2, tr + 0.2), (min(zl - hL, zr - hR) - 0.1, zb + 0.1))
+    v0 = koerper.volume(); koerper = koerper + teil
+    S = J["seiten"]
+    return koerper, [dict(seite="dach", element=f"Anschlussdach Rundkoerper {J.get('rund_id')} -> Wand (Vektor): First z {zb:.2f}, Traufe L w {-tl:.2f} z {zl:.2f} / R w {tr:.2f} z {zr:.2f}, "
+                                                  f"Wand {Dw:.2f} m vor der Achse, +{koerper.volume() - v0:.2f} m3",
+                          quelle=f"tools/anschlussdach_mass.py: Wandanschluss/Traufe/First als Hypothesenkanten gegen Bildgradienten, L {S['L']['n_fotos']}/{S['L']['gesehen']} und R {S['R']['n_fotos']}/{S['R']['gesehen']} Fotos, "
+                                 f"Einigkeit {S['L']['einigkeit']}/{S['R']['einigkeit']}, Tor {J.get('tor', {}).get('anteil')}; bauteile.anschlussdach_spaet",
+                          gestalt_quelle=J["gestalt_quelle"], hinweis="; ".join((J.get("annahmen") or []) + ([f"Eingreifen EIN nur wo Wand dahinter: {stummel_:.3f} m3 Stummel ohne Wand entfernt (tools/anschlussdach_luecke.py)"] if stummel_ > 0 else [])),
+                          schwellen_herleitung=[dict(name="anschlussdach_mass.EIN", wert=AM.EIN, quelle="ANNAHME: verdecktes Eingreifen in die Wand", annahme=True),
+                                                *[dict(name=f"Dachhaut {k}", wert=round(hs_[k], 4), quelle=f"anschlussdach_mass.traufdicke: Stirn-Unterkante z {TP[k]['unterkante_z']} aus {TP[k]['n_fotos']} Fotos "
+                                                       f"(Spreizung {TP[k]['spreizung_grad']} Grad), mind. Druckmindestmass", annahme=False) if hs_[k] is not None else
+                                                  dict(name=f"Dachhaut {k}", wert=round(dmin, 4), quelle="Druckmindestmass MINMM x SCALE (traufdicke: " + str((TP.get(k) or {}).get("grund") or "nicht gemessen")[:120] + ")", annahme=True)
+                                                  for k in ("L", "R")]])]
 
 
 def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None, decke=None, tiefe_gemessen=None, eck_beleg=None, eckpfosten=None):

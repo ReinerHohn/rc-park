@@ -33,6 +33,44 @@ _PLAN = {}                      # 'name#k' -> Eintrag
 _START = {}                     # 'name#k' (start_vor) -> [Eintraege]
 _ZAEHLER = {}                   # name -> Vorkommen in diesem Lauf (Hauptfaden)
 _GELAUFEN = set()               # Schluessel, deren alte Stelle schon vorbei ist
+
+
+# 16.12.2026 P-O (Kurzlaeufe 161602/150641/142148): zwei Abbrueche, die nur am Vorziehen lagen, nicht an der Stufe.
+# (a) BLOCK_OK: Glied endet regulaer mit rc != 0 (koerper_schleife rc 3, seriell ok=(0, 3)) -> der Block-Faden brach ab, rund_umriss + rund_huelle
+#     (~130 s) liefen jedes Mal linear nach. Jetzt gilt je Glied dessen ok (stufen_befehle.jsonl 'ok', sonst lauf()-Aufruf in gesamtkette.py).
+# (b) EZ_EIGEN: vorgezogene Stufe und Hauptfaden schrieben dieselbe <audit>/eingabe_zaehlung.json(.sperre) -> 'nach dem Start auch real geaendert'
+#     -> verworfen (durchfahrt_innen 224-253 s + 178 s Warten). Jetzt zaehlt die vorgezogene Stufe in eine eigene JSON im Overlay-Ordner
+#     (RCPARK_EINGABE_ZAEHLUNG_NEBEN, jeder Eintrag merkt sein Ziel); an der alten Stelle uebernommen = eingespielt (eingabe_zaehlung.neben_einspielen).
+# Schalter fuer das alte Verhalten: RCPARK_VORZIEHEN_BLOCK_OK=0, RCPARK_VORZIEHEN_EZ_EIGEN=0. Test tools/test_vorziehen_ok_zaehlung.py.
+def _block_ok_an(): return os.environ.get("RCPARK_VORZIEHEN_BLOCK_OK", "1") != "0"
+def _ez_eigen_an(): return os.environ.get("RCPARK_VORZIEHEN_EZ_EIGEN", "1") != "0"
+
+
+def ok_aus_code(pfad=None):
+    """{stufe: ok} aus den lauf(B, "<stufe>", ..., ok=(..)) -Aufrufen in gesamtkette.py (eine Zeile; Rueckfall fuer Plaene aus stufen_befehle.jsonl ohne 'ok')."""
+    import re
+    try: src = open(pfad or os.path.join(os.path.dirname(os.path.abspath(__file__)), "gesamtkette.py"), encoding="utf-8").read()
+    except OSError: return {}
+    out = {}
+    for z in src.splitlines():
+        for seg in z.split('lauf(B, "')[1:]:                                                 # je Aufruf bis zum naechsten auf derselben Zeile
+            n = seg.split('"', 1)[0]; o = re.search(r"\bok=\(([\d, ]+)\)", seg)
+            if o and re.fullmatch(r"[\w.\-]+", n): out.setdefault(n, [int(v) for v in o.group(1).split(",") if v.strip()])
+    return out
+
+
+def _glied_ok(x):
+    """ok-Menge eines vorgezogenen Glieds (Plan-Eintrag x)."""
+    if not _block_ok_an(): return (0,)
+    o = x.get("ok") or ok_aus_code().get(x["stufe"])
+    return tuple(int(v) for v in o) if o else (0,)
+
+
+def _mit_ez(c_, sd, name):
+    """Befehl mit eigener Zaehl-JSON im Overlay-Ordner (Schalter RCPARK_VORZIEHEN_EZ_EIGEN). -> (befehl, pfad oder None)."""
+    if not _ez_eigen_an(): return c_, None
+    p = os.path.join(sd, f"ez_{name}.json")
+    return ["env", f"RCPARK_EINGABE_ZAEHLUNG_NEBEN={p}"] + list(c_), p
 _WURZELN = []
 _CWD = [None]                   # Arbeitsordner der Stufen (= erste Wurzel, Repo): nach dem Mount neu betreten, sonst sieht der Prozess die untere Schicht
 
@@ -151,7 +189,7 @@ def starten(B, key, log, lauf, notiz, env=None):
         if os.path.exists(P.teil): os.remove(P.teil)
         P.Bt = dict(schritte=[], _pfad=P.teil + ".bericht.json"); P.buf = io.StringIO()
         if not isinstance(sys.stdout, SPa._Weiche): sys.stdout = SPa._Weiche(sys.stdout)
-        W = sys.stdout; c_ = ns_befehl(P.argv, schichten, P.roh); P.t0 = time.time(); P.ok = (0,)
+        W = sys.stdout; c_, P.ez = _mit_ez(ns_befehl(P.argv, schichten, P.roh), sd, name); P.t0 = time.time(); P.ok = (0,)
 
         def faden(P=P, c_=c_, W=W):
             W.lokal.buf = P.buf
@@ -164,19 +202,24 @@ def starten(B, key, log, lauf, notiz, env=None):
         P.faden.start()
 
 
+def block_budget(G_, ram, gpu, lauf_b, env=None):
+    """Budget-Entscheidung eines Kettenblocks (Bedarf = groesster der Glieder, Register stufen_bedarf.json) -> (grund | None, bedarf). Eigene Funktion fuer
+    tools/test_bedarf_pss.py (15.12.2026: Block traufe_foto -> dachflaeche_foto 'Budget: RAM 15795+0 > 6800' wegen RSS-Summe eines fork-Pools)."""
+    bs = [SPa.bedarf(g["stufe"], None, env) for g in G_]
+    if any(b is None for b in bs): return "Bedarf ungemessen", None
+    b = (max(x[0] for x in bs), max(x[1] for x in bs))
+    if b[0] + sum(x[0] for x in lauf_b) > ram: return f"Budget: RAM {b[0]}+{sum(x[0] for x in lauf_b)} > {ram}", b
+    if b[1] + sum(x[1] for x in lauf_b) > gpu: return f"Budget: VRAM {b[1]}+{sum(x[1] for x in lauf_b)} > {gpu}", b
+    return None, b
+
+
 def _block_starten(B, key, E, log, lauf, notiz, env):
     """08.12.2026 KETTENBLOCK: Glieder E['block'] nacheinander in EINEM Faden; Glied j sieht die oberen Schichten der Glieder < j (ns_befehl unten=),
     schreibt in eine eigene obere Schicht. Je Glied ein Paket 'vz:name#k' (an_der_stelle prueft + uebernimmt es an SEINER alten Stelle wie eine Einzelstufe).
     Budget = groesster Bedarf der Glieder (laufen nacheinander), nur am ersten Glied gebucht. Glied rc != 0 -> folgende Glieder laufen nicht (-> linear)."""
     G_ = E["block"]; ram, gpu = FB.budget(env)
-    bs = [SPa.bedarf(g["stufe"], None, env) for g in G_]
     lauf_b = [P0.bedarf for P0 in FB._LAUFEND.values() if P0.faden.is_alive()]
-    g = None
-    if any(b is None for b in bs): g = "Bedarf ungemessen"
-    else:
-        b = (max(x[0] for x in bs), max(x[1] for x in bs))
-        if b[0] + sum(x[0] for x in lauf_b) > ram: g = f"Budget: RAM {b[0]}+{sum(x[0] for x in lauf_b)} > {ram}"
-        elif b[1] + sum(x[1] for x in lauf_b) > gpu: g = f"Budget: VRAM {b[1]}+{sum(x[1] for x in lauf_b)} > {gpu}"
+    g, b = block_budget(G_, ram, gpu, lauf_b, env)
     for x in G_:
         pg = FB.parallelgruppe(x["stufe"], env)
         if pg and not g: g = f"Glied {x['stufe']} laeuft in Parallelgruppe '{pg}' - nicht vorgezogen"
@@ -202,7 +245,8 @@ def _block_starten(B, key, E, log, lauf, notiz, env):
         P.vorschichten = [(wz, o) for Q in reversed(PP) for (wz, o, _) in Q.schichten]
         P.argv = _argv(x, env); P.env = _env_sig(env); P.roh = os.path.join(sd, f"g{j}_spur_roh.txt"); P.teil = f"{log}.vz_{x['stufe']}.teil"
         if os.path.exists(P.teil): os.remove(P.teil)
-        P.Bt = dict(schritte=[], _pfad=P.teil + ".bericht.json"); P.buf = io.StringIO(); P.t0 = time.time(); P.ok = (0,); P.block = zustand
+        P.Bt = dict(schritte=[], _pfad=P.teil + ".bericht.json"); P.buf = io.StringIO(); P.t0 = time.time(); P.ok = _glied_ok(x); P.block = zustand
+        P.ez = _mit_ez([], sd, f"g{j}")[1]
         P.timeout = x.get("timeout"); PP.append(P)
 
     def faden(PP=PP, Wch=Wch):
@@ -210,12 +254,14 @@ def _block_starten(B, key, E, log, lauf, notiz, env):
             Wch.lokal.buf = P.buf
             unten = {wz: [o for (w2, o) in P.vorschichten if w2 == wz] for wz, _, _ in P.schichten}
             P.t0 = time.time()
-            try: P.res = lauf(P.Bt, P.stufe, ns_befehl(P.argv, P.schichten, P.roh, unten=unten), P.teil, ok=(0,), timeout=P.timeout)
+            c_ = ns_befehl(P.argv, P.schichten, P.roh, unten=unten)
+            if P.ez: c_ = ["env", f"RCPARK_EINGABE_ZAEHLUNG_NEBEN={P.ez}"] + c_
+            try: P.res = lauf(P.Bt, P.stufe, c_, P.teil, ok=P.ok, timeout=P.timeout)
             except SystemExit as e: P.fehler = f"SystemExit {e.code}"
             except Exception as e: P.fehler = f"{type(e).__name__}: {e}"[:300]
             finally: P.ende_t = time.time()
-            if P.res is None or P.res[0] != 0:
-                for Q in PP[j + 1:]: Q.fehler = f"Vorglied {P.stufe} im Block ohne rc 0 ({P.fehler or (P.res or ['?'])[0]}) - nicht gerechnet"; Q.ende_t = time.time()
+            if P.res is None or P.res[0] not in P.ok:
+                for Q in PP[j + 1:]: Q.fehler = f"Vorglied {P.stufe} im Block ohne rc {'/'.join(map(str, P.ok))} ({P.fehler or (P.res or ['?'])[0]}) - nicht gerechnet"; Q.ende_t = time.time()
                 return
     t = threading.Thread(target=faden, name=f"vorziehen_blk_{E['stufe']}")
     for P in PP: P.faden = t; FB._LAUFEND[P.name] = P
@@ -321,6 +367,9 @@ def an_der_stelle(B, log, key, cmd, ok, notiz, env=None):
         if blk is not None and not blk.get("verworfen"): blk["verworfen"] = P.stufe
         FB._verwerfen(P, B, notiz, "; ".join(G[:6])[:500], log); return None
     n = _uebernehmen(P)
+    if getattr(P, "ez", None) and os.path.exists(P.ez):                                  # (b) eigene Zaehl-JSON an ihre Ziele (wie linear geschrieben)
+        import eingabe_zaehlung as EZ
+        print(f"    VORZIEHEN {P.stufe}: Eingabe-Zaehlung eingespielt ({EZ.neben_einspielen(P.ez)} Stellen)", flush=True)
     rc, out = P.res
     S = P.Bt["schritte"]
     for e in S:
@@ -351,7 +400,7 @@ def plan_bilden(bericht, spur, kettenlog, ziel, job="", wurzeln=None, auslastung
     frei0 = KG.auslastung_je_stufe(St, KG.proben_lesen(auslastung)) if auslastung else None
     R = AP.simulieren(St, SP, frei0, None, {}, fliessband=None)          # keine ANNAHME-Kandidaten: nur Spur-Abhaengigkeiten
     P = sorted(R["pakete_annahme"], key=lambda p: p["id"]); ix = {p["id"]: i for i, p in enumerate(P)}
-    befehle = argv_aus_log(kettenlog)
+    befehle = argv_aus_log(kettenlog); oks = ok_aus_log(kettenlog)
     R0 = os.path.realpath(wurzeln[0]) if wurzeln else None                    # erste Wurzel = Repo der Kette (cwd der Stufen)
     wurzeln = sorted({os.path.realpath(w) for w in (wurzeln or [])})
     fb_tore = {r.get("tor") for r in (AP._graph_json(stufen_graph or AP.STUFEN_GRAPH_JSON).get("fliessband") or [])}
@@ -406,7 +455,8 @@ def plan_bilden(bericht, spur, kettenlog, ziel, job="", wurzeln=None, auslastung
         if gew <= 0 or belegt & set(range(i, m + 1)): continue
         belegt |= set(range(i, m + 1)); gl = []
         for q in range(i, m + 1):
-            gl.append(dict(stufe=keys[q][0], k=keys[q][1], argv=T_[q][1], dauer_s=P[q]["dauer_s"], wurzeln=T_[q][2]))
+            o_ = (oks.get(keys[q][0]) or [None] * (keys[q][1] + 1))[keys[q][1]] if keys[q][1] < len(oks.get(keys[q][0]) or []) else None
+            gl.append(dict(stufe=keys[q][0], k=keys[q][1], argv=T_[q][1], dauer_s=P[q]["dauer_s"], wurzeln=T_[q][2], **({"ok": o_} if o_ else {})))
         E = dict(stufe=keys[i][0], k=keys[i][1], start_vor=f"{keys[s][0]}#{keys[s][1]}", vorgezogen_um=i - s, dauer_s=sum(x["dauer_s"] for x in gl),
                  argv=gl[0]["argv"], wurzeln=sorted({w for x in gl for w in x["wurzeln"]}), gewinn_s=round(gew, 1),
                  haengt_an=sorted({h for q in range(i, m + 1) for h in P[q].get("haengt_an") or [] if h in ix and not i <= ix[h] <= m}))
@@ -421,6 +471,19 @@ def plan_bilden(bericht, spur, kettenlog, ziel, job="", wurzeln=None, auslastung
     return dict(quelle=os.path.basename(os.path.dirname(bericht)) + " / " + os.path.basename(kettenlog), ziel=ziel, zeit=time.strftime("%Y-%m-%d %H:%M"),
                 hinweis="erzeugt mit tools/vorziehen.py --plan; Abhaengigkeiten aus Datei-Spur (ablaufplaner haengt_an); Befehle aus dem Kettenlog des Vorlaufs",
                 pakete=out, nicht=dict((g, sorted(set(v))[:40]) for g, v in weg.items()))
+
+
+def ok_aus_log(pfad):
+    """<daten>/stufen_befehle.jsonl -> {name: [ok je Vorkommen | None]} (16.12.2026, gesamtkette._befehl_merken schreibt ok); Kettenlog *.log -> {}."""
+    if not pfad.endswith(".jsonl"): return {}
+    Z = [json.loads(z) for z in open(pfad) if z.strip()]
+    job = Z[-1].get("job") if Z else None; out = {}
+    for e in Z:
+        if e.get("job") != job: continue
+        n, k = e["schluessel"].rsplit("#", 1); L = out.setdefault(n, [])
+        while len(L) <= int(k): L.append(None)
+        L[int(k)] = e.get("ok")
+    return out
 
 
 def argv_aus_log(pfad):

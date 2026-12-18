@@ -17,7 +17,7 @@ SPERRE (Abbruch, gesamtkette rc 3):
 tools/integrationszweige.txt: je Zeile `<zweig>  # Grund`; Zweig, der in main gemergt ist, darf stehen bleiben (ist dann Vorfahr) oder geloescht werden.
 Exit (CLI): 0 = frei, 3 = gesperrt.
 """
-import os, sys, json, subprocess, time, argparse
+import os, re, sys, json, subprocess, time, argparse
 
 HIER = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(HIER)
 LISTE = os.path.join(HIER, "integrationszweige.txt")
@@ -75,14 +75,25 @@ def pruefen(S, liste=None, ziel="", wurzel=R0):
     return g
 
 
+SCHALTER_MUSTER = re.compile(r"^(RCPARK_|OHNE_|ANSCHLUSSDACH_)|_WAHL$")
+
+
+def schalter(env=None):
+    """16.12.2026 (P-D, Klassen 2/10 klassen-absicherung): Umgebungs-Schalter, die einen Lauf veraendern (RCPARK_*, OHNE_*, ANSCHLUSSDACH_*, *_WAHL) -> sortiertes dict.
+    Anlass: kurz_20261215_170753 lief mit RCPARK_FORM_WAHL (Finder 51,478), Laeufe ohne 54,30/54,59 - der Unterschied stand in keinem Log/Ergebnis."""
+    env = os.environ if env is None else env
+    return {k: env[k] for k in sorted(env) if SCHALTER_MUSTER.search(k)}
+
+
 def preflight(wurzel=R0, ziel="", drucken=True):
     """Fuer gesamtkette: -> (stempel, gruende, gesperrt). Schalter RCPARK_PREFLIGHT_ZWEIG=0 ueberstimmt mit Meldung."""
     S = stempel(wurzel); G = pruefen(S, ziel=ziel, wurzel=wurzel)
     aus = os.environ.get("RCPARK_PREFLIGHT_ZWEIG", "1") == "0"
-    S["sperre"] = G; S["ueberstimmt"] = bool(G and aus)
+    S["sperre"] = G; S["ueberstimmt"] = bool(G and aus); S["schalter"] = schalter()
     if drucken:
         print("CODESTAND DES LAUFS: " + (f"{S.get('zweig') or 'DETACHED'} @{S.get('head', '')[:9]} ({S.get('betreff', '')[:60]}) in {S['wurzel']}"
               + (f", {len(S['tools_uncommittet'])} uncommittete tools-Dateien" if S.get("tools_uncommittet") else "") if S.get("git") else f"kein Git in {S['wurzel']} (git archive?)"), flush=True)
+        print("SCHALTER DES LAUFS: " + (" ".join(f"{k}={v}" for k, v in S["schalter"].items()) or "keine"), flush=True)
         for g in G: print(("CODESTAND UEBERSTIMMT (RCPARK_PREFLIGHT_ZWEIG=0): " if aus else "CODESTAND GESPERRT: ") + g, flush=True)
     return S, G, bool(G and not aus)
 

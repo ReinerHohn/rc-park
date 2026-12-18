@@ -25,6 +25,8 @@ import sys, os, json, argparse, time
 
 IOU_MIN = 0.39
 RC_ROT = 5
+PHANTOM_ABSTAND = 1.0 # gestrichenes Phantom 'wieder da', wenn die Mitte eines neuen Bauteils naeher als 1 x Diagonale des gestrichenen Kastens liegt (Beleg: f03 u 4,17
+                      # gestrichen z 19,57-19,75, kurz_20261216_170815 z 19,74-19,90 = derselbe Stein, dz 0,16 bei Diagonale 0,36; IoU 0,04 haette ihn verpasst)
 HALB = 0.5            # 'Abfall unter die Haelfte' = Rueckschritt (gleiche Regel wie das Eingangs-Tor in bestand_tor.bestand_diff, anteil=0.5)
 RELIEF_MIN_M2 = 0.1   # kleinster belegter Relief-Abfall, der zaehlt (ANNAHME: Groessenordnung der kleinsten gebauten Oeffnung 0,32 x 0,18 m = 0,06 m2, aufgerundet)
 QUELLEN = ("fenster_bau.json", "oeffnungen_auto.json", "vorbauten_auto.json", "linien_auto.json", "elemente.json")
@@ -239,7 +241,45 @@ def zeile(b, wort="fehlt gegenueber Bestand"):
             f"{b['u1'] - b['u0']:.2f} x {b['z1'] - b['z0']:.2f} m) {wort}")
 
 
-def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=(), widerlegt=(), vorlauf=()):
+def am_ort(b, kand):
+    """16.12.2026 P-W (kurz_20261216_170815: Schlitz f03 'fehlt' mit Verwurfsgrund 'fuellt zu 100 % Steinfarbe' - tatsaechlich stand er da, nur auf 0,20 statt
+    0,75 m geschrumpft; das Fenster z 34,3 nur 0,33 m verschoben): 'fehlt' und 'Mass geaendert' sind verschiedene Ursachenklassen. Unzugeordnetes neues Bauteil
+    GLEICHER Familie und Fassade, das das fehlende b ueberlappt -> ' [am Ort: ...]' (Flaechenanteil, Mittenversatz) oder ''. Urteil bleibt ROT (keine Schwelle gelockert)."""
+    T = sorted(((iou(b, n), j) for j, n in enumerate(kand) if n.get("familie") == b.get("familie") and n.get("fassade") == b.get("fassade") and iou(b, n) > 0), reverse=True)
+    if not T: return ""
+    n = kand[T[0][1]]; fb = (b["u1"] - b["u0"]) * (b["z1"] - b["z0"]); fn = (n["u1"] - n["u0"]) * (n["z1"] - n["z0"])
+    du = (n["u0"] + n["u1"] - b["u0"] - b["u1"]) / 2; dz = (n["z0"] + n["z1"] - b["z0"] - b["z1"]) / 2
+    return (f" [am Ort steht {n['familie']} u {n['u0']:.2f}..{n['u1']:.2f} z {n['z0']:.2f}..{n['z1']:.2f} (IoU {T[0][0]:.2f} < {IOU_MIN}): Flaeche {fn / max(fb, 1e-9) * 100:.0f} % "
+            f"des Bestands, Mitte du {du:+.2f} dz {dz:+.2f} m - MASS GEAENDERT, nicht verschwunden; Ursache in der Mess-Stufe suchen]")
+
+
+def phantome_zurueck(gestrichen, neu, iou_min=IOU_MIN):
+    """16.12.2026 P-W (kurz_20261216_170815: Fenster f03 u 4,17-4,46 z 19,74-19,90 = 'Einzelstein im Putz', vom Nutzer am 01.12. gestrichen, wieder gebaut - kein Tor
+    las bestand/bauteile.json 'gestrichen'): neues Bauteil gleicher Familie/Fassade auf einem gestrichenen (IoU >= iou_min oder Mittenabstand <= PHANTOM_ABSTAND x
+    Diagonale: kleine Teile wandern zwischen Laeufen um ihre eigene Groesse; nicht fuer Linien - deren Diagonale ist die Laenge) -> ROT-Zeilen."""
+    out = []
+    for g in gestrichen or []:
+        b = (g or {}).get("bauteil") or {}
+        for n in neu:
+            if gestrichen_deckt(b, n, iou_min):
+                dm = (((n["u0"] + n["u1"] - b["u0"] - b["u1"]) / 2) ** 2 + ((n["z0"] + n["z1"] - b["z0"] - b["z1"]) / 2) ** 2) ** 0.5
+                out.append(zeile(n, f"PHANTOM WIEDER GEBAUT: deckt gestrichenes Bauteil u {b['u0']:.2f}..{b['u1']:.2f} z {b['z0']:.2f}..{b['z1']:.2f} (IoU {iou(b, n):.2f}, Mittenabstand {dm:.2f} m; "
+                                    f"{str(g.get('grund', ''))[:80]}; {g.get('freigabe', '')}; Beleg {g.get('beleg', '')})")); break
+    return out
+
+
+def gestrichen_deckt(b, n, iou_min=IOU_MIN):
+    """True, wenn Bauteil n (familie, fassade, u0..z1) auf dem gestrichenen Kasten b liegt: gleiche Familie+Fassade und IoU >= iou_min oder Mittenabstand
+    <= PHANTOM_ABSTAND x Diagonale (nicht fuer Linien). EINE Zuordnung fuer Waechter (phantome_zurueck) UND Bau (fassaden_kette.fenster_gestrichen_anwenden),
+    17.12.2026 P-W: die Streichung galt bisher nur im Waechter, der Bau schnitt den gestrichenen Stein f03 z 19,8 jeden Lauf wieder."""
+    if not all(k in b for k in ("u0", "u1", "z0", "z1")) or not all(k in n for k in ("u0", "u1", "z0", "z1")): return False
+    if n.get("familie") != b.get("familie") or n.get("fassade") != b.get("fassade"): return False
+    dg = ((b["u1"] - b["u0"]) ** 2 + (b["z1"] - b["z0"]) ** 2) ** 0.5
+    dm = (((n["u0"] + n["u1"] - b["u0"] - b["u1"]) / 2) ** 2 + ((n["z0"] + n["z1"] - b["z0"] - b["z1"]) / 2) ** 2) ** 0.5
+    return iou(b, n) >= iou_min or (dm <= PHANTOM_ABSTAND * dg and not str(b.get("familie")).startswith("linie_"))
+
+
+def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=(), widerlegt=(), vorlauf=(), gestrichen=()):
     """REINE Logik. best/neu = Listen aus bauteile_lesen. -> dict(fehlt=[...], passt=[(b, n, iou)], neu=[...], rot=[zeilen]).
     quellen_ok: {datei: False} = Liste im neuen Stand nicht lesbar -> deren Bestandsbauteile 'NICHT GEMESSEN' (rot)."""
     gruppen = {}
@@ -264,7 +304,8 @@ def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=(), wider
             a_, n_ = b.get(k), n.get(k)
             if isinstance(a_, (int, float)) and isinstance(n_, (int, float)) and a_ > 0 and n_ < HALB * a_:
                 attr.append(zeile(b, f"{k.capitalize()} {a_:.2f} -> {n_:.2f} m (unter die Haelfte) gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "")))
-    rot = [zeile(b, "NICHT GEMESSEN (Liste " + b.get("quelle", "?") + " fehlt im neuen Stand)" if (quellen_ok or {}).get(b.get("quelle")) is False else "fehlt gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "") + verwurf_zu(b, verwuerfe, vorlauf)) for b in fehlt] + attr
+    rot = [zeile(b, "NICHT GEMESSEN (Liste " + b.get("quelle", "?") + " fehlt im neuen Stand)" if (quellen_ok or {}).get(b.get("quelle")) is False else "fehlt gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "") + am_ort(b, neu_) + verwurf_zu(b, verwuerfe, vorlauf)) for b in fehlt] + attr
+    rot += phantome_zurueck(gestrichen, neu, iou_min)
     return dict(fehlt=fehlt, passt=passt, neu=neu_, rot=rot, ersetzt=ersetzt,
                 ersetzt_zeilen=[zeile(b, f"ersetzt durch {n['familie']} {n['fassade']} u {(n['u0'] + n['u1']) / 2:+.2f} z {n['z0']:.2f}-{n['z1']:.2f}, Beleg: {g[:200]}") for b, n, g in ersetzt])
 
@@ -285,7 +326,7 @@ def pruefen(objekt_json, audit=None, bestand=None, vorlauf_audit=None):
     try: BJ = json.load(open(bp))
     except (OSError, ValueError): return None
     au = audit or os.path.join(od, "audit"); neu, ok = bauteile_lesen(au, konv)
-    V = vergleichen(BJ.get("bauteile") or [], neu, ok, verwuerfe=verwuerfe_lesen(au), widerlegt=widerlegungen_lesen(au), vorlauf=verwuerfe_lesen(vorlauf_audit) if vorlauf_audit else ()); V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(au)))); V["hinweise"] = []; V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(au), V["hinweise"]); V["bestand"] = bp; V["bestand_zeit"] = BJ.get("zeit"); return V
+    V = vergleichen(BJ.get("bauteile") or [], neu, ok, verwuerfe=verwuerfe_lesen(au), widerlegt=widerlegungen_lesen(au), vorlauf=verwuerfe_lesen(vorlauf_audit) if vorlauf_audit else (), gestrichen=BJ.get("gestrichen") or ()); V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(au)))); V["hinweise"] = []; V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(au), V["hinweise"]); V["bestand"] = bp; V["bestand_zeit"] = BJ.get("zeit"); return V
 
 
 def main(argv=None):
@@ -301,7 +342,7 @@ def main(argv=None):
     try: BJ = json.load(open(bp))
     except (OSError, ValueError):
         print(f"BAUTEIL-WAECHTER: kein Bestand {bp} - kein Urteil"); json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), urteil="kein Bestand", rot=[]), open(aus, "w"), indent=1); return 2
-    neu, ok = bauteile_lesen(audit, konv); V = vergleichen(BJ.get("bauteile") or [], neu, ok, a.iou_min, verwuerfe_lesen(audit), widerlegungen_lesen(audit), verwuerfe_lesen(a.vorlauf) if a.vorlauf else ())
+    neu, ok = bauteile_lesen(audit, konv); V = vergleichen(BJ.get("bauteile") or [], neu, ok, a.iou_min, verwuerfe_lesen(audit), widerlegungen_lesen(audit), verwuerfe_lesen(a.vorlauf) if a.vorlauf else (), BJ.get("gestrichen") or ())
     for z_ in V["ersetzt_zeilen"]: print("BAUTEIL-WAECHTER ERSETZT: " + z_, flush=True)
     V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(audit))))
     hinw = []; V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(audit), hinw)

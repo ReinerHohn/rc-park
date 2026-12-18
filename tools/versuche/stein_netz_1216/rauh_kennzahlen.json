@@ -1,0 +1,94 @@
+[
+ {
+  "wand": "w00",
+  "z": [
+   3.0,
+   9.0
+  ],
+  "steine": 188,
+  "rauheit_rms_mm": {
+   "alt": 7.9,
+   "neu": 8.7,
+   "v3": 6.4
+  },
+  "fugenkorr_hell": {
+   "alt": 0.292,
+   "neu": 0.268,
+   "neu_besser": 6,
+   "proben_wie_bosse": true
+  },
+  "hoehe_h0_mm": {
+   "neu_rms": 0.1,
+   "neu_p99": 0.21
+  }
+ },
+ {
+  "wand": "w05",
+  "z": [
+   0.0,
+   6.0
+  ],
+  "steine": 85,
+  "rauheit_rms_mm": {
+   "alt": 9.9,
+   "neu": 11.1,
+   "v3": 4.8
+  },
+  "fugenkorr_hell": {
+   "alt": 0.233,
+   "neu": 0.228,
+   "neu_besser": 4,
+   "proben_wie_bosse": true
+  },
+  "hoehe_h0_mm": {
+   "neu_rms": 0.128,
+   "neu_p99": 0.269
+  }
+ },
+ {
+  "wand": "w01",
+  "z": [
+   1.0,
+   7.0
+  ],
+  "steine": 85,
+  "rauheit_rms_mm": {
+   "alt": 8.9,
+   "neu": 9.8,
+   "v3": 7.0
+  },
+  "fugenkorr_hell": {
+   "alt": 0.202,
+   "neu": 0.195,
+   "neu_besser": 5,
+   "proben_wie_bosse": false
+  },
+  "hoehe_h0_mm": {
+   "neu_rms": 0.113,
+   "neu_p99": 0.24
+  }
+ },
+ {
+  "wand": "w07",
+  "z": [
+   2.0,
+   8.0
+  ],
+  "steine": 101,
+  "rauheit_rms_mm": {
+   "alt": 10.2,
+   "neu": 11.0,
+   "v3": 4.2
+  },
+  "fugenkorr_hell": {
+   "alt": 0.135,
+   "neu": 0.13,
+   "neu_besser": 10,
+   "proben_wie_bosse": false
+  },
+  "hoehe_h0_mm": {
+   "neu_rms": 0.126,
+   "neu_p99": 0.255
+  }
+ }
+]

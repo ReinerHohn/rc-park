@@ -1,0 +1,206 @@
+{
+ "L_alt": {
+  "seite": "L8",
+  "n": 2,
+  "frei": 2,
+  "verdeckt": 0,
+  "streifend": 0,
+  "verdeckt_tol012": 0,
+  "belegt": 2,
+  "spreizung_grad": 22.6,
+  "fotos": [
+   {
+    "name": "eigen__eigen__IMG_20261123_153211_usb0",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "eigen__IMG_20261106_114010",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   }
+  ],
+  "lage_zeile": "Lagebeleg: 8 von 16 geprueften Fotos belegt, 8 verworfen (nur eingeklappt unter 'Weitere Fotos'), 2 gezeigt",
+  "sicht_hinweis": null
+ },
+ "L_neu": {
+  "seite": "L9",
+  "n": 5,
+  "frei": 5,
+  "verdeckt": 0,
+  "streifend": 0,
+  "verdeckt_tol012": 0,
+  "belegt": 5,
+  "spreizung_grad": 54.2,
+  "fotos": [
+   {
+    "name": "eigen__eigen__IMG_20261123_153211_usb0",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "commons_orig2__192",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "video_frames_MmtSdI6hBgA__vf_017",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "eigen__eigen__IMG_20261123_153241_usb0",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "IMG_20261126_163723",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   }
+  ],
+  "lage_zeile": "Lagebeleg: 46 von 96 geprueften freien Fotos belegt, 50 verworfen (nur eingeklappt unter 'Weitere Fotos'), 5 gezeigt; Sichtkontrolle der Auswahl: 0 verdeckte/streifende Fotos ausgeschlossen; 2 freie Fotos nicht mehr geprueft (5 belegte mit Spreizung gefunden)",
+  "sicht_hinweis": ""
+ },
+ "B_alt": {
+  "seite": "B8",
+  "n": 2,
+  "frei": 0,
+  "verdeckt": 2,
+  "streifend": 0,
+  "verdeckt_tol012": 2,
+  "belegt": 2,
+  "spreizung_grad": 22.3,
+  "fotos": [
+   {
+    "name": "eigen__IMG_20261106_113428",
+    "sicht": "verdeckt",
+    "sicht_tol012": "verdeckt",
+    "lage_ok": true
+   },
+   {
+    "name": "eigen__IMG_20261106_113514",
+    "sicht": "verdeckt",
+    "sicht_tol012": "verdeckt",
+    "lage_ok": true
+   }
+  ],
+  "lage_zeile": "Lagebeleg: 3 von 16 geprueften Fotos belegt, 13 verworfen (nur eingeklappt unter 'Weitere Fotos'), 2 gezeigt",
+  "sicht_hinweis": null
+ },
+ "B_neu": {
+  "seite": "B9",
+  "n": 2,
+  "frei": 2,
+  "verdeckt": 0,
+  "streifend": 0,
+  "verdeckt_tol012": 0,
+  "belegt": 2,
+  "spreizung_grad": 21.6,
+  "fotos": [
+   {
+    "name": "IMG_20261128_112411",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "IMG_20261126_163453",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   }
+  ],
+  "lage_zeile": "Lagebeleg: 23 von 94 geprueften freien Fotos belegt, 71 verworfen (nur eingeklappt unter 'Weitere Fotos'), 2 gezeigt; Sichtkontrolle der Auswahl: 0 verdeckte/streifende Fotos ausgeschlossen; nur 2 von 23 belegten gezeigt: die Blickspreizung >= 20 Grad schliesst die uebrigen aus (groesste Spreizung aller belegten 29.5 Grad)",
+  "sicht_hinweis": ""
+ },
+ "R_alt": {
+  "seite": "R9",
+  "n": 4,
+  "frei": 4,
+  "verdeckt": 0,
+  "streifend": 0,
+  "verdeckt_tol012": 0,
+  "belegt": 4,
+  "spreizung_grad": 57.5,
+  "fotos": [
+   {
+    "name": "eigen__IMG_20261106_114114",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "eigen__IMG_20261106_113532",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "eigen__IMG_20261106_113441",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "eigen__IMG_20261106_113608",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   }
+  ],
+  "lage_zeile": "Lagebeleg: 14 von 16 geprueften Fotos belegt, 2 verworfen (nur eingeklappt unter 'Weitere Fotos'), 4 gezeigt",
+  "sicht_hinweis": null
+ },
+ "R_neu": {
+  "seite": "R10",
+  "n": 5,
+  "frei": 5,
+  "verdeckt": 0,
+  "streifend": 0,
+  "verdeckt_tol012": 0,
+  "belegt": 5,
+  "spreizung_grad": 72.0,
+  "fotos": [
+   {
+    "name": "eigen__video_frames_VID20261123154345__vf_002",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "eigen__IMG_20261106_114114",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "eigen__IMG_20261106_113532",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "eigen__IMG_20261106_113441",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   },
+   {
+    "name": "video_frames_Bbzk0Qpb5l0__vf_221",
+    "sicht": "frei",
+    "sicht_tol012": "frei",
+    "lage_ok": true
+   }
+  ],
+  "lage_zeile": "Lagebeleg: 23 von 48 geprueften freien Fotos belegt, 25 verworfen (nur eingeklappt unter 'Weitere Fotos'), 5 gezeigt; Sichtkontrolle der Auswahl: 0 verdeckte/streifende Fotos ausgeschlossen; 132 freie Fotos nicht mehr geprueft (5 belegte mit Spreizung gefunden)",
+  "sicht_hinweis": ""
+ }
+}

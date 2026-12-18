@@ -146,7 +146,7 @@ def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
         e_ = __import__("bauteil_schleife").entscheid(_TB, name)
         if e_ is not None: B["schritte"].append(dict(stufe=name, ok=True, eingefroren=True, rc_voll=e_[0])); return e_
     if __import__("threading").current_thread() is __import__("threading").main_thread():      # 01.12.2026 VORZIEHEN (tools/vorziehen.py): Vorkommen zaehlen, Befehl merken,
-        k_vz = _VZ.schluessel(name); _befehl_merken(B, k_vz, cmd)           # vorgezogenes Ergebnis an DIESER Stelle uebernehmen (sonst rechnen), Plan-Stufen vor dieser starten
+        k_vz = _VZ.schluessel(name); _befehl_merken(B, k_vz, cmd, ok)           # vorgezogenes Ergebnis an DIESER Stelle uebernehmen (sonst rechnen), Plan-Stufen vor dieser starten
         if _VZ._PLAN: _VZ.starten(B, k_vz, log, lauf, notiz)               # 07.12.2026: VOR dem Uebernehmen - sonst startete nie, was vor einer selbst vorgezogenen
         r_vz = _VZ.an_der_stelle(B, log, k_vz, cmd, ok, notiz) if _VZ._PLAN else None      # Stufe starten sollte (Kette s2 vor s1, s3 vor s2: s3 lief seriell)
         if r_vz is not None: return r_vz
@@ -179,12 +179,13 @@ def vorziehen_laden(ziel, D, env=None):
     return _VZ.laden(ziel, [ROOT, D, os.path.join(env.get("RCPARK_BESTAND_DATEN", "/media/oem/rcdaten/rc-park_bestand"), ziel)], env=env)
 
 
-def _befehl_merken(B, key, cmd):
+def _befehl_merken(B, key, cmd, ok=None):
     """01.12.2026 VORZIEHEN: voller Befehl je Stufe/Vorkommen -> <daten>/stufen_befehle.jsonl (das Kettenlog kuerzt auf 220 Zeichen; Plan des naechsten Laufs,
     tools/vorziehen.py --plan --befehle). Nie ein Kettenfehler."""
     try:
         with open(os.path.join(os.path.dirname(B["_pfad"]), "stufen_befehle.jsonl"), "a") as f:
-            f.write(json.dumps(dict(job=os.environ.get("RCPARK_JOB", ""), zeit=time.strftime("%Y-%m-%d %H:%M:%S"), schluessel=key, argv=[str(c) for c in cmd]), ensure_ascii=False) + "\n")
+            f.write(json.dumps(dict(job=os.environ.get("RCPARK_JOB", ""), zeit=time.strftime("%Y-%m-%d %H:%M:%S"), schluessel=key, argv=[str(c) for c in cmd],
+                                **({} if ok is None else dict(ok=[int(x) for x in ok]))), ensure_ascii=False) + "\n")   # 16.12. P-O: ok je Stufe fuer den Kettenblock (rc 3 = regulaer)
     except Exception: pass
 
 
@@ -1468,6 +1469,17 @@ def main():
     #   (a) "innenwaende": innenwaende_finden.py (Ebenen-Sweep durch grosse Erkennerzonen; Kriterium im Kopf des Werkzeugs; Tiefe nur LAGE)
     #   (b) "innenwand_oeffnungen": je Innenwand Sicht-Modell (Zonen davor offen) -> fassade_ortho 5 cm + 1 cm -> fassade_fein --fein_ausrichten 1 -> fassade_parsing -> oeffnungen_wandbild.py
     # Von Hand eingetragene Werte (ohne "auto") bleiben unberuehrt (die Werkzeuge melden rc 3).
+    # 15.12.2026 (P-D, klick-bau-1215 / klick-anker-1215): Nutzer-Peilpunkte als LAGE-ANKER - Ecke aus Fotokanten LAENGS DES KLICK-SEHSTRAHLS (peil_anker.peilen_strahl),
+    # Abgleich mit dem Klick (> Toleranz = verworfen/warnung mit Grund). VOR dem Bauplan-Neubau, damit bauteile.vorbau_lage_anker (Vorbauten) den Anker im SELBEN Lauf liest
+    # (vorher danach: Anker wirkte erst im naechsten Lauf). STL = Stand der Stufe 'bauen' (nur Modell-Abgleich + Sichtwahl). rc 3 = keine Wahl.
+    if dran("bauplan") and not TEILLAUF:
+        lauf(B, "bauplan_peil_anker", [PY, "-u", "-W", "ignore", "-I", "tools/peil_anker.py", ZJ, "--aus", os.path.join(Z, "audit", "peil_anker.json")], log, ok=(0, 3))
+        # 16.12.2026 (P-N): Nutzer-Klassen je Finder-Fleck (tools/abweichung_klickseite.py -> wahlen/abweichung_wahl.json) als ARBEITSLISTE lesen - nur Lesestufe,
+        # aendert kein Modell; rc 3 = keine Wahl. Foto fehlt/anderer Hash = rc 1 (laut, nutzer_wahl.fotobezug_pruefen).
+        # 16.12.2026 (F0, KET184): WIRKUNG - 'gespiegelt' -> Orientierungsmessung am STL der Stufe 'bauen' (Bild Foto|Modell|Lage nach <daten>/abweichung_wahl),
+        # 'ok' -> finder_fehlalarme mit Ursache (Eingabe F1). Baut nichts.
+        lauf(B, "bauplan_abweichung_wahl", [PY, "-u", "-W", "ignore", "-I", "tools/abweichung_wahl.py", "stufe", ZJ, "--aus", os.path.join(Z, "audit", "abweichung_wahl.json"),
+                                            "--bilder", os.path.join(D, "abweichung_wahl")], log, ok=(0, 3))
     if dran("bauplan") and os.path.exists(AU):
         fo = os.path.join(D, "fassade"); ffn = fo + "_fein"; bp_ = os.path.join(D, "bauplan"); os.makedirs(bp_, exist_ok=True); stl_ = os.path.join(ROOT, "modelle", "stl", f"{a.ziel}_1-87.stl"); erg_ = {}
         if os.path.exists(gp_) and not all(w_ in open(gp_).read() for w_ in ("rueckwaende", "laube_aus_wandbild", "vorbauten_aus_json", "uhren_aus_json", "korrekturen_aus_json", "wolkenrest_koerper", "dach_aus_profil", "umgang_aus_json", "loch_gewaende_spaet", "bogen_gewaende_spaet", "hoehen_aus_json", "linien_aus_json")): lauf(B, "generator_erneuern_bauplan", ["python3", "tools/objekt_anlegen.py", a.ziel, "--generator-erneuern"], log, ok=(0, 3))
@@ -1546,7 +1558,7 @@ def main():
             if os.path.exists(fa_) and os.path.isdir(ffn): erg_["loch_gewaende_rc"] = lauf(B, "bauplan_loch_gewaende", [PY, "-W", "ignore", "-I", "tools/loch_gewaende.py", fa_, fo, ffn, "--oeffnungen", os.path.join(Z, "audit", "oeffnungen_aussen.json"), "--oeffnungen_auto", os.path.join(Z, "audit", "oeffnungen_auto.json"), "--objekt", ZJ], log, ok=(0, 3))[0]   # 25.11.2026 --objekt: angeschnittene Lochseiten aus Mehrfotokanten
             # 01.12.2026 (dreiervergleich 1130d: V3 gewinnt fenster_f03_2/_3 ueber das STEINGEWAENDE; tools/oeffnung_bauart.py war seit 30.11. Baustein, aber KEINE
             # Kettenstufe): Loch + Formfamilie + Gewaendesteine/Fugen je Zelle als Mehrheit der Einzelfoto-Orthos (>= 5 Fotos, sonst Eintrag unveraendert + Fotoauftrag);
-            # bauteile.fenster_aus_json baut die Steine als Vektor-Prismen. Idempotent (liest die Vorlage *_vor_bauart.json bei Wiederholung). Beleg audit/oeffnung_bauart.json.
+            # bauteile.fenster_aus_json baut die Steine als Vektor-Prismen. Idempotent (bei Wiederholung nur die EIGENEN Eintraege auf ihren Vor-Stand, 16.12.: nie die ganze Vorlage *_vor_bauart.json). Beleg audit/oeffnung_bauart.json.
             if os.path.exists(fa_) and os.path.isdir(ffn): erg_["oeffnung_bauart_rc"] = lauf(B, "bauplan_oeffnung_bauart", [PY, "-W", "ignore", "-I", "tools/oeffnung_bauart.py", fa_, ffn, "--bilder"], log, ok=(0, 3))[0]
             if os.path.exists(fa_) and os.path.isdir(ffn): erg_["laibung_rc"] =lauf(B, "bauplan_laibung", [PY, "-W", "ignore", "-I", "tools/laibung_aus_fotos.py", fa_, ffn, ZJ], log, ok=(0, 3))[0]   # 21.11.2026 spaet: Laibungstiefe aus der seitlich sichtbaren Laibung in >= 3 Schraegfotos (Sweep sieht den Laden nicht)
             if os.path.exists(fa_) and os.path.isdir(ffn): erg_["sohlbank_rc"] = lauf(B, "bauplan_sohlbank", [PY, "-W", "ignore", "-I", "tools/sohlbank_aus_fotos.py", fa_, ffn, ZJ], log, ok=(0, 3))[0]   # 21.11.2026 spaet: Sohlbank unter Fenster/Nische (dunkles Band, Auskragung aus Bandhoehe/Laenge gegen die Blickschraege, >= 3 Fotos; bauteile.sohlbank)
@@ -1681,6 +1693,24 @@ def main():
                 # als Drehkoerper aus EINSEITIGEN Silhouetten gegen Himmel (tools/rund_aus_huelle.py, Bausteine tools/drehkoerper_aus_fotos.py wie die Laternenhaube)
                 rh_ = lauf(B, "bauplan_rund_huelle", [PY, "-u", "-W", "ignore", "-I", "tools/rund_aus_huelle.py", ZR, "--uebernehmen", "--bild", os.path.join(Z, "audit", "rund_huelle.jpg")], log, ok=(0, 3, 4))[0] if rr_ in (0, 4) else 3
                 erg_["rund_huelle_rc"] = rh_
+                # 17.12.2026 P-W (Treppenturm-Fuss glatt, Klasse "Fuss unter dem Messfenster": rund_aus_umriss misst erst ab kasten[2], schaft_aus_profil zieht den
+                # ersten Radius bis z 0): FUSS/ANLAUF/SOCKEL aus den Foto-Silhouetten ab dem Boden (tools/fuss_aus_silhouette.py). Standard MELDEN (Zeile FUSS_FEHLT /
+                # FUSS_NICHT_MESSBAR / FUSS_EINSEITIG, audit/fuss_silhouette.json); bauen nur mit RCPARK_FUSS_BAUEN=1 (Echtlauf 004231: Stufe 0,085 m statt des
+                # sichtbaren Anlaufs, gepaart nur knapp besser - Fotos zu uneinig, s. Doku/projekt/kanten-messen/fuss_silhouette_1217.md).
+                # Runde 2 (17.12.): stetiges Profil + Formfamilie per Kreuzpruefung, Stoermasken, Achs-/Ansichtsversatz; Echtlauf 004231: Zylinder nicht geschlagen,
+                # Kandidat gepaart 0,278 -> 0,280 (24 % besser / 27 % schlechter) -> Standard bleibt MELDEN. Auch mit =1 baut die Stufe nur bei bestandenem Bau-Tor.
+                fb_ = os.environ.get("RCPARK_FUSS_BAUEN") == "1"
+                fs_ = lauf(B, "bauplan_fuss_silhouette", [PY, "-u", "-W", "ignore", "-I", "tools/fuss_aus_silhouette.py", ZR, "--aus", os.path.join(Z, "audit", "fuss_silhouette.json"),
+                           "--bild", os.path.join(Z, "audit", "fuss_silhouette.jpg")] + (["--uebernehmen"] if fb_ else []), log, ok=(0, 3, 4, 5))[0] if rr_ in (0, 4) else 3
+                erg_["fuss_silhouette_rc"] = fs_
+                if fb_ and fs_ == 0: rh_ = 0                                                   # Profil geaendert -> neu bauen (wie rund_huelle)
+                # 17.12.2026 P-W (Klasse "Modellboden = eine Ebene": z 0 = rahmen.gelaende fuer das ganze Objekt, Treppenturm-Fuss 0,25-0,3 m ueber dem Boden):
+                # tools/gelaende_fuss.py - Fusshoehe je Rundkoerper aus DGM1 + Rahmenversatz (Lage), Fotokante der Kontaktlinie (Beleg), gepaart alt/neu (Bau-Tor);
+                # schreibt z_fuss in koerper_auto.json (RCPARK_GELAENDE_FUSS=0: nur melden). rc 0 = Fuss geaendert -> neu bauen, 3 = unveraendert, 4 = ROT zu tief.
+                gf_ = lauf(B, "bauplan_gelaende_fuss", [PY, "-u", "-W", "ignore", "-I", "tools/gelaende_fuss.py", ZR, "--aus", os.path.join(Z, "audit", "gelaende_fuss.json"),
+                           "--bild", os.path.join(Z, "audit", "gelaende_fuss.jpg"), "--uebernehmen"], log, ok=(0, 2, 3, 4))[0] if rr_ in (0, 4) else 3
+                erg_["gelaende_fuss_rc"] = gf_
+                if gf_ == 0: rh_ = 0                                                           # Fusshoehe geaendert -> neu bauen
                 if k_.get("baulaeufe") or rr_ == 0 or rh_ == 0 or sp_rc_ == 0 or tr_rc_ == 0 or fl_rc_ == 0: bauen(B, "bauen_mit_wolkenkoerpern", a.ziel, log)
                 if isinstance(erg_.get("wolke_am_modell_vorher"), int) and isinstance(erg_.get("wolke_am_modell_nachher"), int) and erg_["wolke_am_modell_nachher"] < erg_["wolke_am_modell_vorher"]:
                     notiz(B, "bauplan_wolkenkoerper", False, fehler=f"Wolkenkoerper/Dachprofil verschlechtern den Abgleich ({erg_['wolke_am_modell_vorher']} -> {erg_['wolke_am_modell_nachher']} Wolkenpunkte am Modell) - audit/koerper_auto.json / dach_profil.json pruefen ('angenommen': false setzt sie ausser Kraft)")
@@ -1698,7 +1728,14 @@ def main():
             zs_ = lauf(B, "bauplan_zylinder_schlitze", [PY, "-u", "-W", "ignore", "-I", "tools/zylinder_oeffnung_mass.py", ZJ, "--koerper", kz_, "--art", "schlitz", "--stl", stl_z_,
                        "--aus", os.path.join(Z, "audit")], log, ok=(0, 3))[0] if os.path.exists(kz_) and os.path.isfile(stl_z_) else 3
             erg_["zylinder_schlitze_rc"] = zs_
-            if zy_ == 0 or zs_ == 0: bauen(B, "bauen_mit_zylinder_oeffnungen", a.ziel, log)
+            # 13.12.2026 KET185/KET184 (Finder stein1212 Fleck 4 fehlt_kante am Treppenturm; seit 28.11. fehlte das Anschlussdach Kegel -> Wand): ANSCHLUSSDACH
+            # zwischen Rundkoerper-Dach und Wand aus Fotokanten (tools/anschlussdach_mass.py: Wandanschluss/Traufe/First als Hypothesenkanten gegen Bildgradienten,
+            # Kamerawahl automatisch, >= 3 Fotos je Seite, Rueckprojektions-Tor) -> audit/anschlussdach.json; bauteile.anschlussdach_spaet baut es im spaeten Schritt.
+            # rc 3 = kein Rundkoerper/keine Wand/Guard, rc 4 = zu wenig Fotos (beides: nichts gebaut, Grund im JSON).
+            ad_ = lauf(B, "bauplan_anschlussdach", [PY, "-u", "-W", "ignore", "-I", "tools/anschlussdach_mass.py", ZJ, "--koerper", kz_, "--stl", stl_z_,
+                       "--aus", os.path.join(Z, "audit"), "--bild"], log, ok=(0, 3, 4))[0] if os.path.exists(kz_) and os.path.isfile(stl_z_) else 3
+            erg_["anschlussdach_rc"] = ad_
+            if zy_ == 0 or zs_ == 0 or ad_ == 0: bauen(B, "bauen_mit_zylinder_oeffnungen", a.ziel, log)
             # 27.11.2026 K7 hinter RCPARK_EBENEN_SCHLEIFE=1 (Standard aus): Schichtstapel als Ebenenfinder + Abweichungsschleife, VOR der Schluss-Abweichung (misst dann den Endstand)
             k7_ = ebenen_schleife_stufe(B, ZR, Z, D, fo, KD, eb_, W, a.ziel, log, gp_)
             if k7_ is not None: erg_.update(k7_)
@@ -1759,6 +1796,10 @@ def main():
             erg_["massliste_tor_rc"] = ml_rc
         else:
             notiz(B, "bauplan_massliste_tor", True, nicht_anwendbar="keine Punkt-Massquelle Uhr/Dach im ersten Umfang")
+    # 15.12.2026 (P-D, klick-sammlung-1215): Nutzer-Peilpunkte der Sammel-Klickseite (versioniert modelle/<obj>/wahlen/klick_peilpunkte.json, Standard AN,
+    # tools/nutzer_wahl.py) als dauerhafte Foto-Pruefpunkte: Abstand Modell -> Punkt > tor_meter.METER_TOR = Zeile 'KLICK-PEILPUNKT ... ROT'. rc 3 = keine Wahl.
+    if dran("bauplan") and not TEILLAUF:
+        lauf(B, "bauplan_klick_peilpunkte", [PY, "-u", "-W", "ignore", "-I", "tools/klick_peilpunkte.py", "pruefen", ZJ, "--aus", os.path.join(Z, "audit", "klick_peilpunkte.json")], log, ok=(0, 3))
     if dran("seiten") and os.path.exists(AU):                           # 16.11.2026 Nutzer (Schwabentor Ostseite): "Er muss doch wissen, dass dort Bilder fehlen und die sich dann holen, notfalls downloaden. Alles muss in die Pipeline."
         # 18.11.2026: dicht/sparse (ENTZERRT, PINHOLE) ans Ende - Nachregistrieren braucht das Modell der Originalbilder zur Datenbank (Kaufhaus gk2i: Absturz nach 90 min)
         fo = os.path.join(D, "fassade"); sp = next((q_ for q_ in (os.path.join(P, "sparse_ba"), os.path.join(P, "sparse", "0"), os.path.join(P, "sfm", "sparse", "0"), os.path.join(P, "sfm", "sparse_dicht"), os.path.join(P, "sfm", "sparse"), os.path.join(P, "dicht", "sparse")) if os.path.exists(os.path.join(q_, "images.bin"))), None); db = next((q_ for q_ in (os.path.join(P, "db.db"), os.path.join(P, "sfm", "db.db")) if os.path.exists(q_)), os.path.join(P, "db.db"))

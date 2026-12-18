@@ -108,7 +108,7 @@ if obj.get("lod2", {{}}).get("id"):                    # Standard: LoD2-Grundris
         if os.environ.get("OHNE_RUECKWAND") != "1":      # 18.11.2026 REGEL A (Kettenstufe 'bauplan' misst objekt.json "rueckwand"): hinter jeder durchgebrochenen Oeffnung eine Rueckwand in Leibungstiefe - kein Blick ins Hohlinnere
             from bauteile import rueckwaende, DURCH
             koerper, rw_info = rueckwaende(koerper, DURCH, RW_["tiefe"], float(os.environ.get("WAND_MM", "1.2")) * float(os.environ.get("SCALE", "87")) / 1000.0)
-            beleg("wand", "Rueckwand hinter %d Oeffnungen in Leibungstiefe %.2f m (Kragen zum Hohlraum geschlossen)" % (len(rw_info), RW_["tiefe"]), RW_["quelle"], hinweis=RW_.get("hinweis", ""), umrisse=rw_info)
+            beleg("wand", "Rueckwand hinter %d Oeffnungen in Leibungstiefe %.2f m (Kragen zum Hohlraum geschlossen)" % (len(rw_info), RW_["tiefe"]), RW_["quelle"], hinweis=RW_.get("hinweis", ""), umrisse=rw_info, **({{"gestalt_quelle": RW_["gestalt_quelle"]}} if RW_.get("gestalt_quelle") else {{}}))
             from bauteile import entlueften                 # Hohlraum nach Regel A ringsum zu -> Schacht zur Standflaeche (sonst 2 Koerper / Luftblase)
             koerper, bel_e = entlueften(koerper)
             for b_ in bel_e: beleg(**b_)
