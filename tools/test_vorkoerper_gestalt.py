@@ -73,6 +73,19 @@ kand = [(5.0, "a", 10.0, np.array([0, 0, 0.])), (5.1, "a2", 12.0, np.array([0.2,
         (7.0, "c", 200.0, np.array([9, 0, 0.])), (5.5, "d", 15.0, np.array([3, 3, 0.]))]
 w = [k[1] for k in VG.richtungs_wahl(kand, n=3)]
 pruef("G5 reihum je Sektor, Serie einmal", sorted(w) == ["a", "b", "c"], str(w))
+# G5b Stoerer zuerst: im selben Sektor schlaegt die stoerfreie ferne Kamera die nahe mit Fahrrad davor (Rang = Stoerstufe x 1000 + Abstand)
+kb = [(1 * 1000.0 + 2.0, "nah_stoer", 10.0, np.array([0, 0, 0.])), (0 * 1000.0 + 9.0, "fern_frei", 14.0, np.array([5, 0, 0.]))]
+w5 = [k[1] for k in VG.richtungs_wahl(kb, n=1)]
+pruef("G5b stoerfreie Kamera vor naher mit Stoerer", w5 == ["fern_frei"], str(w5))
+import cv2 as _cv, tempfile as _tf
+with _tf.TemporaryDirectory() as td5:
+    m5 = np.full((200, 200), 255, np.uint8); m5[:, :100] = 0; _cv.imwrite(os.path.join(td5, "m.png"), m5)
+    K5 = dict(f_px=100.0, cx=100.0, cy=100.0, rvec=[0, 0, 0], t=[0, 0, 0], k1=0.0, k2=0.0)
+    try:
+        st5 = VG.stoer_in_zone(os.path.join(td5, "m.png"), K5, np.array([[x, y, 5.0] for x in (-4, 4) for y in (-4, 4)]))
+        pruef("G5c Stoeranteil in der Zone (halbe Maske = 0,5)", abs(st5 - 0.5) < 0.05, "%.3f" % st5)
+    except Exception as ex:
+        pruef("G5c Stoeranteil in der Zone", False, repr(ex)[:200])
 
 # G6 Halbkreis im Grundriss (Becken) - Zone gross genug, Radius 0,8
 V6, zs6 = gitter((-0.1, -1.5, 0.0), (1.5, 1.5, 0.6))
@@ -101,6 +114,12 @@ try:
         os.environ["VORKOERPER_AUTO"] = "1"; k1, b1 = B.vorkoerper_aus_json(leer, p); del os.environ["VORKOERPER_AUTO"]
         pruef("G7 Schalter an: Stock ersetzt (0,5 + 0,5 m3)", abs(k1.volume() - leer.volume() - 1.0) < 1e-6, "%.4f" % (k1.volume() - leer.volume()))
         pruef("G7 Beleg nennt Ersatz und Werkzeug", any("ersetzt" in b["element"] for b in b1) and any("vorkoerper_gestalt" in str(b.get("quelle")) for b in b1))
+        # G8 Pick-Rest: Auto-Koerper erst ab z 0,5 -> Pick-Stock 0..0,5 bleibt (ANNAHME): 0,5 (Rest) + 0,375 (Auto) + 0,5 (Anlauf)
+        ak2 = dict(ak, z=[0.5, 2.0], schichten=[dict(ak["schichten"][0], z=[0.5, 2.0])])
+        json.dump(dict(koerper=[ak2]), open(os.path.join(td, "vorkoerper_gestalt_t.json"), "w"))
+        os.environ["VORKOERPER_AUTO"] = "1"; k2, b2 = B.vorkoerper_aus_json(leer, p); del os.environ["VORKOERPER_AUTO"]
+        pruef("G8 Pick-Rest unter dem Auto-Koerper bleibt (1,375 m3)", abs(k2.volume() - leer.volume() - 1.375) < 1e-6, "%.4f" % (k2.volume() - leer.volume()))
+        pruef("G8 Pick-Rest als ANNAHME belegt", any("ANNAHME" in str(b.get("quelle")) and "Pick-Rest" in b["element"] for b in b2))
 except ImportError as ex:
     pruef("G7 bauteile importierbar", False, str(ex))
 

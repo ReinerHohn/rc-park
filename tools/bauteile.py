@@ -5067,7 +5067,21 @@ def vorkoerper_aus_json(koerper, datei):
         for f_ in sorted(_gl.glob(os.path.join(os.path.dirname(datei), "vorkoerper_gestalt_*.json"))):
             A_ = json.load(open(f_)); auto = A_.get("koerper", [])
             weg = {n for k in auto for n in k.get("ersetzt", [])}
-            J["koerper"] = [k for k in J.get("koerper", []) if k.get("name") not in weg] + auto
+            # 18.12.2026 Nutzerauftrag: Ersatz nur, wo die Fotos belegen. Teil eines ersetzten Pick-Prismas (ohne Anlauf/Schichten) UNTER bzw. UEBER dem
+            # belegten z-Bereich der Auto-Koerper bleibt als Pick-Rest stehen (ANNAHME, bis Fotos ihn belegen; z. B. Sockel hinter Becken/Fahrraedern).
+            rest = []
+            if auto:
+                za0 = min(float(k["z"][0]) for k in auto); za1 = max(float(k["z"][1]) for k in auto)
+                for k in J.get("koerper", []):
+                    if k.get("name") not in weg or k.get("grundriss_oben") or k.get("schichten"): continue
+                    z0, z1 = (float(v) for v in k["z"])
+                    for a_, b_, wo in ((z0, min(z1, za0), "unter"), (max(z0, za1), z1, "ueber")):
+                        if b_ - a_ > VORKOERPER_HOEHE_M[0]:
+                            rest.append(dict(k, name="%s (Pick-Rest %s z %.2f, ANNAHME)" % (k["name"], wo, za0 if wo == "unter" else za1), z=[a_, b_],
+                                             masse=dict(k.get("masse") or {}, z0=a_, z1=b_, hoehe_m=round(b_ - a_, 4)),
+                                             annahme="ANNAHME: Pick-Rest %s z %.2f bleibt, bis Fotos ihn belegen (Auto-Koerper dort nicht belegt)" % (wo, za0 if wo == "unter" else za1)))
+            J["koerper"] = [k for k in J.get("koerper", []) if k.get("name") not in weg] + auto + rest
+            for r_ in rest: belege.append(dict(seite="wand", element="Vorkoerper %s" % r_["name"], quelle="ANNAHME (VORKOERPER_AUTO=1): " + r_["annahme"], rolle="bericht"))
             for n in sorted(weg): belege.append(dict(seite="wand", element="Vorkoerper %s durch %s ersetzt (VORKOERPER_AUTO=1)" % (n, os.path.basename(f_)), quelle="Schalter", rolle="bericht"))
     for k in J.get("koerper", []):
         P = [[float(x), float(y)] for x, y in k.get("grundriss", [])]; z0, z1 = (float(v) for v in k["z"])

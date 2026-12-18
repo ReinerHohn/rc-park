@@ -33,6 +33,8 @@ MIN_FLAECHE_VOX = 9     # groesste Flaeche je Scheibe >= 9 Voxel (9 x 9 cm, ~1 m
 KOMPAKT_ANTEIL = 0.6    # ... und >= 60 % der Scheibenvoxel, sonst Huelle zerfallen (verstreut) -> nicht belegt
 STOER_RAND_PX = int(os.environ.get("VKG_STOER_RAND_PX", "15"))   # Stoermaske um 15 px (bei 1024 px) erweitern: Kante neben Stoerer zaehlt nicht
 ZONE_VOLL = 0.85        # Maske > 85 % der projizierten Zone = Wand mitgenommen, kein Umriss
+STOER_STUFE = 0.10      # Kamerawahl je Sektor: erst nach Stoeranteil in der Zone (Stufen zu 10 %), dann nach Abstand (18.12.: Sockel ohne Seitensicht, weil die
+                        # naechste Kamera je Sektor Fahrraeder vor dem Sockel hatte; stoerfreie Seitenfotos 153456-153516 lagen ungenutzt)
 MIN_FOTOS, MIN_RICHTUNGEN = 3, 3
 SICHT_TOL = 0.10        # m: Modell weiter als Voxel - Toleranz vor der Kamera = verdeckt
 MIN_SCHICHT_M = 0.07    # 0,8 mm Druckmindestmass x 87
@@ -50,8 +52,20 @@ def huelle_regel(n_in, n_veto, nrich):
     return (n_veto <= np.maximum(VETO_MAX, VETO_ANTEIL * n_in)) & (n_in >= MIN_FOTOS) & (nrich >= MIN_RICHTUNGEN)
 
 
+def stoer_in_zone(mp, K, ecken):
+    """Anteil Stoerer-Pixel (Stoermaske == 0) in der projizierten Zone (konvexe Huelle der Zonenecken); ohne Maske 0."""
+    if not os.path.exists(mp): return 0.0
+    r = cv2.imread(mp, cv2.IMREAD_GRAYSCALE)
+    if r is None: return 0.0
+    from vorkoerper_wolke import projizieren
+    uv, zc = projizieren(K, ecken)
+    if np.any(zc <= 0): return 1.0
+    s = r.shape[1] / (2.0 * K["cx"]); z = np.zeros_like(r); cv2.fillConvexPoly(z, cv2.convexHull((uv * s).astype(np.float32)).astype(np.int32), 1)
+    return float((r[z > 0] == 0).mean()) if z.any() else 1.0
+
+
 def richtungs_wahl(kand, n=MAX_KAM, sektor=RICHTUNG_GRAD):
-    """kand: [(dist, nr, az_grad, c)] -> reihum je Sektor die naechste Kamera, Standpunkte >= 0,5 m auseinander."""
+    """kand: [(rang, nr, az_grad, c, ...)] -> reihum je Sektor die Kamera mit kleinstem Rang (Stoerstufe, dann Abstand), Standpunkte >= 0,5 m auseinander."""
     kand = sorted(kand); fach = {}
     for k in kand: fach.setdefault(int((k[2] % 360) // sektor), []).append(k)
     wahl = []
@@ -181,6 +195,8 @@ def main(argv=None):
     ap.add_argument("--masken", default="/media/oem/scan/rc-park_tmp/stoermaske/schwabentor-1122/roh"); ap.add_argument("--massstab", type=float, default=87.0)
     ap.add_argument("--kameras", help="feste Kameraliste (Komma), sonst automatisch")
     ap.add_argument("--huelle", help="gespeicherte <name>_hull.npz: nur Profil/Schichten neu (ohne SAM)")
+    ap.add_argument("--ersetzt", default="", help="Pick-Koerper (Namen, Komma), die dieser Koerper bei VORKOERPER_AUTO=1 ersetzt")
+    ap.add_argument("--annahme", action="append", default=[], help="zusaetzliche benannte ANNAHME (mehrfach)")
     a = ap.parse_args(argv)
     import trimesh, torch
     from vorkoerper_wolke import kameras_laden, erster_treffer, projizieren
@@ -196,7 +212,7 @@ def main(argv=None):
     def _huelle():
         kams = kameras_laden(a.kdir, a.fotos)
         achse = np.array([[mitte[0], mitte[1], z] for z in np.linspace(lo[2] + 0.1 * (hi[2] - lo[2]), hi[2] - 0.05 * (hi[2] - lo[2]), 6)])
-        kand = []
+        kand = []; ecken0 = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
         for nr, (K, b) in kams.items():
             if a.kameras and nr not in a.kameras.split(","): continue
             R, _ = cv2.Rodrigues(np.array(K["rvec"], float)); c = -R.T @ np.array(K["t"], float); d = np.linalg.norm(c - mitte)
@@ -205,9 +221,10 @@ def main(argv=None):
             if inb.sum() < 3: continue
             t, _, _, L = erster_treffer(mesh, c, achse)
             if ((t > L - SICHT_TOL) & inb).sum() < 3: continue
-            kand.append((d, nr, math.degrees(math.atan2(c[1] - mitte[1], c[0] - mitte[0])), c))
+            st = stoer_in_zone(os.path.join(a.masken, nr + ".png"), K, ecken0)
+            kand.append((int(st / STOER_STUFE) * 1000.0 + d, nr, math.degrees(math.atan2(c[1] - mitte[1], c[0] - mitte[0])), c, d, st))
         wahl = richtungs_wahl(kand)
-        print("KAMERAS %d Kandidaten, gewaehlt %d: %s" % (len(kand), len(wahl), ", ".join("%s(az %.0f)" % (w[1][-14:], w[2]) for w in wahl)))
+        print("KAMERAS %d Kandidaten, gewaehlt %d: %s" % (len(kand), len(wahl), ", ".join("%s(az %.0f st %.2f)" % (w[1][-14:], w[2], w[5]) for w in wahl)))
         from transformers import SamModel, SamProcessor
         from PIL import Image
         dev = "cuda" if torch.cuda.is_available() else "cpu"
@@ -225,7 +242,7 @@ def main(argv=None):
         V = np.stack(np.meshgrid(gx, gy, gz, indexing="ij"), -1).reshape(-1, 3)
         n_in = np.zeros(len(V), np.int16); n_veto = np.zeros(len(V), np.int16); richt = np.zeros((len(V), 12), bool)
         kacheln = []; benutzt = []
-        for d, nr, az, c in wahl:
+        for _, nr, az, c, d, _ in wahl:
             K, bild = kams[nr]; im = cv2.imread(bild)
             H0, W0 = im.shape[:2]; s0 = W0 / (2.0 * K["cx"]); f = LANG_PX / max(H0, W0)
             sm = cv2.resize(im, (int(W0 * f), int(H0 * f)), interpolation=cv2.INTER_AREA); H, W = sm.shape[:2]; sk = f * s0
@@ -321,7 +338,11 @@ def main(argv=None):
                koerper=[dict(name=a.name, formklasse="profilkoerper_an_wand", grundriss=S[0]["unten"] if S else [], z=[S[0]["z"][0], S[-1]["z"][1]] if S else [0, 0],
                              schichten=S, masse=dict(ausladung_m=round(max(max(x["u"]) for x in S), 3) if S else 0.0),
                              gestalt_quelle=dict(id="vorkoerper_gestalt:" + a.name, art="foto", werkzeug="vorkoerper_gestalt", n_fotos=len(fotos), fotos=fotos,
-                                                 richtungen=len(richtungen)))] if S else [],
+                                                 richtungen=len(richtungen)),
+                             ersetzt=[x.strip() for x in a.ersetzt.split(",") if x.strip()],
+                             annahmen=["ANNAHME: Rueckseite nicht gemessen - Koerper reicht bis -%.2f m hinter die Wandflucht (Einbindung)" % EINBINDE_M]
+                                      + (["Unter z %.2f nicht belegt (Huelle zerfallen/am Zonenrand) - bei VORKOERPER_AUTO=1 bleibt dort der Pick-Rest (ANNAHME)" % S[0]["z"][0]]
+                                         if S and S[0]["z"][0] > lo[2] + 0.1 else []) + list(a.annahme))] if S else [],
                schwellen=dict(VOX=VOX, VETO_MAX=VETO_MAX, MIN_FOTOS=MIN_FOTOS, MIN_RICHTUNGEN=MIN_RICHTUNGEN, MIN_SCHICHT_M=MIN_SCHICHT_M, STRAFE_FAKTOR=STRAFE_FAKTOR))
     json.dump(erg, open(os.path.join(a.aus, a.name + ".json"), "w"), indent=1)
     print("HUELLE %d Voxel (%.3f m3), Schichten %d" % (int(voll.sum()), voll.sum() * VOX ** 3, len(S)))
