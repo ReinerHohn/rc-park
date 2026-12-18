@@ -522,6 +522,13 @@
    "teil": "Turmfuss Suedwest-Ecke, links neben dem Wandbrunnen, z 0 bis ca. 3 m",
    "text": "'Ausladende Fuesse' = der nach unten breiter werdende, abgetreppt geboeschte Steinkoerper an der Turmecke neben dem Brunnen (nicht nur der Brunnen, nicht das Relief)",
    "naechster_schritt": "Maschinell: Agent fuss-koerper-1218 fuehrt denselben Koerper als nicht_gebaut[2] 'Anlauf/Schraege am Suedwest-Eck' (gesehen an 153556/153511, nicht gemessen); als Hauptziel priorisiert (Formklasse am Foto, Messung aus Fotokanten, Bau, Abnahmebild). V3 hat den Koerper laut Grundriss-Schnitten nicht. Abnahme am Bild durch den Nutzer"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_relief_sued.jpg 3. Fassung, sued3 940c2bfe)",
+   "teil": "Steinrelief Suedwand, Teilbau steinrelief-v3weg-1218 Runde 3",
+   "text": "Richtung gut, weitermachen; die Steine sind glatt gebuegelt",
+   "naechster_schritt": "Abnahme Runde 3: Richtung bestaetigt, flache Steine abgelehnt. Maschinell: Bildpruefung der Hauptsitzung am selben Bild (ebene Stirn ueber dem Bogen, 37 % Luecken, neue leere Rechtecke Pfeiler unten); Agent erhaelt Relief je Zelle, fuellt Luecken, naechstes Bild an den Nutzer"
   }
  ]
 }
