@@ -1,5 +1,6 @@
-# Werkzeuge: fassade_relief (74)
+# Werkzeuge: fassade_relief (75)
 - `tools/aufwand_log.py` [-] aufwand_log.py - Aufwand eines Rechenjobs MITSCHREIBEN, damit spaeter bewertet werden kann, ob er sich gelohnt hat (Nutzerwunsch 3.11.: Sweetspot fuer 'schnell durch die Stadt, moe
+- `tools/bild_eckquader_fortsetzung.py` [-] bild_eckquader_fortsetzung.py - Foto-neben-Modell einer Ortstein-Zone (Mosaik links, Lagen/Teilsteine rechts; cyan = Farbklasse, magenta = Fortsetzung aus Fotokanten). Aufruf: tool
 - `tools/bogen_anpassen.py` [seg] bogen_anpassen.py - Bogenmasse (u0, u1, Kaempfer zk, Scheitel zs) je Bogen an die Fotokanten mehrerer kalibrierter Fotos anpassen (5.11., Nutzer: "die vier Boegen muessen stimmen")
 - `tools/bogen_fit.py` [-] bogen_fit.py - robuster Kreisbogen-Fit je Bogen an die Laibungslinie (bogen_unterkante.py -> unterkante.json), Kontur ZUERST messen, danach benennen. Schritte: obere Huellkurve (Pe
 - `tools/bogen_gewaende.py` [seg] bogen_gewaende.py - GEWAENDE (Werkstein-Rahmenband) um gebaute Tor-/Bogenoeffnungen aus dem feinen Wandbild (24.11.2026, Kettenstufe 'bauplan' nach oeffnungen_aus_kanten).

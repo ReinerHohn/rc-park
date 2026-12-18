@@ -1,4 +1,4 @@
-# Werkzeuge: geometrie_flaechen (42)
+# Werkzeuge: geometrie_flaechen (43)
 - `tools/ablaufplaner.py` [-] ablaufplaner.py - ABLAUFPLANER der Kette, Phase 1 = SIMULATION (30.11.2026, Spec Doku/projekt/pipeline/planer.md; Befund LZ1: GPU in 72 % der Kettenzeit leer). Synonyme: Planer, Li
 - `tools/arkaden_fit.py` [seg] arkaden_fit.py - Arkadenboegen als FORMFAMILIE statt freier Kettenbildung (Koordinator 9.11., Runde 3). Eingabe: Gitter mit "saeulen" [{cx,cy,R,z_fuss,z_kopf}], ein oder mehrere Sw
 - `tools/auto_fit_alle.py` [-] auto_fit_alle.py <objekt> --wolke w.npy --fotos kam.json --bilder dir [--typen a,b,..] [--iter 40] Automatische Annaeherung ALLER parametrischen Bauteile an die Wolke (Nutzerwunsch
@@ -19,6 +19,7 @@
 - `tools/flaeche_anpassen.py` [seg] flaeche_anpassen.py - Lage/Groesse einer Flaeche (Erker-n-Eck, Zylinder, Rotationsflaeche, Ebene) aus den FOTOS nachziehen (18.11.2026). Prinzip (Photokonsistenz): stimmt die Geome
 - `tools/flaeche_oder_oeffnung.py` [seg] flaeche_oder_oeffnung.py - Regel "Flaeche vs. Oeffnung" (Nutzer 9.11.): je Flaechenhypothese (Erdgeschoss-Front, Stirnwaende, Laubenrueckwand) Raster 0,5 m; je Zelle Wolkenpunkte A
 - `tools/freiraum_schnitzen.py` [gen] freiraum_schnitzen.py - PROTOTYP (Stand 5.11.): Modell um den gesehenen Freiraum verkleinern (Space Carving gegen das Generatormodell).
+- `tools/fuss_koerper_messen.py` [seg] fuss_koerper_messen.py <picks.json> --kdir <messprotokoll> --stl <modell.stl> --aus <audit/fuss_koerper.json> [--massstab 87] KOERPER VOR DER WANDFLUCHT (Wandbrunnen-Stock, Becken,
 - `tools/gebaeude_segment.py` [seg] gebaeude_segment.py — Schritt ① der Bau-Pipeline: GEBÄUDE per ML-Szenen-Segmentierung vom Hintergrund (Bäume/Berg/Himmel/Straße) freistellen (SegFormer ADE20K), damit DANACH überha
 - `tools/innenwaende_finden.py` [seg] innenwaende_finden.py <objekt.json> <fassaden-ordner> --arbeit DIR [--aus audit/innenwaende_auto.json] [--schreiben] [--nur f02,..] innenwaende_finden.py <objekt.json> --sicht_stl 
 - `tools/joint_fit_test.py` [-] joint_fit_test.py — ECHTER Steck-Test der Egg-Crate-Rippen (nicht abstrakte Schlitze!).
