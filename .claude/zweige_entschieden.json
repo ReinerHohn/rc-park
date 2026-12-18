@@ -469,5 +469,7 @@
  "steinrelief-v3weg-1218": "24 von 30 Commits stecken in int-integration-1218o (via turmoberteil/eckumriss); 6 offene (tools/steinrelief_mess Messgeraete) ZURUECKGESTELLT: Messgeraetewechsel nur mit gepaarter Messung, kommt mit Steinrelief-Runde alle6p 18.12.",
  "cache-fliessband-1218": "in Integrationszweig int-integration-1218o gemergt (Schnelltest ohne neue Fehler gegen main); geht mit diesem nach main, sobald gepaarte Kurzkette ohne Rueckschritt 19.12.",
  "cache-rc0-1218": "in Integrationszweig int-integration-1218o gemergt (Schnelltest ohne neue Fehler gegen main); geht mit diesem nach main, sobald gepaarte Kurzkette ohne Rueckschritt 19.12.",
- "wanduhr-stufen-1218": "in Integrationszweig int-integration-1218o gemergt (Schnelltest ohne neue Fehler gegen main); geht mit diesem nach main, sobald gepaarte Kurzkette ohne Rueckschritt 19.12."
+ "wanduhr-stufen-1218": "in Integrationszweig int-integration-1218o gemergt (Schnelltest ohne neue Fehler gegen main); geht mit diesem nach main, sobald gepaarte Kurzkette ohne Rueckschritt 19.12.",
+ "worktree-wf_7df58b24-a72-1": "in Integrationszweig int-integration-1218o gemergt (f03 Phantom-Test), geht mit diesem nach main 19.12.",
+ "worktree-wf_7df58b24-a72-2": "TEILWEISE: Generator-Rumpf-Fix + test_teilbau_generator_rumpf in int-integration-1218o (44a56efc9); f07-Fix (zone_ganze_wandbreite) und test_oeffnungen_ganze_wandbreite VERWORFEN (Skeptiker: Fix verschlechtert f07, nicht uebernehmen) 19.12."
 }
