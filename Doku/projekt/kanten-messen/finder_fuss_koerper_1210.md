@@ -213,3 +213,26 @@ Bau der Fuss-Koerper (Zweig `fuss-koerper-1218`). Quelle der Gestalt: gepickte F
   Fotos geschnitzt, hinter denen MODELL liegt - nach Sueden liegt hinter dem Stock kein Modell). Gestaltstufe (Profilkoerper 3 cm) laeuft, liefert so keine brauchbaren Koerper.
 - Ursache als Klasse: Raumschnitzen gegen die Modellflaeche ist nach vorn (Richtung Kamera) unterbestimmt; braucht freie Hintergrundflaeche (Gelaende,
   Nachbarbauten) oder Silhouetten gegen Fremdhintergrund. Naechster Hebel: Gelaendeebene z 0 als Flaeche mitrendern; Stoerermaske (foto_stoermaske) je Foto.
+
+## Vorkoerper aus Wolken-LAGE + Fotobeleg, 18.12. abends (Zweig `fuss-koerper-1218`, Finder unveraendert) {#vorkoerper-wolke-1812}
+- Werkzeug `tools/vorkoerper_wolke.py` (Versuch, nicht in Kette/Finder), Test `tools/test_vorkoerper_wolke.py` (Schnelltest; W0-W4, U1-U4, S1/S2 = vorkoerper_aus_json `schichten`).
+  Wolke `/media/oem/rcdaten/tmp/kf_ergebnis/alles_modell.npy` liegt im Modellrahmen (Abstand zur Flaeche z 5-30: Median 0,005 m, MAD 0,034, P95 0,258 = Rauschband).
+  LAGE: Punkte > Band vor der NAECHSTEN Flaeche (Vorzeichen Flaechennormale), ueber Gelaende (unteres 10-%-Quantil je 0,5-m-Zelle), Gruppen je Flaechenrichtung
+  (sonst wachsen Nachbarhaus und Sockel ueber die Ecke zusammen), Stufen 1/2/4 x Band. BELEG: Pixelfenster je Foto auf Ebene durch den Wolkenpunkt vs. auf die
+  Modellflaeche verzerrt, NUR gegen Fotos anderer Aufnahmetage (Bestaendigkeit: Fahrrad/Passant nur in einer Serie), Stoerermaske roh (255 = benutzen!).
+  Arten: fehlt_koerper / ebenenversatz (P90 < 2 x Band) / offen (>= 3 % der Punkte am Fensterrand 3,6-4 m = Nachbarhaus) / kandidat.
+- Ergebnisse `/media/oem/rcdaten/tmp/fusskoerper1218/auto/wolke/` (voll2_vorher, ref2/pos2_*, sw2_nachher; Bild `../flecken_kontrollen.jpg`):
+  - SW-Fuss ohne Picks: Fleck #33 Zone x -10,3..-8,1 y 17,3..21,4 z -0,2..4,6 (Becken+Stock+Kranz), 20/20 Fotos, 7 Serien. Lage-Gegenprobe der Picks (nur Kontrolle):
+    Schaft-Vorderkante Wolke x -8,76/-8,77 vs Pick -8,80, Breite y 18,84..19,45 vs 18,89..19,50; Kranz z 3,25-3,75 vorn -9,04 vs Pick -9,16, y 18,63..19,67 vs 18,43..19,64.
+    NEU: ueber dem Kranz z 3,75-4,6 noch Koerper (y 18,9..19,4, x -8,8) = Aufsatz, nicht in den Picks. Mit gebautem Pick-Stock (nachher) verschwindet der Schaft aus der
+    Meldung; uebrig Becken, Seitenteile am Stockfuss, Aufsatz.
+  - Nullkontrolle glatte Waende (W z 5-10, W z 15-30, N z 20-30, S z 5-10): 0 fehlt_koerper. N z 5-10: 1 Objekt (3 Stufen) 1,45 m vor der Wand, duenne Linie = Arm/Schild
+    (bestaendig, kein Bau). Ecken: NO 1, SO 3 (Nachbarhaus-Rand), NW 5 (Sockel + Arm). Ganzes Modell Stufe 1: 41 fehlt_koerper, 18 ebenenversatz, 7 offen, 64 kandidat
+    - NICHT einzeln am Foto geprueft (viele in der Nordgalerie und an Nachbarhaeusern).
+  - Positivkontrolle Vorbau Nord (Flaechen entfernt, Loch auf x 3,35 geschlossen): 446 000 von 498 000 Punkten im Kasten in fehlt_koerper (Bezug mit Vorbau 10 600),
+    groesster Fleck 28/29 Fotos - ABER Zone y 5,7..20,2 / x bis 7,3 (Baum/Nachbarhaus angehaengt) = Lagegrenze viel zu gross.
+  - Positivkontrolle Rundkoerper West: GESCHEITERT als Kontrolle - nur 76 000 von 863 000 Wolkenpunkten gelten als 'vor der Flaeche'; Ursache: Vorzeichen ueber die
+    naechste Flaeche kippt an offenen Restschalen (Kegeldach ueber z 14,6 blieb, Normalen -x/-y, sd < 0). Gilt allgemein fuer Punkte > ~1 m vor konkaven/offenen Stellen.
+- Ursache-Klassen offen: (1) Vorzeichen per naechster Flaechennormale -> besser Strahl-/Sichttest (Kamera sieht Punkt vor der Modellflaeche); (2) Zone = ganze
+  Zusammenhangsgruppe -> angehaengte Fremdkoerper blaehen sie auf (Schnitt an Engstellen/Stoerermaske noetig); (3) Fotobeleg trennt nur Bewegtes, nicht bestaendige
+  Fremdkoerper (Arm, Tonnen, Nachbarhaus) - Unterscheidung Bau/Fremd fehlt. Deshalb KEIN Einbau in den Finder, Stufe 2 (Gestalt aus Fotokanten in der Zone) nicht begonnen.
