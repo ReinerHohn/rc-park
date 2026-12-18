@@ -98,3 +98,8 @@ D3 Ueberstand des Kerns ueber dem Gesims (z > 28,8; Pixelabstand zur Foto-Himmel
 A OOM-Ursache: `Manifold.decompose()` braucht Speicher ~ Komponenten x Dreiecke (Pruefkoerper 80k Dreiecke: 200 Komp. +55 MB, 800 +153 MB; 330k: 800 +287 MB,
 5000 > 6 GB -> std::bad_alloc). Gedrehte Waende erzeugen viele Splitter. Fix `bauteile.splitter_entfernen` (Zusammenhang per scipy, Volumen je Komponente,
 Netz neu): 330k/5000 Komponenten +330 MB, 1,3 s. Generator nutzt es, druckt "Splitter: N Komponenten". Test `tools/test_splitter_entfernen.py` (RLIMIT_AS 2 GB).
+R3-Bau (18.12. 14:17, RCPARK_ECKWAND_DREHUNG=1 + ORTSTEINE_BUENDIG_FLACH=1 + Strahlsonden-Fix + splitter_entfernen; Repo-Kopie gepatcht, Sicherung r3_sich_*.py):
+rc 0, Max-RSS 2,86 GB (vorher OOM > 11 GB), "Splitter: 73 Komponenten, 49 entfernt", nachher_r3.stl sha1 24a65a5d. Ortsteine f02 Wandanfang 0 -> 13 Lagen, f02 Wandende 10 -> 15
+(= wie Bestand vor Runde 1). Himmel-px NACHHER -> R3 (Ausschnitt u -7..7, z 26-37): 113205 9026 -> 4925, 113852 4011 -> 3963, 153445 12940 -> 12115, 153618 4388 -> 2889.
+Bild abnahme_r3.jpg: Fugen der buendigen Steine liegen auf den Foto-Steinkanten (153445); Restueberstand der Kante oben am NE-Eck (153445) bleibt sichtbar (Wandlage f00/f03 oben, siehe D3).
+Auffaellig/OFFEN: f01/f03-Lagen werden in z um ~7 cm laenger (z1 +0,07 = Fugenbreite?) - nicht geprueft, ANNAHME Fuge an der Oberkante mitgezaehlt.
