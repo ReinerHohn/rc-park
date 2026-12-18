@@ -51,6 +51,7 @@ def lauf(v, seiten=(-1, 1), seed=1):
     J = dict(fassaden=[dict(id="t0", o=[0, 0], d=[1, 0], n=[0, 1], kanten=[dict(ende="anfang", richtung=1, u_stein=-2.0, u_kante=-2.0, z0=4.0, z1=8.0,
             steine=[dict(z0=4.0 + 0.5 * i, z1=4.45 + 0.5 * i, b=2.0 + (0.03 if i % 2 else -0.03)) for i in range(8)])])])
     E = VK.messen(None, J, "t0", "anfang", w_ref=0.0, cams=cams, boot=60, log=lambda *a: None)[0]
+    __import__("shutil").rmtree(d_, ignore_errors=True)
     return E
 
 
