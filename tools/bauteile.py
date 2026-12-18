@@ -5071,7 +5071,12 @@ def vorkoerper_aus_json(koerper, datei):
         if grund:
             belege.append(dict(seite=k.get("seite") or "wand", element="Vorkoerper %s NICHT GEBAUT" % k["name"], quelle="Guard vorkoerper_aus_json: " + grund, rolle="bericht")); continue
         PO = k.get("grundriss_oben")                                  # Anlauf/Boeschung: unten Grundriss, oben (z1) eigener Umriss -> konvexe Huelle
-        if PO and len(PO) >= 3: koerper = koerper + M.hull_points([(x, y, z0) for x, y in P] + [(float(x), float(y), z1) for x, y in PO])
+        SCH = k.get("schichten")                                      # Profilkoerper (tools/vorkoerper_finden.py): je Stufe Huelle Umriss unten/oben
+        if SCH:
+            teile = [M.hull_points([(float(x), float(y), float(s_["z"][0])) for x, y in s_["unten"]] + [(float(x), float(y), float(s_["z"][1])) for x, y in s_["oben"]])
+                     for s_ in SCH if len(s_.get("unten", [])) >= 3 and len(s_.get("oben", [])) >= 3 and s_["z"][1] > s_["z"][0]]
+            for t_ in teile: koerper = koerper + t_
+        elif PO and len(PO) >= 3: koerper = koerper + M.hull_points([(x, y, z0) for x, y in P] + [(float(x), float(y), z1) for x, y in PO])
         else: koerper = koerper + M.extrude(cs, z1 - z0).translate((0, 0, z0))
         belege.append(dict(seite=k.get("seite") or "wand", element="Vorkoerper " + k["name"], quelle="tools/fuss_koerper_messen.py (gepickte Fotokanten trianguliert)",
                            formklasse=k.get("formklasse"), masse=k.get("masse"), grundriss=P, z=[z0, z1], bauweise="vektor", gestalt_quelle=k.get("gestalt_quelle")))

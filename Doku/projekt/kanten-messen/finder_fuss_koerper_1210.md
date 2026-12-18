@@ -201,3 +201,15 @@ Bau der Fuss-Koerper (Zweig `fuss-koerper-1218`). Quelle der Gestalt: gepickte F
 - Becken: Halbellipse Rest 0,26 m; Kreis/Trog passen nur ohne je eine Tangente (Ausladung 1,6-2,0 m uneinig) -> Fotoauftrag 3 Schraegansichten.
 - Befund Gegenprobe: Wolke liegt am Westpfeiler-Fuss bei x ~ -8,3 (0,35 m vor der Modell-Suedwand) - mit den Stock-Rueckkanten (x -8,15..-8,3, 2 Fotos) Hinweis auf
   Sockel/Anlauf auch entlang der Suedflaeche; nicht gebaut (Ostende ungemessen, Brunnen verdeckt).
+
+## Folgeauftrag 18.12. nachmittags: automatisch erkennen statt Picks (Zweig `fuss-koerper-1218`, NUR MESSEN, Finder unveraendert)
+- Werkzeug `tools/vorkoerper_finden.py` (Versuch, nicht in der Kette): Mehrbild-Konsistenz AUF DER MODELLFLAECHE (je Foto Modell rendern, Fenster der
+  Partnerfotos ueber die Modellgeometrie verzerren, NCC 7 px bei 800 px) + Raumschnitzen vor der Flaeche. Zone SW-Fuss, 52 Kameras, vorher.stl f456c650.
+- v1 Mehrheit gegen das Bezugsfoto: Stock klar ROT in 153556 (`/media/oem/rcdaten/tmp/fusskoerper1218/auto/b_sw1/`, Stand v1 = `sw1_masken_v1.npz`), aber
+  jeder Stoerer in EINEM Partner macht das Bezugsfoto rot -> unter z 2,5 fast alles inkonsistent (Fahrraeder, Personen).
+- v2 Konsens (welches Foto ist der Ausreisser): Stock frontal 'unbekannt', weil die Wand dahinter in fast allen Fotos verdeckt ist -> kein Konsens.
+- v3 'kein Konsens trotz Textur' zaehlt als Koerperbeleg, Schnitzen hoechstens 1 freies Foto: Flecken am Stock nur in Hoehenbaendern (2,15-2,45 / 3,35-3,65 /
+  3,95-4,45), ein 11-m3-Klumpen auf Augenhoehe (Fahrraeder/Becken), Huelle zieht sich zu den Kameras (Sichtkegel: Luft vor dem Stock wird nur von
+  Fotos geschnitzt, hinter denen MODELL liegt - nach Sueden liegt hinter dem Stock kein Modell). Gestaltstufe (Profilkoerper 3 cm) laeuft, liefert so keine brauchbaren Koerper.
+- Ursache als Klasse: Raumschnitzen gegen die Modellflaeche ist nach vorn (Richtung Kamera) unterbestimmt; braucht freie Hintergrundflaeche (Gelaende,
+  Nachbarbauten) oder Silhouetten gegen Fremdhintergrund. Naechster Hebel: Gelaendeebene z 0 als Flaeche mitrendern; Stoerermaske (foto_stoermaske) je Foto.
