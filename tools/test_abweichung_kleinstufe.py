@@ -18,6 +18,7 @@ Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_abweichung_k
 import sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+os.environ["RCPARK_FINDER_KLEINSTUFE"] = "1"   # Standard ist AUS (18.12.): der Test prueft die Klasse bei eingeschaltetem Schalter
 import abweichungsfinder as AF
 
 F = []

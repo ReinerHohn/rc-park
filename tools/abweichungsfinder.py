@@ -131,11 +131,11 @@ MIN_LINIE_M = 0.6      # B Mindestlaenge Strukturlinie/Modellkante in Metern (ku
 KNICK_GRAD = 30.0      # B Knickwinkel fuer Modellkanten (wie fotokanten_tor)
 WEICH_GRAD = 8.0       # B weicher Knick (Facette einer Rundung): deckt Fotolinien ab, zaehlt nie als 'zu viel'
 STUFE_MIN_M = 0.03     # B modellierte Kleinstufe (Sprung > STUFE_MIN_M bis TOL_M zwischen parallelen Flaechen): weiche Kante wie WEICH_GRAD (18.12., Ortsteine)
-SCHALTER_KLEINSTUFE = "RCPARK_FINDER_KLEINSTUFE"   # 18.12. Sammelblock messgeraete-sammel-1218: Standard AN; "0" = alter Finder ohne Kleinstufe (gepaarte Gegenprobe)
+SCHALTER_KLEINSTUFE = "RCPARK_FINDER_KLEINSTUFE"   # 18.12. Sammelblock messgeraete-sammel-1218: Standard AUS (18.12. Entscheidung: macht fehlende Vorspruenge 59 % unempfindlicher, Restwert-Dosis Vorsprung weg 2,036 -> 0,836); "1" = Kleinstufe an (Phantomfilter der Arbeitsliste)
 
 
 def kleinstufe_an():
-    return os.environ.get(SCHALTER_KLEINSTUFE, "1") not in ("", "0")
+    return os.environ.get(SCHALTER_KLEINSTUFE, "0") not in ("", "0")
 BUENDEL_M = 0.8        # B 3D-Abstand, bis zu dem Flecken verschiedener Fotos derselbe Befund sind
 MIN_FOTOS = 3          # A Nutzerregel: Formfamilie/Befund aus >= 3 Fotos
 MIN_QUOTE = 0.3        # B Anteil der sehenden Fotos mit Fleck (Mehrheit gegen Einzelstoerer)
