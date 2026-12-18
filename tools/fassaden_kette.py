@@ -674,6 +674,11 @@ def wand_lage_fassade(Z, ua, ub, fassaden, parallel=0.95, abstand=1.0):
 _CODEFEHLER = []   # Programmierfehler in abgefangenen Teilschritten -> Stufe rot (wie Teilwerkzeug-Absturz)
 
 
+def QR_v3_an(f):
+    import quader_raster as Q_
+    return Q_.stein_v3weg_an(f)
+
+
 def quadern(f, objekt_json, Z_basis, art, ecken=(False, False), zone=None):
     """Quaderraster aus dem Wandbild auf ein gebautes Relief (tools/quader_raster.py, 21.11.2026): je Stein ebene Stirnflaeche (Median der Tiefe), druckbare Rillen.
     art: 'fein' (mono/misch, Steinzone unten), 'foto' (Fotorelief: nur wo es Stein ist), 'wand' (Wand ohne Quader-Tor: nur Steinzone von unten).
@@ -686,6 +691,7 @@ def quadern(f, objekt_json, Z_basis, art, ecken=(False, False), zone=None):
     kw = dict(vorn_quelle=dict(Z_basis) if Z_basis is not None and "vorn" in Z_basis.files else None, frei=uhren_frei(od, Zf))
     if art == "foto": kw["nur_in"] = np.asarray(Zf["rel"]) > (float(Zf["putz_niveau_m"]) if "putz_niveau_m" in Zf.files else 0.0) + 0.01
     if art == "wand": kw["zone_unten"] = tuple(zone) if zone else True       # zone = (zu, zo) aus dem Quader-Tor je Zone (fassaden_kette.json 'steinzone'), sonst Zaehlung der Steine
+    if art == "wand" and QR_v3_an(f): kw["zone_unten"] = False             # 18.12.2026 V3-Weg: Steinzone = Wandbild-Quaderkarte, kein Band von unten (Sued w06: 94 Steine 'weg_zone')
     if any(ecken): kw["rand_ecke"] = tuple(ecken)                         # Eckquader am Gebaeudeende: Bloecke mit gemessener Hoehe/Laenge
     oa_ = os.path.join(od, "audit", "oeffnungen_auto.json")                # 21.11.2026 spaet: Boegen (Form/Lage aus Wandbild-Kanten) -> Keilsteine mit radialen Fugen
     if os.path.exists(oa_) and os.environ.get("OHNE_KEILSTEINE") != "1":
@@ -926,6 +932,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
         if sm_ is None: return _rk(*a_, **k_)
         v3_ = QR_.stein_v3weg_an(str(a_[0]))
         if v3_: k_ = dict(k_, kontur_tol=QR_.STEIN_V3_KONTUR_TOL)          # Schichten dz 1 cm statt px/2 (5-cm-Netz: 2,5 cm -> Steinstirn eben)
+        if v3_ and "rand_auslauf" not in k_ and QR_.hat_steine(str(a_[0])): k_["rand_auslauf"] = "nicht_stein"    # kein 10-cm-Auslauf auf Steinzellen am Kachelrand einer Steindatei; Putzzellen laufen aus (Putz-Probe w05/w07 z 9-10: Stufe 1,7 cm am Monofeldrand) (Sued w05/w06: glatter Streifen Pfeiler/Bogenfeld, 18.12.); Putzdateien behalten ihn (Putz-Probe w05/w07: Randzellen 1-10 cm verschoben)
         return _rk(*a_, stein_max=(min(-sm_, QR_.STEIN_V3_KLEMME[0]), max(sm_, QR_.STEIN_V3_KLEMME[1]), sm_) if v3_ else sm_, **k_)   # V3-Klemme nur auf Steinzellen; Putz/Netzrest wie bisher
     belege = [] if sm_ is None else [dict(seite="wand", rolle="bericht", element=f"Relief nur Steinoberflaeche: Hoehenbild auf Putzniveau +- {sm_:.3f} m begrenzt (Turmkoerper = Vektor aus Fotoebenen)", quelle="tools/turm_vektor.stein_max + relief_einsatz.koerper(stein_max)")]; basis = koerper      # 16.11.2026: Huelle je Wand aus dem GRUNDKOERPER, nicht aus dem wachsenden Koerper (sonst wird jede weitere Wand gegen alle frueheren Reliefs geschnitten: schwab_auto, 8 Waende, 13,6 GB -> vom System beendet)
     WL = [w for w in json.load(open(B))["waende"] if os.path.exists(os.path.join(od, "relief", w["name"] + "_voll.npz")) and not w.get("aus")]

@@ -228,6 +228,22 @@ def stein_v3weg_an(pfad):
     return os.path.basename(pfad).split("_")[0].split(".")[0] in {x.strip() for x in v.split(",") if x.strip()}
 
 
+def fuge_modus(pfad):
+    """Schalter RCPARK_STEIN_FUGE (18.12.2026, nur V3-Weg): 'rille' (Standard) = Fuge als Rille mit Druck-Mindesttiefe 0,4 mm H0; 'rampe' = keine Rille, Stirnkuppen laufen
+    als Rampe ins Tal (V3-Profil Sued w06: Kuppen 3-6 cm, Rampen 10-30 cm, Fugen 1-2 cm); 'w00,w05' = rampe nur fuer diese Waende."""
+    v = os.environ.get("RCPARK_STEIN_FUGE", "rille").strip()
+    if v in ("", "rille"): return "rille"
+    if v == "rampe": return "rampe"
+    return "rampe" if os.path.basename(pfad).split("_")[0].split(".")[0] in {x.strip() for x in v.split(",") if x.strip()} else "rille"
+
+
+def hat_steine(pfad):
+    """Reliefdatei mit Steinen (stein_id > 0, quader_raster)?"""
+    try:
+        Z = np.load(pfad); return "stein_id" in Z.files and bool((np.asarray(Z["stein_id"]) > 0).any())
+    except Exception: return False
+
+
 def v3weg_quelle(pfad):
     """Quelle des V3-Steinreliefs fuer eine Reliefdatei: die Datei SELBST, wenn sie Feinrechnung/Mono-Tiefe traegt ('fein' irgendwo wahr - wie V3 nord_mono/
     west_misch), sonst das Netz-Hoehenbild der Wand (relief/<wand>.npz, wie V3 nord_eben). None = keine Quelle (gemeldet vom Aufrufer)."""
@@ -235,8 +251,10 @@ def v3weg_quelle(pfad):
         Z = np.load(pfad)
         if "fein" in Z.files and np.asarray(Z["fein"]).any(): return pfad
     except Exception: return None
-    nd = netz_datei(pfad)
-    return nd if os.path.exists(nd) and os.path.abspath(nd) != os.path.abspath(pfad) else None
+    nd = netz_datei(pfad); nv = nd[:-4] + "_voll.npz"                    # _voll = Netz + generierte Quader in den Netzloechern (steine_generieren, ANNAHME 'generiert') wie V3 nord_voll
+    for q_ in (nd, nv):                                                  # 18.12.2026: gemessenes Netz ZUERST - Sued w06 _voll war in der Steinzone eben (14/15 cm, Netz 2-8 cm) -> Steine Platten
+        if os.path.exists(q_) and os.path.abspath(q_) != os.path.abspath(pfad): return q_
+    return None
 
 
 def quader_maske(Z, ffn):
@@ -350,7 +368,121 @@ def stein_netz_kissen(netz, netz_ok, lab, px, breite, massstab=None, klemme=None
     return d, traegt, info
 
 
-def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2, bossen=None, kissen=None, netz=None, netz_ok=None, rauh=None, v3weg=False):
+STEIN_V3_UNTER_PERZENTIL = 5   # % der Steinzellen, die im V3-Weg unter der Stirn-/Putzflaeche (= Grundkoerper) liegen duerfen (Rest steht davor, sichtbar)
+STEIN_V3_FORM_MIN = 0.01      # m: Stein mit Stirnform-Spanne (P5-P95) unter 1 cm gilt als 'ohne Stirnform' (Platte) -> Bossen-Annahme (Rauschband Feinrechnung ~1 cm, BOSSEN_MIN_M)
+STEIN_V3_BOSSEN_MIN_STEINE = 10  # so viele gemessene Steine mit Stirnform braucht die Wand, um die Bossen-Verteilung abzuleiten (wie BOSSEN_MIN_STEINE)
+STEIN_V3_BOSSEN_NACHBARN = 15    # Verteilung je Annahme-Stein: die 15 gemessenen Steine mit der aehnlichsten Flaeche
+
+
+def _spanne(v):
+    return float(np.percentile(v, 95) - np.percentile(v, 5)) if v.size >= 6 else 0.0
+
+
+def bossen_annahme(lab, px, dn, traegt, breite, ids_annahme=None):
+    """V3-Weg (18.12.2026, Koordinator Fassung 5): Stirnform fuer Steine OHNE gemessene Form (kein Netz/Mono oder Spanne < STEIN_V3_FORM_MIN) als ANNAHME.
+    Kissen/Bossen je Stein (Randschlag zur Fuge, Mitte vor) + Rauheit; Amplitude und Rauheit NICHT frei: je Stein gezogen aus den gemessenen Steinen derselben Wand
+    (Spanne P5-P95 und Rauheit der STEIN_V3_BOSSEN_NACHBARN Steine aehnlichster Flaeche), deterministisch per Stein-ID. Mittelwertfrei je Stein (Lage bleibt).
+    Druck: Profil und Rauheit mit Gauss sigma >= Druckbreite/2 geglaettet. Liefert (add HxW, annahme_ids, info)."""
+    lab = np.asarray(lab, np.int32); n = int(lab.max()); add = np.zeros(lab.shape, np.float64)
+    if n == 0: return add, [], dict(gebaut=False, grund="keine Steine")
+    tr = np.asarray(traegt, bool); spann = np.zeros(n + 1); rauh = np.zeros(n + 1); fl = np.bincount(lab.ravel(), minlength=n + 1).astype(float)
+    glatt = ndi.gaussian_filter(dn, max(1.0, 0.05 / px))
+    for k in range(1, n + 1):
+        if not tr[k]: continue
+        m = lab == k; spann[k] = _spanne(dn[m]); rauh[k] = float(np.std((dn - glatt)[m])) if m.sum() >= 6 else 0.0
+    mess = np.flatnonzero(tr & (spann >= STEIN_V3_FORM_MIN)); mess = mess[mess > 0]
+    ohne = [k for k in range(1, n + 1) if (not tr[k]) or spann[k] < STEIN_V3_FORM_MIN] if ids_annahme is None else list(ids_annahme)
+    info = dict(gemessen_mit_form=int(len(mess)), ohne_form=len(ohne), gemessen_m2=round(float(fl[mess].sum()) * px * px, 2))
+    if len(mess) < STEIN_V3_BOSSEN_MIN_STEINE:
+        return add, [], dict(info, gebaut=False, grund=f"nur {len(mess)} gemessene Steine mit Stirnform (< {STEIN_V3_BOSSEN_MIN_STEINE}) - keine Verteilung, Steine bleiben eben")
+    sl = ndi.find_objects(lab); sig = max(1.0, 0.5 * breite / px); amps = []
+    for k in ohne:
+        if k > n or sl[k - 1] is None: continue
+        near = mess[np.argsort(np.abs(np.log(fl[mess] + 1) - np.log(fl[k] + 1)))[:STEIN_V3_BOSSEN_NACHBARN]]
+        j = near[(k * 2654435761) % len(near)]                           # deterministisch je Stein-ID
+        s0, r0 = spann[j], rauh[j]
+        y0, x0 = sl[k - 1][0].start, sl[k - 1][1].start; m = lab[sl[k - 1]] == k
+        dt = ndi.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] * px
+        rb = max(breite, BOSSEN_RAND * float(dt.max()))                  # Kuppe ueber den ganzen Steinradius (BOSSEN_RAND; 30 % gab ebene Plateaus = 'Platten', Profilschnitt Sued w06 18.12.)
+        x_ = np.clip(dt / rb, 0, 1); prof = ndi.gaussian_filter(1.0 - (1.0 - x_) ** 2, sig)   # gewoelbt: steil am Rand, flach gerundet in der Mitte (keine Plateauflaeche)
+        rng = np.random.default_rng(int(k)); rr = ndi.gaussian_filter(rng.standard_normal(m.shape), sig); rr = rr / max(float(np.std(rr[m])), 1e-9) * r0
+        f = prof / max(_spanne(prof[m]), 1e-6) * s0 + rr                 # Kissen auf die gezogene Spanne, dazu die gezogene Rauheit
+        f = f - float(f[m].mean())
+        sub = add[sl[k - 1]]; sub[m] = f[m]; amps.append(s0)
+    am = [k for k in ohne if k <= n]
+    return add, am, dict(info, gebaut=True, annahme_m2=round(float(fl[am].sum()) * px * px, 2), spanne_annahme_median_m=round(float(np.median(amps)), 3) if amps else None,
+                         quelle="ANNAHME annahme_stirn: Bossen-Kuppe ueber den Steinradius (BOSSEN_RAND) + Rauheit, Amplitude/Rauheit je Stein aus gemessenen Steinen derselben Wand (aehnliche Flaeche, deterministisch per ID)")
+
+
+STEIN_V3_RAU_PERZENTIL = 75      # Scan-Rauheit: Zelle der Quaderkarte traegt Stein-Beleg, wenn ihre Netz-Rauheit (Hochpass 15 cm, RMS 0,5 m) ueber diesem Perzentil
+                                 # der Putzzellen derselben Wand liegt (Sued w06 18.12.: Mauerwerk z 5-10 Median 0,80 cm, Putz 0,35-0,45, Malerei z 13-19 0,42)
+STEIN_V3_ZONE_MIN_M2 = 1.0       # m2: kleinste zusammenhaengende Steinzone (~8 Steine der Wand); kleinere Inseln (Uhrring, Gesimsband) bleiben glatt
+STEIN_V3_GRENZ_ABSTAND = 0.15    # m: generierte Quader halten diesen Abstand zur Grenze der belegten Steinzone (Stein/Putz-Grenze nicht mit Annahme-Steinen ueberbauen)
+
+
+def steinzone_beleg(Z, ffn, fid, hn, ok_n):
+    """V3-Weg (18.12.2026, Koordinator: Sued f01 Wandmalerei las die Quaderkarte als Stein): Steinzone = Wandbild-Quaderkarte (Feinstruktur) UND keine Putzfarbe
+    (putz_wandbild.material_karte, Mehrheit >= 3 Fotos) UND, wo Netz vorhanden, Scan-Rauheit ueber dem Putzbezug der Wand (STEIN_V3_RAU_PERZENTIL). Farbe uneinig = kein Beleg.
+    -> (bool HxW oder None, info)."""
+    qm = quader_maske(Z, ffn)
+    if qm is None: return None, dict(grund="keine Quaderkarte")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import putz_wandbild as PW
+    rel = np.asarray(Z["rel"]); H, W = rel.shape; px = float(Z["px"]); zb = qm.copy(); info = dict(quaderkarte_m2=round(float(qm.sum()) * px * px, 2))
+    M = PW.material_karte(ffn, fid); pw = None
+    if M is not None:
+        F = _fassade(Z, ffn); a = np.asarray(Z["a"], float)[:2]; t = np.asarray(Z["t"], float)[:2]; o = np.asarray(F["o"], float); d = np.asarray(F["d"], float)
+        uu = float(Z["u0"]) + (np.arange(W) + 0.5) * px; zz = float(Z["z0"]) + (H - 1 - np.arange(H) + 0.5) * px; uf = (a[None, :] + uu[:, None] * t[None, :] - o) @ d
+        kc = float(M["zelle"]); j = np.floor((uf - float(M["u0"])) / kc).astype(int); i = np.floor((float(M["z1"]) - zz) / kc).astype(int)
+        def auf(K):
+            ok = (i[:, None] >= 0) & (i[:, None] < K.shape[0]) & (j[None, :] >= 0) & (j[None, :] < K.shape[1])
+            return ok & K[np.clip(i, 0, K.shape[0] - 1)[:, None], np.clip(j, 0, K.shape[1] - 1)[None, :]]
+        pf, un = auf(M["putz_farbe"]), auf(M["uneinig"]); zb &= ~pf & ~un
+        Kp = PW.glatt_karte(ffn, fid); pw = auf(np.asarray(Kp["putz"], bool)) if Kp is not None and "putz" in Kp else None
+        info.update(putzfarbe_m2=round(float((qm & pf).sum()) * px * px, 2), farbe_uneinig_m2=round(float((qm & un).sum()) * px * px, 2))
+    else: info["farbe"] = "kein Farbbeleg (Einzelbilder fehlen)"
+    if hn is not None and ok_n is not None and np.asarray(ok_n).any():
+        ok = np.asarray(ok_n, bool); h = np.where(ok, hn, 0.0); g = ndi.gaussian_filter(ok.astype(float), 0.15 / px)
+        hp = np.where(ok, hn - ndi.gaussian_filter(h, 0.15 / px) / np.maximum(g, 1e-6), 0.0); k = int(0.5 / px) | 1
+        rms = np.sqrt(np.maximum(ndi.uniform_filter(hp ** 2, k), 0.0) / np.maximum(ndi.uniform_filter(ok.astype(float), k), 1e-6))
+        pz = ok & ~qm & (pw if pw is not None else True)                  # Putzbezug = Wandbild-Putzkarte (glatt in >= 3 Fotos) ausserhalb der Quaderkarte
+        if pz.sum() * px * px >= 2.0:
+            thr = float(np.percentile(rms[pz], STEIN_V3_RAU_PERZENTIL)); glatt_ = ok & (rms < thr)
+            info.update(putz_rauheit_schwelle_cm=round(thr * 100, 2), scan_glatt_m2=round(float((zb & glatt_).sum()) * px * px, 2)); zb &= ~glatt_
+        else: info["rauheit"] = "zu wenig Putzbezug (< 2 m2) - kein Rauheitsbeleg"
+    k2 = max(1, int(round(0.25 / px))) | 1; zb = ndi.binary_opening(zb, np.ones((k2, k2))) if zb.any() else zb   # Flecken < 25 cm sind keine Steinzone
+    if zb.any():                                                          # Inseln unter STEIN_V3_ZONE_MIN_M2 (Uhrring, Gesimsband: Sued w06 18.12.) sind keine Mauerwerksflaeche
+        lz, nz_ = ndi.label(zb); fl_ = np.bincount(lz.ravel()) * px * px; klein = np.flatnonzero(fl_ < STEIN_V3_ZONE_MIN_M2); klein = klein[klein > 0]
+        info["inseln_weg"] = int(len(klein)); info["inseln_weg_m2"] = round(float(fl_[klein].sum()), 2); zb &= ~np.isin(lz, klein)
+    info["steinzone_m2"] = round(float(zb.sum()) * px * px, 2)
+    return zb, info
+
+
+STEIN_V3_GEN_MIN_STEINE = 10   # so viele gelabelte Steine braucht die Wand, um Lagenhoehe/Steinlaenge fuer generierte Quader abzuleiten
+
+
+def quader_generieren(lab, frei, px, z0):
+    """V3-Weg: Zellen der Wandbild-Quaderkarte ohne Stein-Label mit Quadern im Laeuferverband fuellen (ANNAHME 'generiert', wie steine_generieren in V3 _voll).
+    Lagenhoehe und Steinlaenge = Median der gelabelten Steine derselben Wand (Hoehe/Breite der Umrisskaesten), Lagen ab z = 0 der Wand gezaehlt, jede zweite
+    Lage um eine halbe Laenge versetzt; Reststuecke unter 1/4 der Steinflaeche fallen weg (bleiben glatt). Fugen entstehen in quader_relief an den Labelgrenzen.
+    Liefert (lab_neu, info)."""
+    lab = np.asarray(lab, np.int32).copy(); n = int(lab.max())
+    if not np.asarray(frei, bool).any(): return lab, dict(steine=0, m2=0.0)
+    sl = [s for s in ndi.find_objects(lab) if s is not None]
+    if len(sl) < STEIN_V3_GEN_MIN_STEINE: return lab, dict(steine=0, m2=0.0, grund=f"nur {len(sl)} gelabelte Steine (< {STEIN_V3_GEN_MIN_STEINE}) - keine Lagenhoehe")
+    hL = float(np.median([s[0].stop - s[0].start for s in sl])); LL = float(np.median([s[1].stop - s[1].start for s in sl]))
+    H, W = lab.shape; ii, jj = np.mgrid[0:H, 0:W]; zc = (float(z0) / px + (H - 1 - ii)) if z0 is not None else (H - 1 - ii).astype(float)
+    reihe = np.floor(zc / hL).astype(np.int64); spalte = np.floor((jj + (reihe % 2) * 0.5 * LL) / LL).astype(np.int64)
+    key = np.where(frei, reihe * 100000 + spalte, -1); u_, inv_ = np.unique(key, return_inverse=True); inv_ = inv_.reshape(H, W)
+    neu = np.zeros_like(lab); cnt = np.bincount(inv_.ravel(), minlength=len(u_)); m_min = 0.25 * hL * LL; k = n
+    for q, kv in enumerate(u_):
+        if kv < 0 or cnt[q] < m_min: continue
+        k += 1; neu[inv_ == q] = k
+    lab = np.where(neu > 0, neu, lab).astype(np.int32)
+    return lab, dict(steine=int(k - n), m2=round(float((neu > 0).sum()) * px * px, 2), lagenhoehe_m=round(hL * px, 3), steinlaenge_m=round(LL * px, 3),
+                     quelle="ANNAHME 'generiert': Laeuferverband, Lagenhoehe/Laenge = Median der gelabelten Steine der Wand")
+
+
+def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2, bossen=None, kissen=None, netz=None, netz_ok=None, rauh=None, v3weg=False, fuge_modus_aktiv="rille"):
     """Hoehenbild mit ebenen Steinen und druckbaren Rillen. tiefe: Relief (m, + = vor der Wand), lab: Steinnummern im selben Raster (0 = kein Stein),
     gueltig: Zellen mit gemessener Tiefe (sonst alle). Zellen ausserhalb der Steinflaeche bleiben unveraendert.
     Stirnflaeche = Median der gueltigen Tiefe im Stein (>= min_mess Anteil und >= 3 Zellen gemessen), sonst naechster gemessener Stein.
@@ -394,8 +526,15 @@ def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_
         ok_n = np.ones(t.shape, bool) if netz_ok is None else np.asarray(netz_ok, bool); nz = np.asarray(netz, np.float64)
         dn, traegt, ninfo = stein_netz_kissen(nz, ok_n, lab, px, breite, massstab, absolut=v3weg, min_anteil=STEIN_V3_MIN_ANTEIL if v3weg else None)
         tz = traegt[lab] & stein
-        if v3weg and tz.any(): h[tz] = float(np.median(F[tz])) + dn[tz]; ninfo["absolut"] = True    # V3-Weg: Steinlage = Scan-Relief um die mittlere Stirn (nicht je Stein eben)
+        if v3weg and tz.any():                                             # V3-Weg: Steinlage = Scan-Relief um die mittlere Stirn (nicht je Stein eben); 18.12.2026: Zone so gelegt,
+            v_ = float(np.percentile(dn[tz], STEIN_V3_UNTER_PERZENTIL))   # dass nur STEIN_V3_UNTER_PERZENTIL % der Steinzellen unter der Stirn-/Putzflaeche liegen - darunter verschwindet
+            h[tz] = float(np.median(F[tz])) + dn[tz] - v_; ninfo["absolut"] = True; ninfo["zone_vor_m"] = round(-v_, 3)   # das Relief im Grundkoerper (Sued w06: nur Kuppen sichtbar = Platten)
         else: h[tz] = h[tz] + dn[tz]
+        if v3weg:                                                        # Steine ohne gemessene Stirnform (Platten, generierte Quader): Bossen-Annahme aus der Verteilung der Wand
+            dform = dn - np.r_[0.0, np.asarray(ndi.mean(dn, lab, idx))][lab] * (lab > 0)   # Form je Stein ohne die Steinlage
+            ba, ba_ids, binf = bossen_annahme(lab, px, np.where(stein, dform, 0.0), traegt, breite)
+            if ba_ids: m_ba = np.isin(lab, ba_ids); h[m_ba] = h[m_ba] + ba[m_ba]
+            info["annahme_stirn"] = dict(binf, ids=[int(x) for x in ba_ids])
         if kissen is not None: rest = stein & ~tz; h[rest] = h[rest] + np.asarray(kissen, np.float64)[rest]; ninfo["foto_kissen_steine"] = int(ninfo["ohne_netz"])
         # Fugentiefe aus dem Netz: Netz in der Fugenzelle unter der Netz-Steinkante daneben (niedrigste Steinzelle im 5x5-Fenster)
         kante = ndi.minimum_filter(np.where(stein & ok_n, nz, np.inf), size=5); fz = zwischen & ~stein & ok_n & np.isfinite(kante)
@@ -413,7 +552,13 @@ def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_
     else: info["bossen"] = dict(gebaut=False, grund="keine Fotomessung der Woelbung - Stirnflaeche eben (Netz-Woelbung nur mit BOSSEN_NETZ=1)")
     if rauh is not None:                                                 # 16.12.2026 RCPARK_STEIN_RAUH: Feinrechnungs-Rauheit auf die Stirnflaechen (Umriss/Rillen bleiben Fotos)
         rr, rinfo = stein_rauheit(t, np.asarray(rauh, bool) & g, lab, px); h[stein] = h[stein] + rr[stein]; info["stein_rauh"] = rinfo
-    h[rille] = boden[rille]
+    if v3weg and fuge_modus_aktiv == "rampe":                           # 18.12.2026 Variante 'rampe' (RCPARK_STEIN_FUGE): keine Rille mit Mindesttiefe - Fugenzellen = geglaettetes Mittel der
+        w_ = stein & ~rille; sg_ = max(1.0, breite / px)                 # angrenzenden Stirnflaechen (Talsohle aus der Kuppe/dem Netz, keine erzwungene Tiefe), Flanke = Kuppenrampe
+        s_ = ndi.gaussian_filter(np.where(w_, h, 0.0), sg_) / np.maximum(ndi.gaussian_filter(w_.astype(np.float64), sg_), 1e-6)
+        ok_ = rille & (ndi.gaussian_filter(w_.astype(np.float64), sg_) > 1e-3); h[ok_] = s_[ok_]; h[rille & ~ok_] = boden[rille & ~ok_]
+        info["fuge_modus"] = "rampe"
+    else:
+        h[rille] = boden[rille]; info["fuge_modus"] = "rille"
     info.update(gemessen=int(gem.sum()), front_p5_p95_m=[round(float(x), 3) for x in np.percentile(fr, [5, 95])], rille_breite_m=round(breite, 3), rille_tiefe_m=round(tief, 3),
                 rille_tiefe_gemessen_m=round(tief_gem, 3), rille_mm=[round(breite * 1000 / float(massstab or SCALE), 2), round(tief * 1000 / float(massstab or SCALE), 2)],
                 rillen_anteil=round(float(rille.mean()), 3), fuge_tiefe_median_m=round(float(np.median(tg)), 3) if len(tg) else None)
@@ -601,7 +746,7 @@ def _maske_umrechnen(Zq, key, Zz):
 
 
 def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke=(False, False), vorn_quelle=None, frei=(), nur_in=None, zone_unten=False, boegen=None,
-                      kamera_ordner=None, netz=None, rauh=False, v3weg=False):
+                      kamera_ordner=None, netz=None, rauh=False, v3weg=False, fuge_art="rille"):
     """Relief Z (dict/npz der Fassaden-Kette: rel, a, t, n, u0, z0, px; optional putz, oeffnung, vordergrund, wand) + Wandbild-Ordner (fassade_fein) ->
     (rel_neu, info) oder (None, info) ohne Fassade/Einzelbilder/Raster. Steinflaeche = Wandbild-Quaderflaeche (putz_wandbild.glatt_karte 'quader', Mehrfoto)
     ohne Oeffnungen; gemessene Tiefe = Relief ohne Putzmaske/Vordergrund/Loecher.
@@ -696,28 +841,54 @@ def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke
     for k_ in ("putz", "vordergrund", "oeffnung"):
         if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: g &= ~np.asarray(Z[k_], bool)
     uq_, inv_ = np.unique(lab, return_inverse=True); lab = inv_.reshape(lab.shape).astype(np.int32)      # Nummern lueckenlos, 0 bleibt 0; NICHT neu verbinden (Fugenlinie kann beim Abtasten fehlen)
+    gen_info = None; zone_info = None
     kis = None
     if so_info.get("familie", {}).get("bossen"):                          # Bossen aus Fotos: je Stein gemessene Woelbung (Nummern umgerechnet), sonst Familienwert
         import stein_oberflaeche as SO
         h_neu = {int(k): h_stein_f[int(v)] for k, v in enumerate(uq_) if k > 0 and int(v) in h_stein_f}
         kis = SO.kissen_glatt(lab, px, h_neu, float(so_info["familie"]["woelbung_m"]))
-    hn = ok_n = None; netz_grund = None
+    hn = ok_n = ok_roh_ = None; netz_grund = None
     if netz is not None:                                                  # 16.12.2026 RCPARK_STEIN_NETZ (Spec-Ausnahme OpenMVS-Netz): Steinflaechen-Relief aus dem Netz
         N_ = dict(np.load(netz)) if isinstance(netz, str) else netz; hn, ok_n = netz_ins_raster(Z, N_)
         if hn is None: netz_grund = "Netz-Hoehenbild liegt in einer anderen Wandebene - kein Netz-Relief"
         else:
+            ok_roh_ = ok_n.copy()
+            for k_ in ("vordergrund", "oeffnung"):
+                if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: ok_roh_ &= ~np.asarray(Z[k_], bool)
             for k_ in ("vordergrund", "oeffnung") + (("putz",) if v3weg else ()):   # Schild/Kabel vor der Wand und Oeffnungen sind kein Steinrelief; V3-Weg: Putz bleibt glatt
                 if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: ok_n &= ~np.asarray(Z[k_], bool)
+    if v3weg:                                                             # 18.12.2026 V3-Weg: Steinzone = Quaderkarte UND Materialbeleg (Farbe, Scan-Rauheit); nur dort Steine/generierte Quader
+        hr_, okr_ = hn, (ok_roh_ if hn is not None else None)            # Rauheit nur aus GEMESSENEM Netz: <wand>_voll traegt generierte Quader (ANNAHME) in den Netzloechern -
+        if isinstance(netz, str) and netz.endswith("_voll.npz") and os.path.exists(netz[:-9] + ".npz"):   # Sued w06 18.12.: Putzbezug 0,55 -> 1,14 cm, Steinzone 25 -> 6,6 m2
+            hr_, okr2_ = netz_ins_raster(Z, dict(np.load(netz[:-9] + ".npz")))
+            if hr_ is not None:
+                okr_ = okr2_
+                for k_ in ("vordergrund", "oeffnung"):
+                    if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: okr_ &= ~np.asarray(Z[k_], bool)
+        zb_, zone_info = steinzone_beleg(Z, ffn, F["id"], hr_, okr_)
+        if zb_ is not None:
+            ids_ = np.unique(lab[lab > 0])
+            if len(ids_):
+                an_ = np.asarray(ndi.mean(zb_.astype(np.float64), lab, ids_)); raus_ = ids_[an_ < 0.5]
+                zone_info.update(steine_weg=int(len(raus_)), steine_weg_m2=round(float(np.isin(lab, raus_).sum()) * px * px, 2))
+                if len(raus_): lab[np.isin(lab, raus_)] = 0                # Stein ueberwiegend ausserhalb der belegten Steinzone (Malerei/Schrift auf Putz): glatt
+            r_ = max(1, int(round(STEIN_V3_GRENZ_ABSTAND / px)))
+            frei_ = ndi.binary_erosion(zb_, np.ones((2 * r_ + 1,) * 2)) & (lab == 0) & ~sperr & ~ndi.binary_dilation(lab > 0, np.ones((3, 3)))
+            for k_ in ("oeffnung", "vordergrund"):
+                if k_ in Z and np.asarray(Z[k_]).shape == lab.shape: frei_ &= ~np.asarray(Z[k_], bool)
+            lab, gen_info = quader_generieren(lab, frei_, px, z0)          # neue Nummern > alte (uq_ bleibt fuer die Foto-Kissen gueltig)
     rm = None
     if rauh:                                                              # nur gemessene Feinrechnung (nicht 'generiert'); ohne Feinrechnung keine Rauheit (gemeldet)
         rm = np.asarray(Z["fein"], bool) if "fein" in Z and np.asarray(Z["fein"]).shape == rel.shape else np.zeros(rel.shape, bool)
         if "generiert" in Z and np.asarray(Z["generiert"]).shape == rel.shape: rm = rm & ~np.asarray(Z["generiert"], bool)
-    h, qi_ = quader_relief(rel, lab, px, gueltig=g, massstab=massstab, min_mm=min_mm, kissen=kis, netz=hn, netz_ok=ok_n, rauh=rm, v3weg=bool(v3weg and hn is not None))
+    h, qi_ = quader_relief(rel, lab, px, gueltig=g, massstab=massstab, min_mm=min_mm, kissen=kis, netz=hn, netz_ok=ok_n, rauh=rm, v3weg=bool(v3weg and hn is not None), fuge_modus_aktiv=fuge_art)   # nicht "fuge": Name der Fugenmaske aus raster_segmentieren (14:20 ValueError)
     if netz_grund: qi_["stein_netz"] = dict(gebaut=False, grund=netz_grund)
     if v3weg and isinstance(qi_.get("stein_netz"), dict):                 # 18.12.2026 RCPARK_STEIN_V3WEG: Quelle benennen (Feinrelief der Datei selbst oder Netz der Wand)
         qi_["stein_netz"]["quelle"] = f"V3-Weg (RCPARK_STEIN_V3WEG): Steinflaechen-Relief aus {os.path.basename(netz) if isinstance(netz, str) else 'Hoehenbild'} je Stein, Klemme {list(STEIN_V3_KLEMME)} m, Umriss/Rillen aus Fotos"
     info = dict(fassade=F["id"], fotos=len(bilder), stein_m2=round(float(stein.sum()) * c * c, 1), weg_vorn_frei=weg_vorn, weg_zone=weg_zone, steinzone_z=info_zone, **si, **{("relief_" + k): v for k, v in qi_.items()})
     info["steinoberflaeche"] = so_info
+    if gen_info is not None: info["quader_generiert"] = gen_info
+    if zone_info is not None: info["steinzone_beleg"] = zone_info
     info["eckquader"] = eckquader_bloecke(lab, px, z0, *rand_ecke) if any(rand_ecke) else {}
     return h, dict(info, lab=lab)
 
@@ -746,7 +917,7 @@ def _frische(f_in, ffn, kw):
                  for p in glob.glob(os.path.join(ffn, "ortho_*_einzeln", "*.png"))})
     kd = [k_ for k_ in kd if os.path.exists(k_)]
     return SC.frische_schluessel(ein=[f_in, os.path.join(ffn, "fassaden.json")] + kd + ([kw["netz"]] if isinstance(kw.get("netz"), str) else []), code=[os.path.abspath(__file__), os.path.join(os.path.dirname(os.path.abspath(__file__)), "stein_oberflaeche.py")],
-                                 werte=dict(kw=_wert(kw), bilder=bilder, scale=SCALE, minmm=MINMM))
+                                 werte=dict(kw=_wert(kw), bilder=bilder, scale=SCALE, minmm=MINMM, fuge=fuge_modus(f_in)))
 
 
 def _marke_weg(f_out):
@@ -767,7 +938,7 @@ def quader_datei(f_in, ffn, f_out=None, **kw):
         else: print(f"    quader_raster {os.path.basename(f_in)}: RCPARK_STEIN_NETZ an, aber kein Netz-Hoehenbild {os.path.basename(nd_)} - Steine ohne Netz-Relief", flush=True)
     if stein_v3weg_an(f_in) and "netz" not in kw:                       # 18.12.2026 RCPARK_STEIN_V3WEG (Standard an): Steinrelief nach V3 aus Feinrelief/Netz der Wand
         q_ = v3weg_quelle(f_in)
-        if q_: kw = dict(kw, netz=q_, v3weg=True)
+        if q_: kw = dict(kw, netz=q_, v3weg=True, fuge_art=fuge_modus(f_in))
         else: print(f"    quader_raster {os.path.basename(f_in)}: RCPARK_STEIN_V3WEG an, aber weder Feinrelief noch Netz-Hoehenbild - Stirnflaechen eben", flush=True)
     if stein_rauh_an(f_in) and "rauh" not in kw and not kw.get("v3weg"): kw = dict(kw, rauh=True)   # 16.12.2026 RCPARK_STEIN_RAUH (Frische-Schluessel ueber kw); V3-Weg enthaelt die Rauheit schon
     k = _frische(f_in, ffn, kw)

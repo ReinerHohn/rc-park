@@ -15,12 +15,13 @@ import fassaden_kette as FK, relief_einsatz as RE
 TIEFE = 0.4
 
 
-def npz_bauen(d, name="w99.npz", amp=0.03, z1=6.0):
+def npz_bauen(d, name="w99.npz", amp=0.03, z1=6.0, steine=False):
     px = 0.05; H, W = int(z1 / px), 100; rng = np.random.default_rng(1)
     rel = np.round(amp * (rng.random((H, W)) > 0.5), 3)              # Steinflaechen 0 / +amp (Relief ueber dem Putz)
-    p = os.path.join(d, name)
+    p = os.path.join(d, name); ex = {}
+    if steine: ex["stein_id"] = (rng.random((H, W)) > 0.3).astype(np.int32)   # (b) Steinzellen fuer die V3-Klemme (quader_raster/relief_einsatz, Zweig steinrelief-v3weg)
     np.savez(p, rel=rel.astype(np.float32), a=np.array([0.0, 0.0]), t=np.array([0.0, 1.0]), n=np.array([1.0, 0.0]), u0=np.float64(0.0), z0=np.float64(0.0),
-             px=np.float64(px), putz_niveau_m=np.float64(0.0))
+             px=np.float64(px), putz_niveau_m=np.float64(0.0), **ex)
     return p
 
 
@@ -38,12 +39,12 @@ def korrekturen(d, z_abs, w_oben):
     return p
 
 
-def fall(d, name, basis, kj=None, alt=False):
-    npz = npz_bauen(d)
+def fall(d, name, basis, kj=None, alt=False, stein_max=None):
+    npz = npz_bauen(d, steine=stein_max is not None)
     Z = np.load(npz); hh, ww = Z["rel"].shape; px = float(Z["px"])
     fl = FK.koerper_flaeche(basis, Z["a"], Z["t"], Z["n"], [(fu * ww * px, fz * hh * px) for fu in (0.3, 0.5, 0.7) for fz in (0.3, 0.6, 0.9)])
     ng, _ = FK.koerper_flaeche_neigung(basis, npz)
-    bauen = lambda f_, n_, dt_=0.0: RE.koerper(npz, flaeche=f_, flaeche_neigung=n_, tiefe=TIEFE + dt_, kontur=False)
+    bauen = lambda f_, n_, dt_=0.0: RE.koerper(npz, flaeche=f_, flaeche_neigung=n_, tiefe=TIEFE + dt_, kontur=False, stein_max=stein_max)
     if alt: pl = bauen(fl, ng)                                        # alter Stand: Platte ohne Lage-Tiefe (Aufruf wie vor dem Fix bei einem Band)
     else: pl, _ = FK.relief_platte(basis, npz, fl, ng, bauen, kj, tiefe=TIEFE)
     tor = FK.relief_lage_tor(basis, pl, npz, kj)
@@ -62,6 +63,10 @@ def main():
             fl, tor = fall(d, name, basis, kj_)
             dm = max(b_["d_m"] for b_ in tor["baender"] if b_["d_m"] is not None)
             ok(tor["ok"] and dm <= tor["grenze_m"], f"{name}: Platte auf der Wand (fl {fl:+.3f}, max Median Vorderkante-Wand je Band {dm:+.3f} <= {tor['grenze_m']:.3f})")
+        # (a) Bezug = gebaute Wand ist UNABHAENGIG von (b) der Steintiefe relativ dazu (V3-Klemme, Steinzone vor der Stirn): gleiche Wand, mit Klemme
+        fl, tor = fall(d, "V3-Klemme", wand(-0.55), None, stein_max=(-0.10, 0.15, 0.07))
+        dm = max(b_["d_m"] for b_ in tor["baender"] if b_["d_m"] is not None)
+        ok(tor["ok"] and dm <= tor["grenze_m"], f"(a) mit Steinklemme (b): Platte auf der verschobenen Wand ({dm:+.3f} <= {tor['grenze_m']:.3f})")
         fl, tor = fall(d, "alt", wand(-0.55), None, alt=True)
         dm = max(b_["d_m"] for b_ in tor["baender"] if b_["d_m"] is not None)
         ok(not tor["ok"] and dm > 0.1, f"Tor meldet alte Lage ROT (Platte ohne Lage-Tiefe: {dm:+.3f} m vor der Wand, Grenze {tor['grenze_m']:.3f})")
