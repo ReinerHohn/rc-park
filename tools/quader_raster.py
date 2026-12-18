@@ -229,11 +229,11 @@ def stein_v3weg_an(pfad):
 
 
 def fuge_modus(pfad):
-    """Schalter RCPARK_STEIN_FUGE (18.12.2026, nur V3-Weg): 'rille' (Standard) = Fuge als Rille mit Druck-Mindesttiefe 0,4 mm H0; 'rampe' = keine Rille, Stirnkuppen laufen
-    als Rampe ins Tal (V3-Profil Sued w06: Kuppen 3-6 cm, Rampen 10-30 cm, Fugen 1-2 cm); 'w00,w05' = rampe nur fuer diese Waende."""
-    v = os.environ.get("RCPARK_STEIN_FUGE", "rille").strip()
-    if v in ("", "rille"): return "rille"
-    if v == "rampe": return "rampe"
+    """Schalter RCPARK_STEIN_FUGE (18.12.2026, nur V3-Weg): 'rampe' (Standard seit Nutzerwahl 18.12. Wahlbild sued15/sued16) = keine Rille, Stirnkuppen laufen
+    als Rampe ins Tal (V3-Profil Sued w06: Kuppen 3-6 cm, Rampen 10-30 cm, Fugen 1-2 cm); 'rille' = Fuge als Rille mit Druck-Mindesttiefe 0,4 mm H0; 'w00,w05' = rampe nur fuer diese Waende."""
+    v = os.environ.get("RCPARK_STEIN_FUGE", "rampe").strip()
+    if v == "rille": return "rille"
+    if v in ("", "rampe"): return "rampe"
     return "rampe" if os.path.basename(pfad).split("_")[0].split(".")[0] in {x.strip() for x in v.split(",") if x.strip()} else "rille"
 
 

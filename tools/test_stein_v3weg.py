@@ -165,7 +165,8 @@ if hasattr(Q, "fuge_modus"):
     pruef(float(np.median(stm - hR[fz])) > 0.03, f"rille: Fuge >= Druck-Mindesttiefe unter der Stirn ({float(np.median(stm - hR[fz])) * 100:.1f} cm)")
     pruef(float(np.median(stm - hP[fz])) < 0.025, f"rampe: Fuge flach, keine erzwungene Tiefe ({float(np.median(stm - hP[fz])) * 100:.1f} cm)")
     os.environ["RCPARK_STEIN_FUGE"] = "w06"; pruef(Q.fuge_modus("/x/w06_glatt.npz") == "rampe" and Q.fuge_modus("/x/w05_glatt.npz") == "rille", "Schalter je Wand")
-    os.environ.pop("RCPARK_STEIN_FUGE"); pruef(Q.fuge_modus("/x/w06.npz") == "rille", "Standard rille")
+    os.environ["RCPARK_STEIN_FUGE"] = "rille"; pruef(Q.fuge_modus("/x/w06.npz") == "rille", "rille ausdruecklich")
+    os.environ.pop("RCPARK_STEIN_FUGE"); pruef(Q.fuge_modus("/x/w06.npz") == "rampe", "Standard rampe (Nutzerwahl 18.12.)")
 else: pruef(False, "fuge_modus fehlt")
 print("(h) flaeche_bezug_v3: Putzflaeche auf den Koerper, nicht der Rillengrund (Turmecke f00 18.12.: +0,12 m)")
 try:
