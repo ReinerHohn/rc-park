@@ -167,5 +167,17 @@ if hasattr(Q, "fuge_modus"):
     os.environ["RCPARK_STEIN_FUGE"] = "w06"; pruef(Q.fuge_modus("/x/w06_glatt.npz") == "rampe" and Q.fuge_modus("/x/w05_glatt.npz") == "rille", "Schalter je Wand")
     os.environ.pop("RCPARK_STEIN_FUGE"); pruef(Q.fuge_modus("/x/w06.npz") == "rille", "Standard rille")
 else: pruef(False, "fuge_modus fehlt")
+print("(h) flaeche_bezug_v3: Putzflaeche auf den Koerper, nicht der Rillengrund (Turmecke f00 18.12.: +0,12 m)")
+try:
+    import fassaden_kette as FK, json as js_
+    rel_ = np.full((40, 40), 0.05); sid_ = np.zeros((40, 40), int); sid_[:, :30] = 1; rel_[:, :30] = 0.09; rel_[::5, :30] = -0.04   # Putz 5 cm, Steine 9 cm, Rillen -4 cm
+    mw_ = np.ones((40, 40), bool)
+    class Zf(dict):
+        files = property(lambda s: list(s.keys()))
+    Za = Zf(rel=rel_, stein_id=sid_, quader_raster=js_.dumps(dict(relief_stein_netz=dict(zone_vor_m=0.02))))
+    pruef(abs(FK.flaeche_bezug_v3(Za, mw_) - 0.05) < 1e-9, "V3-Datei: Bezug = Putzmedian 0,05 (nicht P10 = Rillengrund)")
+    Zb = Zf(rel=rel_, stein_id=sid_, quader_raster=js_.dumps(dict(relief_stein_netz=dict())))
+    pruef(FK.flaeche_bezug_v3(Zb, mw_) is None, "ohne zone_vor_m: alter Weg (None)")
+except ImportError as e: pruef(False, f"fassaden_kette nicht importierbar: {e}")
 if alt is not None: os.environ["RCPARK_STEIN_V3WEG"] = alt
 print("ERGEBNIS:", "alle Pruefungen bestanden" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)

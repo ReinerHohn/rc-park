@@ -482,8 +482,27 @@ def flaeche_relief(basis, npz, grund=10):
         # Steht der Median (= Steinstirn einer Quaderzone) auf der Flaeche, liegen die Fugen im Koerper und die Wand ist glatt; Putzniveau war in w01_mono (1122u)
         # +0,14 m ueber dem Steinmedian -> Steine 14 cm im Koerper. relief_einsatz rechnet rel - niv + flaeche -> flaeche = fl + niv - Grund.
         rel = Z["rel"]; mw = (Z["wand"] if "wand" in Z.files else np.ones(rel.shape, bool)) & ~(Z["oeffnung"] if "oeffnung" in Z.files else np.zeros(rel.shape, bool)) & (rel != 0)
-        fl += (float(Z["putz_niveau_m"]) if "putz_niveau_m" in Z.files else 0.0) - (float(np.percentile(rel[mw], grund)) if mw.any() else 0.0)
+        bezug = float(np.percentile(rel[mw], grund)) if mw.any() else 0.0
+        b3_ = flaeche_bezug_v3(Z, mw)                                    # 18.12.2026 V3-Weg: Putzflaeche auf den Koerper, Steine davor (Turmecke f00: P10 = Rillengrund -> Putz +0,12 m vor der Wand)
+        if b3_ is not None: bezug = b3_
+        fl += (float(Z["putz_niveau_m"]) if "putz_niveau_m" in Z.files else 0.0) - bezug
     return fl
+
+
+def flaeche_bezug_v3(Z, mw, min_putz=0.02):
+    """Bezugshoehe (rel-Wert, der auf den Grundkoerper kommt) fuer eine Reliefdatei, deren Steinzone im V3-Weg VOR die Stirn-/Putzflaeche gelegt wurde
+    (quader_raster: relief_stein_netz.zone_vor_m). Dort ist der Fugengrund (P10) der Rillenboden UNTER der Putzflaeche - als Bezug haengt er die Putzflaeche
+    vor die Wand. Bezug = Median der Putz-/Nichtsteinzellen; fast nur Steine -> P5 der Steinzellen (= Stirnflaeche nach der Verschiebung). Sonst None (alter Weg)."""
+    import json as _j
+    if "quader_raster" not in Z.files or "stein_id" not in Z.files: return None
+    try: q = _j.loads(str(Z["quader_raster"]))
+    except Exception: return None
+    if not isinstance(q.get("relief_stein_netz"), dict) or q["relief_stein_netz"].get("zone_vor_m") is None: return None
+    rel = Z["rel"]; st = np.asarray(Z["stein_id"]) > 0
+    if st.shape != rel.shape: return None
+    pz = mw & ~st
+    if pz.sum() >= min_putz * max(int(mw.sum()), 1): return float(np.median(rel[pz]))
+    return float(np.percentile(rel[mw & st], 5)) if (mw & st).any() else None
 
 
 def kantenbeleg(f, objekt_json, art="Relief"):
