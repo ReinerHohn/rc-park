@@ -83,4 +83,25 @@ voll6b = (V6[:, 0] > 0) & (V6[:, 0] < 0.8) & (np.abs(V6[:, 1]) < 0.6)
 S6b, _, _, _ = lauf(V6, voll6b, zs6)
 pruef("G6 Rechteck -> form kasten", bool(S6b) and all(s["form"] == "kasten" for s in S6b), str([s.get("form") for s in S6b]))
 
+# G7 Schalter VORKOERPER_AUTO (bauteile.vorkoerper_aus_json): aus = bitgleich zum Pick-Stand, an = Pick-Koerper aus 'ersetzt' raus, Auto-Koerper rein
+try:
+    import json, tempfile, bauteile as B
+    with tempfile.TemporaryDirectory() as td:
+        gq = dict(id="t", art="foto", werkzeug="fuss_koerper_messen", n_fotos=3, fotos=["a", "b", "c"])
+        pk = [dict(name="Stock", z=[0.0, 1.0], grundriss=[[0, 0], [1, 0], [1, 1], [0, 1]], masse=dict(ausladung_m=1.0), gestalt_quelle=gq),
+              dict(name="Anlauf", z=[0.0, 0.5], grundriss=[[5, 0], [6, 0], [6, 1], [5, 1]], masse=dict(ausladung_m=1.0), gestalt_quelle=gq)]
+        json.dump(dict(koerper=pk), open(os.path.join(td, "fuss_koerper.json"), "w"))
+        ak = dict(name="Stock auto", ersetzt=["Stock"], z=[0.0, 2.0], grundriss=[[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], masse=dict(ausladung_m=0.5),
+                  schichten=[dict(z=[0.0, 2.0], unten=[[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], oben=[[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]])],
+                  gestalt_quelle=dict(gq, werkzeug="vorkoerper_gestalt"))
+        json.dump(dict(koerper=[ak]), open(os.path.join(td, "vorkoerper_gestalt_t.json"), "w"))
+        leer = B.M.cube((0.1, 0.1, 0.1)).translate((50, 50, 50)); p = os.path.join(td, "fuss_koerper.json")
+        os.environ.pop("VORKOERPER_AUTO", None); k0, b0 = B.vorkoerper_aus_json(leer, p)
+        pruef("G7 Schalter aus: Picks (1,0 + 0,5 m3)", abs(k0.volume() - leer.volume() - 1.5) < 1e-6, "%.4f" % (k0.volume() - leer.volume()))
+        os.environ["VORKOERPER_AUTO"] = "1"; k1, b1 = B.vorkoerper_aus_json(leer, p); del os.environ["VORKOERPER_AUTO"]
+        pruef("G7 Schalter an: Stock ersetzt (0,5 + 0,5 m3)", abs(k1.volume() - leer.volume() - 1.0) < 1e-6, "%.4f" % (k1.volume() - leer.volume()))
+        pruef("G7 Beleg nennt Ersatz und Werkzeug", any("ersetzt" in b["element"] for b in b1) and any("vorkoerper_gestalt" in str(b.get("quelle")) for b in b1))
+except ImportError as ex:
+    pruef("G7 bauteile importierbar", False, str(ex))
+
 print("ERGEBNIS: %d Fehler" % len(fehler)); sys.exit(1 if fehler else 0)

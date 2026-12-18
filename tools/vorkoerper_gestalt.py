@@ -31,6 +31,7 @@ IOU_MIN, PLUS_ANTEIL = 0.7, 0.8   # SAM-Maskenwahl: Guete und Anteil der Plus-Pu
 RAND_VOX = 2            # >= MIN_FLAECHE_VOX Voxel der Scheibe in den 2 aeussersten Voxelreihen der Zone = von der Zone (Lage), nicht von Fotos begrenzt
 MIN_FLAECHE_VOX = 9     # groesste Flaeche je Scheibe >= 9 Voxel (9 x 9 cm, ~1 mm bei 1:87 = ueber dem Druckmass)
 KOMPAKT_ANTEIL = 0.6    # ... und >= 60 % der Scheibenvoxel, sonst Huelle zerfallen (verstreut) -> nicht belegt
+STOER_RAND_PX = int(os.environ.get("VKG_STOER_RAND_PX", "15"))   # Stoermaske um 15 px (bei 1024 px) erweitern: Kante neben Stoerer zaehlt nicht
 ZONE_VOLL = 0.85        # Maske > 85 % der projizierten Zone = Wand mitgenommen, kein Umriss
 MIN_FOTOS, MIN_RICHTUNGEN = 3, 3
 SICHT_TOL = 0.10        # m: Modell weiter als Voxel - Toleranz vor der Kamera = verdeckt
@@ -160,14 +161,15 @@ def schicht_polygone(z, umax, vmin, vmax, seg, o, n, t, dz, UV=None, teile=None)
                     pass
         S.append(dict(z=[round(float(za), 3), round(float(zb), 3)], unten=un, oben=ob, form=form,
                       u=[round(ua, 3), round(ub, 3)], v_unten=[round(va0, 3), round(va1, 3)], v_oben=[round(vb0, 3), round(vb1, 3)]))
-    # abgesetzte kurze Reste (Luecke > LUECKE_MAX Scheiben zum naechsten Teil, Hoehe < SCHRAEG_MIN_M) = zerfallene Huelle, nicht bauen
+    # abgesetzte kurze Reste: zusammenhaengende Laeufe von Schichten (Luecke <= LUECKE_MAX Scheiben) mit Gesamthoehe < SCHRAEG_MIN_M = zerfallene Huelle, nicht bauen
+    laeufe = []
+    for s_ in S:
+        if laeufe and s_["z"][0] - laeufe[-1][-1]["z"][1] <= (LUECKE_MAX + 0.5) * dz: laeufe[-1].append(s_)
+        else: laeufe.append([s_])
     behalten = []
-    for k, s_ in enumerate(S):
-        h = s_["z"][1] - s_["z"][0]
-        nb = [S[j] for j in (k - 1, k + 1) if 0 <= j < len(S)]
-        anschluss = any(min(abs(s_["z"][0] - q["z"][1]), abs(s_["z"][1] - q["z"][0])) <= (LUECKE_MAX + 0.5) * dz for q in nb)
-        if h >= SCHRAEG_MIN_M or anschluss: behalten.append(s_)
-        else: print("REST z %.2f..%.2f nicht gebaut (abgesetzt, < %.2f m)" % (s_["z"][0], s_["z"][1], SCHRAEG_MIN_M))
+    for l_ in laeufe:
+        if l_[-1]["z"][1] - l_[0]["z"][0] >= SCHRAEG_MIN_M: behalten += l_
+        else: print("REST z %.2f..%.2f nicht gebaut (abgesetzt, < %.2f m)" % (l_[0]["z"][0], l_[-1]["z"][1], SCHRAEG_MIN_M))
     S = behalten
     return S
 
@@ -258,6 +260,8 @@ def main(argv=None):
             if os.path.exists(mp):
                 r = cv2.imread(mp, cv2.IMREAD_GRAYSCALE)
                 if r is not None: stoer = cv2.resize(r, (W, H), interpolation=cv2.INTER_NEAREST) == 0
+            if STOER_RAND_PX > 0 and stoer.any():     # Rand um Stoerer (Fahrrad vor der Kante): SAM-Umriss dort unsicher -> keine Stimme
+                stoer = cv2.dilate(stoer.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * STOER_RAND_PX + 1,) * 2)) > 0
             uv, zc = pix(V); iu = np.round(uv[:, 0]).astype(int); iv = np.round(uv[:, 1]).astype(int)
             inb = (zc > 0) & (iu >= 0) & (iu < W) & (iv >= 0) & (iv < H); iu = np.clip(iu, 0, W - 1); iv = np.clip(iv, 0, H - 1)
             # Modelltiefe nur auf den Zonenpixeln rendern
@@ -315,7 +319,7 @@ def main(argv=None):
                zonengrenze_z=getattr(scheiben_profil, "zonengrenze", []),
                nicht_belegt_z=[round(float(z), 2) for z, u in zip(zs, umax) if not np.isfinite(u)],
                koerper=[dict(name=a.name, formklasse="profilkoerper_an_wand", grundriss=S[0]["unten"] if S else [], z=[S[0]["z"][0], S[-1]["z"][1]] if S else [0, 0],
-                             schichten=S, masse=dict(ausladung_m=round(float(np.nanmax(umax)), 3) if S else 0.0),
+                             schichten=S, masse=dict(ausladung_m=round(max(max(x["u"]) for x in S), 3) if S else 0.0),
                              gestalt_quelle=dict(id="vorkoerper_gestalt:" + a.name, art="foto", werkzeug="vorkoerper_gestalt", n_fotos=len(fotos), fotos=fotos,
                                                  richtungen=len(richtungen)))] if S else [],
                schwellen=dict(VOX=VOX, VETO_MAX=VETO_MAX, MIN_FOTOS=MIN_FOTOS, MIN_RICHTUNGEN=MIN_RICHTUNGEN, MIN_SCHICHT_M=MIN_SCHICHT_M, STRAFE_FAKTOR=STRAFE_FAKTOR))

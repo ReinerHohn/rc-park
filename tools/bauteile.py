@@ -5060,6 +5060,15 @@ def vorkoerper_aus_json(koerper, datei):
     zurueck). Schalter OHNE_FUSSKOERPER=1 = alter Stand (bitgleich). Liefert (koerper, belege)."""
     if os.environ.get("OHNE_FUSSKOERPER") == "1" or not os.path.exists(datei): return koerper, []
     J = json.load(open(datei)); belege = []
+    # Schalter VORKOERPER_AUTO=1 (Standard AUS, 18.12.2026 P0-C Stufe 2): Koerper aus tools/vorkoerper_gestalt.py (audit/vorkoerper_gestalt_*.json neben datei)
+    # ersetzen die Pick-Koerper, die sie in 'ersetzt' nennen; uebrige Picks (z. B. Eckanlauf) bleiben.
+    if os.environ.get("VORKOERPER_AUTO") == "1":
+        import glob as _gl
+        for f_ in sorted(_gl.glob(os.path.join(os.path.dirname(datei), "vorkoerper_gestalt_*.json"))):
+            A_ = json.load(open(f_)); auto = A_.get("koerper", [])
+            weg = {n for k in auto for n in k.get("ersetzt", [])}
+            J["koerper"] = [k for k in J.get("koerper", []) if k.get("name") not in weg] + auto
+            for n in sorted(weg): belege.append(dict(seite="wand", element="Vorkoerper %s durch %s ersetzt (VORKOERPER_AUTO=1)" % (n, os.path.basename(f_)), quelle="Schalter", rolle="bericht"))
     for k in J.get("koerper", []):
         P = [[float(x), float(y)] for x, y in k.get("grundriss", [])]; z0, z1 = (float(v) for v in k["z"])
         cs = CrossSection([P], FillRule.NonZero) if len(P) >= 3 else None
