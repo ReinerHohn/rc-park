@@ -239,6 +239,26 @@ def v3weg_quelle(pfad):
     return nd if os.path.exists(nd) and os.path.abspath(nd) != os.path.abspath(pfad) else None
 
 
+def quader_maske(Z, ffn):
+    """Wandbild-Quaderkarte (putz_wandbild.glatt_karte 'quader', Mehrfoto) im Raster der Reliefdatei Z -> bool H x W oder None (keine Fassade/Karte).
+    18.12.2026 RCPARK_STEIN_V3WEG: 'quader' schlaegt die Wandbild-Putzmaske in der Steinzone (Sued w06 ueber dem Torbogen: Putz 42 % auf Quadermauerwerk)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import putz_wandbild as PW
+    F = _fassade(Z, ffn)
+    if F is None: return None
+    K = PW.glatt_karte(ffn, F["id"])
+    if K is None or "quader" not in K: return None
+    kq = np.asarray(K["quader"], bool); kc = float(K["zelle"]); R = F["raster"]
+    rel = np.asarray(Z["rel"]); H, W = rel.shape; px = float(Z["px"]); u0, z0 = float(Z["u0"]), float(Z["z0"])
+    a = np.asarray(Z["a"], float)[:2]; t = np.asarray(Z["t"], float)[:2]; o = np.asarray(F["o"], float); d = np.asarray(F["d"], float)
+    uu = u0 + (np.arange(W) + 0.5) * px; zz = z0 + (H - 1 - np.arange(H) + 0.5) * px; uf = (a[None, :] + uu[:, None] * t[None, :] - o) @ d
+    j = np.floor((uf - float(R["u0"])) / kc).astype(int); i = np.floor((float(R["z1"]) - zz) / kc).astype(int)
+    ok = (i[:, None] >= 0) & (i[:, None] < kq.shape[0]) & (j[None, :] >= 0) & (j[None, :] < kq.shape[1])
+    return ok & kq[np.clip(i, 0, kq.shape[0] - 1)[:, None], np.clip(j, 0, kq.shape[1] - 1)[None, :]]
+
+
+STEIN_V3_MIN_ANTEIL = 0.2      # V3-Weg: Stein traegt Scan-Relief ab 20 % gemessener Zellen (sonst eben auf eigener Stirn = leeres Rechteck mit Rahmen, Sued-Pfeiler 18.12.)
+STEIN_V3_FORM_RESERVE = (0.03, 0.05)  # m: Steinlage hoechstens bis Klemme minus Reserve, die Stirnform (Woelbung) behaelt Platz
+STEIN_V3_KONTUR_TOL = 0.02     # m: Konturtoleranz der Reliefschichten im V3-Weg (dz = 1 cm wie das 2-cm-Feinrelief), relief_einsatz.koerper(kontur_tol)
 STEIN_V3_KLEMME = (-0.10, 0.15)  # m um den Stein-Median bzw. die Kappungsmitte: Klemme von V3 (schwab_v3_gen Beleg 'geklemmt -0,10..+0,15 m', relief_einsatz --klemme)
 
 
@@ -312,8 +332,11 @@ def stein_netz_kissen(netz, netz_ok, lab, px, breite, massstab=None, klemme=None
     tz = traegt[lab] & (lab > 0)
     # absolut (18.12.2026, RCPARK_STEIN_V3WEG, Sued w06 ueber dem Torbogen: Steine mittelwertfrei je Stein = +-1,8 cm, 68 % der Steinzellen > 1 cm hinter der
     # Koerperflaeche, nur Inseln sichtbar): wie V3 das Relief relativ zum Median ALLER Steinzellen (Stein-zu-Stein-Hoehen bleiben), nicht je Stein
-    ref_ = np.r_[0.0, np.full(n, float(np.median(nz[okm & tz])) if (okm & tz).any() else 0.0)] if absolut else np.r_[0.0, np.nan_to_num(med)]
-    d = np.where(okm & tz, np.clip(nz - ref_[lab], kl[0], kl[1]), 0.0)
+    d = np.where(okm & tz, np.clip(nz - np.r_[0.0, np.nan_to_num(med)][lab], kl[0], kl[1]), 0.0)
+    if absolut:                                                          # Steinlage (Stein-Median gegen alle Steine) dazu, enger geklemmt, damit die Stirnform nicht an der Klemme flach wird
+        m_all = float(np.median(nz[okm & tz])) if (okm & tz).any() else 0.0  # (Sued-Pfeiler 18.12.: Sockelsteine +15 cm -> volle Klemme = leere Rechtecke)
+        lage = np.r_[0.0, np.clip(np.nan_to_num(med) - m_all, kl[0] + STEIN_V3_FORM_RESERVE[0], kl[1] - STEIN_V3_FORM_RESERVE[1])]
+        d = np.where(okm & tz, d + lage[lab], 0.0)
     s_ = max(0.25 * breite / px, 0.5); w_ = tz.astype(np.float64)
     roh = d.copy()
     d = np.where(tz, ndi.gaussian_filter(d * w_, s_) / np.maximum(ndi.gaussian_filter(w_, s_), 1e-6), 0.0)
@@ -369,7 +392,7 @@ def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_
     h = t.copy(); h[stein] = F[stein]
     if netz is not None:                                                 # 16.12.2026 RCPARK_STEIN_NETZ: Steinflaechen-Relief aus dem Netz (V3-Verfahren), Umriss/Rillen aus Fotos
         ok_n = np.ones(t.shape, bool) if netz_ok is None else np.asarray(netz_ok, bool); nz = np.asarray(netz, np.float64)
-        dn, traegt, ninfo = stein_netz_kissen(nz, ok_n, lab, px, breite, massstab, absolut=v3weg)
+        dn, traegt, ninfo = stein_netz_kissen(nz, ok_n, lab, px, breite, massstab, absolut=v3weg, min_anteil=STEIN_V3_MIN_ANTEIL if v3weg else None)
         tz = traegt[lab] & stein
         if v3weg and tz.any(): h[tz] = float(np.median(F[tz])) + dn[tz]; ninfo["absolut"] = True    # V3-Weg: Steinlage = Scan-Relief um die mittlere Stirn (nicht je Stein eben)
         else: h[tz] = h[tz] + dn[tz]

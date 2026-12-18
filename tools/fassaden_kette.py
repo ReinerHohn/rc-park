@@ -752,7 +752,8 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
         if not info.get("unveraendert"):
             f = f2; bel_a.append(dict(seite="wand", element=f"Relief Fassade {w['name']}: Restbrei auf Wandniveau, Bauteilflaechen ersetzt", quelle="fassaden_kette.relief_bereinigen (Netz-Relief, linienhafte Formen bleiben)",
                                       hinweis=f"ANNAHME: Klumpen ohne Bauteil = Netzrauschen; Brei weg {info['brei_weg'] * 100:.0f} %, durch Fotobauteile ersetzt {info['ersetzt'] * 100:.0f} %, {info['linienhaft_behalten']} linienhafte Stuecke behalten; Bild relief/{w['name']}_rein.jpg"))
-    f_fl = None
+    f_fl = None; v3qm_ = None
+    import quader_raster as QR_
     if putz_glatt_anwenden(w, Z) and not w.get("nur_foto") and os.environ.get("OHNE_PUTZ_WANDBILD") != "1":
         # 21.11.2026 (Nutzerbild umgang_bau_ansicht, w02 Stadtseite): Putzwand ohne Quaderwerk. (a) 'Kruemel' auf dem glatten Putz = Netzrauschen auf texturarmem Putz
         # (39 % Netzloecher, Einzelzellen 5-15 cm daneben; putz_eben liess > 5 cm stehen). Putz jetzt aus dem WANDBILD (tools/putz_wandbild.py: mehrere entzerrte Einzelfotos
@@ -763,6 +764,13 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
         if ffn:
             from putz_wandbild import putz_auf_relief, relief_putz_glatt, wandbild_fotos
             Zp_ = np.load(f); M_ = putz_maske_glatt(putz_auf_relief(Zp_, ffn), Z, w)
+            if M_ is not None and v3qm_ is None and QR_.stein_v3weg_an(f):   # 18.12.2026 V3-Weg: Wandbild-'quader' schlaegt Wandbild-'Putz' (Sued w06: Putz 42 % auf Quadermauerwerk)
+                v3qm_ = QR_.quader_maske(Zp_, ffn)
+            if M_ is not None and v3qm_ is not None and np.shape(v3qm_) == np.shape(M_):
+                wid_ = int((np.asarray(M_, bool) & v3qm_).sum())
+                if wid_: print(f"    V3-Weg {w['name']}: Putzmaske gegen Quaderkarte uneinig in {wid_ * float(Zp_['px']) ** 2:.1f} m2 - Quader gilt (kein Glaetten)", flush=True)
+                bel_a.append(dict(seite="wand", rolle="bericht", element=f"V3-Weg {w['name']}: Putz/Quader uneinig {wid_ * float(Zp_['px']) ** 2:.1f} m2 -> Quader (Scan-Relief bleibt)", quelle="quader_raster.quader_maske (glatt_karte 'quader') gegen putz_wandbild"))
+                M_ = np.asarray(M_, bool) & ~v3qm_
             if M_ is not None:
                 f3 = os.path.join(od, "relief", w["name"] + "_glatt.npz"); info = relief_putz_glatt(f, f3, M_, frei=uhren_frei(od, Z))
                 if not info.get("unveraendert"):
@@ -793,8 +801,12 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
                               quelle="putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)",
                               **(_gq_feld("putz_wandbild", kanten_fotos(ej_, Zv_), urteil="relief_vorbau_flach", flach_m2=inf_["flach_m2"]) if ej_ else {}), hinweis=f"Bild relief/{os.path.basename(fo_)[:-4]}.jpg; Zone {inf_['zone_m2']} m2"))
     if os.environ.get("OHNE_KANTENBELEG") != "1" and w.get("quader") is False and not w.get("nur_foto"):
-        f, b_ = kantenbeleg(f, objekt_json, "Netzrelief")
+        f_vor_kb = f; f, b_ = kantenbeleg(f, objekt_json, "Netzrelief")
         if b_: bel_b.append(b_)
+        if v3qm_ is not None and f != f_vor_kb:                         # V3-Weg: Kantenbeleg-Glaettung nicht auf Quaderflaechen (Steinoberflaeche = Scan-Relief, Spec-Ausnahme)
+            Zk_ = dict(np.load(f)); Zv_ = np.load(f_vor_kb)
+            if np.shape(Zk_["rel"]) == np.shape(v3qm_):
+                Zk_["rel"] = np.where(v3qm_, Zv_["rel"], Zk_["rel"]).astype(np.asarray(Zk_["rel"]).dtype); f = f[:-4] + "_v3.npz"; np.savez_compressed(f, **Zk_)
     # 21.11.2026 QUADERRASTER aus dem Wandbild (Nutzer: unterer Turm "geschmolzen", Eckquader "Rauschen"): Reliefs wurden 1:1 gebaut - Fugen 0,1-0,4 mm H0,
     # Beulen bis 1 mm H0. Jetzt je Stein ebene Stirnflaeche + druckbare Rillen; Wand ohne Quader-Tor (w02: unten Quader, oben Putz) nur in der Steinzone von unten.
     qbel = []
@@ -870,6 +882,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
     def relief_koerper(*a_, **k_):
         if sm_ is None: return _rk(*a_, **k_)
         v3_ = QR_.stein_v3weg_an(str(a_[0]))
+        if v3_: k_ = dict(k_, kontur_tol=QR_.STEIN_V3_KONTUR_TOL)          # Schichten dz 1 cm statt px/2 (5-cm-Netz: 2,5 cm -> Steinstirn eben)
         return _rk(*a_, stein_max=(min(-sm_, QR_.STEIN_V3_KLEMME[0]), max(sm_, QR_.STEIN_V3_KLEMME[1]), sm_) if v3_ else sm_, **k_)   # V3-Klemme nur auf Steinzellen; Putz/Netzrest wie bisher
     belege = [] if sm_ is None else [dict(seite="wand", rolle="bericht", element=f"Relief nur Steinoberflaeche: Hoehenbild auf Putzniveau +- {sm_:.3f} m begrenzt (Turmkoerper = Vektor aus Fotoebenen)", quelle="tools/turm_vektor.stein_max + relief_einsatz.koerper(stein_max)")]; basis = koerper      # 16.11.2026: Huelle je Wand aus dem GRUNDKOERPER, nicht aus dem wachsenden Koerper (sonst wird jede weitere Wand gegen alle frueheren Reliefs geschnitten: schwab_auto, 8 Waende, 13,6 GB -> vom System beendet)
     WL = [w for w in json.load(open(B))["waende"] if os.path.exists(os.path.join(od, "relief", w["name"] + "_voll.npz")) and not w.get("aus")]

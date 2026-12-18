@@ -177,7 +177,7 @@ def kappung_mitte(Z, rel, mz):
     return (float(np.median(rel[mz])) if mz.any() else 0.0), "median"
 
 
-def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None, flaeche_neigung=None):
+def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None, flaeche_neigung=None, kontur_tol=None):
     """stein_max (30.11.2026, tools/turm_vektor.py): Relief auf Putzniveau +- stein_max begrenzt (Raster nur Steinoberflaeche, Gestalt = Vektorkoerper);
     18.12.2026: stein_max darf ein Paar (unten, oben) sein, z. B. (-0,10, +0,15) = V3-Klemme (fassaden_kette, RCPARK_STEIN_V3WEG);
     16.12.2026: Mitte der Kappung = kappung_mitte (Steinlage, wenn ein Steinraster die Schicht traegt).
@@ -218,7 +218,7 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=Fals
     rel[tief] = -tiefe + 0.01; unten = tief | (rel <= -tiefe + 0.01); rel = np.maximum(rel, -tiefe + 0.01) + sockel; u = u0 + (jj + 0.5) * px; z = z0 + (H - 1 - ii + 0.5) * px
     if kontur is None: kontur = os.environ.get("OHNE_RELIEF_KONTUR") != "1"
     if kontur:                                                            # 26.11.2026: Raster nie als Gestalt - Hoehenschichten aus Vektorkonturen, Guard, Fallback = Zellraster unten
-        try: mk, info = _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, -tiefe + 0.01 + sockel)
+        try: mk, info = _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, -tiefe + 0.01 + sockel, tol=None if kontur_tol is None else min(float(kontur_tol), px))   # 18.12.: V3-Weg feinere Schichten (dz = tol/2)
         except Exception as ex: mk, info = None, dict(ok=False, grund=f"Fehler {type(ex).__name__}: {str(ex)[:160]}")
         aufruf = dict(tiefe=tiefe, trend=bool(trend), versatz=versatz, flaeche=None if flaeche is None else round(float(flaeche), 4), rand_auslauf=bool(rand_auslauf),
                       null_felder=[list(map(float, x)) for x in null_felder], tief_felder=[list(map(float, x)) for x in tief_felder], faktor=faktor, sockel=sockel)
