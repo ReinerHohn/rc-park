@@ -113,3 +113,13 @@ dem Koerper; der Eckwand-Versatz von f00 unten (-0,156 / Ebene -0,219) wird vom 
 das f00-Relief so weit vor dem Koerper steht (Bezug flaeche_relief = Fugengrund P10 + Niveau, ANNAHME: Tiefpass des Netz-Reliefs/Trend traegt die alte Wandlage mit).
 +7 cm Lagenlaenge f01/f03: KEINE Geometrie - der Vorsprung-Pfad (ortsteine.py Z. 805) kuerzt z1 bei gleich langer Nachbarlage um die Lagerfuge 7 cm, der buendige Pfad
 speichert die volle Lage und schneidet die Fuge als Nut. ANNAHME aufgeloest.
+R4 (18.12. abends, Fix 8f8416129 fassaden_kette.relief_platte/_lage_tiefe + Bau-Tor relief_lage_tor; Repo-Kopie = r3 + r4_fix.patch, OHNE den Relief-Zweig):
+URSACHE BELEGT (r4_relieflog.log, Spion auf relief_einsatz.koerper): f00-Platten mit flaeche -0,543/-0,562/-0,582 (Koerper richtig gemessen) landeten bei
++0,15/+0,17/+0,19 vor dem Koerper; relief_einsatz klemmt rel >= -tiefe+0,015 ab der npz-Ebene a, die 0,53-0,57 m VOR dem neuen Koerper liegt (tiefe 0,4).
+Unabhaengig von stein_max/V3-Weg (gleiches Ergebnis ohne Klemme). Oberes Band ebenso (-0,816 bei Tiefe 0,673). Vorher (c alt) lag fl ~ -0,31 < tiefe.
+Bau r4 rc 0, Max-RSS 2,3 GB, nachher_r4.stl sha1 d2197a47. Oberflaeche je Wand (P50 t zur Massliste-Ebene, Strahl): f00 z 10-28 +0,18 -> 0,00..+0,01, oben -0,09 -> -0,27
+(= Absatz); f01/f02/f03 r3 = r4 in jeder Zahl (Kontrolle). Eck-Silhouette r3 -> r4 (s+/s-): SE z 23-35 +0,19 -> 0,00..+0,02 (s+), NE z 18-28 +0,15/+0,19 -> +0,06/+0,11;
+SE s- (MAD 0,3, n 14-20) streut. Himmel-px (abnahme_r4.jpg, 8 Fotos): 114117 8062 -> 3106, sonst gleich; Detail schattiert (abnahme_r4_ne_schattiert.jpg) z 22-36,5:
+113205 13349 -> 10402, 153445 13954 -> 8069; Uhr und Ortsteine f00 wieder sichtbar (r3: von der schwebenden Platte verdeckt).
+OFFEN: Bau-Tor ROT w01_mono_q_kb_kg (f00 z 0-10) +0,127 m: KEIN Klemmfall - flaeche_relief setzt den Fugengrund (P10) auf den Koerper, Putzniveau 0,118
+darueber (= Steintiefe-Bezug (b), Zweig steinrelief-v3weg). Uhr bauteile.py 2292 (_rk tiefe=t_, flaeche=b_) = gleiche Klasse moeglich, nicht geprueft.
