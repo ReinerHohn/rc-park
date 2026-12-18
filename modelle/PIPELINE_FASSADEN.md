@@ -612,3 +612,11 @@ Formfamilie je Zone von >= 3 Einzelfotos bestaetigt (sonst nicht gebaut); Vorspr
 Bau vor die echte Koerperflaeche (Strahltreffer), um die Ecke gefuehrt, Lagerfuge (MINMM) nur zwischen gleich langen Lagen. Probe: `tools/ortsteine.py <objekt.json> --aus x.json`; Test `tools/test_ortsteine.py` (Schnelltest).
 LEHRE: `ortho_<fid>_einzeln` sind NICHT gegeneinander ausgerichtet (f00: Vordach je Foto bis 5 m versetzt, ein Foto der Suedseite) - Zellen-Mehrheit darueber verschmiert; nur das Mosaik (fein.json bezug/ausgerichtet) taugt fuer Lagen.
 OFFEN: Uhrzone (z > 28 m) ohne Mosaikdaten -> dort keine Ortsteine; f00 links ohne Zahnung erkannt (2,08/2,02 m); Vorsprung meist unter Sweep-Aufloesung (5 cm).
+NACHTRAG 18.12.2026 (P0-C Randzone, Zweig randzone-eckquader-1218): Vorsprung ungemessener Kanten aus der KANTENPARALLAXE (`tools/vorsprung_kantenparallaxe.py --alle`
+-> `audit/ortsteine_vorsprung_parallaxe.json`): Farbkante Stein|Putz je Steinende in Originalfotos <= 1,5 cm/px, Kameras der Putzseite (sehen die Stirn, Kante auf dem Putz)
+gegen Kameras der Steinseite (Vorderkante), gemeinsamer robuster Strahlschnitt, Bootstrap ueber Fotos; Rest je Strahl > 0,08 m = 'Fotos uneinig' -> kein Mass.
+Positivkontrolle synthetisch 0/2/5/10 cm (+-1,2 cm, Test `tools/test_vorsprung_kantenparallaxe.py`). Schwabentor: 4 von 9 Kanten messbar, alle BUENDIG
+(f03 anfang -1,1 cm [-2,9; +1,0], f03 ende unten -2,8 [-6,7; -0,4], f00 ende oben -2,1 [-6,0; +0,8], f01 ende unten +1,0 [-1,0; +2,6]; 140-145 Fotos bzw. 42).
+`ortsteine.parallaxe_anwenden` traegt das Mass ein (vorsprung_gemessen, kein ANNAHME mehr); gebaut wird weiter Druckmass 3,5 cm (STL bitgleich f456c650). Option ORTSTEINE_BUENDIG_FLACH=1 = buendige Kanten ohne Relief: am Foto ein RUECKSCHRITT (Zahnung verschwindet; Kantenabstand Foto->Modell f03 1,3-1,7 -> 12-26 cm, /media/oem/rcdaten/tmp/randzone1218/abnahme_f03.jpg) - die Fotokanten der Zahnung sind Farbkanten, das Druckmass-Relief ist ihre Darstellung. OHNE_VORSPRUNG_PARALLAXE=1 = alt.
+BEFUND dabei: Turm-Aussenkante f00/f03 oben (z 29-36) steht im Modell ~20-35 cm ueber der Foto-Himmelskante (abnahme_f00.jpg Zeile 1, 0,61 cm/px), vorher wie nachher - Umriss/Eckversatz, nicht Relief.
+GRENZE: Kamera-Gruppen A/B koennen systematisch gegeneinander versetzt sein (f00 links: 10-18 cm uneinig); eine REALE Nullkontrolle (gemalte Kante) fehlt noch.

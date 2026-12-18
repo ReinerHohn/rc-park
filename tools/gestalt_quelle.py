@@ -30,6 +30,7 @@ FOTO_WERKZEUGE = {
     "dachflaeche_aus_umriss": "Dachflaeche als Polygonzug je Foto (Analyse durch Synthese)",
     "anschlussdach_mass": "Anschlussdach Rundkoerper-Dach -> Wand: Wandanschluss/Traufe/First als Hypothesenkanten gegen Bildgradienten, >= 3 Fotos je Seite (13.12.2026)",
     "dach_punkte": "Zeltdach aus triangulierten Traufecken + Gratprofil",
+    "fuss_koerper_messen": "Koerper vor der Wandflucht (Brunnenstock, Becken, Sockel): gepickte Fotokanten trianguliert - senkrechte Kanten, Eckpunkte, Silhouetten-Tangenten, >= 3 Fotos (18.12.2026)",
     "traufe_aus_fotos": "Kanten-Tiefen-Sweep waagrechter Traufkanten",
     "traufband_kanten": "waagrechte Traufband-Kanten je Wand, Konsens + Triangulation aller Kameras (06.12.2026)",
     "laterne_aus_fotos": "Laterne aus Kanten im Inneren der Silhouette",
