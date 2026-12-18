@@ -42,3 +42,23 @@ aussen (unplausibel, Rest 15 cm), SW oben nicht messbar; ABW107/108 (globaler Ab
 Entscheid "welche Quelle bestimmt die Wandlage: Eck-Tangenten oder Flaechen-Sweep" (beide Fotokanten, 0,15-0,34 m uneinig).
 FOTOAUFTRAG: Suedseite (f02) beide Ecken z 26-36 schraeg von aussen (je Ecke 3 Standpunkte 30-60 Grad zur Wand, Himmel hinter der Kante,
 <= 1,5 cm/px, d. h. ab ~25 m mit 2-3x Zoom), dazu Westseite SW-Ecke oben (Treppenturm verdeckt flache Blicke).
+
+## Nachtrag 18.12. nachmittags: Wandlage aus Eck-Silhouetten gebaut (Entscheid Hauptsitzung)
+Entscheid: Fuer den Turmschaft gilt die Eck-Silhouette als Quelle der Wandlage VOR dem Flaechen-Sweep, wo belastbar; Sweep = Rueckfall/Gegenprobe.
+Umsetzung (Zweig eckumriss-f00f03-1218):
+- `tools/eck_silhouette.py --turm audit/turm_massliste.json` misst alle Turmecken, sucht EINE Absatz-Grenze (Stufen-Anpassung delta(z) je Ecke,
+  nur Ecken mit Sprung >= 0,10 m, einig +-1 m) und Eckpunkte je Band unten [zg-5,6, zg-0,6], oben [zg+0,6, Umgang-1] -> `audit/eck_silhouette.json`.
+- `tools/turm_vektor.py` `eckwand_baender`: Band je Wand nur, wenn beide Ecken einen Eckpunkt haben (>= 3 Tangenten je Seite, Rest-MAD <= 0,12,
+  sd entlang n <= 0,05) und beide Lagen bei fester Wandnormale einig sind (|c1-c2|/2 <= Rest-MAD). Unten -> Wandebene c (Ecken neu),
+  oben -> Absatz je Wand (`eckwand_absatz`, Vorrang vor absatz_je_wand). `eckwand_korrekturen`: wl_<f> wird angenommen=false, ek_<f> traegt die
+  neue Lage (Fenster/Relief/Ortsteine/Uhr folgen). Schalter `RCPARK_ECKWAND=0` = alter Weg. Test `tools/test_turm_eckwand.py` (Schnelltest).
+Messung (Bestand f456c650, 143/112 Fotos je Ecke): Grenze z 28,5 (NE 29,0, NW 28,0; SO/SW ohne Sprung).
+Entscheid je Wand/Band:
+- f00 unten GESETZT: c 3,627, Versatz -0,156 m, Rest 0,024 <= Streuung 0,09.
+- f00 oben Bestand: SO oben Rest-MAD 0,23 (keine Ecke).
+- f03 unten/oben Bestand: Ecken uneinig 0,148 / 0,125 > 0,05/0,06 - die Wand ist gegen den Rahmen gedreht (Foto 1,4 Grad, Sweep b_u 1,45 Grad
+  unabhaengig gleich). Eine gedrehte Wand kann der Generator nicht (Anbauteile haengen am Rahmen, w skalar) -> OFFEN: Wanddrehung je Fassade.
+- f01 unten Bestand (0,085 > 0,081, knapp), f02 Bestand (SO sd 0,065), oben f01/f02 Bestand (SW oben Rest-MAD 0,39).
+Bau (Teilbau, Job): vorher mit RCPARK_ECKWAND=0 bitgleich f456c650 (Nullkontrolle), nachher 657451f8. Modell-im-Himmel 113205 71386 -> 69450,
+153445 31066 -> 30759, 113300 26827 -> 26580, uebrige 5 Fotos gleich. Der Hauptfehler oben (Absatz +0,2-0,5 m) bleibt, weil kein oberes Band besteht.
+Bilder: /media/oem/rcdaten/tmp/eckumriss1218/abnahme_ecke_bau.jpg, grundriss_ecken_bau.png.
