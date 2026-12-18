@@ -193,3 +193,6 @@ Siehe `.claude/UEBERGABE.md` (Cache-Schluessel-Fix 84ccfc39f, int-integration-12
 
 ## UEBERGABE 18.12.2026 17:25
 Siehe `.claude/UEBERGABE.md` (Cache-Fix cc9497caf belegt: Zweilauf Lauf 2 mit Treffern; Steinrelief Rampe Standard; Brunnenstock Sockel Annahme, Becken/Anlauf offen; Nutzer: Modell zuerst, dann Farbsplit).
+
+## UEBERGABE 18.12.2026 18:20
+Siehe `.claude/UEBERGABE.md` (Zweilauf fertig: Lauf 2 51 min statt 58, 15 Treffer, STL bitgleich; Cache-Fix Fliessband Zweig cache-fliessband-1218 a1a4c3bf3 nicht in main; Abschlusskante-Plan abschlusskante_1218/plan.md; Lauf 3+4 warten auf RAM; Zeitfresser-Workflow laeuft).
