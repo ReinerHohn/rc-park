@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Platzpruefung vor Laeufen: freie GB auf Root- und Datenplatte. Exit 0 = beide ueber Grenze, Exit 3 sonst."""
 import argparse, math, shutil, sys, os, subprocess
-HART_GB = 3.0   # Root-Mindestgrenze laut Nutzer 06.12.2026; Aufraeumen startet bereits bei 5 GB.
+HART_GB = 3.0   # Root-Mindestgrenze laut Nutzer 06.12.2026; Aufraeumen startet bereits bei 12 GB (Nutzer 18.12.2026: Ketten brachen bei 1,4 GB Root-Rest ab, Aufraeumen frueher).
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root-min-gb", type=float, default=3)
-    p.add_argument("--root-aufraeumen-gb", type=float, default=5,
+    p.add_argument("--root-aufraeumen-gb", type=float, default=12,
                    help="Root-Platzwaechter einmal aufrufen, sobald / unter diese freie GB-Zahl faellt")
     p.add_argument("--daten-min-gb", type=float, default=15)   # Nutzer 21.11.2026: 15 GB (vorher 5)
     p.add_argument("--daten-pfad", default="/media/oem/scan")
