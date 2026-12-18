@@ -1,4 +1,4 @@
-# Werkzeuge: test (715)
+# Werkzeuge: test (716)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -135,6 +135,7 @@
 - `tools/test_ebenen_modell.py` [seg] test_ebenen_modell.py - synthetischer Beweis fuer kanten_3d.py + ebenen_modell.py (SPEC S8). Szene (Modellrahmen, m): Kasten 20 x 10 x 8, Halle dahinter, 4 Rundbogen-Arkaden in der
 - `tools/test_ebenen_stapel_schleife.py` [-] test_ebenen_stapel_schleife.py - fester synthetischer Test (27.11.2026, K7: Schichtstapel + Abweichungsschleife in der Kette hinter RCPARK_EBENEN_SCHLEIFE=1). Rot ohne die K7-Aende
 - `tools/test_eck_reproj.py` [col] Test seiten_eck_koppeln REPROJ (23.11.2026): Kopplungsweg pycolmap.align_reconstructions_via_reprojections, dieselben Tore wie der Punkt-Weg. (1) Synthetisch (pycolmap.synthesize_d
+- `tools/test_eck_silhouette.py` [seg] test_eck_silhouette.py - Null-/Positivkontrolle fuer tools/eck_silhouette.py (18.12.2026, P0-C Eckumriss f00/f03), CPU, ~20 s.
 - `tools/test_eck_teilkameras.py` [-] Test seiten_eck_koppeln, Stand 23.11.2026 (Befund 1122t: Teil 1 'Massstab nicht belegt', Haelften 2,3 %): (1) KAMERA-PROBE: flache Wand + gespiegelter Teil - die Punkte allein best
 - `tools/test_ecken_beispiel.py` [seg] Test Beispiel/Schema/Taste "nicht erkennbar"/Kantenpruefung der Klickseite (14.12.2026, Plan G1; synthetisch, < 15 s; braucht cv2 -> tools/py). B1 jede Ecken-Art hat ein SVG-Schema
 - `tools/test_ecken_fotowahl.py` [gen] Test Verdeckungspruefung der Ecken-Fotowahl (tools/ecken_peilung.py sicht_frei, 13.12.2026, synthetisch, < 5 s, CPU; braucht trimesh -> tools/py). V1 Wand verdeckt den Punkt (Kamer
@@ -306,7 +307,6 @@
 - `tools/test_kamera_verfeinern_stapel.py` [seg] test_kamera_verfeinern_stapel.py - Stapelmodus von tools/kamera_verfeinern.py (--liste) == Folge der Einzelaufrufe (23.11.2026, Kette 1122q: 327 Einzelprozesse = 75 von 165 min der
 - `tools/test_kamerahoehe_dgm.py` [-] Test kamerahoehe_dgm (24.11.2026, Kette 1122z Teil 1 = Ost-Teil: Hang-Kameras am Schlossberg ECHT 20-36 m ueber dem Turmfuss, DGM1 an der GPS-Lage). Kern ohne pycolmap/DGM-Kacheln:
 - `tools/test_kameras_gemeinsam.py` [col] test_kameras_gemeinsam.py - Test fuer tools/kameras_gemeinsam.py + sfm_netz.kamera_gruppen (02.12.2026), synthetisch, < 10 s. 1 Zoomerkennung am Bildinhalt: scharfes Bild >= ZOOM_H
-- `tools/test_kameras_wie_exakt.py` [gen] test_kameras_wie_exakt.py - abweichungsfinder --kameras_wie FIXIERT DEN FOTOSATZ EXAKT (P0-C 18.12.2026).
 - `tools/test_kameras_worktree.py` [-] test_kameras_worktree.py - flaeche_ortho.kameras_laden verlor in einem git-Worktree STILL 2/3 der Kameras (08.12.2026, TOR78 Kranz Treppenturm). Ohne echte Daten, < 5 s.
 - `tools/test_kameras_zusatz.py` [-] Mini-Test (< 3 s, ohne pycolmap) tools/kameras_zusatz.py + gesamtkette.k_zusatz + Leser-Rueckfall pfade.foto_aus_k (28.11.2026: Handyfotos in der Kantenstufe, aber ohne K-Datei fue
 - `tools/test_kamerasatz_gepaart.py` [-] test_kamerasatz_gepaart.py - gepaarte Foto-Tore (bestenliste_tor, aenderung_foto_tor) messen ALLE verglichenen Staende mit DEMSELBEN Kamerasatz (10.12.2026).
@@ -627,6 +627,7 @@
 - `tools/test_traufe_gerade.py` [gen] test_traufe_gerade.py - TRAUFKANTE BLEIBT EINE WAAGERECHTE GERADE (Befund Kette 1129b, 29.11.2026; Guard in tools/hoehen_angleich.py + bauteile.hoehen_aus_json).
 - `tools/test_traufenden_je_foto.py` [-] test_traufenden_je_foto.py - TOR125 (07.12.2026): Traufenden des Vordachs JE FOTO messen, Verdeckung benennen, Fotos uneinig -> nicht bauen.
 - `tools/test_tuermchen_haube.py` [-] test_tuermchen_haube.py - Abnahme Nutzerbefund 29.11.2026 18:27 (Treppentuermchen: glatter Kegel mit kleiner Spitze) + ABDECKUNGS-TOR (< 5 s, ohne GPU).
+- `tools/test_turm_eckwand.py` [-] test_turm_eckwand.py - Guard und Einbau der Wandlage aus Eck-Silhouetten (tools/turm_vektor.py eckwand_baender / eckwand_absatz / eckwand_korrekturen, 18.12.2026 P0-C), CPU, < 2 s.
 - `tools/test_turm_vektor.py` [gen] Test tools/turm_vektor.py (30.11.2026): Turmkoerper nach dem V3-Rezept aus Foto-Messungen, synthetisch (10 x 12 m Turm, Wand bis 30 m, Zeltdach mit Knick). A Massliste: 4 belastbar
 - `tools/test_uhr_beleg.py` [seg] test_uhr_beleg.py - fester synthetischer Test (23.11.2026, Kettenlauf 1122p: goldener Heiligenschein im Wandgemaelde f01 als Uhr gebaut, dieselbe Uhr zweimal (Aussenrand + Ziffernr
 - `tools/test_uhr_ein_mass.py` [-] test_uhr_ein_mass.py - UHR: EIN MASS treibt den Rand (04.12.2026, Auftrag "Uebernahme foto_suche + Uhr ein Mass"; synthetisch, CPU, < 5 s). WARUM: bauteile.uhren_aus_json (Variante
@@ -673,6 +674,7 @@
 - `tools/test_vordergrund_quader.py` [-] test_vordergrund_quader.py - synthetischer Test (21.11.2026, Schwabentor w01, Lauf 1121s) fuer (1) tools/relief_vordergrund.py: Verkehrsschild (0,6 x 0,8 m, +15 cm) DIREKT auf eine
 - `tools/test_vorlauf_abstammung.py` [-] test_vorlauf_abstammung.py - Vorlauf des Kurzketten-Urteils nach ABSTAMMUNG, nicht nach Uhrzeit (10.12.2026, Planschritt M1, Befund KET169).
 - `tools/test_vorpruefen_cache.py` [-] Test Zwischenspeicher der Bildvorpruefung (bilder_vorpruefen.Speicher, 19.11.2026): Ergebnis bleibt ueber Neustart, geaenderte Datei = neue Kennung, anderer Referenzsatz = anderer 
+- `tools/test_vorsprung_kantenparallaxe.py` [seg] test_vorsprung_kantenparallaxe.py - Positiv- und Nullkontrolle fuer tools/vorsprung_kantenparallaxe.py (18.12.2026, Plan P0-C), CPU, ~20 s.
 - `tools/test_vorziehen.py` [-] test_vorziehen.py - tools/vorziehen.py (01.12.2026): Ablaufplaner AUSFUEHRUNG ausser der Reihe (Overlay-Namensraum) ueber gesamtkette.lauf. Synthetisch, < 20 s. KURZKETTE s1 (schre
 - `tools/test_vorziehen_block.py` [-] test_vorziehen_block.py - KETTENBLOCK im Vorziehen (08.12.2026, Echtlauf kurz_20261207_211625: Graph-Schranke 34,4 min, Vorziehen-Plan nur 40,5 von 42,8 min, echt netto 98 s; Kurzl
 - `tools/test_vorziehen_ok_zaehlung.py` [-] test_vorziehen_ok_zaehlung.py - zwei offene Hebel aus der P-O-Laufzeitmessung 16.12.2026 (Doku/projekt/pipeline/planer.md, Verlauf 16.12.): (a) KETTENBLOCK bricht bei rc 3 ab: koer
@@ -705,7 +707,6 @@
 - `tools/test_workflow_werkzeuge.py` [-] Test gepaart_messen.py / vorab_check.py / bild_klein.py ohne GPU und ohne Finder-Lauf (Attrappen). Lehre 11.12.: Cache nur bei gleichem stl_sha1; kein Urteil -> 'unvergleichbar'; P
 - `tools/test_worktrees_aufraeumen.py` [-] test_worktrees_aufraeumen.py - Aufraeumregeln (10.12.2026). Verwandt: tools/worktrees_aufraeumen.py. Vorlaeufer: keiner. Echtes Wegwerf-Repo: ein sauberer gepushter Worktree wird e
 - `tools/test_zone_koerper_lage.py` [-] test_zone_koerper_lage.py - Element beschreibt einen gezonten Koerper (06.12.2026, Auftrag AF-KEGELDACH, Lauf main1206d Fleck #3). Befund: der Abweichungsfinder beschriftete Fleck 
-- `tools/test_zonen_fotosatz.py` [-] test_zonen_fotosatz.py - Pruefungen zu tools/zonen_fotosatz.py (18.12.2026): Kamera vor/hinter/neben der Stelle, Mindestgroesse, Wandnormale (Rueckseite faellt weg), cm je Pixel Or
 - `tools/test_zonen_kameras.py` [seg] test_zonen_kameras.py [--alt] - synthetischer Test KAMERAWAHL JE ZONE (25.11.2026, Befund Galerie 1122zd: Pfosten kurz, Vordach schief, Vorbau-Ebene mit der Haelfte der Kantenpunkt
 - `tools/test_zonen_nachfuellen.py` [seg] test_zonen_nachfuellen.py [--alt] - synthetischer Test NACHFUELLEN der Kamerawahl je Zone (28.11.2026, Befund Kette 1128g: Bestand-Tor ROT, EINGANG f02_wand:kantenpunkte 50153 -> 2
 - `tools/test_zonen_namen.py` [-] test_zonen_namen.py - Fehlerklasse 'gleicher Zonenname, anderes Bauteil' (29.11.2026, fenster_f03 im dreiervergleich = Schlitzfenster z 10,8-12,2, neben_detail_fenster_f03 des Teil

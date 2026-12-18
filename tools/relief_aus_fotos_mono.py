@@ -206,6 +206,8 @@ def main():
     ap.add_argument("--gpu_mb", type=int, default=3300); ap.add_argument("--min_korr", type=float, default=0.2); ap.add_argument("--kachel", type=float, default=1.5, help="Kachelkante m fuer das Tiefenmodell"); ap.add_argument("--abstand", type=float, default=0.5, help="Mindestabstand der Fotostandorte m"); ap.add_argument("--draht", type=float, default=0.05, help="duenne ERHABENE Linien schmaler als das (m) je Foto weg (Graustufen-Oeffnung): Oberleitungen, Kabel"); ap.add_argument("--auf_relief", type=int, default=1, help="1 = Fotos auf die Reliefflaeche entzerren (Parallaxe vorspringender Teile), 0 = auf die Ebene"); ap.add_argument("--kachel_norm", default="robust", choices=["robust", "std"], help="Streuung je Kachel: robust (MAD im Inneren, Saum gekappt) oder std (bis 17.11.)"); ap.add_argument("--rand_weg", type=float, default=0.08, help="Saum an der Sichtgrenze je Foto (m) ohne Gewicht"); ap.add_argument("--draht_laenge", type=float, default=1.0, help="gerade dunkle Linien (Draht/Kabel) ab dieser Laenge m je Foto ausblenden (draht_linien), 0 = aus")
     ap.add_argument("--ohne", nargs=4, type=float, action="append", default=[], help="Feld u0 u1 z0 z1 ohne Foto-Relief (Fremdkoerper: Verkehrsschild, Lampe) - dort bleibt der Scan"); ap.add_argument("--zwischen", default=None, help="Ordner fuer Zwischenbilder (Datenplatte)")
     ap.add_argument("--fein_ausrichten", type=int, default=1, help="1 (Standard seit 17.11.2026 nach Test Sued: F1 0,417 -> 0,431) = Wandbilder der Fotos vor dem Tiefenmodell gegeneinander fein ausrichten (wand_feinausrichtung.py), 0 = wie bis 17.11."); ap.add_argument("--fa_max", type=float, default=0.05, help="Feinausrichtung: max. Verschiebung m"); ap.add_argument("--fa_glatt", type=float, default=0.30, help="Feinausrichtung: Glaettung des Felds (Gauss-Sigma m)"); ap.add_argument("--fa_fenster", type=float, default=0.25, help="Feinausrichtung: NCC-Fenster m"); ap.add_argument("--fa_iter", type=int, default=3, help="Feinausrichtung: Runden des glatten Felds (0 = nur starr)"); ap.add_argument("--fa_global", type=float, default=0.15, help="Feinausrichtung: max. starrer Versatz je Foto m (0 = aus)"); ap.add_argument("--fa_versatz", default="mittel", choices=["mittel", "median"], help="Feinausrichtung: gemeinsamer Versatz zum Scan aus dem Mittel-Hochpass oder Median der Einzelversaetze")
+    ap.add_argument("--versatz_tor", type=int, default=0, help="18.12.2026 (Steinrelief V3-Weg, Sued w06: r +0,02..+0,04 unverschoben, +0,14..+0,30 bei 9-13 cm Versatz): 1 = Tor auf die Korrelation NACH der Versatzsuche (Registrierung, bis --versatz_max cm), Nullkontrolle = beste Korrelation gegen den um 97/53 cm verrollten Scan; ein Foto zaehlt, wenn r_reg >= min_korr UND r_reg >= 2 x Null. Fuer die Steinoberflaeche zaehlt die Form, die Lage kommt weiter aus dem Scan (Versatz wird angewandt). 0 = wie bisher (r unverschoben)")
+    ap.add_argument("--versatz_max", type=int, default=12, help="Suchbereich des Versatzes Foto <-> Scan in cm (Standard 12; mit --versatz_tor 1: 20)")
     ap.add_argument("--anker_fein", default=None, help="Feinpunkt-Hoehenbild (tiefe_lokal.py, Relief-Format): Massstab des Hochpasses JE KACHEL daraus (anker_fein), sonst Scan")
     a = ap.parse_args()
     T0 = time.time(); sys.path.insert(0, HIER); import fassade_ein_foto as FE, render_kern as rk, trimesh, torch
@@ -288,9 +290,9 @@ def main():
         bm = band(hp, m, 2, s_tr); bs = band(scan, m & echt, 2, s_tr); mk = m & echt & ndi.binary_erosion(m, np.ones((15, 15)))
         x = bm[mk]; y = bs[mk]; r = float(np.corrcoef(x, y)[0, 1]) if mk.sum() > 100 else 0.0
         kq = mad(y) / max(mad(x), 1e-12) * (1.0 if r >= 0 else -1.0)      # Massstab = gleiche Streuung im Band wie der Scan (Regression wuerde bei r ~ 0,3 auf ein Drittel daempfen)
-        vs = []                                                         # Versatz Foto <-> Scan (nur Bericht): beste Verschiebung im Band, +-12 cm
-        for dy in range(-12, 13, 2):
-            for dx in range(-12, 13, 2):
+        vs = []; VM = int(a.versatz_max)                                # Versatz Foto <-> Scan: beste Verschiebung im Band, +-versatz_max cm (Standard 12)
+        for dy in range(-VM, VM + 1, 2):
+            for dx in range(-VM, VM + 1, 2):
                 xs_ = np.roll(np.roll(bm, dy, 0), dx, 1)[mk]; vs.append((float(np.corrcoef(xs_, y)[0, 1]), dy, dx))
         vb = max(vs)
         for dy in range(vb[1] - 1, vb[1] + 2):                           # fein (1 cm) um den besten Versatz
@@ -307,7 +309,16 @@ def main():
                          bester_versatz_cm=dict(nach_unten=vb[1], nach_rechts=vb[2], korrelation=round(vb[0], 3)), draht_linien=len(dseg), draht_anteil=round(float(dm.mean()), 4), sekunden=round(time.time() - tq, 1)))
         print(f"  {q[1][-30:]}: {mpp * 100:.1f} cm/px, sichtbar {ok_.mean() * 100:.0f} %, Korrelation mit Scan (2-{a.trenn * 100:.0f} cm) {r:+.2f} "
               f"(verschoben {vb[1]:+d}/{vb[2]:+d} cm: {vb[0]:+.2f}), Massstab {kq:.4g}, {time.time() - tq:.0f} s", flush=True)
-        if r < a.min_korr: info[-1]["verworfen"] = "keine Korrelation mit dem Scan (Modell sieht andere Form)"; continue
+        if a.versatz_tor:                                                 # Registrierungs-Tor mit Nullkontrolle (gleiche Suche gegen einen weit verrollten Scan = keine echte Deckung)
+            y0_ = np.roll(np.roll(bs, 53, 0), 97, 1)[mk]
+            nul = max(float(np.corrcoef(np.roll(np.roll(bm, dy, 0), dx, 1)[mk], y0_)[0, 1]) for dy in range(-VM, VM + 1, 4) for dx in range(-VM, VM + 1, 4))
+            ok_reg = vb[0] >= max(a.min_korr, 2 * nul)
+            info[-1].update(korrelation_registriert=round(vb[0], 3), korrelation_null=round(nul, 3), versatz_tor=True)
+            print(f"    Registrierungs-Tor: r_reg {vb[0]:+.2f} bei {vb[1]:+d}/{vb[2]:+d} cm, Null {nul:+.2f} -> {'ok' if ok_reg else 'verworfen'}"
+                  + ("  BEFUND Versatz > 5 cm (Kamera/Scan-Versatz)" if max(abs(vb[1]), abs(vb[2])) > 5 else ""), flush=True)
+            if not ok_reg: info[-1]["verworfen"] = "keine Korrelation mit dem Scan nach Registrierung (Nullkontrolle)"; continue
+            if r < 0 <= vb[0]: hp = -hp; kq = abs(kq); info[-1]["massstab"] = kq   # Vorzeichen aus der registrierten Korrelation (hp ist schon kq-skaliert)
+        elif r < a.min_korr: info[-1]["verworfen"] = "keine Korrelation mit dem Scan (Modell sieht andere Form)"; continue
         vb_ok.append(vb_liste[-1]); hp_liste.append(hp); bilder.append(b); sicht_liste.append(m | dm); draht_liste.append(dm); standorte.append(np.asarray(q[5], float)); draht_u = dm if not hp_liste[:-1] else (draht_u | dm)
         if a.zwischen:
             os.makedirs(a.zwischen, exist_ok=True); bd = b.copy()
@@ -318,7 +329,7 @@ def main():
         with np.errstate(all="ignore"): Sm = np.nanmean(np.stack(hp_liste), 0)
         mf = np.isfinite(Sm); bm_ = band(np.nan_to_num(Sm), mf, 2, s_tr); bs_ = band(scan, mf & echt, 2, s_tr); mk_ = mf & echt & ndi.binary_erosion(mf, np.ones((15, 15))); y_ = bs_[mk_]
         def kor(dy, dx): return float(np.corrcoef(np.roll(np.roll(bm_, dy, 0), dx, 1)[mk_], y_)[0, 1])
-        vg = max((kor(dy, dx), dy, dx) for dy in range(-12, 13, 2) for dx in range(-12, 13, 2)); vg = max([vg] + [(kor(dy, dx), dy, dx) for dy in range(vg[1] - 1, vg[1] + 2) for dx in range(vg[2] - 1, vg[2] + 2)])
+        vg = max((kor(dy, dx), dy, dx) for dy in range(-VM, VM + 1, 2) for dx in range(-VM, VM + 1, 2)); vg = max([vg] + [(kor(dy, dx), dy, dx) for dy in range(vg[1] - 1, vg[1] + 2) for dx in range(vg[2] - 1, vg[2] + 2)])
         ry, rx = (vg[1], vg[2]) if a.fa_versatz == "mittel" else (int(np.median([v[0] for v in vb_ok])), int(np.median([v[1] for v in vb_ok])))
         fa_ber["gemeinsamer_versatz_scan_cm"] = [ry, rx]; fa_ber["versatz_mittel_cm"] = [vg[1], vg[2], round(vg[0], 3)]; fa_ber["versatz_median_einzeln_cm"] = [int(np.median([v[0] for v in vb_ok])), int(np.median([v[1] for v in vb_ok]))]
         print(f"  gemeinsamer Versatz zum Scan ({a.fa_versatz}): {ry:+d}/{rx:+d} cm (Mittel-Hochpass {vg[1]:+d}/{vg[2]:+d} r {vg[0]:.2f}, Median einzeln {fa_ber['versatz_median_einzeln_cm']})", flush=True)

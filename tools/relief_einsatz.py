@@ -111,7 +111,7 @@ def _kontur_guard(masken, vektor, px, d_min, tol=None):
     return dict(ok=not gr, iou=round(float(iou), 4), druck_vektor=round(float(dv), 3), druck_raster=round(float(dm), 3), grund="; ".join(gr))
 
 
-def _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, boden, tol=None, d_min=None, schichten_aus=None):
+def _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, boden, tol=None, d_min=None, schichten_aus=None, grob=None):
     """HOEHENSCHICHTEN AUS VEKTORKONTUREN statt Zellraster (Kopf des Moduls). rel = fertiges Hoehenbild (H x W, m vor der Wandebene, wie koerper() es bauen wuerde),
     unten = Zellen auf der Untergrenze 'boden' (Tieffelder/Klemme), ebene = (e0, eu, ez) Wandtrend d = e0 + eu u + ez z (0 ohne trend).
     Koerper = BODENPLATTE (ganzes Feld, -tiefe .. boden, eben in der Wand) + Schichtstapel der Zellen ueber dem Boden (Rest r = rel - Trend, Schichten dz,
@@ -130,7 +130,13 @@ def _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, boden, tol=No
     ob = ~unten; info = dict(schichten=0, dz_m=round(dz, 4), tol_m=round(tol, 4), ueber_boden=round(float(ob.mean()), 4))
     if not ob.any(): info.update(ok=True, iou=1.0, grund="", dreiecke=int(platte.num_tri())); return platte, info
     r = rel - (e0 + eu * U + ez * Zz); r0 = float(np.median(r[ob]))
-    k = np.rint((r - r0) / dz).astype(int); kmin, kmax = int(k[ob].min()), int(k[ob].max()); L = lambda q: r0 + q * dz; e = 1e-4
+    if schichten_aus is None and tol is not None and tol < px:            # 18.12.2026 V3-Weg (kontur_tol): feine Schichten - die Schichtlage am groessten ebenen Plateau (Putz) verankern,
+        v_, c_ = np.unique(np.round(r[ob], 4), return_counts=True)        # sonst rundet der Putz um bis zu dz/2 auf eine Nachbarschicht (Sued z ~18: Punkte/Stufen 1 cm auf glattem Putz)
+        if c_.max() >= 0.1 * ob.sum(): r0 = float(v_[np.argmax(c_)])
+    k = np.rint((r - r0) / dz).astype(int)
+    if grob is not None and np.shape(grob) == k.shape:                    # 18.12.2026 V3-Weg: feine Schichten nur auf Steinzellen; Putz/Netzrest in der alten Stufung (dz = px/2), sonst Punkte auf glattem Putz (Sued z ~18)
+        sg = max(1, int(round(0.5 * px / dz))); k = np.where(grob, sg * np.rint((r - r0) / (sg * dz)).astype(int), k)
+    kmin, kmax = int(k[ob].min()), int(k[ob].max()); L = lambda q: r0 + q * dz; e = 1e-4
     rb = float((-tiefe - (e0 + eu * U + ez * Zz)).min()) - dz
     teile, masken, vektor = [], [], []
     for q in range(kmin, kmax + 1):
@@ -206,7 +212,8 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=Fals
     tief = np.zeros((H, W), bool)
     for f0, f1, g0, g1 in tief_felder:                                   # Felder, vor die ein FEINERER Einsatz gesetzt wird (tools/relief_mischen.py): Platte dort ganz zurueck, sonst fuellt sie dessen Fugen
         tief |= (u0 + (jj + 0.5) * px >= f0) & (u0 + (jj + 0.5) * px <= f1) & (z0 + (H - 1 - ii + 0.5) * px >= g0) & (z0 + (H - 1 - ii + 0.5) * px <= g1)
-    rand = np.minimum.reduce([ii, jj, H - 1 - ii, W - 1 - jj]); rel = rel * np.clip(rand / 2.0, 0, 1) if rand_auslauf else rel        # Rand auf 0 auslaufen (nicht bei Feineinsaetzen vor einem groben Relief: dort gab der Auslauf eine Linie quer ueber den Putz)
+    rand = np.minimum.reduce([ii, jj, H - 1 - ii, W - 1 - jj]); rel = (np.where((np.asarray(Z["stein_id"]) > 0) if "stein_id" in Z.files and np.shape(Z["stein_id"]) == rel.shape else False, rel, rel * np.clip(rand / 2.0, 0, 1))
+                                                                       if rand_auslauf == "nicht_stein" else rel * np.clip(rand / 2.0, 0, 1) if rand_auslauf else rel)   # 18.12.: 'nicht_stein' = Auslauf nur auf Putz/Netzrest (V3-Weg: Steine bis an den Kachelrand, Putz ohne Stufe am Monofeldrand)        # Rand auf 0 auslaufen (nicht bei Feineinsaetzen vor einem groben Relief: dort gab der Auslauf eine Linie quer ueber den Putz)
     ebene = (0.0, 0.0, 0.0)
     if trend:                                                             # 15.11.2026: Wandanzug/Lage der Netzflaeche wieder aufschlagen (Nutzerbild: Wolke stand 0,15-0,3 m VOR der Modellfassade)
         tu, tz = [float(v) for v in Z["trend_je_m"]]; rel = rel + float(Z["ebene_abstand_m"]) + versatz + tu * (jj + 0.5) * px - tz * (ii + 0.5) * px   # d(u, z) der Ausgleichsebene; ii laeuft nach unten
@@ -217,8 +224,11 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(),trend=Fals
     # sockel: Platte steht ueberall etwas vor der Wandebene - deckungsgleiche Flaechen mit der Wand ergeben Splitter (STL nicht wasserdicht, 656 Koerper)
     rel[tief] = -tiefe + 0.01; unten = tief | (rel <= -tiefe + 0.01); rel = np.maximum(rel, -tiefe + 0.01) + sockel; u = u0 + (jj + 0.5) * px; z = z0 + (H - 1 - ii + 0.5) * px
     if kontur is None: kontur = os.environ.get("OHNE_RELIEF_KONTUR") != "1"
+    st_k = (np.asarray(Z["stein_id"]) > 0) if "stein_id" in Z.files and np.shape(Z["stein_id"]) == rel.shape else None
+    if kontur_tol is not None and (st_k is None or not st_k.any()): kontur_tol = None      # 18.12.: feine Schichten nur, wo Steine sind (Putzwand w05/w07 bleibt in der alten Stufung)
     if kontur:                                                            # 26.11.2026: Raster nie als Gestalt - Hoehenschichten aus Vektorkonturen, Guard, Fallback = Zellraster unten
-        try: mk, info = _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, -tiefe + 0.01 + sockel, tol=None if kontur_tol is None else min(float(kontur_tol), px))   # 18.12.: V3-Weg feinere Schichten (dz = tol/2)
+        try: mk, info = _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, -tiefe + 0.01 + sockel, tol=None if kontur_tol is None else min(float(kontur_tol), px),
+                                        grob=None if kontur_tol is None else ~st_k)   # 18.12.: V3-Weg feinere Schichten (dz = tol/2) nur auf Steinzellen
         except Exception as ex: mk, info = None, dict(ok=False, grund=f"Fehler {type(ex).__name__}: {str(ex)[:160]}")
         aufruf = dict(tiefe=tiefe, trend=bool(trend), versatz=versatz, flaeche=None if flaeche is None else round(float(flaeche), 4), rand_auslauf=bool(rand_auslauf),
                       null_felder=[list(map(float, x)) for x in null_felder], tief_felder=[list(map(float, x)) for x in tief_felder], faktor=faktor, sockel=sockel)

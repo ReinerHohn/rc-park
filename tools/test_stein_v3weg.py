@@ -72,6 +72,9 @@ if hasattr(Q, "v3weg_quelle"):
     pruef(Q.v3weg_quelle(pf) == pf, "mit 'fein' -> Datei selbst")
     pruef(Q.v3weg_quelle(pg) == pn, "ohne 'fein' -> Netz <wand>.npz")
     pruef(Q.v3weg_quelle(px_) is None, "ohne beides -> None")
+    pv = os.path.join(d, "relief", "w00_voll.npz"); np.savez(pv, rel=np.zeros((Hh, W), np.float32), **basis)
+    pruef(Q.v3weg_quelle(pg) == pn, "ohne 'fein' -> gemessenes Netz vor <wand>_voll (Sued w06 18.12.: _voll in der Steinzone eben 14/15 cm, Netz 2-8 cm)")
+    os.rename(pn, pn + ".weg"); pruef(Q.v3weg_quelle(pg) == pv, "ohne Netz -> <wand>_voll"); os.rename(pn + ".weg", pn)
 else: pruef(False, "v3weg_quelle fehlt")
 
 print("(c) Steinrelief nach V3 auf der Fotomauer")
@@ -100,7 +103,10 @@ if hasattr(Q, "quader_relief") and hasattr(Q, "stein_v3weg_an"):
     sA = np.asarray(ndi.median(hA, lab_q, idx)); sB = np.asarray(ndi.median(hB, lab_q, idx))
     pruef(np.ptp(sA) > 0.06 and np.ptp(sB) < 0.01, f"v3weg: Steinlagen aus dem Scan (Spanne {np.ptp(sA) * 100:.1f} cm, je Stein eben {np.ptp(sB) * 100:.1f} cm)")
     pruef(int(np.sum(hA[putz] != hB[putz])) == 0, "v3weg absolut: Putz 0 geaendert")
-    pruef(abs(float(np.median(hA[lab_q > 0])) - float(np.median(hB[lab_q > 0]))) < 0.03, f"v3weg absolut: mittlere Lage +-3 cm ({(float(np.median(hA[lab_q > 0])) - float(np.median(hB[lab_q > 0]))) * 100:.1f} cm)")
+    from scipy import ndimage as ndi_q
+    kern_ = (lab_q > 0) & ndi_q.binary_erosion(lab_q > 0, np.ones((5, 5)))
+    unter_ = float(np.mean(hA[kern_] < float(np.median(hB[lab_q > 0])) - 0.005))
+    pruef(unter_ <= 0.10, f"v3weg absolut: Steinzone vor der Stirn-/Putzflaeche (unter der Flaeche {unter_ * 100:.0f} % der Kernzellen, Grenze 10)")
 else: pruef(False, "quader_relief/stein_v3weg_an fehlt")
 
 print("(d) koerper: Kappung (unten, oben)")
@@ -123,5 +129,43 @@ try:
     pruef(abs(y2[im].max() - 0.17) < 0.002 and abs(y2[ia].max() - 0.09) < 0.002, f"Stein bis +0,15 ({y2[im].max():.3f}), ausserhalb +0,07 ({y2[ia].max():.3f})")
 except Exception as e: pruef(False, f"koerper(stein_max=(lo, hi, sym)) wirft {type(e).__name__}: {e}")
 
+# (f) 18.12.2026 Fassung 5: Bossen-Annahme fuer Steine ohne Stirnform (Amplitude aus gemessenen Steinen, deterministisch, mittelwertfrei)
+#     und generierte Quader in der Quaderkarte ohne Label (Lagenhoehe/Laenge aus gelabelten Steinen)
+if hasattr(Q, "bossen_annahme") and hasattr(Q, "quader_generieren"):
+    from scipy import ndimage as ndi_
+    labB = np.zeros((60, 240), np.int32); k = 0
+    for r in range(3):
+        for c in range(12):
+            k += 1; labB[r * 20 + 1:r * 20 + 19, c * 20 + 1:c * 20 + 19] = k
+    yy, xx = np.mgrid[0:60, 0:240]; dnB = np.zeros(labB.shape)
+    for kk in range(1, 25): m = labB == kk; dnB[m] = 0.03 * np.cos((yy[m] % 20 - 10) / 10 * 1.5) * np.cos((xx[m] % 20 - 10) / 10 * 1.5)   # 24 Steine mit Kuppe ~3 cm
+    trB = np.r_[False, np.arange(1, 37) <= 24]
+    addB, idsB, infB = Q.bossen_annahme(labB, 0.02, dnB, trB, 0.07)
+    spB = [Q._spanne(addB[labB == kk]) for kk in idsB]; mwB = [abs(float(addB[labB == kk].mean())) for kk in idsB]
+    pruef(sorted(idsB) == list(range(25, 37)), f"Bossen-Annahme nur auf den 12 Steinen ohne Messung ({len(idsB)})")
+    pruef(min(spB) > 0.015 and max(spB) < 0.05, f"Bossen-Spanne aus der Verteilung der gemessenen ({min(spB) * 100:.1f}..{max(spB) * 100:.1f} cm, gemessen ~3)")
+    pruef(max(mwB) < 1e-6, "Bossen mittelwertfrei je Stein (Lage bleibt)")
+    addB2, _, _ = Q.bossen_annahme(labB, 0.02, dnB, trB, 0.07); pruef(np.array_equal(addB, addB2), "Bossen deterministisch")
+    pruef(not np.any(addB[labB == 0]) and not np.any(addB[np.isin(labB, range(1, 25))]), "Bossen nur in Annahme-Steinen")
+    _, idsC, infC = Q.bossen_annahme(labB, 0.02, dnB, np.r_[False, np.arange(1, 37) <= 5], 0.07)
+    pruef(not idsC and infC.get("gebaut") is False, "Bossen: < 10 gemessene Steine -> keine Annahme")
+    frei = np.zeros((100, 240), bool); frei[60:, :] = True; labG = np.zeros((100, 240), np.int32); labG[:60] = labB
+    labN, gi = Q.quader_generieren(labG, frei, 0.02, 0.0)
+    pruef(gi.get("steine", 0) >= 20 and np.array_equal(labN[:60], labB) and (labN[60:] > 36).mean() >= 0.85, f"generierte Quader fuellen die freie Quaderflaeche ({gi.get('steine')}, {(labN[60:] > 36).mean():.2f})")
+    pruef(abs(gi.get("lagenhoehe_m", 0) - 0.36) < 0.03, f"Lagenhoehe aus gelabelten Steinen ({gi.get('lagenhoehe_m')} m)")
+else: pruef(False, "bossen_annahme/quader_generieren fehlen")
+# (g) Fugen-Variante 'rampe' (RCPARK_STEIN_FUGE): keine erzwungene Rillentiefe, Fugen nicht unter den Stirnrand; 'rille' wie bisher (Druck-Mindesttiefe)
+if hasattr(Q, "fuge_modus"):
+    t0 = np.full(labB.shape, 0.02) + dnB; netz0 = t0.copy()
+    hR, iR = Q.quader_relief(t0, labB, 0.02, netz=netz0, v3weg=True, fuge_modus_aktiv="rille")
+    hP, iP = Q.quader_relief(t0, labB, 0.02, netz=netz0, v3weg=True, fuge_modus_aktiv="rampe")
+    fz = (labB == 0) & ndi_.binary_dilation(labB > 0, np.ones((3, 3)))[:] & (np.arange(60)[:, None] > 2) & (np.arange(60)[:, None] < 57) & (np.arange(240)[None, :] > 2) & (np.arange(240)[None, :] < 237)
+    stm = float(np.median(hR[labB > 0]))
+    pruef(iP.get("fuge_modus") == "rampe" and iR.get("fuge_modus") == "rille", "Fugenmodus im Info")
+    pruef(float(np.median(stm - hR[fz])) > 0.03, f"rille: Fuge >= Druck-Mindesttiefe unter der Stirn ({float(np.median(stm - hR[fz])) * 100:.1f} cm)")
+    pruef(float(np.median(stm - hP[fz])) < 0.025, f"rampe: Fuge flach, keine erzwungene Tiefe ({float(np.median(stm - hP[fz])) * 100:.1f} cm)")
+    os.environ["RCPARK_STEIN_FUGE"] = "w06"; pruef(Q.fuge_modus("/x/w06_glatt.npz") == "rampe" and Q.fuge_modus("/x/w05_glatt.npz") == "rille", "Schalter je Wand")
+    os.environ.pop("RCPARK_STEIN_FUGE"); pruef(Q.fuge_modus("/x/w06.npz") == "rille", "Standard rille")
+else: pruef(False, "fuge_modus fehlt")
 if alt is not None: os.environ["RCPARK_STEIN_V3WEG"] = alt
 print("ERGEBNIS:", "alle Pruefungen bestanden" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)
