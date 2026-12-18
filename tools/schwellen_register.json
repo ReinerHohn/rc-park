@@ -6817,8 +6817,14 @@
   "tools/vorkoerper_wolke.py:OFFEN_ANTEIL": {
    "klasse": "B",
    "wert": 0.9,
-   "beleg": "18.12.: Koerperpunkte bis 90 % des Suchfensters -> laeuft aus dem Fenster (Nachbarhaus Ost: P90 3,36-3,66 m bei VOR_MAX 4)",
+   "beleg": "Rand des Suchfensters = ab 90 % von VOR_MAX (Definition fuer OFFEN_RAND)",
    "wirkung": "Lage-/Belegstufe tools/vorkoerper_wolke.py (Finder-Kandidat fehlt_koerper, nicht in der Kette, Messgeraet nicht gewechselt)"
+  },
+  "tools/vorkoerper_wolke.py:OFFEN_RAND": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "GEMESSEN 18.12.2026 schwabentor-1122 (voll_vorher/pos_vorbau, /media/oem/rcdaten/tmp/fusskoerper1218/auto/wolke/offen_anteil.py): Anteil der Fleckpunkte >= 0,9 VOR_MAX: Nachbarhaeuser Ost 0,068-0,33, Vorbau Nord (Positivkontrolle) mit angehaengtem Baum 0,004-0,009; Grenze ~ geometrisches Mittel 0,025 -> 0,03",
+   "wirkung": "Art offen (keine Zone) statt fehlt_koerper"
   }
  },
  "weitere": [

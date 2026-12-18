@@ -32,7 +32,8 @@ GELAENDE_ZELLE, GELAENDE_UEBER, GELAENDE_Q = 0.5, 0.2, 0.10
 VOXEL, PKT_JE_VOXEL, MIN_VOXEL = 0.10, 3, 27   # 27 Voxel = 0,3-m-Wuerfel: kleinster Koerper, den ein 9-px-Fenster aus 10-20 m noch belegt
 MIN_KANTE_VOX = 3       # Mindesthoehe 3 Voxel (0,3 m), gleiche Herleitung wie MIN_VOXEL
 STUFEN = (1, 2, 4)      # Vielfache des Bandes
-OFFEN_ANTEIL = 0.9      # Punkte bis 90 % des Suchfensters -> Koerper laeuft aus dem Fenster heraus (offen)
+OFFEN_ANTEIL = 0.9      # Rand des Suchfensters: Punkte ab 90 % von VOR_MAX
+OFFEN_RAND = 0.03       # offen, wenn >= 3 % der Fleckpunkte am Rand liegen (gemessen 18.12.: Nachbarhaus Ost 0,068-0,33, Vorbau+Baum 0,004-0,009)
 LANG_PX, FENSTER = 800, 9
 NCC_GUT, NCC_ABSTAND, STD_MIN = 0.5, 0.15, 4.0
 WINKEL_MIN, WINKEL_MAX = 3.0, 50.0
@@ -214,16 +215,35 @@ def urteil(ergeb):
                 stoer_anteil=round(float(stoer), 2), belegfotos=[e["foto"] for e in fuer][:20])
 
 
-def art(e, aus_max, band):
+def art(e, rand_anteil, band):
     """Art des Flecks (Ausgaenge des Finders, generisch):
-    offen        - reicht bis an das Suchfenster VOR_MAX: Koerper ist nicht vor der Flaeche abgeschlossen (Nachbarhaus, Baumreihe) -> keine Zone
+    offen        - ein merklicher Teil der Punkte (>= OFFEN_RAND) liegt am Rand des Suchfensters (>= OFFEN_ANTEIL x VOR_MAX): Koerper ist vor der
+                   Flaeche nicht abgeschlossen (Nachbarhaus) -> keine Zone. Einzelne angehaengte Punkte (Baum, Laterne) machen ihn nicht offen.
     ebenenversatz- flach: P90 der Ausladung < 2x Rauschband (Sockel, Laibung, Wandlage) -> Wandlage pruefen, kein Vorkoerper
     fehlt_koerper- abgeschlossen, tiefer als 2x Band UND fotobelegt
     kandidat     - sonst (nicht belegt / Stoerer / zu wenig Fotos)"""
-    if aus_max >= OFFEN_ANTEIL * VOR_MAX: return "offen"
+    if rand_anteil >= OFFEN_RAND: return "offen"
     if e.get("grund", "belegt") != "belegt": return "kandidat"
     if e["ausladung_p90_m"] < 2 * band: return "ebenenversatz"
     return "fehlt_koerper"
+
+
+def ohne_koerper(mesh, o):
+    """Positivkontrolle: Flaechen mit Mitte im Kasten x0,y0,z0,x1,y1,z1 entfernen; optional ',achse,wert,richtung' (z. B. y,21.25,+1) schliesst das Loch
+    mit einem Rechteck auf der Wandebene (Normale richtung), damit das Modell aussieht, als waere der Koerper nie gebaut (sonst liegt hinter ihm ein Loch)."""
+    import trimesh
+    t = o.split(","); b = np.array([float(v) for v in t[:6]]).reshape(2, 3); cen = mesh.triangles_center
+    weg = np.all((cen >= b[0]) & (cen <= b[1]), axis=1); m = mesh.copy(); m.update_faces(~weg); m.remove_unreferenced_vertices()
+    if len(t) >= 9:
+        ax = "xyz".index(t[6]); w = float(t[7]); sg = float(t[8]); u, v = [i for i in range(3) if i != ax]
+        ecken = []
+        for cu, cv in [(0, 0), (1, 0), (1, 1), (0, 1)]:
+            p = np.zeros(3); p[ax] = w; p[u] = b[cu, u]; p[v] = b[cv, v]; ecken.append(p)
+        f = np.array([[0, 1, 2], [0, 2, 3]]); q = trimesh.Trimesh(np.array(ecken), f, process=False)
+        if np.sign(q.face_normals[0, ax]) != np.sign(sg): q.faces = q.faces[:, ::-1]
+        m = trimesh.util.concatenate([m, q])
+    print("OHNE %s: %d Flaechen entfernt%s" % (o, int(weg.sum()), ", Loch geschlossen" if len(t) >= 9 else ""))
+    return m
 
 
 def kameras_laden(kdir, fotodir):
@@ -264,9 +284,7 @@ def main(argv=None):
     import trimesh
     mesh = trimesh.load(a.stl, force="mesh"); mesh.apply_scale(a.massstab / 1000.0)
     for o in a.ohne:
-        b = np.array([float(v) for v in o.split(",")]).reshape(2, 3); cen = mesh.triangles_center
-        weg = np.all((cen >= b[0]) & (cen <= b[1]), axis=1); mesh.update_faces(~weg); mesh.remove_unreferenced_vertices()
-        print("OHNE %s: %d Flaechen entfernt" % (o, int(weg.sum())))
+        mesh = ohne_koerper(mesh, o)
     lo, hi = mesh.bounds; W = np.load(a.wolke, mmap_mode="r")
     sel = np.all((W > lo - VOR_MAX) & (W < hi + VOR_MAX), axis=1); Q = np.asarray(W[sel], float)
     d, sd, NQ = signierter_abstand(mesh, Q)
@@ -295,7 +313,7 @@ def main(argv=None):
                 fotos.append(cache[nr])
             if len(cache) > 300: cache = {n: cache[n] for n in nrs if n in cache}
             erg = beleg(mesh, fotos, P[k["idx"]], rng); e.update(urteil(erg)); e["kameras"] = len(fotos)
-        e["art"] = art(e, float(np.max(sd[vor][k["idx"]])), band)
+        e["rand_anteil"] = round(float(np.mean(sd[vor][k["idx"]] >= OFFEN_ANTEIL * VOR_MAX)), 3); e["art"] = art(e, e["rand_anteil"], band)
         fl.append(e)
         print("FLECK %3d st%d vox %5d aus %.2f  x %.1f..%.1f y %.1f..%.1f z %.1f..%.1f  %s %s/%s ser %s ant %s stoer %s" % (
             i, k["stufe"], k["voxel"], e["ausladung_p90_m"], k["min"][0], k["max"][0], k["min"][1], k["max"][1], k["min"][2], k["max"][2],

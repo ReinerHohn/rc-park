@@ -4,7 +4,7 @@ Ohne GPU, ohne Fotos. Prueft die Lage-Stufe und die Urteilslogik:
   W0 glatte Wand mit Rauschen (Band) -> 0 Kandidaten (Nullkontrolle).
   W1 Kasten 0,6 x 0,8 x 3 m vor der Wand -> genau ein Kandidat je Stufe 1/2, Zone umfasst den Kasten, Art fehlt_koerper bei Beleg.
   W2 ganze Wand 0,35 m versetzt (Sockel/Wandlage) -> Art ebenenversatz, nie fehlt_koerper.
-  W3 Koerper reicht bis an das Suchfenster (Nachbarhaus) -> Art offen.
+  W3 Koerper reicht bis an das Suchfenster (Nachbarhaus) -> Art offen; W3b Koerper + duenner Ast bis ans Fenster -> nicht offen.
   W4 flache Platte am Boden (Bordstein, 0,1 m hoch) -> kein Kandidat.
   U1 Koerperstimmen nur aus EINER Serie (Fahrrad/Passant) -> nicht belegt; U2 drei Fotos aus zwei Serien -> belegt; U3 Stoerer-Mehrheit -> stoerer.
   S1 vorkoerper_aus_json mit schichten: zwei Stufen -> Volumen = Summe der Prismen, z-Bereich stimmt; S2 Schalter OHNE_FUSSKOERPER=1 -> bitgleich.
@@ -36,6 +36,9 @@ def kasten(x0, x1, y0, y1, z0, z1, n=20000):
     return P
 
 
+def rand(s): return float(np.mean(s >= VW.OFFEN_ANTEIL * VW.VOR_MAX))
+
+
 def lauf(P):
     sd = P[:, 0]; vor = sd > BAND; Pv = P[vor]; kl = np.zeros(len(Pv), int)
     return VW.kandidaten(Pv, sd[vor], BAND, kl), sd[vor]
@@ -51,17 +54,21 @@ if 1 in st:
     z = st[1]; ok = z["min"][1] <= 4.05 and z["max"][1] >= 4.55 and z["min"][2] <= 0.1 and z["max"][2] >= 2.9 and z["max"][0] >= 0.75
     pruef("W1 Zone umfasst den Kasten (Lagegrenze)", ok, "min %s max %s" % (z["min"], z["max"]))
     e = dict(grund="belegt", ausladung_p90_m=float(np.percentile(sd1[z["idx"]], 90)))
-    pruef("W1 Art fehlt_koerper bei Fotobeleg", VW.art(e, float(sd1[z["idx"]].max()), BAND) == "fehlt_koerper", str(e))
+    pruef("W1 Art fehlt_koerper bei Fotobeleg", VW.art(e, rand(sd1[z["idx"]]), BAND) == "fehlt_koerper", str(e))
     e2 = dict(grund="nicht_belegt", ausladung_p90_m=e["ausladung_p90_m"])
-    pruef("W1b ohne Fotobeleg nur kandidat", VW.art(e2, float(sd1[z["idx"]].max()), BAND) == "kandidat")
+    pruef("W1b ohne Fotobeleg nur kandidat", VW.art(e2, rand(sd1[z["idx"]]), BAND) == "kandidat")
 
 P2 = wand(); P2[:, 0] += 0.35; K2, sd2 = lauf(P2)
-arten = {VW.art(dict(grund="belegt", ausladung_p90_m=float(np.percentile(sd2[k["idx"]], 90))), float(sd2[k["idx"]].max()), BAND) for k in K2}
+arten = {VW.art(dict(grund="belegt", ausladung_p90_m=float(np.percentile(sd2[k["idx"]], 90))), rand(sd2[k["idx"]]), BAND) for k in K2}
 pruef("W2 versetzte Wand -> ebenenversatz, nie fehlt_koerper", "fehlt_koerper" not in arten and "ebenenversatz" in arten, str(arten))
 
 P3 = np.vstack([wand(), kasten(0.0, 3.9, 1.0, 3.0, 0.0, 6.0, 40000)]); K3, sd3 = lauf(P3)
-a3 = [VW.art(dict(grund="belegt", ausladung_p90_m=float(np.percentile(sd3[k["idx"]], 90))), float(sd3[k["idx"]].max()), BAND) for k in K3 if k["stufe"] == 1]
+a3 = [VW.art(dict(grund="belegt", ausladung_p90_m=float(np.percentile(sd3[k["idx"]], 90))), rand(sd3[k["idx"]]), BAND) for k in K3 if k["stufe"] == 1]
 pruef("W3 Koerper bis ans Suchfenster -> offen", a3 == ["offen"], str(a3))
+
+P3b = np.vstack([wand(), kasten(0.0, 1.0, 1.0, 3.0, 0.0, 6.0, 40000), kasten(1.0, 3.9, 1.9, 2.1, 3.0, 3.2, 300)]); K3b, sd3b = lauf(P3b)
+a3b = [VW.art(dict(grund="belegt", ausladung_p90_m=float(np.percentile(sd3b[k["idx"]], 90))), rand(sd3b[k["idx"]]), BAND) for k in K3b if k["stufe"] == 1]
+pruef("W3b Koerper mit duennem Anhaengsel bis ans Fenster (Laterne/Ast) -> nicht offen", "offen" not in a3b and "fehlt_koerper" in a3b, str(a3b))
 
 P4 = np.vstack([wand(), kasten(0.0, 1.5, 2.0, 8.0, 0.0, 0.1, 20000)]); K4, _ = lauf(P4)
 pruef("W4 flache Bodenplatte -> kein Kandidat", len(K4) == 0, "n=%d" % len(K4))
