@@ -341,7 +341,10 @@ def wand_versetzt(W, w):
 
 def gewaende_malkante(W, umriss, rille):
     """BUENDIGES GEWAENDE: Rille (Breite = Tiefe = rille) innen entlang des Gewaende-Umrisses (Quelle der Gestalt: Wandbild-Umriss aus den Fotokanten, loch_gewaende).
-    -> Manifold zum Abziehen (w -rille .. +0,05) oder None (Umriss < 3 Punkte / entartet)."""
+    -> Manifold zum Abziehen (w -rille .. +0,05) oder None (Umriss < 3 Punkte / entartet).
+    18.12.2026 (P0-C, Rueckschritt-Fleck f01 nach buendigem Gewaende): RCPARK_GEWAENDE_MALKANTE=0 = buendig ganz glatt ohne Rille (A/B-Vergleich)."""
+    import os
+    if os.environ.get("RCPARK_GEWAENDE_MALKANTE", "1") == "0": return None
     if len(umriss or []) < 3: return None
     s_ = -1.0 if W.spiegel else 1.0; P = [[s_ * u, z] for u, z in umriss]
     if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
