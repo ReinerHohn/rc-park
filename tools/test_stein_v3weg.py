@@ -177,7 +177,10 @@ try:
     Za = Zf(rel=rel_, stein_id=sid_, quader_raster=js_.dumps(dict(relief_stein_netz=dict(zone_vor_m=0.02))))
     pruef(abs(FK.flaeche_bezug_v3(Za, mw_) - 0.05) < 1e-9, "V3-Datei: Bezug = Putzmedian 0,05 (nicht P10 = Rillengrund)")
     Zb = Zf(rel=rel_, stein_id=sid_, quader_raster=js_.dumps(dict(relief_stein_netz=dict())))
-    pruef(FK.flaeche_bezug_v3(Zb, mw_) is None, "ohne zone_vor_m: alter Weg (None)")
+    pruef(abs(FK.flaeche_bezug_v3(Zb, mw_) - 0.05) < 1e-9, "allgemein (ohne zone_vor_m): Bezug = Putzmedian")
+    sid2_ = np.ones((40, 40), int); Zc = Zf(rel=rel_, stein_id=sid2_, quader_raster=js_.dumps(dict(relief_stein_netz=dict())))
+    pruef(FK.flaeche_bezug_v3(Zc, mw_) is None, "ohne Putzzellen und ohne zone_vor_m: alter P10-Weg (None)")
+    os.environ["RCPARK_STEIN_V3WEG"] = "0"; pruef(FK.flaeche_bezug_v3(Za, mw_, "/x/w01_mono_q_kb_kg.npz") is None, "Schalter aus: alter Weg (Nullkontrolle)"); os.environ.pop("RCPARK_STEIN_V3WEG")
 except ImportError as e: pruef(False, f"fassaden_kette nicht importierbar: {e}")
 if alt is not None: os.environ["RCPARK_STEIN_V3WEG"] = alt
 print("ERGEBNIS:", "alle Pruefungen bestanden" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)
