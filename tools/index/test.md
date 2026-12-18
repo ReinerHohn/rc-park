@@ -1,4 +1,4 @@
-# Werkzeuge: test (713)
+# Werkzeuge: test (714)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -306,6 +306,7 @@
 - `tools/test_kamera_verfeinern_stapel.py` [seg] test_kamera_verfeinern_stapel.py - Stapelmodus von tools/kamera_verfeinern.py (--liste) == Folge der Einzelaufrufe (23.11.2026, Kette 1122q: 327 Einzelprozesse = 75 von 165 min der
 - `tools/test_kamerahoehe_dgm.py` [-] Test kamerahoehe_dgm (24.11.2026, Kette 1122z Teil 1 = Ost-Teil: Hang-Kameras am Schlossberg ECHT 20-36 m ueber dem Turmfuss, DGM1 an der GPS-Lage). Kern ohne pycolmap/DGM-Kacheln:
 - `tools/test_kameras_gemeinsam.py` [col] test_kameras_gemeinsam.py - Test fuer tools/kameras_gemeinsam.py + sfm_netz.kamera_gruppen (02.12.2026), synthetisch, < 10 s. 1 Zoomerkennung am Bildinhalt: scharfes Bild >= ZOOM_H
+- `tools/test_kameras_wie_exakt.py` [gen] test_kameras_wie_exakt.py - abweichungsfinder --kameras_wie FIXIERT DEN FOTOSATZ EXAKT (P0-C 18.12.2026).
 - `tools/test_kameras_worktree.py` [-] test_kameras_worktree.py - flaeche_ortho.kameras_laden verlor in einem git-Worktree STILL 2/3 der Kameras (08.12.2026, TOR78 Kranz Treppenturm). Ohne echte Daten, < 5 s.
 - `tools/test_kameras_zusatz.py` [-] Mini-Test (< 3 s, ohne pycolmap) tools/kameras_zusatz.py + gesamtkette.k_zusatz + Leser-Rueckfall pfade.foto_aus_k (28.11.2026: Handyfotos in der Kantenstufe, aber ohne K-Datei fue
 - `tools/test_kamerasatz_gepaart.py` [-] test_kamerasatz_gepaart.py - gepaarte Foto-Tore (bestenliste_tor, aenderung_foto_tor) messen ALLE verglichenen Staende mit DEMSELBEN Kamerasatz (10.12.2026).

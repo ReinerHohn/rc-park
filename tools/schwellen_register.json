@@ -6139,9 +6139,9 @@
    "wirkung": "Kantenwert der Bogenlinie (gegenbogen_wert)"
   },
   "tools/durchfahrt_innen_fotos.py:GB_DW": {
-   "klasse": "C",
+   "klasse": "B",
    "wert": 0.15,
-   "beleg": "P-D 16.12.2026: Tiefenraster des Bogen-Sweeps, danach Feinschritt Nelder-Mead ueber Tiefe + Masse (synthetisch 0,18 m Tiefenfehler bei 23 Grad Spreizung)",
+   "beleg": "P-D 16.12.2026: Tiefenraster des Bogen-Sweeps, danach Feinschritt Nelder-Mead ueber Tiefe + Masse (synthetisch 0,18 m Tiefenfehler bei 23 Grad Spreizung). Klasse 18.12. (P0-C Zusammenfuehrung 1217y, Herkunft Commit 2783fd8cd) von C auf B: nur Startraster, der Feinschritt Nelder-Mead (Tiefe + Masse gemeinsam) bestimmt die Tiefe. ANNAHME: Wert 0,15 m nicht aus Fotos hergeleitet; zu grobes Raster koennte ein Nebenminimum treffen (ungemessen)",
    "wirkung": "Rechenraster, Feinschritt bestimmt die Tiefe"
   },
   "tools/durchfahrt_innen_fotos.py:GB_SPREIZUNG_MIN": {
@@ -6301,12 +6301,13 @@
    "klasse": "C",
    "wert": 0.6,
    "beleg": "ANNAHME 16.12.2026 P-S Netz: Stein braucht Mehrheit gueltiger Netzzellen; gemessen w00/w01/w05/w07 traegt 203/215, 141/148, 173/176, 140/148 Steine",
-   "wirkung": "Stein traegt Netz-Relief, sonst eben/Foto-Kissen (gezaehlt)"
+   "wirkung": "Stein traegt Netz-Relief, sonst eben/Foto-Kissen (gezaehlt)",
+   "geduldet": "18.12.2026 P0-C Zusammenfuehrung 1217y (Commit b0e8db3ac): wirkt nur hinter Schalter RCPARK_STEIN_NETZ (Standard AUS); Herleitung aus den Netzdaten OFFEN - vor dem Einschalten des Schalters nachholen (ANNAHME 0,6)"
   },
   "tools/quader_raster.py:STEIN_NETZ_HOEHE_MM": {
-   "klasse": "C",
+   "klasse": "B",
    "wert": 0.1,
-   "beleg": "ANNAHME ~ eine Druckschicht 0,1 mm; nur Berichtsgroesse (unter_mindestmass_*), steuert nichts",
+   "beleg": "ANNAHME ~ eine Druckschicht 0,1 mm; nur Berichtsgroesse (unter_mindestmass_*), steuert nichts. Klasse 18.12. (P0-C Zusammenfuehrung 1217y, Herkunft Commit b0e8db3ac) C -> B: reine Berichtsgroesse, keine Wirkung auf die Gestalt",
    "wirkung": "Anteil Strukturen schmaler als MINMM x SCALE im Bericht"
   },
   "tools/quader_raster.py:STEIN_RAUH_KLEMME": {
@@ -6716,6 +6717,18 @@
    "wert": 1.0,
    "beleg": "17.12.2026 P1-L: Synthese-Band der Haube reicht 0,4 m unter den Fuss, Fuss-Suche +-0,3 m (zf_grid) -> 1 m deckt jede Zeile ab, die die Vorhersage sieht",
    "wirkung": "Unterbau (gebauter Schaft) in der Haubenvorhersage bis 1 m unter den Fuss"
+  },
+  "tools/abweichungsfinder.py:KANTE_BARY": {
+   "klasse": "B",
+   "wert": 0.0001,
+   "beleg": "P-O 16.12.2026 (Commit 9f9e96377, Finder-Strahl-Render GPU-Schalter): float32-Kerne ~1e-7 relativ, 1e-4 = Sicherheitsfaktor 1000; mit Kantenpruefung gemessen bitgleich zu Embree (Doku/projekt/pipeline/planer.md, Verlauf 16.12. P-O GPU-Strahl), Kosten ~0,1 % Pixel. Registereintrag nachgetragen 18.12. (P0-C Zusammenfuehrung 1217y)",
+   "wirkung": "nur bei RCPARK_STRAHL_GPU=1 (Standard AUS): Pixel nahe einer Dreieckskante wird per Embree nachgerechnet; kleiner = schneller, aber Abweichung zu Embree moeglich. Keine Wirkung auf die Gestalt"
+  },
+  "tools/stufen_klassen.py:GPU_ARM": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "P-O 16.12.2026 (Commit f1554522d, Klassentabelle je Stufe): Stufe mit GPU-Auslastung < 5 % gilt als CPU-lastig (Docstring tools/stufen_klassen.py). ANNAHME: Grenze nicht aus einer Verteilung hergeleitet; Registereintrag nachgetragen 18.12. (P0-C Zusammenfuehrung 1217y)",
+   "wirkung": "nur Planungstabelle (Kandidaten fuer parallele Stufenpaare, Obergrenze ohne Beleg) - keine Wirkung auf Gestalt oder Messung"
   }
  },
  "weitere": [
