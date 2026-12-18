@@ -92,6 +92,15 @@ if hasattr(Q, "quader_relief") and hasattr(Q, "stein_v3weg_an"):
     m0 = np.asarray(ndi.median(h0, lab_q, idx)); m1 = np.asarray(ndi.mean(h1, lab_q, idx)); m0m = np.asarray(ndi.mean(h0, lab_q, idx))
     pruef(float(np.max(np.abs(m1 - m0m))) < 0.003 + 0.0, f"Stein-Mittel (Lage) +-3 mm (max {np.max(np.abs(m1 - m0m)) * 1000:.1f} mm)")
     pruef(i1.get("rillen_anteil") == i0.get("rillen_anteil"), "Rillen gleiche Zellen (Fotoumriss)")
+    # (c2) absolut (Sued w06 18.12.: Steine flach auf Putzniveau = in der Koerperflaeche versunken): Steinlagen aus dem Scan-Relief, nicht je Stein eben
+    stufe = np.where(lab_q > 0, (lab_q % 5) * 0.02, 0.0); t_flach = np.where(putz, 0.05, 0.05 + np.where(stein, 0.0, -0.03))   # Eingabe flach (Putz-geglaettet)
+    hn2, ok2 = Q.netz_ins_raster(Zd, dict(Zd, rel=np.where(putz, 0.0, 0.05 + stufe + kuppe(lab, 0.02))))
+    hA, iA = Q.quader_relief(t_flach, lab_q, c, gueltig=g, netz=hn2, netz_ok=ok2 & ~putz, v3weg=True)
+    hB, _ = Q.quader_relief(t_flach, lab_q, c, gueltig=g, netz=hn2, netz_ok=ok2 & ~putz)
+    sA = np.asarray(ndi.median(hA, lab_q, idx)); sB = np.asarray(ndi.median(hB, lab_q, idx))
+    pruef(np.ptp(sA) > 0.06 and np.ptp(sB) < 0.01, f"v3weg: Steinlagen aus dem Scan (Spanne {np.ptp(sA) * 100:.1f} cm, je Stein eben {np.ptp(sB) * 100:.1f} cm)")
+    pruef(int(np.sum(hA[putz] != hB[putz])) == 0, "v3weg absolut: Putz 0 geaendert")
+    pruef(abs(float(np.median(hA[lab_q > 0])) - float(np.median(hB[lab_q > 0]))) < 0.03, f"v3weg absolut: mittlere Lage +-3 cm ({(float(np.median(hA[lab_q > 0])) - float(np.median(hB[lab_q > 0]))) * 100:.1f} cm)")
 else: pruef(False, "quader_relief/stein_v3weg_an fehlt")
 
 print("(d) koerper: Kappung (unten, oben)")
