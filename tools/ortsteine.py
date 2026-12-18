@@ -790,7 +790,9 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
                 belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Ortsteine {Fa['id']} {K['ende']} z {K['z0']:.1f}-{K['z1']:.1f} NICHT gebaut (Tor)", quelle="tools/ortsteine.py tor_kante", hinweis=K["tor"].get("grund", ""))); continue
             gemessen = K.get("vorsprung_m") is not None
             vor = max(K["vorsprung_m"], v_min) if gemessen else max(v_fam if v_fam is not None else v_min, v_min)
-            buendig = bool(K.get("vorsprung_buendig"))
+            buendig = bool(K.get("vorsprung_buendig")) and os.environ.get("ORTSTEINE_BUENDIG_FLACH") == "1"
+            # 18.12.2026 P0-C: Standard AUS - flach machen verlor an f03 die Deckung mit den Foto-Farbkanten der Zahnung (Foto->Modell 1,3-1,7 -> 12-26 cm, neben_f03.jpg);
+            # buendig gemessen bleibt dann Druckmass-Relief (Darstellung der Fototeilung im Druck), Hinweis traegt das Mass. Entscheidung Nutzer (Option, nicht Fortschritt).
             if buendig:                                                       # 18.12.2026 P0-C: gemessen buendig -> kein Relief (nicht auf Druckmass heben = erfinden)
                 belege.append(dict(seite="wand", element=f"Ortsteine/Eckverzahnung Fassade {Fa['id']} am Wand{K['ende']}: z {K['z0']:.1f}..{K['z1']:.1f} BUENDIG (Teilung {K['lagen']} Lagen, lang {K['lang_m']:.2f} / kurz {K['kurz_m']:.2f} m, nur Farbe)",
                                    quelle="tools/ortsteine.py + tools/vorsprung_kantenparallaxe.py", vorsprung_m=0.0, ortsteine=[],
