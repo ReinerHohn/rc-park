@@ -557,6 +557,13 @@
    "teil": "Brunnenstock, Kranz, Eckfuss Suedwest (Teilbau fuss-koerper-1218)",
    "text": "Lage von Fuss und Brunnen richtig; alles andere schlecht, weil es nur Quader sind. Ausserdem: kein spezialisierter Fuss-Agent, die Kette soll solche Koerper allgemein automatisch erkennen",
    "naechster_schritt": "Abnahme: Lage bestanden, Gestalt abgelehnt. Agent: Erkennen allgemein im Finder (Koerper vor Modellflaeche), Gestalt generisch aus Silhouetten mehrerer Fotos -> Profilkoerper (Vektor), Positivkontrolle an gebautem Vorkoerper; Abnahmebild Foto | Modell schattiert"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Bild gesims_f00_detail.jpg, zwei rote Linien am Eckband ueber dem Gesims)",
+   "teil": "Turmecke oben, Eckquader ueber dem Gesims (f00/f03, z > 28,5)",
+   "text": "Frage: ist die Ecke dort nicht eine flache Wand? (Eckband ueber dem Gesims buendig/glatt statt vortretender Steine)",
+   "naechster_schritt": "Messen: Vorsprung der Eckquader oben per Kantenparallaxe (tools/vorsprung_kantenparallaxe.py) je Hoehenband unter/ueber Gesims; wenn buendig, Ortsteine oben als Flaeche (nur Fuge/Farbe), nicht als Koerper"
   }
  ]
 }
