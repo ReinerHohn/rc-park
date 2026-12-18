@@ -190,3 +190,6 @@ Siehe `.claude/UEBERGABE.md` (Stand, laufender Agent finder-malerei, naechste Sc
 
 ## UEBERGABE 17.12.2026 18:35
 Siehe `.claude/UEBERGABE.md` (Cache-Schluessel-Fix 84ccfc39f, int-integration-1217y, Schnelltest 18 vs 19 Fehler, Kritiker-Panel-Rangliste, Brief an Codex; laufender Agent a8c2 cache-auf-main-1217).
+
+## UEBERGABE 18.12.2026 17:25
+Siehe `.claude/UEBERGABE.md` (Cache-Fix cc9497caf belegt: Zweilauf Lauf 2 mit Treffern; Steinrelief Rampe Standard; Brunnenstock Sockel Annahme, Becken/Anlauf offen; Nutzer: Modell zuerst, dann Farbsplit).
