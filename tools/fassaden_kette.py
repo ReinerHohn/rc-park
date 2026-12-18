@@ -557,6 +557,12 @@ def wandende_ist_ecke(waende, w, ende, abstand=0.8, parallel=0.95):
     return True
 
 
+def element_lage_an():
+    """Schalter RCPARK_ELEMENT_LAGE (18.12.2026 Sammelblock messgeraete-sammel-1218): Standard AN - Eckquader/Feinrelief-Elemente tragen fNN + u0/u1;
+    "0" = altes Format ohne Lage (Grundriss-Scheibe im Finder, gepaarte Gegenprobe)."""
+    return os.environ.get("RCPARK_ELEMENT_LAGE", "1") not in ("", "0")
+
+
 def eck_lage_fassade(Z, ende, breite, fassaden, parallel=0.95, abstand=1.0):
     """LAGE eines Eckquader-Streifens im Rahmen der Fassade aus fassaden.json (17.12.2026, Plan P-W Eckquader, Finder a76d78c6053d): das Element hiess nur
     'Eckquader Fassade w00' (Reliefwand, kein fNN) ohne u -> endmodell_tor.zonen_ableiten legte eine GRUNDRISS-SCHEIBE (ganzer Grundriss im z-Band) an und
@@ -824,7 +830,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
             try: FF_ = json.load(open(os.path.join(ffn_, "fassaden.json"))).get("fassaden") or [] if ffn_ else []
             except (OSError, ValueError) as e_: FF_ = []; print(f"    Eckquader-Lage: fassaden.json nicht lesbar ({type(e_).__name__}) - Element ohne Lage", flush=True)
             for q_ in eckquader_aus_relief(zf_["rel"], float(zf_["px"]), float(zf_["z0"]), float(zf_["putz_niveau_m"]) if "putz_niveau_m" in zf_.files else 0.0, wandende_ist_ecke(WL_, w, "a"), wandende_ist_ecke(WL_, w, "b")):
-                lg_ = eck_lage_fassade(zf_, q_["ende"], float(q_["breite_lang"] or 0.0), FF_)
+                lg_ = eck_lage_fassade(zf_, q_["ende"], float(q_["breite_lang"] or 0.0), FF_) if element_lage_an() else None
                 if lg_ is None: print(f"    Eckquader {w['name']} am Wand{q_['ende']}: keine passende Fassade - Element ohne Lage (Finder: Grundriss-Scheibe)", flush=True)
                 belege.append(dict(seite="wand", element=f"Eckquader Fassade {w['name']}{' = ' + lg_['fassade'] if lg_ else ''} am Wand{q_['ende']} (z {q_['z0']:.1f}..{q_['z1']:.1f}, {q_['lagen']} Lagen verzahnt)",
                                    **({"u0": lg_["u0"], "u1": lg_["u1"]} if lg_ else {}),
@@ -841,7 +847,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
             try:
                 ffn_ = fein_ordner(objekt_json)
                 FF_ = (json.load(open(os.path.join(ffn_, "fassaden.json"))).get("fassaden") or []) if ffn_ else []
-                lg_mo = wand_lage_fassade(np.load(fmo), feld_mo[0], feld_mo[1], FF_)
+                lg_mo = wand_lage_fassade(np.load(fmo), feld_mo[0], feld_mo[1], FF_) if element_lage_an() else None
             except (OSError, ValueError, KeyError) as e_: print(f"    Feinrelief-Lage {w['name']}: {type(e_).__name__} - Element ohne Lage", flush=True)
             if lg_mo is None: print(f"    Feinrelief {w['name']}: keine passende Fassade - Element ohne Lage (Finder: Grundriss-Scheibe)", flush=True)
             belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']}{' = ' + lg_mo['fassade'] if lg_mo else ''} aus Einzelfotos (Feld u {feld_mo[0]:.1f}..{feld_mo[1]:.1f}, z {feld_mo[2]:.1f}..{feld_mo[3]:.1f})",

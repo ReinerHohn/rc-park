@@ -131,6 +131,11 @@ MIN_LINIE_M = 0.6      # B Mindestlaenge Strukturlinie/Modellkante in Metern (ku
 KNICK_GRAD = 30.0      # B Knickwinkel fuer Modellkanten (wie fotokanten_tor)
 WEICH_GRAD = 8.0       # B weicher Knick (Facette einer Rundung): deckt Fotolinien ab, zaehlt nie als 'zu viel'
 STUFE_MIN_M = 0.03     # B modellierte Kleinstufe (Sprung > STUFE_MIN_M bis TOL_M zwischen parallelen Flaechen): weiche Kante wie WEICH_GRAD (18.12., Ortsteine)
+SCHALTER_KLEINSTUFE = "RCPARK_FINDER_KLEINSTUFE"   # 18.12. Sammelblock messgeraete-sammel-1218: Standard AN; "0" = alter Finder ohne Kleinstufe (gepaarte Gegenprobe)
+
+
+def kleinstufe_an():
+    return os.environ.get(SCHALTER_KLEINSTUFE, "1") not in ("", "0")
 BUENDEL_M = 0.8        # B 3D-Abstand, bis zu dem Flecken verschiedener Fotos derselbe Befund sind
 MIN_FOTOS = 3          # A Nutzerregel: Formfamilie/Befund aus >= 3 Fotos
 MIN_QUOTE = 0.3        # B Anteil der sehenden Fotos mit Fleck (Mehrheit gegen Einzelstoerer)
@@ -369,7 +374,10 @@ def finder_version(ordner=None):
     h = hashlib.sha1()
     import kamera_sfm_guete as KSG_
     if KSG_.winkel_an(): h.update(b"#klassenmass winkel")
-    for n in ("abweichungsfinder.py", "fotokanten_tor.py", "kamera_sfm_guete.py"):
+    if not kleinstufe_an(): h.update(b"#kleinstufe aus")        # 18.12. Schalter RCPARK_FINDER_KLEINSTUFE: aus = anderes Lineal
+    # 18.12. (Sammelblock messgeraete-sammel-1218, MM70): endmodell_tor.zonen_ableiten legt die Zonen, die der Finder beschriftet/zaehlt (Abdeckungskarte) -
+    # Aenderung dort (Zonenname _u, P-W Feinrelief) wechselte das Messgeraet bisher OHNE neue Kennung.
+    for n in ("abweichungsfinder.py", "fotokanten_tor.py", "kamera_sfm_guete.py", "endmodell_tor.py"):
         try:
             m = ast.parse(open(os.path.join(ordner or os.path.dirname(os.path.abspath(__file__)), n)).read())
             for k in ast.walk(m):
@@ -901,7 +909,7 @@ def modellkanten(hit, depth, nrm, sprung_rel=0.03, punkte=None, verdeckung=False
         mi[a] |= kn & (da <= db); mi[b] |= kn & (db < da)
         kw = both & ~spr & ((nrm[a] * nrm[b]).sum(2) < cw)
         mw[a] |= kw; mw[b] |= kw
-        if punkte is not None:
+        if punkte is not None and kleinstufe_an():
             # 18.12. (Fleck mg1217 #5 Ortstein-Innenkante Nord): modellierte KLEINSTUFE zwischen parallelen Flaechen (STUFE_MIN_M < Sprung <= TOL_M,
             # Ortstein/Lisene/Sohlbank) - frontal ohne Knick und ohne harten Sprung, also fuer mi unsichtbar. Das Modell HAT dort eine Kante:
             # weiche Kante (deckt die Fotolinie an genau dieser Stelle ab, zaehlt nie als 'zu viel'). Test tools/test_abweichung_kleinstufe.py.
