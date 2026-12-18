@@ -199,6 +199,25 @@ def massliste(objekt_json, ebenen_json):
             if p is None: fehlt.append(f"Waende {a['fassade']}/{b['fassade']} parallel - keine Ecke"); break
             ecken.append([round(float(p[0]), 4), round(float(p[1]), 4)])
         out["umlauf"] = [w["fassade"] for w in W]; out["ecken"] = ecken            # Ecke k = Schnitt Wand k / Wand k+1
+        # 18.12.2026 P0-C (Entscheid Hauptsitzung): Wandlage je Wand und Hoehenband aus den EckPUNKTEN der Foto-Silhouetten (tools/eck_silhouette.py --turm ->
+        # audit/eck_silhouette.json) VOR dem Flaechen-Sweep, wo belastbar (eckwand_baender); Sweep bleibt Rueckfall + Gegenprobe. Schalter RCPARK_ECKWAND=0 = alter Weg.
+        EK = _lade(os.path.join(A, ECKWAND_DATEI)) if os.environ.get("RCPARK_ECKWAND", "1") != "0" else None
+        if EK and len(ecken) == len(W):
+            EW = eckwand_baender(out, EK)
+            out["eckwand"] = EW
+            if any(b.get("unten") for b in EW["waende"].values()):
+                for w in W:
+                    b = EW["waende"].get(w["fassade"]) or {}
+                    if b.get("unten"):
+                        n_ = np.asarray(w["n"], float); w["w_sweep"] = w["w"]; w["c_sweep"] = w["c"]; w["c"] = float(b["unten"]["c"])
+                        w["w"] = round(float(w["c"] - n_ @ np.asarray(w["o"], float)), 4); w["w_quelle"] = "eck_silhouette"
+                        w["gestalt_quelle"] = GQ.messung("eck_silhouette", n_fotos=int(b["unten"]["fotos_min"]), fassade=w["fassade"], w=w["w"])
+                ecken = []
+                for a, b in zip(W, W[1:] + W[:1]):
+                    p = _schnitt(a, b)
+                    if p is None: fehlt.append(f"Waende {a['fassade']}/{b['fassade']} parallel - keine Ecke"); break
+                    ecken.append([round(float(p[0]), 4), round(float(p[1]), 4)])
+                out["ecken"] = ecken
         if len(ecken) == len(W):
             P = np.array(ecken); fl = 0.5 * float(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]))
             if fl <= 0: fehlt.append(f"Ecken nicht gegen den Uhrzeigersinn (Flaeche {fl:.1f})")
@@ -287,6 +306,8 @@ def massliste(objekt_json, ebenen_json):
         out["absatz"] = AB if AB is not None else dict(gueltig=False, grund=warum)
     elif out.get("ecken") and PF.get("wandecken_profil"):
         out["absatz"] = absatz_je_wand(out, PF, _lade(os.path.join(A, "linien_auto.json")), WLJ, z_kopf=(out.get("wandkopf") or {}).get("z"))
+    if out.get("ecken") and out.get("eckwand"):
+        out["absatz"] = eckwand_absatz(out, out.get("absatz"))
     out["massstab"] = massstab_probe(od, out)
     out["gueltig"] = not fehlt; out["grund"] = "; ".join(fehlt) if fehlt else None
     return out
@@ -472,6 +493,115 @@ def wand_entscheid(sil, sw, schwelle, sig_k=ABSATZ_SIGNIFIKANZ):
     if a_ != b_: return "strittig", ("nur Silhouette" if a_ else "nur Sweep") + " zeigt einen Ruecksprung: " + txt
     if d > sig_k * sd: return "strittig", "beide springen, aber uneinig: " + txt
     return "gestuft", "Silhouette und Sweep einig (nach Abzug des Anzugs): " + txt
+
+
+# ---------------------------------------------------------------- Wandlage aus Eck-Silhouetten (18.12.2026, P0-C, Entscheid Hauptsitzung)
+# Befund: Turmecken der Kette 0,15-0,34 m (unten) bzw. bis 0,55 m (ueber dem Gesims) im Himmel; Eck-Tangenten aller Fotos laufen je Band durch EINEN Punkt
+# (scharfe Ecke, Seitenreste +-2 cm, Doku/projekt/kanten-messen/eckumriss_f00f03_1218.md). Die Wand ist die Gerade durch ihre beiden Eckpunkte; bei fester
+# Wandnormalen (Rahmen der Fassade, an der Relief/Fenster/Ortsteine haengen) ergibt jede Ecke eine Lage c = n.P. Ein Band wird NUR gesetzt, wenn
+#   (a) beide Ecken der Wand im Band einen Eckpunkt haben (>= ECKWAND_MIN_SEITE Tangenten je Umriss-Seite, Rest-MAD <= ECKWAND_REST_MAX, sd entlang n <= ECKWAND_SD_MAX),
+#   (b) die beiden Lagen innerhalb der Streuung einig sind: |c1 - c2| / 2 <= max(Rest-MAD der beiden Ecken) (eine gedrehte Wand faellt hier heraus - Drehung
+#       nicht gebaut, Anbauteile haengen am Rahmen), (c) |Versatz| <= ABSATZ_MAX_VERSATZ. Sonst bleibt die Sweep-Lage (Bestand) + Fotoauftrag.
+# Band 'unten' (unter der Absatz-Grenze) setzt die durchgehende Wandebene; Band 'oben' wird ein Absatz je Wand ab der Grenze z (Stufen-Anpassung an delta(z)
+# der Fotos, Mittel der beiden Ecken) - Ortsteine/Umgang/Traufkasten folgen ueber ecken_bei / abschnitt_korrekturen wie beim Absatz ABW109.
+ECKWAND_DATEI = "eck_silhouette.json"
+ECKWAND_MIN_SEITE = 3        # Tangenten je Umriss-Seite (Formfamilie >= 3 Fotos je Blickseite)
+ECKWAND_REST_MAX = 0.12      # m: Rest-MAD der Tangenten am Eckpunkt; Schwabentor 18.12. untere Baender 0,03-0,07 (Median 0,057), 2 x Median ~ 0,12
+ECKWAND_SD_MAX = 0.05        # m: Standardfehler des Eckpunkts entlang der Wandnormalen (Bootstrap ueber Tangenten)
+
+
+def eckwand_baender(T, EK):
+    """Entscheid je Wand und Band aus audit/eck_silhouette.json (EK). T = Massliste mit waende (n, c), umlauf, ecken (Sweep-Ebenen).
+    -> dict(waende {f: {unten: {c, versatz_m, rest_m, streuung_m, je_ecke, z0, z1, fotos_min} | None, unten_grund, oben: ..., oben_grund, z_grenze}}, quelle)."""
+    E = np.asarray(T.get("ecken") or [], float); um = T.get("umlauf") or []; WB = {w.get("fassade"): w for w in T.get("waende") or []}
+    EKe = [e for e in EK.get("ecken") or [] if e.get("ecke")]; zu = {}
+    for k, c in enumerate(E):
+        d_ = [float(np.linalg.norm(np.asarray(e["ecke"], float)[:2] - c)) for e in EKe]
+        if d_ and min(d_) <= ABSATZ_ZUORDNUNG: zu[k] = EKe[int(np.argmin(d_))]
+    erg = dict(quelle="tools/eck_silhouette.py --turm (Eckpunkte aus Foto-Tangenten je Hoehenband) -> tools/turm_vektor.py eckwand_baender", waende={},
+               regel=f"je Ecke >= {ECKWAND_MIN_SEITE} Tangenten je Seite, Rest-MAD <= {ECKWAND_REST_MAX}, sd_n <= {ECKWAND_SD_MAX}; beide Ecken einig (|c1-c2|/2 <= Rest-MAD)")
+    for k, f in enumerate(um):
+        w = WB.get(f) or {}
+        if w.get("n") is None or w.get("c") is None: continue
+        n = np.asarray(w["n"], float)[:2]; n = n / np.linalg.norm(n); ein = {}
+        zs = [float((zu[kk].get("stufe") or {}).get("z")) for kk in ((k - 1) % len(E), k) if kk in zu and (zu[kk].get("stufe") or {}).get("z") is not None]
+        zt = EK.get("z_grenze")                                               # eine umlaufende Grenze (eck_silhouette: Ecken mit Sprung, einig)
+        ein["z_grenze"] = round(float(zt), 2) if zt is not None else (round(float(np.mean(zs)), 2) if len(zs) == 2 else None); ein["z_grenze_je_ecke"] = zs
+        for band in ("unten", "oben"):
+            cs = []; grund = None
+            for kk in ((k - 1) % len(E), k):
+                e = zu.get(kk); b = ((e or {}).get("baender") or {}).get(band) or {}; P = b.get("foto")
+                if not P: grund = f"Ecke {kk}: kein Eckpunkt im Band"; break
+                sdn = float(np.hypot(P["sd"][0] * n[0], P["sd"][1] * n[1]))
+                if min(P.get("n_plus") or 0, P.get("n_minus") or 0) < ECKWAND_MIN_SEITE: grund = f"Ecke {kk}: Tangenten je Seite {P.get('n_plus')}/{P.get('n_minus')} < {ECKWAND_MIN_SEITE}"; break
+                if P["rest_mad"] > ECKWAND_REST_MAX: grund = f"Ecke {kk}: Rest-MAD {P['rest_mad']:.3f} > {ECKWAND_REST_MAX}"; break
+                if sdn > ECKWAND_SD_MAX: grund = f"Ecke {kk}: sd entlang n {sdn:.3f} > {ECKWAND_SD_MAX}"; break
+                cs.append(dict(c=float(n @ np.array([P["x"], P["y"]])), rest=float(P["rest_mad"]), sd_n=round(sdn, 3), linien=int(P["linien"]), z0=b.get("z0"), z1=b.get("z1")))
+            if grund is None:
+                cm = 0.5 * (cs[0]["c"] + cs[1]["c"]); rest = 0.5 * abs(cs[0]["c"] - cs[1]["c"]); streu = max(cs[0]["rest"], cs[1]["rest"])
+                if rest > streu: grund = f"Ecken uneinig: |c1-c2|/2 {rest:.3f} > Streuung {streu:.3f} (Wand gegen den Rahmen gedreht oder Fehlmessung)"
+                elif abs(cm - float(w["c"])) > ABSATZ_MAX_VERSATZ: grund = f"Versatz {cm - float(w['c']):+.2f} m > {ABSATZ_MAX_VERSATZ}"
+            if grund: ein[band] = None; ein[band + "_grund"] = grund; continue
+            ein[band] = dict(c=round(cm, 4), versatz_m=round(cm - float(w["c"]), 3), rest_m=round(rest, 3), streuung_m=round(streu, 3),
+                             je_ecke=[round(x["c"] - float(w["c"]), 3) for x in cs], c_je_ecke=[round(x["c"], 4) for x in cs], sd_n=[x["sd_n"] for x in cs], z0=cs[0]["z0"], z1=cs[0]["z1"],
+                             fotos_min=min(x["linien"] for x in cs))
+        erg["waende"][f] = ein
+    return erg
+
+
+def eckwand_absatz(T, AB):
+    """Absatz je Wand aus dem Band 'oben' der Eck-Silhouetten (eckwand_baender) in die Absatz-Struktur von absatz_je_wand einsetzen (Vorrang vor der
+    Silhouette+Sweep-Bewertung, Entscheid 18.12.). Ruecksprung r = c_oben - c der Wand (nach Band 'unten'). -> neues AB."""
+    EW = (T.get("eckwand") or {}).get("waende") or {}; WB = {w.get("fassade"): w for w in T.get("waende") or []}
+    z_kopf = (T.get("wandkopf") or {}).get("z"); neu = {}
+    for f, b in EW.items():
+        o_ = b.get("oben"); w = WB.get(f)
+        if not o_ or not w or b.get("z_grenze") is None: continue
+        zb = float(b["z_grenze"])
+        if z_kopf is not None and zb >= float(z_kopf) - 0.5: b["oben_grund"] = f"Grenze {zb:.2f} nicht unter dem Wandkopf"; continue
+        r = float(o_["c"]) - float(w["c"])
+        if abs(r) < 0.5 * _druck_min(): continue                               # kleiner als ein halbes Druckmass: keine Stufe (lotrecht)
+        neu[f] = dict(z=round(zb, 3), ruecksprung_m=round(r, 3), wert_aus="eck_silhouette", je_ecke=[round(float(x) - float(w["c"]), 3) for x in o_["c_je_ecke"]],
+                      fotos=o_["fotos_min"], quelle="Eckpunkte Foto-Tangenten (eck_silhouette) oben z %.1f-%.1f" % (o_["z0"], o_["z1"]))
+    if not neu: return AB
+    AB = dict(AB or {}); AB.setdefault("bewertung", []); waende = dict(AB.get("waende") or {}) if AB.get("gueltig") else {}
+    waende.update(neu)
+    O_ = ecken_mit_absatz(T, {f: v["ruecksprung_m"] for f, v in waende.items()})
+    if O_ is None: AB["grund_eckwand"] = "obere Ecken nicht bestimmbar"; return AB
+    fl = 0.5 * float(np.sum(O_[:, 0] * np.roll(O_[:, 1], -1) - np.roll(O_[:, 0], -1) * O_[:, 1])); L = np.linalg.norm(O_ - np.roll(O_, 1, 0), axis=1)
+    if fl <= 0 or L.min() < 1.0: AB["grund_eckwand"] = f"oberer Umriss ungueltig (Flaeche {fl:.1f}, kuerzeste Wand {L.min():.2f} m)"; return AB
+    zs = [v["z"] for v in waende.values()]; nf = min(int(v.get("fotos") or 0) for v in waende.values())
+    AB.update(gueltig=True, je_wand=True, grund=None, waende=waende, z=round(min(zs), 3), z_oben=round(max(zs), 3), ecken_oben=[[round(float(x), 4) for x in p] for p in O_],
+              grundflaeche_oben_m2=round(fl, 2), gestalt_quelle=GQ.messung("eck_silhouette", n_fotos=nf, teil="absatz", z=round(min(zs), 3)),
+              quelle=(AB.get("quelle") or "") + " | Vorrang 18.12.: Absatz aus Eck-Silhouetten (tools/eck_silhouette.py) fuer " + ", ".join(sorted(neu)))
+    return AB
+
+
+ECKWAND_QUELLE = "tools/turm_vektor.py eckwand"
+
+
+def eckwand_korrekturen(KK, T):
+    """schleife_korrekturen: eigene 'wandversatz'-Eintraege (ek_<f>) neu setzen fuer Waende, deren Ebene aus den Eck-Silhouetten kommt (w_quelle eck_silhouette);
+    der Sweep-Eintrag derselben Fassade (wl_<f>) wird dafuer angenommen=false (ersetzt_durch), damit alle Leser (Fenster, Relief, Ortsteine, Uhr: min ueber
+    gueltige Eintraege) dieselbe Wand sehen. Idempotent: alte eigene Eintraege raus, von uns abgeschaltete wl_ wieder an. -> (liste, [fassaden])."""
+    aus = []
+    for K in KK:
+        if K.get("quelle") == ECKWAND_QUELLE: continue
+        if str(K.get("ersetzt_durch", "")).startswith("ek_"):
+            K = dict(K); K.pop("ersetzt_durch"); K["angenommen"] = True
+        aus.append(K)
+    gesetzt = []
+    for w in (T or {}).get("waende") or []:
+        if w.get("w_quelle") != "eck_silhouette": continue
+        f = w["fassade"]; alt = [K for K in aus if K.get("art") == "wandversatz" and K.get("fassade") == f and K.get("angenommen") is not False]
+        for K in alt: K["angenommen"] = False; K["ersetzt_durch"] = f"ek_{f}"
+        vorlage = dict(alt[0]) if alt else {}
+        n = np.asarray(w["n"], float)[:2]
+        e = dict(vorlage, id=f"ek_{f}", art="wandversatz", fassade=f, o=w["o"], n=w["n"], d=vorlage.get("d", [float(-n[1]), float(n[0])]), w_soll=w["w"],
+                 angenommen=True, im_grundkoerper=True, quelle=ECKWAND_QUELLE, zeit=time.strftime("%Y-%m-%d %H:%M"),
+                 grund=f"Wandebene {f} aus den Eckpunkten der Foto-Silhouetten (beide Wandenden) w {w['w']:+.3f} statt Sweep {w.get('w_sweep')}")
+        e.pop("ersetzt_durch", None); aus.append(e); gesetzt.append(f)
+    return aus, gesetzt
 
 
 def absatz_je_wand(T, PF, LJ, WLJ, z_kopf=None):
@@ -689,6 +819,9 @@ def main():
     for q in T.get("gegenprobe", {}).get("silhouetten_wandecken", []): print(f"  Gegenprobe Silhouette {q['silhouette']} <-> Ebenenschnitt {q['ebenenschnitt']}: {q['abstand_m']} m")
     for v in T["veto"]: print("  VETO (rot, formt nicht um):", v["element"], v["text"])
     print(f"TURM MASSLISTE gueltig={T['gueltig']}" + (f" grund: {T['grund']}" if T["grund"] else ""))
+    for f, b in ((T.get("eckwand") or {}).get("waende") or {}).items():
+        print(f"  ECKWAND {f}: Grenze z {b.get('z_grenze')} | unten " + (f"c {b['unten']['c']} Versatz {b['unten']['versatz_m']:+.3f} (Rest {b['unten']['rest_m']}, Streuung {b['unten']['streuung_m']})" if b.get("unten") else f"Bestand ({b.get('unten_grund')})")
+              + " | oben " + (f"c {b['oben']['c']} Versatz {b['oben']['versatz_m']:+.3f} (Rest {b['oben']['rest_m']}, Streuung {b['oben']['streuung_m']})" if b.get("oben") else f"Bestand ({b.get('oben_grund')})"))
     AB = T.get("absatz") or {}
     print("TURM ABSATZ: " + (f"z {AB['z']:.2f}, obere Ecken {AB['ecken_oben']}, Ruecksprung je Wand {dict((f, r['ruecksprung_m']) for f, r in AB['waende'].items())}"
                              if AB.get("gueltig") else f"keiner ({AB.get('grund') or 'nicht gemessen'})"))
@@ -700,8 +833,11 @@ def main():
         KO = _lade(kp) or dict(korrekturen=[]); alt_ = len(KO.get("korrekturen", []))
         KO["korrekturen"] = [k for k in KO.get("korrekturen", []) if not (k.get("art") == "wandversatz_abschnitt" and k.get("quelle") == "tools/turm_vektor.py")]
         neu_ = abschnitt_korrekturen(T) if T["gueltig"] else []
-        if neu_ or len(KO["korrekturen"]) != alt_:
-            KO["korrekturen"] += neu_; json.dump(KO, open(kp, "w"), indent=1); print(f"-> {kp}: {len(neu_)} Abschnitt-Korrekturen (wandversatz_abschnitt)")
+        ek_alt = sum(1 for k in KO["korrekturen"] if k.get("quelle") == ECKWAND_QUELLE)
+        KO["korrekturen"], ek_ = eckwand_korrekturen(KO["korrekturen"], T if T["gueltig"] else {})
+        if neu_ or ek_ or ek_alt or len(KO["korrekturen"]) != alt_:
+            KO["korrekturen"] += neu_; json.dump(KO, open(kp, "w"), indent=1)
+            print(f"-> {kp}: {len(neu_)} Abschnitt-Korrekturen (wandversatz_abschnitt), {len(ek_)} Wandlagen aus Eck-Silhouetten ({', '.join(ek_) or '-'})")
     return 0 if T["gueltig"] else 3
 
 

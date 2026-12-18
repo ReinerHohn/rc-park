@@ -182,6 +182,78 @@ def eckpunkt(beob, P0, z_lo, z_hi, art="s_foto", wand_richtungen=(0.0, 90.0), gr
                 n_plus=len(sp), n_minus=len(sm))
 
 
+STUFE_SUCHE = (25.0, 32.0)   # Suchbereich der Absatz-Grenze (m) - nur Suchfenster; die Grenze selbst kommt aus der Stufen-Anpassung an die Fotos
+BAND_ABSTAND = 0.6           # Abstand der Messbaender zur Grenze (m): Gesims/Wasserschlag dazwischen steht vor und gehoert zu keinem Band
+BAND_HOEHE = 5.0             # Hoehe des unteren Bandes (m)
+STUFE_MIN = 0.10             # m: Sprung von delta an der Grenze, ab dem eine Ecke die Absatz-Grenze mitbestimmt (Synthetik: Rauschen < 0,01; Schwabentor SO 0,055 = kein Beleg)
+STUFE_EINIG = 1.0            # m: Ecken-Grenzen innerhalb +-1 m gelten als dasselbe umlaufende Gesims
+
+
+def stufen_grenze(beob, z_lo, z_hi, fenster=4.0, dz=0.25, rand=BAND_ABSTAND):
+    """Hoehe eines Absatzes an einer Ecke aus delta(z) (Median je Hoehe und Umriss-Seite): Zwei-Stufen-Anpassung je Seite (eigene Niveaus unten/oben),
+    gemeinsame Grenze zg mit kleinster Summe |Rest|; die Uebergangszone zg +- rand (Gesims/Wasserschlag steht vor) zaehlt nicht. -> dict(z, unten, oben,
+    sprung [Mittel der Seiten], je_seite) oder None (zu wenige Hoehen)."""
+    med = {}
+    for s in (1, -1):
+        zs = sorted(set(b["z"] for b in beob if b["seite"] == s))
+        m = [(z, float(np.median([b["delta"] for b in beob if b["z"] == z and b["seite"] == s]))) for z in zs if sum(1 for b in beob if b["z"] == z and b["seite"] == s) >= 3]
+        if len(m) >= 8: med[s] = np.array(m)
+    if not med: return None
+    best = None
+    for zg in np.arange(z_lo, z_hi + 1e-9, dz):
+        sse = 0.0; je = {}; ok = True
+        for s, M in med.items():
+            z, d = M[:, 0], M[:, 1]; u = (z >= zg - fenster) & (z <= zg - rand); o = (z >= zg + rand) & (z <= zg + fenster)
+            if u.sum() < 3 or o.sum() < 3: ok = False; break
+            mu, mo = float(np.median(d[u])), float(np.median(d[o])); sse += float(np.abs(d[u] - mu).sum() + np.abs(d[o] - mo).sum()) / (u.sum() + o.sum())
+            je[s] = (mu, mo)
+        if ok and (best is None or sse < best[0]): best = (sse, zg, je)
+    if best is None: return None
+    je = best[2]; mu = float(np.mean([v[0] for v in je.values()])); mo = float(np.mean([v[1] for v in je.values()]))
+    return dict(z=round(float(best[1]), 2), unten=round(mu, 3), oben=round(mo, 3), sprung=round(mo - mu, 3),
+                je_seite={str(s): [round(v[0], 3), round(v[1], 3)] for s, v in je.items()})
+
+
+def turm_messen(objekt, stl, massliste_json, aus, z_unter=None, z_ober=None, log=print):
+    """Alle Ecken der Turm-Massliste (audit/turm_massliste.json 'ecken') messen: Beobachtungen, Absatz-Grenze je Ecke (stufen_grenze), Eckpunkte im Band
+    unten [zg - BAND_ABSTAND - BAND_HOEHE, zg - BAND_ABSTAND] und oben [zg + BAND_ABSTAND, z_ober] (z_ober = Umgang-Unterkante - 1 m, sonst Wandkopf - 2 m).
+    Schreibt aus (audit/eck_silhouette.json), Leser: tools/turm_vektor.py eckwand_baender. Gestalt nur aus Fotokanten; das STL liefert nur Suchort + Vergleich."""
+    import flaeche_ortho as FO, fotokanten_tor as FK
+    T = json.load(open(massliste_json)); obj = json.load(open(objekt)); od = os.path.dirname(os.path.abspath(objekt))
+    mesh = FK.stl_laden(stl, obj.get("stl_massstab", 87) / 1000.0); _, cams = FO.kameras_laden(objekt)
+    if z_ober is None:
+        try: UG = json.load(open(os.path.join(od, "audit", "umgang_auto.json"))); z_ober = float(UG["z0"]) - 1.0 if UG.get("gefunden") else None
+        except Exception: z_ober = None
+        if z_ober is None: z_ober = float((T.get("wandkopf") or {}).get("z") or 36.0) - 2.0
+    z_unter = z_unter if z_unter is not None else STUFE_SUCHE[0] - BAND_HOEHE - BAND_ABSTAND - 1.0
+    WR = tuple(sorted({round(math.degrees(math.atan2(w["n"][0], -w["n"][1])) % 180, 1) for w in T.get("waende") or [] if w.get("n")})) or (0.0, 90.0)
+    out = dict(werkzeug="tools/eck_silhouette.py turm", zeit=__import__("time").strftime("%Y-%m-%d %H:%M"), stl=os.path.abspath(stl), z_ober=z_ober, ecken=[])
+    roh = []
+    for k, E in enumerate(T.get("ecken") or []):
+        # Suchort = Massliste-Ecke (nur Suchfenster, R_ECKE); delta gegen den Modellumriss des STL (nur Vergleich)
+        R = messen(objekt, stl, E, z_unter, z_ober, 0.5, cams=cams, mesh=mesh, log=log)
+        roh.append((k, E, R, stufen_grenze(R["beobachtungen"], *STUFE_SUCHE)))
+    # EINE Absatz-Grenze fuer den Turm: Median der Ecken mit deutlichem Sprung (>= STUFE_MIN), die sich bis STUFE_EINIG einig sind (Gesims umlaufend);
+    # Ecken ohne Sprung/abweichend werden gezaehlt, nicht gemittelt. Keine Grenze -> nur Bericht, keine Baender.
+    kand = [sg["z"] for _, _, _, sg in roh if sg and sg["sprung"] >= STUFE_MIN]
+    zg = None
+    if kand:
+        zm = float(np.median(kand)); ein = [z for z in kand if abs(z - zm) <= STUFE_EINIG]
+        if len(ein) >= 2: zg = round(float(np.median(ein)), 2)
+    out["z_grenze"] = zg; out["z_grenze_ecken"] = [None if not sg else sg["z"] for _, _, _, sg in roh]
+    log(f"ABSATZ-GRENZE Turm: z {zg} (Ecken {out['z_grenze_ecken']}, Sprung >= {STUFE_MIN} und einig +-{STUFE_EINIG})")
+    for k, E, R, sg in roh:
+        B = R["beobachtungen"]
+        e = dict(ecke=E, beob=B, beobachtungen=len(B), fotos=len(set(b["foto"] for b in B)), zaehlung=R["zaehlung"], stufe=sg, baender={})
+        if zg is not None:
+            for nm, lo, hi in (("unten", zg - BAND_ABSTAND - BAND_HOEHE, zg - BAND_ABSTAND), ("oben", zg + BAND_ABSTAND, z_ober)):
+                e["baender"][nm] = dict(z0=round(lo, 2), z1=round(hi, 2), foto=eckpunkt(B, E, lo, hi, wand_richtungen=WR), modell=eckpunkt(B, E, lo, hi, "s_modell", wand_richtungen=WR))
+        log(f"ECKE {k} {E}: {e['fotos']} Fotos, Stufe {sg}, unten {e['baender'].get('unten', {}).get('foto')}, oben {e['baender'].get('oben', {}).get('foto')}")
+        out["ecken"].append(e)
+    json.dump(out, open(aus, "w"), indent=1, ensure_ascii=False); log(f"-> {aus}")
+    return out
+
+
 def huelle(beob, P0, z_lo, z_hi, halb=1.5):
     """Foto-Huelle der Ecke im Band: Schnitt der Halbebenen (Gebaeude-Seite jeder Foto-Tangente) mit einem Quadrat +-halb um P0 -> Polygon."""
     poly = np.array([[P0[0] - halb, P0[1] - halb], [P0[0] + halb, P0[1] - halb], [P0[0] + halb, P0[1] + halb], [P0[0] - halb, P0[1] + halb]])
@@ -208,12 +280,17 @@ def huelle(beob, P0, z_lo, z_hi, halb=1.5):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--stl", required=True)
-    ap.add_argument("--ecke", nargs=2, type=float, required=True); ap.add_argument("--z", nargs=2, type=float, required=True)
+    ap.add_argument("--turm", help="audit/turm_massliste.json: alle Ecken messen -> --aus (Standard audit/eck_silhouette.json)")
+    ap.add_argument("--ecke", nargs=2, type=float); ap.add_argument("--z", nargs=2, type=float)
     ap.add_argument("--dz", type=float, default=0.5); ap.add_argument("--mpp_max", type=float, default=MPP_MAX)
     ap.add_argument("--nur"); ap.add_argument("--aus")
     ap.add_argument("--baender", help="Hoehenbaender fuer den Eckpunkt-Schnitt, Paare z0,z1,z0,z1 (z. B. 23,28.4,29,34.8)")
     a = ap.parse_args()
     if not os.path.exists(a.objekt) or not os.path.exists(a.stl): sys.exit(2)
+    if a.turm:
+        aus = a.aus or os.path.join(os.path.dirname(os.path.abspath(a.objekt)), "audit", "eck_silhouette.json")
+        O = turm_messen(a.objekt, a.stl, a.turm, aus); sys.exit(0 if any(e["baender"] for e in O["ecken"]) else 3)
+    if not (a.ecke and a.z): sys.exit("--ecke und --z (oder --turm)")
     E = messen(a.objekt, a.stl, a.ecke, a.z[0], a.z[1], a.dz, a.mpp_max, set(a.nur.split(",")) if a.nur else None)
     if a.baender:
         g = [float(x) for x in a.baender.split(",")]; E["eckpunkte"] = {}
