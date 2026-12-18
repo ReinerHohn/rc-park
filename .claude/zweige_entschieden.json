@@ -464,5 +464,7 @@
  "worktree-wf_63282ea1-cb1-2": "in origin/main enthalten (git rev-list origin/main..Zweig = 0) 18.12.",
  "eckumriss-f00f03-1218": "in origin/turmoberteil-ruecksprung-1218 und steinrelief-v3weg-1218 enthalten (git branch -r --contains); geht ueber Integrationszweig int-integration-1218o 18.12.",
  "fuss-koerper-1218": "ZURUECKGESTELLT 18.12.: 12 Commits nicht in main/anderem Zweig; VORKOERPER_AUTO Standard AN braucht gepaartes Bau-Tor (Bild neben Bestand) - kommt in eigene gepaarte Runde nach Integrationslauf int-integration-1218o, nicht ungeprueft mergen",
- "worktree-agent-ac94d9c71c3093348": "ZURUECKGESTELLT 18.12.: schattenrelief --max_fotos (6 Commits) nicht in main; Wirkung ungemessen, wird mit Steinrelief-Runde (alle6p neben Bestand) geprueft, nicht ungeprueft mergen"
+ "worktree-agent-ac94d9c71c3093348": "ZURUECKGESTELLT 18.12.: schattenrelief --max_fotos (6 Commits) nicht in main; Wirkung ungemessen, wird mit Steinrelief-Runde (alle6p neben Bestand) geprueft, nicht ungeprueft mergen",
+ "int-integration-1218n": "Fix 679daa7d8 (Cache: Laufordner normalisiert) per cherry-pick als 9a11eedf8 in int-integration-1218o uebernommen, Test gruen; Rest bereits in main 18.12.",
+ "steinrelief-v3weg-1218": "24 von 30 Commits stecken in int-integration-1218o (via turmoberteil/eckumriss); 6 offene (tools/steinrelief_mess Messgeraete) ZURUECKGESTELLT: Messgeraetewechsel nur mit gepaarter Messung, kommt mit Steinrelief-Runde alle6p 18.12."
 }
