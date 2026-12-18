@@ -228,6 +228,14 @@ def stein_v3weg_an(pfad):
     return os.path.basename(pfad).split("_")[0].split(".")[0] in {x.strip() for x in v.split(",") if x.strip()}
 
 
+def stein_flaeche_raster(pfad):
+    """Schalter RCPARK_STEIN_FLAECHE (18.12.2026, Flanke): Reliefplatte einer V3-Weg-Steindatei als Hoehenfeld (Zellraster, relief_einsatz.koerper kontur=False) wie V3
+    statt Hoehenschichten aus Konturen (dz 1 cm -> Treppen; Strahlprobe Sued w06 z 7,5: Plateaus 17-53 cm, Stufen 1,0 cm, Flanke median 0 Grad). Regel 'Raster nur
+    Steinoberflaeche' (V3-Rezept). 'raster' (Standard) | 'kontur' = alter Stand. Nur wenn der V3-Weg fuer die Datei an ist und sie Steine hat."""
+    if os.environ.get("RCPARK_STEIN_FLAECHE", "raster").strip() == "kontur": return False
+    return bool(stein_v3weg_an(str(pfad)) and hat_steine(str(pfad)))
+
+
 def fuge_modus(pfad):
     """Schalter RCPARK_STEIN_FUGE (18.12.2026, nur V3-Weg): 'rampe' (Standard seit Nutzerwahl 18.12. Wahlbild sued15/sued16) = keine Rille, Stirnkuppen laufen
     als Rampe ins Tal (V3-Profil Sued w06: Kuppen 3-6 cm, Rampen 10-30 cm, Fugen 1-2 cm); 'rille' = Fuge als Rille mit Druck-Mindesttiefe 0,4 mm H0; 'w00,w05' = rampe nur fuer diese Waende."""
