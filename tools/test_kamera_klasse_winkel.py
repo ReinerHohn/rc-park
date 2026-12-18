@@ -85,7 +85,7 @@ with tempfile.TemporaryDirectory() as T:
 import abweichungsfinder as AF_
 fv0 = AF_.finder_version(HIER); fv1 = mit_schalter("1", lambda: AF_.finder_version(HIER))
 pruef(fv0 != fv1, f"F3 finder_version Schalter 0 {fv0} != Schalter 1 {fv1}")
-_t = tempfile.mkdtemp()
+import pfade as _pf; _t = _pf.temp_ordner("kkw_")
 for n_ in ("abweichungsfinder.py", "fotokanten_tor.py", "kamera_sfm_guete.py"): shutil.copy(os.path.join(HIER, n_), _t)
 fa = AF_.finder_version(_t); open(os.path.join(_t, "kamera_sfm_guete.py"), "a").write("\nX_TEST = 1\n")
 pruef(AF_.finder_version(_t) != fa, "F4 Code-Aenderung in kamera_sfm_guete.py wechselt finder_version")
