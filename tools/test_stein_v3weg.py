@@ -125,5 +125,30 @@ try:
     pruef(abs(y2[im].max() - 0.17) < 0.002 and abs(y2[ia].max() - 0.09) < 0.002, f"Stein bis +0,15 ({y2[im].max():.3f}), ausserhalb +0,07 ({y2[ia].max():.3f})")
 except Exception as e: pruef(False, f"koerper(stein_max=(lo, hi, sym)) wirft {type(e).__name__}: {e}")
 
+# (f) 18.12.2026 Fassung 5: Bossen-Annahme fuer Steine ohne Stirnform (Amplitude aus gemessenen Steinen, deterministisch, mittelwertfrei)
+#     und generierte Quader in der Quaderkarte ohne Label (Lagenhoehe/Laenge aus gelabelten Steinen)
+if hasattr(Q, "bossen_annahme") and hasattr(Q, "quader_generieren"):
+    from scipy import ndimage as ndi_
+    labB = np.zeros((60, 240), np.int32); k = 0
+    for r in range(3):
+        for c in range(12):
+            k += 1; labB[r * 20 + 1:r * 20 + 19, c * 20 + 1:c * 20 + 19] = k
+    yy, xx = np.mgrid[0:60, 0:240]; dnB = np.zeros(labB.shape)
+    for kk in range(1, 25): m = labB == kk; dnB[m] = 0.03 * np.cos((yy[m] % 20 - 10) / 10 * 1.5) * np.cos((xx[m] % 20 - 10) / 10 * 1.5)   # 24 Steine mit Kuppe ~3 cm
+    trB = np.r_[False, np.arange(1, 37) <= 24]
+    addB, idsB, infB = Q.bossen_annahme(labB, 0.02, dnB, trB, 0.07)
+    spB = [Q._spanne(addB[labB == kk]) for kk in idsB]; mwB = [abs(float(addB[labB == kk].mean())) for kk in idsB]
+    pruef(sorted(idsB) == list(range(25, 37)), f"Bossen-Annahme nur auf den 12 Steinen ohne Messung ({len(idsB)})")
+    pruef(min(spB) > 0.015 and max(spB) < 0.05, f"Bossen-Spanne aus der Verteilung der gemessenen ({min(spB) * 100:.1f}..{max(spB) * 100:.1f} cm, gemessen ~3)")
+    pruef(max(mwB) < 1e-6, "Bossen mittelwertfrei je Stein (Lage bleibt)")
+    addB2, _, _ = Q.bossen_annahme(labB, 0.02, dnB, trB, 0.07); pruef(np.array_equal(addB, addB2), "Bossen deterministisch")
+    pruef(not np.any(addB[labB == 0]) and not np.any(addB[np.isin(labB, range(1, 25))]), "Bossen nur in Annahme-Steinen")
+    _, idsC, infC = Q.bossen_annahme(labB, 0.02, dnB, np.r_[False, np.arange(1, 37) <= 5], 0.07)
+    pruef(not idsC and infC.get("gebaut") is False, "Bossen: < 10 gemessene Steine -> keine Annahme")
+    frei = np.zeros((100, 240), bool); frei[60:, :] = True; labG = np.zeros((100, 240), np.int32); labG[:60] = labB
+    labN, gi = Q.quader_generieren(labG, frei, 0.02, 0.0)
+    pruef(gi.get("steine", 0) >= 20 and np.array_equal(labN[:60], labB) and (labN[60:] > 36).mean() >= 0.85, f"generierte Quader fuellen die freie Quaderflaeche ({gi.get('steine')}, {(labN[60:] > 36).mean():.2f})")
+    pruef(abs(gi.get("lagenhoehe_m", 0) - 0.36) < 0.03, f"Lagenhoehe aus gelabelten Steinen ({gi.get('lagenhoehe_m')} m)")
+else: pruef(False, "bossen_annahme/quader_generieren fehlen")
 if alt is not None: os.environ["RCPARK_STEIN_V3WEG"] = alt
 print("ERGEBNIS:", "alle Pruefungen bestanden" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)

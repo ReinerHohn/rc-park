@@ -352,6 +352,76 @@ def stein_netz_kissen(netz, netz_ok, lab, px, breite, massstab=None, klemme=None
     return d, traegt, info
 
 
+STEIN_V3_FORM_MIN = 0.01      # m: Stein mit Stirnform-Spanne (P5-P95) unter 1 cm gilt als 'ohne Stirnform' (Platte) -> Bossen-Annahme (Rauschband Feinrechnung ~1 cm, BOSSEN_MIN_M)
+STEIN_V3_BOSSEN_MIN_STEINE = 10  # so viele gemessene Steine mit Stirnform braucht die Wand, um die Bossen-Verteilung abzuleiten (wie BOSSEN_MIN_STEINE)
+STEIN_V3_BOSSEN_NACHBARN = 15    # Verteilung je Annahme-Stein: die 15 gemessenen Steine mit der aehnlichsten Flaeche
+
+
+def _spanne(v):
+    return float(np.percentile(v, 95) - np.percentile(v, 5)) if v.size >= 6 else 0.0
+
+
+def bossen_annahme(lab, px, dn, traegt, breite, ids_annahme=None):
+    """V3-Weg (18.12.2026, Koordinator Fassung 5): Stirnform fuer Steine OHNE gemessene Form (kein Netz/Mono oder Spanne < STEIN_V3_FORM_MIN) als ANNAHME.
+    Kissen/Bossen je Stein (Randschlag zur Fuge, Mitte vor) + Rauheit; Amplitude und Rauheit NICHT frei: je Stein gezogen aus den gemessenen Steinen derselben Wand
+    (Spanne P5-P95 und Rauheit der STEIN_V3_BOSSEN_NACHBARN Steine aehnlichster Flaeche), deterministisch per Stein-ID. Mittelwertfrei je Stein (Lage bleibt).
+    Druck: Profil und Rauheit mit Gauss sigma >= Druckbreite/2 geglaettet. Liefert (add HxW, annahme_ids, info)."""
+    lab = np.asarray(lab, np.int32); n = int(lab.max()); add = np.zeros(lab.shape, np.float64)
+    if n == 0: return add, [], dict(gebaut=False, grund="keine Steine")
+    tr = np.asarray(traegt, bool); spann = np.zeros(n + 1); rauh = np.zeros(n + 1); fl = np.bincount(lab.ravel(), minlength=n + 1).astype(float)
+    glatt = ndi.gaussian_filter(dn, max(1.0, 0.05 / px))
+    for k in range(1, n + 1):
+        if not tr[k]: continue
+        m = lab == k; spann[k] = _spanne(dn[m]); rauh[k] = float(np.std((dn - glatt)[m])) if m.sum() >= 6 else 0.0
+    mess = np.flatnonzero(tr & (spann >= STEIN_V3_FORM_MIN)); mess = mess[mess > 0]
+    ohne = [k for k in range(1, n + 1) if (not tr[k]) or spann[k] < STEIN_V3_FORM_MIN] if ids_annahme is None else list(ids_annahme)
+    info = dict(gemessen_mit_form=int(len(mess)), ohne_form=len(ohne), gemessen_m2=round(float(fl[mess].sum()) * px * px, 2))
+    if len(mess) < STEIN_V3_BOSSEN_MIN_STEINE:
+        return add, [], dict(info, gebaut=False, grund=f"nur {len(mess)} gemessene Steine mit Stirnform (< {STEIN_V3_BOSSEN_MIN_STEINE}) - keine Verteilung, Steine bleiben eben")
+    sl = ndi.find_objects(lab); sig = max(1.0, 0.5 * breite / px); amps = []
+    for k in ohne:
+        if k > n or sl[k - 1] is None: continue
+        near = mess[np.argsort(np.abs(np.log(fl[mess] + 1) - np.log(fl[k] + 1)))[:STEIN_V3_BOSSEN_NACHBARN]]
+        j = near[(k * 2654435761) % len(near)]                           # deterministisch je Stein-ID
+        s0, r0 = spann[j], rauh[j]
+        y0, x0 = sl[k - 1][0].start, sl[k - 1][1].start; m = lab[sl[k - 1]] == k
+        dt = ndi.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] * px
+        rb = max(breite, 0.3 * float(dt.max()))                          # Randschlag: Kissen steigt ueber 30 % des Steinradius (mind. Druckbreite)
+        prof = ndi.gaussian_filter(np.clip(dt / rb, 0, 1), sig)
+        rng = np.random.default_rng(int(k)); rr = ndi.gaussian_filter(rng.standard_normal(m.shape), sig); rr = rr / max(float(np.std(rr[m])), 1e-9) * r0
+        f = prof / max(_spanne(prof[m]), 1e-6) * s0 + rr                 # Kissen auf die gezogene Spanne, dazu die gezogene Rauheit
+        f = f - float(f[m].mean())
+        sub = add[sl[k - 1]]; sub[m] = f[m]; amps.append(s0)
+    am = [k for k in ohne if k <= n]
+    return add, am, dict(info, gebaut=True, annahme_m2=round(float(fl[am].sum()) * px * px, 2), spanne_annahme_median_m=round(float(np.median(amps)), 3) if amps else None,
+                         quelle="ANNAHME annahme_stirn: Bossen-Profil (Randschlag 30 % Radius) + Rauheit, Amplitude/Rauheit je Stein aus gemessenen Steinen derselben Wand (aehnliche Flaeche, deterministisch per ID)")
+
+
+STEIN_V3_GEN_MIN_STEINE = 10    # so viele gelabelte Steine braucht die Wand, um Lagenhoehe/Steinlaenge fuer generierte Quader abzuleiten
+
+
+def quader_generieren(lab, frei, px, z0):
+    """V3-Weg: Zellen der Wandbild-Quaderkarte ohne Stein-Label mit Quadern im Laeuferverband fuellen (ANNAHME 'generiert', wie steine_generieren in V3 _voll).
+    Lagenhoehe und Steinlaenge = Median der gelabelten Steine derselben Wand (Hoehe/Breite der Umrisskaesten), Lagen ab z = 0 der Wand gezaehlt, jede zweite
+    Lage um eine halbe Laenge versetzt; Reststuecke unter 1/4 der Steinflaeche fallen weg (bleiben glatt). Fugen entstehen in quader_relief an den Labelgrenzen.
+    Liefert (lab_neu, info)."""
+    lab = np.asarray(lab, np.int32).copy(); n = int(lab.max())
+    if not np.asarray(frei, bool).any(): return lab, dict(steine=0, m2=0.0)
+    sl = [s for s in ndi.find_objects(lab) if s is not None]
+    if len(sl) < STEIN_V3_GEN_MIN_STEINE: return lab, dict(steine=0, m2=0.0, grund=f"nur {len(sl)} gelabelte Steine (< {STEIN_V3_GEN_MIN_STEINE}) - keine Lagenhoehe")
+    hL = float(np.median([s[0].stop - s[0].start for s in sl])); LL = float(np.median([s[1].stop - s[1].start for s in sl]))
+    H, W = lab.shape; ii, jj = np.mgrid[0:H, 0:W]; zc = (float(z0) / px + (H - 1 - ii)) if z0 is not None else (H - 1 - ii).astype(float)
+    reihe = np.floor(zc / hL).astype(np.int64); spalte = np.floor((jj + (reihe % 2) * 0.5 * LL) / LL).astype(np.int64)
+    key = np.where(frei, reihe * 100000 + spalte, -1); u_, inv_ = np.unique(key, return_inverse=True); inv_ = inv_.reshape(H, W)
+    neu = np.zeros_like(lab); cnt = np.bincount(inv_.ravel(), minlength=len(u_)); m_min = 0.25 * hL * LL; k = n
+    for q, kv in enumerate(u_):
+        if kv < 0 or cnt[q] < m_min: continue
+        k += 1; neu[inv_ == q] = k
+    lab = np.where(neu > 0, neu, lab).astype(np.int32)
+    return lab, dict(steine=int(k - n), m2=round(float((neu > 0).sum()) * px * px, 2), lagenhoehe_m=round(hL * px, 3), steinlaenge_m=round(LL * px, 3),
+                     quelle="ANNAHME 'generiert': Laeuferverband, Lagenhoehe/Laenge = Median der gelabelten Steine der Wand")
+
+
 def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2, bossen=None, kissen=None, netz=None, netz_ok=None, rauh=None, v3weg=False):
     """Hoehenbild mit ebenen Steinen und druckbaren Rillen. tiefe: Relief (m, + = vor der Wand), lab: Steinnummern im selben Raster (0 = kein Stein),
     gueltig: Zellen mit gemessener Tiefe (sonst alle). Zellen ausserhalb der Steinflaeche bleiben unveraendert.
@@ -398,6 +468,11 @@ def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_
         tz = traegt[lab] & stein
         if v3weg and tz.any(): h[tz] = float(np.median(F[tz])) + dn[tz]; ninfo["absolut"] = True    # V3-Weg: Steinlage = Scan-Relief um die mittlere Stirn (nicht je Stein eben)
         else: h[tz] = h[tz] + dn[tz]
+        if v3weg:                                                        # Steine ohne gemessene Stirnform (Platten, generierte Quader): Bossen-Annahme aus der Verteilung der Wand
+            dform = dn - np.r_[0.0, np.asarray(ndi.mean(dn, lab, idx))][lab] * (lab > 0)   # Form je Stein ohne die Steinlage
+            ba, ba_ids, binf = bossen_annahme(lab, px, np.where(stein, dform, 0.0), traegt, breite)
+            if ba_ids: m_ba = np.isin(lab, ba_ids); h[m_ba] = h[m_ba] + ba[m_ba]
+            info["annahme_stirn"] = dict(binf, ids=[int(x) for x in ba_ids])
         if kissen is not None: rest = stein & ~tz; h[rest] = h[rest] + np.asarray(kissen, np.float64)[rest]; ninfo["foto_kissen_steine"] = int(ninfo["ohne_netz"])
         # Fugentiefe aus dem Netz: Netz in der Fugenzelle unter der Netz-Steinkante daneben (niedrigste Steinzelle im 5x5-Fenster)
         kante = ndi.minimum_filter(np.where(stein & ok_n, nz, np.inf), size=5); fz = zwischen & ~stein & ok_n & np.isfinite(kante)
@@ -698,6 +773,14 @@ def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke
     for k_ in ("putz", "vordergrund", "oeffnung"):
         if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: g &= ~np.asarray(Z[k_], bool)
     uq_, inv_ = np.unique(lab, return_inverse=True); lab = inv_.reshape(lab.shape).astype(np.int32)      # Nummern lueckenlos, 0 bleibt 0; NICHT neu verbinden (Fugenlinie kann beim Abtasten fehlen)
+    gen_info = None
+    if v3weg:                                                             # 18.12.2026 V3-Weg: Quaderkarte ohne Stein-Label -> generierte Quader (ANNAHME), Lagenhoehe/Laenge aus den gelabelten Steinen
+        qm_ = quader_maske(Z, ffn)
+        if qm_ is not None:
+            frei_ = qm_ & (lab == 0) & ~sperr & ~ndi.binary_dilation(lab > 0, np.ones((3, 3)))
+            for k_ in ("oeffnung", "vordergrund"):
+                if k_ in Z and np.asarray(Z[k_]).shape == lab.shape: frei_ &= ~np.asarray(Z[k_], bool)
+            lab, gen_info = quader_generieren(lab, frei_, px, z0)          # neue Nummern > alte (uq_ bleibt fuer die Foto-Kissen gueltig)
     kis = None
     if so_info.get("familie", {}).get("bossen"):                          # Bossen aus Fotos: je Stein gemessene Woelbung (Nummern umgerechnet), sonst Familienwert
         import stein_oberflaeche as SO
@@ -720,6 +803,7 @@ def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke
         qi_["stein_netz"]["quelle"] = f"V3-Weg (RCPARK_STEIN_V3WEG): Steinflaechen-Relief aus {os.path.basename(netz) if isinstance(netz, str) else 'Hoehenbild'} je Stein, Klemme {list(STEIN_V3_KLEMME)} m, Umriss/Rillen aus Fotos"
     info = dict(fassade=F["id"], fotos=len(bilder), stein_m2=round(float(stein.sum()) * c * c, 1), weg_vorn_frei=weg_vorn, weg_zone=weg_zone, steinzone_z=info_zone, **si, **{("relief_" + k): v for k, v in qi_.items()})
     info["steinoberflaeche"] = so_info
+    if gen_info is not None: info["quader_generiert"] = gen_info
     info["eckquader"] = eckquader_bloecke(lab, px, z0, *rand_ecke) if any(rand_ecke) else {}
     return h, dict(info, lab=lab)
 
