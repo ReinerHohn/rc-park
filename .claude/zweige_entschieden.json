@@ -740,5 +740,7 @@
   "worktree-agent-aed2748d522042d7d": "Agent P-B fertig, Zweig agent-pb-anschlussdach",
   "worktree-agent-a06fd4635b0ab3525": "Agent P-D fertig, Zweig p-d-durchfahrt-1216",
   "p-b-befunde-1216": "Zurueckgestellt 16.12. (717daad7b): 5 Befunde mit Beleg als gebaut (KET73, KET93, KET169, TOR122, WER171); Merge mit Sammel-Kurzkette",
-  "worktree-agent-a06513e51876450dd": "Agent P-N fertig, Zweig p-n-wahl-abnehmer-1216"
+  "worktree-agent-a06513e51876450dd": "Agent P-N fertig, Zweig p-n-wahl-abnehmer-1216",
+  "worktree-agent-a984d3ab0eb3a770c": "in main enthalten (18.12.): git log origin/main..Zweig leer (0 Commits ausserhalb main, Stand ed5b74d17 ff.); enthalten auch in steinrelief-v3weg-1218 und sammel-relief-fuss-1218.",
+  "p0c-laterne-fleck6-1218": "gemergt 18.12.: einziger Commit ausserhalb main (217d3da41, Versucht-Zeile Laterne Fleck #6: kein Bau, Kameraversatz je Foto) per Cherry-Pick auf main."
 }
