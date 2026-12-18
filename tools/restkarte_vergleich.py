@@ -147,7 +147,8 @@ def foto_vergleich(ra, rn, rest_band=0.0):
     p_s = _p_einseitig(sch, sch + bes); p_b = _p_einseitig(bes, sch + bes)
     u = "schlechter" if (ds > rest_band and p_s < P_VORZEICHEN) else ("besser" if (ds < -rest_band and p_b < P_VORZEICHEN) else "gleich")
     return dict(urteil=u, fotos=len(g), delta_summe_m=round(ds, 4), schlechter=sch, besser=bes, p_schlechter=round(p_s, 5), p_besser=round(p_b, 5), band_m=rest_band, teile=teile,
-                text=f"Restwert je Foto gepaart {ds:+.3f} m (Band {rest_band:.3f}), {sch} Fotos schlechter / {bes} besser (p {p_s:.4f}) -> {u}")
+                delta_mittel_m=round(ds / len(g), 5) if g else None,
+                text=f"Restwert gepaart SUMME ueber {len(g)} Fotos {ds:+.3f} m = {(ds / len(g) if g else 0.0) * 100:+.2f} cm je Foto im Mittel (Band der Summe {rest_band:.3f}), {sch} Fotos schlechter / {bes} besser (p {p_s:.4f}) -> {u}")
 
 
 def vergleich(alt_e, neu_e, band=None):

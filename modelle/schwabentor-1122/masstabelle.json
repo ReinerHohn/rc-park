@@ -439,6 +439,20 @@
    "teil": "Ecksteine (Streifen der roten Eckquader) an der Turmecke f00/f03 oben - vom Nutzer per Auswahl praezisiert, kein Gesims",
    "text": "Das Handmodell V3 hat die Ecksteine an dieser Ecke besser gebaut als die Kette",
    "naechster_schritt": "Nutzerbild nur als Abnahme: V3-Vergleich der Ecke laeuft im Ursache-Agenten eckumriss-f00f03-1218 (Bild Foto | V3 | Kette, Bauweise in 5 Zeilen); Abnahme am Bild Modellkanten ueber Foto"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (3D-Seite Kette k164222, Suedansicht, zwei rote Rahmen)",
+   "teil": "Suedwand f01: (a) breites Band unter der Uhr, (b) waagrechter Balken in Wandmitte",
+   "text": "Beide Teile sind im Kettenmodell falsch und wurden nicht erkannt und behoben",
+   "naechster_schritt": "Maschinell belegt: tools/teil_beleg.py (Lauf /media/oem/rcdaten/tmp/teil_beleg_1217/k130257/teil_beleg.json) meldet (b) 'Verdachung f01 z 18.79-19.25, Ausladung 0.18 m' als Kandidat ausladung_widerlegt - Bau-Tor handelte nicht; (a) 'Gesims f01 z 26.85-28.06, Ausladung 0.30 m' (1,21 m hoch; f00/f03 dasselbe Gesims 0,17-0,29 m hoch, 0,10 m Ausladung) NICHT Kandidat = Luecke im Pruefer (kein Vergleich desselben Bauteils ueber die Waende, Hoehe ohne Beleg). Agent per Befund-ID, Abnahme am Bild Modellkanten ueber Foto"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (3D-Seite Kette | V3 nebeneinander)",
+   "teil": "Steinrelief (Bruchstein/Quader) gesamt",
+   "text": "Lage der Kette besser als V3, aber das Steinrelief von V3 ist deutlich besser",
+   "naechster_schritt": "Nutzerbild nur als Abnahme: Bauweise V3 Steinrelief gegen Kette vergleichen (Skill v3-rezept), maschinellen Befund suchen (Bauweise-Bilanz, Finder-Flecken Relief), dann Agent"
   }
  ]
 }

@@ -35,7 +35,7 @@ def zusammenfassung(v):
     """vergleich()-dict -> kompakte Zahlen; kein Urteil (Fotosatz nicht gepaart) = 'unvergleichbar'."""
     f = v.get("foto") or {}; u = v.get("urteil") or f.get("urteil")
     return dict(urteil=u if u in ("besser", "gleich", "schlechter") else "unvergleichbar", text=v.get("text", ""),
-                restwert_je_foto_m=f.get("delta_summe_m"), fotos_schlechter=f.get("schlechter"), fotos_besser=f.get("besser"),
+                restwert_je_foto_m=f.get("delta_summe_m"), restwert_summe_m=f.get("delta_summe_m"), restwert_mittel_je_foto_m=f.get("delta_mittel_m"), fotos_schlechter=f.get("schlechter"), fotos_besser=f.get("besser"),
                 rueckschritt_flecken=len(v.get("flecken") or []), besser_flecken=len(v.get("besser") or []), hinweise=v.get("hinweis") or [])
 
 
