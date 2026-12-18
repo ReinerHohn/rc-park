@@ -50,6 +50,8 @@ PARTNER_WINKEL = (6.0, 40.0)   # B Basiswinkel (Grad) am Modellzentrum: < 6 kein
 PARTNER_MASSSTAB = 1.6         # B Entfernungsverhaeltnis hoechstens
 SICHT_TOL = (0.03, 0.05)       # B Sichtbarkeit in j: |z - Tiefe_j| < 3 % + 5 cm
 ANTEIL_PROZENT = 80   # B Teilsatz fuer das Rauschband (wie messnachweis)
+ZONE_W = (-1.0, 0.5)  # B Zonentiefe um die Wandlinie o (m, + = aussen): Wandebene liegt je Wand -0,4..0
+MAX_CMPX = 1.5        # B Zonenmodus: nur Fotos mit <= 1,5 cm je Pixel an der Zone (Dosen 1-5 cm sollen >= 1 px Parallaxe/Versatz geben)
 
 
 def zell_schluessel(P, zelle=ZELLE_M):
@@ -101,7 +103,7 @@ def zellen_summen(keys, werte):
 # ------------------------------------------------------------------ Messen (eine STL, alle Fotos)
 class Geraet:
     """Finder-Bausteine (nur lesen) + Kameras + Masken je Foto."""
-    def __init__(self, code, objekt, fotosatz, cache, breite=BREITE):
+    def __init__(self, code, objekt, fotosatz, cache, breite=BREITE, alle=False):
         sys.path.insert(0, os.path.join(code, "tools"))
         import abweichungsfinder as AF, fotokanten_tor as FK
         self.AF, self.FK = AF, FK; self.breite = breite
@@ -109,6 +111,7 @@ class Geraet:
         root = os.path.dirname(os.path.dirname(od)); S = json.load(open(fotosatz)); wl = S if isinstance(S, list) else S["kamera_liste"]
         alle = {c["nr"]: c for c in FK.kameras_waehlen(self.objp, self.obj, root, 100000, None)[0]}
         self.kams = [alle[k] for k in wl if k in alle]; self.fehlt = [k for k in wl if k not in alle]
+        self.alle_kameras = list(alle.values())
         self.hdirs = FK.himmel_dirs(od, os.path.join(cache, "himmel")); self.seg_dir = os.path.join(cache, "seg")
         self.segnamen = {int(k): v for k, v in json.load(open(os.path.join(self.seg_dir, "namen.json"))).items()}
         self.massstab = self.obj.get("stl_massstab", 87) / 1000.0
@@ -123,14 +126,48 @@ class Geraet:
             c = m.bounds.mean(0); return np.array([c[0], c[1], m.bounds[0, 2]])
         return np.zeros(3)
 
-    def foto(self, cam, mesh, ray):
-        """Render + Masken eines Fotos. Rueckgabe dict oder (None, Grund)."""
+    def seg_sicherstellen(self, kams, seg_dir):
+        """SegFormer-Klassenkarten (Finder seg_rechnen, Arbeitsbild 1280) fuer Kameras ausserhalb des Fotosatzes: vorhandene aus dem Cache kopieren,
+        fehlende rechnen (GPU). Danach liest foto() aus seg_dir."""
+        import shutil
+        os.makedirs(seg_dir, exist_ok=True)
+        for c in kams:
+            q = os.path.join(self.seg_dir, c["nr"] + ".png"); z = os.path.join(seg_dir, c["nr"] + ".png")
+            if os.path.exists(q) and not os.path.exists(z): shutil.copyfile(q, z)
+        if not os.path.exists(os.path.join(seg_dir, "namen.json")): shutil.copyfile(os.path.join(self.seg_dir, "namen.json"), os.path.join(seg_dir, "namen.json"))
+        self.AF.seg_rechnen(kams, seg_dir, self.AF.BREITE); self.seg_dir = seg_dir
+
+    def ausschnitt(self, cam, ecken, max_px=2000, rand_rel=0.2):
+        """Zone (8 Weltecken) ins ORIGINALFOTO projizieren -> (Arbeitsbreite, x0, y0, x1, y1 im Arbeitsbild) oder (None, Grund).
+        Arbeitsbreite = Originalbreite, nur wenn der Ausschnitt laenger als max_px waere, verkleinert (dann ist er ohnehin fein)."""
+        k = cam["k"]; W0, H0 = int(k["bild"][0]), int(k["bild"][1]); R = cam["R"]; t = np.asarray(k["t"], float)
+        f0 = float(k["f_px"]); cx0 = float(k.get("cx", W0 / 2)); cy0 = float(k.get("cy", H0 / 2))
+        xc = ecken @ R.T + t
+        if (xc[:, 2] <= 0.5).any(): return None, "Zone hinter/an der Kamera"
+        u = f0 * xc[:, 0] / xc[:, 2] + cx0; v = f0 * xc[:, 1] / xc[:, 2] + cy0
+        mu, mv = rand_rel * (u.max() - u.min()), rand_rel * (v.max() - v.min())
+        x0, x1 = max(0.0, u.min() - mu), min(float(W0), u.max() + mu); y0, y1 = max(0.0, v.min() - mv), min(float(H0), v.max() + mv)
+        if x1 - x0 < 48 or y1 - y0 < 48: return None, "Zone ausserhalb/zu klein im Foto"
+        s = min(1.0, max_px / max(x1 - x0, y1 - y0)); br = int(round(max(W0, H0) * s))
+        return (br, int(x0 * s), int(y0 * s), int(np.ceil(x1 * s)), int(np.ceil(y1 * s))), None
+
+    def foto(self, cam, mesh, ray, zone=None, max_px=2000):
+        """Render + Masken eines Fotos (zone=None: ganzes Arbeitsbild BREITE; zone = 8 Weltecken: Ausschnitt in Originalaufloesung).
+        Rueckgabe dict oder (None, Grund)."""
         import cv2
-        AF = self.AF; im, P0 = AF.foto_arbeit(cam, self.breite)
+        AF = self.AF; aus_ = None
+        if zone is not None:
+            aus_, g = self.ausschnitt(cam, zone, max_px)
+            if aus_ is None: return None, g
+        im, P0 = AF.foto_arbeit(cam, self.breite if aus_ is None else aus_[0])
         if im is None: return None, "Foto nicht lesbar"
+        P0v = P0
+        if aus_ is not None:
+            _, x0, y0, x1, y1 = aus_; x1 = min(x1, P0["W"]); y1 = min(y1, P0["H"])
+            P0 = dict(P0, W=x1 - x0, H=y1 - y0, cx=P0["cx"] - x0, cy=P0["cy"] - y0); im = im[y0:y1, x0:x1]
         W, H, f = P0["W"], P0["H"], P0["f"]
         hit, depth, nrm, cosv, R, t, C = AF.rendern(cam, ray, mesh, P0)
-        if hit.sum() < 3000: return None, "Modell kaum im Bild"
+        if hit.sum() < (3000 if zone is None else 500): return None, "Modell kaum im Bild"
         d_, lb = cv2.distanceTransformWithLabels((~hit).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
         hy, hx = np.nonzero(hit); ztab = np.zeros(lb.max() + 1, np.float32); ztab[lb[hy, hx]] = depth[hy, hx]
         zvoll = np.where(hit, depth, ztab[lb]).astype(np.float32); mpp = zvoll / f
@@ -139,9 +176,12 @@ class Geraet:
         P3 = (Xc - t.astype(np.float32)) @ R.astype(np.float32)
         ms, mi, mw = AF.modellkanten(hit, depth, nrm, punkte=P3)
         gray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
-        sky = AF.himmel(cam, P0, self.hdirs)
+        sky = AF.himmel(cam, P0v, self.hdirs)
         seg = cv2.imread(os.path.join(self.seg_dir, cam["nr"] + ".png"), cv2.IMREAD_GRAYSCALE)
-        if seg is not None and seg.shape != (H, W): seg = cv2.resize(seg, (W, H), interpolation=cv2.INTER_NEAREST)
+        if seg is not None and seg.shape != (P0v["H"], P0v["W"]): seg = cv2.resize(seg, (P0v["W"], P0v["H"]), interpolation=cv2.INTER_NEAREST)
+        if aus_ is not None:
+            sky = sky[y0:y1, x0:x1] if sky is not None else None; seg = seg[y0:y1, x0:x1] if seg is not None else None
+            if sky is not None and not sky.any(): sky = None
         sky, _ = AF.himmel_veto(sky, seg, self.segnamen)
         if seg is not None:
             sid = [k for k, v_ in self.segnamen.items() if v_ in AF.STOER]
@@ -149,7 +189,7 @@ class Geraet:
             seg_sky = np.isin(seg, [k for k, v_ in self.segnamen.items() if v_ == "sky"])
         else: stoer = np.zeros((H, W), bool); seg_sky = None
         if sky is not None or seg_sky is not None: stoer |= AF.kabel_maske(gray, sky, seg_sky)
-        rb = max(4, int(0.012 * max(W, H)))
+        rb = max(4, int(0.012 * max(W, H))) if aus_ is None else 4
         rand = cv2.dilate((gray == 0).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool); rand[:rb] = rand[-rb:] = True; rand[:, :rb] = rand[:, -rb:] = True
         gueltig = hit & (cosv >= COS_MIN) & ~stoer & ~rand
         if sky is not None: gueltig &= ~cv2.dilate(sky.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
@@ -158,7 +198,8 @@ class Geraet:
         fe = (AF.otsu_canny(gray) | AF.chroma_canny(im)) & ~rand & ~stoer
         me = (mi | mw) & ~ms
         return dict(nr=cam["nr"], P0=P0, R=R, t=t, gray=gray, depth=depth.astype(np.float32), hit=hit, gueltig=gueltig, P3=P3, mpp=mpp,
-                    fe=fe, me=me, nrm=nrm, im=im), None
+                    fe=fe, me=me, nrm=nrm, im=im, masken=dict(stoer=round(float((stoer & hit).mean()), 3), rand=round(float(rand.mean()), 3), schraeg=round(float((hit & (cosv < COS_MIN)).mean()), 3),
+                                                              himmel=round(float(sky.mean()), 3) if sky is not None else None, umriss=round(float(ms.mean()), 3))), None
 
 
 def _sha_datei(p):
@@ -216,10 +257,32 @@ def messen(a):
     mesh = G.FK.stl_laden(a.stl, G.massstab); mesh.apply_translation(-off + G.rv); ray = RayMeshIntersector(mesh)
     welt_zu_stl = off - G.rv                                                   # Finder-Welt (mit Kamerarahmen) -> STL-Meterrahmen
     os.makedirs(a.aus, exist_ok=True)
-    infos = {}; k1 = {}; gruende = {}
-    for i, cam in enumerate(G.kams):
-        r, g = G.foto(cam, mesh, ray)
+    infos = {}; k1 = {}; gruende = {}; cmpx = {}
+    zone = kasten = None; kams = G.kams
+    if a.zone:   # ZONENMODUS: Kasten (Wand, u, z) in Originalaufloesung, alle registrierten Kameras (nicht nur der Fotosatz), nur fein genug aufgeloeste
+        kasten = json.loads(a.zone); fen = json.load(open(a.fenster)); o = np.asarray(fen[kasten["wand"]]["o"], float); nn = np.asarray(fen[kasten["wand"]]["n"], float)
+        nn /= np.linalg.norm(nn); dd = np.asarray(fen[kasten["wand"]].get("d") or (-nn[1], nn[0]), float); dd /= np.linalg.norm(dd); us = kasten["u"]
+        E = np.array([[*(o + uu * dd + ww * nn), zz] for uu in (min(us), max(us)) for zz in kasten["z"] for ww in ZONE_W])
+        zone = E - welt_zu_stl; zmin, zmax = zone.min(0) - 0.25, zone.max(0) + 0.25
+        kams = G.alle_kameras if a.alle else G.kams
+        vor = []
+        for c in kams:   # Vorauswahl ohne Foto: Zone sichtbar gross genug + Aufloesung an der Zonenmitte (Abstand / f_px)
+            aus_, g = G.ausschnitt(c, zone)
+            if aus_ is None: gruende[c["nr"]] = g; continue
+            dist = float(np.linalg.norm(zone.mean(0) - kamera_zentrum(c["R"], np.asarray(c["k"]["t"], float)))); cp = 100 * dist / float(c["k"]["f_px"])
+            if cp > a.max_cmpx * 1.5: gruende[c["nr"]] = f"zu grob {cp:.1f} cm/px (Vorauswahl)"; continue
+            vor.append(c)
+        kams = vor; print(f"  ZONE {kasten}: {len(kams)} Kameras in der Vorauswahl", flush=True)
+        if a.seg_dir: G.seg_sicherstellen(kams, a.seg_dir)
+    for i, cam in enumerate(kams):
+        r, g = G.foto(cam, mesh, ray, zone=zone)
         if r is None: gruende[cam["nr"]] = g; continue
+        if zone is not None:   # nur Pixel in der Zone werten; Aufloesung an der Zone messen
+            P_ = r["P3"]; inz = np.all((P_ >= zmin) & (P_ <= zmax), axis=-1) & r["hit"]
+            if inz.sum() < 200: gruende[cam["nr"]] = "Zone verdeckt/nicht getroffen"; continue
+            cp = float(np.median(r["mpp"][inz])) * 100; cmpx[cam["nr"]] = round(cp, 2)
+            if cp > a.max_cmpx: gruende[cam["nr"]] = f"zu grob {cp:.1f} cm/px"; continue
+            r["gueltig"] = r["gueltig"] & inz
         fp = max(5, int(round(FENSTER_M / max(float(np.median(r["mpp"][r["gueltig"]])) if r["gueltig"].any() else 0.02, 1e-3))) | 1)
         fp = min(fp, 151)
         K = kantenabgleich(r["fe"], r["me"], r["gueltig"], r["mpp"], fp)
@@ -227,9 +290,9 @@ def messen(a):
         u_, s_ = zellen_summen(keys, {k: v[sel] for k, v in K.items()})
         k1[cam["nr"]] = dict(keys=u_, **{k: v.astype(np.float32) for k, v in s_.items()})
         infos[cam["nr"]] = dict((k, r[k]) for k in ("P0", "R", "t", "gray", "depth", "gueltig"))
-        if i % 20 == 0: print(f"  [{i + 1}/{len(G.kams)}] {cam['nr'][:34]} K1 Zellen {len(u_)}, Fenster {fp} px, {time.time() - t0:.0f} s", flush=True)
+        if i % 20 == 0: print(f"  [{i + 1}/{len(kams)}] {cam['nr'][:34]} K1 Zellen {len(u_)}, Fenster {fp} px, {time.time() - t0:.0f} s", flush=True)
     print(f"  K1: {len(k1)} Fotos, {len(gruende)} ohne Urteil, {time.time() - t0:.0f} s", flush=True)
-    mitte = np.asarray(mesh.bounds.mean(0)); par = partner_waehlen(infos, mitte)
+    mitte = np.asarray(mesh.bounds.mean(0)) if zone is None else zone.mean(0); par = partner_waehlen(infos, mitte)
     k2 = {}
     for i, js in par.items():
         fi = infos[i]; P = p3_aus_tiefe(fi["depth"], fi["P0"], fi["R"], fi["t"])
@@ -245,7 +308,8 @@ def messen(a):
             k2[f"{i}~{j}"] = dict(keys=u_, **{k: v.astype(np.float32) for k, v in s_.items()})
     print(f"  K2: {len(k2)} Paare aus {len(par)} Fotos, {time.time() - t0:.0f} s", flush=True)
     meta = dict(G.version, stl=os.path.abspath(a.stl), stl_sha1=_sha_datei(a.stl)[:16], rahmen_stl=os.path.abspath(a.rahmen_stl or a.stl), welt_zu_stl=welt_zu_stl.tolist(),
-                fotosatz=a.fotosatz, fotos=len(G.kams), fotos_gemessen=len(k1), fotos_fehlen=G.fehlt, gruende=gruende, paare=len(k2), partner=par,
+                fotosatz=a.fotosatz, zone=kasten, alle_kameras=bool(a.alle), max_cmpx=a.max_cmpx if zone is not None else None, cmpx=cmpx,
+                fotos=len(kams), fotos_gemessen=len(k1), fotos_fehlen=G.fehlt, gruende=gruende, paare=len(k2), partner=par,
                 laufzeit_s=round(time.time() - t0, 1))
     np.savez_compressed(os.path.join(a.aus, "k1.npz"), **{f"{n}|{k}": v for n, d in k1.items() for k, v in d.items()})
     np.savez_compressed(os.path.join(a.aus, "k2.npz"), **{f"{n}|{k}": v for n, d in k2.items() for k, v in d.items()})
@@ -277,8 +341,11 @@ def zellwerte(k1, k2, fotos=None):
     Z = {}
     for k, L in A.items():
         if len(L) < MIN_FOTOS: continue
-        L = np.asarray(L); Z[k] = dict(k1=float(np.median(L[:, 0])), armut=float(np.median(L[:, 1])), ueber=float(np.median(L[:, 2])),
-                                       dichte_f=float(np.median(L[:, 3])), n1=len(L), flaeche=float(np.median(L[:, 4])))
+        # K1 GEPOOLT je Zelle (Summe ueber Fotos / Summe Flaeche): der Median duenner Kantenwerte ist meist 0 und kippte am 18.12. das Vorzeichen
+        # (f03 glatt: gepoolt 90 -> 41, Summe der Mediane +5,2); k1_med bleibt als Vergleich (Mehrheit gegen Einzelstoerer)
+        L = np.asarray(L); w = L[:, 4]; Z[k] = dict(k1=float((L[:, 0] * w).sum() / w.sum()), k1_med=float(np.median(L[:, 0])), armut=float((L[:, 1] * w).sum() / w.sum()),
+                                                    ueber=float((L[:, 2] * w).sum() / w.sum()), dichte_f=float(np.median(L[:, 3])), n1=len(L), flaeche=float(np.median(w)),
+                                                    k1_zaehler=float((L[:, 0] * w).sum()), k1_flaeche=float(w.sum()))
     B = {}
     for p, d in k2.items():
         i, j = p.split("~")
@@ -287,7 +354,7 @@ def zellwerte(k1, k2, fotos=None):
             b = B.setdefault(int(kk), [0.0, 0.0, 0, 0.0]); b[0] += s; b[1] += n; b[2] += 1; b[3] += fe
     for k, (s, n, c, fe) in B.items():
         if c < MIN_FOTOS or n < 20: continue
-        Z.setdefault(k, {}).update(k2=float(s / n), k2_fehl=float(fe / n), n2=c)
+        Z.setdefault(k, {}).update(k2=float(s / n), k2_fehl=float(fe / n), n2=c, k2_zaehler=float(s), k2_n=float(n))
     return Z
 
 
@@ -304,12 +371,16 @@ def im_kasten(keys, kasten, fenster):
 def kennzahlen(Za, Zb, maske_fn=None):
     """Gepaart je Zelle (gemeinsame Zellen): Summe Delta K1 (x Flaeche), Mittel Delta K2. + = besser."""
     ks = sorted(set(Za) & set(Zb)); out = {}
-    for g in ("k1", "k2", "armut", "ueber"):
+    for g in ("k1", "k1_med", "k2", "armut", "ueber"):
         kk = [k for k in ks if g in Za[k] and g in Zb[k]]
         if maske_fn is not None and kk: kk = [k for k, m in zip(kk, maske_fn(np.asarray(kk, np.int64))) if m]
         if not kk: out[g] = dict(n=0, summe=0.0, mittel=None); continue
         dlt = np.array([Zb[k][g] - Za[k][g] for k in kk])
         out[g] = dict(n=len(kk), summe=round(float(dlt.sum()), 4), mittel=round(float(dlt.mean()), 5))
+        if g in ("k1", "k2"):   # GEPOOLT ueber alle gemeinsamen Zellen und Fotos/Paare: (Summe Zaehler / Summe Gewicht) neu - alt = Leitwert je Kasten
+            nn_ = "k1_flaeche" if g == "k1" else "k2_n"
+            pa = sum(Za[k][g + "_zaehler"] for k in kk) / max(1e-9, sum(Za[k][nn_] for k in kk)); pb = sum(Zb[k][g + "_zaehler"] for k in kk) / max(1e-9, sum(Zb[k][nn_] for k in kk))
+            out[g].update(gepoolt_alt=round(pa, 5), gepoolt_neu=round(pb, 5), gepoolt=round(pb - pa, 5))
     return out
 
 
@@ -338,7 +409,7 @@ def vergleich(a):
     json.dump(out, open(a.json, "w"), indent=1) if a.json else None
     g = out["gesamt"]; print(f"VERGLEICH {os.path.basename(a.alt)} -> {os.path.basename(a.neu)}: K1 {g['k1']['summe']:+.4f} ({g['k1']['n']} Zellen), "
                             f"K2 {g['k2']['mittel']} ({g['k2']['n']})")
-    for kx, v in out["kasten"].items(): print(f"  KASTEN {kx}: K1 {v['k1']['summe']:+.4f} ({v['k1']['n']}), K2 summe {v['k2']['summe']:+.4f} ({v['k2']['n']}), "
+    for kx, v in out["kasten"].items(): print(f"  KASTEN {kx}: K1 gepoolt {v['k1'].get('gepoolt')} Zellsumme {v['k1']['summe']:+.4f} ({v['k1']['n']}), K2 gepoolt {v['k2'].get('gepoolt')} Zellsumme {v['k2']['summe']:+.4f} ({v['k2']['n']}), "
                                               f"Armut {v['armut']['summe']:+.3f}, Ueber {v['ueber']['summe']:+.3f}")
     return 0
 
@@ -406,6 +477,9 @@ def main(argv=None):
     ap.add_argument("--stl"); ap.add_argument("--aus"); ap.add_argument("--code", default=CODE_STANDARD); ap.add_argument("--objekt", default="schwabentor-1122")
     ap.add_argument("--fotosatz", default=FOTOSATZ_STANDARD); ap.add_argument("--cache", default=CACHE_STANDARD); ap.add_argument("--rahmen_stl")
     ap.add_argument("--breite", type=int, default=BREITE)
+    ap.add_argument("--zone", help='Zonenmodus: JSON {"wand":"f03","u":[a,b],"z":[c,d]} (mit --fenster), Originalaufloesung')
+    ap.add_argument("--alle", action="store_true", help="Zonenmodus: alle registrierten Kameras statt nur des Fotosatzes")
+    ap.add_argument("--max_cmpx", type=float, default=MAX_CMPX); ap.add_argument("--seg_dir", help="eigener SegFormer-Cache (fehlende werden gerechnet)")
     ap.add_argument("--alt"); ap.add_argument("--neu"); ap.add_argument("--kasten", action="append", help='JSON {"wand":"f03","u":[a,b],"z":[c,d]}')
     ap.add_argument("--fenster"); ap.add_argument("--rausch", type=int, default=0); ap.add_argument("--json")
     a = ap.parse_args(argv)
