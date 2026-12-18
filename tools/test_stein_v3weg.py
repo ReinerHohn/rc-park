@@ -182,6 +182,20 @@ try:
     sid2_ = np.ones((40, 40), int); Zc = Zf(rel=rel_, stein_id=sid2_, quader_raster=js_.dumps(dict(relief_stein_netz=dict())))
     pruef(FK.flaeche_bezug_v3(Zc, mw_) is None, "ohne Putzzellen und ohne zone_vor_m: alter P10-Weg (None)")
     os.environ["RCPARK_STEIN_V3WEG"] = "0"; pruef(FK.flaeche_bezug_v3(Za, mw_, "/x/w01_mono_q_kb_kg.npz") is None, "Schalter aus: alter Weg (Nullkontrolle)"); os.environ.pop("RCPARK_STEIN_V3WEG")
+    # (i) 18.12.2026 Putzstufe Steinzonen-Oberkante: Fugen-/Rampenzellen sind keine Putzflaeche. w01_mono_q_kb_kg: Nichtstein-Median 0,8 cm (82 % Steine, Fugen), Putzmaske 11,9 cm
+    #     -> Putz an z 9-10 stand 10 cm vor dem Putz darueber. Mit Putzmaske: Bezug = Median der Putzmaske.
+    pzm_ = np.zeros((40, 40), bool); pzm_[:, 36:] = True; rel2_ = rel_.copy(); rel2_[:, 30:] = 0.12; sid3_ = sid_.copy(); sid3_[:, 30:36] = 1; sid3_[1::5, :36] = 0; sid3_[2::5, :36] = 0; rel2_[sid3_ == 0] = 0.0; rel2_[:, 36:] = 0.12   # Fugen 0, Putz 12 cm
+    Zd = Zf(rel=rel2_, stein_id=sid3_, putz=pzm_, quader_raster=js_.dumps(dict(relief_stein_netz=dict(zone_vor_m=0.05))))
+    pruef(abs(FK.flaeche_bezug_v3(Zd, mw_) - 0.12) < 1e-9, f"(i) Putzmaske vorhanden: Bezug = Putzmedian 0,12 (nicht Nichtstein-Median mit Fugen {float(np.median(rel2_[sid3_ == 0])):.3f})")
 except ImportError as e: pruef(False, f"fassaden_kette nicht importierbar: {e}")
+print("(j) V3-Steinzone gegen die PUTZflaeche der Datei (nicht den Steinmedian): Steine liegen sonst hinter dem Koerper (w07 18.12.: Stein-P50 3,4 cm < Putz 5,1 cm, Fuge 0,1 cm)")
+if hasattr(Q, "fuge_modus"):
+    t0 = np.full(labB.shape, 0.02) + dnB; nz_ = t0.copy()
+    hA, iA = Q.quader_relief(t0, labB, 0.02, netz=nz_, v3weg=True, fuge_modus_aktiv="rampe")
+    hB, iB = Q.quader_relief(t0, labB, 0.02, netz=nz_, v3weg=True, fuge_modus_aktiv="rampe", putz_flaeche=0.06)
+    p5B = float(np.percentile(hB[labB > 0], 5)); p5A = float(np.percentile(hA[labB > 0], 5))
+    pruef(p5B >= 0.06 - 0.01, f"mit Putzflaeche 0,06: Stein-P5 {p5B * 100:.1f} cm >= Putz - 1 cm (Rampenrand; Steine sichtbar vor dem Koerper)")
+    pruef(abs(p5A - p5B) > 0.02, f"ohne Putzflaeche: alter Bezug Steinmedian (P5 {p5A * 100:.1f} cm) - Nullkontrolle")
+    pruef(isinstance(iB.get("stein_netz"), dict) and iB["stein_netz"].get("bezug") == "putz", "Info nennt Bezug putz")
 if alt is not None: os.environ["RCPARK_STEIN_V3WEG"] = alt
 print("ERGEBNIS:", "alle Pruefungen bestanden" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)

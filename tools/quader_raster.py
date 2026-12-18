@@ -482,7 +482,7 @@ def quader_generieren(lab, frei, px, z0):
                      quelle="ANNAHME 'generiert': Laeuferverband, Lagenhoehe/Laenge = Median der gelabelten Steine der Wand")
 
 
-def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2, bossen=None, kissen=None, netz=None, netz_ok=None, rauh=None, v3weg=False, fuge_modus_aktiv="rille"):
+def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2, bossen=None, kissen=None, netz=None, netz_ok=None, rauh=None, v3weg=False, fuge_modus_aktiv="rille", putz_flaeche=None):
     """Hoehenbild mit ebenen Steinen und druckbaren Rillen. tiefe: Relief (m, + = vor der Wand), lab: Steinnummern im selben Raster (0 = kein Stein),
     gueltig: Zellen mit gemessener Tiefe (sonst alle). Zellen ausserhalb der Steinflaeche bleiben unveraendert.
     Stirnflaeche = Median der gueltigen Tiefe im Stein (>= min_mess Anteil und >= 3 Zellen gemessen), sonst naechster gemessener Stein.
@@ -528,7 +528,9 @@ def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_
         tz = traegt[lab] & stein
         if v3weg and tz.any():                                             # V3-Weg: Steinlage = Scan-Relief um die mittlere Stirn (nicht je Stein eben); 18.12.2026: Zone so gelegt,
             v_ = float(np.percentile(dn[tz], STEIN_V3_UNTER_PERZENTIL))   # dass nur STEIN_V3_UNTER_PERZENTIL % der Steinzellen unter der Stirn-/Putzflaeche liegen - darunter verschwindet
-            h[tz] = float(np.median(F[tz])) + dn[tz] - v_; ninfo["absolut"] = True; ninfo["zone_vor_m"] = round(-v_, 3)   # das Relief im Grundkoerper (Sued w06: nur Kuppen sichtbar = Platten)
+            ref_ = float(putz_flaeche) if putz_flaeche is not None and np.isfinite(putz_flaeche) else float(np.median(F[tz]))   # 18.12.2026: Bezug = PUTZflaeche der Datei (kommt
+            ninfo["bezug"] = "putz" if putz_flaeche is not None and np.isfinite(putz_flaeche) else "steinmedian"; ninfo["bezug_m"] = round(ref_, 3)   # auf den Koerper), sonst Steinmedian
+            h[tz] = ref_ + dn[tz] - v_; ninfo["absolut"] = True; ninfo["zone_vor_m"] = round(-v_, 3)   # das Relief im Grundkoerper (Sued w06: nur Kuppen sichtbar = Platten)
         else: h[tz] = h[tz] + dn[tz]
         if v3weg:                                                        # Steine ohne gemessene Stirnform (Platten, generierte Quader): Bossen-Annahme aus der Verteilung der Wand
             dform = dn - np.r_[0.0, np.asarray(ndi.mean(dn, lab, idx))][lab] * (lab > 0)   # Form je Stein ohne die Steinlage
@@ -881,7 +883,11 @@ def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke
     if rauh:                                                              # nur gemessene Feinrechnung (nicht 'generiert'); ohne Feinrechnung keine Rauheit (gemeldet)
         rm = np.asarray(Z["fein"], bool) if "fein" in Z and np.asarray(Z["fein"]).shape == rel.shape else np.zeros(rel.shape, bool)
         if "generiert" in Z and np.asarray(Z["generiert"]).shape == rel.shape: rm = rm & ~np.asarray(Z["generiert"], bool)
-    h, qi_ = quader_relief(rel, lab, px, gueltig=g, massstab=massstab, min_mm=min_mm, kissen=kis, netz=hn, netz_ok=ok_n, rauh=rm, v3weg=bool(v3weg and hn is not None), fuge_modus_aktiv=fuge_art)   # nicht "fuge": Name der Fugenmaske aus raster_segmentieren (14:20 ValueError)
+    pf_ = None                                                            # 18.12.2026 Putzflaeche der Datei (Maske 'putz', >= 2 % der Zellen) = Bezug der V3-Steinzone; w07: Stein-P50 3,4 cm
+    if v3weg and "putz" in Z and np.asarray(Z["putz"]).shape == rel.shape:   # unter Putz 5,1 cm -> Steine im Koerper (Fuge 0,1 cm), Putz z 9-10 stand vor dem Putz darueber
+        pm_ = np.asarray(Z["putz"], bool) & np.isfinite(rel) & (lab == 0)
+        if pm_.sum() >= 0.02 * np.isfinite(rel).sum(): pf_ = float(np.median(rel[pm_]))
+    h, qi_ = quader_relief(rel, lab, px, gueltig=g, massstab=massstab, min_mm=min_mm, kissen=kis, netz=hn, netz_ok=ok_n, rauh=rm, v3weg=bool(v3weg and hn is not None), fuge_modus_aktiv=fuge_art, putz_flaeche=pf_)   # nicht "fuge": Name der Fugenmaske aus raster_segmentieren (14:20 ValueError)
     if netz_grund: qi_["stein_netz"] = dict(gebaut=False, grund=netz_grund)
     if v3weg and isinstance(qi_.get("stein_netz"), dict):                 # 18.12.2026 RCPARK_STEIN_V3WEG: Quelle benennen (Feinrelief der Datei selbst oder Netz der Wand)
         qi_["stein_netz"]["quelle"] = f"V3-Weg (RCPARK_STEIN_V3WEG): Steinflaechen-Relief aus {os.path.basename(netz) if isinstance(netz, str) else 'Hoehenbild'} je Stein, Klemme {list(STEIN_V3_KLEMME)} m, Umriss/Rillen aus Fotos"
