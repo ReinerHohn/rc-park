@@ -570,6 +570,7 @@ def eckwand_baender(T, EK, FD=None):
         zt = EK.get("z_grenze")                                               # eine umlaufende Grenze (eck_silhouette: Ecken mit Sprung, einig)
         ein["z_grenze"] = round(float(zt), 2) if zt is not None else (round(float(np.mean(zs)), 2) if len(zs) == 2 else None); ein["z_grenze_je_ecke"] = zs
         fl = FD.get(f); ein["flaeche_drehung"] = fl
+        if os.environ.get("RCPARK_ECKWAND_DREHUNG", "0") != "1": fl = None; ein["drehung_aus"] = "Schalter RCPARK_ECKWAND_DREHUNG nicht 1 (18.12.: Bau mit gedrehten Waenden lief in decompose() ueber 11 GB - erst Ursache klaeren)"
         n_u = None
         for band in ("unten", "oben"):
             gut = []; grund = []

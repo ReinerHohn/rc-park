@@ -12,6 +12,7 @@ import sys, os, copy, math
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import numpy as np
 import turm_vektor as TV
+os.environ["RCPARK_ECKWAND_DREHUNG"] = "1"   # Drehungs-Pruefungen; Standard im Bau ist AUS (OOM-Befund 18.12.)
 
 ROT = []
 
