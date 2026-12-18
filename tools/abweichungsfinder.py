@@ -130,6 +130,8 @@ KAM_FAKTOR = 2.0       # B Vielfaches des gemessenen Kamerarauschens (px)
 MIN_LINIE_M = 0.6      # B Mindestlaenge Strukturlinie/Modellkante in Metern (kuerzer = Textur/Fuge)
 KNICK_GRAD = 30.0      # B Knickwinkel fuer Modellkanten (wie fotokanten_tor)
 WEICH_GRAD = 8.0       # B weicher Knick (Facette einer Rundung): deckt Fotolinien ab, zaehlt nie als 'zu viel'
+DRUCKLINIE_M = 0.8 * 87 / 1000.0   # A Druckmindestmass 0,8 mm bei 1:87 im Original (0,07 m): schmalere Fotolinien (Fugen/Leisten) sind nicht baubar -> keine fehlt_kante
+DRUCKLINIE_KONTRAST = 20.0   # B Grauwertabstand einer schmalen Linie (Top-Hat hell/dunkel) gegen ihre Umgebung, ab dem sie als Linie gilt (Rauschen ~5-8)
 STUFE_MIN_M = 0.03     # B modellierte Kleinstufe (Sprung > STUFE_MIN_M bis TOL_M zwischen parallelen Flaechen): weiche Kante wie WEICH_GRAD (18.12., Ortsteine)
 BUENDEL_M = 0.8        # B 3D-Abstand, bis zu dem Flecken verschiedener Fotos derselbe Befund sind
 MIN_FOTOS = 3          # A Nutzerregel: Formfamilie/Befund aus >= 3 Fotos
@@ -152,6 +154,7 @@ VERD = None            # Fremdverdecker (wolke_verdeckung.Verdecker), in main ge
 NACHBAR_BAND_M = 1.0   # B Nachbargebaeude (LoD2) mindestens so weit VOR der Modellflaeche = Modellpixel verdeckt (LoD2-Kante 0,3-0,5 m neben der Fotokante, x 2)
 NACHBAR_RAND_M = 0.5   # B Saum um die Nachbar-Verdeckung, an der Modellflaeche gemessen (LoD2-Lage +-0,5 m): Kanten am Saum sind Nachbar oder unsicher
 NACHBAR = None         # Nachbar-Verdecker (dict mesh/ray/quelle/gebaeude), in main gesetzt; NACHBAR_PX[nr] = verdeckte Modellpixel je Foto
+DRUCKLINIE_PX = {}     # Foto -> Fotokanten-Pixel, die als Linie unter dem Druckmindestmass weggefallen sind (Zaehlung, nie still)
 NACHBAR_PX = {}; NACHBAR_HIMMEL_PX = {}; NACHBAR_UNTER_DACH = set()   # Pixel, die LoD2 verdeckt nennt, das Foto aber als Himmel zeigt (verworfen, gezaehlt)
 TEILE_MAX = 400        # A hoechstens so viele Flecken je Foto und Art (Rechenzeit)
 ZERL_MAX_PUNKTE = 4000 # A teilflecken(): hoechstens so viele Stichprobenpunkte je Befund im Nachbarschaftsgraphen (Rechenzeit; Zufallsauswahl fest)
@@ -849,6 +852,18 @@ def _kabel_maske_rechnen(gray, sky, seg_himmel=None):
     return out > 0
 
 
+def druck_linien(gray, mpp_m, breite_m=None, kontrast=None):
+    """Schmale helle oder dunkle Linien im Foto (Breite < breite_m = DRUCKLINIE_M bei mpp_m Meter je Pixel): weisser/schwarzer Top-Hat mit einem Kreis
+    von breite_m/mpp_m Pixeln - was schmaler ist als der Kreis und um >= kontrast Grauwerte heller/dunkler als seine Umgebung, bleibt uebrig.
+    Stufenkanten (breite helle Flaeche neben breiter dunkler) liefern keinen Top-Hat. Unter 3 Pixel Kreis (Linie nicht aufloesbar) -> leer. -> bool-Maske."""
+    breite_m = DRUCKLINIE_M if breite_m is None else breite_m; kontrast = DRUCKLINIE_KONTRAST if kontrast is None else kontrast
+    k = int(np.floor(breite_m / max(float(mpp_m), 1e-6)))
+    if k < 3: return np.zeros(gray.shape, bool)
+    k = k | 1; ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)); g = gray if gray.dtype == np.uint8 else np.clip(gray, 0, 255).astype(np.uint8)
+    th = np.maximum(cv2.morphologyEx(g, cv2.MORPH_TOPHAT, ker), cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, ker))
+    return th >= kontrast
+
+
 def lange_teile(maske, laenge_px_karte):
     """Nur Zusammenhaenge, deren Ausdehnung (Kastendiagonale) >= ortsabhaengige Mindestlaenge ist."""
     n, lab, st, cen = cv2.connectedComponentsWithStats(maske.astype(np.uint8), connectivity=8)
@@ -1203,6 +1218,14 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite, kam_px_fest=KA
     if ZEITV:   # 06.12. zeitveraenderliche Teile (Fleck auto12051636#2: Zeiger) - Stellung im Foto = Aufnahmezeit, kein Formfehler; Zaehlung in ZEITV_PX
         stoer = stoer | cv2.dilate(zeitv_maske(P3, hit, cam["nr"]).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
     fe = (otsu_canny(gray) | chroma_canny(im)) & ~rand & ~stoer
+    # 18.12.2026 LINIE UNTER DRUCKMASS (Fleck mg1217 #8 'fehlt_kante Nord z 10,5', Vorbau-Untersicht 113514/113441: helle Brettfugen ~2 cm zwischen dunklen
+    # Bodenbrettern; galerie_f2_1216.md): eine Fotolinie, die schmaler ist als das Druckmindestmass, kann kein Modell als Kante haben (1:87 -> 0,2 mm) -
+    # sie ist Bemalung. Ihre beiden Canny-Flanken fallen aus fe heraus (gezaehlt in DRUCKLINIE_PX). Massstab je Foto konservativ: 90-%-Quantil der
+    # Meter je Pixel auf dem Modell (ferne Teile) -> naehere Linien sind physisch noch schmaler. RCPARK_FINDER_DRUCKLINIE=0 = alter Finder (rote Probe).
+    if os.environ.get("RCPARK_FINDER_DRUCKLINIE", "1") != "0" and hit.any():
+        dl_ = druck_linien(gray, float(np.quantile(mpp[hit], 0.9))) & hit
+        if dl_.any():
+            weg_ = fe & cv2.dilate(dl_.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool); DRUCKLINIE_PX[cam["nr"]] = int(weg_.sum()); fe = fe & ~weg_
     if sky is not None: fe &= ~cv2.erode(sky.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)   # Wolken/Leitungen im Himmel
     # Kamerarauschen (px) am Himmelsumriss: Modellumriss gegen Himmel -> naechster Fotoumriss
     kam_px = None
@@ -2331,7 +2354,7 @@ def ortsprobe(infos, gruppen, vorher, bounds_m, bekannt, mesh, ray, sh, hdirs, s
         os.makedirs(himmel_neu, exist_ok=True); lst = os.path.join(himmel_neu, ".fehlt_ort_%d.json" % os.getpid()); json.dump(fehlt, open(lst, "w"))
         subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fotokanten_tor.py"), "--nur_himmel", lst, himmel_neu], check=False)
         os.remove(lst); hdirs = list(hdirs) + [himmel_neu]
-    sn = copy.deepcopy((REST, RESTKARTE, RK_FOTOS, RK_C, NACHBAR_PX, NACHBAR_HIMMEL_PX, NACHBAR_UNTER_DACH, ZEITV_PX))
+    sn = copy.deepcopy((REST, RESTKARTE, RK_FOTOS, RK_C, NACHBAR_PX, NACHBAR_HIMMEL_PX, NACHBAR_UNTER_DACH, ZEITV_PX, DRUCKLINIE_PX))
     offen = {}
     for o in orte:
         if not o["aus"]:
@@ -2379,7 +2402,7 @@ def ortsprobe(infos, gruppen, vorher, bounds_m, bekannt, mesh, ray, sh, hdirs, s
                     offen[nr] -= 1
                     if offen[nr] <= 0 and nr not in behalten: extra.pop(nr, None)
     finally:
-        for ziel, quelle in zip((REST, RESTKARTE, RK_FOTOS, RK_C, NACHBAR_PX, NACHBAR_HIMMEL_PX, NACHBAR_UNTER_DACH, ZEITV_PX), sn): ziel.clear(); ziel.update(quelle)
+        for ziel, quelle in zip((REST, RESTKARTE, RK_FOTOS, RK_C, NACHBAR_PX, NACHBAR_HIMMEL_PX, NACHBAR_UNTER_DACH, ZEITV_PX, DRUCKLINIE_PX), sn): ziel.clear(); ziel.update(quelle)
     extra = {k: v for k, v in extra.items() if k in behalten}
     print(f"  ORTSPROBE: {len(orte)} Orte ({sum(o['aus'] for o in orte)} ueber Budget/Ortgrenze), {len(neu_alle)} Fotos neu gemessen ({len(fehl)} nicht messbar), "
           f"{len(befunde)} Befunde, {time.time() - t0:.0f} s", flush=True)
@@ -2866,7 +2889,7 @@ def main(argv=None):
     rv = np.asarray(kams[0]["k"].get("rahmen_verschiebung") or [0, 0, 0], float); vs = np.asarray([float(x) for x in a.verschieben.split(",")])
     mesh.apply_translation(rv + vs); ray = RayMeshIntersector(mesh)
     global NACHBAR
-    NACHBAR = None; NACHBAR_PX.clear(); NACHBAR_HIMMEL_PX.clear(); NACHBAR_UNTER_DACH.clear()
+    NACHBAR = None; NACHBAR_PX.clear(); NACHBAR_HIMMEL_PX.clear(); NACHBAR_UNTER_DACH.clear(); DRUCKLINIE_PX.clear()
     nb_, nb_txt = nachbarn_laden(obj, a.nachbarn)
     if nb_ is not None:                                                                      # Nachbarn stehen fest in der Welt: Kamerarahmen ja, Nullkontroll-Verschiebung nein
         nb_.apply_translation(rv); NACHBAR = dict(mesh=nb_, ray=RayMeshIntersector(nb_), quelle=nb_txt)
@@ -2988,7 +3011,7 @@ def main(argv=None):
                element_ids=IDS["bericht"], klassen={k_: dict(n=sum(1 for b in befunde if b.get("klasse") == k_), schwere=round(sum(b["schwere"] for b in befunde if b.get("klasse") == k_), 3))
                                                      for k_ in sorted({b.get("klasse") for b in befunde})},
                abdeckung=abd, kantentiefe=dict(KT_PROBE) if KANTENTIEFE else None, koerper_vorn=dict(KV_PROBE) if (KANTENTIEFE and KOERPER_VORN) else None, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()},
-               nachbar_verdecker=dict(quelle=nb_txt, fotos=sum(1 for k in infos if NACHBAR_PX.get(k, 0) > 0), px_je_foto={k: NACHBAR_PX.get(k, 0) for k in infos}, himmel_widerspruch_px={k: NACHBAR_HIMMEL_PX.get(k, 0) for k in infos if NACHBAR_HIMMEL_PX.get(k, 0)}, kamera_unter_lod2_dach=sorted(NACHBAR_UNTER_DACH)), umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
+               nachbar_verdecker=dict(quelle=nb_txt, fotos=sum(1 for k in infos if NACHBAR_PX.get(k, 0) > 0), px_je_foto={k: NACHBAR_PX.get(k, 0) for k in infos}, himmel_widerspruch_px={k: NACHBAR_HIMMEL_PX.get(k, 0) for k in infos if NACHBAR_HIMMEL_PX.get(k, 0)}, kamera_unter_lod2_dach=sorted(NACHBAR_UNTER_DACH)), druck_linien=dict(breite_m=round(DRUCKLINIE_M, 4), an=os.environ.get("RCPARK_FINDER_DRUCKLINIE", "1") != "0", fotos=sum(1 for k in infos if DRUCKLINIE_PX.get(k, 0) > 0), px_je_foto={k: DRUCKLINIE_PX[k] for k in infos if DRUCKLINIE_PX.get(k, 0)}), umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
                befunde=[{k: v for k, v in b.items() if not k.startswith("_")} for b in befunde])
     json.dump(out, open(os.path.join(aus, "abweichungen.json"), "w"), ensure_ascii=False, indent=1)
     print(f"ABWEICHUNGEN {a.name}: {len(befunde)} Befunde {zaehl}, {time.time() - t0:.0f} s -> {os.path.join(aus, 'abweichungen.json')}", flush=True)

@@ -2239,6 +2239,18 @@
    "beleg": "18.12.2026 Fleck mg1217 #5 (fehlt_kante Nord z 23,7, S 2,30): Ortstein-Innenkante f00 links liegt im Modell bei u -3,78..-3,90 (ortsteine_auto.json), Fleckmitte u -3,83, 5 aktuelle Einzelorthos (1106/1129) zeigen die Stein/Putz-Grenze dort - Modellstufe 5-7 cm war fuer modellkanten() unsichtbar (nur Sprung > TOL_M). Untergrenze 3 cm: unter dem Druckmass 0,07 m (0,8 mm bei 1:87), ueber Render-/Fugenrauschen (K3: 1 cm bleibt ohne Kante). Test tools/test_abweichung_kleinstufe.py",
    "wirkung": "nur Befundliste (weiche Modellkante deckt Fotolinien ab, zaehlt nie als 'zu viel'), kein Tor, keine Gestalt"
   },
+  "tools/abweichungsfinder.py:DRUCKLINIE_M": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Druckmindestmass 0,8 mm (CLAUDE.md, DRUCK_MIN) x 87 = 0,0696 m im Original; 18.12.2026 Fleck mg1217 #8: Brettfugen der Vorbau-Untersicht ~2 cm (113514, 3,7 mm/px, galerie_f2_1216.md)",
+   "wirkung": "nur Befundliste: Fotolinien schmaler als das Druckmass zaehlen nicht als fehlt_kante (gezaehlt in 'druck_linien'); kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:DRUCKLINIE_KONTRAST": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "18.12.2026 synthetisch (test_abweichung_drucklinie D3): Rauschen/kontrastarme Textur 5-12 Grauwerte bleibt Fotokante; Brettfugen 113514 hell auf dunkel > 60 Grauwerte",
+   "wirkung": "nur ob eine schmale Linie als Druckmass-Linie gilt (Top-Hat); darunter bleibt sie fehlt_kante wie bisher"
+  },
   "tools/abweichungsfinder.py:KAM_MAX_M": {
    "klasse": "B",
    "wert": 0.5,
