@@ -1,0 +1,200 @@
+{
+ "1": [
+  {
+   "nr": 1,
+   "name": "SO-Ecke",
+   "lat": 47.992574,
+   "lon": 7.854103,
+   "blick": 16,
+   "nick": 40,
+   "abstand_m": 35.0,
+   "mpp_mm": 12.5,
+   "hoehe_m": 1.6
+  },
+  {
+   "nr": 2,
+   "name": "SO-Ecke",
+   "lat": 47.992606,
+   "lon": 7.85399,
+   "blick": 31,
+   "nick": 40,
+   "abstand_m": 35.0,
+   "mpp_mm": 12.5,
+   "hoehe_m": 1.6
+  },
+  {
+   "nr": 3,
+   "name": "SO-Ecke",
+   "lat": 47.992656,
+   "lon": 7.853893,
+   "blick": 46,
+   "nick": 40,
+   "abstand_m": 35.0,
+   "mpp_mm": 12.5,
+   "hoehe_m": 1.6
+  },
+  {
+   "nr": 4,
+   "name": "SW-Ecke Sued",
+   "lat": 47.992627,
+   "lon": 7.8544,
+   "blick": 316,
+   "nick": 40,
+   "abstand_m": 35.0,
+   "mpp_mm": 12.5,
+   "hoehe_m": 1.6
+  },
+  {
+   "nr": 5,
+   "name": "SW-Ecke Sued",
+   "lat": 47.992693,
+   "lon": 7.854475,
+   "blick": 301,
+   "nick": 40,
+   "abstand_m": 35.0,
+   "mpp_mm": 12.5,
+   "hoehe_m": 1.6
+  },
+  {
+   "nr": 6,
+   "name": "SW-Ecke Sued",
+   "lat": 47.992768,
+   "lon": 7.854522,
+   "blick": 286,
+   "nick": 40,
+   "abstand_m": 35.0,
+   "mpp_mm": 12.5,
+   "hoehe_m": 1.6
+  },
+  {
+   "nr": 7,
+   "name": "SW-Ecke West",
+   "lat": 47.992851,
+   "lon": 7.8536,
+   "blick": 91,
+   "nick": 40,
+   "abstand_m": 35.0,
+   "mpp_mm": 12.5,
+   "hoehe_m": 1.6
+  },
+  {
+   "nr": 8,
+   "name": "SW-Ecke West",
+   "lat": 47.992959,
+   "lon": 7.853628,
+   "blick": 111,
+   "nick": 40,
+   "abstand_m": 35.0,
+   "mpp_mm": 12.5,
+   "hoehe_m": 1.6
+  }
+ ],
+ "2": [
+  {
+   "nr": 1,
+   "art": "kniehoehe",
+   "lat": 47.992829,
+   "lon": 7.854047,
+   "blick": 76,
+   "nick": 0,
+   "abstand_m": 4.0,
+   "mpp_mm": 1.4,
+   "hoehe_m": 0.5
+  },
+  {
+   "nr": 2,
+   "art": "kniehoehe",
+   "lat": 47.992808,
+   "lon": 7.854072,
+   "blick": 31,
+   "nick": 0,
+   "abstand_m": 4.0,
+   "mpp_mm": 1.4,
+   "hoehe_m": 0.5
+  },
+  {
+   "nr": 3,
+   "art": "kniehoehe",
+   "lat": 47.992821,
+   "lon": 7.854146,
+   "blick": 301,
+   "nick": 0,
+   "abstand_m": 4.0,
+   "mpp_mm": 1.4,
+   "hoehe_m": 0.5
+  },
+  {
+   "nr": 4,
+   "art": "kniehoehe",
+   "lat": 47.992848,
+   "lon": 7.854151,
+   "blick": 256,
+   "nick": 0,
+   "abstand_m": 4.0,
+   "mpp_mm": 1.4,
+   "hoehe_m": 0.5
+  },
+  {
+   "nr": 5,
+   "art": "draufsicht",
+   "lat": 47.992816,
+   "lon": 7.85408,
+   "blick": 31,
+   "nick": -22,
+   "abstand_m": 2.9,
+   "hoehe_m": 1.7
+  },
+  {
+   "nr": 6,
+   "art": "draufsicht",
+   "lat": 47.992813,
+   "lon": 7.854109,
+   "blick": 346,
+   "nick": -22,
+   "abstand_m": 2.9,
+   "hoehe_m": 1.7
+  },
+  {
+   "nr": 7,
+   "art": "draufsicht",
+   "lat": 47.992826,
+   "lon": 7.854133,
+   "blick": 301,
+   "nick": -22,
+   "abstand_m": 2.9,
+   "hoehe_m": 1.7
+  }
+ ],
+ "3": [
+  {
+   "nr": 1,
+   "lat": 47.992815,
+   "lon": 7.854065,
+   "blick": 6,
+   "nick": -3,
+   "abstand_m": 4.0,
+   "mpp_mm": 1.4,
+   "hoehe_m": 1.0
+  },
+  {
+   "nr": 2,
+   "lat": 47.99282,
+   "lon": 7.854042,
+   "blick": 31,
+   "nick": -3,
+   "abstand_m": 4.0,
+   "mpp_mm": 1.4,
+   "hoehe_m": 1.0
+  },
+  {
+   "nr": 3,
+   "lat": 47.99283,
+   "lon": 7.854025,
+   "blick": 56,
+   "nick": -3,
+   "abstand_m": 4.0,
+   "mpp_mm": 1.4,
+   "hoehe_m": 1.0
+  }
+ ]
+}
