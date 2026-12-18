@@ -103,8 +103,34 @@ def umgebung(env):
     return {k: v for k, v in BC.umgebung(env).items() if not FLUECHTIG_EXTRA.match(k)}
 
 
+# 18.12.2026 (Zweig cache-fliessband-1218; Zweilauf kurz_20261218_162119/171934: 20 vorgezogene Stufen nie ein Treffer): Befehle vorgezogener Stufen tragen Zufalls-/Laufanteile
+# (fliessband_vz_<stufe>_<zufall>, Overlay-lowerdir mit .../rc-park_kurzkette/<obj>/kurz_<Zeit>). NUR im Schluessel/Vergleichstext eng normiert - NICHT breit auf Datumsmuster
+# (Fotonamen IMG_<Datum>_<Zeit> duerfen nie verklebt werden): Laufzeit nur direkt hinter '/rc-park_kurzkette/<obj>/', Temp-Name nur als Pfadteil 'fliessband_vz_...'.
+_LAUF_RE = re.compile(r"(/rc-park_kurzkette/[^/\s:,=]+/)kurz_\d{8}_\d{6}(?![A-Za-z0-9])")
+_VZ_RE = re.compile(r"fliessband_vz_\w+")
+
+
+def _kn(x, env=None):
+    """Schluessel-Normalform: Laufwurzel -> <LAUF> (wie norm), Laufordner-Zeit und Fliessband-Temp-Name -> Platzhalter."""
+    x = norm(x, env)
+    return _VZ_RE.sub("fliessband_vz_<ZUFALL>", _LAUF_RE.sub(r"\1kurz_<ZEIT>", x)) if isinstance(x, str) else x
+
+
 def schluessel(cmd, env):
-    return hashlib.sha1(json.dumps([[norm(c, env) for c in cmd], {k: norm(v, env) for k, v in umgebung(env).items()}], sort_keys=True).encode("utf-8", "surrogateescape")).hexdigest()
+    return hashlib.sha1(json.dumps([[_kn(c, env) for c in cmd], {k: _kn(v, env) for k, v in umgebung(env).items()}], sort_keys=True).encode("utf-8", "surrogateescape")).hexdigest()
+
+
+def unterschied(E, cmd, env):
+    """Konkrete Abweichung eines Eintrags gegen Befehl+Umgebung jetzt (statt 'anderer Befehl/Umgebung'). Alte Eintraege ohne 'umgebung': nur Befehl."""
+    c = [_kn(x, env) for x in cmd]; ec = E.get("cmd_schluessel") or E.get("cmd") or []
+    for i in range(max(len(c), len(ec))):
+        a, b = (ec[i] if i < len(ec) else None), (c[i] if i < len(c) else None)
+        if a != b: return f"Befehl Teil {i}: damals {str(a)[:80]!r}, jetzt {str(b)[:80]!r}"
+    if "umgebung" in E:
+        u = {k: _kn(v, env) for k, v in umgebung(env).items()}; eu = E["umgebung"]
+        for k in sorted(set(u) | set(eu)):
+            if u.get(k) != eu.get(k): return f"Umgebung {k}: damals {str(eu.get(k))[:80]!r}, jetzt {str(u.get(k))[:80]!r}"
+    return "anderer Befehl/Umgebung (Eintrag aus aelterem Stand, Unterschied nicht aufloesbar)"
 
 
 def sha(p):
@@ -164,7 +190,7 @@ def suchen(name, cmd, env=None):
     """-> (Eintrag | None, Gruende je geprueftem Eintrag)."""
     env = os.environ if env is None else env; k = schluessel(cmd, env); gr = []
     for E in _eintraege(name, env):
-        if E.get("schluessel") != k: gr.append(f"{E['id']}: anderer Befehl/Umgebung"); continue
+        if E.get("schluessel") != k: gr.append(f"{E['id']}: {unterschied(E, cmd, env)}"); continue
         if E.get("vor") and not E.get("bestaetigt"): gr.append(f"{E['id']}: In-place-Eintrag noch unbestaetigt (Determinismus erst beim naechsten Lauf mit gleichem Eingang belegt)"); continue
         try: a = abweichung(E, env)
         except OSError as x: a = f"Pruefung gescheitert: {x}"
@@ -196,6 +222,12 @@ def wiederherstellen(E, env=None):
     for p in E["geloescht"]:
         p = D(p)
         if os.path.islink(p) or os.path.isfile(p): os.remove(p)
+    if E.get("ez"):                                              # 18.12.2026: Eingabe-Zaehlung der (vorgezogenen) Stufe wie beim Rechnen eintragen
+        try:
+            import eingabe_zaehlung as EZ
+            fd, tz = tempfile.mkstemp(prefix=".stufen_cache_ez_", suffix=".json", dir=ablage(env)); os.close(fd)
+            open(tz, "w").write(D(E["ez"])); EZ.neben_einspielen(tz); os.remove(tz)
+        except Exception as x: print(f"WARNUNG Stufen-Cache: Eingabe-Zaehlung nicht eingespielt ({type(x).__name__}: {x})", file=sys.stderr, flush=True)
     with open(os.path.join(bl, E["stdout"]), errors="replace") as f: return D(f.read())
 
 
@@ -276,7 +308,7 @@ def _inplace(name, cmd, env, Z, vor, ein):
     return None, dict(vor=vorh, bestaetigt=bestaetigt)
 
 
-def speichern(name, cmd, env, Z, t0, rc, stdout, vor=None):
+def speichern(name, cmd, env, Z, t0, rc, stdout, vor=None, ez=None):
     """Zusammenfassung der Spur (datei_spur.zusammenfassen, VOLL - auch Bibliotheken) -> Eintrag. -> (id | None, Grund)."""
     env = os.environ if env is None else env
     if Z is None: return None, "keine Spur (strace fehlt oder aeussere Spur aktiv)"
@@ -312,11 +344,12 @@ def speichern(name, cmd, env, Z, t0, rc, stdout, vor=None):
         else: aus[N(p)] = _blob(bl, p)
         rechte[N(p)] = os.stat(p).st_mode & 0o7777
     roh = list(Z["ausgaben"])
-    E = dict(id=time.strftime("%Y%m%d_%H%M%S") + "_" + os.urandom(3).hex(), zeit=time.time(), stufe=name, cmd=[N(c) for c in cmd], schluessel=schluessel(cmd, env),
+    E = dict(id=time.strftime("%Y%m%d_%H%M%S") + "_" + os.urandom(3).hex(), zeit=time.time(), stufe=name, cmd=[N(c) for c in cmd], cmd_schluessel=[_kn(c, env) for c in cmd],
+             umgebung={k: _kn(v, env) for k, v in umgebung(env).items()}, schluessel=schluessel(cmd, env),
              eingaben=ein, nur_stat=nst, fehlend=[N(p) for p in Z["fehlend"] if not os.path.lexists(p)],
              gelistet={N(p): BC._liste(p, roh) for p in Z["gelistet"] if BC._liste(p, roh) is not None}, ausgaben=aus, rechte=rechte,
              geloescht=[N(p) for p in Z["geloescht"] if not os.path.lexists(p)], rc=rc, stdout=_blob(bl, text=norm(stdout or "", env)), gb=round(gb, 3),
-             lauf_s=round(time.time() - t0, 1), **({"wurzel": True, "text_norm": tn} if W else {}), **zus)
+             lauf_s=round(time.time() - t0, 1), **({"ez": norm(ez, env)} if ez else {}), **({"wurzel": True, "text_norm": tn} if W else {}), **zus)
     pj = os.path.join(ab, _sicher(name), E["id"] + ".json"); json.dump(E, open(pj + ".tmp", "w")); os.replace(pj + ".tmp", pj)
     try: _aufraeumen(name, env)                                               # Blob-Loeschen nur > 1 h alt (laufende speichern() anderer Faeden/Prozesse)
     except OSError: pass
