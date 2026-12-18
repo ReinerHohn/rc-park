@@ -115,6 +115,107 @@
     "datum": "2026-12-17 23:45",
     "stl_sha1": "f456c650b321959b"
    }
+  },
+  {
+   "finder_version": "49d534079f89",
+   "pool_hash": "0a5c97a4fb44",
+   "fotosatz_sha": "760fb84a5ee4",
+   "n_kameras": 160,
+   "kantenbeleg": "0",
+   "n_kantenbeleg": 0,
+   "zeit": "2026-12-18 04:33:24",
+   "grund": "18.12.2026 P0-C Messgeraete-Sammelblock messgeraete-sammel-1218: Finder f14be99b0dfb/a76d78c6053d -> 49d534079f89 = Eckquader-Lage + Feinrelief-Lage (elemente.json, nur Beschriftung) + Kleinstufe STUFE_MIN_M (Schalter RCPARK_FINDER_KLEINSTUFE Standard an) + endmodell_tor.py im Hash. Gepaart gleiches STL f456c650, Fotosatz int1217x: Restwert je Foto -2,442 m (150 besser/2 schlechter) = Messgeraet-Wechsel, Schwere 65,45 -> 59,44. Positivkontrolle /media/oem/rcdaten/tmp/posk1218/mess: 8/8 Dosen Vorzeichen richtig, Nachweisgrenze 0,65 cm, 10 Nullpaare Restwert exakt 0. WARNUNG: weg_nord Restwert +2,036 -> +0,836 m (Empfindlichkeit fuer fehlenden Vorsprung -59 %, Ursache Kleinstufe, Ablation abl_ks0).",
+   "rauschband": {
+    "rest_summe_m": {
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0,
+     "n": 10
+    },
+    "rest_mittel_m": {
+     "p50": 0.0,
+     "p95": 0.0,
+     "max": 0.0,
+     "n": 10
+    },
+    "schwere": {
+     "p50": 8.8175,
+     "p95": 14.6224,
+     "max": 14.86,
+     "n": 10
+    },
+    "d_flecken": {
+     "p50": 7.5,
+     "p95": 18.2,
+     "max": 20.0,
+     "n": 10
+    },
+    "rest_je_seite_m": {
+     "Ost": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0,
+      "n": 10
+     },
+     "Nord": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0,
+      "n": 10
+     },
+     "Sued": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0,
+      "n": 10
+     },
+     "West": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0,
+      "n": 10
+     }
+    },
+    "schwere_je_seite": {
+     "Ost": {
+      "p50": 2.2735,
+      "p95": 3.0573,
+      "max": 3.186,
+      "n": 10
+     },
+     "Nord": {
+      "p50": 2.5555,
+      "p95": 6.8974,
+      "max": 7.077,
+      "n": 10
+     },
+     "Sued": {
+      "p50": 3.0585,
+      "p95": 6.0022,
+      "max": 6.891,
+      "n": 10
+     },
+     "West": {
+      "p50": 1.6965,
+      "p95": 2.8317,
+      "max": 2.865,
+      "n": 10
+     }
+    },
+    "datei": "/media/oem/rcdaten/tmp/posk1218/mess/rauschband_neu.json",
+    "datum": "2026-12-18 04:14",
+    "stl_sha1": "f456c650b321959b"
+   }
+  },
+  {
+   "finder_version": "1745a6cfe00c",
+   "pool_hash": "0a5c97a4fb44",
+   "fotosatz_sha": "760fb84a5ee4",
+   "n_kameras": 160,
+   "kantenbeleg": "0",
+   "n_kantenbeleg": 0,
+   "zeit": "2026-12-18 04:33:24",
+   "grund": "18.12.2026 P0-C Sammelblock messgeraete-sammel-1218 mit RCPARK_FINDER_KLEINSTUFE=0: Finder 1745a6cfe00c = nur Eckquader-/Feinrelief-Lage + endmodell_tor im Hash. Gepaart gleiches STL f456c650 (/media/oem/rcdaten/tmp/posk1218/abl_ks0): Restwert-Antwort weg_nord +2,0362 m und ort_10cm -0,4422 m BITGLEICH zum alten Finder a76d78c6053d -> Restwert unveraendert, nur Beschriftung. Rauschband = a76d78c6053d (posk1217)."
   }
  ]
 }
