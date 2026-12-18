@@ -123,22 +123,40 @@ def kanten_finden(u, z, w, ref, zone, dw_max=0.07):
     u0z, u1z = zone[0], zone[1]
     m = (u >= u0z - RAND_M) & (u <= u1z + RAND_M)
     iu = np.floor((u - u0z + RAND_M) / U_ZELLE).astype(int); iz = np.floor(z / Z_BIN).astype(int)
-    zeilen = {}
+    zeilen = {}; reste = []
     for b in np.unique(iz[m]):
         mb = m & (iz == b); zc, cnt = np.unique(iu[mb], return_counts=True); zc = zc[cnt >= MIN_PKT_ZELLE]
-        best = None
+        best = None; alle = []
         for a_, b_ in laeufe(list(zc), int(round(LUECKE_M / U_ZELLE))):
             lang = (b_ - a_ + 1) * U_ZELLE
-            if lang >= RUN_MIN_M and (best is None or lang > best[2]): best = (a_, b_, lang)
+            if lang >= RUN_MIN_M: alle.append((a_, b_, lang))
+            if lang >= RUN_MIN_M and (best is None or lang > best[2]): best = alle[-1]
         if best:
-            ub_ = u0z - RAND_M + np.array([best[0], best[1] + 1]) * U_ZELLE; mm_ = mb & (u >= ub_[0]) & (u <= ub_[1])
-            zeilen[int(b)] = best + (float(np.median(w[mm_])),)
-    roh = []; frei = sorted(zeilen); dw = dw_max
+            for r_ in alle:                                              # 18.12.2026: auch die NICHT laengsten Laeufe merken (Restlaeufe)
+                ub_ = u0z - RAND_M + np.array([r_[0], r_[1] + 1]) * U_ZELLE; mm_ = mb & (u >= ub_[0]) & (u <= ub_[1])
+                w_ = float(np.median(w[mm_]))
+                if r_ is best: zeilen[int(b)] = best + (w_,)
+                else: reste.append((int(b), r_[0], r_[1], r_[2], w_))
+    roh = []; frei = sorted(zeilen); dw = dw_max; gruppen = []
     while frei:                                                          # benachbarte Zeilen mit ueberlappendem Lauf UND gleicher Tiefe -> eine Kante
         g = [frei.pop(0)]                                                # (Lauf 1122 f01: Verdachung = Wandanschluss 18,85 flach + Vorderkante 19,0-19,1 +0,08 m; zusammengelegt war sie 'unbestimmt')
         while (frei and frei[0] - g[-1] <= 2 and min(zeilen[frei[0]][1], zeilen[g[-1]][1]) >= max(zeilen[frei[0]][0], zeilen[g[-1]][0])
                and abs(zeilen[frei[0]][3] - zeilen[g[-1]][3]) <= dw): g.append(frei.pop(0))
-        a_ = min(zeilen[b][0] for b in g); b_ = max(zeilen[b][1] for b in g)
+        gruppen.append([(b, zeilen[b]) for b in g])
+    # Restlaeufe (nicht der laengste Lauf ihres Bins): vorher still verworfen - ein Band, dessen Zellen im Bin durch eine > 0,5-m-Luecke getrennt waren, galt je nach
+    # Gleichstand (4 gegen 5 Zellen) ganz oder nur als duenner Teil (Lauf 162119 f03: z 6,15-6,52 Band 1,15..5,15 / 1399 Punkte -> 1,15..2,9 / 84 Punkte).
+    # Jetzt haengt sich ein Restlauf an GENAU EINE Hauptgruppe: die mit dem laengsten Ueberlapp (Nachbarbin <= 2, Ueberlapp, gleiche Tiefe). Er verbindet nie
+    # zwei Hauptgruppen (Versuch 18.12.: Bruecken verschmolzen benachbarte Baender z 6,03/6,07/6,15 zu einer Kante) und schliesst nie eine Luecke ohne Lauf.
+    # Ein Restlauf ohne Hauptgruppe bleibt verworfen. Ohne Restlauf bleibt alles bitgleich zum alten Weg.
+    for (br, a1, b1_, l1, w1) in reste:
+        best_g = None; best_o = 0.0
+        for ig, gr in enumerate(gruppen):
+            o = max((min(b1_, rr[1]) - max(a1, rr[0]) + 1 for bb, rr in gr if abs(bb - br) <= 2 and min(b1_, rr[1]) >= max(a1, rr[0]) and abs(w1 - rr[3]) <= dw), default=0)
+            if o > best_o: best_g, best_o = ig, o
+        if best_g is not None: gruppen[best_g].append((br, (a1, b1_, l1, w1)))
+    for gr in sorted(gruppen, key=lambda gr: min(bb for bb, _ in gr)):
+        bl = gr
+        g = sorted({bb for bb, _ in bl}); a_ = min(rr[0] for _, rr in bl); b_ = max(rr[1] for _, rr in bl)
         ua, ub = u0z - RAND_M + a_ * U_ZELLE, u0z - RAND_M + (b_ + 1) * U_ZELLE
         idx = np.flatnonzero(m & np.isin(iz, g) & (u >= ua) & (u <= ub))
         if len(idx) < MIN_PUNKTE: continue
