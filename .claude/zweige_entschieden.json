@@ -456,5 +456,13 @@
  "sammel-relief-fuss-1218": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze 7cdc6022d) 18.12.",
  "int-integration-1218m": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze ed5b74d17) 18.12.",
  "worktree-agent-a68fa4b63212cc41a": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze 3c2f0fd68) 18.12.",
- "worktree-agent-a7893a33aa1380be0": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze 3c2f0fd68) 18.12."
+ "worktree-agent-a7893a33aa1380be0": "in origin/main enthalten (git rev-list origin/main..Zweig = 0, Spitze 3c2f0fd68) 18.12.",
+ "rest-gepaart-1218": "in origin/main enthalten (git rev-list origin/main..Zweig = 0) 18.12.",
+ "worktree-agent-a0d1f520a51a80949": "in origin/main enthalten (git rev-list origin/main..Zweig = 0) 18.12.",
+ "worktree-wf_49ff4f45-8ba-1": "in origin/main enthalten (git rev-list origin/main..Zweig = 0) 18.12.",
+ "worktree-wf_63282ea1-cb1-1": "in origin/main enthalten (git rev-list origin/main..Zweig = 0) 18.12.",
+ "worktree-wf_63282ea1-cb1-2": "in origin/main enthalten (git rev-list origin/main..Zweig = 0) 18.12.",
+ "eckumriss-f00f03-1218": "in origin/turmoberteil-ruecksprung-1218 und steinrelief-v3weg-1218 enthalten (git branch -r --contains); geht ueber Integrationszweig int-integration-1218o 18.12.",
+ "fuss-koerper-1218": "ZURUECKGESTELLT 18.12.: 12 Commits nicht in main/anderem Zweig; VORKOERPER_AUTO Standard AN braucht gepaartes Bau-Tor (Bild neben Bestand) - kommt in eigene gepaarte Runde nach Integrationslauf int-integration-1218o, nicht ungeprueft mergen",
+ "worktree-agent-ac94d9c71c3093348": "ZURUECKGESTELLT 18.12.: schattenrelief --max_fotos (6 Commits) nicht in main; Wirkung ungemessen, wird mit Steinrelief-Runde (alle6p neben Bestand) geprueft, nicht ungeprueft mergen"
 }
