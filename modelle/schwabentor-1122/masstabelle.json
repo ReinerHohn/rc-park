@@ -473,6 +473,18 @@
    "wer": "nutzer_sicht",
    "auto_id": "gemaeuer-gesims-nicht-v3-1217",
    "text": "Das Gemaeuer-Gesims (Gesimsband/Mauerwerk-Gesims der Waende) ist im Modell noch nicht so gut wie in V3 (Nutzer 17.12. nach 12:45, Stand k102929). Zu pruefen gegen schwab_v3 (Handmodell): Profil, Ausladung, Verlauf je Wand, Anschluss an Ecken; ob der Teil-Beleg-Pruefer und der Finder die Abweichung gegen V3 sehen. Verwandt: schwebende-balken-sued-1217."
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "nutzer_sicht",
+   "auto_id": "eckquaderband-luecken-1218",
+   "text": "Eckquader-/Sandsteinband an den oberen Turmkanten (rote Kaesten: rechte Kante unter der Uhr, linke Kante unter der Dachkante, Nutzer Bild 18.12. 18:56, Stand Kurzkette 171934): im Foto durchgehend von der Dachkante abwaerts, im Modell nur in Stuecken. Zu messen: Umriss/Verlauf je Kante gegen Fotokanten (Finder-Flecken, Zone f00/f03/f01 oben), Zusammenhang mit offener Beobachtung Eckquerschnitt f00/f03 (Umrissbefund 20-35 cm) und mit dem unerkannten Band f03 z 6,15-6,52 (linien_bauteile, Vorlauf 17.12. erkannt, heute nicht)."
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "nutzer_sicht",
+   "auto_id": "turmoberteil-ruecksprung-1218",
+   "text": "Das obere Turmglied (weisser Teil mit Uhr ueber dem Erker) ist im Foto schmaler als der Steinschaft darunter (Rueckversatz der Kanten); das Modell zeigt eine durchgehende Wandflucht ohne diesen Versatz (Nutzer Bild 18.12. 18:56). Zu messen: Breite/Tiefe des Oberteils je Seite aus Fotokanten gegen Modellumriss in gleicher Hoehe; erst messen, dann Generator."
   }
  ]
 }
