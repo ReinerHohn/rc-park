@@ -197,5 +197,21 @@ if hasattr(Q, "fuge_modus"):
     pruef(p5B >= 0.06 - 0.01, f"mit Putzflaeche 0,06: Stein-P5 {p5B * 100:.1f} cm >= Putz - 1 cm (Rampenrand; Steine sichtbar vor dem Koerper)")
     pruef(abs(p5A - p5B) > 0.02, f"ohne Putzflaeche: alter Bezug Steinmedian (P5 {p5A * 100:.1f} cm) - Nullkontrolle")
     pruef(isinstance(iB.get("stein_netz"), dict) and iB["stein_netz"].get("bezug") == "putz", "Info nennt Bezug putz")
+print("(k) Flanke: V3-Steindatei als Hoehenfeld (keine 1-cm-Schichttreppen; Sued w06 z 7,5: Plateaus 17-53 cm, Flanke 0 Grad)")
+if hasattr(Q, "stein_flaeche_raster"):
+    import tempfile, relief_einsatz as RE_
+    d_ = tempfile.mkdtemp(); fk_ = os.path.join(d_, "w09_mono_q_kb_kg.npz"); H_, W_ = 40, 60; px_ = 0.02
+    rel_k = np.tile(np.arange(W_) * px_ * np.tan(np.radians(6)), (H_, 1)); sid_k = np.ones((H_, W_), int)          # Steinflaeche 6 Grad geneigt
+    np.savez(fk_, rel=rel_k, stein_id=sid_k, a=np.r_[0.0, 0.0, 0.0], t=np.r_[1.0, 0.0, 0.0], n=np.r_[0.0, 1.0, 0.0], u0=0.0, z0=0.0, px=px_)
+    pruef(Q.stein_flaeche_raster(fk_), "Standard: Steindatei im V3-Weg -> Hoehenfeld")
+    os.environ["RCPARK_STEIN_FLAECHE"] = "kontur"; pruef(not Q.stein_flaeche_raster(fk_), "RCPARK_STEIN_FLAECHE=kontur -> alter Stand"); os.environ.pop("RCPARK_STEIN_FLAECHE")
+    os.environ["RCPARK_STEIN_V3WEG"] = "0"; pruef(not Q.stein_flaeche_raster(fk_), "V3-Weg aus -> kein Hoehenfeld"); os.environ.pop("RCPARK_STEIN_V3WEG")
+    def _neig(m_):
+        me_ = m_.to_mesh(); V_ = np.asarray(me_.vert_properties)[:, :3]; T_ = np.asarray(me_.tri_verts)
+        nn_ = np.cross(V_[T_[:, 1]] - V_[T_[:, 0]], V_[T_[:, 2]] - V_[T_[:, 0]]); ar_ = np.linalg.norm(nn_, axis=1); nn_ = nn_ / np.maximum(ar_, 1e-12)[:, None]
+        vo_ = nn_[:, 1] > 0.2; return float(np.sum(ar_[vo_] * (np.degrees(np.arccos(np.clip(nn_[vo_, 1], -1, 1))) > 3)) / max(np.sum(ar_[vo_]), 1e-12))   # Anteil schraeger Vorderflaechen
+    sk_ = _neig(RE_.koerper(fk_, tiefe=0.3, kontur_tol=0.02)); sr_ = _neig(RE_.koerper(fk_, tiefe=0.3, kontur=False))
+    pruef(sr_ > 0.8 and sk_ < 0.2, f"Hoehenfeld folgt der 6-Grad-Flanke (schraeg {sr_:.2f}), Konturschichten sind Treppen (schraeg {sk_:.2f})")
+else: pruef(False, "stein_flaeche_raster fehlt")
 if alt is not None: os.environ["RCPARK_STEIN_V3WEG"] = alt
 print("ERGEBNIS:", "alle Pruefungen bestanden" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)

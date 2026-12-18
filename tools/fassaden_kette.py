@@ -958,7 +958,8 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
     def relief_koerper(*a_, **k_):
         if sm_ is None: return _rk(*a_, **k_)
         v3_ = QR_.stein_v3weg_an(str(a_[0]))
-        if v3_: k_ = dict(k_, kontur_tol=QR_.STEIN_V3_KONTUR_TOL)          # Schichten dz 1 cm statt px/2 (5-cm-Netz: 2,5 cm -> Steinstirn eben)
+        if v3_ and QR_.stein_flaeche_raster(str(a_[0])): k_ = dict(k_, kontur=False)   # 18.12.2026 Flanke: Steinoberflaeche als Hoehenfeld wie V3 (keine 1-cm-Treppen)
+        elif v3_: k_ = dict(k_, kontur_tol=QR_.STEIN_V3_KONTUR_TOL)          # Schichten dz 1 cm statt px/2 (5-cm-Netz: 2,5 cm -> Steinstirn eben)
         if v3_ and "rand_auslauf" not in k_ and QR_.hat_steine(str(a_[0])): k_["rand_auslauf"] = "nicht_stein"    # kein 10-cm-Auslauf auf Steinzellen am Kachelrand einer Steindatei; Putzzellen laufen aus (Putz-Probe w05/w07 z 9-10: Stufe 1,7 cm am Monofeldrand) (Sued w05/w06: glatter Streifen Pfeiler/Bogenfeld, 18.12.); Putzdateien behalten ihn (Putz-Probe w05/w07: Randzellen 1-10 cm verschoben)
         return _rk(*a_, stein_max=(min(-sm_, QR_.STEIN_V3_KLEMME[0]), max(sm_, QR_.STEIN_V3_KLEMME[1]), sm_) if v3_ else sm_, **k_)   # V3-Klemme nur auf Steinzellen; Putz/Netzrest wie bisher
     belege = [] if sm_ is None else [dict(seite="wand", rolle="bericht", element=f"Relief nur Steinoberflaeche: Hoehenbild auf Putzniveau +- {sm_:.3f} m begrenzt (Turmkoerper = Vektor aus Fotoebenen)", quelle="tools/turm_vektor.stein_max + relief_einsatz.koerper(stein_max)")]; basis = koerper      # 16.11.2026: Huelle je Wand aus dem GRUNDKOERPER, nicht aus dem wachsenden Koerper (sonst wird jede weitere Wand gegen alle frueheren Reliefs geschnitten: schwab_auto, 8 Waende, 13,6 GB -> vom System beendet)
