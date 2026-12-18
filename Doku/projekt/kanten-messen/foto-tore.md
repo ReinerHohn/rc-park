@@ -200,3 +200,4 @@
 - 18.12. · Positivkontrolle beide Richtungen: Scheinrelief senkt 'fehlt', Glaetten senkt 'zuviel' → ⚠ Regel beide Teile + Bild · [ERKENNTNISSE §Positivkontrolle in BEIDE Rich]
 - 18.12. · Messnachweis ohne Kantenguete (512/964 Kameras fehlen), Arbeitsbild 1280 px = 3-4 cm/px → ⚠ offen: Fotosatz aus vollem Pool, Zonenmass in Originalaufloesung · [ERKENNTNISSE §`tools/messnachweis.py:144` se]
 - 18.12. · Arbeitsweise: 'messbar' ≠ 'konvergiert', Rohdaten statt Agentenbericht, eigene Funde ins Panel, wissen_suchen vor Werkzeugbau → ✓ Skill verbessern · [ERKENNTNISSE §"Konvergenz messbar" wurde als]
+- 18.12. · 'Restwert je Foto +0,324 m' war die Summe ueber 160 Fotos (Mittel +0,19 cm) → ⚠ Beschriftung korrigiert, Verwerfung p2p-bau-tor-phantome neu pruefen am Bild · [ERKENNTNISSE §`restkarte_vergleich.foto_vergleich` me]

@@ -16,3 +16,8 @@ Lehre 29.11.: Invarianten 1-4 standen seit 28.11. hier als OFFEN - die Regel war
 
 ## Aenderungsregel
 Wer Code anfasst, der Gestalt formt (bauteile.py, dach_bauen.py, fassaden_kette.py, koerper_schleife.py, Bau-Stufen in gesamtkette.py), liest diese Datei zuerst (pfadabhaengige Regel `.claude/rules/gestalt-aus-fotokanten.md`) und nennt im Commit die Quelle der Gestalt.
+
+## Ausnahme Steinoberflaeche (Nutzerentscheidung 18.12.2026, per Auswahl nach 3D-Vergleich Kette | V3)
+- NUR die Steinoberflaeche (Relief von Bruchstein/Quadern innerhalb einer Wandzone) darf nach dem V3-Weg entstehen: Scan-Relief (Netz der dichten Fotowolke als Hoehenbild), lokale Feinrechnung und Mono-Tiefe aus Nahfotos, generierte Quader in Loechern (als ANNAHME belegt). Bauweise: `modelle/schwab_v3_gen.py` Z. 75-99, `tools/relief_einsatz.py`, `tools/relief_aus_fotos_mono.py`, `tools/steine_generieren.py`.
+- UNVERAENDERT aus Fotokanten: Wandlage, Umriss, Oeffnungen, Gesimse, Baender, Kaesten, Dach, alle Masse. Dort bleibt die Wolke Lage-Veto/Gegenprobe.
+- Bekannt und vom Nutzer in Kauf genommen: das V3-Relief trifft die Fugen des Fotos nicht besser als die Kette (16.12.: Korrelation -0,01 gegen 0,14) - es ist schoener, nicht genauer. Abnahme am Bild durch den Nutzer; die Kantensumme des Finders entscheidet hier nicht (belohnt Scheinrelief, 18.12.).

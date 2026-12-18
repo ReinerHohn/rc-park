@@ -65,3 +65,4 @@
   - Z.67: - 18.12.2026 · MESSFEHLER · Positivkontrolle in BEIDE Richtungen fehlte: erfundenes Relief auf glattem Putz (2
   - Z.68: - 18.12.2026 · STILLER FEHLER · `tools/messnachweis.py:144` setzt RCPARK_KANTEN_GUETE=0: dem Messnachweis fehl
   - Z.69: - 18.12.2026 · ARBEITSWEISE · "Konvergenz messbar" wurde als "wir konvergieren" verstanden (kein Bau im Modell
+  - Z.70: - 18.12.2026 · MESSFEHLER · `restkarte_vergleich.foto_vergleich` meldete die SUMME der Aenderungen ueber alle 
