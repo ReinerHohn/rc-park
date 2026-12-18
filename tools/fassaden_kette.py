@@ -502,6 +502,9 @@ def flaeche_bezug_v3(Z, mw, pfad=None, min_putz=0.02):
         if not QR_.stein_v3weg_an(pfad): return None
     rel = Z["rel"]; st = np.asarray(Z["stein_id"]) > 0
     if st.shape != rel.shape: return None
+    if "putz" in Z.files and np.asarray(Z["putz"]).shape == rel.shape:   # 18.12.2026 Putzstufe z 9-10: Fugen-/Rampenzellen sind keine Putzflaeche (w01_mono_q_kb_kg:
+        pm = mw & ~st & np.asarray(Z["putz"], bool)                        # Nichtstein-Median 0,8 cm, Putzmaske 11,9 cm -> Putz 10 cm vor dem Putz darueber)
+        if pm.sum() >= min_putz * max(int(mw.sum()), 1): return float(np.median(rel[pm]))
     pz = mw & ~st
     if pz.sum() >= min_putz * max(int(mw.sum()), 1): return float(np.median(rel[pz]))
     try: q = _j.loads(str(Z["quader_raster"])) if "quader_raster" in Z.files else {}
