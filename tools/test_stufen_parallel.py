@@ -63,7 +63,7 @@ def dateien(d):
 
 
 def ohne_zeit(S):
-    return [{k: v for k, v in e.items() if k not in ("sekunden", "start", "parallel", "ram_max_prozess_mb")} for e in S if "rc" in e]
+    return [{k: v for k, v in e.items() if k not in ("sekunden", "start", "parallel", "ram_max_prozess_mb", "mono0", "mono1", "start_wall", "ende_wall", "faden")} for e in S if "rc" in e]
 
 
 still = contextlib.redirect_stdout(io.StringIO())
