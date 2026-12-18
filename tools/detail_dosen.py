@@ -68,6 +68,26 @@ def glaetten(V, F, o, d, n, u, z, p, e=None):
     return W, int(sel.sum()), e, float((vw[sel] - e).max()) if sel.any() else 0.0
 
 
+def hoehe_skalieren(V, F, o, d, n, u, z, p, e=None):
+    """Relief-HOEHE im Kasten auf p % skalieren, Fugen bleiben an ihrem Ort (Dosis 'hoehe', 18.12. Schattenrelief): w' = e + (w - e) * p/100
+    fuer Punkte mit |w - e| < RELIEF_MAX_M (vor UND hinter der Ebene, also Stirn und Fuge); e = Ebene IM Kasten (Modus der Stirnflaechen).
+    p = 100 ist das unveraenderte STL. -> (V', Punkte, Ebene, Streuung w vorher m)."""
+    e = ebene(V, F, o, d, n, u, z, innen_messen=True) if e is None else e; vu, vw, vz = uwz(V, o, d, n)
+    sel = (vu > u[0]) & (vu < u[1]) & (vz > z[0]) & (vz < z[1]) & (np.abs(vw - e) < RELIEF_MAX_M)
+    W = V.copy(); neu = e + (vw[sel] - e) * (p / 100.0); W[sel, :2] -= (vw[sel] - neu)[:, None] * n[None, :]
+    return W, int(sel.sum()), e, float(np.std(vw[sel] - e)) if sel.any() else 0.0
+
+
+def placebo_teilen(V, F, o, d, n, u, z):
+    """Sichtbares, geometrisch NEUTRALES Placebo: jedes Dreieck mit Mittelpunkt im Kasten in 4 geteilt (Kantenmitten), Gestalt bitgenau gleich."""
+    c = V[F].mean(1); cu, cw, cz = uwz(c, o, d, n)
+    s = (cu > u[0]) & (cu < u[1]) & (cz > z[0]) & (cz < z[1]) & (np.abs(cw) < 2.0)
+    T = F[s]; M = np.stack([(V[T[:, 0]] + V[T[:, 1]]) / 2, (V[T[:, 1]] + V[T[:, 2]]) / 2, (V[T[:, 2]] + V[T[:, 0]]) / 2], 1)
+    k0 = len(V); m = len(T); i = np.arange(m); a, b, cc = k0 + i, k0 + m + i, k0 + 2 * m + i
+    neu = np.concatenate([np.stack([T[:, 0], a, cc], 1), np.stack([a, T[:, 1], b], 1), np.stack([cc, b, T[:, 2]], 1), np.stack([a, b, cc], 1)])
+    return np.vstack([V, M[:, 0], M[:, 1], M[:, 2]]), np.vstack([F[~s], neu]), int(m)
+
+
 def wandenden(V, F, o, d, n, z, e_tol=0.15):
     """u-Bereich der Wand (Dreiecke parallel zur Wand nahe der Hauptebene) im Hoehenbereich z."""
     P = V[F]; N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); a = np.linalg.norm(N, axis=1); ok = a > 0
@@ -132,6 +152,15 @@ def bauen(stl, fenster_json, aus, plan=None):
                 P, Fq = quader(o, d, n, s["u"], s["z"], e, cm)
                 schreiben(f"relief_{s['wand']}_{cm}cm", np.vstack([V, P]), np.vstack([F, Fq + len(V)]),
                           dict(basis, dosis=cm, einheit="cm", dosis_m=cm / 100, ebene_m=round(e, 3), kasten=dict(wand=s["wand"], u=s["u"], z=s["z"])))
+        elif s["art"] == "hoehe":
+            for p in s["p"]:
+                if p == 100: continue                                            # 100 % = Bezug selbst
+                W, k, e, sd = hoehe_skalieren(V, F, o, d, n, s["u"], s["z"], p)
+                schreiben(f"hoehe_{s['wand']}_{p}", W, F, dict(basis, dosis=p, einheit="%", ebene_m=round(e, 3), relief_std_m=round(sd, 4), punkte=k,
+                                                               kasten=dict(wand=s["wand"], u=s["u"], z=s["z"])))
+        elif s["art"] == "placebo":
+            W, Fx, k = placebo_teilen(V, F, o, d, n, s["u"], s["z"])
+            schreiben(f"placebo_{s['wand']}", W, Fx, dict(basis, dosis=0, einheit="-", geteilte_dreiecke=k, kasten=dict(wand=s["wand"], u=s["u"], z=s["z"])))
     vj = os.path.join(aus, "varianten.json"); alt = json.load(open(vj)) if os.path.exists(vj) else {}
     alt_v = alt.get("varianten", {}); alt_v.update(D)
     json.dump(dict(bezug=os.path.abspath(stl), bezug_sha1=_sha(stl), mm_je_m=MM_JE_M, fenster=os.path.abspath(fenster_json), varianten=alt_v), open(vj, "w"), indent=1, ensure_ascii=False)

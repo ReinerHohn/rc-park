@@ -198,7 +198,7 @@ class Geraet:
         fe = (AF.otsu_canny(gray) | AF.chroma_canny(im)) & ~rand & ~stoer
         me = (mi | mw) & ~ms
         return dict(nr=cam["nr"], P0=P0, R=R, t=t, gray=gray, depth=depth.astype(np.float32), hit=hit, gueltig=gueltig, P3=P3, mpp=mpp,
-                    fe=fe, me=me, nrm=nrm, im=im, masken=dict(stoer=round(float((stoer & hit).mean()), 3), rand=round(float(rand.mean()), 3), schraeg=round(float((hit & (cosv < COS_MIN)).mean()), 3),
+                    fe=fe, me=me, nrm=nrm, im=im, sky=sky, ms=ms, masken=dict(stoer=round(float((stoer & hit).mean()), 3), rand=round(float(rand.mean()), 3), schraeg=round(float((hit & (cosv < COS_MIN)).mean()), 3),
                                                               himmel=round(float(sky.mean()), 3) if sky is not None else None, umriss=round(float(ms.mean()), 3))), None
 
 
