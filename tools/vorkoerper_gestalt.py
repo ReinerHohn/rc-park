@@ -33,6 +33,7 @@ MIN_FLAECHE_VOX = 9     # groesste Flaeche je Scheibe >= 9 Voxel (9 x 9 cm, ~1 m
 KOMPAKT_ANTEIL = 0.6    # ... und >= 60 % der Scheibenvoxel, sonst Huelle zerfallen (verstreut) -> nicht belegt
 STOER_RAND_PX = int(os.environ.get("VKG_STOER_RAND_PX", "15"))   # Stoermaske um 15 px (bei 1024 px) erweitern: Kante neben Stoerer zaehlt nicht
 ZONE_VOLL = 0.85        # Maske > 85 % der projizierten Zone = Wand mitgenommen, kein Umriss
+STOER_WAHL = os.environ.get("VKG_STOER_WAHL") == "1"   # Standard AUS (18.12.: an = Sockel z 0,72-1,29 belegt, aber Kranz 1,03 -> 0,96 und Becken im Sockel; Bericht)
 STOER_STUFE = 0.10      # Kamerawahl je Sektor: erst nach Stoeranteil in der Zone (Stufen zu 10 %), dann nach Abstand (18.12.: Sockel ohne Seitensicht, weil die
                         # naechste Kamera je Sektor Fahrraeder vor dem Sockel hatte; stoerfreie Seitenfotos 153456-153516 lagen ungenutzt)
 MIN_FOTOS, MIN_RICHTUNGEN = 3, 3
@@ -221,7 +222,7 @@ def main(argv=None):
             if inb.sum() < 3: continue
             t, _, _, L = erster_treffer(mesh, c, achse)
             if ((t > L - SICHT_TOL) & inb).sum() < 3: continue
-            st = stoer_in_zone(os.path.join(a.masken, nr + ".png"), K, ecken0)
+            st = stoer_in_zone(os.path.join(a.masken, nr + ".png"), K, ecken0) if STOER_WAHL else 0.0
             kand.append((int(st / STOER_STUFE) * 1000.0 + d, nr, math.degrees(math.atan2(c[1] - mitte[1], c[0] - mitte[0])), c, d, st))
         wahl = richtungs_wahl(kand)
         print("KAMERAS %d Kandidaten, gewaehlt %d: %s" % (len(kand), len(wahl), ", ".join("%s(az %.0f st %.2f)" % (w[1][-14:], w[2], w[5]) for w in wahl)))
