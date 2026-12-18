@@ -426,7 +426,8 @@ def mono_waende(B, FK, Z, ZR, stl_m, log):
         if w_.get("quader") is False and w_.get("steinzone"): z1m = round(min(z1m, float(w_["steinzone"][1])), 2)      # 24.11.2026 Quader-Tor je Zone: Putzwand mit Steinzone unten -> Mono nur in der Steinzone (Putz/Wandgemaelde korrelieren nicht mit dem Scan)
         if w_.get("aus") or w_.get("nur_foto") or not rq_ or not os.path.exists(stl_m) or L_ < 2.0 or z1m < 2.0: mono_u.append(w_.get("name")); continue
         mo = os.path.join(Z, "relief", w_["name"] + "_mono.npz")
-        plan.append((w_, mo, L_, z1m, [PY, "-I", "tools/relief_aus_fotos_mono.py", rq_[0], ZR, mo, "--feld", "0.1", str(round(L_ - 0.1, 2)), "0", str(z1m), "--stl", stl_m, "--min_korr", "0.2", "--gpu_mb", str(SP_.MONO_GPU_MB)], rq_))
+        plan.append((w_, mo, L_, z1m, [PY, "-I", "tools/relief_aus_fotos_mono.py", rq_[0], ZR, mo, "--feld", "0.1", str(round(L_ - 0.1, 2)), "0", str(z1m), "--stl", stl_m, "--min_korr", "0.2", "--gpu_mb", str(SP_.MONO_GPU_MB)]
+                     + (["--versatz_tor", "1", "--versatz_max", "20"] if os.environ.get("RCPARK_MONO_VERSATZ_TOR") == "1" else []), rq_))   # 18.12.2026 Versuch: Tor nach Registrierung (Sued w06 -15/-4 cm, r 0,30, EIN Foto) gab Stein-Spanne 7,7 cm (V3 3,6) + sichtbare Feldkante -> Standard AUS
     vor_ = {}
     if SP_.an() and len(plan) >= 2:
         for _, mo, _, _, _, _ in plan:

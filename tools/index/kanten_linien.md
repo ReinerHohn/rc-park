@@ -1,4 +1,4 @@
-# Werkzeuge: kanten_linien (75)
+# Werkzeuge: kanten_linien (76)
 - `tools/bauart_kanten.py` [seg] bauart_kanten.py - ERWARTETE KANTEN JE BAUSTEIN ("Kantenwahl aus der Bauart", Methodenwechsel Nutzer 03.12.2026 22:00, Schritt 2). Synonyme: Bauart-Kantenliste, Kantenwahl, erwarte
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
@@ -73,4 +73,5 @@
 - `tools/teil_sweep_gpu.py` [seg] teil_sweep_gpu.py <objekt> <typ> --wolke w.npy [--mit satteldach:haupt] [--bereich 1.5] [--schritt 0.04] [--raum_aus raum.json] GPU-Peaksuche (Nutzer 8.11.: "beim Durchsweepen den 
 - `tools/traufband_kanten.py` [seg] traufband_kanten.py <objekt.json> [--seite -y] [--kam kam.json] [--bilder DIR] [--massliste audit/turm_massliste.json] [--stl STL] [--aus audit/traufband_kanten.json] TRAUFBAND IN 
 - `tools/viewer_kanten_bauen.py` [seg] 3D-Viewer: Wolke (Fotofarben) + Kantenpunkte + Drahtgitter, Ebenen schaltbar, eigener Canvas-Renderer (kein WebGL noetig). Aufruf: viewer_kanten_bauen.py OUT.html [--seg SEGMENTE.j
+- `tools/vorsprung_kantenparallaxe.py` [seg] vorsprung_kantenparallaxe.py - VORSPRUNG von Ortsteinen/Eckquadern/Lisenen gegen den Putz aus der PARALLAXE ihrer Innenkante (18.12.2026, Plan P0-C).
 - `tools/warum_kanten_versagt.py` [seg] warum_kanten_versagt.py — BEWEIS, warum reine Kantendetektion ein Gebäude im Landschaftsfoto NICHT sauber vermisst, und welcher Hebel es löst (ML-Szenen-Segmentierung).

@@ -211,11 +211,20 @@ class Wand:
         a = self.a + d * self.n; return Wand(a, a + self.laenge * self.t, aussen=a + self.n)
 
 
-def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None):
+def _wv_dreh(K, ok_, nk, p):
+    """18.12.2026 P0-C: gedrehte Wand (Eintrag mit drehung_grad, tools/turm_vektor.py eckwand): w_soll gilt am Bezugspunkt o des Eintrags, entlang der Wand
+    (u = (p - o).d, d = n um +90 Grad) w(u) = w_soll - u tan(drehung). Ohne Punkt p oder ohne Drehung 0."""
+    g = K.get("drehung_grad")
+    if p is None or not g: return 0.0
+    dk = np.array([-nk[1], nk[0]]); return -float((np.asarray(p, float)[:2] - ok_) @ dk) * float(np.tan(np.radians(float(g))))
+
+
+def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None, p=None):
     """Gesetzte Wandlage (m, + = aussen) der Fassade mit Bezugspunkt o / Normale n aus audit/schleife_korrekturen.json (Eintraege art 'wandversatz', angenommen != false:
     tools/wandlage_fotokanten.py, tools/ebenen_schleife.py), zugeordnet ueber Normale (< winkel Grad) und Ebenenabstand (< abstand m) wie fassade_ortho.wandversatz.
     Mehrere Eintraege: der tiefste (wie korrekturen_aus_json: die Wand steht dort, wo die tiefste Korrektur sie hinsetzt). Ohne Eintrag 0.
-    z = (z_unten, z_oben) (24.11.2026): nur Eintraege, deren Scheibe z0..z1 diesen Hoehenbereich ueberlappt (Umgang ueber der Fassaden-Oberkante bleibt auf der alten Wand)."""
+    z = (z_unten, z_oben) (24.11.2026): nur Eintraege, deren Scheibe z0..z1 diesen Hoehenbereich ueberlappt (Umgang ueber der Fassaden-Oberkante bleibt auf der alten Wand).
+    p = (x, y) (18.12.2026): Lage der gedrehten Wand (Eintrag drehung_grad) an dieser Stelle statt am Bezugspunkt (Ortsteine: gebaute Ecke der Nachbarwand)."""
     import json, os
     if not korrekturen_json or not os.path.exists(korrekturen_json): return 0.0
     try: KK = json.load(open(korrekturen_json)).get("korrekturen", [])
@@ -230,14 +239,14 @@ def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None)
             if not (float(K["z0"]) <= zm <= float(K["z1"])): continue
             try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
             except Exception: continue
-            if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: wa.append(float(K["w_soll"]) + float((ok_ - o) @ n))
+            if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: wa.append(float(K["w_soll"]) + float((ok_ - o) @ n) + _wv_dreh(K, ok_, nk, p))
         if wa: return min(wa)
     for K in KK:
         if K.get("art") != "wandversatz" or K.get("angenommen") is False or "w_soll" not in K: continue
         try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
         except Exception: continue
         if z is not None and K.get("z0") is not None and K.get("z1") is not None and not (float(K["z0"]) < z[1] and z[0] < float(K["z1"])): continue
-        if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: ws.append(float(K["w_soll"]) + float((ok_ - o) @ n))
+        if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: ws.append(float(K["w_soll"]) + float((ok_ - o) @ n) + _wv_dreh(K, ok_, nk, p))
     return min(ws) if ws else 0.0
 
 
@@ -658,12 +667,15 @@ def _oberflaeche_w(koerper, W, punkte, w_von=3.0, w_bis=-1.5, radius=4.0):
     Nur Dreiecke im Umkreis 'radius' um die Punkte (schnell auch bei 1 Mio. Dreiecken).
     24.11.2026: Netz + Dreiecksmitten des zuletzt befragten Koerpers zwischengespeichert (Manifold ist unveraenderlich: gleicher Koerper = gleiches Netz) -
     loch_gewaende_spaet/ortsteine_bauen fragen denselben Koerper je Fenster/Kante neu (16 Aufrufe, 45 s je Bau). _oberflaeche_w_leeren() gibt den Speicher frei."""
-    if _OW_CACHE[0] is koerper and os.environ.get("RCPARK_BAU_SERIELL") != "1": V, F, C = _OW_CACHE[1]
+    if _OW_CACHE[0] is koerper and os.environ.get("RCPARK_BAU_SERIELL") != "1": V, F, C, Rt = _OW_CACHE[1]
     else:
         me = koerper.to_mesh(); V = np.asarray(me.vert_properties)[:, :3].astype(float); F = np.asarray(me.tri_verts); C = V[F].mean(1)
-        _OW_CACHE[:] = [koerper, (V, F, C)]
+        Rt = np.linalg.norm(V[F] - C[:, None, :], axis=2).max(1)          # Umkreis je Dreieck um die Mitte
+        _OW_CACHE[:] = [koerper, (V, F, C, Rt)]
     P = np.array([W.punkt(u, z, 0.0) for u, z in punkte], float); m = P.mean(0)
-    sel = np.linalg.norm(C - m, axis=1) < radius + float(np.max(np.linalg.norm(P - m, axis=1)))
+    # 18.12.2026 (P0-C Runde 3, Ortstein f02 Wandanfang fehlte): Vorauswahl ueber Dreiecks-MITTE verlor GROSSE Dreiecke (glatte Wand = 2 Dreiecke, Mitte > radius
+    # entfernt) -> Strahl ohne Treffer -> Stein still nicht gebaut. Jetzt Abstand Mitte minus Dreiecksumkreis.
+    sel = np.linalg.norm(C - m, axis=1) - Rt < radius + float(np.max(np.linalg.norm(P - m, axis=1)))
     if not sel.any(): return [None] * len(punkte)
     A, B, Cc = V[F[sel, 0]], V[F[sel, 1]], V[F[sel, 2]]; e1, e2 = B - A, Cc - A; n3 = np.array([W.n[0], W.n[1], 0.0]); d = -n3
     pv = np.cross(d, e2); det = np.einsum("ij,ij->i", e1, pv); ok = np.abs(det) > 1e-12; inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
@@ -4358,6 +4370,38 @@ def mindestwand(model, k=None, min_mm=None):
     v = band.volume()
     if v <= 1e-9: return model, dict(band_mm3=0.0, min_mm=mm)
     return model + band, dict(band_mm3=round(float(v), 3), min_mm=mm)
+
+
+def splitter_entfernen(koerper, vol_min=1e-5):
+    """Komponenten mit Volumen < vol_min entfernen, OHNE Manifold.decompose() (18.12.2026, P0-C Runde 3: decompose braucht Speicher ~ Komponenten x Dreiecke;
+    Schwabentor mit gedrehten Turmwaenden lief damit > 11 GB RAM + 14 GB Swap in den OOM, Pruefkoerper 330k Dreiecke/800 Komponenten: +290 MB).
+    Hier: Zusammenhang ueber gemeinsame Ecken des Netzes (scipy), Volumen je Komponente als Tetraeder-Summe, Netz der Rest-Komponenten neu als Manifold.
+    -> (koerper, n_komponenten, n_splitter). Unveraenderter Koerper, wenn nichts zu entfernen ist."""
+    import manifold3d as m3
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    me = koerper.to_mesh(); V = np.asarray(me.vert_properties)[:, :3].astype(np.float64); F = np.asarray(me.tri_verts).astype(np.int64)
+    if len(F) == 0: return koerper, 0, 0
+    nv = len(V)
+    mf = np.asarray(me.merge_from_vert, np.int64).ravel() if me.merge_from_vert is not None and len(me.merge_from_vert) else np.zeros(0, np.int64)
+    mt = np.asarray(me.merge_to_vert, np.int64).ravel() if me.merge_to_vert is not None and len(me.merge_to_vert) else np.zeros(0, np.int64)
+    r = np.concatenate([F[:, 0], F[:, 1], mf]); c = np.concatenate([F[:, 1], F[:, 2], mt])          # Kanten + Naht-Ecken (Eigenschafts-Naehte)
+    nk, lab = connected_components(coo_matrix((np.ones(len(r), np.int8), (r, c)), shape=(nv, nv)), directed=False)
+    if nk <= 1: return koerper, int(nk), 0
+    A, B, C = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    vol = np.bincount(lab[F[:, 0]], weights=np.einsum("ij,ij->i", A, np.cross(B, C)) / 6.0, minlength=nk)
+    hat_tri = np.bincount(lab[F[:, 0]], minlength=nk) > 0
+    klein = hat_tri & (np.abs(vol) < vol_min)
+    if not klein.any(): return koerper, int(hat_tri.sum()), 0
+    keep = ~klein[lab[F[:, 0]]]
+    Fk = F[keep]; used = np.unique(Fk); neu_ = -np.ones(nv, np.int64); neu_[used] = np.arange(len(used))
+    kw = dict(vert_properties=np.ascontiguousarray(V[used], np.float32), tri_verts=np.ascontiguousarray(neu_[Fk], np.uint32))
+    if len(mf):
+        ok = (neu_[mf] >= 0) & (neu_[mt] >= 0)
+        if ok.any(): kw.update(merge_from_vert=np.ascontiguousarray(neu_[mf[ok]], np.uint32), merge_to_vert=np.ascontiguousarray(neu_[mt[ok]], np.uint32))
+    k2 = m3.Manifold(m3.Mesh(**kw))
+    if k2.status() != m3.Error.NoError or k2.is_empty(): return koerper, int(hat_tri.sum()), 0       # Rueckfall: lieber Splitter behalten als Koerper verlieren
+    return k2, int(hat_tri.sum()), int(klein.sum())
 
 
 def stl_schreiben(model, pfad, kopf=b"rcpark"):

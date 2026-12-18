@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (242)
+# Werkzeuge: sonstige (243)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_klickseite.py` [seg] abweichung_klickseite.py - KLICKSEITE "WAS IST HIER FALSCH?" je Finder-Fleck (16.12.2026, Planschritt P-N, Methodenregel Hybrid: erst Automatik, dann Klick-Wahl). Allgemein fuer JE
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
@@ -36,6 +36,7 @@
 - `tools/drahtmaske.py` [seg] drahtmaske.py - DETEKTOR fuer Oberleitungen/Spanndraehte in EINEM Foto (nur cv2 + numpy, CPU, ~1 s je 12-MP-Foto). Rueckgabe: Maske 255 = Draht.
 - `tools/drahtmasken.py` [seg] drahtmasken.py - Draht-Masken je Foto (Detektor tools/drahtmaske.py) mit Zwischenspeicher, fuer alle Verbraucher der Kette.
 - `tools/ebene_sicht.py` [seg] ebene_sicht.py - SICHT JE BILDSTELLE: welche Kamera sieht an welcher Stelle einer Ebene wirklich die Ebene (25.11.2026, Befund Galerie 1122ze f00_vb0). Synonyme: Sichtbarkeit je Ze
+- `tools/eck_silhouette.py` [seg] eck_silhouette.py - QUERSCHNITT EINER SENKRECHTEN GEBAEUDEECKE aus den FOTO-SILHOUETTEN (Tangenten gegen Himmel), gegen den Modellschnitt (18.12.2026, P0-C).
 - `tools/ecken_aufloesung.py` [seg] Aufloesungsmass + Geaest-/Rauschmass der Fotowahl fuer die Ecken-Klickseite (14.12.2026, Plan G1, Zweig fotowahl-aufloesung-1214; Messgeraet, aendert nichts am Modell). Klasse (Kon
 - `tools/ecken_klickseite.py` [seg] ecken_klickseite.py - eigenstaendige Klickseite (ein HTML, ohne Server, Handy/Desktop) zur menschlichen Wahl der richtigen Ecke (14.12.2026, Plan G1).
 - `tools/ecken_peilung.py` [seg] Ecken-Peilung (13.12.2026, Plan F): findet EINE Ecke/einen Endpunkt (Schnitt zweier Fotokanten, Strebenende, Eckpunkt) in 3D aus kalibrierten Fotos.
