@@ -529,6 +529,13 @@
    "teil": "Steinrelief Suedwand, Teilbau steinrelief-v3weg-1218 Runde 3",
    "text": "Richtung gut, weitermachen; die Steine sind glatt gebuegelt",
    "naechster_schritt": "Abnahme Runde 3: Richtung bestaetigt, flache Steine abgelehnt. Maschinell: Bildpruefung der Hauptsitzung am selben Bild (ebene Stirn ueber dem Bogen, 37 % Luecken, neue leere Rechtecke Pfeiler unten); Agent erhaelt Relief je Zelle, fuellt Luecken, naechstes Bild an den Nutzer"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_relief_sued.jpg 5. Fassung, sued5 39f4d0f4)",
+   "teil": "Steinrelief Suedwand, Runde 5",
+   "text": "Die Steine sind immer noch zu flach",
+   "naechster_schritt": "Abnahme Runde 5: abgelehnt wegen flacher Steine. Maschinell: Spanne je Stein 1,8 cm gegen V3 3,6 cm (Strahlprobe Agent); Auftrag: Feinrelief registrieren, sonst Bossen-Stirn als ANNAHME aus gemessenen Steinen, Ziel >= 3 cm"
   }
  ]
 }
