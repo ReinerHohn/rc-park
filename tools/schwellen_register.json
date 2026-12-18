@@ -2800,6 +2800,12 @@
    "beleg": "11.12.2026 P-J: Umrisspunkt in EINEM Einzelfoto-Ortho belegt, wenn eine gleichgerichtete Kante <= 2 x EINZEL_TOL_M daneben liegt - dieselbe Toleranz wie der Kantenzug (zug: dq <= 2 x EINZEL_TOL_M). Sued-Tor f01: 29 von 30 sehenden Einzelfotos belegen den Spitzbogen. Test tools/test_bogen_gewaende_parallel.py Teil 4",
    "wirkung": "Fotobeleg (gestalt_quelle n_fotos / fotos_gesehen) einer Bogenoeffnung; formt nichts"
   },
+  "tools/oeffnungen_aus_kanten.py:TIEFE_SPITZE_FAKTOR": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "18.12.2026 P0-C (Tordurchfahrt f00 katalog): Spitze des Tiefen-Sweeps der Einzelfotos gilt nur mit >= 2 x Untergrund (Median der Fotozahl ueber alle Tiefen = Zufallstreffer auf Fugen) - dieselbe Regel wie die zweite Kante in versatz_suche/gewaende_waehlen (eigener Beleg >= 2 x Untergrund). Echte Zahlen Kurzkette 1217 f00: Innenkante max 1 von 29 Fotos (Untergrund 0, verworfen), Aussenkante 21 bei Untergrund 3 (belegt), f03_wand_o5 Aussenkante 14 Fotos (belegt). Synthetisch: tiefe Kante 8/8 bei Untergrund 2, Mosaik-Kante 4/8 (verworfen). Test tools/test_gewaende_einzelfotos.py",
+   "wirkung": "Gestalt: lichte Weite eines Bogens (Gewaende ja/nein nur mit Einzelfoto-Mehrheit der zweiten Kante); Quelle bleibt Fotokante"
+  },
   "tools/schlitze_wandbild.py:LOKAL_SUCHE_M": {
    "klasse": "B",
    "wert": 0.5,

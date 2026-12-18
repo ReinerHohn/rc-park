@@ -543,13 +543,15 @@ def kurve_streuung(kurve):
     b = np.array([float(k_[1]) for k_ in kurve]); return float(np.median(np.abs(b - np.median(b))))
 
 
-def gewaende_waehlen(s, kand, untergrund, quellen, streuung=0.0):
+def gewaende_waehlen(s, kand, untergrund, quellen, streuung=0.0, einzeln_ok=None):
     """Zweite Kante (Gewaende/Fase) aus den Kandidaten kand = [(g, beleg_versatz, zweite_kante(...) oder None)] in Reihenfolge waehlen: eigener Beleg >= 2 x Untergrund,
     Beleg am ABSCHLUSS >= Untergrund + GEWAENDE_ABSCHLUSS_MAD x streuung (streuung = MAD der Versatzkurve; ein Gewaende umlaeuft die Oeffnung, Tunnelwand- und
     Durchblickkanten einer Durchfahrt stehen nur an den Laibungen - 01.12.2026 TOR41) und Ruecksprung an mindestens einer Laibung (ruecksprung_belegt mit
     quellen{'links'|'rechts': [Kantenlisten je Bildquelle]}).
     11.12.2026 (P-J Sued-Torbogen): zusaetzlich PARALLEL am Scheitel (parallel_abweichung <= GEWAENDE_PARALLEL_M) - eine Kante, deren eigener Ausgleich am Scheitel
     vom versetzten Umriss wegfaellt, ist eine Tiefenkante, kein Gewaende.
+    18.12.2026 (P0-C Tordurchfahrt f00: Innenkante 4,40 m nur im Mosaik, in 0-1 von 29 Einzelfotos bei JEDER Tiefe, Aussenkante in 20): einzeln_ok(umriss) -> (ok, info)
+    verlangt zusaetzlich den Einzelfoto-Beleg der zweiten Kante (tiefe_sweep_beleg, Mehrheit der sehenden Fotos); None = keine Pruefung (ohne Einzelfotos).
     Rueckgabe (zweit oder None, Versatz g (0 ohne zweite Kante; < 0 = nach innen), Pruefliste)."""
     geprueft = []; ab_min = untergrund + GEWAENDE_ABSCHLUSS_MAD * max(0.0, float(streuung or 0.0))
     for g_, b_, zk_ in kand:
@@ -561,7 +563,10 @@ def gewaende_waehlen(s, kand, untergrund, quellen, streuung=0.0):
         geprueft.append(dict(g=g_, beleg_versatz=b_, beleg_eigen=round(zk_[1], 2), beleg_abschluss=round(zk_[2], 2), abschluss_min=round(ab_min, 3), abschluss_ok=bool(abschluss_ok),
                              laibungskante=bestaetigt, parallel_abweichung=None if pa_ is None else round(pa_, 3), parallel_ok=bool(parallel_ok)))
         if zk_[1] >= 2 * untergrund and abschluss_ok and bestaetigt and parallel_ok:
-            return zk_, 0.5 * ((zk_[0]["uR"] - zk_[0]["uL"]) - (s["uR"] - s["uL"])), geprueft
+            if einzeln_ok is not None:
+                eo_, ei_ = einzeln_ok(zk_[0]); geprueft[-1].update(einzelfotos_ok=bool(eo_), einzelfotos=ei_)
+                if not eo_: continue
+            return zk_,0.5 * ((zk_[0]["uR"] - zk_[0]["uL"]) - (s["uR"] - s["uL"])), geprueft
     return None, 0.0, geprueft
 
 
@@ -665,7 +670,8 @@ def einzelfoto_beleg(W, s_, form, zs):
     """11.12.2026 (P-J): Formfamilie je EINZELFOTO - der Abschluss (Bogen/Sturz) des Umrisses s_ in jedem Einzelfoto-Ortho W['einzeln'] einzeln gegen dessen Bildkanten:
     'sieht' = >= KANTEN_MIN_BELEGT der Abschlusspunkte liegen im gesehenen Teil des Orthos, 'belegt' = davon >= KANTEN_MIN_BELEGT mit gleichgerichteter Kante
     <= EINZELFOTO_TOL_M. Mosaik und Mittelbild mischen Fotos; erst die Zahl der Einzelfotos, die die Form selbst zeigen, ist ein Fotobeleg (gestalt_quelle, Mehrheit).
-    -> dict(fotos [belegt], gesehen n, je_foto {nr: Anteil}) oder None ohne Einzelfotos."""
+    -> dict(fotos [belegt], gesehen n, je_foto {nr: Anteil}) oder None ohne Einzelfotos. Kante in der Projektionsflaeche der Orthos (Tiefe 0); fuer eine Kante
+    HINTER der Wandebene (Innenkante eines tiefen Gewaendes) gilt tiefe_sweep_beleg."""
     if not W.get("einzeln"): return None
     D = _doppelumriss(_form_p(s_, form), form, zs, schritt=0.02)
     if D is None: return None
@@ -684,6 +690,68 @@ def einzelfoto_beleg(W, s_, form, zs):
         dd, _, tt = d; a_ = float((dd[tt == 2] <= EINZELFOTO_TOL_M).mean()); je[nr] = round(a_, 2)
         if a_ >= KANTEN_MIN_BELEGT: fotos.append(nr)
     return dict(fotos=fotos, gesehen=n_sieht, je_foto=je, toleranz_m=EINZELFOTO_TOL_M, anteil_min=KANTEN_MIN_BELEGT)
+
+
+def _einzelfoto_vorbereiten(W, s_, form, zs, rand_tiefe):
+    """Abschlusspunkte des Umrisses s_ und je Einzelfoto, das sie sieht, Bildkanten (KD-Baum + Richtung) und Parallaxe je Punkt (ru, rz): eine Kante dt HINTER der
+    Projektionsflaeche erscheint im Ortho bei (u + dt ru, z + dt rz), ru = (C - P).d / (C - P).n (wie laibung_beobachtungen), rz = (C - P).z / (C - P).n.
+    Der Kantenausschnitt reicht so weit, wie eine Kante bis rand_tiefe m Tiefe wandern kann. -> dict oder None."""
+    if not W.get("einzeln"): return None
+    D = _doppelumriss(_form_p(s_, form), form, zs, schritt=0.02)
+    if D is None: return None
+    A, NA, ti = D; ob = ti == 2
+    if ob.sum() < 10: return None
+    r = W["F"]["raster"]; zl = r["zelle"]; Ao, No = A[ob], NA[ob]; j = ((W["u_f"](Ao[:, 0]) - r["u0"]) / zl - 0.5).astype(int); i = ((r["z1"] - Ao[:, 1]) / zl - 0.5).astype(int)
+    F = W["F"]; o3 = np.array([*F["o"], 0.0]); d3 = np.array([*F["d"], 0.0]); n3 = np.array([*F["n"], 0.0])
+    P = o3[None, :] + W["u_f"](Ao[:, 0])[:, None] * d3[None, :] + np.c_[np.zeros(len(Ao)), np.zeros(len(Ao)), Ao[:, 1]]
+    je = []; n_sieht = 0
+    for nr, g, C in W["einzeln"]:
+        inn = (j >= 0) & (j < g.shape[1]) & (i >= 0) & (i < g.shape[0])
+        if not inn.any() or float((g[i[inn], j[inn]] > 0).sum()) / len(Ao) < KANTEN_MIN_BELEGT: continue
+        n_sieht += 1; v = np.asarray(C, float)[None, :] - P; vn = v @ n3
+        if (vn <= 0.5).any(): je.append((nr, None, None, None)); continue                               # Kamera hinter / in der Wand: keine Aussage
+        R = np.c_[(v @ d3) / vn * W["s"], v[:, 2] / vn]; sh = abs(rand_tiefe) * np.abs(R).max(0); rand = 0.3
+        pk = bildkanten_punkte(dict(W, bilder=[g.astype(np.float32)]), float(Ao[:, 0].min() - rand - sh[0]), float(Ao[:, 0].max() + rand + sh[0]),
+                               float(Ao[:, 1].min() - rand - sh[1]), float(Ao[:, 1].max() + rand + sh[1]))
+        je.append((nr, None if pk is None else cKDTree(pk[0]), None if pk is None else pk[1], R))
+    return dict(A=Ao, N=No, je=je, gesehen=n_sieht)
+
+
+def _beleg_bei(V, dt):
+    """Einzelfoto-Beleg des vorbereiteten Abschlusses V bei der Tiefe dt (m hinter der Projektionsflaeche der Orthos)."""
+    kappe = 4 * EINZELFOTO_TOL_M; fotos, je = [], {}
+    for nr, T, G, R in V["je"]:
+        if T is None: je[nr] = 0.0; continue
+        A = V["A"] + dt * R; dd, ii = T.query(A, k=8, distance_upper_bound=kappe); Gp = np.vstack([G, np.zeros((1, 2))]); ii = np.minimum(ii, len(G))
+        pas = np.abs(np.einsum("nkj,nj->nk", Gp[ii], V["N"])) >= RICHTUNG_COS; dd = np.where(pas & np.isfinite(dd), dd, kappe).min(1)
+        a_ = float((dd <= EINZELFOTO_TOL_M).mean()); je[nr] = round(a_, 2)
+        if a_ >= KANTEN_MIN_BELEGT: fotos.append(nr)
+    return dict(fotos=fotos, gesehen=V["gesehen"], je_foto=je, toleranz_m=EINZELFOTO_TOL_M, anteil_min=KANTEN_MIN_BELEGT)
+
+
+TIEFE_SCHRITT_M = EINZEL_TOL_M           # 18.12.2026 (P0-C): Tiefenraster des Einzelfoto-Sweeps; 3 cm Tiefe verschieben die Kante bei ru <= 1 um <= 1 Lagefehler
+import gestalt_quelle as _GQ
+EINZELFOTO_MEHRHEIT = _GQ.MEHRHEIT_SEHEND   # dieselbe Mehrheitsregel wie gestalt_quelle.gueltig (Beleg = Mehrheit der Fotos, die die Stelle sehen)
+TIEFE_SPITZE_FAKTOR = 2.0               # Spitze des Sweeps gilt nur, wenn sie >= 2 x den Untergrund (Median ueber alle Tiefen = Zufallstreffer auf Fugen) erreicht (wie versatz_suche)
+
+
+def tiefe_sweep_beleg(W, s_, form, zs, bereich=L_BEREICH):
+    """18.12.2026 (P0-C, Tordurchfahrt f00 'katalog': Innenkante des 0,4-m-Gewaendes nur in 1 von 29 Einzelfotos belegt, Aussenkante in 20 - die Innenkante liegt
+    HINTER der Projektionsflaeche und wandert per Parallaxe in jedem Foto anders): Mehrfoto-Ebenen-Sweep ueber die Tiefe dt der Kante - je dt der Abschluss in jedem
+    Einzelfoto um dt x (ru, rz) verschoben gegen dessen Bildkanten. Die Tiefe mit den meisten belegenden Fotos ist die gemessene Kantentiefe (Plateau gleicher
+    Fotozahl: hoechster mittlerer Belegungsanteil, dann flacher);
+    sie gilt nur mit Spitze >= TIEFE_SPITZE_FAKTOR x Untergrund und >= FOTOS_MIN Fotos. -> dict(einzelfoto_beleg-Felder + tiefe, untergrund, kurve, spitze_ok) oder None."""
+    V = _einzelfoto_vorbereiten(W, s_, form, zs, max(abs(bereich[0]), abs(bereich[1])))
+    if V is None: return None
+    kurve = []; best = None
+    for dt in np.arange(bereich[0], bereich[1] + 1e-9, TIEFE_SCHRITT_M):
+        b = _beleg_bei(V, float(dt)); kurve.append((round(float(dt), 3), len(b["fotos"])))
+        wert = (len(b["fotos"]), round(float(np.mean(list(b["je_foto"].values()))) if b["je_foto"] else 0.0, 3), -abs(float(dt)))   # Plateau gleicher Fotozahl: mittlerer Anteil entscheidet
+        if best is None or wert > best[2]: best = (float(dt), b, wert)
+    unter = float(np.median([k_[1] for k_ in kurve])); dt, b, _ = best
+    ok = len(b["fotos"]) >= max(FOTOS_MIN, TIEFE_SPITZE_FAKTOR * unter)
+    return dict(b, tiefe=round(dt, 3), untergrund=round(unter, 1), kurve=kurve, spitze_ok=bool(ok), regel=f"Tiefen-Sweep {bereich[0]}..{bereich[1]} m je {TIEFE_SCHRITT_M} m, "
+                f"Spitze >= {TIEFE_SPITZE_FAKTOR} x Untergrund und >= {FOTOS_MIN} Fotos")
 
 
 def _form_p(s_, form):
@@ -805,7 +873,16 @@ def wandbild_vermessen(o, W, zelle_wolke, schwelle):
     streuung = kurve_streuung(kurve); info["versatz"]["streuung"] = round(streuung, 3)
     quellen = {n_: [info[f"laibung_{n_}"]["kanten"]] + ([info[f"laibung_{n_}"]["kanten_foto"]] if "kanten_foto" in info[f"laibung_{n_}"] else []) for n_ in ("links", "rechts")}
     kand = [(g_, b_, zweite_kante(s, form, g_, Q, G, T, zs)) for g_, b_ in spitzen[:3]]
-    zweit, g, geprueft = gewaende_waehlen(s, kand, untergrund, quellen, streuung)
+    # 18.12.2026 (P0-C): die zweite Kante muss - wie die erste - in der Mehrheit der Einzelfotos stehen (bei ihrer eigenen Tiefe, Parallaxe), sobald die erste dort belegt ist;
+    # sonst ist sie eine Mosaikkante (Mittelbild/Feinbild mischen Fotos) und die lichte Oeffnung waere erfunden. Ohne Einzelfoto-Beleg der ersten Kante: Pruefung aus (wie bisher).
+    eb_s = einzelfoto_beleg(W, s, form, zs); einzeln_ok = None
+    if eb_s and eb_s["gesehen"] and len(eb_s["fotos"]) >= max(FOTOS_MIN, EINZELFOTO_MEHRHEIT * eb_s["gesehen"]):
+        def einzeln_ok(u_):
+            b_ = tiefe_sweep_beleg(W, u_, form, zs)
+            if b_ is None: return True, None                                                            # keine Aussage moeglich -> nicht verwerfen
+            ok_ = b_["spitze_ok"] and len(b_["fotos"]) >= EINZELFOTO_MEHRHEIT * b_["gesehen"]
+            return ok_, dict(fotos=len(b_["fotos"]), gesehen=b_["gesehen"], tiefe=b_["tiefe"], untergrund=b_["untergrund"], erste_kante=f"{len(eb_s['fotos'])}/{eb_s['gesehen']}")
+    zweit, g, geprueft = gewaende_waehlen(s, kand, untergrund, quellen, streuung, einzeln_ok)
     if geprueft: info["versatz"]["geprueft"] = geprueft
     if zweit is None:
         si = sa = s; info["hinweis_gewaende"] = "ANNAHME: nur eine Kante belegt - Innen- und Aussenmass gleich, Gewaende unbestimmt" + ("" if W["einzeln"] else " (keine Einzelfotos: zweite Kante nicht bestaetigbar)")
@@ -840,7 +917,9 @@ def wandbild_vermessen(o, W, zelle_wolke, schwelle):
     o["radius"] = r3((h_ ** 2 + b_ ** 2 / 4) / (2 * h_)) if form in ("rundbogen", "segmentbogen") else r3(b_ / 2 + (h_ ** 2 - b_ ** 2 / 4) / b_) if form == "spitzbogen" else None
     o["zone"] = [r3(sa["uL"]), r3(sa["uR"]), r3(zs), r3(sa["zk"] + sa["h"])]; o["mitte_u"] = r3(0.5 * (si["uL"] + si["uR"]))
     # 11.12.2026 (P-J): Fotobeleg je Einzelfoto fuer die gebaute Form (lichte Oeffnung; mit Gewaende auch die Aussenkante) -> uebernehmen setzt daraus gestalt_quelle
-    o["einzelfoto_beleg"] = dict(innen=einzelfoto_beleg(W, si, form, zs), aussen=einzelfoto_beleg(W, sa, form, zs) if g != 0 else None)
+    # 18.12.2026 (P0-C): die erste Kante (Ausgleich s) wie bisher in der Projektionsflaeche; eine zweite Kante, die einzeln_ok bestanden hat, bei ihrer gemessenen Tiefe (tiefe_sweep_beleg)
+    beleg_ = lambda u_: eb_s if u_ is s and eb_s is not None else (tiefe_sweep_beleg(W, u_, form, zs) if (u_ is not s and einzeln_ok is not None) else einzelfoto_beleg(W, u_, form, zs))
+    o["einzelfoto_beleg"] = dict(innen=beleg_(si), aussen=beleg_(sa) if g != 0 else None)
     o["_fit_bild"] = si; o["_fit_bild_aussen"] = sa; return o
 
 
