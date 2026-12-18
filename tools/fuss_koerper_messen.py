@@ -21,7 +21,7 @@ Ausgabe: {koerper: [{name, formklasse, grundriss [[x,y]..], z [z0,z1], masse, st
 Ein Koerper mit < MIN_FOTOS verschiedenen Fotos, Restfehler > REST_MAX_PX oder Ellipsen-Rest > ELL_REST_MAX_M wird NICHT ausgegeben (nicht_gebaut mit Grund).
 Umgebung: tools/py tools/fuss_koerper_messen.py ... (numpy, cv2, scipy, trimesh). Test: tools/test_fuss_koerper.py.
 """
-import sys, os, json, argparse
+import sys, os, json, math, argparse
 import numpy as np
 
 EINBINDE_M = 0.10      # Koerper greift so tief in die Wand (Vereinigung ohne Spalt); kein Gestaltmass, nur Verbindung
@@ -29,6 +29,7 @@ MIN_FOTOS = 3          # wie gestalt_quelle.MIN_FOTOS
 REST_MAX_PX = 25.0     # groesster Rueckprojektionsfehler eines Eckpunkts (px); darueber Fotos uneinig -> nicht bauen
 ELL_REST_MAX_M = 0.12  # groesster Rest einer Halbellipse (Tangentenabstand bzw. Randpunkt) in m
 SEG = 32               # Polygonpunkte der Halbellipse
+STREU_MAX_M = 0.15     # Anlauf: groesster Abstand der Paarloesungen einer Fusskante (Auftrag P0-C: bauen nur bei Streuung <= 0,15 m)
 
 
 def _cv2():
@@ -69,6 +70,31 @@ def senkrecht(kdir, obs):
         c, d = strahl(kamera(kdir, nr), (u, v)); d2 = d[:2] / np.linalg.norm(d[:2]); M = np.eye(2) - np.outer(d2, d2); A += M; b += M @ c[:2]; L.append((c[:2], d2))
     P = np.linalg.solve(A, b)
     return P, [float(np.linalg.norm((np.eye(2) - np.outer(d2, d2)) @ (P - c))) for c, d2 in L]
+
+
+def senkrecht_streuung(kdir, obs, winkel_min_grad=15.0):
+    """Streuung einer senkrechten Kante: Loesungen aller Fotopaare mit Peilwinkel >= winkel_min_grad (schleifende Paare sind schlecht
+    konditioniert und zaehlen nicht); Rueckgabe max. Abstand der Paarloesungen (m) und Zahl gueltiger Paare."""
+    import itertools
+    sol = []
+    for a, b in itertools.combinations(obs, 2):
+        da = strahl(kamera(kdir, a[0]), (a[1], a[2]))[1][:2]; db = strahl(kamera(kdir, b[0]), (b[1], b[2]))[1][:2]
+        w = math.degrees(math.acos(min(1.0, abs(float(np.dot(da, db)) / (np.linalg.norm(da) * np.linalg.norm(db))))))
+        if w >= winkel_min_grad: sol.append(senkrecht(kdir, [a, b])[0])
+    if len(sol) < 2: return None, len(sol)
+    return float(max(np.linalg.norm(p - q) for p in sol for q in sol)), len(sol)
+
+
+def wand_naechster(mesh, p, z):
+    """Naechster Punkt der Modellwand (Schnitt bei Hoehe z) zum Grundrisspunkt p - Anschluss eines Vorkoerpers an die Wand (Lage, nicht Gestalt)."""
+    s = mesh.section(plane_origin=[0, 0, z], plane_normal=[0, 0, 1])
+    if s is None: return None
+    best = None
+    for e in s.discrete:
+        for a, b in zip(e[:-1, :2], e[1:, :2]):
+            ab = b - a; t = float(np.clip(np.dot(p - a, ab) / max(np.dot(ab, ab), 1e-12), 0, 1)); q = a + t * ab; d = float(np.linalg.norm(p - q))
+            if best is None or d < best[0]: best = (d, q)
+    return None if best is None else best[1]
 
 
 def hoehe_an(kdir, xy, obs):
@@ -207,6 +233,28 @@ def messen(P, kdir, mesh):
                 rest = max([max(G["punkte"][v]["rest_px"]) for v in k.get("punkte", [])] or [0.0]); streu = dict(ellipse_rest_m=fit["rest"])
                 if max(abs(v) for v in fit["rest"]) > ELL_REST_MAX_M: raise ValueError("Halbellipse passt nicht: Rest %.2f m > %.2f m (Fotos uneinig oder Formklasse falsch)" % (max(abs(v) for v in fit["rest"]), ELL_REST_MAX_M))
                 namen = list(k.get("punkte", [])) + list(k.get("tangenten", [])) + [s.split(":", 1)[1] for s in (k["z0"], k["z1"]) if ":" in s]
+            elif fk == "anlauf_an_wand":
+                # Geboeschter Eck-/Strebepfeiler (Anlauf): Fusslinie = triangulierte senkrechte Kanten am Pflaster ("vorn", Reihenfolge = Umriss),
+                # Oberkante z1 (Fotohoehe) laeuft buendig in die Wand. Unten: Fusspunkte + ihre naechsten Wandpunkte; oben: nur die Wandpunkte.
+                if k["z1"] == "boden": raise ValueError("z1 darf nicht 'boden' sein")
+                z1_, _ = z_wert(k["z1"], G, mesh, None)
+                foot = [xy_von(v, G) for v in k["vorn"]]
+                back = [wand_naechster(mesh, p, max(0.3, z1_ - 0.3)) for p in foot]
+                if any(b is None for b in back): raise ValueError("keine Wand hinter dem Anlauf")
+                inn = [b + (b - p) / max(np.linalg.norm(b - p), 1e-6) * EINBINDE_M for p, b in zip(foot, back)]
+                z0_ = None if k["z0"] == "boden" else z_wert(k["z0"], G, mesh, None)[0]
+                if z0_ is None: z0_ = min(boden_z(mesh, p, (b - p) / max(np.linalg.norm(b - p), 1e-6), max(0.3, z1_ - 0.3)) for p, b in zip(foot, back))
+                poly = [p.tolist() for p in foot] + [q.tolist() for q in inn[::-1]]
+                k_oben = [b.tolist() for b in back] + [q.tolist() for q in inn[::-1]]
+                ausl = [float(np.linalg.norm(p - b)) for p, b in zip(foot, back)]
+                streu = {}
+                for v in k["vorn"]:
+                    obs = P["senkrecht"][v]; s, npaar = senkrecht_streuung(kdir, obs)
+                    streu[v] = dict(rest_m=G["senkrecht"][v]["rest_m"], paar_spanne_m=s, paare=npaar)
+                    if s is None: raise ValueError("Fusskante %s: < 2 gut konditionierte Fotopaare" % v)
+                    if s > STREU_MAX_M: raise ValueError("Fusskante %s: Streuung %.2f m > %.2f m (Fotos uneinig)" % (v, s, STREU_MAX_M))
+                masse = dict(ausladung_m=max(ausl), ausladung_je_kante_m=[round(a, 3) for a in ausl], z0=z0_, z1=z1_, hoehe_m=z1_ - z0_)
+                rest = 0.0; namen = list(k["vorn"]) + [s.split(":", 1)[1] for s in (k["z0"], k["z1"]) if ":" in s]
             else:
                 raise ValueError("Formklasse unbekannt: " + fk)
             namen = [x for v in namen for x in v.split(",")]
@@ -215,6 +263,7 @@ def messen(P, kdir, mesh):
             if rest > REST_MAX_PX: raise ValueError("Rueckprojektionsfehler %.0f px > %.0f px (Fotos uneinig)" % (rest, REST_MAX_PX))
             if not (0.05 < masse["hoehe_m"] < 8.0): raise ValueError("Hoehe %.2f m ungueltig" % masse["hoehe_m"])
             out.append(dict(name=nm, formklasse=fk, seite=k.get("seite"), grundriss=[[round(a, 4), round(b, 4)] for a, b in poly], z=[round(masse["z0"], 4), round(masse["z1"], 4)],
+                            **({"grundriss_oben": [[round(a, 4), round(b, 4)] for a, b in k_oben]} if fk == "anlauf_an_wand" else {}),
                             masse={a: (round(b, 4) if isinstance(b, float) else b) for a, b in masse.items()}, streuung=streu,
                             gestalt_quelle=dict(id="fuss_koerper:" + nm, art="foto", werkzeug="fuss_koerper_messen", n_fotos=len(fotos), fotos=fotos,
                                                 rest_max_px=round(rest, 1), picks=P.get("_quelle", "picks.json"))))

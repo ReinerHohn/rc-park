@@ -185,3 +185,19 @@ Test `tools/test_abweichung_fuss_koerper.py` (Schnelltest): K0 Standard blind, K
   Ort 5 Durchfahrt V6a schlechter (0,58 -> 0,49). Kein Einbau ohne eigenen Auftrag.
 - Naechster Hebel (nicht dieser Auftrag): Ort 8 bleibt 'nicht_messbar' (laut, Hebel 1 aus S04b = Trennschaerfe je Ort in den Finder); Messung braucht andere
   DATEN (Nahfotos mit Streiflicht/Mehrlicht, S04d; Fotoauftrag rundum), nicht einen weiteren Abgleich derselben Fotos.
+
+## P0-C 18.12. {#p0-c-1812}
+Bau der Fuss-Koerper (Zweig `fuss-koerper-1218`). Quelle der Gestalt: gepickte Fotokanten, trianguliert mit `messprotokoll/K-*.json`; Wolke nur Gegenprobe.
+- Werkzeug `tools/fuss_koerper_messen.py` (Picks `modelle/schwabentor-1122/fuss_koerper_picks.json` -> `audit/fuss_koerper.json`), Baustein `bauteile.vorkoerper_aus_json`
+  (Prisma; mit `grundriss_oben` konvexe Huelle = Anlauf), Test `tools/test_fuss_koerper.py` (F1-F6, Null/Dosis/uneinig).
+- Brunnenstock Schaft 0,52 x 0,78 m, z 0-3,22 (3 Fotos, Rest <= 7 cm); Kranz 1,02 x 1,11 m, z 3,22-3,49 (3 Fotos, <= 7 px).
+- SW-Eck-Anlauf (Westflaeche): Formklasse am Foto = geboeschter Eckfuss mit Abdeckplatte (114006/153228/114022 von West, 153202/153215/113944 von Sued).
+  Aussenkante am Pflaster (-8,05; 21,37), 4 Fotos, Paarspanne 0,06 m -> 0,43 m vor der Westwand; Nordende (-7,31; 21,07) 3 Fotos, 0,08 m;
+  Oberkante z 2,29 (2,19/2,33/2,29). Suedseite buendig (Aussenkante x = Turmecke). Absatz z ~1,0 nur 1 Foto, nicht gebaut.
+  Lehre: drei Fotos aus Sued sind fast parallel (Peilwinkel < 15 Grad) -> x unbestimmt; erst 114006 von West macht die Kante messbar (Guard `senkrecht_streuung`).
+- Eck-Silhouette (`tools/eck_silhouette.py`, Zweig eckumriss) je Band: SW oben buendig (z 3,5-5,2 Foto -8,045/20,878 = Modell), unten vom Brunnen gestoert;
+  SO Fuss 0,13-0,17 m gegen 5 m (Rest 0,1 m, nicht gebaut); NO Rest 0,24 m (Tonnen/Baum); NW keine Beobachtung (11 Fotos) -> Fotoauftrag.
+- V3: Schnitte z 0,3-5 zeigen am SW-Eck nur ~0,1 m Verdickung bei z 1-2, keinen Anlauf und keinen Brunnenstock.
+- Becken: Halbellipse Rest 0,26 m; Kreis/Trog passen nur ohne je eine Tangente (Ausladung 1,6-2,0 m uneinig) -> Fotoauftrag 3 Schraegansichten.
+- Befund Gegenprobe: Wolke liegt am Westpfeiler-Fuss bei x ~ -8,3 (0,35 m vor der Modell-Suedwand) - mit den Stock-Rueckkanten (x -8,15..-8,3, 2 Fotos) Hinweis auf
+  Sockel/Anlauf auch entlang der Suedflaeche; nicht gebaut (Ostende ungemessen, Brunnen verdeckt).

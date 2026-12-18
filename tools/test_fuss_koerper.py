@@ -87,5 +87,19 @@ ok(abs(k_an.volume() - v0 - 0.8 * 0.6 * 3.2) < 0.02, "F5 Prisma vor der Wand: +%
 R5 = json.loads(json.dumps(R)); R5["koerper"][0]["masse"]["ausladung_m"] = 9.0; json.dump(R5, open(jp, "w"))
 k_g, b_g = BT.vorkoerper_aus_json.__wrapped__(wk, jp)
 ok(abs(k_g.volume() - v0) < 1e-9 and "NICHT GEBAUT" in b_g[0]["element"], "F5 Guard Ausladung -> nicht gebaut")
+
+# F6: Anlauf (Boeschung) - Fusskante Ecke (-0,4; 0,5) und Nordende (-0,05; -0,6) am Pflaster, Oberkante 2,3 buendig in der Wand
+PA = dict(senkrecht={"ECK": [[n] + pix(n, (-0.4, 0.5, 0.3)) for n in ("k1", "k3", "k4")], "NE": [[n] + pix(n, (-0.05, -0.6, 0.3)) for n in ("k1", "k3", "k4")]},
+          hoehen={"OB": {"an": "NE", "obs": [[n] + pix(n, (-0.05, -0.6, 2.3)) for n in ("k1", "k3", "k4")]}},
+          koerper=[dict(name="Anlauf", formklasse="anlauf_an_wand", vorn=["NE", "ECK"], z0="boden", z1="hoehe:OB")])
+RA = F.messen(PA, T, wand); ka = RA["koerper"][0] if RA["koerper"] else None
+ok(ka is not None and abs(ka["masse"]["ausladung_m"] - 0.4) < 0.01 and abs(ka["z"][1] - 2.3) < 0.01 and "grundriss_oben" in ka, "F6 Anlauf Ausladung 0,4 / Oberkante 2,3 (%s)" % (ka and ka["masse"]))
+json.dump(RA, open(jp, "w")); k_a, _ = BT.vorkoerper_aus_json.__wrapped__(wk, jp)
+from scipy.spatial import ConvexHull                         # Soll = konvexe Huelle Fusspunkte + Wandpunkte unten/oben (vor der Wand x <= 0)
+v_soll = ConvexHull([(-0.4, 0.5, 0), (-0.05, -0.6, 0), (0, 0.5, 0), (0, -0.6, 0), (0, 0.5, 2.3), (0, -0.6, 2.3)]).volume
+ok(abs(k_a.volume() - v0 - v_soll) < 0.02, "F6 Keil vor der Wand +%.3f m3 (Soll %.3f)" % (k_a.volume() - v0, v_soll))
+PA["senkrecht"]["ECK"][1][1] += 150
+RA2 = F.messen(PA, T, wand)
+ok(not RA2["koerper"] and "Streuung" in RA2["nicht_gebaut"][0]["grund"], "F6 uneinige Fusskante -> nicht gebaut (%s)" % (RA2["nicht_gebaut"][:1]))
 print("ERGEBNIS:", "alle gruen" if not FAIL else "%d rot" % len(FAIL))
 sys.exit(1 if FAIL else 0)

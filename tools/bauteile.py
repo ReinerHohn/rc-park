@@ -5070,7 +5070,9 @@ def vorkoerper_aus_json(koerper, datei):
         elif aus > VORKOERPER_EINBINDE_MAX_M: grund = "Ausladung %.2f m > %.2f m" % (aus, VORKOERPER_EINBINDE_MAX_M)
         if grund:
             belege.append(dict(seite=k.get("seite") or "wand", element="Vorkoerper %s NICHT GEBAUT" % k["name"], quelle="Guard vorkoerper_aus_json: " + grund, rolle="bericht")); continue
-        koerper = koerper + M.extrude(cs, z1 - z0).translate((0, 0, z0))
+        PO = k.get("grundriss_oben")                                  # Anlauf/Boeschung: unten Grundriss, oben (z1) eigener Umriss -> konvexe Huelle
+        if PO and len(PO) >= 3: koerper = koerper + M.hull_points([(x, y, z0) for x, y in P] + [(float(x), float(y), z1) for x, y in PO])
+        else: koerper = koerper + M.extrude(cs, z1 - z0).translate((0, 0, z0))
         belege.append(dict(seite=k.get("seite") or "wand", element="Vorkoerper " + k["name"], quelle="tools/fuss_koerper_messen.py (gepickte Fotokanten trianguliert)",
                            formklasse=k.get("formklasse"), masse=k.get("masse"), grundriss=P, z=[z0, z1], bauweise="vektor", gestalt_quelle=k.get("gestalt_quelle")))
     for k in J.get("nicht_gebaut", []):
