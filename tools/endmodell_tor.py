@@ -273,6 +273,8 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
                 geo = dict(art="fassade", o=list(map(float, F["o"][:2])), d=list(map(float, F["d"][:2])), n=list(map(float, F["n"][:2])), u0=u0, u1=u1,
                            w0=w - 0.5, w1=w + max(1.0, aus + 0.5), z0=zb[0], z1=zb[1])
                 g_ = dazu(f"{art}_{F['id']}_z{_dm(zb[0])}-{_dm(zb[1])}", geo, F["id"], f"elemente.json#{i}", u_quelle=uq)
+                if g_ and g_.startswith("Zonenname") and uq != U_FALLBACK:   # 17.12.2026 P-W Feinrelief: mehrere Reliefwaende (w01..w03) auf EINER Fassade f00 -
+                    g_ = dazu(f"{art}_{F['id']}_u{_dm(0.5 * (u0 + u1))}_z{_dm(zb[0])}-{_dm(zb[1])}", geo, F["id"], f"elemente.json#{i}", u_quelle=uq)   # eigener u-Bereich = eigene Zone (wie fenster_f00_u23_*)
                 if g_: luecke(i, e, g_)
             else:
                 r_ = e.get("r") if isinstance(e.get("r"), (int, float)) else (e["durchmesser"] / 2.0 if isinstance(e.get("durchmesser"), (int, float)) else None)

@@ -557,6 +557,41 @@ def wandende_ist_ecke(waende, w, ende, abstand=0.8, parallel=0.95):
     return True
 
 
+def eck_lage_fassade(Z, ende, breite, fassaden, parallel=0.95, abstand=1.0):
+    """LAGE eines Eckquader-Streifens im Rahmen der Fassade aus fassaden.json (17.12.2026, Plan P-W Eckquader, Finder a76d78c6053d): das Element hiess nur
+    'Eckquader Fassade w00' (Reliefwand, kein fNN) ohne u -> endmodell_tor.zonen_ableiten legte eine GRUNDRISS-SCHEIBE (ganzer Grundriss im z-Band) an und
+    der Finder beschriftete jeden Fleck im Band als 'eckquader_z100-267' (Georgsbild-Malerei Nord, Nachbarhaus Ost, Wandbild Sued - alle 'Bauteil unsicher').
+    Gleiche Klasse wie G5 09.12. (Ortsteine). Z = Relief-npz (a, t, n, u0, px, rel), ende 'anfang'/'ende', breite = Steinbreite ab der Ecke (m),
+    fassaden = Liste aus fassaden.json. Fassade = parallel (n.n >= parallel) und Wandlinie im Median <= abstand m entfernt (wie quader_raster._fassade).
+    -> dict(fassade, u0, u1) im u-Rahmen der Fassade (u = (xy - o) . d) oder None (keine passende Fassade: Aufrufer behaelt den alten Beleg)."""
+    W = np.asarray(Z["rel"]).shape[1]; px = float(Z["px"]); u0 = float(Z["u0"]); u1 = u0 + W * px
+    if not (breite > 0): return None
+    return wand_lage_fassade(Z, *((u0, u0 + breite) if ende == "anfang" else (u1 - breite, u1)), fassaden, parallel=parallel, abstand=abstand)
+
+
+def wand_lage_fassade(Z, ua, ub, fassaden, parallel=0.95, abstand=1.0):
+    """LAGE eines Reliefwand-Bereichs (Wand-u ua..ub im Rahmen des Relief-npz Z: a, t, n, u0, px, rel) im Rahmen der Fassade aus fassaden.json.
+    17.12.2026 (Plan P-W Feinrelief, Finder a76d78c6053d, STL kurz_20261217_164222): allgemeine Form von eck_lage_fassade - jedes Element, das nur die
+    Reliefwand 'wNN' nennt (kein fNN, kein u im Fassadenrahmen), bekam in endmodell_tor.zonen_ableiten eine GRUNDRISS-SCHEIBE; 'Feinrelief Fassade w00 aus
+    Einzelfotos (z 0..10)' stahl so 22 Flecken der ganzen Turmbasis (Durchfahrt innen, Nord-Galerie, Nachbarhaus West) als 'feinrelief_z0-100', die
+    Feinreliefs w01..w07 blieben ungemessen ('Zonenname schon vergeben'). Fassade = parallel (n.n >= parallel) und Wandlinie im Median <= abstand m entfernt.
+    -> dict(fassade, u0, u1) oder None (keine passende Fassade / leerer Bereich: Aufrufer meldet 'ohne Lage')."""
+    a = np.asarray(Z["a"], float)[:2]; t = np.asarray(Z["t"], float)[:2]; nw = np.asarray(Z["n"], float)[:2]
+    W = np.asarray(Z["rel"]).shape[1]; px = float(Z["px"]); u0 = float(Z["u0"])
+    if not (ub > ua): return None
+    xy = a[None, :] + (u0 + (np.arange(W) + 0.5) * px)[:, None] * t[None, :]; best = None
+    for F in fassaden or []:
+        if not all(k in F for k in ("o", "d", "n", "id")): continue
+        n = np.asarray(F["n"], float)[:2]
+        if float(n @ nw) < parallel: continue
+        ab = float(np.median(np.abs((xy - np.asarray(F["o"], float)[:2]) @ n)))
+        if ab <= abstand and (best is None or ab < best[0]): best = (ab, F)
+    if best is None: return None
+    F = best[1]
+    uf = [float((a + u_ * t - np.asarray(F["o"], float)[:2]) @ np.asarray(F["d"], float)[:2]) for u_ in (ua, ub)]
+    return dict(fassade=str(F["id"]), u0=round(min(uf), 3), u1=round(max(uf), 3))
+
+
 _CODEFEHLER = []   # Programmierfehler in abgefangenen Teilschritten -> Stufe rot (wie Teilwerkzeug-Absturz)
 
 
@@ -785,8 +820,14 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
         if hat_foto and os.environ.get("OHNE_ECKQUADER_BELEG") != "1":     # 21.11.2026: Eckquader sind Teil des Fotoreliefs - hier benennen, was davon an einer Gebaeudeecke steht (nur gebaute Steine)
             from bauteile import eckquader_aus_relief
             zf_ = np.load(ff); WL_ = json.load(open(B))["waende"]
+            ffn_ = fein_ordner(objekt_json)                                 # 17.12.2026: Lage der Ecke im Fassadenrahmen (sonst Grundriss-Scheibe im Finder)
+            try: FF_ = json.load(open(os.path.join(ffn_, "fassaden.json"))).get("fassaden") or [] if ffn_ else []
+            except (OSError, ValueError) as e_: FF_ = []; print(f"    Eckquader-Lage: fassaden.json nicht lesbar ({type(e_).__name__}) - Element ohne Lage", flush=True)
             for q_ in eckquader_aus_relief(zf_["rel"], float(zf_["px"]), float(zf_["z0"]), float(zf_["putz_niveau_m"]) if "putz_niveau_m" in zf_.files else 0.0, wandende_ist_ecke(WL_, w, "a"), wandende_ist_ecke(WL_, w, "b")):
-                belege.append(dict(seite="wand", element=f"Eckquader Fassade {w['name']} am Wand{q_['ende']} (z {q_['z0']:.1f}..{q_['z1']:.1f}, {q_['lagen']} Lagen verzahnt)",
+                lg_ = eck_lage_fassade(zf_, q_["ende"], float(q_["breite_lang"] or 0.0), FF_)
+                if lg_ is None: print(f"    Eckquader {w['name']} am Wand{q_['ende']}: keine passende Fassade - Element ohne Lage (Finder: Grundriss-Scheibe)", flush=True)
+                belege.append(dict(seite="wand", element=f"Eckquader Fassade {w['name']}{' = ' + lg_['fassade'] if lg_ else ''} am Wand{q_['ende']} (z {q_['z0']:.1f}..{q_['z1']:.1f}, {q_['lagen']} Lagen verzahnt)",
+                                   **({"u0": lg_["u0"], "u1": lg_["u1"]} if lg_ else {}),
                                    quelle="bauteile.eckquader_aus_relief auf dem gebauten Fotorelief relief/" + os.path.basename(ff) + " (tools/steine_aus_foto.py): Randstreifen Stein, Wandinneres Putz",
                                    eck_z0=q_["z0"], eck_z1=q_["z1"], eck_lagen=q_["lagen"], breite_lang=q_["breite_lang"], breite_kurz=q_["breite_kurz"],
                                    relief_auf_flaeche_m=None if fl_ is None else round(fl_, 3), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG,
@@ -796,7 +837,15 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
             neig_mo, vm_mo = koerper_flaeche_neigung(basis, fmo) if fl_mo is not None else (None, "")
             if vm_mo: belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']}: {vm_mo}", quelle="fassaden_kette.koerper_flaeche_neigung", relief_neigung=None if neig_mo is None else round(neig_mo[0], 5)))
             koerper = koerper + offen(_platte(fmo, fl_mo, neig_mo, tiefe=tiefe, trend=True, rand_auslauf=False) ^ hu)
-            belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']} aus Einzelfotos (Feld u {feld_mo[0]:.1f}..{feld_mo[1]:.1f}, z {feld_mo[2]:.1f}..{feld_mo[3]:.1f})", quelle="Kettenstufe mono: tools/relief_aus_fotos_mono.py (Tiefpass Scan/Feinrechnung + Hochpass Depth Anything V2 Small, Apache-2.0), Tor Korrelation >= 0,2",
+            lg_mo = None                                                    # 17.12.2026 P-W Feinrelief: Lage im Fassadenrahmen (sonst Grundriss-Scheibe im Finder, test_relief_lage.py)
+            try:
+                ffn_ = fein_ordner(objekt_json)
+                FF_ = (json.load(open(os.path.join(ffn_, "fassaden.json"))).get("fassaden") or []) if ffn_ else []
+                lg_mo = wand_lage_fassade(np.load(fmo), feld_mo[0], feld_mo[1], FF_)
+            except (OSError, ValueError, KeyError) as e_: print(f"    Feinrelief-Lage {w['name']}: {type(e_).__name__} - Element ohne Lage", flush=True)
+            if lg_mo is None: print(f"    Feinrelief {w['name']}: keine passende Fassade - Element ohne Lage (Finder: Grundriss-Scheibe)", flush=True)
+            belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']}{' = ' + lg_mo['fassade'] if lg_mo else ''} aus Einzelfotos (Feld u {feld_mo[0]:.1f}..{feld_mo[1]:.1f}, z {feld_mo[2]:.1f}..{feld_mo[3]:.1f})",
+                               **({"u0": lg_mo["u0"], "u1": lg_mo["u1"]} if lg_mo else {}), quelle="Kettenstufe mono: tools/relief_aus_fotos_mono.py (Tiefpass Scan/Feinrechnung + Hochpass Depth Anything V2 Small, Apache-2.0), Tor Korrelation >= 0,2",
                                korrelation=(w.get("mono") or {}).get("korrelation"), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG, hinweis="relief/<wand>_mono.jpg ansehen"))
         elif tf: koerper = koerper + (_platte(fm, flaeche_relief(basis, fm), None, mit_ng=False, tiefe=tiefe, trend=True) ^ hu)                # lokale Feinrechnung (tools/tiefe_lokal.py + relief_mischen.py) vor dem groben Relief
         belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']} (Fassaden-Kette)", quelle=("Netz der dichten Wolke (Hoehenbild 5 cm), roh: das Foto zeigt kein Quaderwerk (Quader-Tor), kleine Loecher glatt gefuellt" if w.get("quader") is False else "Netz der dichten Wolke (Hoehenbild 5 cm); Putz ueber Fotofarbe (" + ", ".join(w.get("fotos", [])[:3]) + "); Loecher generiert"),
