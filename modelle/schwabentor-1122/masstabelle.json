@@ -515,6 +515,13 @@
    "teil": "Steinrelief Suedwand, Teilbau steinrelief-v3weg-1218 Runde 1",
    "text": "Pfeilerstreifen links: geht in die richtige Richtung, noch nicht perfekt. Flaeche ueber dem Torbogen: nur einzelne Steine zu erkennen = nicht gut",
    "naechster_schritt": "Abnahme Runde 1: Pfeiler = Richtung bestaetigt; Flaeche ueber dem Bogen = abgelehnt. Maschinell: Bildpruefung der Hauptsitzung am selben Bild (Inseln statt Flaeche), Agent klaert Ursache je Stufe und baut nach; naechstes Abnahmebild wieder an den Nutzer"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Foto der Suedseite mit rot umrandeter Stelle, Upload 12:37)",
+   "teil": "Turmfuss Suedwest-Ecke, links neben dem Wandbrunnen, z 0 bis ca. 3 m",
+   "text": "'Ausladende Fuesse' = der nach unten breiter werdende, abgetreppt geboeschte Steinkoerper an der Turmecke neben dem Brunnen (nicht nur der Brunnen, nicht das Relief)",
+   "naechster_schritt": "Maschinell: Agent fuss-koerper-1218 fuehrt denselben Koerper als nicht_gebaut[2] 'Anlauf/Schraege am Suedwest-Eck' (gesehen an 153556/153511, nicht gemessen); als Hauptziel priorisiert (Formklasse am Foto, Messung aus Fotokanten, Bau, Abnahmebild). V3 hat den Koerper laut Grundriss-Schnitten nicht. Abnahme am Bild durch den Nutzer"
   }
  ]
 }
