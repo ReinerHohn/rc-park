@@ -397,7 +397,50 @@ def bossen_annahme(lab, px, dn, traegt, breite, ids_annahme=None):
                          quelle="ANNAHME annahme_stirn: Bossen-Kuppe ueber den Steinradius (BOSSEN_RAND) + Rauheit, Amplitude/Rauheit je Stein aus gemessenen Steinen derselben Wand (aehnliche Flaeche, deterministisch per ID)")
 
 
-STEIN_V3_GEN_MIN_STEINE = 10    # so viele gelabelte Steine braucht die Wand, um Lagenhoehe/Steinlaenge fuer generierte Quader abzuleiten
+STEIN_V3_RAU_PERZENTIL = 75      # Scan-Rauheit: Zelle der Quaderkarte traegt Stein-Beleg, wenn ihre Netz-Rauheit (Hochpass 15 cm, RMS 0,5 m) ueber diesem Perzentil
+                                 # der Putzzellen derselben Wand liegt (Sued w06 18.12.: Mauerwerk z 5-10 Median 0,80 cm, Putz 0,35-0,45, Malerei z 13-19 0,42)
+STEIN_V3_ZONE_MIN_M2 = 1.0       # m2: kleinste zusammenhaengende Steinzone (~8 Steine der Wand); kleinere Inseln (Uhrring, Gesimsband) bleiben glatt
+STEIN_V3_GRENZ_ABSTAND = 0.15    # m: generierte Quader halten diesen Abstand zur Grenze der belegten Steinzone (Stein/Putz-Grenze nicht mit Annahme-Steinen ueberbauen)
+
+
+def steinzone_beleg(Z, ffn, fid, hn, ok_n):
+    """V3-Weg (18.12.2026, Koordinator: Sued f01 Wandmalerei las die Quaderkarte als Stein): Steinzone = Wandbild-Quaderkarte (Feinstruktur) UND keine Putzfarbe
+    (putz_wandbild.material_karte, Mehrheit >= 3 Fotos) UND, wo Netz vorhanden, Scan-Rauheit ueber dem Putzbezug der Wand (STEIN_V3_RAU_PERZENTIL). Farbe uneinig = kein Beleg.
+    -> (bool HxW oder None, info)."""
+    qm = quader_maske(Z, ffn)
+    if qm is None: return None, dict(grund="keine Quaderkarte")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import putz_wandbild as PW
+    rel = np.asarray(Z["rel"]); H, W = rel.shape; px = float(Z["px"]); zb = qm.copy(); info = dict(quaderkarte_m2=round(float(qm.sum()) * px * px, 2))
+    M = PW.material_karte(ffn, fid); pw = None
+    if M is not None:
+        F = _fassade(Z, ffn); a = np.asarray(Z["a"], float)[:2]; t = np.asarray(Z["t"], float)[:2]; o = np.asarray(F["o"], float); d = np.asarray(F["d"], float)
+        uu = float(Z["u0"]) + (np.arange(W) + 0.5) * px; zz = float(Z["z0"]) + (H - 1 - np.arange(H) + 0.5) * px; uf = (a[None, :] + uu[:, None] * t[None, :] - o) @ d
+        kc = float(M["zelle"]); j = np.floor((uf - float(M["u0"])) / kc).astype(int); i = np.floor((float(M["z1"]) - zz) / kc).astype(int)
+        def auf(K):
+            ok = (i[:, None] >= 0) & (i[:, None] < K.shape[0]) & (j[None, :] >= 0) & (j[None, :] < K.shape[1])
+            return ok & K[np.clip(i, 0, K.shape[0] - 1)[:, None], np.clip(j, 0, K.shape[1] - 1)[None, :]]
+        pf, un = auf(M["putz_farbe"]), auf(M["uneinig"]); zb &= ~pf & ~un
+        Kp = PW.glatt_karte(ffn, fid); pw = auf(np.asarray(Kp["putz"], bool)) if Kp is not None and "putz" in Kp else None
+        info.update(putzfarbe_m2=round(float((qm & pf).sum()) * px * px, 2), farbe_uneinig_m2=round(float((qm & un).sum()) * px * px, 2))
+    else: info["farbe"] = "kein Farbbeleg (Einzelbilder fehlen)"
+    if hn is not None and ok_n is not None and np.asarray(ok_n).any():
+        ok = np.asarray(ok_n, bool); h = np.where(ok, hn, 0.0); g = ndi.gaussian_filter(ok.astype(float), 0.15 / px)
+        hp = np.where(ok, hn - ndi.gaussian_filter(h, 0.15 / px) / np.maximum(g, 1e-6), 0.0); k = int(0.5 / px) | 1
+        rms = np.sqrt(np.maximum(ndi.uniform_filter(hp ** 2, k), 0.0) / np.maximum(ndi.uniform_filter(ok.astype(float), k), 1e-6))
+        pz = ok & ~qm & (pw if pw is not None else True)                  # Putzbezug = Wandbild-Putzkarte (glatt in >= 3 Fotos) ausserhalb der Quaderkarte
+        if pz.sum() * px * px >= 2.0:
+            thr = float(np.percentile(rms[pz], STEIN_V3_RAU_PERZENTIL)); glatt_ = ok & (rms < thr)
+            info.update(putz_rauheit_schwelle_cm=round(thr * 100, 2), scan_glatt_m2=round(float((zb & glatt_).sum()) * px * px, 2)); zb &= ~glatt_
+        else: info["rauheit"] = "zu wenig Putzbezug (< 2 m2) - kein Rauheitsbeleg"
+    k2 = max(1, int(round(0.25 / px))) | 1; zb = ndi.binary_opening(zb, np.ones((k2, k2))) if zb.any() else zb   # Flecken < 25 cm sind keine Steinzone
+    if zb.any():                                                          # Inseln unter STEIN_V3_ZONE_MIN_M2 (Uhrring, Gesimsband: Sued w06 18.12.) sind keine Mauerwerksflaeche
+        lz, nz_ = ndi.label(zb); fl_ = np.bincount(lz.ravel()) * px * px; klein = np.flatnonzero(fl_ < STEIN_V3_ZONE_MIN_M2); klein = klein[klein > 0]
+        info["inseln_weg"] = int(len(klein)); info["inseln_weg_m2"] = round(float(fl_[klein].sum()), 2); zb &= ~np.isin(lz, klein)
+    info["steinzone_m2"] = round(float(zb.sum()) * px * px, 2)
+    return zb, info
+
+
+STEIN_V3_GEN_MIN_STEINE = 10   # so viele gelabelte Steine braucht die Wand, um Lagenhoehe/Steinlaenge fuer generierte Quader abzuleiten
 
 
 def quader_generieren(lab, frei, px, z0):
@@ -773,26 +816,35 @@ def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke
     for k_ in ("putz", "vordergrund", "oeffnung"):
         if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: g &= ~np.asarray(Z[k_], bool)
     uq_, inv_ = np.unique(lab, return_inverse=True); lab = inv_.reshape(lab.shape).astype(np.int32)      # Nummern lueckenlos, 0 bleibt 0; NICHT neu verbinden (Fugenlinie kann beim Abtasten fehlen)
-    gen_info = None
-    if v3weg:                                                             # 18.12.2026 V3-Weg: Quaderkarte ohne Stein-Label -> generierte Quader (ANNAHME), Lagenhoehe/Laenge aus den gelabelten Steinen
-        qm_ = quader_maske(Z, ffn)
-        if qm_ is not None:
-            frei_ = qm_ & (lab == 0) & ~sperr & ~ndi.binary_dilation(lab > 0, np.ones((3, 3)))
-            for k_ in ("oeffnung", "vordergrund"):
-                if k_ in Z and np.asarray(Z[k_]).shape == lab.shape: frei_ &= ~np.asarray(Z[k_], bool)
-            lab, gen_info = quader_generieren(lab, frei_, px, z0)          # neue Nummern > alte (uq_ bleibt fuer die Foto-Kissen gueltig)
+    gen_info = None; zone_info = None
     kis = None
     if so_info.get("familie", {}).get("bossen"):                          # Bossen aus Fotos: je Stein gemessene Woelbung (Nummern umgerechnet), sonst Familienwert
         import stein_oberflaeche as SO
         h_neu = {int(k): h_stein_f[int(v)] for k, v in enumerate(uq_) if k > 0 and int(v) in h_stein_f}
         kis = SO.kissen_glatt(lab, px, h_neu, float(so_info["familie"]["woelbung_m"]))
-    hn = ok_n = None; netz_grund = None
+    hn = ok_n = ok_roh_ = None; netz_grund = None
     if netz is not None:                                                  # 16.12.2026 RCPARK_STEIN_NETZ (Spec-Ausnahme OpenMVS-Netz): Steinflaechen-Relief aus dem Netz
         N_ = dict(np.load(netz)) if isinstance(netz, str) else netz; hn, ok_n = netz_ins_raster(Z, N_)
         if hn is None: netz_grund = "Netz-Hoehenbild liegt in einer anderen Wandebene - kein Netz-Relief"
         else:
+            ok_roh_ = ok_n.copy()
+            for k_ in ("vordergrund", "oeffnung"):
+                if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: ok_roh_ &= ~np.asarray(Z[k_], bool)
             for k_ in ("vordergrund", "oeffnung") + (("putz",) if v3weg else ()):   # Schild/Kabel vor der Wand und Oeffnungen sind kein Steinrelief; V3-Weg: Putz bleibt glatt
                 if k_ in Z and np.asarray(Z[k_]).shape == rel.shape: ok_n &= ~np.asarray(Z[k_], bool)
+    if v3weg:                                                             # 18.12.2026 V3-Weg: Steinzone = Quaderkarte UND Materialbeleg (Farbe, Scan-Rauheit); nur dort Steine/generierte Quader
+        zb_, zone_info = steinzone_beleg(Z, ffn, F["id"], hn, ok_roh_ if hn is not None else None)
+        if zb_ is not None:
+            ids_ = np.unique(lab[lab > 0])
+            if len(ids_):
+                an_ = np.asarray(ndi.mean(zb_.astype(np.float64), lab, ids_)); raus_ = ids_[an_ < 0.5]
+                zone_info.update(steine_weg=int(len(raus_)), steine_weg_m2=round(float(np.isin(lab, raus_).sum()) * px * px, 2))
+                if len(raus_): lab[np.isin(lab, raus_)] = 0                # Stein ueberwiegend ausserhalb der belegten Steinzone (Malerei/Schrift auf Putz): glatt
+            r_ = max(1, int(round(STEIN_V3_GRENZ_ABSTAND / px)))
+            frei_ = ndi.binary_erosion(zb_, np.ones((2 * r_ + 1,) * 2)) & (lab == 0) & ~sperr & ~ndi.binary_dilation(lab > 0, np.ones((3, 3)))
+            for k_ in ("oeffnung", "vordergrund"):
+                if k_ in Z and np.asarray(Z[k_]).shape == lab.shape: frei_ &= ~np.asarray(Z[k_], bool)
+            lab, gen_info = quader_generieren(lab, frei_, px, z0)          # neue Nummern > alte (uq_ bleibt fuer die Foto-Kissen gueltig)
     rm = None
     if rauh:                                                              # nur gemessene Feinrechnung (nicht 'generiert'); ohne Feinrechnung keine Rauheit (gemeldet)
         rm = np.asarray(Z["fein"], bool) if "fein" in Z and np.asarray(Z["fein"]).shape == rel.shape else np.zeros(rel.shape, bool)
@@ -804,6 +856,7 @@ def quader_auf_relief(Z, ffn, min_fotos=2, massstab=None, min_mm=None, rand_ecke
     info = dict(fassade=F["id"], fotos=len(bilder), stein_m2=round(float(stein.sum()) * c * c, 1), weg_vorn_frei=weg_vorn, weg_zone=weg_zone, steinzone_z=info_zone, **si, **{("relief_" + k): v for k, v in qi_.items()})
     info["steinoberflaeche"] = so_info
     if gen_info is not None: info["quader_generiert"] = gen_info
+    if zone_info is not None: info["steinzone_beleg"] = zone_info
     info["eckquader"] = eckquader_bloecke(lab, px, z0, *rand_ecke) if any(rand_ecke) else {}
     return h, dict(info, lab=lab)
 

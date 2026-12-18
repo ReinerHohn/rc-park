@@ -93,6 +93,42 @@ def glatt_karte(ffn, fid, zelle=0.05, schwelle=0.8, min_fotos=3, anteil=0.6, hoc
     erg = dict(putz=putz, quader=quader, n=n, glatt=g_, rau=r_, u0=float(R["u0"]), z1=float(R["z1"]), zelle=c * k, fotos=len(fs)); _CACHE[key] = erg; return erg
 
 
+def material_karte(ffn, fid, zelle=0.05, min_fotos=3, anteil=0.6, glatt_k=None):
+    """18.12.2026 (V3-Weg Steinzone, Sued f01: Wandmalerei auf Putz ueber dem Mauerwerk las die Quaderkarte als Stein): MATERIALBELEG aus der FARBE der
+    entzerrten Einzelfotos, je Foto selbst geeicht - Bezug Putz = Median der Zellen der Putzkarte (glatt), Bezug Stein = Median der rauen Zellen
+    (Quaderwerk), Merkmale Helligkeit L und Roetung r/(r+g+b) je in Einheiten ihrer Streuung (MAD) ueber die Fassade; Zelle stimmt 'Putz', wenn sie
+    naeher am Putz-Bezug liegt. Fugenraster/Feinstruktur allein (Malerei, Schrift, Draehte, Schatten) entscheiden nicht.
+    -> dict(putz_farbe, stein_farbe = Mehrheit >= anteil der sehenden Fotos (>= min_fotos), uneinig, n, zelle, u0, z1) oder None."""
+    from PIL import Image
+    from scipy.ndimage import uniform_filter
+    K = glatt_karte(ffn, fid, zelle=zelle) if glatt_k is None else glatt_k
+    if K is None: return None
+    fs = sorted(glob.glob(os.path.join(ffn, f"ortho_{fid}_einzeln", "*.png")))
+    FF = {f["id"]: f for f in json.load(open(os.path.join(ffn, "fassaden.json")))["fassaden"]}; c = float(FF[fid]["raster"]["zelle"]); k = max(1, int(round(zelle / c)))
+    n = vp = vs = None
+    for f in fs:
+        try: im = np.asarray(Image.open(f).convert("RGB"), np.float32)
+        except Exception: continue
+        da = im.sum(2) > 0; H, W = (im.shape[0] // k) * k, (im.shape[1] // k) * k
+        def blk(x): return x[:H, :W].reshape(H // k, k, W // k, k).sum((1, 3))
+        m = blk(da.astype(np.float32)); sicht = m >= 0.5 * k * k
+        L = blk(np.where(da, im.sum(2) / 3.0, 0)) / np.maximum(m, 1); rr = blk(np.where(da, im[..., 0] / np.maximum(im.sum(2), 1), 0)) / np.maximum(m, 1)
+        hh, ww = min(sicht.shape[0], K["glatt"].shape[0]), min(sicht.shape[1], K["glatt"].shape[1])
+        sicht = sicht[:hh, :ww]; L = L[:hh, :ww]; rr = rr[:hh, :ww]
+        pz = sicht & np.asarray(K["putz"])[:hh, :ww]; st = sicht & (np.asarray(K["rau"])[:hh, :ww] > 0) & np.asarray(K["quader"])[:hh, :ww]
+        if pz.sum() < 50 or st.sum() < 50: continue                         # ohne beide Bezuege kein Farbbeleg aus diesem Foto
+        sL = max(float(np.median(np.abs(L[sicht] - np.median(L[sicht])))), 1.0); sr = max(float(np.median(np.abs(rr[sicht] - np.median(rr[sicht])))), 1e-3)
+        dp = np.hypot((L - np.median(L[pz])) / sL, (rr - np.median(rr[pz])) / sr); ds = np.hypot((L - np.median(L[st])) / sL, (rr - np.median(rr[st])) / sr)
+        p_ = sicht & (dp < ds); s_ = sicht & (ds <= dp)
+        if n is None: n = np.zeros(K["glatt"].shape, np.int32); vp = n.copy(); vs = n.copy()
+        n[:hh, :ww] += sicht; vp[:hh, :ww] += p_; vs[:hh, :ww] += s_
+    if n is None: return None
+    kf = max(1, int(round(0.25 / (c * k)))) | 1                               # Mehrheit im 25-cm-Fenster (einzelne dunkle Malstriche entscheiden nicht)
+    pf = uniform_filter(((n >= min_fotos) & (vp >= anteil * np.maximum(n, 1))).astype(np.float32), kf, mode="nearest") >= 0.5
+    sf = uniform_filter(((n >= min_fotos) & (vs >= anteil * np.maximum(n, 1))).astype(np.float32), kf, mode="nearest") >= 0.5
+    return dict(putz_farbe=pf & ~sf, stein_farbe=sf & ~pf, uneinig=(n >= min_fotos) & ~pf & ~sf, n=n, zelle=c * k, u0=K["u0"], z1=K["z1"])
+
+
 def putz_auf_relief(Z, ffn, parallel=0.95, abstand=1.0, art="putz", **kw):
     """Putzkarte der passenden Fassade (Normale parallel, Ebene < abstand m) auf das Relief-Raster Z (dict/npz mit a, t, n, u0, z0, px, rel) legen.
     Zellen ohne Fassadenbild = False (kein Putz-Beleg). None, wenn keine Fassade passt.
