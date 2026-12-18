@@ -743,6 +743,26 @@ def ecke_gesetzt(Fa, K, fassaden, korrekturen_json=None, max_abstand=0.6, max_co
 REGISTER_SCHRITT = "ortsteine"   # Schritt im ANNAHME-Register (audit/annahme_register.json)
 
 
+def parallaxe_anwenden(J, P):
+    """18.12.2026 (P0-C Randzone): Vorsprung ungemessener Kanten aus tools/vorsprung_kantenparallaxe.py (audit/ortsteine_vorsprung_parallaxe.json).
+    Mass gueltig (v_m, Bootstrap-Quantile) -> K['vorsprung_m'] = max(v, 0); untere 5-%-Grenze <= 0 = 'buendig' (vom Putz nicht unterscheidbar:
+    kein Relief, nur Teilung). Ohne gueltiges Mass bleibt die Kante wie bisher (Formfamilie/Druckmass = ANNAHME). Liefert Zahl uebernommener Kanten."""
+    if not P: return 0
+    n = 0
+    for Fa in J.get("fassaden", []):
+        for K in Fa.get("kanten") or []:
+            if K.get("vorsprung_m") is not None: continue
+            E = (P.get("kanten") or {}).get(f"{Fa.get('id')}|{K['ende']}|{float(K['z0']):.2f}")
+            if not E or E.get("vorsprung_m") is None: continue
+            q = (E.get("gemeinsam") or {}).get("v_boot_q") or [None, None, None]
+            K["vorsprung_m"] = round(max(float(E["vorsprung_m"]), 0.0), 4); K["vorsprung_buendig"] = bool(q[0] is not None and q[0] <= 0.0)
+            K["vorsprung_quelle"] = (f"Kantenparallaxe (tools/vorsprung_kantenparallaxe.py): v {E['vorsprung_m']:+.4f} m, 90 % [{q[0]}, {q[2]}], "
+                                     f"{E.get('n_fotos')} Fotos <= {E.get('mpp_max')} m/px, Rest {(E.get('gemeinsam') or {}).get('rest_m')} m"
+                                     + ("; BUENDIG (nicht von 0 unterscheidbar)" if K["vorsprung_buendig"] else ""))
+            n += 1
+    return n
+
+
 def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, korrekturen_json=None):
     """Bloecke aus ortsteine_erkennen() an den Koerper. Je Stein: Putzflaeche daneben per Strahl (bauteile._oberflaeche_w), Block von dort -einbinden bis +Vorsprung,
     u von der Kante (um den Vorsprung um die Ecke) bis Steinbreite; Teilsteine (Stossfugen) mit Druckmass-Fuge. Kanten mit durchgefallenem Tor werden nicht gebaut.
@@ -770,6 +790,14 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
                 belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Ortsteine {Fa['id']} {K['ende']} z {K['z0']:.1f}-{K['z1']:.1f} NICHT gebaut (Tor)", quelle="tools/ortsteine.py tor_kante", hinweis=K["tor"].get("grund", ""))); continue
             gemessen = K.get("vorsprung_m") is not None
             vor = max(K["vorsprung_m"], v_min) if gemessen else max(v_fam if v_fam is not None else v_min, v_min)
+            buendig = bool(K.get("vorsprung_buendig"))
+            if buendig:                                                       # 18.12.2026 P0-C: gemessen buendig -> kein Relief (nicht auf Druckmass heben = erfinden)
+                belege.append(dict(seite="wand", element=f"Ortsteine/Eckverzahnung Fassade {Fa['id']} am Wand{K['ende']}: z {K['z0']:.1f}..{K['z1']:.1f} BUENDIG (Teilung {K['lagen']} Lagen, lang {K['lang_m']:.2f} / kurz {K['kurz_m']:.2f} m, nur Farbe)",
+                                   quelle="tools/ortsteine.py + tools/vorsprung_kantenparallaxe.py", vorsprung_m=0.0, ortsteine=[],
+                                   gestalt_quelle=__import__("gestalt_quelle").messung("ortsteine", n_fotos=fm, fassade=Fa.get("id"), ende=K.get("ende"), z0=K.get("z0"), z1=K.get("z1"),
+                                                                                      mosaik_fotos=Fa.get("mosaik_fotos"), vorsprung_gemessen=True),
+                                   hinweis=f"Vorsprung gemessen buendig ({K.get('vorsprung_quelle')}): kein Relief gebaut, Steinteilung nur als Bemalung"))
+                continue
             pk = [(u_s + r_ * (s["b"] + probe_ab), 0.5 * (s["z0"] + s["z1"])) for s in st]
             ws = _oberflaeche_w(koerper, W, pk)
             gebaut = []; teile = None; n_teil = 0; orte = []
@@ -835,6 +863,10 @@ def ortsteine_anbauen(koerper, objekt_json):
         except Exception as e:
             print(f"    ortsteine: FEHLER {type(e).__name__}: {str(e)[:160]}", flush=True)
             return koerper, [dict(seite="wand", rolle="nicht_gebaut", element="Ortsteine NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"{type(e).__name__}: {str(e)[:160]}")]
+    pp = os.environ.get("ORTSTEINE_PARALLAXE_JSON") or os.path.join(od, "audit", "ortsteine_vorsprung_parallaxe.json")
+    if os.environ.get("OHNE_VORSPRUNG_PARALLAXE") != "1" and os.path.exists(pp):          # 18.12.2026 P0-C; OHNE_VORSPRUNG_PARALLAXE=1 = alter Stand
+        try: print(f"    ortsteine: Vorsprung aus Kantenparallaxe fuer {parallaxe_anwenden(J, json.load(open(pp)))} Kanten ({pp})", flush=True)
+        except Exception as e_: print(f"    ortsteine: Kantenparallaxe NICHT angewandt ({type(e_).__name__}: {str(e_)[:120]})", flush=True)
     koerper, belege = ortsteine_bauen(koerper, J, korrekturen_json=os.path.join(od, "audit", "schleife_korrekturen.json"))
     if os.path.isdir(os.path.join(od, "audit")):                         # ANNAHME-Register nur im Objekt-Audit (Tests mit losen Dateien: kein Rest)
         try: __import__("gestalt_quelle").schreiben(od, REGISTER_SCHRITT)
