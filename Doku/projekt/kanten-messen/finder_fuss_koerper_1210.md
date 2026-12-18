@@ -266,3 +266,11 @@ Bau der Fuss-Koerper (Zweig `fuss-koerper-1218`). Quelle der Gestalt: gepickte F
   Nachbarwand; Zone liegt an der Ecke (Wandnormale mehrdeutig). Bild `.../gestalt/eckanlauf_masken.jpg`. Silhouette taugt nur fuer Koerper mit Fremd-/Materialgrenze
   gegen die Wand (Brunnen rot vs. Wand), fuer Anlauf/Sockel bleibt Kanten-Sweep bzw. Picks (fuss_koerper_messen).
 - A) (Sichttest per erster_treffer, Engstellen, Anbau-Zeile, Rundkoerper-Kontrolle, kontrollen2.sh) NICHT begonnen.
+- Nachtrag (Auftrag Hauptsitzung nach Bildpruefung): Sockel-Keil allgemein behoben durch Stoerrand - Stoermaske je Foto um 15 px (bei 1024 px, `VKG_STOER_RAND_PX`)
+  erweitert, Pixel neben Fahrraedern geben keine Stimme; Reste werden je zusammenhaengendem Lauf (nicht je Schicht) verworfen. Gemessen: Vetos vor der Vorderkante
+  unterscheiden den Sockel NICHT von guten Scheiben (Anteil Veto>=2 0,7-0,95 ueberall) -> kein Front-Veto-Kriterium. Folge: Stock jetzt erst ab z 1,41 gebaut
+  (Sockel z 0,72-1,41 nicht belegt statt geraten), Kranz Ausladung 1,03 (vorher 0,97; Picks 1,08, Wolke 1,04) - die 10 cm kamen vom Stoerer, nicht von der 0,07-m-Grenze.
+  Ergebnis `audit/vorkoerper_gestalt_stock.json` (Huelle `/media/oem/rcdaten/tmp/fusskoerper1218/auto/gestalt2/`), mit `ersetzt` = Pick-Schaft/Kranz und Annahmen.
+- Generator-Schalter `VORKOERPER_AUTO=1` (Standard AUS, `bauteile.vorkoerper_aus_json`): Koerper aus `audit/vorkoerper_gestalt_*.json` ersetzen die genannten
+  Pick-Koerper; Eckanlauf bleibt Picks (ANNAHME). Test G7: aus = Picks, an = ersetzt. Bau mit Schalter an: `.../gestalt2/bau_auto.sh` (Bau-Kopie `fusskoerper1218/repo`,
+  alte Dateien in `gestalt2/repo_alt/`); Schalter aus = `fusskoerper1218/nachher.stl` (gleicher Code-Pfad ohne Variable).
