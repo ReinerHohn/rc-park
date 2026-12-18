@@ -45,6 +45,9 @@ KNAGGE_WERT_MIN = 0.10  # |Richtungswert| (Anteil gerichteter Schraegkanten, -1.
 KNAGGE_ANTEIL = 0.66    # Anteil der entscheidenden Fotos, die dieselbe Richtung zeigen muessen (je Pfosten; Mehrheit klar ueber Gleichstand)
 KNAGGE_FENSTER_M = 0.8  # m beidseits der Pfostenmitte: Suchfenster fuer die schraegen Hoelzer (Knaggen/Kopfbaender 0,3-0,6 m Ausladung)
 KNAGGE_RAND_M = 0.12    # m beidseits der Pfostenmitte ausgenommen (halber Pfostenquerschnitt: seine senkrechten Kanten tragen nichts bei)
+BAND_SUCH_M = 0.8       # m, Suchband fuer Holmunterkante (ab Kastenoberkante abwaerts) und Schwellenoberkante (ab Kastenunterkante aufwaerts), je inkl. 0,1-0,15 m Rand
+BAND_SPITZE_MIN = 2.5   # Fugenspitze (Median |dI/dz| der Zeile) / Median im Feld, ab der die Schwellenoberkante als gesehen gilt (synthetisch: Knaggenkanten auf 30 % der Breite 2,4)
+BAND_MAD_MAX = 0.08     # m, Streuung (MAD) von Holmunterkante/Schwellenoberkante ueber die Fotos, ab der die Baender als 'nicht gemessen' gelten (Bau: Baukasten)
 
 
 def projizieren(K, X, k1=True):
@@ -264,6 +267,35 @@ def konsole_mass(S_front, spalten, z_oben, px=PX, senke=SENKE_MIN):
     return dict(h=round(float(np.median(hs)), 3), b=round(float(np.median(bs)), 3), z_oben=round(float(np.median(zos)), 3), n=len(hs))
 
 
+def bruestung_baender(S_front, z_oben, px=PX, senke=SENKE_MIN, such_m=BAND_SUCH_M):
+    """SCHWELLE und HOLM der offenen Bruestung (18.12.2026, Finder-Flecken #7/#8 Nord-Vorbau z 10,5-11,4; Bau nahm Bodenplatte 0,35 / Holm 0,28 m als ANNAHME):
+    Frontstreifen (Ebene der Galeriefront, Zeile 0 = z_oben, u0..u1 des Kantenkastens) -> Zeilenprofile ueber die ganze Breite als MEDIAN (Knaggen, Draehte und
+    Pfosten decken < 1/2 der Breite, nur durchgehende waagrechte Kanten bleiben):
+      Holmunterkante  = staerkster Sprung dunkel -> hell (abwaerts) im oberen Suchband (such_m ab Streifenoberkante),
+      Schwellenunterkante = staerkster Sprung hell -> dunkel (abwaerts) im unteren Suchband (Schwelle -> beschattete Bodenunterseite),
+      Schwellenoberkante = staerkste durchgehende waagrechte Kante (Median |dI/dz|) zwischen beiden (>= 0,15 m ueber der Unterkante, >= 0,25 m unter dem Holm) -
+        Brett und Wandbild sind im Grauwert oft gleich hell, die Oberkante zeigt sich nur als Fuge/Schattenlinie (Kontrollstreifen 113130, 050 am 18.12.).
+    Gilt nur bei Dunkel-Hell-Dunkel (Feld heller als Holm und als die Bodenunterseite, relative Abdunklung >= senke) und einer Fugenspitze >= BAND_SPITZE_MIN x Median im Feld;
+    sonst None. -> dict(holm_unten, schwelle_oben, schwelle_unten, kontrast, spitze) in m (Modellrahmen)."""
+    S = np.asarray(S_front, np.float32)
+    if S.ndim != 2 or S.shape[0] < 12: return None
+    p = np.median(S, axis=1); H_ = len(p); g = np.diff(p)                                                                             # g[j] = p[j+1] - p[j] (abwaerts)
+    e = np.median(np.abs(np.diff(S, axis=0)), axis=1)                                                                                 # e[j]: Kante zwischen Zeile j und j+1
+    ns = max(3, int(round(such_m / px)))
+    jo0, jo1 = 2, min(H_ // 2, 2 + ns); ju0, ju1 = max(H_ // 2, H_ - 2 - ns), H_ - 3
+    if jo1 - jo0 < 3 or ju1 - ju0 < 3: return None
+    jh = jo0 + int(np.argmax(g[jo0:jo1])); ju = ju0 + int(np.argmin(g[ju0:ju1]))
+    a_, b_ = jh + int(round(0.25 / px)), ju - int(round(0.15 / px))
+    if b_ - a_ < 3: return None
+    feld = float(np.median(p[jh + 1:ju + 1])); holm = float(np.median(p[max(0, jh - 2):jh + 1])); unter = float(np.median(p[ju + 1:min(H_, ju + 4)]))
+    if feld <= 1.0 or 1.0 - holm / feld < senke or 1.0 - unter / feld < senke: return None
+    js = a_ + int(np.argmax(e[a_:b_ + 1])); grund = float(np.median(e[a_:b_ + 1]))
+    if e[js] < BAND_SPITZE_MIN * max(grund, 1.0): return None
+    zk = lambda j: round(z_oben - (j + 1) * px, 3)                                                                                     # Kante zwischen Zeile j und j+1
+    return dict(holm_unten=zk(jh), schwelle_oben=zk(js), schwelle_unten=zk(ju), kontrast=round(min(1.0 - holm / feld, 1.0 - unter / feld), 3),
+                spitze=round(float(e[js]) / max(grund, 1.0), 2))
+
+
 def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
     """Eine Galerie (Gruppe g der Fassade F aus vorbauten_auto.json) messen. -> dict oder None (keine Galerie)."""
     import cv2
@@ -305,6 +337,7 @@ def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
             for pm_ in kpf:
                 rk_ = streifen(im, k["K"], welt, pm_ - KNAGGE_FENSTER_M, pm_ + KNAGGE_FENSTER_M, kz0, kz1, wf - 0.05)
                 k["Kn"][pm_] = knagge_richtung_wert(rk_[0]) if rk_ else None
+        rb = streifen(im, k["K"], welt, u0, u1, zu - 0.1, zo + 0.15, wf); k["Sb"] = rb[0] if rb else None    # Frontstreifen Bruestung (Schwelle, Feld, Holm)
         if r is None or rp is None: continue
         S, xs, ys = r; k["S"] = S; k["Sp"] = rp[0]; k["Sw"] = rw[0] if rw else None
         k["schaerfe"] = float(cv2.Laplacian(S, cv2.CV_32F).var())
@@ -374,10 +407,22 @@ def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
         kn_.update(fotos=len([k for k in gut if k.get("Kn")]), band=[round(kz0, 3), round(kz1, 3)], w=round(wf - 0.05, 3),
                    quelle="galerie_punkte.knagge_richtung_wert: Richtung der Schraegkanten (Sobel gx*gy) beidseits jedes Pfostens im entzerrten Bruestungsfeld, Mehrheit je Pfosten",
                    hinweis="unten = Lambda (breit auf der Schwelle, Spitze am Pfosten), oben = V (breit unter dem Holm); None = Fotos uneinig -> Knaggen nicht bauen")
-    log(f"  {len(kand)} Kandidaten, {len(gut)} gute Fotos; Streben {st}; Pfosten {pf}; Pfosten am oberen Holm {ph}; Knaggen {kn_ and kn_['richtung']}")
+    # 18.12.2026 SCHWELLE/HOLM als Punkte aus guten Fotos (bruestung_baender): Median ueber die Fotos mit Dunkel-Hell-Dunkel-Schichtung, gemessen nur bei
+    # >= min_fotos und MAD beider Kanten <= BAND_MAD_MAX (sonst Bau mit Baukasten-Annahme wie bisher)
+    BB_ = [(k["foto"], bruestung_baender(k["Sb"], zo + 0.15)) for k in gut if k.get("Sb") is not None]; BB_ = [(f, m) for f, m in BB_ if m]
+    bb = None
+    if BB_:
+        Hu = np.array([m["holm_unten"] for _, m in BB_]); So = np.array([m["schwelle_oben"] for _, m in BB_])
+        mad = lambda A: round(float(np.median(np.abs(A - np.median(A)))), 3)
+        bb = dict(holm_unten=round(float(np.median(Hu)), 3), schwelle_oben=round(float(np.median(So)), 3), holm_mad=mad(Hu), schwelle_mad=mad(So), fotos=len(BB_),
+                  fotos_gut=len(gut), je_foto=[dict(foto=f, **m) for f, m in BB_])
+        bb["gemessen"] = bool(len(BB_) >= min_fotos and bb["holm_mad"] <= BAND_MAD_MAX and bb["schwelle_mad"] <= BAND_MAD_MAX
+                              and bb["holm_unten"] - bb["schwelle_oben"] >= 0.2 and bb["schwelle_oben"] - zu >= DRUCK_MIN_M_GP and zo - bb["holm_unten"] >= DRUCK_MIN_M_GP)
+    log(f"  {len(kand)} Kandidaten, {len(gut)} gute Fotos; Streben {st}; Pfosten {pf}; Pfosten am oberen Holm {ph}; Knaggen {kn_ and kn_['richtung']}; "
+        f"Bruestung {None if not bb else {k_: v_ for k_, v_ in bb.items() if k_ != 'je_foto'}}")
     if bilder is not None: bilder.extend([(F.get("id"), k, st) for k in gut[:6]])
     return dict(id=F.get("id"), u0=u0, u1=u1, z_band_streben=[round(zst0, 3), round(zst1, 3)], z_band_pfosten=[round(zpf0, 3), round(zpf1, 3)], w_streifen=round(wm, 3),
-                fotos_kandidaten=len(kand), fotos_gut=len(gut), streben=st, pfosten=pf, pfosten_holm=ph, knaggen=kn_, je_foto=je,
+                fotos_kandidaten=len(kand), fotos_gut=len(gut), streben=st, pfosten=pf, pfosten_holm=ph, knaggen=kn_, bruestung_baender=bb, je_foto=je,
                 verworfen=[dict(foto=k["foto"], grund=k["grund"]) for k in kand if k["grund"] != "gut"],
                 quelle="tools/galerie_punkte.py: entzerrte Streifen je gutem Foto (SfM-Kameras kanten/kam.json), Mehrheit + MAD")
 

@@ -97,7 +97,8 @@ class Wand:
         p = np.array(p, float); q = np.array(q, float); d = q - p; d = d / np.linalg.norm(d); s = np.array([-d[1], d[0]]) * b / 2
         return self.huelle([(c[0], c[1], w_) for c in (p + s, p - s, q + s, q - s) for w_ in (w0, w1)])
     def galerie(self, u0, u1, z_boden, z_holm, z_dach, w, pfosten=3, streben=6, z_fuss=None, boden=0.35, b=0.22, tafeln=True, knaggen=True, w_wand=-0.05,
-                bruestung=True, b_strebe=0.2, knagge_dicke=0.06, konsolen=None, nur_koepfe=False, knagge_richtung=None):
+                bruestung=True, b_strebe=0.2, knagge_dicke=0.06, konsolen=None, nur_koepfe=False, knagge_richtung=None,
+                schwelle_oben=None, holm_unten=None):
         """Auskragende Holzgalerie / Holzerker vor einer Wand (GENERISCH, Nutzer 16.11.2026: "lerne daraus und baue generische Tools").
         u0..u1 Breite, z_boden Unterkante Schwelle, z_holm Oberkante Bruestung, z_dach Oberkante der Pfosten (Anschluss Vordach), w Ausladung.
         Teile: Bodenplatte, Schwelle und Holm als vorstehende Riegel, geschlossene Bruestung, 'pfosten' Pfosten (Zahl oder Liste von u-Lagen),
@@ -110,21 +111,26 @@ class Wand:
         30.11.2026: konsolen = dict(h, b) -> BALKENKOPF/Konsole je Strebe: Balken unter dem Boden von der Wand bis zur Schwellenflucht, Hoehe h, Breite b
         (gemessen: tools/galerie_punkte.konsole_mass); die Strebe laeuft in ihn hinein. None = keine (bisher).
         16.12.2026 (F2, Fleck #2 'gespiegelt', Foto commons_orig2__051): knagge_richtung = RICHTUNG der Knaggen aus den Fotokanten (galerie_punkte.knaggen_richtung):
-        'unten' = Lambda (breit auf der Schwelle, Spitze oben am Pfosten unter dem Holm, ganze Feldhoehe), 'oben'/None = V wie bisher (breit unter dem Holm, Spitze unten)."""
+        'unten' = Lambda (breit auf der Schwelle, Spitze oben am Pfosten unter dem Holm, ganze Feldhoehe), 'oben'/None = V wie bisher (breit unter dem Holm, Spitze unten).
+        18.12.2026 (Finder-Flecken Nord-Vorbau z 10,5/11,3, P-W2): schwelle_oben / holm_unten = GEMESSENE Oberkante der Schwelle und Unterkante des Holms
+        (galerie_punkte.bruestung_baender, Punkte aus guten Fotos, Median + MAD). Gesetzt: Schwelle z_boden..schwelle_oben, Holm holm_unten..z_holm (Kastenoberkante
+        aus den Kanten, ohne die 0,08 m Ueberstand der Annahme), Knaggen zwischen beiden. None = Baukasten wie bisher (Schwelle 0,22 m, Holm z_holm-0,20..+0,08)."""
+        so_ = float(schwelle_oben) if schwelle_oben is not None else z_boden + 0.22; hu_ = float(holm_unten) if holm_unten is not None else z_holm - 0.20
+        ho_ = z_holm if holm_unten is not None else z_holm + 0.08
         K = self.kasten; ups = list(np.linspace(u0 + b / 2, u1 - b / 2, pfosten)) if np.isscalar(pfosten) else list(pfosten)
         g = K(u0, u1, z_boden, z_boden + boden, w_wand, w) + K(u0, u0 + 0.15, z_boden, z_holm, w_wand, w) + K(u1 - 0.15, u1, z_boden, z_holm, w_wand, w)
         if bruestung: g = g + K(u0, u1, z_boden, z_holm, w - 0.15, w)
-        g = g + K(u0 - 0.05, u1 + 0.05, z_holm - 0.20, z_holm + 0.08, w - b, w + 0.06) + K(u0 - 0.05, u1 + 0.05, z_boden, z_boden + 0.22, w - b, w + 0.05)       # Holm und Schwelle stehen vor
+        g = g + K(u0 - 0.05, u1 + 0.05, hu_, ho_, w - b, w + 0.06) + K(u0 - 0.05, u1 + 0.05, z_boden, so_, w - b, w + 0.05)       # Holm und Schwelle stehen vor
         for up in ups:
             g = g + K(up - b / 2, up + b / 2, z_boden, z_dach, w - b, w + 0.02)
             if knaggen:
                 for sg in (-1.0, 1.0):
                     kw_ = (w - 0.02, w - 0.02 + knagge_dicke)
                     if not (u0 + 0.3 < up + sg * 0.5 < u1 - 0.3): continue
-                    if knagge_richtung == "unten":      # Lambda: Fuss auf der Schwelle (Oberkante z_boden + 0,22), Kopf am Pfosten unter dem Holm (z_holm - 0,20)
-                        zs_, zk_ = z_boden + 0.22, z_holm - 0.2
+                    if knagge_richtung == "unten":      # Lambda: Fuss auf der Schwelle (Oberkante so_), Kopf am Pfosten unter dem Holm (hu_)
+                        zs_, zk_ = so_, hu_
                         g = g + self.huelle([(up + sg * b / 2, zk_, w_) for w_ in kw_] + [(up + sg * b / 2, zs_, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), zs_, w_) for w_ in kw_])
-                    else: g = g + self.huelle([(up + sg * b / 2, z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * b / 2, z_holm - 0.62, w_) for w_ in kw_])
+                    else: g = g + self.huelle([(up + sg * b / 2, hu_, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), hu_, w_) for w_ in kw_] + [(up + sg * b / 2, hu_ - 0.42, w_) for w_ in kw_])
         if tafeln:
             for ua, ub in zip(ups[:-1], ups[1:]): g = g + K(ua + b / 2 - 0.01, ub - b / 2 + 0.01, z_holm, z_dach, w - 0.17, w - 0.07)
             g = g + K(u0, u0 + 0.1, z_holm, z_dach, w_wand, w - 0.05) + K(u1 - 0.1, u1, z_holm, z_dach, w_wand, w - 0.05)                                      # Seiten geschlossen
@@ -2618,16 +2624,23 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     if KR_ is None: ann.append("Knaggenrichtung nicht gemessen (V-Form = ANNAHME Baukasten)")
                     elif KR_.get("richtung"): ann.append("Knaggen Richtung '%s' aus Fotokanten (%s; %d Fotos)" % (KR_["richtung"], ", ".join("u %.2f: %d unten/%d oben" % (e_["u"], e_["unten"], e_["oben"]) for e_ in KR_.get("je_pfosten") or []), KR_.get("fotos") or 0))
                     else: ann.append("Knaggen NICHT gebaut: Richtung aus den Fotos uneinig (%s) - Fotoauftrag frontale Nahansicht der Pfostenfuesse" % (KR_.get("grund") or ""))
+                    # 18.12.2026 (P-W2, Finder-Flecken Nord-Vorbau z 10,5/11,3): Schwellenoberkante + Holmunterkante als Punkte aus guten Fotos (galerie_punkte.bruestung_baender,
+                    # Median + MAD) statt Baukasten 0,22/0,28 m; nicht gemessen (uneinig, < 3 Fotos, alte JSON) = Baukasten wie bisher. OHNE_GALERIE_BAENDER=1 = alter Bau.
+                    BB_ = GP_.get("bruestung_baender") if os.environ.get("OHNE_GALERIE_BAENDER") != "1" else None
+                    BB_ = BB_ if BB_ and BB_.get("gemessen") and Kb["z_unten"] < float(BB_["schwelle_oben"]) < float(BB_["holm_unten"]) < Kb["z_oben"] else None
+                    if BB_: ann.append("Schwelle bis z %.2f (MAD %.2f), Holm ab z %.2f (MAD %.2f) aus %d guten Fotos (galerie_punkte.bruestung_baender)"
+                                       % (BB_["schwelle_oben"], BB_["schwelle_mad"], BB_["holm_unten"], BB_["holm_mad"], BB_["fotos"]))
                     teile.append(WG.galerie(Kb["u0"], Kb["u1"], Kb["z_unten"], Kb["z_oben"], z_top, wf, pfosten=ups_, streben=[float(u_) for u_ in St_["u"]] if zf_ is not None else 0,
                                             z_fuss=float(zf_) if zf_ is not None else None, b=bp_, tafeln=False, knaggen=kn_bau_, w_wand=wi, bruestung=not offen_,
-                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M), konsolen=KN_, nur_koepfe=nur_koepfe_, knagge_richtung=(KR_ or {}).get("richtung")))
+                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M), konsolen=KN_, nur_koepfe=nur_koepfe_, knagge_richtung=(KR_ or {}).get("richtung"),
+                                            schwelle_oben=BB_["schwelle_oben"] if BB_ else None, holm_unten=BB_["holm_unten"] if BB_ else None))
                     if KN_: ann.append("Balkenkoepfe je Strebe: Hoehe %.2f (MAD %.2f), Breite %.2f (MAD %.2f) aus %d guten Fotos; Tiefe Wand bis Schwelle = ANNAHME"
                                        % (KN_["h"], KN_["h_mad"], KN_["b"], KN_["b_mad"], KN_["fotos"]))
                     if nur_koepfe_: ann.append("Streben je Kanten-Konsole aus dem Konsolen-Zweig (GALERIE_STREBE_EINE=kanten); die folgenden Wand.galerie-Streben sind NICHT gebaut")
                     ann.append("Baustein Wand.galerie (V3-Bauart): %d Streben bei u %s aus %d/%d guten Fotos (MAD max %.2f m), Fuss z %s; Bruestung %s; %d Pfosten; Bodenplatte 0,35 m, "
-                               "Holm/Schwelle 0,28/0,22 m, Knaggenform = ANNAHME (Baukasten)" % (St_["anzahl"], ", ".join("%.2f" % u_ for u_ in St_["u"]), St_["einig"], St_["fotos_gut"],
+                               "Holm/Schwelle %s, Knaggenform = ANNAHME (Baukasten)" % (St_["anzahl"], ", ".join("%.2f" % u_ for u_ in St_["u"]), St_["einig"], St_["fotos_gut"],
                                max(St_.get("mad") or [0.0]), ("%.2f aus Fotos (MAD %.2f)" % (zf_, St_["z_fuss_mad"])) if St_.get("z_fuss") is not None else ("%s Sweep (Fotos uneinig)" % zf_),
-                               "offen (Holm, Schwelle, Knaggen)" if offen_ else "geschlossen", len(ups_)))
+                               "offen (Holm, Schwelle, Knaggen)" if offen_ else "geschlossen", len(ups_), "aus Fotos (s. o.)" if BB_ else "0,28/0,22 m"))
                 if z_d and z_d > Kb["z_oben"] + 0.5:
                     for p_ in Pf if QS_ and not GP_ else []:
                         # 24.11.2026 (Kette 1122u: Abnahme "2 getrennte Koerper" = Pfosten f00 bei u 4,25 neben dem Kasten u -3,81..4,09 - stand frei zwischen Kasten und Raehm):

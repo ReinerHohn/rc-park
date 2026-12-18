@@ -1562,6 +1562,24 @@
    "beleg": "Messung 16.12.2026 vorbau_f00 (kurz_20261216_004625, 31 gute Fotos): Richtungswerte je Foto/Pfosten Median 0,08/0,34/0,27, Gegenrichtung 2-5 Fotos; synthetisch Lambda +1,0, V -1,0, nur Pfosten 0,0 - 0,1 trennt Rauschen (Gemaelde, Draehte) von schraegem Holz",
    "wirkung": "nur Erkennung der Knaggenrichtung in galerie_punkte.knaggen_richtung (Mehrheit je Pfosten >= 3 Fotos, Pfosten einig); uneinig -> Knaggen nicht gebaut; keine Masse"
   },
+  "tools/galerie_punkte.py:BAND_SUCH_M": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "18.12.2026 vorbau_f00 (Stand kurz_20261217_164222): Holm 11,97..~11,6 und Schwelle 10,65..~11,06 liegen je < 0,5 m innerhalb des Kantenkastens (Rueckprojektion 113130/commons_orig2__051); 0,8 m inkl. 0,1-0,15 m Streifenrand deckt das mit Reserve, reicht nicht ueber die Feldmitte (Kasten 1,32 m)",
+   "wirkung": "nur Suchfenster der Kantenerkennung in galerie_punkte.bruestung_baender; keine Masse"
+  },
+  "tools/galerie_punkte.py:BAND_SPITZE_MIN": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "18.12.2026: reale Fotos (39 gute, vorbau_f00) Fugenspitze 2,0-6,7 x Feldmedian, Werte >= 2,5 einig (MAD 0,02 m, 15 Fotos); synthetisch ohne Fuge mit Knaggenkanten auf 30 % der Breite 2,4 -> darunter = nicht gesehen",
+   "wirkung": "nur ob ein Foto die Schwellenoberkante sieht (bruestung_baender); weniger Fotos -> ggf. nicht gemessen -> Baukasten wie bisher"
+  },
+  "tools/galerie_punkte.py:BAND_MAD_MAX": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "18.12.2026: gemessen Holm MAD 0,04, Schwelle MAD 0,02 m (15 Fotos); gleiche Grenze wie KONSOLE_MAD_MAX (0,08 m ~ 0,9 mm bei 1:87)",
+   "wirkung": "Gate: groessere Streuung -> Baender nicht gemessen, Bau mit Baukasten 0,22/0,28 m (bisher)"
+  },
   "tools/galerie_punkte.py:KNAGGE_ANTEIL": {
    "klasse": "B",
    "wert": 0.66,
