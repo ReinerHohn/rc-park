@@ -418,6 +418,13 @@
    ],
    "formfamilie_test": false,
    "naechster_schritt": "Skill fehlersucher-luecke; warum meldet der Finder keinen Fleck mit Foto-Beleg am Turmfuss ausserhalb der Wandebene; Ursache als Klasse"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Bild Foto|vorher|nachher f03, IMG_20261106_114023, Fassaden-Agent)",
+   "teil": "Eckquader/Randzone Wand f00/f03: am Wandrand und an der gezackten Putzkante oben wirkt das Modell glatt, wo am Foto Reliefsteine (Ecksteine, Ortsteine) stehen",
+   "text": "Rand der Wand glatt im Modell, im Foto Reliefsteine (Eckquader/Ortsteine, gezackte Putz-/Steingrenze)",
+   "naechster_schritt": "Nutzerbild nur als Abnahme: erst maschinell belegen (Finder-Fleck #5 eckquader_f00_z180-361 und Bauweise-Elemente 19/33/34/55/80-92: ortsteine misst meist < 1 cm Vorsprung = unter Nachweisgrenze), Zaehlung der Eckquader/Lagen am Foto (foto_zaehlung), dann gepaart messen"
   }
  ]
 }
