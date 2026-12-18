@@ -274,7 +274,8 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), _spur_rueck
     if pf_:                                                                                           # 17.11.2026: Stufe schreibt auf eine andere Platte (Verknuepfung) - dort pruefen; kein Abbruch der Kette, die Stufe gilt als gescheitert
         e = dict(stufe=name, rc=3, ok=False, sekunden=0, fehler="PLATZ/PLATTE: " + pf_ + " - Stufe nicht gestartet"); B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B); print("    FEHLER: " + e["fehler"], flush=True); return 3, ""
     cs_ = _code_stand_stufe(name, cmd)
-    t0 = time.time(); print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []; ram_max_ = None
+    t0 = time.time(); m0_ = time.monotonic(); zk_ = ["aus", None]   # 18.12.2026 WANDUHR je Stufe (tools/stufen_zeiten.py): zk_ = (Cache-Ergebnis, Grund-Klasse)
+    print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []; ram_max_ = None
     with open(log, "a") as L:
         L.write(f"\n=== {name}  [{time.strftime('%Y-%m-%d %H:%M:%S')}]\n"); L.flush()
         sc_ = _scache_an(); tr_ = None; vor_ = {}
@@ -282,11 +283,12 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), _spur_rueck
             try:
                 import stufen_spur_cache as SSC_
                 t_c = time.time(); E_, gr_ = SSC_.suchen(name, cmd)
-                if E_ is not None: tr_ = (E_, SSC_.wiederherstellen(E_), round(time.time() - t_c, 1))
+                if E_ is not None: tr_ = (E_, SSC_.wiederherstellen(E_), round(time.time() - t_c, 1)); zk_[:] = ["TREFFER", None]
                 else:
+                    zk_[:] = ["rechnen", __import__("stufen_zeiten").grund_klasse(gr_)]
                     vor_ = SSC_.vorher(name)                                                          # 06.12.2026 In-place-Stufen: Eingangs-Abdruck VOR dem Lauf (liest+ueberschreibt dieselbe Datei)
                     print(f"    STUFEN-CACHE {name}: rechnen ({'; '.join(gr_[:2]) if gr_ else 'kein Eintrag'}; Pruefung {time.time() - t_c:.1f} s)"[:400], flush=True)
-            except Exception as x: tr_ = None; print(f"    STUFEN-CACHE {name}: rechnen (Pruefung/Zurueckschreiben gescheitert: {type(x).__name__} {x})"[:300], flush=True)
+            except Exception as x: tr_ = None; zk_[:] = ["rechnen", "Pruefung gescheitert"]; print(f"    STUFEN-CACHE {name}: rechnen (Pruefung/Zurueckschreiben gescheitert: {type(x).__name__} {x})"[:300], flush=True)
         if tr_ is not None:
             z_ = f"STUFEN-CACHE {name}: TREFFER {tr_[0]['id']} - Eingaben unveraendert, {len(tr_[0]['ausgaben'])} Ausgaben + stdout + rc {tr_[0]['rc']} zurueck in {tr_[2]} s (damals {tr_[0].get('lauf_s')} s gerechnet); NICHT neu gerechnet"
             print("    " + z_, flush=True); L.write(z_ + "\n" + tr_[1]); L.flush(); teile = [tr_[1]]; sp_ = None
@@ -325,6 +327,10 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), _spur_rueck
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1
     if tr_ is not None: e["cache"] = "treffer " + tr_[0]["id"]; e["cache_s"] = tr_[2]
+    try:   # 18.12.2026: Wanduhr (monotone Uhr + Wanduhrzeit), Faden, Cache-Ergebnis -> stufen_zeiten.json am Laufende; nie ein Kettenfehler
+        e.update(__import__("stufen_zeiten").zeitfelder(m0_, t0, time.monotonic(), time.time(), "haupt" if threading.current_thread() is threading.main_thread() else "vorgezogen",
+                                                         zk_[0], zk_[1], tr_[0].get("lauf_s") if tr_ is not None else None))
+    except Exception as x: e["zeiten_fehler"] = f"{type(x).__name__}: {x}"[:120]
     if sp_: _spur_nachher(B, name, sp_, e, cache=(cmd, t0, r.stdout, vor_) if sc_ else None)
     B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B)
     print(f"    rc {r.returncode} ({e['sekunden']} s) {' | '.join(e['ende'])[:300]}", flush=True); return r.returncode, r.stdout
@@ -1026,6 +1032,10 @@ def main():
     def abschluss(rc=0, abbruch=""):
         """Ende JEDES Laufs, auch der Abbrueche (17.11.2026: `return 3/4` mitten in der Kette liess 'lauf_ergebnis' und oft auch 'lage' des VORIGEN Laufs im Bericht stehen - der Bericht sah gut aus, der Lauf war abgebrochen)."""
         _ABSCHLUSS[0] = None
+        try:                                                                   # 18.12.2026 WANDUHR gesamt/Hauptfaden/Cache-Wirksamkeit (tools/stufen_zeiten.py) + <laufordner>/stufen_zeiten.json
+            def _zl(z_): print(z_, flush=True); open(log, "a").write(z_ + "\n")
+            __import__("stufen_zeiten").schreiben(os.path.dirname(B["_pfad"]), B["schritte"][n_start:], _zl)
+        except Exception as e: print("Stufenzeiten nicht geschrieben:", type(e).__name__, e, flush=True)
         _FB.beenden(B, notiz, log)                                             # 01.12.2026 FLIESSBAND: nicht eingesammelte Tore verwerfen (linear waeren sie nicht gelaufen)
         if _ausl_p[0] is not None:
             try: _ausl_p[0].terminate(); _ausl_p[0].wait(timeout=10)
