@@ -150,5 +150,18 @@ if hasattr(Q, "bossen_annahme") and hasattr(Q, "quader_generieren"):
     pruef(gi.get("steine", 0) >= 20 and np.array_equal(labN[:60], labB) and (labN[60:] > 36).mean() >= 0.85, f"generierte Quader fuellen die freie Quaderflaeche ({gi.get('steine')}, {(labN[60:] > 36).mean():.2f})")
     pruef(abs(gi.get("lagenhoehe_m", 0) - 0.36) < 0.03, f"Lagenhoehe aus gelabelten Steinen ({gi.get('lagenhoehe_m')} m)")
 else: pruef(False, "bossen_annahme/quader_generieren fehlen")
+# (g) Fugen-Variante 'rampe' (RCPARK_STEIN_FUGE): keine erzwungene Rillentiefe, Fugen nicht unter den Stirnrand; 'rille' wie bisher (Druck-Mindesttiefe)
+if hasattr(Q, "fuge_modus"):
+    t0 = np.full(labB.shape, 0.02) + dnB; netz0 = t0.copy()
+    hR, iR = Q.quader_relief(t0, labB, 0.02, netz=netz0, v3weg=True, fuge_modus_aktiv="rille")
+    hP, iP = Q.quader_relief(t0, labB, 0.02, netz=netz0, v3weg=True, fuge_modus_aktiv="rampe")
+    fz = (labB == 0) & ndi_.binary_dilation(labB > 0, np.ones((3, 3)))[:] & (np.arange(60)[:, None] > 2) & (np.arange(60)[:, None] < 57) & (np.arange(240)[None, :] > 2) & (np.arange(240)[None, :] < 237)
+    stm = float(np.median(hR[labB > 0]))
+    pruef(iP.get("fuge_modus") == "rampe" and iR.get("fuge_modus") == "rille", "Fugenmodus im Info")
+    pruef(float(np.median(stm - hR[fz])) > 0.03, f"rille: Fuge >= Druck-Mindesttiefe unter der Stirn ({float(np.median(stm - hR[fz])) * 100:.1f} cm)")
+    pruef(float(np.median(stm - hP[fz])) < 0.025, f"rampe: Fuge flach, keine erzwungene Tiefe ({float(np.median(stm - hP[fz])) * 100:.1f} cm)")
+    os.environ["RCPARK_STEIN_FUGE"] = "w06"; pruef(Q.fuge_modus("/x/w06_glatt.npz") == "rampe" and Q.fuge_modus("/x/w05_glatt.npz") == "rille", "Schalter je Wand")
+    os.environ.pop("RCPARK_STEIN_FUGE"); pruef(Q.fuge_modus("/x/w06.npz") == "rille", "Standard rille")
+else: pruef(False, "fuge_modus fehlt")
 if alt is not None: os.environ["RCPARK_STEIN_V3WEG"] = alt
 print("ERGEBNIS:", "alle Pruefungen bestanden" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)
