@@ -1,0 +1,267 @@
+{
+ "werkzeug": "tools/fuss_koerper_messen.py",
+ "grundgroessen": {
+  "senkrecht": {
+   "SCHAFT_VW": {
+    "xy": [
+     -8.796361722411936,
+     19.4050591380773
+    ],
+    "rest_m": [
+     0.005446148274728485,
+     0.011433510682357439,
+     0.012277995679717924
+    ],
+    "n_fotos": 3
+   },
+   "SCHAFT_VO": {
+    "xy": [
+     -8.742781379414858,
+     18.89004804116856
+    ],
+    "rest_m": [
+     0.0330755745934144,
+     0.06330302761934817,
+     0.0693471390767284
+    ],
+    "n_fotos": 3
+   }
+  },
+  "punkte": {
+   "KRANZ_VW": {
+    "xyz": [
+     -9.006467757849796,
+     19.64196742705261,
+     3.5276189732964003
+    ],
+    "rest_px": [
+     4.97294738228956,
+     5.1939983888191605,
+     7.102789747505977
+    ],
+    "n_fotos": 3
+   },
+   "KRANZ_VO": {
+    "xyz": [
+     -9.157902461794135,
+     18.629599595182924,
+     3.4593341177878263
+    ],
+    "rest_px": [
+     2.67252778425117,
+     1.529476951014346
+    ],
+    "n_fotos": 2
+   },
+   "BECKEN_FUGE": {
+    "xyz": [
+     -9.54871740615811,
+     19.2318103168552,
+     0.5974712022674903
+    ],
+    "rest_px": [
+     0.06646328968162626,
+     2.8403835102793815,
+     3.760850006227278
+    ],
+    "n_fotos": 3
+   }
+  },
+  "hoehen": {
+   "SCHAFT_OBEN": {
+    "z": [
+     3.2332851854113773,
+     3.2119909382730354
+    ],
+    "an": "SCHAFT_VW",
+    "spanne_m": 0.021294247138341937,
+    "n_fotos": 2
+   },
+   "LOEWE_OBEN": {
+    "z": [
+     4.44728158042992,
+     4.3726704545918
+    ],
+    "an": "SCHAFT_VW",
+    "spanne_m": 0.07461112583812035,
+    "n_fotos": 2
+   }
+  },
+  "tangenten": {
+   "BECKEN_L_D": {
+    "n": [
+     -0.33647409076839657,
+     0.9416927238975467
+    ],
+    "d": 22.097036009395637
+   },
+   "BECKEN_R_D": {
+    "n": [
+     0.06132706674752551,
+     0.9981177239605278
+    ],
+    "d": 17.47939775756519
+   },
+   "BECKEN_R_B": {
+    "n": [
+     0.9385111681671147,
+     0.3452488772256875
+    ],
+    "d": -2.9189841310483278
+   },
+   "BECKEN_R_A": {
+    "n": [
+     0.28743172818765406,
+     0.957801128434843
+    ],
+    "d": 14.677411665502142
+   }
+  }
+ },
+ "koerper": [
+  {
+   "name": "Brunnenstock Schaft",
+   "formklasse": "quader_an_wand",
+   "seite": "f01",
+   "grundriss": [
+    [
+     -8.7964,
+     19.4051
+    ],
+    [
+     -8.7428,
+     18.89
+    ],
+    [
+     -7.8959,
+     18.9782
+    ],
+    [
+     -7.8896,
+     19.4994
+    ]
+   ],
+   "z": [
+    0.0008,
+    3.2226
+   ],
+   "masse": {
+    "breite_m": 0.5178,
+    "ausladung_m": 0.7815,
+    "z0": 0.0008,
+    "z1": 3.2226,
+    "hoehe_m": 3.2219
+   },
+   "streuung": {
+    "SCHAFT_VW": [
+     0.005446148274728485,
+     0.011433510682357439,
+     0.012277995679717924
+    ],
+    "SCHAFT_VO": [
+     0.0330755745934144,
+     0.06330302761934817,
+     0.0693471390767284
+    ]
+   },
+   "gestalt_quelle": {
+    "id": "fuss_koerper:Brunnenstock Schaft",
+    "art": "foto",
+    "werkzeug": "fuss_koerper_messen",
+    "n_fotos": 3,
+    "fotos": [
+     "commons_orig2__032",
+     "eigen__eigen__IMG_20261123_153511_8b7bd678",
+     "eigen__eigen__IMG_20261123_153556_usb0"
+    ],
+    "rest_max_px": 0.0,
+    "picks": "/home/oem/git/rc-park/.claude/worktrees/agent-a25506bd869ecc30e/modelle/schwabentor-1122/fuss_koerper_picks.json"
+   }
+  },
+  {
+   "name": "Brunnenstock Kranz",
+   "formklasse": "quader_an_wand",
+   "seite": "f01",
+   "grundriss": [
+    [
+     -9.0065,
+     19.642
+    ],
+    [
+     -9.1579,
+     18.6296
+    ],
+    [
+     -7.8427,
+     18.4329
+    ],
+    [
+     -7.9205,
+     19.4795
+    ]
+   ],
+   "z": [
+    3.2226,
+    3.4935
+   ],
+   "masse": {
+    "breite_m": 1.0236,
+    "ausladung_m": 1.1139,
+    "z0": 3.2226,
+    "z1": 3.4935,
+    "hoehe_m": 0.2708
+   },
+   "streuung": {
+    "KRANZ_VW": [
+     4.97294738228956,
+     5.1939983888191605,
+     7.102789747505977
+    ],
+    "KRANZ_VO": [
+     2.67252778425117,
+     1.529476951014346
+    ]
+   },
+   "gestalt_quelle": {
+    "id": "fuss_koerper:Brunnenstock Kranz",
+    "art": "foto",
+    "werkzeug": "fuss_koerper_messen",
+    "n_fotos": 3,
+    "fotos": [
+     "commons_orig2__032",
+     "eigen__eigen__IMG_20261123_153511_8b7bd678",
+     "eigen__eigen__IMG_20261123_153556_usb0"
+    ],
+    "rest_max_px": 7.1,
+    "picks": "/home/oem/git/rc-park/.claude/worktrees/agent-a25506bd869ecc30e/modelle/schwabentor-1122/fuss_koerper_picks.json"
+   }
+  }
+ ],
+ "nicht_gebaut": [
+  {
+   "name": "Brunnenbecken",
+   "formklasse": "halbellipse_an_wand",
+   "grund": "Halbellipse passt nicht: Rest 0.26 m > 0.12 m (Fotos uneinig oder Formklasse falsch)"
+  },
+  {
+   "name": "Brunnenfigur (Loewe mit Wappen) auf dem Kranz",
+   "formklasse": "figur",
+   "grund": "Rundplastik, keine Quader-/Drehform; Hoehe gemessen (LOEWE_OBEN), Umriss nicht - Baukasten-Figur oder Fotoauftrag nah"
+  },
+  {
+   "name": "Anlauf/Schraege am Suedwest-Eck (Westpfeiler)",
+   "formklasse": "eckpfeiler_mit_anlauf",
+   "grund": "am Foto sichtbar (C 153556 Silhouette schraeg, B 153511), aber welche Flaeche (West/Sued) und wie weit nicht aus >= 3 einigen Fotos gemessen; Eckquerschnitt f00/f03 ist offene Nutzer-Beobachtung (Randzonen-Zweig) - nicht doppelt bauen"
+  },
+  {
+   "name": "Fuss Nordost-Eckpfeiler",
+   "formklasse": "keiner_sichtbar",
+   "grund": "Fotos 152903/113308/113437: Ecke senkrecht, hoechstens flacher Anlauf < 0,15 m (unter Messgenauigkeit), Fuss von Muelltonnen/Baum verdeckt - Fotoauftrag Ziel 2 bleibt"
+  },
+  {
+   "name": "Fuss Suedost-Eckpfeiler",
+   "formklasse": "keiner_sichtbar",
+   "grund": "Foto 153129: Ecke senkrecht bis zum Pflaster, kein Koerper"
+  }
+ ]
+}

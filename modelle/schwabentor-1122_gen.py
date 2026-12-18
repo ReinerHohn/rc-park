@@ -76,6 +76,9 @@ if obj.get("lod2", {}).get("id"):                    # Standard: LoD2-Grundriss 
         from bauteile import uhren_aus_json            # 21.11.2026: Turmuhren (Kettenstufe 'bauplan': tools/uhren_wandbild.py -> audit/uhren_auto.json)
         koerper, bel_u = uhren_aus_json(koerper, os.path.join(HERE, "schwabentor-1122", "audit", "uhren_auto.json"))
         for b_ in bel_u: beleg(**b_)
+    from bauteile import vorkoerper_aus_json          # 18.12.2026 (P0-C, M1): Koerper vor der Wandflucht (Brunnenstock) aus gepickten Fotokanten (tools/fuss_koerper_messen.py -> audit/fuss_koerper.json); OHNE_FUSSKOERPER=1 = alt
+    koerper, bel_fk = vorkoerper_aus_json(koerper, os.path.join(HERE, "schwabentor-1122", "audit", "fuss_koerper.json"))
+    for b_ in bel_fk: beleg(**b_)
     from bauteile import linien_aus_json              # 24.11.2026: Gesimse/Baender/Verdachungen/Balkenkoepfe (Kettenstufe 'bauplan_linien': tools/linien_bauteile.py -> audit/linien_auto.json)
     koerper, bel_li = linien_aus_json(koerper, os.path.join(HERE, "schwabentor-1122", "audit", "linien_auto.json"))
     for b_ in bel_li: beleg(**b_)

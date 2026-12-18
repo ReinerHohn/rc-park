@@ -1,0 +1,34 @@
+{
+ "_beschreibung": "Messprotokoll P0-C 18.12.2026: gepickte Fotokanten am Wandbrunnen vor der Suedwand (Westpfeiler, x ~ -8,8..-9,6, y 18-20,2). Pixel = Originalfoto (daten/fotos des Kettenstands kurz_20261217_164222), Kameras K-*.json. Werkzeug tools/fuss_koerper_messen.py. Bilder der Picks: /media/oem/rcdaten/tmp/fusskoerper1218/sicht/.",
+ "_fotos": {"B": "eigen__eigen__IMG_20261123_153511_8b7bd678 (von West-Nordwest, scharf)", "C": "eigen__eigen__IMG_20261123_153556_usb0 (von Suedost)", "D": "commons_orig2__032 (frontal Sued, sfm gut)", "A": "eigen__eigen__IMG_20261123_153201_usb0 (frontal nah, unscharf)"},
+ "senkrecht": {
+  "SCHAFT_VW": [["eigen__eigen__IMG_20261123_153511_8b7bd678", 2193, 2200], ["eigen__eigen__IMG_20261123_153556_usb0", 815, 2400], ["commons_orig2__032", 801, 1100]],
+  "SCHAFT_VO": [["eigen__eigen__IMG_20261123_153511_8b7bd678", 2308, 2200], ["eigen__eigen__IMG_20261123_153556_usb0", 950, 2400], ["commons_orig2__032", 1001, 1100]]
+ },
+ "punkte": {
+  "KRANZ_VW": [["eigen__eigen__IMG_20261123_153511_8b7bd678", 2215, 1647], ["eigen__eigen__IMG_20261123_153556_usb0", 752, 2134], ["commons_orig2__032", 704, 538]],
+  "KRANZ_VO": [["commons_orig2__032", 1141, 537], ["eigen__eigen__IMG_20261123_153556_usb0", 950, 2130]],
+  "BECKEN_FUGE": [["eigen__eigen__IMG_20261123_153511_8b7bd678", 2578, 3112], ["commons_orig2__032", 809, 1900], ["eigen__eigen__IMG_20261123_153201_usb0", 550, 3572]]
+ },
+ "hoehen": {
+  "SCHAFT_OBEN": {"an": "SCHAFT_VW", "obs": [["eigen__eigen__IMG_20261123_153511_8b7bd678", 2198, 1820], ["eigen__eigen__IMG_20261123_153556_usb0", 803, 2215]]},
+  "LOEWE_OBEN": {"an": "SCHAFT_VW", "obs": [["commons_orig2__032", 951, 203], ["eigen__eigen__IMG_20261123_153511_8b7bd678", 2190, 1345]]}
+ },
+ "tangenten": {
+  "BECKEN_L_D": ["commons_orig2__032", 409, 1825],
+  "BECKEN_R_D": ["commons_orig2__032", 1394, 1841],
+  "BECKEN_R_B": ["eigen__eigen__IMG_20261123_153511_8b7bd678", 2925, 3062],
+  "BECKEN_R_A": ["eigen__eigen__IMG_20261123_153201_usb0", 1144, 3460]
+ },
+ "koerper": [
+  {"name": "Brunnenstock Schaft", "formklasse": "quader_an_wand", "seite": "f01", "vorn": ["SCHAFT_VW", "SCHAFT_VO"], "z0": "boden", "z1": "hoehe:SCHAFT_OBEN"},
+  {"name": "Brunnenstock Kranz", "formklasse": "quader_an_wand", "seite": "f01", "vorn": ["KRANZ_VW", "KRANZ_VO"], "z0": "hoehe:SCHAFT_OBEN", "z1": "punkte:KRANZ_VW,KRANZ_VO"},
+  {"name": "Brunnenbecken", "formklasse": "halbellipse_an_wand", "seite": "f01", "punkte": ["BECKEN_FUGE"], "tangenten": ["BECKEN_L_D", "BECKEN_R_D", "BECKEN_R_B", "BECKEN_R_A"], "z0": "boden", "z1": "punkt:BECKEN_FUGE"}
+ ],
+ "nicht_gebaut": [
+  {"name": "Brunnenfigur (Loewe mit Wappen) auf dem Kranz", "formklasse": "figur", "grund": "Rundplastik, keine Quader-/Drehform; Hoehe gemessen (LOEWE_OBEN), Umriss nicht - Baukasten-Figur oder Fotoauftrag nah"},
+  {"name": "Anlauf/Schraege am Suedwest-Eck (Westpfeiler)", "formklasse": "eckpfeiler_mit_anlauf", "grund": "am Foto sichtbar (C 153556 Silhouette schraeg, B 153511), aber welche Flaeche (West/Sued) und wie weit nicht aus >= 3 einigen Fotos gemessen; Eckquerschnitt f00/f03 ist offene Nutzer-Beobachtung (Randzonen-Zweig) - nicht doppelt bauen"},
+  {"name": "Fuss Nordost-Eckpfeiler", "formklasse": "keiner_sichtbar", "grund": "Fotos 152903/113308/113437: Ecke senkrecht, hoechstens flacher Anlauf < 0,15 m (unter Messgenauigkeit), Fuss von Muelltonnen/Baum verdeckt - Fotoauftrag Ziel 2 bleibt"},
+  {"name": "Fuss Suedost-Eckpfeiler", "formklasse": "keiner_sichtbar", "grund": "Foto 153129: Ecke senkrecht bis zum Pflaster, kein Koerper"}
+ ]
+}
