@@ -26,3 +26,6 @@ Dann: Abschlussbericht mit Restwert vorher/nachher, Bildern, Liste der Phantome 
 - "So weit wie moeglich" ist durch das Messgeraet begrenzt: unter ~1 cm und fehlende Teile/Verbindungen sehen wir nur ueber Restwert + Bild.
 - Fotolage: Teile ohne Fotos werden nicht gebaut (Fotoauftrag stattdessen).
 - Ein Messjob zur Zeit, max. 2 Bau-Agenten.
+
+## Baseline 18.12. (Finder de8c15bbe218, STL f456c650, 160 Fotos, Kleinstufe aus)
+Mittel Restwert je Foto 0,3586 m, Median 0,2513 m (160 Fotos). Pro Seite N/S/W/O noch nicht ausgewertet. Lauf /media/oem/rcdaten/tmp/baseline1218/mess/bezug/liste/abweichungen.json (rest_je_foto). Zahl wird beim ersten Bauversuch gepaart verglichen.
