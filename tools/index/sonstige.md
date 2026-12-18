@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (241)
+# Werkzeuge: sonstige (242)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_klickseite.py` [seg] abweichung_klickseite.py - KLICKSEITE "WAS IST HIER FALSCH?" je Finder-Fleck (16.12.2026, Planschritt P-N, Methodenregel Hybrid: erst Automatik, dann Klick-Wahl). Allgemein fuer JE
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
@@ -145,6 +145,7 @@
 - `tools/rechner_einrichten.sh` [sh] rechner_einrichten.sh - EINMAL je Rechner (idempotent): Git-Hooks (Geheimnisse, Dateien > 1 MB ohne LFS) Leistungsprofil dauerhaft "performance" und (nur OMEN/hp-wmi) Luefterdienst
 - `tools/register_ids_eindeutig.py` [-] register_ids_eindeutig.py - doppelt vergebene Register-IDs (REZEPT, NICHTS_GEBRACHT, VERSUCHSREGISTER) umbenennen: n-tes Vorkommen bekommt Buchstaben-Suffix (L-KR28#2 -> L-KR28b), 
 - `tools/ressourcen_prognose.py` [-] ressourcen_prognose.py - BERICHTMODUS der Ressourcenprognose (Stufe 1 aus Doku/projekt/betrieb/ressourcen-prognose.md, 06.12.2026). Verwandt: tools/stufen_parallel.py (bedarf(), Re
+- `tools/rest_gepaart.py` [-] rest_gepaart.py - GEPAARTE AUSWERTUNG des Restwerts je Foto, je TEIL getrennt (18.12.2026, Panel wf_3fca9a17 + Rohdatenpruefung).
 - `tools/rot_inventar.py` [-] rot_inventar.py - ROT-SAMMLER (Massnahme M1, .claude/auftraege/rote_meldungen_plan.md, 04.12.2026): JEDE rote Meldung eines Kettenlaufs mit stabiler Kennung, Zustandswechsel gegen 
 - `tools/rueckprojektion.py` [-] rueckprojektion.py - DIE EINE FOTO-RUECKPROJEKTION je Bauteil: reine Urteilslogik (ohne GPU) ueber den teil_fotoform-Bericht (29.11.2026). Anlass: Tore-Audit Doku/projekt/pipeline/
 - `tools/rueckrechnung.py` [-] rueckrechnung.py - RUECKRECHNUNG BAUT MASS (03.12.2026, Interview 03.12. abends: "Rueckrechnung baut Mass"; Hauptziel PLAN_HANDMODELL_IN_KETTE). Synonyme: Mass-Schleife, Konvergenz
