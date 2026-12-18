@@ -246,3 +246,23 @@ Bau der Fuss-Koerper (Zweig `fuss-koerper-1218`). Quelle der Gestalt: gepickte F
      Kranz aus voll2 #214 x -9,2..-9,0 y 18,6..19,7 z 3,2..3,6): Stoermaske je Foto, Gelaende z 0, Silhouetten/Fotokanten >= 3 Richtungen, waagrechte Kanten per Sweep als
      Schichtgrenzen -> `schichten` fuer bauteile.vorkoerper_aus_json (Test S1 vorhanden), Tiefe nur in der Zone; Kontrollwerte Picks: Schaft 0,52 x 0,78 x 3,22, Kranz 1,02 x 1,11.
   C) Abnahmebild `/media/oem/rcdaten/tmp/fusskoerper1218/auto/abnahme_auto.jpg` (Koerper-STL + vorher.stl, Foto | schattiert, 3 Richtungen, Profilschnitt).
+
+## Stufe 2 Gestalt aus Foto-Silhouetten, 18.12. nachts (Zweig `fuss-koerper-1218`, nicht in Kette/Finder) {#vorkoerper-gestalt-1812}
+- Werkzeug `tools/vorkoerper_gestalt.py` (Test `tools/test_vorkoerper_gestalt.py` G1-G6 im Schnelltest, Schwellen im Register): Zone (Lage aus der Wolke) ->
+  Kameras reihum je 30-Grad-Richtung (Achse frei gegen das Modell) -> SAM-Umriss je Foto (Kasten = projizierte Zone, Plus = Zonenachse, Minus = Ring ausserhalb;
+  kleinste der 3 SAM-Masken mit Plus-Punkten; Maske > 85 % der Zone = Wand mitgenommen -> keine Stimme) -> Sichthuelle 3 cm (Stoerer/Modell davor = unbekannt,
+  Vetos <= max(1, 0,2 x innen), >= 3 Fotos aus >= 3 Richtungen) -> je Scheibe groesste Flaeche, Zonenrand beruehrt = nicht belegt -> Schichten (Dynamik, Mindestdicke
+  0,07 m, Schraege nur bei Gewinn) -> `schichten` fuer `bauteile.vorkoerper_aus_json` (gestalt_quelle `vorkoerper_gestalt`, in FOTO_WERKZEUGE eingetragen).
+  Wiederholung ohne SAM: `--huelle <name>_hull.npz`. Ausgaben `/media/oem/rcdaten/tmp/fusskoerper1218/auto/gestalt/`, Ergebnis Stock auch `modelle/schwabentor-1122/audit/vorkoerper_gestalt_stock.json`
+  (NICHT im Generator verdrahtet - audit/fuss_koerper.json mit Picks bleibt aktiv).
+- Brunnenstock (Zone x -9,6..-7,85 y 17,9..20,3 z 0..4,8; 14 Fotos, 11 Richtungen): 11 Schichten z 0,72-4,41 = Sockel (z 0,72-1,56, 0,80 breit, Ausladung 0,70-0,98),
+  Schaft (1,74-3,15, 0,60-0,65 breit, Ausl. 0,68-0,84), Kranz (3,15-3,57, 0,95-0,99 breit, Ausl. 0,85-0,97), Aufsatz/Figur (3,57-4,41, verjuengt 0,95 -> 0,15).
+  Kontrolle Picks: Schaft 0,61 breit / Ausl. 0,80 (Wolke 0,61 / 0,76); Kranz 1,02-1,21 / 1,08 (Wolke 1,04 / 1,04), z 3,22-3,49 (Wolke 3,25-3,75). Aufsatz fehlt in den Picks.
+  Abnahmebild `/media/oem/rcdaten/tmp/fusskoerper1218/auto/abnahme_auto.jpg` (Foto | Auto rot | Picks, 3 Richtungen + Profil): Stufenkoerper statt Quader,
+  Hoehen der Absaetze passen zum Foto. Fehler: Sockel-Keil (Fahrrad-Stoerer, Ausladung 0,70->0,98), Kranz ~10 cm zu flach, Figur nur als Kegelstumpf, unter z 0,72 nichts.
+- Becken: NICHT gebaut - Huelle reicht in allen Scheiben bis an den Zonenrand (Seitenansichten von Fahrraedern verdeckt, nur Frontfotos begrenzen) -> Fotoauftrag
+  2-3 Schraegansichten von Nord/Sued ohne Raeder (deckt sich mit P0-C-Fotoauftrag oben). Damit fehlt auch der Stock unter z 0,72 (hinter dem Becken).
+- Eckanlauf SW: GESCHEITERT als Klasse "Anbau aus gleichem Mauerwerk hat keinen Umriss": SAM nimmt den ganzen Turmfuss (gleicher Stein, Verband) bzw. die weisse
+  Nachbarwand; Zone liegt an der Ecke (Wandnormale mehrdeutig). Bild `.../gestalt/eckanlauf_masken.jpg`. Silhouette taugt nur fuer Koerper mit Fremd-/Materialgrenze
+  gegen die Wand (Brunnen rot vs. Wand), fuer Anlauf/Sockel bleibt Kanten-Sweep bzw. Picks (fuss_koerper_messen).
+- A) (Sichttest per erster_treffer, Engstellen, Anbau-Zeile, Rundkoerper-Kontrolle, kontrollen2.sh) NICHT begonnen.

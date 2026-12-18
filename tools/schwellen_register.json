@@ -6825,6 +6825,114 @@
    "wert": 0.03,
    "beleg": "GEMESSEN 18.12.2026 schwabentor-1122 (voll_vorher/pos_vorbau, /media/oem/rcdaten/tmp/fusskoerper1218/auto/wolke/offen_anteil.py): Anteil der Fleckpunkte >= 0,9 VOR_MAX: Nachbarhaeuser Ost 0,068-0,33, Vorbau Nord (Positivkontrolle) mit angehaengtem Baum 0,004-0,009; Grenze ~ geometrisches Mittel 0,025 -> 0,03",
    "wirkung": "Art offen (keine Zone) statt fehlt_koerper"
+  },
+  "tools/vorkoerper_gestalt.py:VOX": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 18.12. (P0-C): 3 cm = 0,34 mm bei 1:87, unter dem Druckmass 0,8 mm; feiner kostet Zeit ohne Druckwirkung",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:VETO_MAX": {
+   "klasse": "B",
+   "wert": 1,
+   "beleg": "ANNAHME 18.12. (P0-C): eine fehlerhafte SAM-Maske darf keinen Voxel loeschen (Maskenfehler beobachtet 18.12. an 5 von 14 Fotos)",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:VETO_ANTEIL": {
+   "klasse": "C",
+   "wert": 0.2,
+   "beleg": "18.12. (P0-C): 18.12. gemessen am Stock: 0 -> Fuss zerfaellt (z 1,33: 9-13 innen, 2-4 Vetos), 0,34 -> Schaft 0,68-0,75 breit (Huelle aufgeblaeht), 0,2 -> 0,59-0,60; Picks/Wolke 0,61 nur Kontrolle",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "18.12. (P0-C): wie gestalt_quelle.MIN_FOTOS (>= 3 Fotos)",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:MIN_RICHTUNGEN": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "18.12. (P0-C): Auftrag P0-C: Silhouetten aus >= 3 Richtungen",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:IOU_MIN": {
+   "klasse": "B",
+   "wert": 0.7,
+   "beleg": "ANNAHME 18.12. (P0-C): SAM pred_iou unter 0,7 = unsichere Maske",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:PLUS_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 18.12. (P0-C): Maske muss >= 80 % der Zonenachsen-Punkte enthalten (ein Punkt darf an schmaler Figur danebenliegen)",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:ZONE_VOLL": {
+   "klasse": "C",
+   "wert": 0.85,
+   "beleg": "18.12. (P0-C): 18.12.: Masken mit Wand fuellen 0,82-0,91 der Zone, Koerpermasken 0,24-0,76",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:MIN_SCHICHT_M": {
+   "klasse": "A",
+   "wert": 0.07,
+   "beleg": "18.12. (P0-C): Druckmindestmass 0,8 mm x 87",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:STRAFE_FAKTOR": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "ANNAHME 18.12. (P0-C): neue Schicht muss den Profilfehler um 3 x Rauschen je Scheibe und Profil ueber die Mindestdicke senken",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:MIN_FLAECHE_VOX": {
+   "klasse": "B",
+   "wert": 9,
+   "beleg": "ANNAHME 18.12. (P0-C): 9 Voxel = 9 x 9 cm ~ 1 mm bei 1:87 (ueber Druckmass)",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:KOMPAKT_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 18.12. (P0-C): groesste Flaeche >= 60 % der Scheibe, sonst Huelle verstreut (zerfallen)",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:RAND_VOX": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "ANNAHME 18.12. (P0-C): 2 aeussere Voxelreihen der Zone = Lagegrenze statt Fotokante",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:RUND_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.85,
+   "beleg": "ANNAHME 18.12. (P0-C): Halbkreis/Rechteck = 0,785; Rechteck mit Rauschen >= 0,9",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:SCHRAEG_MIN_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 18.12. (P0-C): Schraege erst ab 10 Scheiben belegt",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:SCHRAEG_GEWINN": {
+   "klasse": "B",
+   "wert": 0.7,
+   "beleg": "ANNAHME 18.12. (P0-C): Schraege nur bei >= 30 % weniger Profilfehler als senkrecht",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:LUECKE_MAX": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "ANNAHME 18.12. (P0-C): 2 Scheiben = 6 cm < Druckmass 0,07 m",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
+  },
+  "tools/vorkoerper_gestalt.py:SICHT_TOL": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 18.12. (P0-C): Modell 10 cm vor dem Voxel = verdeckt (Modellrauschen Wandflaeche ~5 cm)",
+   "wirkung": "Gestaltstufe tools/vorkoerper_gestalt.py (Versuch P0-C Stufe 2, nicht in Kette/Finder)"
   }
  },
  "weitere": [

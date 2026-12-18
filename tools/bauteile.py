@@ -5078,7 +5078,9 @@ def vorkoerper_aus_json(koerper, datei):
             for t_ in teile: koerper = koerper + t_
         elif PO and len(PO) >= 3: koerper = koerper + M.hull_points([(x, y, z0) for x, y in P] + [(float(x), float(y), z1) for x, y in PO])
         else: koerper = koerper + M.extrude(cs, z1 - z0).translate((0, 0, z0))
-        belege.append(dict(seite=k.get("seite") or "wand", element="Vorkoerper " + k["name"], quelle="tools/fuss_koerper_messen.py (gepickte Fotokanten trianguliert)",
+        wz = str((k.get("gestalt_quelle") or {}).get("werkzeug") or "fuss_koerper_messen")
+        belege.append(dict(seite=k.get("seite") or "wand", element="Vorkoerper " + k["name"],
+                           quelle="tools/%s.py (%s)" % (wz, "Foto-Silhouetten, Sichthuelle, Schichten" if wz == "vorkoerper_gestalt" else "gepickte Fotokanten trianguliert"),
                            formklasse=k.get("formklasse"), masse=k.get("masse"), grundriss=P, z=[z0, z1], bauweise="vektor", gestalt_quelle=k.get("gestalt_quelle")))
     for k in J.get("nicht_gebaut", []):
         belege.append(GQ.nicht_bauen("Vorkoerper " + str(k.get("name")), str(k.get("grund")), seite=k.get("seite"), versucht="tools/fuss_koerper_messen.py"))
