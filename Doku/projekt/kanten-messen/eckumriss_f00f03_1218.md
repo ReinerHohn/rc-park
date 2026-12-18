@@ -76,3 +76,25 @@ Bilder: /media/oem/rcdaten/tmp/eckumriss1218/abnahme_ecke_bau.jpg, grundriss_eck
   Himmel-px: 113205 71386 -> 52516, 153445 31066 -> 24536, 113300 26827 -> 20000, 5 weitere Fotos gleich.
 - Nebenwirkung Runde 1 erklaert: f03-Streifen bis 1,4 m von NE = Ortsteine (lange Steine 1,4-2,2 m) folgen der verschobenen Ecke. Der verschwundene
   Ortstein f02 Wandanfang (2 Steine z 34,6-36) und die NW-Aenderung f01 0,3 m2 sind nicht geklaert.
+
+## Runde 3 (18.12. spaet, Zweig eckumriss-f00f03-1218)
+D1 "buendig flach" verschob die Zahnungskanten 12-26 cm: UMSETZUNGSFEHLER. `ORTSTEINE_BUENDIG_FLACH=1` baute GAR NICHTS (nur Beleg "Bemalung"), die Fotokanten
+der Zahnung fanden kein Modell-Gegenstueck und die Messung nahm die naechste Koerperkante (abnahme_f03.jpg NACHHER: keine Steinlinien). Jetzt: buendig =
+Steinflaeche eben mit dem Putz, jede Steinkante als Fuge (Breite druck_m(1,0) 7 cm, Tiefe druck_m(0,5) 3,5 cm) MITTIG auf der Foto-Steinkante, Ecke ungenutet.
+Test `tools/test_ortsteine.py` Teil 11: Fugenmitte = Relief-Steinkante (1,20/0,80 = 1,20/0,80 m), nichts vor der Wand.
+C Ortstein f02 Wandanfang (SW, 13 Lagen in ortsteine_auto, vorher nur 2 gebaut, Runde 1: 0) + f02 Wandende 15 -> 10 Lagen: URSACHE `bauteile._oberflaeche_w`
+waehlte Dreiecke nach Abstand der Dreiecks-MITTE (< 4 m + Streuung); eine glatte Wand aus wenigen grossen Dreiecken hat die Mitte weiter weg -> Strahl ohne
+Treffer -> Stein still verworfen (`if teile is None: continue`, kein Beleg). Runde 1 aenderte durch den f00-Absatz die Triangulation der f02-Flaeche.
+Beweis: Sonde auf dem fertigen STL (feines Netz) trifft alle 13+15 Lagen (w -0,447); Pruefkoerper 30x40-m-Wand aus 2 Dreiecken: vorher None, jetzt 0,0.
+Fix: Abstand Mitte minus Dreiecksumkreis; "NICHT gebaut"-Beleg statt stillem Verlust. f01 NW 0,3 m2: gleiche Ursache wahrscheinlich (ANNAHME, nicht einzeln belegt).
+D2 Himmel-px zerlegt (Strahl-Render nachher.stl 1b250d2f, alle Treffer je Strahl; "nur Ortstein" = Strahl trifft nur die Ortstein-Schicht vor dem Putz/um die Ecke):
+113205 52516 = Ortstein 15016 + Kern ueber Gesims 33600 + unter 3900; 153445 24536 = 12232 + 7803 + 4501; 113300 20000 = 10032 + 5238 + 4730;
+113852 (NW) 27658 = 13737 + 8563 + 5358; 153618 (SW) 7808 = 3384 + 1499 + 2925; 113547/114117/114101 2105/7704/1716 ganz Kern ueber Gesims.
+Summe 144043 px: Ortstein-Relief 54404 (38 %), Wandlage/Kern 89639 (62 %), davon ueber dem Gesims 68228.
+D3 Ueberstand des Kerns ueber dem Gesims (z > 28,8; Pixelabstand zur Foto-Himmelskante x m/px am Treffer; Median / p90): 113205 0,10 / 0,21 m Flaeche f00;
+153445 0,11 / 0,22 (f03 0,09/0,16); 113300 0,09 / 0,18 f00; 114117 0,07 / 0,11 (waagerecht = Gesims-/Traufoberseite 5438 px, f00 0,11); 113547 0,03 / 0,06;
+114101 0,03 / 0,06; 113852 NW 0,18 / 0,38 (f01 0,18/0,36, f02 0,22/0,43); 153618 SW 0,03 / 0,08. Verursacher NE: Wandflaeche f00 oberhalb des Absatzes
+(Absatz -0,249 aus EINER Ecke reicht nicht), NW: f01 oben (nie versetzt, SW oben nicht messbar). Daten himmel_zerlegung_nachher.json, Skript r3_himmel.py.
+A OOM-Ursache: `Manifold.decompose()` braucht Speicher ~ Komponenten x Dreiecke (Pruefkoerper 80k Dreiecke: 200 Komp. +55 MB, 800 +153 MB; 330k: 800 +287 MB,
+5000 > 6 GB -> std::bad_alloc). Gedrehte Waende erzeugen viele Splitter. Fix `bauteile.splitter_entfernen` (Zusammenhang per scipy, Volumen je Komponente,
+Netz neu): 330k/5000 Komponenten +330 MB, 1,3 s. Generator nutzt es, druckt "Splitter: N Komponenten". Test `tools/test_splitter_entfernen.py` (RLIMIT_AS 2 GB).
