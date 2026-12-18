@@ -1,8 +1,11 @@
-# Werkzeuge: sonstige (222)
+# Werkzeuge: sonstige (241)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
+- `tools/abweichung_klickseite.py` [seg] abweichung_klickseite.py - KLICKSEITE "WAS IST HIER FALSCH?" je Finder-Fleck (16.12.2026, Planschritt P-N, Methodenregel Hybrid: erst Automatik, dann Klick-Wahl). Allgemein fuer JE
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
+- `tools/abweichung_wahl.py` [seg] abweichung_wahl.py - RUECKWEG + LESESTUFE der Klickseite "Was ist hier falsch?" (tools/abweichung_klickseite.py, Format abweichung_wahl_v2, liest v1; 16.12.2026, P-N). v2 (16.12.):
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
+- `tools/anschluss_ecken_messen.py` [-] anschluss_ecken_messen.py ALT.json NEU.json --marken fotomarken.json --mp messprotokoll [--aus out.json] Restfehler der Anschlussdach-Ecken L/R/First in METERN, ALT (mit Projektion
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
 - `tools/aufloesung_karte.py` [seg] aufloesung_karte.py - wo reichen die vorhandenen Fotos aufloesungsmaessig, wo fehlen bessere Ansichten? (Auswahl fuer gezielte Nachbeschaffung je Ausschnitt) Je Oberflaechenpunkt d
 - `tools/auslastung_messen.py` [-] auslastung_messen.py <aus.jsonl> --eltern PID [--takt 10] [--max_h 12] - AUSLASTUNG WAEHREND DER KETTE (28.11.2026, Nutzer: "parallelisieren soll immer mitlaufen, bei jedem Lauf pr
@@ -15,6 +18,7 @@
 - `tools/bauweise_bilanz.py` [-] bauweise_bilanz.py - BAUWEISE JE ELEMENT als Fortschrittszaehler der Kette (30.11.2026, Irrfahrt-Bericht Abschnitt 2 A, Nutzerentscheidung 30.11.). WARUM: fast jede Irrfahrt kam da
 - `tools/befund_status.py` [-] befund_status.py - BEFUND-STATUSDATEI: jeder maschinelle Befund braucht binnen 24 h eine Entscheidung (30.11.2026, Selbstverbesserung). WARUM: Nutzer 30.11. "Wenn der blinde Pruefe
 - `tools/befundliste.py` [seg] befundliste.py <objekt.json> [--daten DIR] [--bericht B.json --ab-schritt N] [--log L --ab-zeile N] [--neben BILD ...] [--aus audit/befunde.json] [--kachel 30] BEFUNDLISTE (22.11.2
+- `tools/bestand_codestand.py` [-] bestand_codestand.py [--ziel NAME] [--repo DIR] [--ref origin/main] [--json] - SCHUTZ: Bestand/Kurzketten-Bezug aus einem Codestand, der kein Vorfahr von main ist (18.12.2026, Plan
 - `tools/bestand_ersetzen.py` [-] bestand_ersetzen.py - BESTANDSWERT MIT BELEG ERSETZEN: eingefrorene Zonenwerte (F1/pr je Foto) oder einzelne Felder eines Bestands-Bauteils durch den fotobelegten Zustand ersetzen,
 - `tools/bestand_zone_neu.py` [-] bestand_zone_neu.py - EINE eingefrorene Bestand-Zone neu einfrieren (Kasten aus der Erkennung), NUR mit Nutzerfreigabe (26.11.2026). Anlass: Bestand-Tor schwabentor-1122 Lauf 1122z
 - `tools/bestandsschutz.py` [-] bestandsschutz.py - BESTANDSSCHUTZ generisch: eine WEICHE Regel (Farbe, Mehrheit, Rangfolge/Anzahl-Kappe, Teilueberlappung mit einer Ausschlusszone) darf ein Bauteil des besten Sta
@@ -32,6 +36,11 @@
 - `tools/drahtmaske.py` [seg] drahtmaske.py - DETEKTOR fuer Oberleitungen/Spanndraehte in EINEM Foto (nur cv2 + numpy, CPU, ~1 s je 12-MP-Foto). Rueckgabe: Maske 255 = Draht.
 - `tools/drahtmasken.py` [seg] drahtmasken.py - Draht-Masken je Foto (Detektor tools/drahtmaske.py) mit Zwischenspeicher, fuer alle Verbraucher der Kette.
 - `tools/ebene_sicht.py` [seg] ebene_sicht.py - SICHT JE BILDSTELLE: welche Kamera sieht an welcher Stelle einer Ebene wirklich die Ebene (25.11.2026, Befund Galerie 1122ze f00_vb0). Synonyme: Sichtbarkeit je Ze
+- `tools/ecken_aufloesung.py` [seg] Aufloesungsmass + Geaest-/Rauschmass der Fotowahl fuer die Ecken-Klickseite (14.12.2026, Plan G1, Zweig fotowahl-aufloesung-1214; Messgeraet, aendert nichts am Modell). Klasse (Kon
+- `tools/ecken_klickseite.py` [seg] ecken_klickseite.py - eigenstaendige Klickseite (ein HTML, ohne Server, Handy/Desktop) zur menschlichen Wahl der richtigen Ecke (14.12.2026, Plan G1).
+- `tools/ecken_peilung.py` [seg] Ecken-Peilung (13.12.2026, Plan F): findet EINE Ecke/einen Endpunkt (Schnitt zweier Fotokanten, Strebenende, Eckpunkt) in 3D aus kalibrierten Fotos.
+- `tools/ecken_wahl_lesen.py` [-] ecken_wahl_lesen.py <export.json> --aus <ecken_gewaehlt.json> - Rueckweg der Klickseite (tools/ecken_klickseite.py, 14.12.2026). Liest den Export der Klickseite (Format ecken_wahl_
+- `tools/ecken_wahl_zusammen.py` [-] ecken_wahl_zusammen.py <datei1> <datei2> ... --aus <ecken_gewaehlt.json> - mehrere Klickseiten-Ergebnisse zu EINER Ecken-Datei vereinen (14.12.2026). Eingaben: Exporte der Klicksei
 - `tools/edge_diag.py` [seg] edge_diag.py — DIAGNOSE (Draufsicht): der EINSCHNITT als EINE Platte mit GERADEN Kanten. Signal ist NICHT Canny/Hough (Rauschen auf Natur), sondern die Grenze flach<->steil: - flac
 - `tools/ergebnis_wiederverwendung.py` [-] ergebnis_wiederverwendung.py - STUFENERGEBNIS EINES VORLAUFS UEBERNEHMEN, WENN STL + EINGABEN + CODE GLEICH SIND (10.12.2026, Plan B1 Laufzeit). Synonyme: Ergebnis wiederverwenden,
 - `tools/exif_brennweite.py` [-] exif_brennweite.py - GENERISCH: Brennweite eines Fotos in Pixeln aus EXIF (Prior fuer den Buendelausgleich, Kaufhaus 2026-11-04).
@@ -43,7 +52,9 @@
 - `tools/finder_recall.py` [-] finder_recall.py - RECALL DES ABWEICHUNGSFINDERS je Lauf maschinell messen (08.12.2026). WARUM: Methoden-Review 08.12. + Doku/projekt/kanten-messen/finder_recall.md: kein Befund in
 - `tools/flecken_rangliste.py` [-] flecken_rangliste.py - RANGLISTE DER FINDER-FLECKEN JE SEITE x HOEHENBAND + URSACHE (welche Kettenstufe hat dort die Gestalt entschieden) (12.12.2026). Synonyme: Fleck-Rangliste, F
 - `tools/fliessband.py` [-] fliessband.py - FLIESSBAND der Gesamtkette: Mess-Tore, die nichts mehr am Bau steuern, laufen auf einem SCHNAPPSCHUSS als Nebenprozess, waehrend die Kette weiterlaeuft (01.12.2026,
+- `tools/fuss_aus_silhouette.py` [seg] fuss_aus_silhouette.py - AUSLADENDER FUSS / ANLAUF / SOCKEL eines Rundkoerpers (Treppenturm, Rundturm, Saeule) aus den FOTO-SILHOUETTEN (17.12.2026, P-W).
 - `tools/gebaeude_detailer.py` [gen] gebaeude_detailer.py — GENERISCH: beliebiges LOD2-Gebäude → echte Geometrie + Details.
+- `tools/gelaende_fuss.py` [seg] gelaende_fuss.py <objekt.json> [--koerper audit/koerper_auto.json] [--wolke sfm/punkte_modell_*.npy] [--stl ...] [--aus audit/gelaende_fuss.json] [--uebernehmen] [--bild x.jpg] KLA
 - `tools/gepaart_messen.py` [-] gepaart_messen.py - GEPAARTE MESSUNG alt/neu in EINEM Befehl, ohne Agent (11.12.2026, Nutzer: viele Skripte, wenig Tokens, keine Qualitaet verlieren). Verwandt: tools/abweichungsfi
 - `tools/gepaart_messen.sh` [sh] gepaart_messen.sh ALT.stl NEU.stl TAG AUSORDNER KURZKETTE/daten [objekt] - gepaarte Messung als gebuchter Job (GPU 2000 MiB, RAM 7500 MB) mit Warter, eine Ergebniszeile. Verwandt: 
 - `tools/gestalt_quelle.py` [gen] gestalt_quelle.py - QUELLE ALS FELD (29.11.2026, Nutzerentscheid 21:45 "Methode verbessern, nicht Einzelfixes"; Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md Vorschlag 
@@ -76,6 +87,9 @@
 - `tools/ketten_match.py` [seg] ketten_match.py - Linienzuege (Rippen) per Mehrfoto-Zuordnung triangulieren: Ketten werden in JEDEM Foto aus der Stabilitaetskarte extrahiert (Skelett, Lueckenschluss, Kreuzungen g
 - `tools/ketten_probe.py` [-] ketten_probe.py - Helfer des Ketten-Probelaufs (tools/ketten_probelauf.sh): Fotowahl, Marken verstellen, Sichern der Kettenausgaben im Code-Ordner, Auswertung.
 - `tools/ketten_probelauf.sh` [sh] ketten_probelauf.sh [--plan] [--grundstand] [--rev REV] [--bis1 STUFE] [--bis2 STUFE] [--n FOTOS] [--erneuern] [--ohne-job] KETTEN-PROBELAUF vor jedem Merge in main (Skill kette-sc
+- `tools/klick_arbeitsliste.py` [-] klick_arbeitsliste.py - ARBEITSLISTE fuer die Klick-Sammelseite (15.12.2026, Planschritt P-D, Zweig klick-sammlung-1215). Liest die Finder-Flecken eines Laufs (finder/liste/abweich
+- `tools/klick_buendel.py` [-] klick_buendel.py - EINE Sammelseite aus den bestehenden Klickseiten + EIN Rueckweg (15.12.2026, P-D, Zweig klick-sammlung-1215).
+- `tools/klick_sammelseite.py` [seg] klick_sammelseite.py - SAMMEL-KLICKSEITE(N) fuer alle klickbaren Finder-Flecken der Klassen a (Ecke/Anschlusskante) und c (Lage/Zaehlung) (15.12.2026, Planschritt P-D, Zweig klick-
 - `tools/knoten_abstimmung.py` [seg] knoten_abstimmung.py - 3D-Knoten (Rippenkreuzungen) per Mehrfoto-Eckenabstimmung statt Handzuordnung (13.11.2026). Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/kn
 - `tools/konsolen_zelle.py` [seg] konsolen_zelle.py - Konsolenform aus der GEFALTETEN Musterzelle (wie baluster_fit: Profil aus der Faltung), danach Phase je Quelle, Entscheidregel.
 - `tools/kuehlung_messen.py` [-] kuehlung_messen.py - KUEHLUNG LIVE MESSEN (Nutzer 01.12.2026: "ob, wenn ich das Ding anhebe und einen Luefter mache, ob es dann was verbessert"). Verwandt: tools/auslastung_messen.
@@ -107,17 +121,21 @@
 - `tools/model3d_textured.py` [seg] (kein Docstring)
 - `tools/nachhol_zwischenspeicher.py` [-] nachhol_zwischenspeicher.py - Ergebnis-Zwischenspeicher nach EINGABE-HASH fuer das Nachholen (tools/seiten_luecken.py), 24.11.2026.
 - `tools/neben_details.py` [seg] neben_details.py <objekt.json> [--daten DIR] [--stl a.stl] [--aus DIR] [--max 24] [--kandidaten 6] [--ohne-verdecker] [--nur praefix,...] - je erkanntem Bauteil eine DETAILANSICHT 
+- `tools/nutzer_wahl.py` [-] nutzer_wahl.py - vom Nutzer entschiedene Wahlen (Klickseiten: Ecken ecken_wahl_v1, Formvarianten form_wahl_v1, Uhr-Ziffern) DAUERHAFT am Stand (15.12.2026, P-D). Anlass: kurz_20261
 - `tools/objekt_daten.py` [-] objekt_daten.py - GENERISCH: amtliche Grunddaten eines neuen Objekts holen und daraus Modellrahmen + 3D-Anker bauen (Nullstart-Stufe 0).
 - `tools/oeffnung_bauart.py` [seg] oeffnung_bauart.py - BAUART-BAUSTEIN "Oeffnung im Steingewaende" nach dem V3-Rezept (30.11.2026, Wandzonen-Runde; Skill v3-rezept, Kettenstufe 'bauplan' nach loch_gewaende/schlitze
 - `tools/openbuildings_fallback.py` [gen] openbuildings_fallback.py — HEBEL 5: Weltklasse-Fallback-Geometrie, wenn weder Google 3D Tiles (Hebel 1) noch lokales LOD2 (Hebel 3) ein Mesh liefern.
 - `tools/openverse_holen.py` [-] openverse_holen.py --aus DIR --suche "Schwabentor Freiburg" ["Freiburg Luftbild" ...] [--max 150] [--min-breite 900] [--bekannt herkunft.json ...]
 - `tools/paarvorwahl.py` [-] paarvorwahl.py - GPS-Vorwahl fuer Bildpaare (2026-11-06). Reine Funktionen, nur numpy/PIL, kein torch/pycolmap.
 - `tools/pack_beds.py` [gen] pack_beds.py — viele kleine STL-Teile auf möglichst wenige Druckbetten packen.
+- `tools/peil_anker.py` [seg] peil_anker.py - NUTZER-PEILPUNKTE ALS LAGE-ANKER beim Bauteil-Bau (15.12.2026, Planschritt P-D, Zweig klick-bau-1215). Generisch, kein Sonderfall je Bauteil. Anlass: 4 Ecken per Kl
 - `tools/pointcloud_overhang.py` [-] pointcloud_overhang.py — ÜBERHÄNGENDE man-made Strukturen (Tunnelausgang-Überdachung/Galerie, Brücke, Vordach) aus der rohen LiDAR-PUNKTWOLKE (LAS/LAZ) erfassen — das, was 2.5D-Ras
 - `tools/polygnn_auswahl.py` [seg] polygnn_auswahl.py - BS63: Zellauswahl durch vortrainiertes PolyGNN (MIT, Munich-Checkpoint) statt Min-Cut. Zellzerlegung wie tools/wolke_mincut.py (Voxel-Vorzeichenvektor, 0,1 m);
 - `tools/portal_profil.py` [-] portal_profil.py - PORTAL MIT PROFIL (Gewaende mit Fase/Stufe, lichte Oeffnung, Sturz) und OEFFNUNGS-VORDERKANTEN aus TRIANGULIERTEN Fotokanten (04.12.2026, Befund TOR55 Tuer f04: 
 - `tools/pose_vertrauen.py` [col] pose_vertrauen.py - Vertrauensmass je registriertem Zusatzfoto (Handyfotos) aus Daten abgeleitet.
 - `tools/pose_vertrauen_gruppen.py` [col] pose_vertrauen_gruppen.py - Posenunsicherheit der Zusatzfotos je Kameragruppe (Register DF, 2026-11-06). Nur Lesen der Eingaben.
+- `tools/projektion_verlust.py` [-] projektion_verlust.py - Protokoll, wie viel die Reliefstufen den gemessenen Werten an Modellvorgaben aufzwingen (nur PROTOKOLL, aendert kein Ergebnis).
+- `tools/projektion_verlust_lesen.py` [-] projektion_verlust_lesen.py <ordner> [--schwelle 0.05] [--json] - liest alle *_projektion_verlust_<stufe>.json unter <ordner> (rekursiv) und fasst je Stufe zusammen.
 - `tools/quellen_inventar.py` [-] quellen_inventar.py — ERSCHÖPFENDE, ERZWUNGENE Quellen-Inventur für ein Bauwerk.
 - `tools/quellen_waechter.py` [-] quellen_waechter.py - QUELLEN-WAECHTER: Gestalt (Masse/Konturen) darf nicht aus dichter Wolke / LoD2 / DOM1 kommen, wenn kein Fotomass vorliegt (28.11.2026). Anlass (Audit 28.11.):
 - `tools/quellfilter.py` [col] quellfilter.py <workspace> [--ply <workspace>/fused.ply] [--stichprobe N] [--nur_messen] [--threads 4] FREIRAUM-NACHFILTER DER DICHTEN WOLKE (24.11.2026, Kette schwabentor 1122z: b
@@ -172,6 +190,7 @@
 - `tools/struktur_abgleich.py` [seg] struktur_abgleich.py — HARTER 3D-STRUKTUR-Abgleich (nicht Farbe!). Vergleicht die FORM des Modells gegen die LASER-Grundwahrheit (hofgut_struktur.obj aus nDOM): dominiert das Dach 
 - `tools/stufen_cache.py` [-] stufen_cache.py - KETTENSTUFE UEBERSPRINGEN, WENN EINGABEN + CODE-STAND GLEICH SIND (29.11.2026, Nutzer: "Zeit ist das Allerwichtigste"). Erster Nutzer: Stufe 'draehte' (tools/wolk
 - `tools/stufen_graph.py` [-] stufen_graph.py - ABHAENGIGKEITSGRAPH der Gesamtkette aus der ECHTEN Datei-Spur je Stufe (28.11.2026, Laufzeit: 98 % CPU meist einfaedig, GPU ~2 %). Eingabe: <daten>/stufen_spur.js
+- `tools/stufen_klassen.py` [-] stufen_klassen.py LAUF [LAUF ...] [--aus JSON] [--spur JSONL] - KLASSENTABELLE je Stufe (P-O 16.12.2026, Auftrag: "auf dem Bestand aufsetzen, Klassentabelle messen, Dispatcher erst
 - `tools/stufen_ort.py` [-] stufen_ort.py - MERKER "welche Stufe wo, wie lange, was kostet es": Laeufe je Stufe/Messung mit Ort (lokal | pod:<gpu>), Rechenzeit, Uebertragung, Preis (29.11.2026, Nutzer 13:15: 
 - `tools/stufen_parallel.py` [-] stufen_parallel.py - PARALLELGRUPPEN der Gesamtkette (28.11.2026, Nutzer: Kette ~2,6 h, 28 Kerne + GPU fast leer, Stufen strikt nacheinander). Verwandt: tools/bau_parallel.py (Vorb
 - `tools/stufen_spur_cache.py` [-] stufen_spur_cache.py - STUFEN-CACHE fuer JEDE Kettenstufe ueber die Datei-Spur (30.11.2026, Laufzeit Phase 2; Nutzer 30.11.: "Wir muessen deutlich schneller werden"). Schalter RCPA
