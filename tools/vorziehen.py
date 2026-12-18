@@ -128,6 +128,33 @@ def cache_treffer(name, argv, env=None):
     except Exception: return None
 
 
+def _ohne_temp(Z, sd):
+    """Zusammenfassung der Fliessband-Spur ohne die Temp-Pfade des Nebenprozesses (Schnappschuss-Ordner sd, 'fliessband_vz_*'): sie stehen nie in einem Cache-Eintrag."""
+    sd = (sd or "").rstrip("/"); S = {sd, os.path.realpath(sd)} - {""}
+    weg = lambda p: "fliessband_vz_" in p or any(p == x or p.startswith(x + "/") for x in S)
+    return {k: ([p for p in v if not weg(p)] if isinstance(v, list) else v) for k, v in Z.items()}
+
+
+def cache_speichern(P, cmd, rc, out, env=None, Z=None):
+    """18.12.2026 (Zweig cache-fliessband-1218): uebernommene vorgezogene Stufe -> Stufen-Cache-Eintrag aus ihrer EIGENEN Spur (P.roh; gesamtkette._lauf_einmal macht fuer sie
+    keine zweite Spur, sonst blieb jeder Eintrag aus). Schluessel = Befehl an der alten Stelle (cmd, nicht der Overlay-Befehl). Nur bei RCPARK_STUFEN_CACHE=1.
+    In-place-Stufen (lesen_vor_schreiben) bekommen hier keinen Eintrag (Eingangs-Abdruck VOR dem Start fehlt). -> (id | None, Grund)."""
+    env = os.environ if env is None else env
+    import stufen_spur_cache as SSC, datei_spur as DS
+    if not SSC.an(env): return None, "Stufen-Cache aus"
+    if env.get("RCPARK_SPUR_AKTIV") == "1": return None, "aeussere Spur aktiv"
+    try:
+        if Z is None:
+            if not os.path.exists(P.roh) or os.path.getsize(P.roh) == 0: return None, "Spur leer (strace lief nicht)"
+            Z = DS.zusammenfassen(DS.kanonisch(DS.lesen(P.roh)), ohne=("/tmp",))
+        Z = _ohne_temp(Z, P.sd)
+        if Z.get("lesen_vor_schreiben"): return None, "In-place-Stufe (liest und ueberschreibt dieselbe Datei) - kein Eingangs-Abdruck aus der Fliessband-Spur"
+        ez = None
+        if getattr(P, "ez", None) and os.path.exists(P.ez): ez = open(P.ez).read()
+        return SSC.speichern(P.stufe, list(cmd), env, Z, P.t0, rc, out, None, ez=ez)
+    except Exception as x: return None, f"{type(x).__name__}: {x}"[:200]
+
+
 def _argv(E, env=None):
     env = os.environ if env is None else env
     job = env.get("RCPARK_JOB", "")
@@ -371,6 +398,9 @@ def an_der_stelle(B, log, key, cmd, ok, notiz, env=None):
         import eingabe_zaehlung as EZ
         print(f"    VORZIEHEN {P.stufe}: Eingabe-Zaehlung eingespielt ({EZ.neben_einspielen(P.ez)} Stellen)", flush=True)
     rc, out = P.res
+    if rc in ok and rc != 124:                                                           # 18.12.2026: Eintrag aus der Fliessband-Spur (an der Stelle uebernommen = wie linear gerechnet)
+        i_, g_ = cache_speichern(P, cmd, rc, out, env)
+        if i_ or g_ != "Stufen-Cache aus": print(f"    STUFEN-CACHE {P.stufe}: " + (f"eintrag {i_} (aus Fliessband-Spur)" if i_ else f"kein Eintrag: {g_}")[:300], flush=True)
     S = P.Bt["schritte"]
     for e in S:
         if e.get("stufe") == P.stufe: e["ok"] = rc in ok and e.get("ok", True) if "fehler" in e else rc in ok
