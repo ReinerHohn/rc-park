@@ -718,6 +718,10 @@ def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
         if n not in os.listdir(os.path.join(SM, "stl")) and not n.startswith(ziel + "_"): os.symlink(os.path.join(quelle_repo, "modelle", "stl", n), os.path.join(R, "modelle", "stl", n))
     for n in eigen: _kopie(os.path.join(SM, n), os.path.join(R, "modelle", n), verknuepft=OBJ_VERKNUEPFT if n == ziel else ())
     for n in os.listdir(os.path.join(SM, "stl")): _kopie(os.path.join(SM, "stl", n), os.path.join(R, "modelle", "stl", n))
+    # 18.12.2026 (Kurzkette 171934: #122 Rueckwand dauerrot UNGEMESSEN): tools/ wird vom Code des Laufs ueberlagert, der Generator-Rumpf blieb Kopie des Standes (vom 04.12.) -
+    # Rumpf-Fixes (16.12. gestalt_quelle, 18.12. Fusskoerper) wirkten in KEINER Kurzkette. Rumpf aus dem Code-Repo des Laufs (Elternordner von code_tools); fehlt er dort -> Stand.
+    gen_neu = os.path.join(os.path.dirname(os.path.realpath(code_tools)), "modelle", f"{ziel}_gen.py")
+    if os.path.isfile(gen_neu): shutil.copy2(gen_neu, os.path.join(R, "modelle", f"{ziel}_gen.py"))
     _kopie(os.path.join(stand_dir, "daten"), os.path.join(aus, "daten"), verknuepft=DATEN_VERKNUEPFT)
     oj = os.path.join(R, "modelle", ziel, "objekt.json")
     if not os.path.realpath(oj).startswith(os.path.realpath(aus) + os.sep):      # 28.11.2026: nie ueber eine Verknuepfung in die echte objekt.json schreiben

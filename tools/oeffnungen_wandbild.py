@@ -27,6 +27,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from oeffnungen_bogen import wand_anteil, WAND_ANTEIL_MIN
 
 
+def zone_ganze_wandbreite(F, zone, tol=0.05):
+    """18.12.2026 (Kurzkette 171934, f07 'bogen' dauerrot): True = die Zone [u0,u1,z0,z1] fuellt die GANZE Breite des Wandstuecks F['u'] (beide Raender innerhalb tol, Raster 5 cm).
+    Eine Oeffnung in dieser Wand braucht Wand links UND rechts (Pfeiler/Laibung); ohne beides ist die Silhouette ein Koerper vor/hinter dem Streifen, kein Loch darin.
+    Ohne F['u'] kein Urteil (False)."""
+    u = F.get("u")
+    if not u or len(u) < 2: return False
+    return bool(zone[0] <= float(u[0]) + tol and zone[1] >= float(u[1]) - tol)
+
+
 def zonen(elemente, luecke=0.35, rand_z=0.3):
     """Erkenner-Kaesten -> Zonen [(klasse, u0, u1, z0, z1)]."""
     def gruppe(kl):
@@ -306,6 +315,9 @@ def main():
             if wa is not None and wa < WAND_ANTEIL_MIN:
                 e.update(tiefe=None, flach=True, koerper_vor_wand=True, wand_anteil=round(wa, 2), hinweis=f"Zone nur zu {wa * 100:.0f} % in der Wandflaeche - Koerper vor der Wand (Rundbau/Turm/Vorbau), keine Oeffnung, nicht gebaut")
                 oe.append(e); print(f"{fid} {kl:7s} u {u0:6.2f}..{u1:6.2f} z {z0:4.2f}..{z1:4.2f}: KOERPER VOR DER WAND ({wa * 100:.0f} % in der Wandflaeche)"); continue
+            if kl == "bogen" and zone_ganze_wandbreite(F, e["zone"]):      # 18.12.2026 (nur Bogen: Tuer/Fenster haben eigenen Messweg): Zone ohne Wandstreifen beidseits = Koerper vor/hinter dem Streifen, keine Oeffnung (entschieden, nicht 'UNENTSCHIEDEN')
+                e.update(tiefe=None, flach=True, koerper_vor_wand=True, hinweis=f"Zone fuellt die ganze Wandbreite ({F['u'][0]:.2f}..{F['u'][1]:.2f}) - keine Wand links/rechts, keine Oeffnung in dieser Wand, nicht gebaut")
+                oe.append(e); print(f"{fid} {kl:7s} u {u0:6.2f}..{u1:6.2f} z {z0:4.2f}..{z1:4.2f}: KEINE OEFFNUNG (Zone fuellt die ganze Wandbreite {F['u'][0]:.2f}..{F['u'][1]:.2f})"); continue
             npz_ =os.path.join(a.tiefe_ordner, f"tiefe_{fid}.npz") if a.tiefe_ordner else ""
             if kl == "bogen" or (kl == "tuer" and npz_ and os.path.exists(npz_)):      # 18.11.2026: Bogen (Laube) - Tiefe aus der Sweep-Karte, Gestalt aus Bildkanten
                 tk = tiefe_karte(npz_, (u0, u1, z0, z1)) if npz_ and os.path.exists(npz_) else None
