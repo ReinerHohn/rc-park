@@ -25,4 +25,11 @@ pruef(SC.schluessel(cmd, c) == SC.schluessel(cmd, d) == SC.schluessel(cmd, basis
 pruef(BC.schluessel("gen", c) == BC.schluessel("gen", d) == BC.schluessel("gen", basis), "bau_cache.schluessel: dito")
 pruef(SC.schluessel(cmd, dict(basis, RCPARK_X="1")) != SC.schluessel(cmd, basis), "echte Variable (RCPARK_X) aendert den Schluessel weiterhin")
 pruef(SC.schluessel(cmd + ["--neu"], basis) != SC.schluessel(cmd, basis), "anderer Befehl aendert den Schluessel weiterhin")
+# 18.12.2026: Kurzkette setzt RCPARK_BAUWEISE_VERGLEICH=<Laufordner>/bauweise_stand.json je Lauf neu (kurz_JJJJMMTT_HHMMSS) -> Schluessel je Lauf anders, 0 Treffer in kurz-int1218mb.
+# Inhalt der Datei steckt ueber die gelesene Eingabe im Eintrag; der Laufordnername darf den Schluessel nicht aendern.
+e1 = dict(basis, RCPARK_BAUWEISE_VERGLEICH="/m/rc-park_kurzkette/schwabentor-1122/kurz_20261217_164222/bauweise_stand.json")
+e2 = dict(basis, RCPARK_BAUWEISE_VERGLEICH="/m/rc-park_kurzkette/schwabentor-1122/kurz_20261218_143429/bauweise_stand.json")
+e3 = dict(basis, RCPARK_BAUWEISE_VERGLEICH="/m/rc-park_kurzkette/schwabentor-1122/kurz_20261218_143429/anderer_name.json")
+pruef(SC.schluessel(cmd, e1) == SC.schluessel(cmd, e2), "stufen_spur_cache.schluessel: Laufordner kurz_<Zeit> in RCPARK_BAUWEISE_VERGLEICH aendert den Schluessel nicht")
+pruef(SC.schluessel(cmd, e2) != SC.schluessel(cmd, e3), "anderer Dateiname im Laufordner aendert den Schluessel weiterhin")
 print("ALLES GRUEN" if not F else f"{len(F)} ROT"); sys.exit(1 if F else 0)

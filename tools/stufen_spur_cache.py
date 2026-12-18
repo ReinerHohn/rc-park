@@ -54,8 +54,11 @@ def ablage(env=None):
 def _sicher(name): return re.sub(r"[^A-Za-z0-9_.-]", "_", name)[:80]
 
 
+LAUF_ORDNER = re.compile(r"(/rc-park_kurzkette/[^/]+/)kurz_\d{8}_\d{6}")   # 18.12.2026: je Kurzlauf neuer Ordner (RCPARK_BAUWEISE_VERGLEICH) -> sonst 0 Treffer
+
+
 def umgebung(env):
-    return {k: v for k, v in BC.umgebung(env).items() if not FLUECHTIG_EXTRA.match(k)}
+    return {k: LAUF_ORDNER.sub(r"\1<LAUF>", v) for k, v in BC.umgebung(env).items() if not FLUECHTIG_EXTRA.match(k)}
 
 
 def schluessel(cmd, env):
