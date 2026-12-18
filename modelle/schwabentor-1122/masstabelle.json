@@ -425,6 +425,13 @@
    "teil": "Eckquader/Randzone Wand f00/f03: am Wandrand und an der gezackten Putzkante oben wirkt das Modell glatt, wo am Foto Reliefsteine (Ecksteine, Ortsteine) stehen",
    "text": "Rand der Wand glatt im Modell, im Foto Reliefsteine (Eckquader/Ortsteine, gezackte Putz-/Steingrenze)",
    "naechster_schritt": "Nutzerbild nur als Abnahme: erst maschinell belegen (Finder-Fleck #5 eckquader_f00_z180-361 und Bauweise-Elemente 19/33/34/55/80-92: ortsteine misst meist < 1 cm Vorsprung = unter Nachweisgrenze), Zaehlung der Eckquader/Lagen am Foto (foto_zaehlung), dann gepaart messen"
+  },
+  {
+   "datum": "2026-12-18",
+   "wer": "Nutzer (Abnahmebild abnahme_f00.jpg Zeile 3, IMG_20261106_114117, zwei Linien am Eckstreifen eingezeichnet)",
+   "teil": "Turmecke f00/f03 oben (z 29-36): Querschnitt der Ecke",
+   "text": "Die Ecke wirkt als eigene, schraeg (etwa 45 Grad) stehende Flaeche zwischen den beiden Waenden, nicht als scharfe Kante",
+   "naechster_schritt": "Nutzerbild nur als Abnahme: maschinell belegt ist der Umrissbefund (Modell-Aussenkante 20-35 cm im Himmel neben der Foto-Turmkante, Agent randzone-eckquader-1218, abnahme_f00 Zeile 1); Ursache-Agent bestimmt die Formklasse des Eckquerschnitts aus >= 3 Fotos (triangulierte Kanten), ohne Vorgabe; Abnahme = Modellkanten ueber Foto"
   }
  ]
 }
