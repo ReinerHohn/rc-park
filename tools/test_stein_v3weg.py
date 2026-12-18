@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""test_stein_v3weg.py - synthetisch, < 30 s, nur CPU (Planschritt P0-C 18.12.2026: Steinoberflaeche nach dem V3-Weg, Schalter RCPARK_STEIN_V3WEG,
+Standard AN; Spec-Ausnahme 'Steinoberflaeche' in modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md).
+
+Befund: Kettenwaende glatter als V3 - quader_raster setzt jede Stirnflaeche EBEN (Median), fassaden_kette.anbauen kappt das Relief auf +-0,07 m
+(turm_vektor.stein_max; Sued w05/w07: 27-34 % der Steinzellen geklemmt). V3 baut das Feinrelief (mono/misch) bzw. das Netz-Relief 1:1, geklemmt -0,10..+0,15.
+ROT auf dem alten Stand (TEST_TOOLS=<Ordner mit altem Code>): stein_v3weg_an / v3weg_quelle fehlen, koerper(stein_max=(lo, hi)) wirft.
+Prueft:
+  (a) Schalter: Standard an, '0' aus, 'w00,w05' nur diese Waende.
+  (b) v3weg_quelle: Datei mit 'fein' -> sie selbst; ohne 'fein' -> relief/<wand>.npz daneben; ohne beides None.
+  (c) quader_datei auf einer Mauer mit Kuppen 4 cm im Feinrelief: V3-Weg -> Kern-Rand ~ Kuppe (> 1,5 cm nach Druckglaettung); '0' -> eben (< 0,5 cm);
+      Putzzellen 0 geaendert; Stein-Median (Lage) +- 3 mm; Rillen gleiche Zellen.
+  (d) relief_einsatz.koerper(stein_max=(-0,10, 0,15)): Ausreisser +0,5 / -0,5 m auf +0,15 / -0,10 m um die Kappungsmitte begrenzt.
+"""
+import os, sys, tempfile, numpy as np
+from scipy import ndimage as ndi
+H = os.environ.get("TEST_TOOLS") or os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
+import quader_raster as Q
+F = 0
+
+
+def pruef(ok, t):
+    global F; print(("  ok     " if ok else "  FEHLER ") + t, flush=True); F += not ok
+
+
+def mauer(nx=6, ny=6, c=0.02, sw=0.6, sh=0.4):
+    W, Hh = int(nx * sw / c), int(ny * sh / c); fuge = np.zeros((Hh, W), bool)
+    for j in range(ny + 1): fuge[min(int(round(j * sh / c)), Hh - 1), :] = True
+    for i in range(nx + 1): fuge[:, min(int(round(i * sw / c)), W - 1)] = True
+    lab, n = ndi.label(~fuge); lab[[0, -1], :] = 0; lab[:, [0, -1]] = 0
+    return np.unique(lab, return_inverse=True)[1].reshape(lab.shape).astype(np.int32), c
+
+
+def kuppe(lab, hoehe):
+    out = np.zeros(lab.shape)
+    for k, s_ in enumerate(ndi.find_objects(lab), start=1):
+        if s_ is None: continue
+        m = lab[s_] == k; ii, jj = np.nonzero(m); ci, cj = ii.mean(), jj.mean(); ri, rj = (ii.max() - ii.min()) / 2 + 1, (jj.max() - jj.min()) / 2 + 1
+        g = np.cos(np.clip(np.abs(np.arange(m.shape[0])[:, None] - ci) / ri, 0, 1) * np.pi / 2) * np.cos(np.clip(np.abs(np.arange(m.shape[1])[None, :] - cj) / rj, 0, 1) * np.pi / 2)
+        out[s_][m] = hoehe * g[m]
+    return out
+
+
+def kern_rand(h, lab):
+    v = []
+    for k, s_ in enumerate(ndi.find_objects(lab), start=1):
+        if s_ is None: continue
+        m = lab[s_] == k; dt = ndi.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1]; r = dt.max()
+        if r < 3: continue
+        v.append(float(np.median(h[s_][dt >= 0.5 * r]) - np.median(h[s_][m & (dt <= max(1.5, 0.3 * r))])))
+    return float(np.median(v)) if v else 0.0
+
+
+alt = os.environ.pop("RCPARK_STEIN_V3WEG", None)
+print("(a) Schalter")
+try:
+    pruef(hasattr(Q, "stein_v3weg_an") and Q.stein_v3weg_an("/x/relief/w00_mono.npz"), "Standard an")
+    os.environ["RCPARK_STEIN_V3WEG"] = "0"; pruef(hasattr(Q, "stein_v3weg_an") and not Q.stein_v3weg_an("/x/relief/w00_mono.npz"), "'0' aus")
+    os.environ["RCPARK_STEIN_V3WEG"] = "w00,w05"
+    pruef(hasattr(Q, "stein_v3weg_an") and Q.stein_v3weg_an("/x/relief/w05_glatt.npz") and not Q.stein_v3weg_an("/x/relief/w01_mono.npz"), "'w00,w05' nur diese")
+finally:
+    os.environ.pop("RCPARK_STEIN_V3WEG", None)
+
+print("(b) Quelle")
+d = tempfile.mkdtemp(prefix="v3weg_"); os.makedirs(os.path.join(d, "relief"))
+lab, c = mauer(); Hh, W = lab.shape
+pf = os.path.join(d, "relief", "w00_mono.npz"); pg = os.path.join(d, "relief", "w00_glatt.npz"); pn = os.path.join(d, "relief", "w00.npz"); px_ = os.path.join(d, "relief", "w03_glatt.npz")
+basis = dict(a=np.array([0.0, 0.0]), t=np.array([1.0, 0.0]), n=np.array([0.0, 1.0, 0.0]), u0=0.0, z0=0.0, px=c)
+np.savez(pf, rel=np.zeros((Hh, W), np.float32), fein=np.ones((Hh, W), bool), **basis)
+np.savez(pg, rel=np.zeros((Hh, W), np.float32), **basis); np.savez(pn, rel=np.zeros((Hh, W), np.float32), **basis); np.savez(px_, rel=np.zeros((Hh, W), np.float32), **basis)
+if hasattr(Q, "v3weg_quelle"):
+    pruef(Q.v3weg_quelle(pf) == pf, "mit 'fein' -> Datei selbst")
+    pruef(Q.v3weg_quelle(pg) == pn, "ohne 'fein' -> Netz <wand>.npz")
+    pruef(Q.v3weg_quelle(px_) is None, "ohne beides -> None")
+else: pruef(False, "v3weg_quelle fehlt")
+
+print("(c) Steinrelief nach V3 auf der Fotomauer")
+stein = lab > 0; putz = np.zeros(lab.shape, bool); putz[:, : int(0.6 / c)] = True       # linke Steinspalte = Putz (Feld des Wandbilds)
+t0 = 0.05 + kuppe(lab, 0.04) + np.where(stein, 0.0, -0.03)                              # Kuppen 4 cm, Fugen 3 cm tief
+lab_q = np.where(putz, 0, lab)
+Zd = dict(rel=t0.astype(np.float32), putz=putz, **basis)
+if hasattr(Q, "quader_relief") and hasattr(Q, "stein_v3weg_an"):
+    g = ~putz
+    h0, i0 = Q.quader_relief(t0, lab_q, c, gueltig=g)                                     # alter Stand: eben
+    hn, ok = Q.netz_ins_raster(Zd, dict(Zd, rel=np.where(putz, 0.0, t0)))
+    h1, i1 = Q.quader_relief(t0, lab_q, c, gueltig=g, netz=hn, netz_ok=ok & ~putz)
+    k0, k1 = kern_rand(h0, lab_q), kern_rand(h1, lab_q)
+    pruef(abs(k0) < 0.005, f"aus: Stirn eben (Kern-Rand {k0 * 100:.2f} cm)")
+    pruef(k1 > 0.015, f"V3-Weg: Kuppe gebaut (Kern-Rand {k1 * 100:.2f} cm, Feinrelief 4 cm)")
+    pruef(int(np.sum(h1[putz] != h0[putz])) == 0 and int(np.sum(h1[putz] != t0[putz].astype(np.float32))) == 0, "Putzzellen 0 geaendert")
+    idx = np.unique(lab_q[lab_q > 0])
+    m0 = np.asarray(ndi.median(h0, lab_q, idx)); m1 = np.asarray(ndi.mean(h1, lab_q, idx)); m0m = np.asarray(ndi.mean(h0, lab_q, idx))
+    pruef(float(np.max(np.abs(m1 - m0m))) < 0.003 + 0.0, f"Stein-Mittel (Lage) +-3 mm (max {np.max(np.abs(m1 - m0m)) * 1000:.1f} mm)")
+    pruef(i1.get("rillen_anteil") == i0.get("rillen_anteil"), "Rillen gleiche Zellen (Fotoumriss)")
+    # (c2) absolut (Sued w06 18.12.: Steine flach auf Putzniveau = in der Koerperflaeche versunken): Steinlagen aus dem Scan-Relief, nicht je Stein eben
+    stufe = np.where(lab_q > 0, (lab_q % 5) * 0.02, 0.0); t_flach = np.where(putz, 0.05, 0.05 + np.where(stein, 0.0, -0.03))   # Eingabe flach (Putz-geglaettet)
+    hn2, ok2 = Q.netz_ins_raster(Zd, dict(Zd, rel=np.where(putz, 0.0, 0.05 + stufe + kuppe(lab, 0.02))))
+    hA, iA = Q.quader_relief(t_flach, lab_q, c, gueltig=g, netz=hn2, netz_ok=ok2 & ~putz, v3weg=True)
+    hB, _ = Q.quader_relief(t_flach, lab_q, c, gueltig=g, netz=hn2, netz_ok=ok2 & ~putz)
+    sA = np.asarray(ndi.median(hA, lab_q, idx)); sB = np.asarray(ndi.median(hB, lab_q, idx))
+    pruef(np.ptp(sA) > 0.06 and np.ptp(sB) < 0.01, f"v3weg: Steinlagen aus dem Scan (Spanne {np.ptp(sA) * 100:.1f} cm, je Stein eben {np.ptp(sB) * 100:.1f} cm)")
+    pruef(int(np.sum(hA[putz] != hB[putz])) == 0, "v3weg absolut: Putz 0 geaendert")
+    pruef(abs(float(np.median(hA[lab_q > 0])) - float(np.median(hB[lab_q > 0]))) < 0.03, f"v3weg absolut: mittlere Lage +-3 cm ({(float(np.median(hA[lab_q > 0])) - float(np.median(hB[lab_q > 0]))) * 100:.1f} cm)")
+else: pruef(False, "quader_relief/stein_v3weg_an fehlt")
+
+print("(d) koerper: Kappung (unten, oben)")
+import relief_einsatz as RE
+r = np.full((40, 40), 0.02); r[10, 10] = 0.5; r[20, 20] = -0.5; pk = os.path.join(d, "k.npz")
+np.savez(pk, rel=r.astype(np.float32), a=np.array([0.0, 0.0, 0.0]), t=np.array([1.0, 0.0, 0.0]), n=np.array([0.0, 1.0, 0.0]), u0=0.0, z0=0.0, px=0.02, putz_niveau_m=0.02)
+try:
+    m = RE.koerper(pk, tiefe=1.0, stein_max=(-0.10, 0.15), kontur=False, rand_auslauf=False, sockel=0.0)
+    v = np.asarray(m.to_mesh().vert_properties)[:, 1]
+    pruef(abs(v.max() - (0.02 + 0.15)) < 0.002 and abs(v[v > -0.9].min() - (0.02 - 0.10)) < 0.002, f"Kappung +0,15/-0,10 (max {v.max():.3f}, min {v[v > -0.9].min():.3f})")
+except Exception as e: pruef(False, f"koerper(stein_max=(lo, hi)) wirft {type(e).__name__}: {e}")
+print("(e) koerper: V3-Klemme nur auf Steinzellen, Putz/Netzrest +- sym wie bisher")
+sid = np.zeros((40, 40), np.int32); sid[5:15, 5:15] = 1                                    # Ausreisser (10,10) im Stein, (20,20) ausserhalb
+r2 = r.copy(); r2[20, 20] = 0.5; pk2 = os.path.join(d, "k2.npz")
+np.savez(pk2, rel=r2.astype(np.float32), stein_id=sid, a=np.array([0.0, 0.0, 0.0]), t=np.array([1.0, 0.0, 0.0]), n=np.array([0.0, 1.0, 0.0]), u0=0.0, z0=0.0, px=0.02, putz_niveau_m=0.02)
+try:
+    m2 = RE.koerper(pk2, tiefe=1.0, stein_max=(-0.10, 0.15, 0.07), kontur=False, rand_auslauf=False, sockel=0.0)
+    V2 = np.asarray(m2.to_mesh().vert_properties); y2 = V2[:, 1]; x2 = V2[:, 0]; z2 = V2[:, 2]
+    im = (np.abs(x2 - 0.21) < 0.011) & (np.abs(z2 - (0.80 - 0.21)) < 0.011); ia = (np.abs(x2 - 0.41) < 0.011) & (np.abs(z2 - (0.80 - 0.41)) < 0.011)
+    pruef(abs(y2[im].max() - 0.17) < 0.002 and abs(y2[ia].max() - 0.09) < 0.002, f"Stein bis +0,15 ({y2[im].max():.3f}), ausserhalb +0,07 ({y2[ia].max():.3f})")
+except Exception as e: pruef(False, f"koerper(stein_max=(lo, hi, sym)) wirft {type(e).__name__}: {e}")
+
+if alt is not None: os.environ["RCPARK_STEIN_V3WEG"] = alt
+print("ERGEBNIS:", "alle Pruefungen bestanden" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)
