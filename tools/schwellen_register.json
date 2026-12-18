@@ -6729,6 +6729,12 @@
    "wert": 5.0,
    "beleg": "P-O 16.12.2026 (Commit f1554522d, Klassentabelle je Stufe): Stufe mit GPU-Auslastung < 5 % gilt als CPU-lastig (Docstring tools/stufen_klassen.py). ANNAHME: Grenze nicht aus einer Verteilung hergeleitet; Registereintrag nachgetragen 18.12. (P0-C Zusammenfuehrung 1217y)",
    "wirkung": "nur Planungstabelle (Kandidaten fuer parallele Stufenpaare, Obergrenze ohne Beleg) - keine Wirkung auf Gestalt oder Messung"
+  },
+  "tools/stufen_zeiten.py:KEIN_EINTRAG_MAX_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 18.12.2026: nicht aus einer Verteilung hergeleitet. Bei warmem Cache soll die Mehrheit der cachefaehigen Stufen entweder treffen oder einen benannten Grund haben (Eingabe geaendert usw.); mehr als die Haelfte 'kein Eintrag' heisst: Ablegen scheitert oder Schluessel instabil (Klasse 17.12.: Cache gebaut, nie wirksam). Herleitung ausstehend: Verteilung aus >= 5 echten Kurzketten-stufen_zeiten.json nach dem ersten Lauf mit dieser Zeiterfassung.",
+   "wirkung": "nur Warnzeile STUFEN-ZEITEN WARNUNG im Kettenlog und Feld warnung in stufen_zeiten.json; keine Wirkung auf Gestalt, Messung oder rc der Kette"
   }
  },
  "weitere": [
