@@ -368,6 +368,7 @@ def stein_netz_kissen(netz, netz_ok, lab, px, breite, massstab=None, klemme=None
     return d, traegt, info
 
 
+STEIN_V3_UNTER_PERZENTIL = 5   # % der Steinzellen, die im V3-Weg unter der Stirn-/Putzflaeche (= Grundkoerper) liegen duerfen (Rest steht davor, sichtbar)
 STEIN_V3_FORM_MIN = 0.01      # m: Stein mit Stirnform-Spanne (P5-P95) unter 1 cm gilt als 'ohne Stirnform' (Platte) -> Bossen-Annahme (Rauschband Feinrechnung ~1 cm, BOSSEN_MIN_M)
 STEIN_V3_BOSSEN_MIN_STEINE = 10  # so viele gemessene Steine mit Stirnform braucht die Wand, um die Bossen-Verteilung abzuleiten (wie BOSSEN_MIN_STEINE)
 STEIN_V3_BOSSEN_NACHBARN = 15    # Verteilung je Annahme-Stein: die 15 gemessenen Steine mit der aehnlichsten Flaeche
@@ -525,7 +526,9 @@ def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_
         ok_n = np.ones(t.shape, bool) if netz_ok is None else np.asarray(netz_ok, bool); nz = np.asarray(netz, np.float64)
         dn, traegt, ninfo = stein_netz_kissen(nz, ok_n, lab, px, breite, massstab, absolut=v3weg, min_anteil=STEIN_V3_MIN_ANTEIL if v3weg else None)
         tz = traegt[lab] & stein
-        if v3weg and tz.any(): h[tz] = float(np.median(F[tz])) + dn[tz]; ninfo["absolut"] = True    # V3-Weg: Steinlage = Scan-Relief um die mittlere Stirn (nicht je Stein eben)
+        if v3weg and tz.any():                                             # V3-Weg: Steinlage = Scan-Relief um die mittlere Stirn (nicht je Stein eben); 18.12.2026: Zone so gelegt,
+            v_ = float(np.percentile(dn[tz], STEIN_V3_UNTER_PERZENTIL))   # dass nur STEIN_V3_UNTER_PERZENTIL % der Steinzellen unter der Stirn-/Putzflaeche liegen - darunter verschwindet
+            h[tz] = float(np.median(F[tz])) + dn[tz] - v_; ninfo["absolut"] = True; ninfo["zone_vor_m"] = round(-v_, 3)   # das Relief im Grundkoerper (Sued w06: nur Kuppen sichtbar = Platten)
         else: h[tz] = h[tz] + dn[tz]
         if v3weg:                                                        # Steine ohne gemessene Stirnform (Platten, generierte Quader): Bossen-Annahme aus der Verteilung der Wand
             dform = dn - np.r_[0.0, np.asarray(ndi.mean(dn, lab, idx))][lab] * (lab > 0)   # Form je Stein ohne die Steinlage

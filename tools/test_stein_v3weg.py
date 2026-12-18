@@ -103,7 +103,10 @@ if hasattr(Q, "quader_relief") and hasattr(Q, "stein_v3weg_an"):
     sA = np.asarray(ndi.median(hA, lab_q, idx)); sB = np.asarray(ndi.median(hB, lab_q, idx))
     pruef(np.ptp(sA) > 0.06 and np.ptp(sB) < 0.01, f"v3weg: Steinlagen aus dem Scan (Spanne {np.ptp(sA) * 100:.1f} cm, je Stein eben {np.ptp(sB) * 100:.1f} cm)")
     pruef(int(np.sum(hA[putz] != hB[putz])) == 0, "v3weg absolut: Putz 0 geaendert")
-    pruef(abs(float(np.median(hA[lab_q > 0])) - float(np.median(hB[lab_q > 0]))) < 0.03, f"v3weg absolut: mittlere Lage +-3 cm ({(float(np.median(hA[lab_q > 0])) - float(np.median(hB[lab_q > 0]))) * 100:.1f} cm)")
+    from scipy import ndimage as ndi_q
+    kern_ = (lab_q > 0) & ndi_q.binary_erosion(lab_q > 0, np.ones((5, 5)))
+    unter_ = float(np.mean(hA[kern_] < float(np.median(hB[lab_q > 0])) - 0.005))
+    pruef(unter_ <= 0.10, f"v3weg absolut: Steinzone vor der Stirn-/Putzflaeche (unter der Flaeche {unter_ * 100:.0f} % der Kernzellen, Grenze 10)")
 else: pruef(False, "quader_relief/stein_v3weg_an fehlt")
 
 print("(d) koerper: Kappung (unten, oben)")
