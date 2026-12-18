@@ -447,5 +447,7 @@
  "worktree-agent-adfb31ff48f428202": "zurueckgestellt 18.12. mit Ursache: P0-C Gewaende-Bauart aus Ebenen-Sweep (oeffnung_bauart, 25 Commits): Doku nennt Bild besser, aber Restkarte-Fleck f01 offen und Variante X schlechter; Generator-/Bauteilaenderung nur mit Skill abnahme + gepaartem Bau-Tor, gesammelt mit Sammelwechsel (wie worktree-agent-af0bc13edd51fa3c0, gleiche Oeffnungen-Gewaende-Familie). main bleibt gesperrt.",
  "int-main-1217y-1218": "in origin/main enthalten (git merge-base --is-ancestor = ja, rev-list origin/main..Zweig = 0; Spitze c0d45c5e6) 18.12.",
  "worktree-agent-a4af5646939820393": "in origin/main enthalten (git merge-base --is-ancestor = ja, rev-list origin/main..Zweig = 0) 18.12.",
- "worktree-agent-afce9be9902a19ef1": "in origin/main enthalten (git merge-base --is-ancestor = ja, rev-list origin/main..Zweig = 0) 18.12."
+ "worktree-agent-afce9be9902a19ef1": "in origin/main enthalten (git merge-base --is-ancestor = ja, rev-list origin/main..Zweig = 0) 18.12.",
+ "randzone-eckquader-1218": "in origin/main enthalten (git rev-list origin/main..Zweig = 0) 18.12.",
+ "worktree-agent-ac73e587441527751": "in origin/main enthalten (git rev-list origin/main..Zweig = 0) 18.12."
 }
