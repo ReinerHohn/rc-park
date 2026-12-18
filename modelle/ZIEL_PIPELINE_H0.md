@@ -190,3 +190,7 @@ Siehe `.claude/UEBERGABE.md` (Stand, laufender Agent finder-malerei, naechste Sc
 
 ## UEBERGABE 17.12.2026 18:35
 Siehe `.claude/UEBERGABE.md` (Cache-Schluessel-Fix 84ccfc39f, int-integration-1217y, Schnelltest 18 vs 19 Fehler, Kritiker-Panel-Rangliste, Brief an Codex; laufender Agent a8c2 cache-auf-main-1217).
+
+
+## UEBERGABE 18.12.2026 15:35
+Stand, laufende Jobs und naechste Schritte: `.claude/UEBERGABE.md`. Kurz: Sammelstand Relief V3-Weg + Fusskoerper in main (13:36, nicht abgenommen); Kurzkette auf main laeuft (kurz_20261218_143429); Relief-Wahlbild Rille|Rampe, Brunnenstock aus Foto-Umrissen und Turmecke r4 warten auf Abnahme.
