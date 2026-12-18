@@ -386,15 +386,15 @@ def bossen_annahme(lab, px, dn, traegt, breite, ids_annahme=None):
         s0, r0 = spann[j], rauh[j]
         y0, x0 = sl[k - 1][0].start, sl[k - 1][1].start; m = lab[sl[k - 1]] == k
         dt = ndi.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] * px
-        rb = max(breite, 0.3 * float(dt.max()))                          # Randschlag: Kissen steigt ueber 30 % des Steinradius (mind. Druckbreite)
-        prof = ndi.gaussian_filter(np.clip(dt / rb, 0, 1), sig)
+        rb = max(breite, BOSSEN_RAND * float(dt.max()))                  # Kuppe ueber den ganzen Steinradius (BOSSEN_RAND; 30 % gab ebene Plateaus = 'Platten', Profilschnitt Sued w06 18.12.)
+        x_ = np.clip(dt / rb, 0, 1); prof = ndi.gaussian_filter(1.0 - (1.0 - x_) ** 2, sig)   # gewoelbt: steil am Rand, flach gerundet in der Mitte (keine Plateauflaeche)
         rng = np.random.default_rng(int(k)); rr = ndi.gaussian_filter(rng.standard_normal(m.shape), sig); rr = rr / max(float(np.std(rr[m])), 1e-9) * r0
         f = prof / max(_spanne(prof[m]), 1e-6) * s0 + rr                 # Kissen auf die gezogene Spanne, dazu die gezogene Rauheit
         f = f - float(f[m].mean())
         sub = add[sl[k - 1]]; sub[m] = f[m]; amps.append(s0)
     am = [k for k in ohne if k <= n]
     return add, am, dict(info, gebaut=True, annahme_m2=round(float(fl[am].sum()) * px * px, 2), spanne_annahme_median_m=round(float(np.median(amps)), 3) if amps else None,
-                         quelle="ANNAHME annahme_stirn: Bossen-Profil (Randschlag 30 % Radius) + Rauheit, Amplitude/Rauheit je Stein aus gemessenen Steinen derselben Wand (aehnliche Flaeche, deterministisch per ID)")
+                         quelle="ANNAHME annahme_stirn: Bossen-Kuppe ueber den Steinradius (BOSSEN_RAND) + Rauheit, Amplitude/Rauheit je Stein aus gemessenen Steinen derselben Wand (aehnliche Flaeche, deterministisch per ID)")
 
 
 STEIN_V3_GEN_MIN_STEINE = 10    # so viele gelabelte Steine braucht die Wand, um Lagenhoehe/Steinlaenge fuer generierte Quader abzuleiten
