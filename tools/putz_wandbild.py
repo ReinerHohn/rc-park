@@ -526,7 +526,13 @@ def relief_kanten_beleg(f_in, f_out, kanten, band=0.05, radius=0.3, min_punkte=4
     if "wand" in Z: m &= np.asarray(Z["wand"], bool)
     if "oeffnung" in Z: m &= ~np.asarray(Z["oeffnung"], bool)
     if m.sum() < 20: return dict(unveraendert=True, grund="keine Wandzellen")
-    L = wandniveau(rel, m, px, kachel=kachel)
+    aus = np.zeros((H, W), bool) if aus_maske is None else np.asarray(aus_maske, bool)
+    if aus.any(): aus = _dil(aus, np.ones((2 * max(1, int(round(rille / px))) + 1,) * 2, bool))      # Steine + ihre Rillen (Quaderraster) nicht werten
+    # 19.12.2026 (Rueckschritt w05 'Tiefensprung belegt' 1,96 -> 0,90 m2, test_kantenbeleg_wandniveau_steine): das Wandniveau (Bezug aller Koerper) nur aus den
+    # Zellen, die auch gewertet werden - Steinzellen stehen im V3-Weg vor der Stirn (w05 +0,07 m) und zogen das Niveau mit (Putzkoerper rechnerisch dahinter).
+    # Zu wenig Nicht-Stein-Zellen (< 20) -> wie bisher alle Wandzellen.
+    m_l = m & ~aus
+    L = wandniveau(rel, m_l if m_l.sum() >= 20 else m, px, kachel=kachel)
     if L is None: return dict(unveraendert=True, grund="kein Wandniveau")
     dv = np.where(m, rel - L, 0.0).astype(np.float32)
     K = np.asarray(kanten, float); ci = (H - 1 - np.floor((K[:, 1] - z0) / px)).astype(int); cj = np.floor((K[:, 0] - u0) / px).astype(int)
@@ -539,8 +545,6 @@ def relief_kanten_beleg(f_in, f_out, kanten, band=0.05, radius=0.3, min_punkte=4
         if not len(z_) or not (hi > lo).any(): return np.zeros(0, int)
         return np.concatenate([ordn[a:b] for a, b in zip(lo, hi) if b > a])
     r_ = max(1, int(round(radius / px))); ru = max(r_, int(round(umfeld / px)))
-    aus = np.zeros((H, W), bool) if aus_maske is None else np.asarray(aus_maske, bool)
-    if aus.any(): aus = _dil(aus, np.ones((2 * max(1, int(round(rille / px))) + 1,) * 2, bool))      # Steine + ihre Rillen (Quaderraster) nicht werten
     oe = np.asarray(Z["oeffnung"], bool) if "oeffnung" in Z else np.zeros((H, W), bool)
     oe_d = _dil(oe, np.ones((5, 5), bool)) if oe.any() else oe          # Gewaende/Bogen am Oeffnungsrand: Kante = der Oeffnungsrand selbst (Laibung baut eigene Stufe)
     flach = np.zeros((H, W), bool); bel_m = np.zeros((H, W), bool); lin_m = np.zeros((H, W), bool); n_k = dict(belegt=0, linienhaft=0, oeffnung=0, flach=0, schmal=0)
