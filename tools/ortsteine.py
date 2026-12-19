@@ -588,6 +588,53 @@ def fotokante_je_zeile(h, dat, c, jk, richtung, min_sprung=40.0, lo=0.2, hi=2.5,
     return np.where(ok, pos[j] * c, np.nan), np.where(ok, gm, 0.0)
 
 
+def fotokante_konsens(hell, daten, fotos, c, jk, r_, sl, min_fotos=3, tol=0.12, min_sprung=40.0, max_b=2.5):
+    """Fotokante Stein/Putz je Zeile (Zeilen sl) als MEHRFOTO-Konsens: Kandidaten = Mosaik + Einzelfotos (fotokante_je_zeile); Bezugskante je Zeile = die Kante, der die
+    meisten Einzelfotos auf +-tol folgen (Mosaik zaehlt als Kandidat, nicht als Beleg); Beleg = >= min_fotos Einzelfotos. (Das Mosaik hat Luecken - f03 z 29,2-30,0
+    Daten nur aus Einzelfotos.) Liefert (E_m je Zeile = Median der Bezugskante und ihrer Einzelfotos oder nan, ok je Zeile, Anzahl Einzelfotos je Zeile).
+    Gemeinsam fuer kante_fortsetzen und lagen_nachmessen (eine Stelle)."""
+    kw = dict(min_sprung=min_sprung, hi=max_b)
+    Em, _ = fotokante_je_zeile(hell[sl], daten[sl], c, jk, r_, **kw)
+    Ef = np.array([fotokante_je_zeile(g_[sl], d_[sl], c, jk, r_, **kw)[0] for g_, d_ in fotos]).reshape(len(fotos), len(Em))
+    V = np.vstack([Ef, Em[None]]); nf = len(Ef)
+    with np.errstate(invalid="ignore"): P = np.abs(V[:, None, :] - V[None, :, :]) <= tol                    # P[a, b, zeile]: Kante a ~ Kante b
+    zaehl = P[:, :nf, :].sum(1); zaehl[~np.isfinite(V)] = -1; bezug = np.argmax(zaehl, 0)                  # Einzelfotos, die zu Kandidat a passen
+    n = len(Em); zi = np.arange(n); ein = P[bezug, :nf, zi].T; cnt = ein.sum(0); ok = (cnt >= min_fotos) & np.isfinite(V[bezug, zi])
+    E = np.where(ok, np.array([np.median(np.concatenate([[V[bezug[i], i]], Ef[ein[:, i], i]])) if ok[i] else np.nan for i in zi]), np.nan)
+    return E, ok, cnt
+
+
+def lagen_nachmessen(K, hell, daten, fotos, c, u0, z1, min_fotos=3, tol=0.12, min_anteil=0.7, anteil_kurz=0.5, min_sprung=40.0, max_b=2.5):
+    """SCHMALE LAGE AUS FOTOKANTEN NACHMESSEN (19.12.2026, Finder-Arbeitsliste zone:ortsteine_f02_z276-360 'fehlt', Nutzer 'die Steinchen fehlen'): die Lagenbreite b
+    kommt aus der Farbklasse; liegt der Stein im SCHATTEN, endet die Klasse 'Stein' am sonnigen Streifen der Nachbarseite hinter der Ecke -> b 0,26 m statt ~1,5 m
+    (f02 Wandanfang z 29,7-30,6; mit der gebauten Ecke 0,22 m weiter innen bleiben 4 cm = Stein fehlt im Modell). Je Lage mit b < anteil_kurz x kurz_m der Kante:
+    Fotokante Stein(dunkel)/Putz(hell) je Zeile als Mehrfoto-Konsens (fotokante_konsens, >= min_fotos Einzelfotos auf +-tol gleich); belegt >= min_anteil der
+    Zeilen UND weicht der Median um > tol von b ab -> b = Fotokante, Teilung neu aus dunklen Spalten (stossfugen). Sonst bleibt die Lage (laut als 'unbelegt'
+    vermerkt). Nie Formfamilie/Nachbarlage einsetzen, nie spiegeln. Veraendert K['steine'] und liefert die Liste der Pruefungen."""
+    if not K.get("steine") or len(fotos) < min_fotos: return []
+    r_ = int(K["richtung"]); u_s = float(K.get("u_stein", K["u_kante"])); jk = int(round((u_s - u0) / c)) - (0 if r_ > 0 else 1)
+    grenze = anteil_kurz * float(K.get("kurz_m") or 0.0); aus = []
+    for s in K["steine"]:
+        if not s["b"] < grenze: continue
+        i0 = max(0, int(round((z1 - s["z1"]) / c))); i1 = min(hell.shape[0], int(round((z1 - s["z0"]) / c)))
+        if i1 - i0 < 2: continue
+        E, ok, cnt = fotokante_konsens(hell, daten, fotos, c, jk, r_, slice(i0, i1), min_fotos=min_fotos, tol=tol, min_sprung=min_sprung, max_b=max_b)
+        e = dict(z0=s["z0"], z1=s["z1"], b_farbklasse=s["b"], zeilen_belegt=round(float(ok.mean()), 2), fotos_median=float(np.median(cnt)))
+        if ok.mean() >= min_anteil:
+            bn = float(np.median(E[ok])); e["b_fotokante"] = round(bn, 3)
+            if abs(bn - s["b"]) > tol:
+                bw = max(bn, druck_m(1.0)); nbw = max(1, int(round(bw / c))); cc = np.clip(jk + r_ * np.arange(nbw), 0, hell.shape[1] - 1)
+                gr_ = [0.0] + [f_ for f_ in stossfugen(hell[i0:i1][:, cc], c) if f_ < bw] + [bw]
+                s["teile"] = sorted([[round(u_s + gr_[p], 3), round(u_s + gr_[p + 1], 3)] if r_ > 0 else [round(u_s - gr_[p + 1], 3), round(u_s - gr_[p], 3)] for p in range(len(gr_) - 1)])
+                s["b_farbklasse"] = s["b"]; s["b"] = round(bw, 3); s["quelle_b"] = "Fotokante (Mehrfoto-Konsens, lagen_nachmessen)"; e["ergebnis"] = "nachgemessen"
+            else: e["ergebnis"] = "bestaetigt"
+        else: e["ergebnis"] = "unbelegt"
+        aus.append(e)
+    if aus:
+        K["stossfugen"] = int(sum(len(s["teile"]) - 1 for s in K["steine"])); K["lagen_nachgemessen"] = aus
+    return aus
+
+
 def kante_fortsetzen(K, hell, daten, fotos, c, u0, z1, z_oben, gegen_z=None, min_fotos=3, tol=0.12, min_anteil=0.7, block=0.3, luecke=0.9, gegen_min=0.5, gegen_luecke=1.05,
                      min_sprung=40.0, max_b=2.5):
     """Eine gebaute Eckquaderkante K (Tor bestanden) NACH OBEN aus FOTOKANTEN fortsetzen, wo die Farbklasse im Schatten nichts mehr sieht (18.12.2026, f03 NW: Quader im
@@ -600,16 +647,9 @@ def kante_fortsetzen(K, hell, daten, fotos, c, u0, z1, z_oben, gegen_z=None, min
     r_ = int(K["richtung"]); u_s = float(K.get("u_stein", K["u_kante"])); jk = int(round((u_s - u0) / c)) - (0 if r_ > 0 else 1)
     i_start = int(round((z1 - float(K["z1"])) / c)); i_stop = max(0, int(np.ceil((z1 - z_oben) / c)))
     if i_start - i_stop < int(0.6 / c): return None
-    sl = slice(i_stop, i_start); kw = dict(min_sprung=min_sprung, hi=max_b)
-    Em, _ = fotokante_je_zeile(hell[sl], daten[sl], c, jk, r_, **kw)
-    Ef = np.array([fotokante_je_zeile(g_[sl], d_[sl], c, jk, r_, **kw)[0] for g_, d_ in fotos])
-    # Bezugskante je Zeile = die Kante, der die meisten Einzelfotos auf +-tol folgen (Mosaik zaehlt als Kandidat, nicht als Beleg); Beleg = Einzelfotos >= min_fotos.
-    # (Das Mosaik hat dort Luecken - f03 z 29,2-30,0 Daten nur aus Einzelfotos - die Einzelfotos tragen die Fortsetzung.)
-    V = np.vstack([Ef, Em[None]]); nf = len(Ef)
-    with np.errstate(invalid="ignore"): P = np.abs(V[:, None, :] - V[None, :, :]) <= tol                    # P[a, b, zeile]: Kante a ~ Kante b
-    zaehl = P[:, :nf, :].sum(1); zaehl[~np.isfinite(V)] = -1; bezug = np.argmax(zaehl, 0)                  # Einzelfotos, die zu Kandidat a passen
-    n = i_start - i_stop; zi = np.arange(n); ein = P[bezug, :nf, zi].T; cnt = ein.sum(0); ok = (cnt >= min_fotos) & np.isfinite(V[bezug, zi])
-    Em = np.where(ok, np.array([np.median(np.concatenate([[V[bezug[i], i]], Ef[ein[:, i], i]])) if ok[i] else np.nan for i in zi]), np.nan)
+    sl = slice(i_stop, i_start)
+    Em, ok, cnt = fotokante_konsens(hell, daten, fotos, c, jk, r_, sl, min_fotos=min_fotos, tol=tol, min_sprung=min_sprung, max_b=max_b)
+    n = i_start - i_stop
     nb = max(2, int(block / c)); nl = int(luecke / c) // nb
     # von unten (i_start) nach oben blockweise gehen
     oben = n; fehl = 0; q = 0; letzter = 0
@@ -769,6 +809,12 @@ def fassade_ortsteine(F, fein, tiefe_dir, stufe=2, min_fotos=3, min_einig_ausr=0
             # nicht in eine andere Zone desselben Wandendes hinein (f00/f01: mehrere Zonen je Ende -> sonst doppelte Lagen)
             z_ob = min([float(F["z"][1])] + [G["z0"] for G in erg["kanten"] if G is not K and G["ende"] == K["ende"] and G["z0"] >= K["z1"] - 0.05])
             kante_fortsetzen(K, hell, daten, fo, c, float(R["u0"]), float(R["z1"]), z_ob, gegen_z=gegen, min_fotos=min_fotos)
+    # SCHMALE LAGEN AUS FOTOKANTEN NACHMESSEN (19.12.2026, zone:ortsteine_f02_z276-360): Farbklasse im Schatten -> Lage 0,26 m statt ~1,5 m. Abschalten
+    # ORTSTEINE_OHNE_NACHMESSEN=1 (alter Stand). Test tools/test_ortsteine_lagen_nachmessen.py.
+    if os.environ.get("ORTSTEINE_OHNE_NACHMESSEN") != "1" and erg["kanten"]:
+        fo = [(a_.astype(np.float32).mean(2), a_.astype(np.int32).sum(2) > 30) for e in fein_gut for a_ in [verschieben(e["rgb"], e["dy"], e["dx"])]]
+        for K in erg["kanten"]:
+            if K["tor"]["bestanden"]: lagen_nachmessen(K, hell, daten, fo, c, float(R["u0"]), float(R["z1"]), min_fotos=min_fotos)
     return erg
 
 

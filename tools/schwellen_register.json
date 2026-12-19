@@ -6837,6 +6837,18 @@
    ],
    "beleg": "Suchfenster der Absatz-Grenze um das Gesims (linien_auto 26,85-28,06); Grenze selbst aus der Stufen-Anpassung",
    "wirkung": "Messgeraet tools/eck_silhouette.py (Eckpunkt/Absatz einer Turmecke aus Foto-Tangenten, P0-C 18.12.2026)"
+  },
+  "tools/ortsteine.py:lagen_nachmessen.anteil_kurz": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Messung 19.12.2026 Kurzkette 092236 (alle 4 Turmseiten): Lagen mit b < 0,5 x kurz_m = 15; Fotokanten-Konsens (>= 3 Einzelfotos +-0,12 m) bestaetigt 2 als echt kurz, misst 10 breiter nach (Wandbild-Ausschnitte angesehen: Gruen auf der Stein/Putz-Kante), 3 unbelegt. ANNAHME: 0,5 als Grenze zwischen Formfamilie kurz und Farbklassen-Abbruch",
+   "wirkung": "nur Kandidatenwahl: eine schmale Lage wird an der Fotokante nachgemessen; geaendert nur bei Mehrfoto-Beleg (>= min_fotos, >= 70 % der Zeilen)"
+  },
+  "tools/ortsteine.py:lagen_nachmessen.min_anteil": {
+   "klasse": "A",
+   "wert": 0.7,
+   "beleg": "gleich kante_fortsetzen.min_anteil (18.12.2026, Eckquader f03 NW)",
+   "wirkung": "Anteil belegter Zeilen einer Lage, ab dem die Fotokante die Farbklassen-Breite ersetzt"
   }
  },
  "weitere": [
