@@ -64,6 +64,12 @@ ORIENT_KANTE_MIN_PX = 40           # Fotokante zaehlt erst als Kantenzug ab so v
 EIGEN_MIN = 20                     # eigene Kantenpixel je Lage (Kanten, die sich bei der Spiegelung verschieben) - darunter ist die Lage in diesem Foto nicht unterscheidbar (= n0-Grenze)
 RAUSCHBAND_FELD ="kasten_versatz_m"   # tools/tiefenprobe_rauschen.json band.<feld>: Lage-Rauschen eines Kastens (m) -> Kanten-Toleranz je Foto in px
 ORIENT_TOL_PX = 3                  # Pixelabstand Modellkante -> Fotokante, bis zu dem eine Kante als getroffen zaehlt (= ecken_peilung.TOL_PX-Groessenordnung; Arbeitswert, Register)
+# Wirkung 'lage' (19.12.2026, Zweig fenster-lage-1219): Versatz Modellkanten gegen Fotokanten ueber ein 3D-Gitter (Weltmeter), gepaart je Foto.
+LAGE_SUCH_M = 0.24                 # m: groesster gesuchter Versatz je Achse (Welt x, y, z); Lage-Befunde der Wahl liegen im Dezimeterbereich (Arbeitswert, Register)
+LAGE_SCHRITT_M = 0.04              # m: Gitterschritt = Messaufloesung des Urteils (Arbeitswert, Register)
+LAGE_TOL_M = 0.05                  # m: Versatz bis hierher = 'ok' (H0 0,6 mm < Druckmindestmass 0,8 mm = 0,07 m; Arbeitswert, Register)
+LAGE_PROBE_M = 0.12                # m: Gegenprobe - Foto um diesen bekannten Versatz verschoben muss wiedergefunden werden (Empfindlichkeit; Arbeitswert, Register)
+LAGE_PX_MAX = 4000                 # Modellkantenpixel je Foto (gleichmaessig ausgeduennt); nur Rechenzeit
 
 
 def marke_punkt(w):
@@ -259,7 +265,7 @@ def arbeitsliste(D):
 # = WIDERSPRUCH -> Luecke im Tor; Zone fehlt in der Kette = laut).
 ZONE_PRUEFUNG = {"fehlt": ("zone_fehlt", "Fotokanten im Zonenkasten ohne Modellkante (Recall der Zone) - bleibt ROT bis das Teil aus Fotokanten gebaut ist"),
                  "form": ("zone_form", "Formfamilie der Zone an >= 3 Fotos gegen die gebaute Form (Rueckprojektion)"),
-                 "lage": ("zone_lage", "Versatz Modellkante gegen Fotokante in der Zone (Rueckprojektion mit den SfM-Kameras der Klickfotos)"),
+                 "lage": ("zone_lage", "Versatz Modellkante gegen Fotokante in der Zone (Rueckprojektion mit den SfM-Kameras der Klickfotos; gemessen: lage_messen, 19.12.)"),
                  "gespiegelt": ("zone_orientierung", "Orientierung direkt vs. gespiegelt in der Zone (orientierung_messen)"),
                  "erfunden": ("zone_erfunden", "Modellkanten ohne Fotokante in der Zone (Praezision) - Veto bis Fotokanten es belegen")}
 
@@ -490,6 +496,123 @@ def orientierung_messen(w, mesh, ray, fotos, band_m=None, n_max=ORIENT_N_MAX, ma
     return E
 
 
+# 19.12.2026 (Zweig fenster-lage-1219, Finder-Arbeitsliste zone:fenster_f00_u22_z235-254 'lage'): der Pruefauftrag 'zone_lage' (ZONE_PRUEFUNG) wurde von
+# NIEMANDEM gemessen - die Stelle blieb auf der Arbeitsliste, ob das Modell inzwischen stimmt oder nicht (Klasse: Arbeitsliste ohne Messung, wie
+# 'gespiegelt' vor F0). Jetzt WIRKUNG 'lage': Modellkanten gegen Fotokanten im Kasten, je Foto ueber ein 3D-Versatzgitter (Weltmeter; Bildversatz = Jacobi
+# der Projektion an der Kastenmitte x Versatz), richtungstreu wie orientierung_pruefen, ueber >= ORIENT_N_MIN Fotos gepaart. Sagt nur 'Lage stimmt' bzw.
+# 'um (dx, dy, dz) verschoben' - die Lage selbst kommt weiter aus Fotokanten des Bausteins (nie aus dieser Messung).
+def lage_gitter(such=None, schritt=None):
+    """3D-Versatzgitter (N, 3) in Weltmetern, je Achse -such..+such im Abstand schritt (enthaelt (0, 0, 0))."""
+    such = LAGE_SUCH_M if such is None else such; schritt = LAGE_SCHRITT_M if schritt is None else schritt
+    a = np.round(np.arange(-such, such + schritt / 2, schritt), 6); X, Y, Z = np.meshgrid(a, a, a, indexing="ij")
+    return np.c_[X.ravel(), Y.ravel(), Z.ravel()]
+
+
+def lage_pruefen(foto_kanten, modell_kanten, maske, J, gitter, tol_px=ORIENT_TOL_PX, foto_grau=None, modell_grau=None):
+    """Treffer-Anteil der Modellkanten (in maske) an Fotokanten (<= tol_px, mit foto_grau/modell_grau richtungstreu +-RICHTUNG_TOL_GRAD) je 3D-Versatz des
+    Gitters; Bildversatz = J (2x3, px je m) @ Versatz. -> dict(treffer (N,), n_modell, zufall, urteil 'gemessen'|'unbestimmt', grund)."""
+    import cv2
+    F = np.asarray(foto_kanten, bool); M = np.asarray(modell_kanten, bool) & np.asarray(maske, bool); H, W = F.shape
+    yy, xx = np.nonzero(M); n0 = len(xx); mk = np.asarray(maske, bool)
+    treu = foto_grau is not None and modell_grau is not None; nb = int(round(180.0 / RICHTUNG_TOL_GRAD))
+    if treu:
+        bf = (_richtung(foto_grau) // RICHTUNG_TOL_GRAD).astype(int) % nb
+        d1 = np.stack([cv2.distanceTransform((~(F & (bf == i))).astype(np.uint8), cv2.DIST_L2, 3) for i in range(nb)])
+        dist = np.stack([np.min(d1[[(i - 1) % nb, i, (i + 1) % nb]], 0) for i in range(nb)])
+        zufall = round(float(np.mean([(dist[i][mk] <= tol_px).mean() for i in range(nb)])), 3)
+    else:
+        dist = cv2.distanceTransform((~F).astype(np.uint8), cv2.DIST_L2, 3)[None]; zufall = round(float((dist[0][mk] <= tol_px).mean()), 3)
+    G = np.asarray(gitter, float); leer = dict(treffer=np.zeros(len(G)), n_modell=n0, zufall=zufall)
+    if n0 < 20: return dict(leer, urteil="unbestimmt", grund=f"nur {n0} Modellkantenpixel im Kasten")
+    if zufall > ORIENT_ZUFALL_MAX: return dict(leer, urteil="unbestimmt", grund=f"Fotokanten zu dicht: Zufallstreffer {zufall:.0%} > {ORIENT_ZUFALL_MAX:.0%}")
+    if n0 > LAGE_PX_MAX: s_ = np.linspace(0, n0 - 1, LAGE_PX_MAX).astype(int); yy, xx = yy[s_], xx[s_]
+    bm = ((_richtung(modell_grau) // RICHTUNG_TOL_GRAD).astype(int) % nb)[yy, xx] if treu else np.zeros(len(xx), int)
+    sh = G @ np.asarray(J, float).T; T = np.zeros(len(G))
+    for i in range(0, len(G), 256):
+        X = np.rint(xx[None] + sh[i:i + 256, :1]).astype(int); Y = np.rint(yy[None] + sh[i:i + 256, 1:2]).astype(int)
+        ok = (X >= 0) & (X < W) & (Y >= 0) & (Y < H)
+        d = dist[np.broadcast_to(bm[None], X.shape), np.clip(Y, 0, H - 1), np.clip(X, 0, W - 1)]
+        T[i:i + 256] = (ok & (d <= tol_px)).sum(1) / float(len(xx))
+    return dict(treffer=T, n_modell=n0, zufall=zufall, urteil="gemessen", grund=f"{len(xx)} Modellkantenpixel, Zufall {zufall:.0%}")
+
+
+def lage_urteil(je, gitter, marge=ORIENT_MARGE, n_min=ORIENT_N_MIN):
+    """Gepaart ueber die Fotos (je [{foto, treffer, urteil}]): bester Versatz = groesster mittlerer Treffer-Anteil (Gleichstand -> kleinerer Versatz).
+    'verschoben' nur, wenn |Versatz| > LAGE_TOL_M UND der Versatz in >= n_min Fotos und >= ORIENT_MEHRHEIT der gemessenen um >= marge besser trifft als (0,0,0)
+    UND der Median-Gewinn >= marge; sonst 'ok' (Messung stuetzt keinen Versatz). < n_min gemessene Fotos = 'unbestimmt'. -> dict(urteil, versatz_m, ...)."""
+    G = np.asarray(gitter, float); gm = [x for x in je if x.get("urteil") != "unbestimmt"]
+    if len(gm) < n_min: return dict(urteil="unbestimmt", versatz_m=None, n_gemessen=len(gm), grund=f"nur {len(gm)} messbare Fotos (< {n_min})")
+    T = np.stack([np.asarray(x["treffer"], float) for x in gm]); i0 = int(np.argmin(np.linalg.norm(G, axis=1)))
+    b = int(np.argmax(T.mean(0) - 1e-6 * np.linalg.norm(G, axis=1))); v = G[b]; g = T[:, b] - T[:, i0]
+    nb_ = int((g >= marge).sum()); med = float(np.median(g)); n = len(gm)
+    klar = nb_ >= n_min and nb_ >= ORIENT_MEHRHEIT * n and med >= marge
+    E = dict(versatz_m=[round(float(x), 3) for x in v], betrag_m=round(float(np.linalg.norm(v)), 3), n_gemessen=n, n_besser=nb_, median_gewinn=round(med, 3),
+             treffer_null=round(float(T[:, i0].mean()), 3), treffer_bester=round(float(T[:, b].mean()), 3),
+             je_foto=[dict(foto=x.get("foto"), gewinn=round(float(gi), 3), treffer_null=round(float(t[i0]), 3)) for x, gi, t in zip(gm, g, T)])
+    if np.linalg.norm(v) > LAGE_TOL_M and klar:
+        return dict(E, urteil="verschoben", grund=f"Versatz {E['versatz_m']} m ({E['betrag_m']} > {LAGE_TOL_M}): in {nb_}/{n} Fotos um >= {marge} besser, Median {med:+.3f}")
+    return dict(E, urteil="ok", grund=(f"bester Versatz {E['versatz_m']} m <= {LAGE_TOL_M}" if np.linalg.norm(v) <= LAGE_TOL_M else
+                                       f"Versatz {E['versatz_m']} nicht klar besser ({nb_}/{n} Fotos >= {marge}, Median {med:+.3f})"))
+
+
+def _jacobi(f, mitte, fen, s, h=0.05):
+    """Bildversatz (Ausschnittpixel) je Weltmeter an der Kastenmitte: (2, 3) per zentraler Differenz der Projektion (ecken_klickseite.projiziere)."""
+    import ecken_klickseite as KS
+    m = np.asarray(mitte, float); P = np.vstack([m + h * e for e in np.eye(3)] + [m - h * e for e in np.eye(3)])
+    uv = KS.projiziere(f["K"], P) * s; return ((uv[:3] - uv[3:]) / (2 * h)).T
+
+
+def lage_messen(w, mesh, ray, fotos, n_max=ORIENT_N_MAX, marge=ORIENT_MARGE, bilder=None, log=print):
+    """WIRKUNG der Klasse 'lage' (19.12.2026): je Foto lage_pruefen im Wahl-Kasten, Urteil lage_urteil; GEGENPROBE mit bekannter Dosis: jedes Foto um
+    LAGE_PROBE_M waagrecht quer zur mittleren Blickrichtung verschoben -> der Versatz muss sich um genau diese Dosis aendern (+- 1,5 Gitterschritte), sonst
+    'unempfindlich' (Messgeraet sieht hier keine Lage, Wahl bleibt). 'verschoben' -> befund fuer den Baustein (nur Ort + Versatz, nie Gestalt)."""
+    import cv2, abweichung_klickseite as AK, ecken_klickseite as KS
+    b = dict(mitte=w["mitte"], kasten=w.get("kasten")); g, weg = AK.anzeige_fotos(b, fotos, n=n_max); G = lage_gitter(); je, pj, blick, roh = [], [], [], []
+    for f in g:
+        x = _messausschnitt(f, b, ray, mesh)
+        if x is None: weg.append((f["name"], "Foto unlesbar / Ausschnitt leer")); continue
+        fg, mg, mk_, mask, s, fen = x; J = _jacobi(f, w["mitte"], fen, s)
+        r = lage_pruefen(fotokanten(fg), mk_, mask, J, G, foto_grau=fg, modell_grau=mg); je.append(dict(foto=f["name"], **r))
+        C, _ = KS.strahl(f["K"], [f["K"]["cx"], f["K"]["cy"]]); v = np.asarray(w["mitte"], float) - C; blick.append(v / (np.linalg.norm(v) + 1e-12)); roh.append((fg, mg, mk_, mask, J))
+    E = dict(fleck=w.get("fleck"), bauteil=w.get("bauteil_finder"), seite=w.get("seite"), n_fotos=len(g), mass="Modellkanten gegen Fotokanten, 3D-Versatzgitter, richtungstreu",
+             gitter_m=dict(such=LAGE_SUCH_M, schritt=LAGE_SCHRITT_M), verworfen=[f"{n}: {t}" for n, t in weg][:12])
+    E.update(lage_urteil(je, G, marge=marge))
+    if E["urteil"] != "unbestimmt":
+        bm = np.mean(blick, 0); h = np.array([-bm[1], bm[0], 0.0]); h /= np.linalg.norm(h) + 1e-12; dg = LAGE_PROBE_M * h
+        for (fg, mg, mk_, mask, J), x in zip(roh, je):
+            sh = J @ dg; fs = cv2.warpAffine(fg, np.float32([[1, 0, sh[0]], [0, 1, sh[1]]]), (fg.shape[1], fg.shape[0]), borderMode=cv2.BORDER_REPLICATE)
+            pj.append(dict(foto=x["foto"], **lage_pruefen(fotokanten(fs), mk_, mask, J, G, foto_grau=fs, modell_grau=mg)))
+        P = lage_urteil(pj, G, marge=marge); erw = np.asarray(E["versatz_m"]) + dg
+        abw = abs(float((np.asarray(P["versatz_m"]) - erw) @ h)) if P.get("versatz_m") is not None else None
+        E["gegenprobe"] = dict(dosis_m=[round(float(x), 3) for x in dg], gefunden_m=P.get("versatz_m"), erwartet_m=[round(float(x), 3) for x in erw],
+                               abweichung_m=None if abw is None else round(abw, 3), empfindlich=abw is not None and abw <= 1.5 * LAGE_SCHRITT_M)
+        if E["urteil"] == "ok" and not E["gegenprobe"]["empfindlich"]:
+            E.update(urteil="unempfindlich", grund=E["grund"] + f"; Gegenprobe {LAGE_PROBE_M} m nicht wiedergefunden (Abweichung {abw}) - Wahl bleibt")
+    if bilder and roh and E.get("versatz_m") is not None:
+        fg, mg, mk_, mask, J = roh[0]; a = cv2.cvtColor(fg, cv2.COLOR_GRAY2BGR); a[fotokanten(fg)] = (0, 0, 255); yy, xx = np.nonzero(mk_ & mask)
+        for d_, col in (((0, 0, 0), (0, 200, 0)), (E["versatz_m"], (255, 120, 0))):
+            sh = J @ np.asarray(d_, float); X = np.clip(np.rint(xx + sh[0]).astype(int), 0, a.shape[1] - 1); Y = np.clip(np.rint(yy + sh[1]).astype(int), 0, a.shape[0] - 1); a[Y, X] = col
+        k = np.full((40, a.shape[1], 3), 255, np.uint8)
+        cv2.putText(k, f"{w.get('fleck')}: {E['urteil']} {E['versatz_m']} m (gruen Modell, blau +Versatz, rot Foto)"[:110], (6, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1, cv2.LINE_AA)
+        os.makedirs(bilder, exist_ok=True); E["bild"] = os.path.join(bilder, f"lage_{str(w.get('fleck')).replace(':', '_')}.jpg"); cv2.imwrite(E["bild"], np.vstack([k, a]))
+    if E["urteil"] == "verschoben":
+        E["befund"] = dict(art="lage", klasse="lage", fleck=w.get("fleck"), seite=w.get("seite"), bauteil=w.get("bauteil_finder"), baustein=baustein_name(w.get("bauteil_finder")),
+                           versatz_m=E["versatz_m"], mitte=w.get("mitte"), kasten=w.get("kasten"),
+                           tun=f"Baustein {baustein_name(w.get('bauteil_finder'))}: Lage des Teils aus Fotokanten neu messen (Rueckprojektion sieht Versatz {E['versatz_m']} m)",
+                           quelle="Foto-Rueckprojektion (Modellkanten gegen Fotokanten, gepaart je Foto) - nie Gestalt")
+    log(f"ABWEICHUNG-WAHL LAGE Fleck {w.get('fleck')}: {E['urteil']} ({E['grund']})" + (f" Gegenprobe {E['gegenprobe']}" if E.get("gegenprobe") else ""))
+    return E
+
+
+def lage_anhaengen(A, L):
+    """Arbeitsliste A: je 'lage'-Zeile die Messung (lage_messen, gleicher Fleck) als 'messung' anhaengen (Urteil, Versatz, Fotos) - Wahl bleibt (Nutzer entscheidet)."""
+    M = {str(x.get("fleck")): x for x in L or []}
+    for a in A:
+        m = M.get(str(a.get("fleck")))
+        if a.get("klasse") == "lage" and m: a["messung"] = {k: m.get(k) for k in ("urteil", "versatz_m", "betrag_m", "n_gemessen", "grund", "gegenprobe", "bild") if m.get(k) is not None}
+    return A
+
+
 # Notiz-Stichwort -> Ursache (Nutzerhinweis, nur Kennzeichnung der Fehlalarm-Ursache, nie Gestalt). Daten, kein Sonderfall je Bauteil.
 NOTIZ_URSACHE = (("vegetation", ("baum", "aest", "ast ", "zweig", "laub", "strauch", "busch", "hecke", "efeu", "pflanze")),
                  ("malerei", ("malerei", "bild", "gemaelde", "gemälde", "fresko", "bemal", "plakat", "schrift", "wappen")),
@@ -551,11 +674,31 @@ def _finder_laden(od, finder=None):
 def wirkung_orientierung(D, od, fd, stl=None, finder=None, bilder=None, band_m=None, log=print):
     """Je Wahl 'gespiegelt': orientierung_messen am STL (Standard <wurzel>/modelle/stl/<obj>_1-87.stl = Stand der Stufe 'bauen') mit Fotos aus Klickfoto +
     festem Finder-Fotosatz (<od>/bestand/finder_fotosatz.json) + Finder-Fotos des Flecks (falls Finder desselben STL). Ohne STL: 'nicht_gemessen' (laut)."""
-    G = [w for w in D.get("wahlen") or [] if w.get("klasse") == "gespiegelt"]
+    return _wirkung(D, od, fd, "gespiegelt", lambda w, mesh, ray, fotos, band: orientierung_messen(w, mesh, ray, fotos, band_m=band, bilder=bilder, log=log),
+                    stl=stl, finder=finder, band_m=band_m, log=log)
+
+
+def wirkung_lage(D, od, fd, stl=None, finder=None, bilder=None, log=print):
+    """Je Wahl 'lage' (19.12.2026): lage_messen am STL, Fotoquelle wie wirkung_orientierung. Ohne STL: 'nicht_gemessen' (laut)."""
+    return _wirkung(D, od, fd, "lage", lambda w, mesh, ray, fotos, band: lage_messen(w, mesh, ray, fotos, bilder=bilder, log=log), stl=stl, finder=finder, band_m=0.0, log=log)
+
+
+def sichtbar(f, w, ray, rand=None):
+    """Sieht Kamera f die Mitte des Wahl-Kastens? Strahl Kamera -> Mitte am STL: erster Treffer nicht frueher als Abstand - halbe Kastendiagonale (rand)."""
+    import ecken_klickseite as KS
+    m = np.asarray(w["mitte"], float); C, _ = KS.strahl(f["K"], KS.projiziere(f["K"], m[None])[0]); v = m - C; L = float(np.linalg.norm(v))
+    if rand is None: rand = 0.5 * float(np.linalg.norm(np.subtract(*w["kasten"]))) if w.get("kasten") else 0.5
+    loc, _, _ = ray.intersects_location(C[None], (v / L)[None], multiple_hits=False)
+    return not len(loc) or float(np.linalg.norm(loc[0] - C)) >= L - rand
+
+
+def _wirkung(D, od, fd, klasse, messen, stl=None, finder=None, band_m=None, log=print):
+    """Gemeinsamer Ablauf der Wirkungen je Wahl-Klasse: STL laden, Fotos je Wahl (Klickfoto + Finder-Fotos desselben STL + fester Finder-Fotosatz), messen."""
+    G = [w for w in D.get("wahlen") or [] if w.get("klasse") == klasse]
     if not G: return [], None
     stl = stl or os.path.join(os.path.dirname(os.path.dirname(od)), "modelle", "stl", f"{os.path.basename(od)}_1-87.stl")
     if not os.path.exists(stl):
-        for w in G: log(f"ABWEICHUNG-WAHL ORIENTIERUNG NICHT GEMESSEN Fleck {w.get('fleck')}: kein STL ({stl})")
+        for w in G: log(f"ABWEICHUNG-WAHL {klasse.upper()} NICHT GEMESSEN Fleck {w.get('fleck')}: kein STL ({stl})")
         return [dict(fleck=w.get("fleck"), bauteil=w.get("bauteil_finder"), urteil="nicht_gemessen", grund=f"kein STL {stl}") for w in G], None
     import abweichung_klickseite as AK, hashlib
     band = band_m if band_m is not None else rauschband_m()
@@ -563,6 +706,18 @@ def wirkung_orientierung(D, od, fd, stl=None, finder=None, bilder=None, band_m=N
     mesh, ray = modell_laden(stl); sha = hashlib.sha1(open(stl, "rb").read()).hexdigest()[:16]
     try: satz = list(json.load(open(os.path.join(od, "bestand", "finder_fotosatz.json"))).get("kamera_liste") or [])
     except (OSError, ValueError): satz = []
+    if not satz:
+        # 19.12.2026 (fenster-lage-1219): Kurzketten-Repo 092236 ohne bestand/finder_fotosatz.json -> je Wahl nur das Klickfoto (n_namen 1), Orientierung UND
+        # Lage still 'unbestimmt' (stiller Eingabeverlust). Jetzt laut + alle SfM-Kameras des Objekts (messprotokoll/K-*.json) als Kandidaten; anzeige_fotos
+        # waehlt daraus wie bisher (ganzer Kasten im Bild, groesste Abbildung, verschiedene Blickrichtungen).
+        import glob
+        import kamera_sfm_guete as KSG; alle = []
+        for p_ in sorted(glob.glob(os.path.join(od, "messprotokoll", "K-*.json"))):
+            try: k_ = json.load(open(p_)).get("kamera")
+            except (OSError, ValueError): continue
+            alle.append(os.path.basename(p_)[2:-5])
+            if KSG.klasse(k_) == "gut": satz.append(alle[-1])                 # nur SfM-'gut' (wie fotokanten_tor.kameras_waehlen), Rest gezaehlt
+        log(f"ABWEICHUNG-WAHL WARNUNG: {os.path.join(od, 'bestand', 'finder_fotosatz.json')} fehlt/leer - Kandidaten = {len(satz)} SfM-'gut'-Kameras von {len(alle)} (messprotokoll)")
     F, _ = _finder_laden(od, finder); FB = {str(b.get("id")): b for b in (F or {}).get("befunde") or []} if F and F.get("stl_sha1") == (D.get("quelle") or {}).get("stl_sha1") else {}
     cache = {}; out = []
     for w in G:
@@ -572,10 +727,12 @@ def wirkung_orientierung(D, od, fd, stl=None, finder=None, bilder=None, band_m=N
             ok, weg = AK.kameras_laden(od, fd, neu)
             for f in ok: cache[f["name"]] = f
             for n in neu: cache.setdefault(n, None)
-            if weg: log(f"ABWEICHUNG-WAHL ORIENTIERUNG Fleck {w.get('fleck')}: {len(weg)} von {len(neu)} Kameras nicht ladbar (z. B. {weg[0][0]}: {weg[0][1]}) - nie still")
+            if weg: log(f"ABWEICHUNG-WAHL {klasse.upper()} Fleck {w.get('fleck')}: {len(weg)} von {len(neu)} Kameras nicht ladbar (z. B. {weg[0][0]}: {weg[0][1]}) - nie still")
         fotos = [cache[n] for n in namen if cache.get(n)]
         if not w.get("kasten"): out.append(dict(fleck=w.get("fleck"), urteil="unbestimmt", grund="Wahl ohne Fleck-Kasten")); continue
-        E = orientierung_messen(w, mesh, ray, fotos, band_m=band, bilder=bilder, log=log); E.update(stl=stl, stl_sha1=sha, n_kandidaten=len(fotos), n_namen=len(namen)); out.append(E)
+        n_vor = len(fotos); fotos = [f for f in fotos if sichtbar(f, w, ray)]                # 19.12.: Kasten vom Modell verdeckt -> Foto zeigt anderes Teil
+        if len(fotos) < n_vor: log(f"ABWEICHUNG-WAHL {klasse.upper()} Fleck {w.get('fleck')}: {n_vor - len(fotos)} von {n_vor} Kameras sehen die Kastenmitte nicht (Modell davor) - verworfen, gezaehlt")
+        E = messen(w, mesh, ray, fotos, band); E.update(stl=stl, stl_sha1=sha, n_kandidaten=len(fotos), n_namen=len(namen)); out.append(E)
     return out, sha
 
 
@@ -597,6 +754,7 @@ def stufe(objekt, aus=None, fotos_dir=None, log=print, stl=None, finder=None, bi
     Ab = D.get("abgelehnt") or []
     for x in Ab: log(f"ABWEICHUNG-WAHL ABGELEHNT Fleck {x.get('fleck')} ({', '.join(map(str, x.get('klassen') or []))}): {'; '.join(x.get('gruende') or [])} - Nutzer bitte erneut tippen")
     O, sha = wirkung_orientierung(D, od, fd, stl=stl, finder=finder, bilder=bilder, band_m=rauschband_m, log=log)
+    La, sha_l = wirkung_lage(D, od, fd, stl=stl, finder=finder, bilder=bilder, log=log); lage_anhaengen(A, La)   # 19.12.: Wirkung 'lage' (Pruefauftrag zone_lage)
     Fl, fp = _finder_laden(od, finder); FA = fehlalarm_liste(D, Fl)
     for x in FA: log(f"ABWEICHUNG-WAHL FEHLALARM Fleck {x['fleck']}: Ursache {x['ursache']} ({x['quelle']}: {x['grund'][:90]})")
     ZP = zonen_pruefauftraege(D)
@@ -607,7 +765,8 @@ def stufe(objekt, aus=None, fotos_dir=None, log=print, stl=None, finder=None, bi
         json.dump(dict(format="abweichung_wahl_arbeitsliste_v3", quelle=p, herkunft=herkunft, zaehlung=z, kamera_neu=warn, arbeitsliste=[x for x in A if x["befund_fuer"] != "finder"],
                        finder_befunde=[x for x in A if x["befund_fuer"] == "finder"], notizen_ohne_klasse=Nf, abgelehnt=Ab, notiz_hinweis="Notizen = Beilage, nie Quelle der Gestalt",
                        orientierung=O, orientierung_stl_sha1=sha, befunde_baustein=[x["befund"] for x in O if x.get("befund")],
-                       finder_fehlalarme=FA, finder_liste=fp, zonen_pruefauftraege=ZP),
+                       finder_fehlalarme=FA, finder_liste=fp, zonen_pruefauftraege=ZP,
+                       lage=La, lage_stl_sha1=sha_l, befunde_lage=[x["befund"] for x in La if x.get("befund")]),
                   open(aus, "w"), indent=1, ensure_ascii=False)
     return 0
 

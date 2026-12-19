@@ -117,3 +117,10 @@ Messung am Lauf kurz_20261216_004625 (Bilder `/media/oem/rcdaten/tmp/f0_orientie
 ## P-N 16.12.2026: Abnehmer der Zonen-Stellen
 
 `abweichung_wahl.zonen_pruefauftraege` macht aus jeder Zonen-Wahl (stelle_art zone, Klasse fehlt/form/lage/gespiegelt/erfunden) einen Pruefauftrag je Messzone (Bauteil-ids aus zone_befunde, Klickfotos als Beleg, nie Gestalt) -> `audit/abweichung_wahl.json` Feld `zonen_pruefauftraege`. `endmodell_tor.wahl_anhaengen` haengt ihn an die gleichnamige Zone: Zone BELEGT + Nutzerfehler = WIDERSPRUCH (Luecke im Tor), Auftrag ohne Zone = laut. Test `tools/test_wahl_messzone.py`.
+
+## 19.12.2026 (Zweig fenster-lage-1219): Wirkung der Klasse 'lage'
+
+Der Pruefauftrag `zone_lage` stand nur als Text da; die Wahl zone:fenster_f00_u22_z235-254 'lage' (Befund 35, 16.12.) blieb auf der Arbeitsliste, egal ob das Modell inzwischen stimmt.
+Jetzt `lage_messen`: Modellkanten gegen Fotokanten im Wahl-Kasten, je Foto ueber ein 3D-Versatzgitter (+-0,24 m, Schritt 0,04 m; Bildversatz = Jacobi der Projektion x Versatz), richtungstreu, gepaart ueber >= 3 Fotos (`lage_urteil`: verschoben nur bei |Versatz| > 0,05 m UND >= 2/3 der Fotos um >= 0,10 besser). Gegenprobe mit bekannter Dosis (Foto 0,12 m quer verschoben muss wiedergefunden werden), sonst 'unempfindlich'. Ergebnis im Feld `lage` und als `messung` an der Arbeitslisten-Zeile; 'verschoben' -> `befunde_lage` fuer den Baustein (nur Ort + Versatz, nie Gestalt).
+Zusaetzlich: fehlt `bestand/finder_fotosatz.json` (Kurzketten-Repo 092236!), bekamen Orientierung und Lage je Wahl nur das Klickfoto (still 'unbestimmt'); jetzt laut + alle SfM-'gut'-Kameras als Kandidaten, Kameras ohne Sicht auf die Kastenmitte (Modell davor) werden gezaehlt verworfen.
+Messung 092236: zone:fenster_f00_u22 'ok' (bester Versatz [-0,08, 0,08, 0] m nur in 7/12 Fotos klar besser, Gegenprobe empfindlich). Test `tools/test_wahl_lage_messen.py`.
