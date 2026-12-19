@@ -286,6 +286,21 @@ def hoehe_messen(felder, kam3, c, a, t_soll=None, t_tol=0.0, z_ref=None, t_min=0
         if r is None: continue
         z_obs, _, st = r; ka = (z_obs - Cz) / (Cw - s_ref)
         P.append(dict(foto=name, z_obs=round(z_obs, 3), kappa=round(ka, 4), Y=round(Cz + ka * Cw, 4), staerke=round(st, 2)))
+    e = gerade_messen(P, a)
+    if "lage" not in e: return e
+    e = dict(z=e.pop("lage"), tiefe=e.pop("tiefe"), fotos=e.pop("fotos"), kappa_spanne=e.pop("kappa_spanne"), streuung_z=e.pop("streuung"), **e)
+    if e["streuung_z"] is None or e["streuung_z"] > 0.1: e["fehler"] = f"Hoehe unsicher (Streuung {e['streuung_z']} m > 0,1)"
+    elif t_soll is not None and abs(e["tiefe"] - t_soll) > max(t_tol * abs(t_soll), t_min):
+        e["fehler"] = f"Steigung (Tiefe) {e['tiefe']} m passt nicht zur Wand-/Nischenflaeche {t_soll} m (+-{max(t_tol * abs(t_soll), t_min)}) - nicht die Vorderkante"
+    elif z_ref is not None and abs(e["z"] - z_ref) > 1.0: e["fehler"] = f"Hoehe {e['z']} m mehr als 1 m neben dem Wandbild-Wert {z_ref}"
+    elif z_min is not None and e["z"] < z_min: e["fehler"] = f"Hoehe {e['z']} m unter dem Wandbild-Umriss {z_min} m (Vorderkante kann nicht tiefer liegen)"
+    return e
+
+
+def gerade_messen(P, a):
+    """Gemeinsamer Ausgleich von hoehe_messen und seite_vorn_messen (19.12.2026 herausgezogen, Rechnung unveraendert): Punkte P (je Foto kappa, Y, staerke) ->
+    Gerade Y = lage - kappa tiefe (Achsabschnitt = wahre Lage der Kante, Steigung = Tiefe hinter w = 0), Ausreisser > 3 MAD (mind. 3 cm), Bootstrap-Streuung.
+    Liefert dict(lage, tiefe, fotos, kappa_spanne, streuung, streuung_tiefe, rest_m, punkte) oder dict(fehler, punkte)."""
     if not P: return dict(fehler="kein Foto zeigt die Kante", punkte=[])
     st = np.array([p["staerke"] for p in P]); Q = [p for p in P if p["staerke"] >= a.staerke_rel * np.median(st)]
     if len(Q) < a.min_fotos: return dict(fehler=f"weniger als {a.min_fotos} Fotos mit Kante", punkte=P)
@@ -307,15 +322,9 @@ def hoehe_messen(felder, kam3, c, a, t_soll=None, t_tol=0.0, z_ref=None, t_min=0
     bs = np.array(bs) if bs else np.zeros((0, 2))
     aus = [Q[i]["foto"] for i in np.flatnonzero(~m)]
     for p in P: p["ausreisser"] = p["foto"] in aus or p not in Q
-    e = dict(z=round(float(x[0]), 3), tiefe=round(float(x[1]), 3), fotos=int(m.sum()), kappa_spanne=[round(float(ka[m].min()), 3), round(float(ka[m].max()), 3)],
-             streuung_z=round(float(bs[:, 0].std()), 3) if len(bs) else None, streuung_tiefe=round(float(bs[:, 1].std()), 3) if len(bs) else None,
-             rest_m=round(float(np.median(np.abs(r[m]))), 3), punkte=P)
-    if e["streuung_z"] is None or e["streuung_z"] > 0.1: e["fehler"] = f"Hoehe unsicher (Streuung {e['streuung_z']} m > 0,1)"
-    elif t_soll is not None and abs(e["tiefe"] - t_soll) > max(t_tol * abs(t_soll), t_min):
-        e["fehler"] = f"Steigung (Tiefe) {e['tiefe']} m passt nicht zur Wand-/Nischenflaeche {t_soll} m (+-{max(t_tol * abs(t_soll), t_min)}) - nicht die Vorderkante"
-    elif z_ref is not None and abs(e["z"] - z_ref) > 1.0: e["fehler"] = f"Hoehe {e['z']} m mehr als 1 m neben dem Wandbild-Wert {z_ref}"
-    elif z_min is not None and e["z"] < z_min: e["fehler"] = f"Hoehe {e['z']} m unter dem Wandbild-Umriss {z_min} m (Vorderkante kann nicht tiefer liegen)"
-    return e
+    return dict(lage=round(float(x[0]), 3), tiefe=round(float(x[1]), 3), fotos=int(m.sum()), kappa_spanne=[round(float(ka[m].min()), 3), round(float(ka[m].max()), 3)],
+                streuung=round(float(bs[:, 0].std()), 3) if len(bs) else None, streuung_tiefe=round(float(bs[:, 1].std()), 3) if len(bs) else None,
+                rest_m=round(float(np.median(np.abs(r[m]))), 3), punkte=P)
 
 
 HOEHE_RAHMEN_RAND = 0.07     # m: Lochscheitel mindestens ein Druckmindestmass unter der Oberkante des Gewaende-Umrisses (Rahmen hat oben einen Stein)
@@ -363,6 +372,84 @@ def hoehen_fenster(q, felder_q, kam3, c, a, s_w):
     if H: q["hoehen_fotos"] = dict(HB, geaendert=hoehen_anwenden(q, H), quelle="tools/laibung_aus_fotos.py hoehe_messen: Achsabschnitt Y = C_z + kappa C_w gegen kappa (senkrechte Blickschraege)")
     elif HB: q["hoehen_fotos"] = dict(HB, geaendert=[])
     return H, L
+
+
+SEITEN_AUS_FOTOS = True     # 19.12.2026 (Auftrag P0-C, Bogenfenster Nord f00 z 23,5-25,4): Oeffnungsseiten tiefer Fenster aus der Blickschraege (False = Stand vorher)
+SEITE_TRENN = 0.15          # m: Vorderkante muss mindestens so weit VOR der Laibungs-Hinterkante liegen (sonst ist es die Hinterkante, nicht die Vorderkante)
+SEITE_AEND_MIN = 0.02       # m: kleinere Abweichung vom Wandbild-Wert -> bestaetigt, nichts geaendert
+SEITE_AEND_MAX = 0.20       # m: groessere Verschiebung einer Seite -> andere Kante (Nische/Gewaende), nicht uebernommen
+SEITE_BAND = (0.25, 0.15)   # m: Suchband um die bisherige Seite (nach aussen, nach innen)
+
+
+def seite_band(q, seite):
+    """Suchfeld (ua, ue, za, ze) fuer die senkrechte Vorderkante einer Oeffnungsseite (Hoehe wie bereich(): Sohle + 0,3 bis Kaempfer - 0,1) oder None."""
+    zk = (q.get("bogen") or {}).get("kaempfer") or q["z1"]; za, ze = q["z0"] + 0.3, zk - 0.1
+    if ze - za < 0.2: return None
+    au, inn = SEITE_BAND
+    return (q["u0"] - au, q["u0"] + inn, za, ze) if seite == "links" else (q["u1"] - inn, q["u1"] + au, za, ze)
+
+
+def seite_vorn_messen(felder, kam3, c, a, seite):
+    """19.12.2026: VORDERKANTE einer senkrechten Oeffnungsseite aus den Fotos, die diese Seite von AUSSEN sehen (Kamera auf derselben Seite: die Laibung dieser
+    Seite ist verdeckt, die sichtbare Dunkel->Hell-Kante nach aussen ist die Vorderkante). Gleiche Gerade wie hoehe_messen, waagerecht:
+          Y := C_u + kappa C_w = u - kappa T,   kappa = (u_obs - C_u) / (C_w - s)   ->  Achsabschnitt = wahre Lage u, Steigung = Tiefe T hinter w = 0.
+    felder: {foto: (Feld (Zeilen z absteigend, Spalten u ab ua), ua, s_ref)}; kam3: {foto: (C_u, C_w, C_z)}. Liefert dict(u, tiefe, fotos, ...) oder dict(fehler)."""
+    ks = -1 if seite == "links" else +1; P = []
+    for name, (A_, ua, s_ref) in felder.items():
+        if name not in kam3: continue
+        Cu, Cw, _ = kam3[name]
+        if Cw - s_ref < 2.0: continue
+        r = kante_im_feld(A_, ua, c, ks)
+        if r is None: continue
+        u_obs, _, st = r; ka = (u_obs - Cu) / (Cw - s_ref)
+        P.append(dict(foto=name, u_obs=round(u_obs, 3), kappa=round(ka, 4), Y=round(Cu + ka * Cw, 4), staerke=round(st, 2)))
+    e = gerade_messen(P, a)
+    if "lage" in e: e["u"] = e.pop("lage")
+    if "fehler" not in e and (e["streuung"] is None or e["streuung"] > 0.05): e["fehler"] = f"Lage unsicher (Streuung {e['streuung']} m > 0,05)"
+    return e
+
+
+def seiten_fenster(q, felder_s, kam3, c, a, w_bezug=0.0, kante_hinten=None):
+    """19.12.2026 (Auftrag P0-C, Bogenfenster Nord f00 z 23,5-25,4; Messung kurz_20261219_092236): BREITE einer TIEFEN Oeffnung (Laibung gemessen) auf
+    dieselbe Kantenart beziehen wie die Fotos. Die Seiten kamen aus dem fusionierten Wandbild (Messflaeche w -0,405): dort mischt sich je Seite die Vorderkante
+    (Fotos von aussen) mit der Laibungs-Hinterkante (Fotos, die die Laibung sehen) - f00 links 0,67 / rechts 0,55 m statt 0,67 / 0,67 aus den Fotokanten.
+    Tiefen-Sweep am Echtfoto (24/23 Fotos): linke Seiten (Fotos von aussen) Kante bei T 0,62-0,68 = Tiefe der Sturz-Vorderkante (hoehe_messen 0,657)
+    -> VORDERKANTE -2,17 / +1,99; rechte Seiten (alle Fotos sehen die Laibung) Kante bei T 1,03-1,06 = Laibungstiefe -> HINTERKANTE -1,50 / +2,655.
+    Je Seite: zuerst die Vorderkante aus den Fotos von aussen (seite_vorn_messen; Steigung muss >= SEITE_TRENN vor der Hinterkante und nicht vor der Wand
+    liegen), sonst die gemessene Hinterkante der Laibung (fenster_messen kante_hinten; ANNAHME senkrechte Laibung: das Modell baut die Oeffnung prismatisch,
+    Vorder- = Hinterkante); nichts gemessen -> Wandbild-Wert bleibt + Fotoauftrag im Bericht. Guards: Aenderung SEITE_AEND_MIN..SEITE_AEND_MAX, Oeffnung
+    bleibt in der Nische (5 cm Rand), Breite >= Haelfte der alten. Rundbogen: Kaempfer = Scheitel - halbe Breite. Setzt q['seiten_fotos']; liefert Aenderungen."""
+    L = q.get("laibung") or {}
+    if float(L.get("tiefe_ab_wand") or 0.0) < 2 * SEITE_TRENN: return []         # flache Laibung: Vorder- und Hinterkante fallen im Wandbild zusammen (f03-Schlitz 0,06 m)
+    T_h = float(L["tiefe_ab_wand"]) - float(w_bezug)                       # Hinterkante hinter w = 0 (fenster_messen rechnet ab der gebauten Wand)
+    kh = kante_hinten or {}
+    N = q.get("nische"); alt = dict(u0=q["u0"], u1=q["u1"]); neu = dict(alt); bericht = {}; ae = []
+    for seite, key in (("links", "u0"), ("rechts", "u1")):
+        V = seite_vorn_messen(felder_s[seite], kam3, c, a, seite) if felder_s.get(seite) else dict(fehler="kein Foto sieht diese Seite von aussen")
+        if "fehler" not in V and not (-float(w_bezug) - SEITE_TRENN <= V["tiefe"] <= T_h - SEITE_TRENN):
+            V["fehler"] = f"Steigung (Tiefe) {V['tiefe']} m nicht zwischen Wand {-float(w_bezug):.2f} und Hinterkante {T_h:.2f} - {SEITE_TRENN} -> keine Vorderkante"
+        B = {k: V.get(k) for k in ("u", "tiefe", "fotos", "kappa_spanne", "streuung", "rest_m", "fehler")}
+        if "fehler" not in V: wert, art = V["u"], "vorderkante"
+        elif kh.get(seite) is not None: wert, art = float(kh[seite]), "hinterkante"
+        else: wert, art = None, None
+        B["art"] = art
+        if wert is None: B["urteil"] = f"nicht gemessen - Fotoauftrag: Oeffnungsseite {seite} von {seite} aussen fotografieren (Vorderkante)"
+        elif abs(wert - alt[key]) <= SEITE_AEND_MIN: B["urteil"] = f"Wandbild-Kante bestaetigt ({art} {wert:+.3f})"
+        elif abs(wert - alt[key]) > SEITE_AEND_MAX: B["urteil"] = f"{art} {wert:+.3f} mehr als {SEITE_AEND_MAX} m neben {alt[key]:+.3f} - andere Kante, nicht uebernommen"
+        else: neu[key] = round(wert, 3); B["urteil"] = f"{alt[key]:+.3f} -> {wert:+.3f} ({art}" + (", ANNAHME senkrechte Laibung" if art == "hinterkante" else "") + ")"
+        bericht[seite] = B
+    if N and not (float(N["u0"]) + 0.05 <= neu["u0"] < neu["u1"] <= float(N["u1"]) - 0.05): neu = dict(alt); bericht["guard"] = "Oeffnung nicht mehr in der Nische - nichts geaendert"
+    if neu["u1"] - neu["u0"] < 0.5 * (alt["u1"] - alt["u0"]): neu = dict(alt); bericht["guard"] = "Breite unter der Haelfte - nichts geaendert"
+    for key in ("u0", "u1"):
+        if neu[key] != alt[key]: ae.append((key, alt[key], neu[key])); q[key] = neu[key]
+    B_ = q.get("bogen")
+    if ae and B_ and B_.get("form") == "rund":
+        B_["kaempfer"] = round(float(B_.get("scheitel") or q["z1"]) - 0.5 * (q["u1"] - q["u0"]), 3)
+        if not (q["z0"] < B_["kaempfer"] <= q["z1"]): B_["kaempfer"] = round(min(max(B_["kaempfer"], q["z0"] + 0.01), q["z1"]), 3)
+    q["seiten_fotos"] = dict(bericht, alt=alt, geaendert=ae, quelle="tools/laibung_aus_fotos.py seiten_fenster: Vorderkante = Achsabschnitt Y = C_u + kappa C_w "
+                             "(Fotos von aussen), sonst Laibungs-Hinterkante (fenster_messen kante_hinten)")
+    if ae: q["quelle"] = str(q.get("quelle", "")) + " | Seiten aus Fotokanten (laibung_aus_fotos.seiten_fenster): " + ", ".join(f"{k} {a_:+.3f} -> {b_:+.3f}" for k, a_, b_ in ae)
+    return ae
 
 
 def bild(pfad, erg):
@@ -414,7 +501,7 @@ def main():
             C = kamera_zentrum(K); kam[name] = (float((C[:2] - o) @ d), float((C[:2] - o) @ n)); kam3[name] = kam[name] + (float(C[2]),)
             g = cv2.imread(p, cv2.IMREAD_GRAYSCALE)
             if g is not None: bilder.append((name, g)); KK[name] = K
-        felder = [{} for _ in F["fenster"]]; felder_n = [{} for _ in F["fenster"]]; felder_h = [{} for _ in F["fenster"]]
+        felder = [{} for _ in F["fenster"]]; felder_n = [{} for _ in F["fenster"]]; felder_h = [{} for _ in F["fenster"]]; felder_s = [{} for _ in F["fenster"]]
         QN = [dict(q["nische"], _innen=(q["u0"], q["u1"])) if q.get("nische") else None for q in F["fenster"]]     # 24.11.: Nischenlaibung (bereich_nische)
         if not a.ohne_foto:                                                  # 22.11.2026: Vorrang Foto direkt auf flacher Ebene (unabhaengig vom Fensterkasten des vorigen Baus)
             sref = [ring_s(rel, rast, q) for q in F["fenster"]]
@@ -430,6 +517,10 @@ def main():
                     if im is None: break
                     A_ = foto_feld(im, KK[name], (o, d, n), b, rast[2], sref[qi])
                     if A_ is not None and (A_ == 0).mean() <= 0.1: felder[qi][name] = (A_, b[0], sref[qi])
+                    sv_ = "links" if sk[0] > 0 else "rechts"; bs_ = seite_band(q, sv_) if SEITEN_AUS_FOTOS else None    # 19.12.: Seite von AUSSEN (Laibung verdeckt)
+                    if bs_ is not None and not verdeckt(g, rast, q, bs_):
+                        A_ = foto_feld(im, KK[name], (o, d, n), bs_, rast[2], sref[qi])
+                        if A_ is not None and (A_ == 0).mean() <= 0.1: felder_s[qi].setdefault(sv_, {})[name] = (A_, bs_[0], sref[qi])
                 for qi, qn in enumerate(QN):
                     if qn is None: continue
                     sk = seite_k(qn, *kam[name]); zk = (qn.get("bogen") or {}).get("kaempfer") or qn["z1"]
@@ -465,6 +556,7 @@ def main():
                 N["tiefe_quelle"] = f"Fotos: Nischenlaibung in Schraegsicht ({en['fotos']} Fotos, {en['tiefe_ab_wand']:.2f} +- {en['streuung']:.2f} m, tools/laibung_aus_fotos.py)"
             print(f"{fid} u {q['u0']:+.2f}: NISCHE {en['tiefe_ab_wand']:.2f} m ab Wand (+-{en['streuung']:.2f}, {en['fotos']} Fotos) -> gebaut {N['tiefe']} ({str(N['tiefe_quelle'])[:40]})")
             n_ok += 1
+        kh = [None for _ in F["fenster"]]
         for qi, q in enumerate(F["fenster"]):
             e = fenster_messen(bilder, kam, rel, rast, q, a, felder[qi], w_bezug=wb); e["kasten"] = [q["u0"], q["u1"], q["z0"], q["z1"]]; e["w_bezug"] = wb; e["w_bezug_quelle"] = wb_q
             L.append(e); tafel.append((f"{fid} u {q['u0']:+.2f}..{q['u1']:+.2f}", e))
@@ -472,6 +564,7 @@ def main():
             t0 = float((q.get("nische") or {}).get("tiefe") or 0.0); T = e["tiefe_ab_wand"]
             if T <= t0 + 0.02: e["fehler"] = f"Laibung {T} m nicht hinter dem Nischengrund {t0} m"; print(f"{fid}: {e['fehler']}"); continue
             q["laibung"] = {k: e[k] for k in ("seite", "tiefe_ab_wand", "fotos", "k_spanne", "streuung", "rest_m", "w_bezug")}
+            kh[qi] = e.get("kante_hinten")
             q["tiefe"] = round(T - t0, 3); q["tiefe_quelle"] = f"Fotos: Laibung in Schraegsicht ({e['fotos']} Fotos, Tiefe ab Wand {T:.2f} +- {e['streuung']:.2f} m, tools/laibung_aus_fotos.py)"
             n_ok += 1; print(f"{fid} u {q['u0']:+.2f}: LAIBUNG {T:.2f} m ab Wand (+-{e['streuung']:.2f}, {e['fotos']} Fotos, |k| {e['k_spanne']}) -> Fenster {q['tiefe']:.2f} m hinter dem Nischengrund")
         for qi, q in enumerate(F["fenster"]):                                 # 27.11.2026: HOEHEN waagerechter Kanten aus der senkrechten Blickschraege (hoehe_messen)
@@ -481,10 +574,17 @@ def main():
                 if "fehler" in h: print(f"{fid} u {q['u0']:+.2f}: {h['art']} nicht gemessen - {h['fehler']}")
             if H:
                 n_ok += 1; txt = ", ".join("%s %.2f (%d Fotos, Tiefe %.2f)" % (k, v["z"], v["fotos"], v["tiefe"]) for k, v in H.items()); print(f"{fid} u {q['u0']:+.2f}: HOEHEN aus {txt} -> geaendert {q['hoehen_fotos']['geaendert']}")
+        for qi, q in enumerate(F["fenster"]):                                 # 19.12.2026: Oeffnungsseiten tiefer Fenster auf die Kantenart der Fotos (seiten_fenster)
+            if not SEITEN_AUS_FOTOS or not q.get("laibung") or kh[qi] is None: continue
+            ae = seiten_fenster(q, felder_s[qi], kam3, rast[2], a, w_bezug=wb, kante_hinten=kh[qi]); sf_ = q.get("seiten_fotos")
+            if sf_ is None: continue                                         # flache Laibung: nicht gemessen (seiten_fenster)
+            L.append(dict(art="seiten", kasten=[sf_["alt"]["u0"], sf_["alt"]["u1"], q["z0"], q["z1"]], **{k: v for k, v in sf_.items() if k != "alt"}))
+            print(f"{fid} u {sf_['alt']['u0']:+.2f}: SEITEN " + "; ".join(f"{s_} {sf_[s_]['urteil']}" for s_ in ("links", "rechts")) + (f" [{sf_['guard']}]" if sf_.get("guard") else ""))
+            if ae: n_ok += 1
         bericht[fid] = L; bild(os.path.join(aus, f"laibung_{fid}.jpg"), tafel)
     json.dump(bericht, open(os.path.join(aus, "laibung_aus_fotos.json"), "w"), indent=1, ensure_ascii=False)
     # 22.11.2026: Zusammenfassung je Fassade als letzte Zeile - das Kettenlog zeigt nur die letzten Zeilen (1121v: nur f02/f03 sichtbar, f00 'T 4,68' verborgen)
-    print("JE FASSADE: " + ", ".join(f"{f}: {sum('fehler' not in e for e in L)}/{len(L)} gemessen" + (" [" + "; ".join((f"{e['art']} z {e['z']}" if "z" in e else f"T {e['tiefe_ab_wand']}") if 'fehler' not in e else e['fehler'][:40] for e in L) + "]")
+    print("JE FASSADE: " + ", ".join(f"{f}: {sum('fehler' not in e for e in L)}/{len(L)} gemessen" + (" [" + "; ".join((f"{e['art']} z {e['z']}" if "z" in e else f"seiten {len(e.get('geaendert') or [])} geaendert" if e.get("art") == "seiten" else f"T {e['tiefe_ab_wand']}") if 'fehler' not in e else e['fehler'][:40] for e in L) + "]")
                                      for f, L in bericht.items() if isinstance(L, list)))
     if not n_ok: print("keine Laibung gemessen"); return 3
     json.dump(J, open(os.path.join(aus, os.path.basename(a.fenster)), "w"), indent=1); print(f"-> {n_ok} Laibungen gemessen"); return 0
