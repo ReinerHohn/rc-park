@@ -475,5 +475,8 @@
  "worktree-wf_1b63d3e6-8d5-1": "Spitze 4d3a64c8f = turmoberteil-ruecksprung-1218, in int-integration-1218o gemergt; nicht nach main, solange gepaarte Kurzkette Rueckschritte zeigt (Gesims f03, Brett West, Relief w05) 19.12.",
  "worktree-wf_1b63d3e6-8d5-2": "Spitze fa7dc0d57 (linien restlauf) in int-integration-1218o gemergt; VERDACHT Gesims-f03-Rueckschritt, Bisect je Merge folgt; nicht nach main vor Entscheidung 19.12.",
  "worktree-wf_6013a2af-ca3-1": "Spitze 723b01795 = eckquader-fotokanten-1218, in int-integration-1218o/-1218p gemergt (Schnelltest ohne neue Fehler); nach main mit dem Integrationszweig 19.12.",
- "worktree-wf_6013a2af-ca3-2": "Spitze 53137a990 = fotoauftraege-1218, NUR Dokumente (3 Fotoauftraege + Skizzen); kommt mit dem naechsten main-Stapel, kein Modellrisiko; Kopie der Dateien in /media/oem/rcdaten/tmp/fotoauftraege_1218 19.12."
+ "worktree-wf_6013a2af-ca3-2": "Spitze 53137a990 = fotoauftraege-1218, NUR Dokumente (3 Fotoauftraege + Skizzen); kommt mit dem naechsten main-Stapel, kein Modellrisiko; Kopie der Dateien in /media/oem/rcdaten/tmp/fotoauftraege_1218 19.12.",
+ "int-integration-1218o": "ERSETZT durch int-integration-1218p (= 1218o + Fix c326212b1, Gesims f03/Phantom-Baender); 1218o ist Vorfahr von 1218p, nichts geht verloren 19.12.",
+ "int-integration-1218p": "AKTIVER Integrationsstand, NICHT nach main: Kurzkette kurz_20261219_015614 zeigt Bestand-Tor rot (Fenster f03 West dz +0.38 m schon im Bezug rot; Relief w05 1.96->0.90 m2 Messgeraetewechsel; Bauweise 62/63 < Bezug 64 weil Phantom-Baender nicht mehr zaehlen). Bezug-Neusetzung und Relief/Fenster-Fixes offen 19.12.",
+ "rueckschritt-1219": "Fix 82109780d (Linien-Restlauf zurueck) als c326212b1 in int-integration-1218p uebernommen; Fix 2 29b092da9 (Wandniveau ohne Steinzellen, aendert Generator auf allen Waenden, w00 3.70->1.21 m2) ZURUECKGESTELLT bis gepaarte Messung 19.12."
 }
