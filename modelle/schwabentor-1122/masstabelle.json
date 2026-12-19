@@ -485,6 +485,24 @@
    "wer": "nutzer_sicht",
    "auto_id": "turmoberteil-ruecksprung-1218",
    "text": "Das obere Turmglied (weisser Teil mit Uhr ueber dem Erker) ist im Foto schmaler als der Steinschaft darunter (Rueckversatz der Kanten); das Modell zeigt eine durchgehende Wandflucht ohne diesen Versatz (Nutzer Bild 18.12. 18:56). Zu messen: Breite/Tiefe des Oberteils je Seite aus Fotokanten gegen Modellumriss in gleicher Hoehe; erst messen, dann Generator."
+  },
+  {
+   "datum": "2026-12-19",
+   "wer": "nutzer_sicht",
+   "auto_id": "fenster-bogen-oben-verschoben-1219",
+   "text": "Nutzerbild 19.12. (Kurzkette 015614/092236, Ansicht von Nordwest auf das Uhrgeschoss): Das rechte der beiden Bogenfenster unter der Uhr (Bogenfenster oberes Turmglied) sitzt im Modell versetzt/falsch gegenueber dem Foto. Zu messen: Lage u/z und Breite/Hoehe beider Bogenfenster aus Fotokanten gegen Modell; Bezug Bestand-Tor fenster f03/f00 Uhrgeschoss."
+  },
+  {
+   "datum": "2026-12-19",
+   "wer": "nutzer_sicht",
+   "auto_id": "gesimsband-unter-uhr-luecke-1219",
+   "text": "Nutzerbild 19.12.: Das Gesimsband unter dem Uhrgeschoss ist nicht durchgehend; an den Enden (links an der Wandkante, rechts an der Ecke) bricht der Strich ab. Zu messen: Laenge/Enden des Bandes (z ~29) je Wand aus Fotokanten (Sweep) gegen Modell, Anschluss an Eckquader."
+  },
+  {
+   "datum": "2026-12-19",
+   "wer": "nutzer_sicht",
+   "auto_id": "eckquader-an-gesimsenden-fehlen-1219",
+   "text": "Nutzerbild 19.12.: An den Enden des Gesimsbandes unter dem Uhrgeschoss fehlen die Eckquader ('die Steinchen'), d. h. die Quaderlagen der Turmkanten laufen dort nicht durch/sind nicht gebaut. Zu messen: Quaderlagen an den Turmkanten z 26-36 aus Fotokanten gegen Modell (Verwandt: eckquaderband-luecken-1218, eckquader-fotokanten-1218)."
   }
  ]
 }
