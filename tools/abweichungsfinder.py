@@ -2814,6 +2814,50 @@ def bauteil_beschriftung(befunde, abd):
         elif L_[0][0]: b["bauteil_vermerk"] = "nur Grundriss-Scheibe (Element ohne Lage im Grundriss) - Bauteil unsicher, Lage aus der Befundmitte"
 
 
+RING_TYPEN = ("gesims", "band")   # 19.12.2026 Geschwister-Luecke: linienhafte Bauteile, die um den Koerper laufen koennen (linien_bauteile typ)
+RING_Z_TOL_M = 0.3                # ANNAHME (B abgeleitet): Befund-z-Kasten gegen Band-z der Nachbarwaende; Gesimse der 4 Waende schwanken 26,83..27,47 (Unterkante, Kurzkette 092236)
+RING_WANDLANG = 0.5               # Geschwisterband zaehlt nur, wenn >= halbe Wandzone lang (kurze Stuecke = Verdachung/Sturz, kein Ring)
+RING_MIN_GESCHWISTER = 2          # >= 2 andere Waende zeigen das Band (eine allein kann ein Einzelbauteil sein)
+
+
+def geschwister_luecke(befunde, fassaden, rahmen_off=None):
+    """GESCHWISTER-LUECKE (19.12.2026, Nutzerfund Gesimsband Uhrgeschoss: an f02 fehlt das Gesims, das f00/f01/f03 bei z 26,8-28,1 tragen; der Finder SAH die
+    Stelle (fehlt_kante Ost z 26,57-27,59, 20 Fotos), beschriftete sie aber mit dem naechsten VORHANDENEN Teil 'eckquader_z256-301' - ein fehlendes Bauteil hat
+    keine Element-ID, also kann die Beschriftung es nie nennen). Nur Beschriftung, keine Gestalt, keine Schwere-Aenderung:
+    je fehlt_kante-Befund die Wand (fassaden aus audit/linien_auto.json: o/d/n/zone) bestimmen; tragen >= RING_MIN_GESCHWISTER ANDERE Waende ein wandlanges
+    Ringbauteil (RING_TYPEN) in der z-Spanne des Befunds (+- RING_Z_TOL_M) und die eigene Wand keines -> b['geschwister_luecke'] + Vermerk.
+    Belegpflicht fuer den Bau bleibt: Ausladung nur aus Fotos DIESER Wand (Nutzerregel 06.12.2026, KET104) - der Vermerk ist Arbeitsauftrag, kein Profil."""
+    off = np.zeros(3) if rahmen_off is None else np.asarray(rahmen_off, float)
+    W = {}
+    for fid, F in (fassaden or {}).items():
+        if not all(k in F for k in ("o", "d", "n", "zone")): continue
+        br = F["zone"][1] - F["zone"][0]
+        ring = [b for b in F.get("bauteile") or [] if b.get("typ") in RING_TYPEN and b["u1"] - b["u0"] >= RING_WANDLANG * br]
+        W[fid] = dict(o=np.asarray(F["o"][:2], float) - off[:2], d=np.asarray(F["d"][:2], float), n=np.asarray(F["n"][:2], float), zone=F["zone"], ring=ring)
+    n_ = 0
+    for b in befunde:
+        if b.get("art") != "fehlt_kante" or not b.get("kasten"): continue
+        k = np.asarray(b["kasten"], float); m = np.asarray(b.get("mitte") or k.mean(0), float); z0, z1 = float(k[0, 2]), float(k[1, 2])
+        best = None
+        for fid, F in W.items():
+            q = m[:2] - F["o"]; u = float(q @ F["d"]); w = float(q @ F["n"])
+            if F["zone"][0] - 0.5 <= u <= F["zone"][1] + 0.5 and abs(w) <= 1.5 and (best is None or abs(w) < best[1]): best = (fid, abs(w))
+        if best is None: continue
+        fid = best[0]
+        hit = lambda r: r["z0"] - RING_Z_TOL_M <= z1 and z0 <= r["z1"] + RING_Z_TOL_M
+        if any(hit(r) for r in W[fid]["ring"]): continue
+        gs = [(g, r) for g, G in W.items() if g != fid for r in G["ring"] if hit(r)]
+        if len({g for g, _ in gs}) < RING_MIN_GESCHWISTER: continue
+        za, zb = min(r["z0"] for _, r in gs), max(r["z1"] for _, r in gs)
+        typ = sorted({r["typ"] for _, r in gs})[0]
+        b["geschwister_luecke"] = dict(wand=fid, typ=typ, z=[round(za, 2), round(zb, 2)], geschwister=sorted({g for g, _ in gs}),
+                                       text=f"{typ} fehlt an {fid}: Nachbarwaende {', '.join(sorted({g for g, _ in gs}))} tragen es bei z {za:.2f}-{zb:.2f}, "
+                                            f"Befund z {z0:.2f}-{z1:.2f} - Ausladung nur aus Fotos von {fid} (KET104), sonst Mess-/Fotoauftrag")
+        b["bauteil_vermerk"] = "GESCHWISTER-LUECKE: " + b["geschwister_luecke"]["text"] + ("; " + b["bauteil_vermerk"] if b.get("bauteil_vermerk") else "")
+        n_ += 1
+    return n_
+
+
 def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
     """ABDECKUNGSKARTE je Element aus elemente.json/koerper_auto.json/fenster_bau.json (Zonen wie endmodell_tor.zonen_ableiten - nur zum ZAEHLEN, die
     Befunde entstehen weiter ohne Zonen). Je Element: messende Fotos (>= ABD_MIN_M2 gemessene Modellflaeche und >= 3 Kantenpunkte), Messflaeche,
@@ -3093,6 +3137,15 @@ def main(argv=None):
         # BAUTEIL-BESCHRIFTUNG (nur zusaetzlich, die Flecken/Teilflecken entstehen ohne Bauteilliste): je Befund die Elemente der Abdeckungskarte,
         # die seine Mitte enthalten, kleinstes (Messflaeche) zuerst; keines -> Vermerk 'kein Bauteil' (Formauftrag aus triangulierten Fotokanten)
         bauteil_beschriftung(befunde, abd)
+        la_p = os.path.join(eo, "audit", "linien_auto.json"); la_ = None                    # 19.12.: fehlendes Ringbauteil (Gesims/Band) beim Namen nennen
+        try: la_ = json.load(open(la_p)) if os.path.exists(la_p) else None
+        except Exception as ex: print(f"  GESCHWISTER-LUECKE: {la_p} unlesbar ({ex!r})", flush=True)
+        if la_ is None: print("  GESCHWISTER-LUECKE: keine audit/linien_auto.json - fehlende Ringbauteile nicht pruefbar", flush=True)
+        else:
+            n_gl = geschwister_luecke(befunde, la_.get("fassaden"), zonen_off)
+            print(f"  GESCHWISTER-LUECKE {n_gl} Befunde: fehlendes Gesims/Band an einer Wand, das >= {RING_MIN_GESCHWISTER} Nachbarwaende tragen", flush=True)
+            for b in befunde:
+                if b.get("geschwister_luecke"): print(f"    #{b['id']} {b['art']} {b.get('seite')}: {b['geschwister_luecke']['text']}", flush=True)
         n_r = sum(z_["urteil"] == "UNGEPRUEFT ROT" for z_ in abd); n_b = sum(z_["urteil"] == "BEFUND" for z_ in abd)
         print(f"  ABDECKUNG {len(abd)} Elemente: {n_b} mit Befund, {len(abd) - n_b - n_r} gemessen ohne Befund, {n_r} UNGEPRUEFT ROT", flush=True)
         for z_ in abd: print(f"    {z_['urteil'][:14]:14s} {z_['element'][:48]:48s} z {z_['z'][0]:5.1f}-{z_['z'][1]:5.1f} messen {z_['fotos_messen']:2d}/{z_['fotos_sehen']:2d} "

@@ -6849,6 +6849,24 @@
    "wert": 0.7,
    "beleg": "gleich kante_fortsetzen.min_anteil (18.12.2026, Eckquader f03 NW)",
    "wirkung": "Anteil belegter Zeilen einer Lage, ab dem die Fotokante die Farbklassen-Breite ersetzt"
+  },
+  "tools/abweichungsfinder.py:RING_Z_TOL_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 19.12.2026 (abgeleitet): Gesims-Unterkanten der Nachbarwaende streuen 26,83..27,47 m (Kurzkette 092236 linien_auto); 0,3 m deckt eine Kantenreihe (Z_BIN-Raster 0,05, Fleck-Voxel) ab, ohne ein zweites Band (Abstand >= 1 m) mitzunehmen",
+   "wirkung": "nur Befundliste (Vermerk geschwister_luecke an fehlt_kante-Befunden), kein Tor, keine Gestalt, keine Schwere"
+  },
+  "tools/abweichungsfinder.py:RING_WANDLANG": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 19.12.2026: ein Ringbauteil laeuft ueber die Wand; Stuecke < halbe Wandzone sind Verdachung/Sturz/Sohlbank (Kurzkette 092236: Verdachung f01 1,75 m von 12 m, Gesimse 11,3-11,75 m von 12 m)",
+   "wirkung": "nur Befundliste (Vermerk geschwister_luecke an fehlt_kante-Befunden), kein Tor, keine Gestalt, keine Schwere"
+  },
+  "tools/abweichungsfinder.py:RING_MIN_GESCHWISTER": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "ANNAHME 19.12.2026: eine einzelne Nachbarwand kann ein Einzelbauteil tragen; >= 2 Waende = umlaufendes Band (Test tools/test_finder_geschwister_luecke.py Null-Fall 4)",
+   "wirkung": "nur Befundliste (Vermerk geschwister_luecke an fehlt_kante-Befunden), kein Tor, keine Gestalt, keine Schwere"
   }
  },
  "weitere": [
