@@ -1026,6 +1026,7 @@ fi
 rm -rf $S
 # 22.11.2026: Tests raeumen selbst auf (tools/pfade.temp_ordner, TemporaryDirectory, finally) - Reste im eigenen Temp-Ordner oder neue /tmp/test_* = Fehler
 rest=$(find "$ST_TMP" -mindepth 1 -maxdepth 1 -type d ! -name 'torchinductor_*' ! -name '__pycache__' -printf '%f ' 2>/dev/null | cut -c1-300)
+k=$(python3 -I tools/test_zweige_zurueckgestellt_baucode.py 2>&1); [ $? = 0 ] && ok "ZURUECKGESTELLTE ZWEIGE VERSTECKEN KEINEN BAUCODE (19.12., Steinrelief: 5 Baucommits als Messgeraete eingetragen -> Kette ohne Relief; Ratsche mit Altbestand)" || rot "zurueckgestellt-Eintrag mit Baucode ohne BAUCODE-GEPRUEFT: $(echo "$k" | tail -3 | cut -c1-300)"
 [ -z "$rest" ] && ok "Tests raeumen ihre Temp-Ordner selbst auf (Temp unter $TW, nicht auf Root)" || rot "Temp-Reste nach den Tests in $ST_TMP: $rest"
 neu=$(comm -13 <(echo "$TMP_VOR") <(ls -d /tmp/test_* 2>/dev/null | sort) | tr '\n' ' ' | cut -c1-300)
 [ -z "$neu" ] || rot "neue Ordner in /tmp (Root) seit Testbeginn: $neu - Test schreibt an TMPDIR/pfade.temp_ordner vorbei"
