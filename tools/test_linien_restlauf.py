@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""test_linien_restlauf.py - 18.12.2026 (Befund eckquaderband-luecken-1218, Nutzerbild): kanten_finden nahm je z-Bin nur den LAENGSTEN Lauf. Ein Band, dessen
-Zellen im Bin durch eine > 0,5-m-Luecke getrennt sind, wurde bei 4 gegen 5 Zellen Laenge ganz anders gefunden (Lauf kurz_20261218_162119 f03 Band z 6,15-6,52:
-Vorlauf 1,15..5,15 / 1399 Punkte / 30 Fotos, danach nur noch 1,15..2,9 mit 84 Punkten + Rest 'nicht unter den 30 staerksten' -> Band weg).
-Fix: Restlaeufe haengen sich an GENAU EINE Hauptgruppe (laengster Ueberlapp), verbinden nie zwei Hauptgruppen, schliessen nie eine Luecke ohne Lauf.
-Teile: (1) Zellzahlen der echten Lage (171934, Bins 6,40/6,45/6,50) -> eine Kante mit >= 1000 Punkten bis u 5,15; (2) zwei getrennte Baender (z 6,03 / 6,15,
-gleiche Tiefe) werden von einem Restlauf NICHT verschmolzen; (3) ohne Restlauf (ein Lauf je Bin) bitgleich zum alten Weg.
-Aufruf: python3 -I tools/test_linien_restlauf.py (nur numpy, < 1 s). Rot-Probe: LINIEN_PFAD=<alte linien_bauteile.py> -> Teil 1 rot."""
+"""test_linien_restlauf.py - 18.12.2026 angelegt, 19.12.2026 UMGEKEHRT (Rueckschritt Kurzkette kurz_20261218_231617 gegen kurz_20261218_202843, Zweig rueckschritt-1219).
+Der Restlauf-Fix fa7dc0d57 (nicht-laengste Laeufe eines z-Bins an eine Hauptgruppe haengen) sollte das 'Band f03 z 6,15-6,52 u 1,15..5,15' zurueckholen.
+GEMESSEN 19.12. (linien_bauteile --nur f03 auf DENSELBEN Eingaben des Laufs 231617, nur Code getauscht):
+  - alter Code: Gesims f03 z 26,83-27,77 u -4,85..6,40 gebaut, keine Baender z 6-8;
+  - Restlauf-Code: Kante z 27,30 (Gesims-Stirn) per Restlauf bis u -5,10 (ueber den Zonenrand -5,095) verlaengert, w_q25 +0,105 -> -0,005 -> Sweep nicht mehr
+    eindeutig -> kappa misst Nachbarkante -> 'nachbar' -> Gesims als 'Wandstufe statt Band' verworfen = BESTAND RUECKSCHRITT linie_gesims f03 fehlt;
+  - dazu zwei Baender z 6,12-6,52 u 2,4..5,2 und z 7,31-7,58 u 4,4..6,7 (Restlaeufe hoben Bruchstein-Lagerfugen am Eckquader in die 30 staerksten, bei 7,5 kippte
+    die kappa-Widerlegung 'sicher flach' zu 'Nachbarkante') = 'fremder Balken' West z~7 (Bild rueckschritt_bilder/kurz_20261218_231617/stelle_03.jpg; Wandbild
+    linien_auto.jpg zeigt dort Bruchstein, Bestand bestand/bauteile.json hat kein Band f03 z 6-8). Das Zielband des Fixes war selbst das Phantom.
+KLASSE: ein NICHT-laengster Lauf eines z-Bins (Restlauf) veraendert eine Hauptkante (Ausdehnung, Punktzahl, Tiefenstatistik) bzw. erzeugt aus Fugen-Bruchstuecken neue Kanten.
+Pruefungen: (1) Gesims-Muster: Restlauf am Zonenrand mit flacher Tiefe aendert die Hauptkante NICHT (u0/u1 wie ohne Restlauf, w_q25 +-0,01);
+(1b) echte Zellzahlen f03 171934 Bins 6,40/6,45/6,50 (Bruchstein am Eckquader): KEINE Kante >= 1000 Punkte bis u 5,15 (Phantomband);
+(2) zwei Baender gleicher Tiefe verschmelzen nicht; (3) ein Lauf je Bin -> einfache Kante unveraendert.
+Aufruf: python3 -I tools/test_linien_restlauf.py (nur numpy, < 1 s). Rot-Probe: LINIEN_PFAD=<linien_bauteile.py aus fa7dc0d57> -> (1) und (1b) rot."""
 import os, sys, importlib.util
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -29,14 +36,28 @@ def stapel(teile):
     return [np.concatenate([t[i] for t in teile]) for i in range(4)]
 
 
-# (1) echte Zellzahlen f03 171934, Bins 128 (z 6,40), 129 (6,45), 130 (6,50)
+# (1) Gesims-Muster (f03 z 27,30): Hauptlauf u -4,85..6,15 in Bins 546/547 bei +0,19; im Bin 547 zusaetzlich ein KUERZERer Lauf am Zonenrand u -5,6..-4,6
+# (im RAND_M-Streifen vor dem Zonenanfang -5,095) mit flacher Tiefe +0,13 (innerhalb dw 0,07 der Hauptzeile). Die Hauptkante darf sich dadurch nicht aendern.
+Rh = np.arange(-4.85, 6.15, 0.25); Rr = np.arange(-5.6, -4.6, 0.25)
+haupt = [zellen(546, {u: 40 for u in Rh}, 0.19), zellen(547, {u: 40 for u in Rh[Rh > -4.0]}, 0.19)]
+rest = [zellen(547, {u: 60 for u in Rr}, 0.13)]
+ohne = L.kanten_finden(*stapel(haupt)[:3], stapel(haupt)[3], ZONE, 0.07)
+mit_t = stapel(haupt + rest); mit = L.kanten_finden(*mit_t[:3], mit_t[3], ZONE, 0.07)
+def hk(r): return max(r, key=lambda k: k["punkte"]) if r else None
+a, b = hk(ohne), hk(mit)
+# Punkte des Restlaufs INNERHALB der Hauptkanten-u-Spanne zaehlen auch im alten Weg mit (Auswahl per Bin + u-Spanne) - geprueft wird die Ausdehnung u0/u1
+if a is None or b is None or abs(a["u0"] - b["u0"]) > 1e-6 or abs(a["u1"] - b["u1"]) > 1e-6 or abs(a["w_q25"] - b["w_q25"]) > 0.01:
+    fehler.append(f"(1) Restlauf veraendert die Hauptkante: ohne {a and (a['u0'], a['punkte'], a['w_q25'])} / mit {b and (b['u0'], b['punkte'], b['w_q25'])}")
+else: print(f"(1) ok: Hauptkante unveraendert u0 {b['u0']} {b['punkte']} Punkte q25 {b['w_q25']}")
+
+# (1b) echte Zellzahlen f03 171934, Bins 128 (z 6,40), 129 (6,45), 130 (6,50): Bruchstein-Lagerfugen am Eckquader - KEIN dichtes Band bis u 5,15 (Phantom 19.12.)
 t = stapel([zellen(128, {1.15: 9, 1.9: 45, 2.65: 30, 3.9: 11, 4.65: 134, 4.9: 758}, 0.11),
             zellen(129, {1.9: 6, 2.65: 53, 3.9: 2, 4.4: 6, 4.65: 58, 4.9: 116}, 0.07),
             zellen(130, {2.4: 77, 2.65: 7, 3.65: 46, 3.4: 2, 4.15: 1, 4.4: 8, 4.65: 11, 4.9: 1}, 0.096)])
 roh = L.kanten_finden(*t[:3], t[3], ZONE, 0.07)
 dicht = [k for k in roh if k["u1"] >= 5.1 and k["punkte"] >= 1000]
-if not dicht: fehler.append(f"(1) Band mit den dichten Zellen u 3,9..5,15 fehlt: {[(k['z'], k['u0'], k['u1'], k['punkte']) for k in roh]}")
-else: print(f"(1) ok: Kante z {dicht[0]['z']} u {dicht[0]['u0']}..{dicht[0]['u1']} {dicht[0]['punkte']} Punkte")
+if dicht: fehler.append(f"(1b) Phantomband aus Restlaeufen: {[(k['z'], k['u0'], k['u1'], k['punkte']) for k in dicht]}")
+else: print("(1b) ok: kein Restlauf-Band", [(k["z"], k["u0"], k["u1"], k["punkte"]) for k in roh])
 
 # (2) zwei Baender gleicher Tiefe (bin 120 z 6,00 / bin 123 z 6,15, 3 Bins = 15 cm, nicht verkettet); ein Restlauf in Bin 121 (u -0,1..1,9, kuerzer als der
 # Hauptlauf u 3,9..6,65 dort) beruehrt beide - er darf sie NICHT zu einer Kante verbinden (Versuch 18.12.: Bruecken verschmolzen z 6,03/6,07/6,15)
