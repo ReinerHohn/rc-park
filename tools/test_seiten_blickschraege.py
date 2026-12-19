@@ -9,7 +9,8 @@ aussen sehen die Vorderkante (Steigung 0,59-0,66 = Sturz-Vorderkante), Fotos, di
 Erwartung (synthetisch; Kameras alle LINKS vom Fenster wie am Nordturm, 14 Stueck 18-70 m; Fenster wahr u -0,30..+0,38, Vorderkante 0,62 m, Hinterkante 1,04 m
 hinter w = 0; Wandbild-Werte -0,34 / +0,30):
   A linke Seite (Fotos von aussen): Vorderkante -0,30 +- 0,02, Steigung 0,62 +- 0,05 -> q.u0, Art 'vorderkante'.
-  B rechte Seite (alle Fotos sehen die Laibung): gemessene Hinterkante +0,38 -> q.u1, Art 'hinterkante', Urteil nennt die ANNAHME senkrechte Laibung.
+  B rechte Seite (alle Fotos sehen die Laibung): Vorderkante NICHT gemessen -> u1 bleibt 0,30, Hinterkante nur Beleg, Urteil nennt den Fotoauftrag
+    (SEITE_HINTERKANTE_ERSATZ False: Bild 113205 zeigt die Hinterkante nicht als Seite). B2 mit Ersatz an: u1 = Hinterkante, Urteil nennt die ANNAHME.
   C Rundbogen: Kaempfer = Scheitel - halbe NEUE Breite.
   D Kante im Feld ist die HINTERKANTE (Steigung 1,04 = Laibung): keine Vorderkante (fehler), Seite faellt auf die gemessene Hinterkante bzw. bleibt.
   E nur 2 Fotos von aussen, keine Hinterkante -> nichts geaendert, Fotoauftrag im Urteil.
@@ -79,8 +80,10 @@ def main():
     pruef(abs(q["u0"] - U_V) <= 0.02, f"A u0 {q['u0']:+.3f} (Soll {U_V:+.2f} +- 0,02, Wandbild -0,34)")
     pruef(abs(((sf.get("links") or {}).get("tiefe") or 0) - T_V) <= 0.05 and (sf.get("links") or {}).get("art") == "vorderkante",
           f"A Steigung {(sf.get('links') or {}).get('tiefe')} m (Soll {T_V} +- 0,05), Art {(sf.get('links') or {}).get('art')}")
-    pruef(abs(q["u1"] - U_H) <= 0.005 and (sf.get("rechts") or {}).get("art") == "hinterkante" and "ANNAHME" in str((sf.get("rechts") or {}).get("urteil")),
-          f"B u1 {q['u1']:+.3f} (Soll {U_H:+.2f}, Hinterkante mit ANNAHME), Urteil {(sf.get('rechts') or {}).get('urteil')}")
+    pruef(q["u1"] == 0.30 and (ALT or ((sf.get("rechts") or {}).get("hinterkante") == U_H and "Fotoauftrag" in str((sf.get("rechts") or {}).get("urteil")))),
+          f"B u1 {q['u1']:+.3f} bleibt (Hinterkante nur Beleg), Urteil {(sf.get('rechts') or {}).get('urteil')}")
+    LA.SEITE_HINTERKANTE_ERSATZ = True; q2 = fenster(); lauf(q2, dict(links=felder_links(KK)), dict(rechts=U_H)); LA.SEITE_HINTERKANTE_ERSATZ = False
+    pruef(abs(q2["u1"] - U_H) <= 0.005 and "ANNAHME" in str(((q2.get("seiten_fotos") or {}).get("rechts") or {}).get("urteil")), f"B2 Ersatz an: u1 {q2['u1']:+.3f} (Soll {U_H:+.2f}, ANNAHME)")
     kp = q["bogen"]["kaempfer"]; soll = q["bogen"]["scheitel"] - 0.5 * (q["u1"] - q["u0"])
     pruef(abs(kp - soll) <= 0.002 and abs(kp - 25.06) > 0.01, f"C Kaempfer {kp} (Soll {soll:.3f} = Scheitel - halbe neue Breite)")
 

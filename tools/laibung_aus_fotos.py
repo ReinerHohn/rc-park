@@ -379,6 +379,8 @@ SEITE_TRENN = 0.15          # m: Vorderkante muss mindestens so weit VOR der Lai
 SEITE_AEND_MIN = 0.02       # m: kleinere Abweichung vom Wandbild-Wert -> bestaetigt, nichts geaendert
 SEITE_AEND_MAX = 0.20       # m: groessere Verschiebung einer Seite -> andere Kante (Nische/Gewaende), nicht uebernommen
 SEITE_BAND = (0.25, 0.15)   # m: Suchband um die bisherige Seite (nach aussen, nach innen)
+SEITE_HINTERKANTE_ERSATZ = False   # Hinterkante als Seite bauen (ANNAHME senkrechte Laibung)? Nein: Bild 113205 (Kurzkette 092236) zeigt f00 links die rechte
+                            # Vorderkante am Wandbild-Wert -1,551, die Hinterkante -1,50 haette sie 5 cm nach aussen geschoben - Kantenart nicht entschieden -> Fotoauftrag
 
 
 def seite_band(q, seite):
@@ -430,10 +432,11 @@ def seiten_fenster(q, felder_s, kam3, c, a, w_bezug=0.0, kante_hinten=None):
             V["fehler"] = f"Steigung (Tiefe) {V['tiefe']} m nicht zwischen Wand {-float(w_bezug):.2f} und Hinterkante {T_h:.2f} - {SEITE_TRENN} -> keine Vorderkante"
         B = {k: V.get(k) for k in ("u", "tiefe", "fotos", "kappa_spanne", "streuung", "rest_m", "fehler")}
         if "fehler" not in V: wert, art = V["u"], "vorderkante"
-        elif kh.get(seite) is not None: wert, art = float(kh[seite]), "hinterkante"
+        elif kh.get(seite) is not None and SEITE_HINTERKANTE_ERSATZ: wert, art = float(kh[seite]), "hinterkante"
         else: wert, art = None, None
-        B["art"] = art
-        if wert is None: B["urteil"] = f"nicht gemessen - Fotoauftrag: Oeffnungsseite {seite} von {seite} aussen fotografieren (Vorderkante)"
+        B["art"] = art; B["hinterkante"] = kh.get(seite)
+        if wert is None: B["urteil"] = (f"Vorderkante nicht gemessen (Fotos sehen nur die Laibung, Hinterkante {kh[seite]:+.3f} nur Beleg)" if kh.get(seite) is not None else "nicht gemessen") + \
+                                       f" - Fotoauftrag: Oeffnungsseite {seite} schraeg von {seite} aussen fotografieren"
         elif abs(wert - alt[key]) <= SEITE_AEND_MIN: B["urteil"] = f"Wandbild-Kante bestaetigt ({art} {wert:+.3f})"
         elif abs(wert - alt[key]) > SEITE_AEND_MAX: B["urteil"] = f"{art} {wert:+.3f} mehr als {SEITE_AEND_MAX} m neben {alt[key]:+.3f} - andere Kante, nicht uebernommen"
         else: neu[key] = round(wert, 3); B["urteil"] = f"{alt[key]:+.3f} -> {wert:+.3f} ({art}" + (", ANNAHME senkrechte Laibung" if art == "hinterkante" else "") + ")"
